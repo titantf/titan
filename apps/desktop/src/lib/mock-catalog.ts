@@ -5,14 +5,16 @@ import type { PackView } from "./types";
 const MB = 1024 * 1024;
 const VERSION = "2026.12.14-3d4569f9";
 
-const CATALOG: [
+export type CatalogEntry = [
 	key: string,
 	name: string,
 	description: string,
 	megabytes: number,
 	files: number,
 	status: PackView["status"],
-][] = [
+];
+
+const CATALOG: CatalogEntry[] = [
 	[
 		"core",
 		"Titan Core",
@@ -175,8 +177,10 @@ const CATALOG: [
 	],
 ];
 
-export const catalogPacks = (): PackView[] =>
-	CATALOG.map(([key, name, description, megabytes, fileCount, status]) => {
+export const catalogPacks = (
+	entries: readonly CatalogEntry[] = CATALOG
+): PackView[] =>
+	entries.map(([key, name, description, megabytes, fileCount, status]) => {
 		const size = megabytes * MB;
 		const treeHash = `${key}-${VERSION}`;
 		return {

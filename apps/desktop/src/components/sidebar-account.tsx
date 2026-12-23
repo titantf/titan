@@ -88,22 +88,26 @@ function WithSettings({
 
 /**
  * Sidebar footer: who is signed in, with the bell beside them and a menu to
- * the account, their profile, settings, the theme and sign out; when signed
+ * the account, their profile, settings (whatever they keep there, #849), the
+ * theme and sign out; when signed
  * out, a way to the sign-in card on the Account page with the Settings gear
  * beside it (the sidebar's list has no Settings row, #1137).
  */
 export function SidebarAccount({
-	onOpenAccount,
-	onOpenSettings,
+	current,
+	onGo,
 	rail = false,
 }: {
-	onOpenAccount: () => void;
-	onOpenSettings: () => void;
+	/** The address: `home`, `site/forum`. */
+	current: string;
+	onGo: (id: string) => void;
 	/** Icons only, stacked (a narrow window). */
 	rail?: boolean;
 }) {
 	const account = useAccount();
 	const me = account.data;
+	const onOpenAccount = () => onGo("account");
+	const onOpenSettings = () => onGo("settings");
 
 	if (account.isPending) {
 		return <div className="h-12" />;
@@ -137,12 +141,7 @@ export function SidebarAccount({
 	}
 	return (
 		<div className={cn("flex items-center gap-1", rail && "flex-col")}>
-			<AccountMenu
-				me={me}
-				onOpenAccount={onOpenAccount}
-				onOpenSettings={onOpenSettings}
-				rail={rail}
-			/>
+			<AccountMenu current={current} me={me} onGo={onGo} rail={rail} />
 			<NotificationsBell unread={me.unreadNotifications} />
 		</div>
 	);

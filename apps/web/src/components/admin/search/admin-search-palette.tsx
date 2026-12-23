@@ -181,7 +181,7 @@ function AdminSearchBody({
 					</p>
 				) : null}
 				{trimmed && found === 0 && !searching ? (
-					<CommandEmpty>
+					<CommandEmpty className="px-4">
 						Nothing in the console matches. Try a name, SteamID, order or ticket
 						number.
 					</CommandEmpty>

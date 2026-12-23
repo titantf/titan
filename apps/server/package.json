@@ -6,6 +6,7 @@
   "scripts": {
     "admin-xp:backfill": "bun src/scripts/backfill-admin-xp.ts",
     "bans:restore-sourcebans": "bun src/scripts/restore-sourcebans-bans.ts",
+    "bounty-heads:backfill": "bun src/scripts/backfill-bounty-heads.ts",
     "build": "tsdown",
     "challenges:credit-play-time": "bun src/scripts/credit-season-play-time.ts",
     "challenges:giant-filters": "bun src/scripts/giant-filters.ts",
@@ -26,6 +27,7 @@
     "items:backfill": "bun src/scripts/backfill-item-history.ts",
     "items:backfill-levels": "bun src/scripts/backfill-item-levels.ts",
     "items:collectable-fix": "bun src/scripts/collectable-usable-fix.ts",
+    "items:give": "bun src/scripts/give-item.ts",
     "legacy:import": "bun src/scripts/legacy-imports.ts",
     "maps:stills": "bun src/scripts/map-stills.ts",
     "name-tags:release": "bun run scripts/name-tags-release.ts",

@@ -153,7 +153,7 @@ The main way is to level up by earning XP. Each new level gives you a chest:
 | Any other even level | Uncommon |
 | Any other odd level | Common |
 
-When a community challenge is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
+When a community goal is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
 
 ## How to open them
 
@@ -219,7 +219,7 @@ Items of other rarities give no XP.
 The book is split into sections, each with a completion percentage, plus an overall total:
 
 - **Categories**, such as Name Tags, Trails, Emotes and Battle Cries. Only items with a shop price count here.
-- **Exclusive items** from supply drops and supply crates, and from quests, challenges, jobs and missions.
+- **Exclusive items** from supply drops and supply crates, and from Daily contracts, Campaign contracts, market contracts and missions.
 - **Trading cards** (Series 1: The Nine, Series 2: Titan Maps, Series 3: The Legends, Series 4: Titan EX, Series 5: Return of the Legends and Series 6: Machine Attacks).
 - **Special events** from past years.
 
@@ -255,7 +255,7 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 | Heart icon | Favourites the item so it cannot be sold, listed or deleted by accident |
 | **Hold to sell** | Sells it back to the shop for credits |
 | **List on Marketplace** | Offers it to other players on the [Marketplace](/market) |
-| Bin icon | Deletes it for good. Badges and medals can't be deleted, so they don't have it |
+| Bin icon | Deletes it for good. Badges, medals and bounty heads can't be deleted, so they don't have it |
 
 Some items show **Only usable in-game**. Those work when you play on a Titan server.
 
@@ -302,6 +302,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
 | Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
+| Death Ragdoll (your own body, and the players you kill) | 1 each |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Death Card, Gravestone Message | 1 each |
 
 ## Random Item slots
@@ -321,6 +322,7 @@ If an equipped item leaves your inventory and it was your last copy, it is unequ
 - \`!loadout\` or \`!lo\` opens your loadout.
 - \`!preset <A-H>\` switches preset.
 - \`!preview <item id>\` previews items such as name tags, paints and battle cries. The inspect window on the website copies the command for you.
+- \`!ragdoll\` opens the slots for how your body looks when you die, and those of the players you kill.
 - \`!refresh\` picks new items for Random Item slots.
 
 Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
@@ -328,7 +330,7 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},

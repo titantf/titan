@@ -81,6 +81,11 @@ describe("FestiveProgressView", () => {
 		expect(html).not.toContain("aria-live");
 	});
 
+	test("shows the reward on an avatar beside the text (#1506)", () => {
+		expect(view(2)).toContain("flair-avatar");
+		expect(view(5)).toContain("flair-avatar");
+	});
+
 	test("5 of 5 says it is earned", () => {
 		expect(view(5)).toContain(
 			"Santa Hat 2026 earned: 5 of 5 festive contracts done"

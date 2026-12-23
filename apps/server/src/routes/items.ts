@@ -4,6 +4,8 @@
 import {
 	catalogDetailSchema,
 	catalogMineSchema,
+	catalogOwnersQuerySchema,
+	catalogOwnersSchema,
 	catalogPageSchema,
 	catalogQuerySchema,
 } from "@hype/contracts/item-catalog-schemas";
@@ -41,6 +43,7 @@ import {
 	listCatalogItems,
 	ownedCopies,
 } from "../services/item-catalog";
+import { catalogOwners } from "../services/item-catalog/owners";
 
 /** Seconds a CDN or the web's data cache may reuse the public feed reads. */
 export const DROPS_CACHE_SECONDS = 5;
@@ -141,13 +144,40 @@ export const itemsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const userId = c.get("profile")?.userId;
 			if (!userId) {
-				return c.json({ copies: 0 });
+				return c.json({ copies: 0, sellableId: null });
 			}
-			const copies = await ownedCopies(c.req.valid("param").ref, userId);
-			if (copies === null) {
+			const mine = await ownedCopies(c.req.valid("param").ref, userId);
+			if (mine === null) {
 				throw notFound("This item does not exist.");
 			}
-			return c.json({ copies });
+			return c.json(mine);
+		}
+	)
+
+	/**
+	 * Who owns the item, most copies first. The same for every viewer: private
+	 * players count in the totals and are never named, not even for staff.
+	 */
+	.get(
+		"/catalog/:ref/owners",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: catalogOwnersSchema,
+			summary: "Players who own a catalog item, most copies first",
+		}),
+		readLimit,
+		validate("param", catalogRefParam),
+		validate("query", catalogOwnersQuerySchema),
+		async (c) => {
+			const owners = await catalogOwners(
+				c.req.valid("param").ref,
+				c.req.valid("query")
+			);
+			if (!owners) {
+				throw notFound("This item does not exist.");
+			}
+			cacheFor(c, CATALOG_CACHE_SECONDS);
+			return c.json(owners);
 		}
 	)
 

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { BanReviewList } from "@/components/admin/ban-reviews/review-list";
 import { BanReviewSettingsForm } from "@/components/admin/ban-reviews/review-settings-form";
+import { StrikeSettingsForm } from "@/components/admin/ban-reviews/strike-settings-form";
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 
@@ -21,6 +22,7 @@ export default async function BanReviewsPage() {
 		>
 			<BanReviewList />
 			<BanReviewSettingsForm canEdit={hasRole(me.user.role, "root")} />
+			<StrikeSettingsForm canEdit={hasRole(me.user.role, "root")} />
 		</StaffPage>
 	);
 }

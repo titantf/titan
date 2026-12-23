@@ -8,11 +8,11 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	BanIcon,
+	ChartColumnIcon,
 	LogOutIcon,
 	ShieldCheckIcon,
 	ShieldIcon,
 	TrophyIcon,
-	UserRoundIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -25,15 +25,17 @@ import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api, errorMessage } from "@/lib/api-client";
 import { avatarAt } from "@/lib/avatar";
 import { toast } from "@/lib/toast";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { BanDialog } from "./ban-dialog";
 import { CreatorTagCard } from "./creator-tag-card";
 import { RolePill, StatusPill } from "./kit/status-pill";
 import { Panel, StatTile } from "./kit/surface";
+import { ViewProfileButton } from "./kit/view-profile-button";
 import { plusState } from "./people/people-format";
 import { scopeText } from "./people/server-scope";
 import { useServerChoices } from "./people/server-scope-picker";
+import { StrikesPanel } from "./people/strikes-panel";
 import { AboutPanel, StaffRolePanel } from "./people/user-detail-about";
 import {
 	BanHistoryPanel,
@@ -44,6 +46,7 @@ import {
 	StaffActivityPanel,
 } from "./people/user-detail-sections";
 import { UserTicketsPanel } from "./people/user-tickets-panel";
+import { RoleLevelsPanel } from "./role-levels-panel";
 import { StaffRoleDialog } from "./staff-role-dialog";
 import { BalanceDialog } from "./user-actions";
 
@@ -216,15 +219,15 @@ function ActionsBar({
 	);
 	return (
 		<div className="flex flex-wrap gap-2" ref={actionsRef}>
-			{/* Their public titan.tf profile, in this tab like every own link (#1203). */}
+			<ViewProfileButton steamId={user.steamId} />
 			{user.steamId ? (
 				<Button
 					nativeButton={false}
-					render={<Link href={`/u/${user.steamId}` as Route} />}
+					render={<Link href={`/insights?player=${user.steamId}` as Route} />}
 					variant="outline"
 				>
-					<UserRoundIcon />
-					View profile
+					<ChartColumnIcon />
+					Insights
 				</Button>
 			) : null}
 			{canModerate && !user.banned ? (
@@ -300,7 +303,7 @@ function BanNotice({ data }: { data: Detail }) {
 				reason={user.banReason}
 				title={
 					user.banExpires
-						? `Banned until ${formatUtcDateTime(user.banExpires)}`
+						? `Banned until ${formatViewerDateTime(user.banExpires)}`
 						: "Banned for good"
 				}
 			/>
@@ -315,7 +318,7 @@ function BanNotice({ data }: { data: Detail }) {
 			reason={serverBan.reason}
 			title={
 				serverBan.expiresAt
-					? `Banned on ${where} until ${formatUtcDateTime(serverBan.expiresAt)}`
+					? `Banned on ${where} until ${formatViewerDateTime(serverBan.expiresAt)}`
 					: `Banned on ${where} for good`
 			}
 		/>
@@ -416,6 +419,11 @@ export function UserDetail({
 				canEdit={canEditCreator(data, viewerRole, viewerId)}
 				userId={id}
 			/>
+			<RoleLevelsPanel
+				canEdit={hasRole(viewerRole, "root") && viewerId !== id}
+				userId={id}
+				userName={profile?.name || user.name}
+			/>
 			<LedgerPanel
 				data={data}
 				fullLedger={
@@ -427,6 +435,11 @@ export function UserDetail({
 			{hasRole(viewerRole, "admin") ? (
 				<UserTicketsPanel name={profile?.name || user.name} userId={id} />
 			) : null}
+			<StrikesPanel
+				name={profile?.name || user.name}
+				staff={hasRole(user.role, "mod")}
+				userId={id}
+			/>
 			<BanHistoryPanel data={data} />
 			<SessionsPanel data={data} />
 			<StaffActivityPanel data={data} />

@@ -18,6 +18,7 @@ on:
     paths:
       - game/tf/addons/sourcemod/**
       - game/server/plugins/**
+      - game/custom/mvm/challenges/**
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
@@ -78,5 +79,35 @@ jobs:
         game/tf/addons/sourcemod/configs:addons/sourcemod/configs
         game/tf/addons/sourcemod/translations:addons/sourcemod/translations
         game/tf/addons/sourcemod/gamedata:addons/sourcemod/gamedata
+        game/custom/mvm/challenges:addons/sourcemod/configs/mvm-challenges
       zip: titan-plugins.zip
       promote: ${{ inputs.promote }}
+  # GitHub refuses the release (403) when main got another workflow file while this run was building: the
+  # job token may not tag a commit whose workflow files differ from main's (titantf/titan#1499). The
+  # servers would then stay on the old plugins until the next plugin push, so build once more from main.
+  again:
+    needs: plugins
+    if: failure() && inputs.promote == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          newest=$(gh run list --workflow plugin-release.yml --branch main --limit 1 --json number --jq '.[0].number')
+          if (( newest > GITHUB_RUN_NUMBER )); then
+            echo "::notice::run $newest is newer and holds these changes too: nothing to start"
+            exit 0
+          fi
+          tree() { gh api "repos/$GH_REPO/contents/.github?ref=$1" --jq '.[] | select(.name == "workflows") | .sha'; }
+          built=$(tree "$GITHUB_SHA") now=$(tree main)
+          if [[ $built == "$now" ]]; then
+            echo "::notice::main has the same workflow files: this failure has another cause, see the failed job"
+            exit 0
+          fi
+          gh workflow run plugin-release.yml --ref main
+          echo "::warning::main got other workflow files during the build, so GitHub may refuse the release: started a new one from main"

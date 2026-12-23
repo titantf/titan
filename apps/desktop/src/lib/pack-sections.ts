@@ -44,11 +44,12 @@ export function packSection(key: string, target?: string): SectionId {
 
 /** Packs grouped in section order; sections without packs are left out. */
 export function groupPacks<T extends { key: string; target?: string }>(
-	packs: T[]
+	packs: T[],
+	sectionOf: (key: string, target?: string) => SectionId = packSection
 ): { blurb: string; id: SectionId; packs: T[]; title: string }[] {
 	return SECTIONS.map((section) => ({
 		...section,
-		packs: packs.filter((p) => packSection(p.key, p.target) === section.id),
+		packs: packs.filter((p) => sectionOf(p.key, p.target) === section.id),
 	})).filter((section) => section.packs.length > 0);
 }
 

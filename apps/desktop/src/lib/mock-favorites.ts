@@ -2,10 +2,14 @@
 // (src-tauri/src/launcher.rs, favorites.rs), split out of mock.ts.
 // Scenarios: `servers-error` (the list fails to load), `no-servers`,
 // `favourite-on-site` (a second server is starred on titan.tf), `ping-none`
-// (no server answers the launcher's ping, ping.rs).
+// (no server answers the launcher's ping, ping.rs), `join-stuck` (Steam takes
+// a join but TF2 never starts, join.rs; at once here).
 import { mockServers } from "./mock-servers";
 import { isValidHost } from "./servers";
-import type { Commands, FavoriteServer, Settings } from "./types";
+import type { Commands, Events, Settings } from "./types";
+
+const NOT_STARTED =
+	"TF2 hasn't started yet. Check Steam for a message, then press Play.";
 
 type ServerCommands = {
 	[K in
@@ -19,7 +23,7 @@ export function createFavoritesMock(
 	scenarios: ReadonlySet<string>,
 	fail: (code: string, message: string) => Error,
 	settings: Settings,
-	emit: (event: "favorites://changed", list: FavoriteServer[]) => void
+	emit: <E extends keyof Events>(event: E, payload: Events[E]) => void
 ) {
 	/** `validate_address` in launcher.rs: refuses what Steam can't dial. */
 	const checkAddress = (address: string) => {
@@ -51,6 +55,9 @@ export function createFavoritesMock(
 		connect_server: ({ address }) => {
 			checkAddress(address);
 			document.documentElement.dataset.mockJoined = address;
+			if (scenarios.has("join-stuck")) {
+				emit("launcher://problem", NOT_STARTED);
+			}
 			return null;
 		},
 		list_servers: () => {

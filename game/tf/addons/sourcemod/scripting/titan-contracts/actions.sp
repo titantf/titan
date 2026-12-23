@@ -3,17 +3,29 @@
 // complete.sp). Every value decision is server-side: the plugin emits the
 // immediate event and reacts to TitanAPI_OnEventResult.
 
-static void Actions_Refresh(int client)
+void Actions_Refresh(int client)
 {
 	TitanAPI_RefreshPlayer(client, "contracts,wallet");
 }
 
-static void Actions_Unavailable(int client, TitanEventStatus status)
+#define ACTION_LATE_SECONDS 6.0
+
+void Actions_Unavailable(int client, TitanEventStatus status)
 {
-	if (status == TitanEvent_Offline || status == TitanEvent_Expired || status == TitanEvent_Dropped)
+	if (status == TitanEvent_Expired)
+	{
+		Titan_PrintToChat(client, "The server did not answer in time. Nothing was changed. You can try again.");
+	}
+	else if (status == TitanEvent_Offline || status == TitanEvent_Dropped)
 	{
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
+}
+
+/** The press was a while ago: its result opens no menu, the player may be in a fight (#1467). */
+bool Actions_IsLate(int client)
+{
+	return g_fActionAt[client] <= 0.0 || GetEngineTime() - g_fActionAt[client] > ACTION_LATE_SECONDS;
 }
 
 /* ---------------------------------- accept --------------------------------- */
@@ -109,15 +121,13 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
 	// Claimed or not, the market changed: refresh the offers memory past every cache.
 	Offers_Revalidate(true);
-	if (client <= 0)
+	// Retry: still queued, its real result follows; keep the guard so no second claim is sent.
+	if (client <= 0 || status == TitanEvent_Retry)
 	{
 		return;
 	}
-	// Retry: still queued, its real result follows; keep the guard so no second claim is sent.
-	if (status != TitanEvent_Retry)
-	{
-		Contracts_ActionDone(client, "accept");
-	}
+	bool late = Actions_IsLate(client);
+	Contracts_ActionDone(client, "accept");
 	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
@@ -162,7 +172,10 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	Titan_PrintNamed(0, "%s has claimed the '%s %s' contract from %s", who, name, stars, author);
 	Contracts_PlayAcceptSound(client, sound);
 	Actions_Refresh(client);
-	CreateTimer(3.5, ConTracker_Timer_Open, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	if (!late)
+	{
+		CreateTimer(3.5, ConTracker_Timer_Open, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
 }
 
 /* ---------------------------------- cancel --------------------------------- */
@@ -174,22 +187,20 @@ void Actions_CancelMenu(int client)
 		return;
 	}
 	Menu menu = new Menu(Actions_CancelHandler);
-	Titan_MenuTitle(menu, "Are you sure you want to cancel this contract?");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
-	int fee = Contracts_AbandonFee(client);
-	char charge[24], line[256];
-	Titan_FormatCredits(fee, charge, sizeof(charge));
-	if (Contracts_Credits(client) >= fee)
+	// Side contracts cost nothing to drop (contracts.ts on the server).
+	int fee = ConTracker_IsSide(client) ? 0 : Contracts_AbandonFee(client);
+	bool enough = Contracts_Credits(client) >= fee;
+	char about[256], charge[24];
+	Titan_WrapText(g_Contract[client].name, about, sizeof(about), TITAN_MENU_WIDTH);
+	if (fee > 0)
 	{
-		Format(line, sizeof(line), "Cancel %s (%s)\n  - You will be charged for cancelling this contract.", g_Contract[client].name, charge);
-		menu.AddItem(g_Contract[client].runId, line);
+		Titan_FormatCredits(fee, charge, sizeof(charge));
+		Format(about, sizeof(about), "%s\nFee: %s%s", about, charge, enough ? "" : "\nNot enough credits.");
 	}
-	else
-	{
-		Format(line, sizeof(line), "Cancel %s (%s)\n  - You do not have enough credits to cancel this contract.", g_Contract[client].name, charge);
-		menu.AddItem(g_Contract[client].runId, line, ITEMDRAW_DISABLED);
-	}
-	menu.AddItem("Back", "Go Back");
+	TitanMenu_SetTitle(menu, "Cancel this contract?", about);
+	menu.AddItem(g_Contract[client].runId, "Yes, cancel it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("Back", "No, keep it");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -246,15 +257,13 @@ void Actions_Abandon(int client, const char[] runId)
 void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
-	if (client <= 0)
+	// Retry: still queued, its real result follows; keep the guard so no second fee is risked.
+	if (client <= 0 || status == TitanEvent_Retry)
 	{
 		return;
 	}
-	// Retry: still queued, its real result follows; keep the guard so no second fee is risked.
-	if (status != TitanEvent_Retry)
-	{
-		Contracts_ActionDone(client, "abandon");
-	}
+	bool late = Actions_IsLate(client);
+	Contracts_ActionDone(client, "abandon");
 	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
@@ -288,148 +297,17 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 	EmitSoundToClient(client, Objective_IsHalloween() ? SND_CANCEL_HALLOWEEN : SND_CANCEL);
 	Cache_Clear(client);
 	Actions_Refresh(client);
-	ConTracker_Open(client);
-}
-
-/* --------------------------------- turn in --------------------------------- */
-
-void Actions_TurnIn(int client)
-{
-	if (!g_Contract[client].active || g_Contract[client].status != CONTRACT_STATUS_COMPLETE)
+	if (!late)
 	{
-		return;
+		ConTracker_Open(client);
 	}
-	Titan_ShowLoading(client, "Transmitting Results..", TitanLoading_Slash);
-	JSONObject payload = new JSONObject();
-	payload.SetString("runId", g_Contract[client].runId);
-	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_TURN_IN, payload, TITAN_EV_CONTRACTS_TURN_IN_FLAGS))
-	{
-		g_Contract[client].status = CONTRACT_STATUS_TURNING_IN;
-		g_fActionAt[client] = GetEngineTime();
-		EmitSoundToClient(client, SND_DECODE);
-	}
-	else
-	{
-		Titan_HideLoading(client);
-		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
-	}
-	delete payload;
-}
-
-void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
-{
-	int client = TitanAPI_FindClientBySteamId64(steamId64);
-	if (client <= 0)
-	{
-		return;
-	}
-	// The decode sound started at the press: the round trip is part of its 4.2 s.
-	float decode = 4.2;
-	if (g_fActionAt[client] > 0.0)
-	{
-		decode -= GetEngineTime() - g_fActionAt[client];
-	}
-	if (decode < 0.1)
-	{
-		decode = 0.1;
-	}
-	if (status != TitanEvent_Retry)
-	{
-		Contracts_ActionDone(client, "turnin");
-	}
-	Titan_HideLoading(client);
-	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
-	{
-		if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
-		{
-			g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
-		}
-		if (StrEqual(code, "NOT_COMPLETE"))
-		{
-			Titan_PrintToChat(client, "This contract is not ready to turn in.");
-		}
-		Actions_Unavailable(client, status);
-		Actions_Refresh(client);
-		return;
-	}
-	// Legacy pacing: decode (4.2 s from the press) → accepted sound → rewards 2 s later.
-	DataPack pack = new DataPack();
-	pack.WriteCell(GetClientUserId(client));
-	JSONArray rewards = result != null && result.HasKey("rewards") ? view_as<JSONArray>(result.Get("rewards")) : null;
-	int count = rewards != null ? rewards.Length : 0;
-	pack.WriteCell(count);
-	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
-	{
-		JSONObject reward = view_as<JSONObject>(rewards.Get(i));
-		label[0] = '\0';
-		quality[0] = '\0';
-		if (reward != null)
-		{
-			reward.GetString("label", label, sizeof(label));
-			reward.GetString("quality", quality, sizeof(quality));
-			delete reward;
-		}
-		pack.WriteString(label);
-		pack.WriteString(quality);
-	}
-	delete rewards;
-	CreateTimer(decode, Actions_Timer_Accepted, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
-}
-
-public Action Actions_Timer_Accepted(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if (client <= 0)
-	{
-		return Plugin_Stop;
-	}
-	EmitSoundToClient(client, Objective_IsHalloween() ? SND_ACCEPTED_HALLOWEEN : SND_ACCEPTED);
-	// Clone for the second stage (this pack is closed with this timer).
-	DataPack next = new DataPack();
-	next.WriteCell(GetClientUserId(client));
-	int count = pack.ReadCell();
-	next.WriteCell(count);
-	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
-	{
-		pack.ReadString(label, sizeof(label));
-		pack.ReadString(quality, sizeof(quality));
-		next.WriteString(label);
-		next.WriteString(quality);
-	}
-	CreateTimer(2.0, Actions_Timer_Rewards, next, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
-	return Plugin_Stop;
-}
-
-public Action Actions_Timer_Rewards(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if (client <= 0)
-	{
-		return Plugin_Stop;
-	}
-	int count = pack.ReadCell();
-	char label[128], quality[32];
-	for (int i = 0; i < count; i++)
-	{
-		pack.ReadString(label, sizeof(label));
-		pack.ReadString(quality, sizeof(quality));
-		Objective_PrintRewardAll(client, "earned from a contract", quality, label);
-	}
-	Cache_Clear(client);
-	Actions_Refresh(client);
-	ConTracker_Open(client);
-	return Plugin_Stop;
 }
 
 /* ------------------------------- completion -------------------------------- */
 
 /**
  * notice `contracts.completed` { runId, name, author, level, kind, taskCount, onTime, late }:
- * sounds, law codes for other objectives (finish_job*), announcement.
+ * sound (when the goal did not play it), law codes for other objectives (finish_job*), announcement.
  */
 void Actions_OnCompleted(int client, JSONObject data)
 {
@@ -438,13 +316,11 @@ void Actions_OnCompleted(int client, JSONObject data)
 		return;
 	}
 	int level = data.GetInt("level");
-	if (Objective_IsHalloween())
+	char runId[32];
+	data.GetString("runId", runId, sizeof(runId));
+	if (!Titan_GoalConfirmed(client, runId))
 	{
-		EmitSoundToClient(client, SND_COMPLETE_HALLOWEEN);
-	}
-	else if (level >= 1 && level <= 5)
-	{
-		EmitSoundToClient(client, level <= 2 ? SND_COMPLETE_NOVICE : (level <= 4 ? SND_COMPLETE_ADVANCED : SND_COMPLETE_EXPERT));
+		Contracts_PlayComplete(client, level); // not heard at the goal (#1516)
 	}
 	char name[96], author[64], kind[16], who[TITAN_CHAT_NAME_BYTES];
 	data.GetString("name", name, sizeof(name));
@@ -476,17 +352,22 @@ void Actions_OnCompleted(int client, JSONObject data)
 		Law_Progress(client, 0, levels[level]);
 	}
 
+	char label[32] = "contract";
+	if (g_Contract[client].active && StrEqual(runId, g_Contract[client].runId))
+	{
+		Progress_Label(client, label, sizeof(label));
+	}
 	Objective_ChatName(client, who, sizeof(who));
 	if (data.GetBool("onTime"))
 	{
 		// Legacy also progressed finish_job_single for on-time completions.
 		Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
-		Titan_PrintNamed(0, "%s finished their '%s' contract on time", who, name);
+		Titan_PrintNamed(0, "%s finished their %s '%s' on time", who, label, name);
 	}
 	else if (data.GetBool("late"))
 	{
 		Law_Progress(client, 0, LAW_FINISH_JOB_LATE);
-		Titan_PrintNamed(0, "%s finished their '%s' contract late", who, name);
+		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
 	}
 	g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
 	g_Contract[client].completing = false;

@@ -38,7 +38,7 @@ export function WorkshopGrid({
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
 				{items.map((item) => (
 					<Link
-						className="group overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
+						className="group overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"
 						href={`/workshop/${item.id}`}
 						key={item.id}
 					>

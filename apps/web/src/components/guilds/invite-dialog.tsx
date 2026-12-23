@@ -144,7 +144,9 @@ function PlayerSearch({ tag }: { tag: string }) {
 				<p className="px-2 text-muted-foreground text-sm">{emptyText(q)}</p>
 			) : null}
 			{items.length > 0 ? (
-				<ul className="max-h-72 space-y-0.5 overflow-y-auto">
+				// Positioned, so the rows' screen reader text scrolls with the list
+				// instead of stretching the dialog.
+				<ul className="relative max-h-72 space-y-0.5 overflow-y-auto">
 					{items.map((player) => (
 						<CandidateRow key={player.userId} player={player} tag={tag} />
 					))}

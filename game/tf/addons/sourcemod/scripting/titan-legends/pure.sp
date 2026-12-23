@@ -8,8 +8,8 @@
 
 /** Most damage one hit scores and deals (titan-seasonal/boss.sp MAX_BOSS_DAMAGE, contract LEGEND_HIT_CAP). */
 #define LEGENDS_HIT_CAP 150.0
-/** Largest robot a server may report as killed (contract LEGEND_ROBOT_MAX). */
-#define LEGENDS_ROBOT_MAX 200000
+/** Largest robot health, on the server and in `remaining` of a kill (contract LEGEND_ROBOT_MAX, #1464). */
+#define LEGENDS_ROBOT_MAX 10000000
 
 /** API class keys (contract LEGEND_CLASSES), indexed by TFClassType. */
 static const char g_sLegendClassKeys[][] =

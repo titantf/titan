@@ -14,6 +14,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",
 	"Battle Pass": "Unlocks the battle pass track for the season it belongs to.",
+	"Bounty Head":
+		"A trophy from a bounty you collected. It stays with you: it cannot be sold, traded, staked or given.",
 	"Building Title":
 		"Equip it to your Building Title slot to show its words in its colour above your Sentry Gun, Dispenser and Teleporters in game.",
 	"Charge Reaction": "Equip it to play its sound when you charge in game.",
@@ -31,6 +33,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Death Card":
 		"Equip it to show its quote to the player who kills you in game.",
 	"Death Cry": "Equip it to play its sound when you die in game.",
+	"Death Ragdoll":
+		"Equip it to your own body for when you die, to the players you kill, or to both. Their own Death Ragdoll goes first on their body.",
 	"Dispenser Theme":
 		"Equip it to loop its music from every dispenser you build, until the dispenser is gone.",
 	Emote:
@@ -62,7 +66,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Spawn Music":
 		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":
-		"Equip it to show its tag in front of your name in game chat while you spectate.",
+		"Equip it to show its tag instead of *SPEC* in front of your name in game chat while you spectate.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
 	"Trading Card":
 		"Collect every card of a series to craft the series reward on the Trading Cards page.",
@@ -96,10 +100,11 @@ export function itemTypeExplanation(
 
 /* ------------------------------- keepsakes -------------------------------- */
 
-const KEEPSAKE_TYPE = /\b(badge|medal)s?\b/i;
+const KEEPSAKE_TYPE = /\b(badge|bounty head|medal)s?\b/i;
 
 /**
- * Badges and medals are keepsakes: their owner can never delete one (#1469).
+ * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
+ * delete one (#1469).
  * It goes by the item type, so every new badge and medal is covered.
  */
 export const isKeepsakeItemType = (type: string | null | undefined): boolean =>

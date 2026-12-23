@@ -15,15 +15,17 @@
 //
 // x1000 (titantf/titan#915): while TF2x1000 runs (tf2x1000_enabled 1) the defenders have x1000
 // weapons and the robots do not, so robot and tank health and robot damage get one more factor on
-// top (titan_mvm_scale_x1000_*, set in the MvM map configs). Normal MvM and Machine Attacks keep x1.
-// The pure part (the cut, which robot stays, the alive limit) is in scale-pure.sp.
+// top (titan_mvm_scale_x1000_*, set in the MvM map configs), and the mission's difficulty counts
+// (#1464, #1466). Normal MvM and Machine Attacks keep x1. That part is in scale-x1000.sp, the pure
+// part (the cut, which robot stays, the alive limit) in scale-pure.sp.
 //
 // Progress (titantf/titan#139): upgraded defenders outscale the robots, so robot and tank health
 // also grows with the credits the defenders have spent (titan_mvm_scale_progress_step percent per
 // titan_mvm_scale_progress_credits spent, on average per defender now on RED) and optionally per
 // wave, up to titan_mvm_scale_progress_cap. Spend is a drop in a defender's cash (upgrades,
 // canteens, buybacks), sampled each second; a failed wave puts it back to the wave start. On
-// Machine Attacks maps by default (their missions are one long wave, so it grows inside it).
+// Machine Attacks maps by default (their missions are one long wave, so it grows inside it), and
+// with TF2x1000 on every map, up to titan_mvm_scale_progress_x1000_cap (#1464).
 
 static ConVar g_cvScale;
 static ConVar g_cvScaleHealth;
@@ -32,11 +34,10 @@ static ConVar g_cvScaleExtra;
 ConVar g_cvScaleCount;
 static ConVar g_cvScaleAlive;
 static ConVar g_cvScaleTest;
-ConVar g_cvScaleX1000Health;
-ConVar g_cvScaleX1000Damage;
 static ConVar g_cvMaxInvaders;
 int g_iScaleDefenders = -1;
 bool g_bScaleX1000;
+int g_iScaleTier;               // TitanTier_* of the mission while TF2x1000 is on, else Normal
 int g_iScaleAliveBase = -1;  // the server's own tf_mvm_max_invaders
 static int g_iScaleAliveCap = -1;   // the value set here, -1 none
 static bool g_bScaleSelf;           // tf_mvm_max_invaders is being set here
@@ -62,11 +63,8 @@ void Scale_Init()
 	g_cvScaleCount = CreateConVar("titan_mvm_scale_count", "10", "Percent fewer plain robots per wave per defender below 6 (giants, tanks, support and mission robots all stay)", _, true, 0.0, true, 15.0);
 	g_cvScaleAlive = CreateConVar("titan_mvm_scale_alive", "10", "Percent fewer robots alive at once (tf_mvm_max_invaders) per defender below 6", _, true, 0.0, true, 10.0);
 	g_cvScaleTest = CreateConVar("titan_mvm_scale_defenders", "0", "Tests: scale as if this many defenders were on RED (0 counts the humans)", _, true, 0.0, true, 10.0);
-	g_cvScaleX1000Health = CreateConVar("titan_mvm_scale_x1000_health", "8", "Robot and tank health factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 50.0);
-	g_cvScaleX1000Damage = CreateConVar("titan_mvm_scale_x1000_damage", "1.5", "Robot damage factor on top of the defender scaling while TF2x1000 is on", _, true, 1.0, true, 10.0);
+	ScaleX1000_Init();
 	g_cvScale.AddChangeHook(Scale_OnCvarChanged);
-	g_cvScaleX1000Health.AddChangeHook(Scale_OnCvarChanged);
-	g_cvScaleX1000Damage.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleHealth.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleDamage.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleExtra.AddChangeHook(Scale_OnCvarChanged);
@@ -153,25 +151,6 @@ bool Scale_Active()
 	return g_cvScale.BoolValue && Mvm_MapContains("mvm_") && Mvm_Playing();
 }
 
-/** TF2x1000 is on for this map (tf2x1000_enabled 1; Machine Attacks maps set 0 and unload it). */
-bool Scale_X1000()
-{
-	ConVar cv = FindConVar("tf2x1000_enabled");
-	return cv != null && cv.BoolValue;
-}
-
-/** x1000 health factor, 1.0 without TF2x1000. */
-float Scale_X1000Health()
-{
-	return g_bScaleX1000 ? g_cvScaleX1000Health.FloatValue : 1.0;
-}
-
-/** x1000 damage factor, 1.0 without TF2x1000. */
-float Scale_X1000Damage()
-{
-	return g_bScaleX1000 ? g_cvScaleX1000Damage.FloatValue : 1.0;
-}
-
 /** Health multiplier for `defenders` humans: under 6 takes off, over 6 adds, never under 0.25; times x1000. */
 float Scale_Health(int defenders)
 {
@@ -181,19 +160,19 @@ float Scale_Health(int defenders)
 	}
 	if (defenders < SCALE_BASE)
 	{
-		return Scale_Cut(defenders, g_cvScaleHealth.FloatValue) * Scale_X1000Health();
+		return Scale_Cut(defenders, ScaleX1000_Cut(g_cvScaleHealth.FloatValue)) * Scale_X1000Health();
 	}
-	return (1.0 + (defenders - SCALE_BASE) * g_cvScaleExtra.FloatValue / 100.0) * Scale_X1000Health();
+	return Scale_Extra(defenders, g_cvScaleExtra.FloatValue) * Scale_X1000Health();
 }
 
-/** Damage multiplier for `defenders` humans: under 6 takes off, never under 0.25; times x1000. */
+/** Damage multiplier for `defenders` humans: under 6 takes off, never under 0.25; times x1000, which also adds over 6. */
 float Scale_Damage(int defenders)
 {
 	if (defenders <= 0)
 	{
 		return 1.0;
 	}
-	return Scale_Cut(defenders, g_cvScaleDamage.FloatValue) * Scale_X1000Damage();
+	return Scale_Cut(defenders, g_cvScaleDamage.FloatValue) * Scale_X1000Damage() * ScaleX1000_ExtraDamage(defenders);
 }
 
 /** The most robots alive at once for `defenders` humans, -1 without tf_mvm_max_invaders. */
@@ -286,23 +265,28 @@ void Scale_Update()
 	}
 	int defenders = Scale_Active() ? Scale_Defenders() : 0;
 	bool x1000 = Scale_X1000();
+	int tier = x1000 && defenders > 0 ? Titan_CurrentTier() : TitanTier_Normal;
 	int alive = Scale_AliveFor(defenders);
 	float progress = defenders > 0 ? Scale_ProgressNow() : 1.0;
-	if (defenders == g_iScaleDefenders && x1000 == g_bScaleX1000 && alive == g_iScaleAliveCap && progress == g_fScaleProgress)
+	if (defenders == g_iScaleDefenders && x1000 == g_bScaleX1000 && tier == g_iScaleTier && alive == g_iScaleAliveCap && progress == g_fScaleProgress)
 	{
 		return;
 	}
 	g_iScaleDefenders = defenders;
 	g_bScaleX1000 = x1000;
+	g_iScaleTier = tier;
 	g_fScaleProgress = progress;
 	health.FloatValue = Scale_Health(defenders) * progress;
 	damage.FloatValue = Scale_Damage(defenders);
 	Scale_SetAlive(alive);
 	// The robots per wave follow defenders who join mid-wave too (only up).
 	Scale_WaveDefenders(defenders);
+	ScaleX1000_UpdateTanks();
 	if (defenders > 0)
 	{
-		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f, progress health x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_CountOn() ? Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue) : 100, Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage(), progress);
+		char difficulty[16];
+		Titan_TierName(tier, difficulty, sizeof(difficulty));
+		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f, progress health x%.2f), %s mission", defenders, health.FloatValue, damage.FloatValue, Scale_CountOn() ? Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue) : 100, Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage(), progress, difficulty);
 	}
 }
 
@@ -312,6 +296,7 @@ void Scale_Reset()
 	g_iScaleDefenders = -1;
 	g_fScaleProgress = 1.0;
 	Scale_ProgressForget();
+	ScaleX1000_Reset();
 	Scale_EndWave();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
 	ConVar damage = FindConVar("tf_populator_damage_multiplier");
@@ -333,7 +318,7 @@ void Scale_Reset()
 
 /**
  * At a wave start: plan the cut and say it. "Robots at 70% health and 70% damage, 28 of 40 robots
- * this wave, at most 16 at once, for 3 defenders." With x1000 "(x1000: health x8, damage x1.5
+ * this wave, at most 16 at once, for 3 defenders." With x1000 "(x1000: health x20, damage x1.75
  * included)" follows. 6 defenders or more keep the old line (more health only).
  */
 void Scale_Announce()
@@ -348,11 +333,11 @@ void Scale_Announce()
 	Scale_ProgressWave();
 }
 
-/** Progress (#139) is on for this map: titan_mvm_scale_progress 2, or 1 on a Machine Attacks map. */
+/** Progress (#139) is on for this map: titan_mvm_scale_progress 2, or 1 on a Machine Attacks map or with TF2x1000. */
 static bool Scale_ProgressOn()
 {
 	int mode = g_cvScaleProgress.IntValue;
-	return mode == 2 || (mode == 1 && Mvm_MapContains("mvm_ma_"));
+	return mode == 2 || (mode == 1 && (Mvm_MapContains("mvm_ma_") || ScaleX1000_Progress()));
 }
 
 /** 1 + `wavePercent` per wave after the first + `step` percent per whole `credits` spent, at most `cap`. */
@@ -378,7 +363,7 @@ static float Scale_ProgressNow()
 	{
 		return 1.0;
 	}
-	return Scale_Progress(Mvm_CurrentWave(), Scale_SpentAverage(), g_cvScaleProgressWave.FloatValue, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressCap.FloatValue);
+	return Scale_Progress(Mvm_CurrentWave(), Scale_SpentAverage(), g_cvScaleProgressWave.FloatValue, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, ScaleX1000_ProgressCap(g_cvScaleProgressCap.FloatValue));
 }
 
 /** Credits spent this mission, on average over the human defenders now on RED. */
@@ -474,7 +459,7 @@ static void Scale_ProgressWave()
 	}
 	int spent = Scale_SpentAverage();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
-	LogMessage("MvM scale progress wave %d: robot health x%.2f from progress (%s; %d credits spent per defender, %.0f%% per %d credits, %.0f%% per wave, cap x%.2f), robot health in all x%.2f", Mvm_CurrentWave(), g_fScaleProgress, Scale_ProgressOn() ? "on" : "off on this map", spent, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressWave.FloatValue, g_cvScaleProgressCap.FloatValue, health == null ? 0.0 : health.FloatValue);
+	LogMessage("MvM scale progress wave %d: robot health x%.2f from progress (%s; %d credits spent per defender, %.0f%% per %d credits, %.0f%% per wave, cap x%.2f), robot health in all x%.2f", Mvm_CurrentWave(), g_fScaleProgress, Scale_ProgressOn() ? "on" : "off on this map", spent, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressWave.FloatValue, ScaleX1000_ProgressCap(g_cvScaleProgressCap.FloatValue), health == null ? 0.0 : health.FloatValue);
 	int percent = RoundToNearest((g_fScaleProgress - 1.0) * 100.0);
 	if (percent > 0)
 	{

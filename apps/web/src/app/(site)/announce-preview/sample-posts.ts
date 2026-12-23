@@ -20,6 +20,22 @@ const author = (name: string, n: number): AuthorSummary => ({
 	username: null,
 });
 
+/** A post's items: one of each quality, and past six only counted. */
+const items = (count: number): SystemEvent["items"] => ({
+	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+		.slice(0, count)
+		.map((quality) => ({
+			fn: "",
+			href: "/items",
+			id: "",
+			image: "/art/items/juggernaut-disc.webp",
+			name: `${quality} Juggernaut Disc`,
+			quality,
+			type: "Consumable",
+		})),
+	more: Math.max(0, count - 6),
+});
+
 const MINUTE = 60_000;
 const START = Date.UTC(2026, 10, 29, 12);
 
@@ -53,13 +69,13 @@ const post = (
 
 export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 	post(1, "community_challenge_started", {
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		icon: "fist",
 		subtitle: "Destroy 1,000 tanks (312/1,000)",
 		title: "A new community goal has started.",
 	}),
 	post(2, "community_challenge_completed", {
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		icon: "check",
 		subtitle:
 			"Destroy 1,000 tanks 1,000/1,000 — Everyone who contributed has been rewarded.",
@@ -91,6 +107,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/giveaways",
 			icon: "gift",
+			items: items(3),
 			subtitle: "New player starter pack",
 			title: "Payload Pat is hosting a new giveaway",
 		},
@@ -117,6 +134,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 	post(10, "lottery_winner", {
 		href: "/casino/lottery",
 		icon: "ticket",
+		items: items(43),
 		subtitle: "with ticket number 102!",
 		title: "Ubersaw Uli has won $27 from Lottery #1",
 	}),
@@ -144,6 +162,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/lottery",
 			icon: "donate",
+			items: items(1),
 			subtitle: "worth $4.5 to this week's lottery.",
 			title: "Hale Yeah has contributed 1 items",
 		},
@@ -181,6 +200,116 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 			title: "Minicrit is looking for 6 players to join their party",
 		},
 		"Minicrit"
+	),
+	post(
+		19,
+		"rebirth",
+		{
+			href: "/rebirth",
+			icon: "trophy",
+			subtitle: "Now Rebirth 2, earning 2x career XP.",
+			title: "Ember was reborn",
+		},
+		"Ember"
+	),
+	post(
+		20,
+		"level_up",
+		{
+			href: "/leaderboards",
+			icon: "trophy",
+			subtitle: "On the way up again after Rebirth 1.",
+			title: "Wrenchley reached level 75",
+		},
+		"Wrenchley"
+	),
+	post(
+		21,
+		"battlepass_done",
+		{
+			href: "/battlepass",
+			icon: "ticket",
+			subtitle: "All 50 levels done.",
+			title: "Sticky Sue finished the Smissmas battle pass",
+		},
+		"Sticky Sue"
+	),
+	post(
+		22,
+		"achievement",
+		{
+			href: "/settings/customization",
+			icon: "check",
+			subtitle: "Unlocks Caution tape.",
+			title: "Pocket Medic reached 1,000 kills",
+		},
+		"Pocket Medic"
+	),
+	post(
+		23,
+		"title_won",
+		{
+			href: "/titles",
+			icon: "trophy",
+			subtitle: "Gifted 14 players.",
+			title: "Noel won the title Gift Giver",
+		},
+		"Noel"
+	),
+	post(
+		24,
+		"rare_drop",
+		{
+			href: "/drops",
+			icon: "box",
+			subtitle: "Legendary quality.",
+			title: "Market Gardener unboxed Golden Frying Pan",
+		},
+		"Market Gardener"
+	),
+	post(
+		25,
+		"guild_joined",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Rookie joined a guild",
+		},
+		"Rookie"
+	),
+	post(
+		26,
+		"guild_owner",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Captain Crit now leads a guild",
+		},
+		"Captain Crit"
+	),
+	post(
+		27,
+		"coinflip_win",
+		{
+			href: "/casino/coinflips",
+			icon: "donate",
+			subtitle: "Coinflip #4,812.",
+			title: "Lucky Lou won a $182.40 coinflip",
+		},
+		"Lucky Lou"
+	),
+	post(
+		28,
+		"jackpot_win",
+		{
+			href: "/casino/jackpot/history",
+			icon: "donate",
+			subtitle: "Round #1,207. The chance to win was 8.31%.",
+			title: "High Roller won the $640 jackpot",
+		},
+		"High Roller"
 	),
 ];
 

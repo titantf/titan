@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
-import { POST_MAX_LENGTH } from "@/components/social/composer";
+import { POST_MAX_LENGTH } from "@/components/social/composer-card";
 import { errorToast, rewardToast } from "@/components/social/feedback";
 import { useDraftLinkCard } from "@/components/social/link-card";
 import { MarkdownEditor } from "@/components/social/markdown-editor";

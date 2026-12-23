@@ -11,10 +11,8 @@ import { useState } from "react";
 
 import { BackpackCosmeticsView } from "@/components/flair/backpack-cosmetics";
 import { ProfileLookView } from "@/components/flair/profile-look";
-import {
-	LOADOUT_KEY,
-	LoadoutManager,
-} from "@/components/inventory/loadout-manager";
+import { LoadoutManager } from "@/components/inventory/loadout-manager";
+import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
 import { SeasonRewardsView } from "@/components/progression/season-reward";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
@@ -116,7 +114,7 @@ export function LookPreviewBoard() {
 	return (
 		<PageContainer className="space-y-10">
 			<PageHeader
-				description="Dev only. Sample data, no API calls."
+				description="Dev only. Sample data; only Wear it calls the API."
 				title="Look preview"
 			/>
 			<section className="space-y-3" data-shot="loadout">
@@ -160,6 +158,16 @@ export function LookPreviewBoard() {
 				<h2 className="font-semibold text-lg">Backpack, Cosmetics</h2>
 				<BackpackCosmeticsView
 					equipped={equipped}
+					look={
+						<ProfileLookView
+							equipped={equipped}
+							onEquip={wear}
+							owned={OWNED}
+							panel
+							seasonProgress={SEASON_PROGRESS}
+							self={SELF}
+						/>
+					}
 					onWear={wear}
 					owned={OWNED}
 					owner={SELF.steamId}

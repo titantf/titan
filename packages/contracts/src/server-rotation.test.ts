@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	bareMap,
 	groupEntries,
 	playlistOf,
 	rotationHas,
 	type ServerRotation,
+	sameMap,
 } from "./server-rotation";
 
 const rotation: ServerRotation = {
@@ -27,6 +29,27 @@ describe("server rotation", () => {
 		expect(groupEntries([{ group: "", map: "mvm_a" }])).toEqual([
 			{ maps: ["mvm_a"], name: null },
 		]);
+	});
+
+	test("a map listed twice in a run shows once", () => {
+		expect(
+			groupEntries([
+				{ group: "A", map: "gg_x" },
+				{ group: "A", map: "GG_X" },
+				{ group: "B", map: "gg_x" },
+			])
+		).toEqual([
+			{ maps: ["gg_x"], name: "A" },
+			{ maps: ["gg_x"], name: "B" },
+		]);
+	});
+
+	test("a running Workshop map is the map of the rotation", () => {
+		const running = "workshop/pl_upward.ugc123";
+		expect(bareMap(running)).toBe("pl_upward");
+		expect(sameMap(running, "PL_Upward")).toBe(true);
+		expect(playlistOf(rotation, running).group).toBe("Payload");
+		expect(rotationHas(rotation, running)).toBe(true);
 	});
 
 	test("the playlist is the first group with the map on now", () => {

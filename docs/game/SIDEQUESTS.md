@@ -1,10 +1,13 @@
-# Side quests (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290)
+# Team Contracts (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290, #1251)
 
-Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
-the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
-server. Each has a chat and HUD call-out, a marker, a time limit and a reward. A failed quest
-only costs the reward: it never changes the round or the match. The random capture and escort
-events of #670 are the same code (`titan_sidequests_random 1`).
+One system of team goals, run by the `titan-missions` plugin (#1251). A contract is either a
+**goal contract** (id `goal`, `titan-missions/run.sp`: the first team to reach a goal from the
+law pool wins, formerly a team mission) or one of the kinds below (`titan-missions/sidequest-*.sp`,
+ported from Renown's `sidequest_*.inc` and formerly called side quests; the file, convar and table
+names still say so, and this page calls one run of a kind a quest). One contract runs at a time on
+a server. They share the draw, the run key, the API events, the reward table, the history and the
+chat, HUD and panel texts. A failed contract only costs the reward: it never changes the round or
+the match.
 
 ## Kinds
 
@@ -63,8 +66,8 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   `MVM_Upgrade` key values command; refunds and respecs give credits back and are fine, and
   credits picked up count as usual. It runs for one wave, not on a clock (the HUD shows
   `ONE WAVE`); `titan_sidequests_noupgrades_seconds` (30 minutes) is only the longest run. Every
-  defender who played the wave is a contributor, and the reward is higher
-  (`titan_sidequests_noupgrades_xp` 1000).
+  defender who played the wave is a contributor, and the reward follows its
+  difficulty (see "Contributors and reward").
 - Revive the Medic (#1184): MvM and PvP, only while `titan-revives` (#901) is loaded and its
   markers run on the map. A friendly Medic (a fake client like the Engineers, 400 + 50 a
   teammate, up to 1200 health) appears at a free spot near the team and goes down at once; a
@@ -98,7 +101,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   health (escort: 300 + 75 a teammate, up to 1500; protect: 400 + 50 a teammate, up to 1200).
   They leave when the quest ends. The Civilian walks a nav mesh path (VScript
   `GetNavAreasFromBuildPath`) while a teammate is within 350 units, and only then.
-- Escort uses the real Civilian model from the titan content pack
+- Escort uses the real Civilian model from the Titan content pack
   (`models/player/civilian/civilian.mdl` and its skins in `materials/models/player/civilian_vip`).
   Players with the pack have it already; the others download it from FastDL when they join
   (21 files, about 12 MB compressed, once). Escort is skipped while
@@ -170,7 +173,7 @@ one-team quest.
   10 s. Destroying (harvesting) a pumpkin scores 1 for the team of the player who set it off
   (the last player to hit it; bots count for their team, only humans are paid), and each
   enemy its blast kills is 1 more (#1306). The HUD shows both teams' points and pumpkins
-  destroyed, redrawn at once on every harvest; the server log has a "Side quest pumpkin:"
+  destroyed, redrawn at once on every harvest; the server log has a "Team contract pumpkin:"
   line for each. More points when the clock runs out wins; a tie fails. Pumpkins left are
   removed (not set off, so not scored) at the end, on round end, on map change and when the
   plugin unloads.
@@ -207,8 +210,8 @@ one-team quest.
   the server is short of edicts.
 - The winning team's contributors are paid as for any quest. A tie (equal whole seconds, items
   or percent) or no score fails the race: nobody is paid.
-- The run is recorded with team `both` while it runs (the contracts page shows "RED vs BLU
-  race") and with the winning team once won; a failed race stays `both`.
+- The run is recorded with team `both` while it runs (the Team tab of the contracts page shows "RED vs
+  BLU") and with the winning team once won; a failed race stays `both`.
 - The ring is red or blue for the team holding it alone, white while contested, gold while
   empty.
 
@@ -234,7 +237,7 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 - laststand: one marked player per team; the team whose player dies first loses.
 - fort: each team defends its own fort on its side of the map and attacks the other one; the
   first fort to fall loses, else the one with more health left when the clock runs out wins.
-- The HUD and chat say `SIDE QUEST RACE`, markers carry the team name, and the boss bar shows
+- The HUD and chat say `CONTRACT RACE`, markers carry the team name, and the boss bar shows
   the leading team's progress.
 - `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
   the old one-team quest for that team.
@@ -245,9 +248,13 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
 Engineers, standing in the zone or the extraction point, within 600 units of the line) or by a kill or assist on the quest's targets. On a win every
-contributor still on the team gets the kind's base XP (`titan_sidequests_<kind>_xp`, else `titan_sidequests_xp`) (boosted like any other XP),
-paid by the API (`sidequests.complete`, at most 2000, at most 4 paid side quests a player an
-hour). Bots and the quest's own NPCs never count. In a race both teams' players contribute by
+contributor still on the team gets the reward of the contract's difficulty, paid by the API
+(`teamcontracts.complete`): base XP (boosted like any other XP) and a chance of one random item.
+Easy 500 XP and 10 percent, normal 1,000 XP and 25 percent, hard 2,000 XP and 50 percent, epic
+3,500 XP and always an item. A goal contract is epic. The table and each kind's difficulty are in
+`packages/game-contract/src/domains/quests-law-team-contracts.ts`; no convar changes them. The API
+pays a player at most 4 of the kinds below an hour, and one goal contract a server every 30
+minutes. A win also counts for the "win a team contract" objectives. Bots and the quest's own NPCs never count. In a race both teams' players contribute by
 standing in the zone, taking a pickup, carrying the briefcase or staying within 600 units of
 their carrier, pushing the cart, or by the kills and guarding above, and only the winning
 team's contributors are paid.
@@ -256,17 +263,18 @@ team's contributors are paid.
 
 | Convar | Default | What |
 |---|---|---|
-| `titan_sidequests` | `1` | Side quests on this server (0 also blocks `sm_forcecontract`). |
-| `titan_sidequests_random` | `1` | 1: random draws during a match (#670). 0: only `sm_forcecontract`. |
+| `titan_sidequests` | `1` | Team contracts on this server, goal contracts too (0 also blocks `sm_forcecontract`). |
+| `titan_sidequests_random` | `1` | 1: random draws during a match (#670). 0: only by staff command. |
 | `titan_sidequests_interval` | `600` | Seconds between two random draws (also the gap after a quest ends). |
-| `titan_sidequests_chance` | `50` | Percent chance a draw starts a quest. |
+| `titan_sidequests_chance` | `50` | Percent chance a draw starts a contract. |
+| `titan_missions_interval` | `2400` | Seconds from the end of a goal contract until the next one is due. |
+| `titan_missions_chance` | `40` | Percent chance that a draw takes the goal contract once one is due; else a kind below. |
+| `titan_missions_min_players` | `6` | Humans on the server needed for a goal contract. |
 | `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
 | `titan_sidequests_kinds` | all but `crits` | Kinds the random draws pick from (comma-separated). The MvM kinds never start off MvM. |
-| `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
+| `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where the kinds below never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
-| `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
 | `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
-| `titan_sidequests_<kind>_xp` | `0` (`noupgrades` 1000) | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
 | `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
@@ -278,17 +286,18 @@ team's contributors are paid.
 | `titan_sidequests_fort_damage_cap` | `5` | Most damage a fort takes in one second, in percent of its max health; 0 turns the cap off. |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
-A random draw also waits for: no team mission running, the round running (no waiting for
+A random draw also waits for: no contract running, the round running (no waiting for
 players, no setup time), and the map and mode not blocked. On MvM between waves a draw can only
 start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]` (staff, `b`; #1251).
-`sm_sidequest` is its old name and takes the same arguments. Players see every side quest as a
-team contract. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
-logs `Team contract <id> won, paying <xp> XP each ...` and each reward the API grants logs
-`Team contract reward paid: <player> got <xp> XP`.
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_sidequest` is its old name and takes the same arguments. `goal [pool key]` starts a goal
+contract and `stop` ends one, both only for staff who may use `sm_startmission`;
+`sm_startmission` and `sm_setmission` stay. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
+logs `Team contract <id> won, paying <xp> XP each ...` (a goal contract `Team contract goal won by <team>, paying ...`) and each reward the API grants logs
+`Team contract reward paid: <player> got <xp> XP and <item> (<id>)`.
 Starts that kind now for the named team (ignored on one-team modes and for races; on PvP no
 team starts a race for both, #1274), or a random kind the map can host, or stops the running quest (no reward).
 Without arguments it prints the usage and the running quest. It answers why a kind cannot
@@ -302,9 +311,9 @@ reach a zone fast.
 
 ## What players see
 
-- Chat at the start: `RED SIDE QUEST: <goal>. 4:00 on the clock. Follow the marker.` with a
+- Chat at the start: `RED TEAM CONTRACT: <goal>. 4:00 on the clock. Follow the marker.` with a
   sound, to every player who has mission notices on.
-- Center HUD line under the top bar: `RED SIDE QUEST: DEFEND THE SPOT  3:12` and the status
+- Center HUD line under the top bar: `RED TEAM CONTRACT: DEFEND THE SPOT  3:12` and the status
   (`Spot 84%, under attack`, `Civilian 820/1100 HP, 40% of the way`, `Engineers 2/2, lowest
   310/500 HP`, `Capturing 45 percent, 2 on the point`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
   crossed`, `Crit window: 4/8 kills`, `No upgrades bought, wave 3 running`), for every player of
@@ -314,20 +323,21 @@ reach a zone fast.
   captured (it fills up, with no low warning; #1277), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
-  or a titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
+  or a Titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
   text line. At 25% the quest team gets one chat warning with a sound. The bar goes away when
   the quest ends, on round end and on map change.
-- Side panel block (for players with the stats panel on): `Side Quest (RED)`, the title, the
-  clock and the status.
-- Races: chat and HUD say `SIDE QUEST RACE` (gold) instead of the team, the HUD line is
-  `SIDE QUEST RACE: HOLD THE HOT ZONE  1:12` and the status shows both scores and who holds the
+- Side panel block (for players with the stats panel on): the title with `[Team]`, `RED team
+  contract` or `RED vs BLU race`, the goal, the clock, the status and `Reward: 1,000 XP + item
+  chance`.
+- Races: chat and HUD say `CONTRACT RACE` (gold) instead of the team, the HUD line is
+  `CONTRACT RACE: HOLD THE HOT ZONE  1:12` and the status shows both scores and who holds the
   zone (`RED 12 s / BLU 7 s, RED holds it`, `..., contested`); pickup races count items
   (`RED 5 / BLU 3, 4 bars out`) and the cart race percent of the way to a goal
   (`RED 40 percent / BLU 0 percent`: never a `%` sign, which TF2 reads as a key bind, #1283).
   The side panel block is
-  `Side Quest (RED vs BLU)` and the zone's marker shows both scores. At the end:
-  `RED wins the SIDE QUEST RACE (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
-  `SIDE QUEST RACE failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`
+  `Team Contract (RED vs BLU)` and the zone's marker shows both scores. At the end:
+  `RED wins the CONTRACT RACE (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
+  `CONTRACT RACE failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`
 - Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
   the line, the targets and (no upgrades round) the upgrade stations, with their health or
   progress; a beam ring on the zone and the
@@ -343,7 +353,7 @@ reach a zone fast.
   Annotations go only to players with mission progress on (the default), and none show while
   `titan_sidequests_markers` is 0.
 - The Civilian and the Engineers spawn with 8 seconds of Uber (the server log says
-  `side quest: the Civilian starts with 8 s of Uber`) and take at most
+  `team contract: the Civilian starts with 8 s of Uber`) and take at most
   `titan_sidequests_npc_hit_cap` percent of their health a hit and
   `titan_sidequests_npc_damage_cap` percent a second (#1091), so one crit rocket cannot end
   the quest at once. Only the NPCs are capped; players and robots are not.
@@ -352,22 +362,25 @@ reach a zone fast.
   that reason.
 - The Civilian is 1.25 times normal size, like Renown's Courier, so it is easy to see and follow.
 - MvM (#1094): the last robots of a wave get a marker with their distance, every 2 seconds.
-- Chat at the end: `RED SIDE QUEST complete! <styled name>, <styled name> and 3 more earn the
-  reward.` or `RED SIDE QUEST failed: the Civilian went down. No reward this time.` Each paid
-  player also gets a private `You earned 500 XP from the side quest.`
+- Chat at the end: `RED TEAM CONTRACT complete! <styled name>, <styled name> and 3 more earn the
+  reward.` or `RED TEAM CONTRACT failed: the Civilian went down. No reward this time.` Each paid
+  player also gets a private `You earned 500 XP from the team contract.`, and an
+  item is named to the whole server.
 
 ## API
 
-- `sidequests.start` (progress, server-scoped): records the run in `game_side_quest_runs` for the
-  website's contracts page. A race is sent with team `both` (the page shows "RED vs BLU race").
-- `sidequests.complete` (value, server-scoped): closes it; on `won` pays the contributors and
-  sends the notice `sidequests.rewarded`. A won race is sent with the winning team; a failed
+- `teamcontracts.start` (progress, server-scoped, #1251): records the run in `game_side_quest_runs` for the
+  Team tab of the website's contracts page. A race is sent with team `both` (the page shows "RED vs BLU").
+- `teamcontracts.complete` (value, server-scoped, #1251): closes it; on `won` pays the contributors and
+  sends the notice `teamcontracts.rewarded`. A won race is sent with the winning team; a failed
   one with `both`.
-- `GET /api/progression/sidequests` (public): the runs not ended yet, with the server name and
-  its connect target. The contracts page (`/contracts`) shows them over the board with a Join
-  link; nothing shows while no server runs one.
+- `sidequests.start`, `sidequests.complete` and `missions.complete` are the old events: still
+  accepted from a server with an older plugin.
+- `GET /api/progression/team-contracts` (public): the runs not ended yet, with the server name,
+  its connect target and the reward. The Team tab (`/contracts/team`) shows them as cards with a
+  Join button, and under them every entry of the pool with what it pays.
 
-Contract: `packages/game-contract/src/domains/quests-law-sidequests.ts`
+Contract: `packages/game-contract/src/domains/quests-law-team-contracts.ts`
 ([reference](api/quests-law.md)). Server: `apps/server/src/services/game/quests-law/sidequests.ts`.
 
 ## MvM
@@ -449,14 +462,14 @@ blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) 
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
 2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
-   `titan_sidequests_<kind>_seconds` and `_xp` convars in `sidequest-state.sp` (the docs
-   generator needs literal names).
+   `titan_sidequests_<kind>_seconds` convar in `sidequest-state.sp` (the docs
+   generator needs a literal name).
 3. The contract's `SIDEQUEST_KINDS`, `SIDE_QUEST_KINDS` and `SIDE_QUEST_NAMES` in
    `packages/contracts/src/sidequests.ts`, the model's `kind` enum and the docs (gen).
 
 ## Open items
 
-- **Civilian model** (decided 19 Dec 2026, #865): the titan content pack's Civilian, offered
+- **Civilian model** (decided 19 Dec 2026, #865): the Titan content pack's Civilian, offered
   as a download with its skins. A server without the model file skips escort.
 - The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
   server.

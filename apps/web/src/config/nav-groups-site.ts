@@ -164,7 +164,7 @@ export const siteNavGroups: NavGroup[] = [
 			{
 				href: DOCS_URL,
 				icon: BookOpenIcon,
-				keywords: ["documentation", "guides", "api"],
+				keywords: ["documentation", "guides", "wiki", "game modes", "api"],
 				title: "Docs",
 			},
 		],

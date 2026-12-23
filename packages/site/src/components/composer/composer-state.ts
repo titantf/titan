@@ -3,7 +3,7 @@
  * bar is open (the reply box) or folded (the "Reply to …" pill), whether a
  * draft is waiting in it, and how the last reply went. The reply text itself
  * stays with the comment list that sends it (social/comments.tsx,
- * forum/comments.tsx); the bar only hears "draft", "sending", "sent" and
+ * forum/reply-composer.tsx); the bar only hears "draft", "sending", "sent" and
  * "failed". Search is not here: it lives in the header (#487).
  */
 

@@ -87,6 +87,8 @@ export interface DownloadItemProps {
 	big?: boolean;
 	className?: string;
 	description: string;
+	/** Why its update waits. */
+	hint?: string | null;
 	/** Drawn for a pack without pictures of its own. */
 	icon?: ReactNode;
 	meta: string;
@@ -116,7 +118,8 @@ export function Logo({ art, icon }: Pick<DownloadItemProps, "art" | "icon">) {
 }
 
 function Parts(props: DownloadItemProps) {
-	const { action, art, big, description, icon, meta, name, note, view } = props;
+	const { action, art, big, description, hint, icon, meta, name, note, view } =
+		props;
 	const state = props.state ?? IDLE;
 	const pictures = pictureCount(art);
 	const image = art ? (
@@ -127,7 +130,12 @@ function Parts(props: DownloadItemProps) {
 		</span>
 	);
 	const fit = art?.fit ? "" : undefined;
-	const failure = note ? <p className="dl-note">{note}</p> : null;
+	const said = note ?? hint;
+	const remark = said ? (
+		<p className="dl-note" data-hint={note ? undefined : ""}>
+			{said}
+		</p>
+	) : null;
 	const bar = <StateBar name={name} state={state} />;
 	if (view === "compact") {
 		return (
@@ -137,7 +145,7 @@ function Parts(props: DownloadItemProps) {
 					<h3 className="dl-name" title={name}>
 						{name}
 					</h3>
-					{failure ?? <p className="dl-meta">{meta}</p>}
+					{remark ?? <p className="dl-meta">{meta}</p>}
 				</div>
 				<div className="dl-tact">{action}</div>
 				{bar}
@@ -155,7 +163,7 @@ function Parts(props: DownloadItemProps) {
 				<div className="dl-txt">
 					<h3 className="dl-name">{name}</h3>
 					<p className="dl-meta">{meta}</p>
-					{failure ?? <p className="dl-desc">{description}</p>}
+					{remark ?? <p className="dl-desc">{description}</p>}
 				</div>
 				<p className="dl-meta">{meta}</p>
 				<div>
@@ -182,7 +190,7 @@ function Parts(props: DownloadItemProps) {
 					<h3 className="dl-name">{name}</h3>
 					<p className="dl-meta">{meta}</p>
 					{big ? <p className="dl-desc">{description}</p> : null}
-					{failure}
+					{remark}
 				</div>
 				{action}
 			</div>

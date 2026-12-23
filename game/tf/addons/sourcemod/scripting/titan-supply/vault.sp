@@ -49,7 +49,7 @@ void Vault_Create(const float origin[3])
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", vault);
-	Util_CreateOutline(vault, g_Vault.model, g_Vault.scale, pos, ang, Hook_SupplyDropOutline);
+	Outline_Create(vault, pos, Hook_LootOutline);
 
 	Event annotation = CreateEvent("show_annotation");
 	if (annotation != null)

@@ -26,8 +26,9 @@ import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
-import { hoursLabel, linesLabel, utcLabel } from "../format";
+import { hoursLabel, linesLabel } from "../format";
 import { OfferForm } from "./offer-form";
 import { RestockDialog } from "./restock-dialog";
 import { offersQuery } from "./supply-filters";
@@ -157,9 +158,9 @@ function OfferRow({
 				</p>
 			</TableCell>
 			<TableCell className="whitespace-normal text-xs tabular-nums">
-				<p>{utcLabel(offer.startsAt)}</p>
+				<p>{formatViewerDateTime(offer.startsAt)}</p>
 				<p className="text-muted-foreground">
-					{offer.endsAt ? `to ${utcLabel(offer.endsAt)}` : "No end"}
+					{offer.endsAt ? `to ${formatViewerDateTime(offer.endsAt)}` : "No end"}
 				</p>
 			</TableCell>
 			<TableCell>{hoursLabel(offer.deliveryHours)}</TableCell>
@@ -249,7 +250,7 @@ export function OffersTable({
 								<TableHead>Offer</TableHead>
 								<TableHead className="text-right">Price</TableHead>
 								<TableHead>Stock</TableHead>
-								<TableHead>On sale (UTC)</TableHead>
+								<TableHead>On sale</TableHead>
 								<TableHead>Delivery</TableHead>
 								<TableHead>State</TableHead>
 								<TableHead>Actions</TableHead>

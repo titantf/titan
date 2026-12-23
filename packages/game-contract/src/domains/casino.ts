@@ -27,6 +27,7 @@
 import { z } from "zod";
 
 import { ObjectIdString, SteamId64 } from "../common";
+import { LIMITS } from "../envelope/limits";
 import { defineEvent, defineSection } from "../registry";
 import { BountyClaimPayload, BountyClaimResult } from "./casino-bounty";
 import { JackpotRefund, JackpotRoundId } from "./casino-jackpot";
@@ -402,6 +403,7 @@ export const casinoDuelCancel = defineEvent({
 	emitters: ["titan-casino"],
 	immediate: true,
 	limits: { perPlayerPerMinute: 20, perServerPerMinute: 120 },
+	maxLatencyMs: LIMITS.defaultMaxLatencyMs,
 	payload: DuelCancelPayload,
 	result: DuelCancelResult,
 	type: "casino.duel.cancel",
@@ -567,6 +569,7 @@ export const casinoBountyClaim = defineEvent({
 	emitters: ["titan-bounty"],
 	immediate: true,
 	limits: { perPlayerPerMinute: 30, perServerPerMinute: 300 },
+	maxLatencyMs: LIMITS.defaultMaxLatencyMs,
 	payload: BountyClaimPayload,
 	referencedPlayers: (p) => [p.victimSteamId],
 	result: BountyClaimResult,

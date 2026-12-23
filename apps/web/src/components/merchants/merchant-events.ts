@@ -1,6 +1,6 @@
 // What each merchant can talk about on his page, from the page's own live
-// data: the Supply Store page, the market pulse and the contracts hub. Pure,
-// so the words can be tested; the order is what he says first.
+// data: the Supply Store page, the market pulse, the contracts hub and the
+// Bank. Pure, so the words can be tested; the order is what he says first.
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
@@ -8,6 +8,7 @@ import type { MarketPulse } from "@hype/contracts/market-browse";
 import type { MerchantEvent, MerchantId } from "@hype/contracts/merchants";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 
+import type { ExchangeOverview } from "@/components/commerce/types";
 import { rewardsLine } from "@/components/contracts-hub/hub-words";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
@@ -339,5 +340,46 @@ export function contractsNews(
 		key: `restock:${hub.jobs.nextRestockAt}`,
 		values: { time: until(hub.jobs.nextRestockAt, nowMs) },
 	});
+	return news;
+}
+
+/** The Bank data the Vaultkeeper reads. */
+export type BankFacts = Pick<ExchangeOverview, "recent" | "wallets">;
+
+/**
+ * The Vaultkeeper: the viewer's order still being handled, then what is in
+ * his wallets. `null` is a visitor, who is asked to sign in.
+ */
+export function bankNews(
+	bank: BankFacts | null
+): MerchantNews<"vaultkeeper">[] {
+	if (!bank) {
+		return [{ event: "signedOut", key: "signed-out", values: {} }];
+	}
+	const news: MerchantNews<"vaultkeeper">[] = [];
+	const open = bank.recent.find(
+		(order) => order.status === "pending" || order.status === "awaiting_trade"
+	);
+	if (open) {
+		news.push({ event: "waiting", key: `waiting:${open.id}`, values: {} });
+	}
+	const { credits: cents, gems, luckycoins } = bank.wallets;
+	if (cents > 0) {
+		news.push({
+			event: "credits",
+			key: `credits:${cents}`,
+			values: { credits: credits(cents) },
+		});
+	}
+	if (gems > 0) {
+		news.push({
+			event: "gems",
+			key: `gems:${gems}`,
+			values: { gems: countLabel(gems, "gem") },
+		});
+	}
+	if (cents <= 0 && gems <= 0 && luckycoins <= 0) {
+		news.push({ event: "empty", key: "empty", values: {} });
+	}
 	return news;
 }

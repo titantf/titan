@@ -1,9 +1,22 @@
 // Mann vs. Machine laws (legacy titan/law/event.sp "MvM"): bomb defence,
 // tanks, power-up canteens, waves, missions, Machine Attacks episodes,
 // shields, sentry busters and currency.
+//
+// Mission time (titantf/titan#357): complete_mission carries the mission's
+// duration in seconds as `extra`, the same for every player on the server.
+//   starts    when wave 1 starts, so setup before it doesn't count
+//   restarts  each time wave 1 starts again (lost wave 1, mission restarted
+//             or changed): nothing of the old attempt is left
+//   goes on   through a lost later wave and the breaks between waves
+//   unknown   after a map change, after a skipped wave, and when titan-law
+//             loaded mid-mission, until wave 1 starts; `extra` is then -1
+
+static float s_flMissionStart;    // GetEngineTime() of wave 1's start, 0.0 = unknown
+static int s_iMissionWave = -1;   // last wave started, from 0; -1 = none
 
 void MvM_Init()
 {
+	HookEvent("mvm_begin_wave", MvM_WaveBegin);
 	HookEvent("mvm_bomb_carrier_killed", MvM_BombCarrierKilled);
 	HookEvent("mvm_kill_robot_delivering_bomb", MvM_DefendDeliver);
 	HookEvent("mvm_bomb_reset_by_player", MvM_ResetBomb);
@@ -17,6 +30,43 @@ void MvM_Init()
 	HookEvent("mvm_sentrybuster_detonate", MvM_SentryBusterDetonate);
 	HookEvent("mvm_pickup_currency", MvM_Currency);
 	AddCommandListener(MvM_ChangeLevel, "changelevel");
+}
+
+void MvM_OnMapStart()
+{
+	MvM_ClearMissionTime();
+}
+
+static void MvM_ClearMissionTime()
+{
+	s_flMissionStart = 0.0;
+	s_iMissionWave = -1;
+}
+
+public void MvM_WaveBegin(Event event, const char[] name, bool dontBroadcast)
+{
+	int wave = event.GetInt("wave_index", -1); // from 0
+	if (wave == 0)
+	{
+		s_flMissionStart = GetEngineTime();
+	}
+	else if (wave < 0 || wave > s_iMissionWave + 1)
+	{
+		// Waves were skipped (mvm_jumptowave) or not seen: not a full run.
+		s_flMissionStart = 0.0;
+	}
+	s_iMissionWave = wave;
+}
+
+/** Whole seconds since wave 1 started, rounded up (at least 1), or -1 when the start is unknown. */
+static int MvM_MissionSeconds()
+{
+	if (s_flMissionStart <= 0.0)
+	{
+		return -1;
+	}
+	int seconds = RoundToCeil(GetEngineTime() - s_flMissionStart);
+	return seconds > 0 ? seconds : -1;
 }
 
 public void MvM_BombCarrierKilled(Event event, const char[] name, bool dontBroadcast)
@@ -87,7 +137,10 @@ public void MvM_WaveComplete(Event event, const char[] name, bool dontBroadcast)
 
 public void MvM_MissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_FireAll(LAW_COMPLETE_MISSION);
+	int seconds = MvM_MissionSeconds();
+	LogMessage("titan-law: mission won, complete_mission time %d s%s", seconds, seconds < 0 ? " (start not seen)" : "");
+	Law_FireAll(LAW_COMPLETE_MISSION, 0, 0, seconds);
+	MvM_ClearMissionTime();
 }
 
 /** A Machine Attacks episode counts when the map changes after 25 minutes of play. */

@@ -1,12 +1,12 @@
 import type { PublicBan } from "@hype/contracts/public-bans";
 import { cn } from "@hype/ui/lib/utils";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { banDurationLabel, banHasEnded } from "@/lib/ban-board";
-import { formatDayUtc } from "@/lib/format";
 
 /** The banned player: picture, name and career level, linking to their profile. */
 export function BanPlayer({
@@ -37,11 +37,11 @@ export function BanPlayer({
 	);
 }
 
-/** When the ban was issued, on Titan's clock (UTC), and its number. */
+/** The day the ban was issued, in the viewer's time zone, and its number. */
 export function BanIssued({ ban }: { ban: PublicBan }) {
 	return (
 		<span className="flex flex-col">
-			<span className="whitespace-nowrap">{formatDayUtc(ban.createdAt)}</span>
+			<ViewerDate at={ban.createdAt} className="whitespace-nowrap" />
 			<span className="break-all text-muted-foreground text-xs tabular-nums">
 				#{ban.id}
 			</span>
@@ -58,7 +58,6 @@ export function BanLength({ ban, now }: { ban: PublicBan; now: number }) {
 		return <span className="font-medium">Permanent</span>;
 	}
 	const duration = banDurationLabel(ban);
-	const end = `${banHasEnded(ban, now) ? "Ended" : "Ends"} ${formatDayUtc(ban.expiresAt)}`;
 	return (
 		<span className="flex flex-col">
 			{duration ? <span className="whitespace-nowrap">{duration}</span> : null}
@@ -68,7 +67,8 @@ export function BanLength({ ban, now }: { ban: PublicBan; now: number }) {
 					duration && "text-muted-foreground text-xs"
 				)}
 			>
-				{end}
+				{banHasEnded(ban, now) ? "Ended" : "Ends"}{" "}
+				<ViewerDate at={ban.expiresAt} />
 			</span>
 		</span>
 	);

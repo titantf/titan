@@ -8,12 +8,13 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { MicIcon, UserPlusIcon } from "lucide-react";
+import { MicIcon } from "lucide-react";
 
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
+import { PartyJoin } from "./party-join";
 
 /** LFG party board rows (legacy lfg.php table); `words` are marked. */
 export function LfgTable({
@@ -24,7 +25,7 @@ export function LfgTable({
 	words?: readonly string[];
 }) {
 	return (
-		<div className="overflow-x-auto rounded-lg border">
+		<div className="overflow-x-auto rounded-lg bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -41,14 +42,7 @@ export function LfgTable({
 					{parties.map((party) => (
 						<TableRow key={party.id}>
 							<TableCell>
-								<a
-									aria-label="Join party: add the leader as a friend on Steam"
-									className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted"
-									href={`steam://friends/add/${party.leader.steamId}`}
-									title="Join party: add as friend on Steam"
-								>
-									<UserPlusIcon className="size-3.5" />
-								</a>
+								<PartyJoin party={party} />
 							</TableCell>
 							<TableCell>
 								{party.voice ? (
@@ -74,6 +68,7 @@ export function LfgTable({
 								<span className="flex items-center gap-2">
 									<AuthorAvatar author={party.leader} size="sm" />
 									<AuthorName author={party.leader} />
+									<RoleBadge badge={party.leader.badge} />
 									<LevelPill author={party.leader} />
 									<a
 										className="text-muted-foreground text-xs hover:underline"

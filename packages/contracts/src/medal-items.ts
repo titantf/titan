@@ -13,8 +13,14 @@
 // Pure data and functions: web, native and the server import this file.
 import { COLLECTOR_RANKS } from "./collector-levels";
 import { CLASS_TIERS } from "./contract-time";
-import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import {
+	LEGACY_BADGE_TITAN1,
+	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
+} from "./flair-legacy";
+import type { ItemQuality } from "./items";
 import type { MedalProgress } from "./medal-progress";
+import { medalRarity } from "./medal-rarity";
 import type { PlayerLevelsResponse } from "./player-levels";
 import type { SeasonBadgeKind } from "./progression";
 import { REBIRTH_BADGES } from "./rebirth";
@@ -58,7 +64,7 @@ export interface MedalSeasonFacts {
 
 /** What the earned rules read: the reads the collection page makes. */
 export interface MedalEarnSources {
-	/** Owned legacy flair ids (the Titan 1 and Titan 2 medals). */
+	/** Owned legacy flair ids (the Titan 1, 2 and 3 medals). */
 	flair: { owned: readonly string[] } | null;
 	levels: PlayerLevelsResponse | null;
 	progress: MedalProgress | null;
@@ -94,6 +100,8 @@ export interface MedalItemDef {
 	/** The collection's medal id (`?medal=` on /inventory/medals). */
 	id: string;
 	name: string;
+	/** Its rarity (medal-rarity.ts), never Common. */
+	quality: ItemQuality;
 }
 
 const GRADES = [
@@ -154,12 +162,12 @@ const SANTA: readonly [keyof MedalProgress["santa"], string][] = [
 ];
 const CHALLENGE_SETS = [1, 5, 10, 25, 50] as const;
 const CONTRACT_NAMES: Record<(typeof CLASS_TIERS)[number], string> = {
-	grand: "Grand Quest",
+	grand: "Grand Contract",
 	s: "S Class",
 	ss: "SS Class",
 	sss: "SSS Class",
-	year10: "10 Year Quest",
-	year100: "100 Year Quest",
+	year10: "10 Year Contract",
+	year100: "100 Year Contract",
 };
 
 const def = (
@@ -167,7 +175,7 @@ const def = (
 	id: string,
 	name: string,
 	earned: MedalItemDef["earned"]
-): MedalItemDef => ({ earned, family, id, name });
+): MedalItemDef => ({ earned, family, id, name, quality: medalRarity(id) });
 
 function careerDefs(): MedalItemDef[] {
 	const out: MedalItemDef[] = [];
@@ -270,6 +278,9 @@ function seasonResultDefs(): MedalItemDef[] {
 		),
 		def("legacy", "legacy-2", "Titan 2 Legacy", (f) =>
 			f.legacy.has(LEGACY_BADGE_TITAN2)
+		),
+		def("legacy", "legacy-3", "Titan 3 medal", (f) =>
+			f.legacy.has(LEGACY_BADGE_TITAN3)
 		)
 	);
 	return out;
@@ -393,3 +404,32 @@ export function earnedMedalIds(s: MedalEarnSources): string[] {
 	const facts = medalFacts(s);
 	return MEDAL_ITEMS.filter((m) => m.earned(facts)).map((m) => m.id);
 }
+
+const NO_FACTS = medalFacts({
+	flair: null,
+	levels: null,
+	progress: null,
+	seasons: null,
+	years: null,
+});
+
+/** Whether going from `before` to `after` in one number earns a medal. */
+const earnsMedal = (
+	key: "careerBest" | "seasonBest",
+	before: number,
+	after: number
+): boolean =>
+	after > before &&
+	MEDAL_ITEMS.some(
+		(m) =>
+			!m.earned({ ...NO_FACTS, [key]: before }) &&
+			m.earned({ ...NO_FACTS, [key]: after })
+	);
+
+/** Whether a career level-up (lifetime levels) reaches a new medal. */
+export const careerMedalReached = (before: number, after: number): boolean =>
+	earnsMedal("careerBest", before, after);
+
+/** Whether a season level-up reaches a new medal (0: no level yet). */
+export const seasonMedalReached = (before: number, after: number): boolean =>
+	earnsMedal("seasonBest", before, after);

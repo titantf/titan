@@ -7,16 +7,13 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { Route } from "next";
 import Link from "next/link";
 
 import { countLabel } from "@/lib/format";
 
-import { prettyMap } from "./rotation-model";
+import { mapHref, prettyMap } from "./rotation-model";
 import { RotationGrid, useRotations, useTimeOnMap } from "./server-rotation";
 import type { ServerView } from "./types";
-
-const mapHref = (map: string) => `/maps/${encodeURIComponent(map)}` as Route;
 
 function Slot({
 	label,

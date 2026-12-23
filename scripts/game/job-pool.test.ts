@@ -9,6 +9,7 @@ import {
 	GUILD_JOBS,
 	POOL_JOBS,
 } from "../../apps/server/src/services/game/challenges-contracts/job-pool/index";
+import { NEW_MACHINE_ATTACKS_JOBS } from "../../apps/server/src/services/game/challenges-contracts/job-pool/machine-attacks-jobs";
 import type { JobSeed } from "../../apps/server/src/services/game/challenges-contracts/job-pool/seed-kit";
 import { sent } from "./sent-law-codes";
 
@@ -76,6 +77,13 @@ test("the pool has jobs for every class, the modes Titan runs and support play",
 		job.tasks.some((t) => ["assist", "extinguish", "heal"].includes(t.module))
 	);
 	expect(support.length).toBeGreaterThanOrEqual(5);
+});
+
+test("every Machine Attacks job of #1482 counts on episode maps only", () => {
+	const elsewhere = NEW_MACHINE_ATTACKS_JOBS.filter((job) =>
+		job.tasks.some((t) => !t.map?.startsWith("mvm_ma_ep"))
+	);
+	expect(elsewhere).toEqual([]);
 });
 
 test("guild contracts are the only ones with guild stars", () => {

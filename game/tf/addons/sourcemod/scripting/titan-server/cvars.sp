@@ -27,7 +27,7 @@ void Cvars_Init()
 {
 	g_cvFastDlDefault = CreateConVar("titan_fastdl_url", "https://zeus.titan.tf/tf/", "Default sv_downloadurl (titan_custom_fastdl_url wins).");
 	g_cvMapDownloadBase = CreateConVar("titan_map_download_base", "https://zeus.titan.tf/tf/maps", "sm_map_download_base of the map downloader plugin.");
-	g_cvDynamicMotdUrl = CreateConVar("titan_dynamicmotd_url", "https://titan.tf/motd.html", "dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (keep it tiny, #1262).");
+	g_cvDynamicMotdUrl = CreateConVar("titan_dynamicmotd_url", "https://titan.tf/welcome?ingame=1", "dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (the welcome page, #1510; keep it light, #1262).");
 	g_cvFastDl.AddChangeHook(Cvars_OnFastDlChanged);
 	ConVar tags = FindConVar("sv_tags");
 	if (tags != null)

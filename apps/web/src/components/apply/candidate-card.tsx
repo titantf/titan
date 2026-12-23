@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PersonAvatar } from "@/components/support/person-chip";
 import { formatNumber } from "@/lib/format";
@@ -141,6 +142,7 @@ export function CandidateCard({
 							level={c.person.level}
 							rebirths={c.person.rebirths}
 						/>
+						<PlayerRole steamId={c.person.steamId} />
 						<span className="truncate">· {candidateFacts(c).join(" · ")}</span>
 					</p>
 				</div>

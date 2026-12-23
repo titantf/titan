@@ -1,11 +1,13 @@
 // One item of a saved TF2 loadout and the rules a list of them follows
 // without the item catalog: one item per weapon slot, one taunt, at most three
-// cosmetics, each item once, Australium and Festive only on weapons. The
-// builder checks these before sending; the server adds the catalog checks
-// (the item exists for the class, in its slot, with a skin, wear and effect it can have).
+// cosmetics, each item once, Australium, Festive and killstreaks only on
+// weapons. The builder checks these before sending; the server adds the catalog
+// checks (the item exists for the class, in its slot, with a skin, wear and
+// effect it can have).
 
 import { z } from "zod";
 
+import { KILLSTREAK_SHEENS } from "../player-setting-types";
 import { skinSchema, wearSchema } from "../tf2-items/skin";
 
 /** Item slots as the item catalog names them, and the taunt (taunts.json). A
@@ -36,14 +38,23 @@ const MAX_DEFINDEX = 1_000_000;
 const MAX_PAINT = 0xff_ff_ff;
 const MAX_EFFECT_ID = 100_000;
 const MAX_STYLE = 64;
+const MAX_KILLSTREAK = 3;
+/** The lowest killstreak that shines: Specialized. */
+const SHEEN_KILLSTREAK = 2;
+/** The last sheen TF2 has; KILLSTREAK_SHEENS names them by id, 0 for none. */
+const MAX_SHEEN = KILLSTREAK_SHEENS.length - 1;
 
 export const loadoutItemSchema = z
 	.object({
 		australium: z.boolean().optional(),
 		defindex: z.number().int().min(0).max(MAX_DEFINDEX),
 		festive: z.boolean().optional(),
+		/** 1 Killstreak, 2 Specialized, 3 Professional. */
+		killstreak: z.number().int().min(1).max(MAX_KILLSTREAK).optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(MAX_PAINT).optional(),
+		/** Killstreak sheen by its id in KILLSTREAK_SHEENS. */
+		sheen: z.number().int().min(1).max(MAX_SHEEN).optional(),
 		/** Weapon skin: its paint kit id (tf2-items/skin.ts). */
 		skin: skinSchema.optional(),
 		slot: loadoutSlotSchema,
@@ -55,6 +66,36 @@ export const loadoutItemSchema = z
 	})
 	.strict();
 export type LoadoutItem = z.infer<typeof loadoutItemSchema>;
+
+type Killstreak = Pick<LoadoutItem, "killstreak" | "sheen">;
+
+/** What an item keeps of a killstreak: nothing on a cosmetic or a taunt, and
+ * a sheen only from a Specialized killstreak up, when TF2 has that sheen. */
+export function killstreakFor(
+	slot: LoadoutSlot,
+	{ killstreak, sheen }: Killstreak
+): Killstreak {
+	if (!killstreak || slot === "cosmetic" || slot === "taunt") {
+		return {};
+	}
+	const shines =
+		sheen !== undefined &&
+		sheen >= 1 &&
+		sheen <= MAX_SHEEN &&
+		killstreak >= SHEEN_KILLSTREAK;
+	return shines ? { killstreak, sheen } : { killstreak };
+}
+
+/** What an item says of a killstreak it cannot have. */
+function killstreakProblem(item: LoadoutItem): string | undefined {
+	const kept = killstreakFor(item.slot, item);
+	if (kept.killstreak !== item.killstreak) {
+		return "Only weapons can have a killstreak";
+	}
+	return kept.sheen === item.sheen
+		? undefined
+		: "A sheen needs a Specialized or Professional Killstreak";
+}
 
 /** Slot and attribute rules that need no catalog. */
 export function findLoadoutItemProblems(
@@ -87,6 +128,10 @@ export function findLoadoutItemProblems(
 				index,
 				message: "Only weapons can be Australium or Festive",
 			});
+		}
+		const refused = killstreakProblem(item);
+		if (refused) {
+			problems.push({ index, message: refused });
 		}
 	}
 	return problems;

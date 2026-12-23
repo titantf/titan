@@ -1,4 +1,4 @@
-// Player docs parity for team missions (apps/fumadocs progression/quests.mdx):
+// Player docs parity for goal Team Contracts (apps/fumadocs progression/quests.mdx):
 // the goal scaling table and rules the page quotes are computed with the same
 // `MISSION_SCALE` formula the server checks and the plugin runs, and the
 // mission limits match `MISSIONS`. Pure: no database. (docs-parity.test.ts
@@ -20,15 +20,15 @@ const PAGE = join(
 	"../../fumadocs/content/docs/progression/quests.mdx"
 );
 const page = readFileSync(PAGE, "utf8");
-const section = page.slice(page.indexOf("## Team missions"));
+const section = page.slice(page.indexOf("## Team Contracts"));
 
 const ROW =
 	/^\| (\d+)(?: to (\d+)| or more)? \| ([\d.]+)× \| (\d+) \| (\d+) \|\r?$/gm;
 const TABLE_POINTS = 50;
 
-describe("team missions docs (progression/quests.mdx)", () => {
+describe("Team Contracts docs (progression/quests.mdx)", () => {
 	test("the section exists", () => {
-		expect(page).toContain("## Team missions");
+		expect(page).toContain("## Team Contracts");
 	});
 
 	test("the goal table is the formula's", () => {

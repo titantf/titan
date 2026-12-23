@@ -6,6 +6,7 @@ import {
 	craftBatchResultSchema,
 	fragmentOpenSchema,
 } from "@hype/contracts/inventory-schemas";
+import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { type Context, Hono } from "hono";
@@ -37,7 +38,6 @@ import {
 	INVENTORY_MODES,
 	INVENTORY_ORDERS,
 	InventoryError,
-	ITEM_CATEGORIES,
 	inspectItem,
 	inventorySummary,
 	LOADOUT_PRESETS,
@@ -86,7 +86,7 @@ export const itemRoutes = new Hono<AppEnv>()
 	.get("/meta", (c) =>
 		c.json({
 			cardSeries: CARD_SERIES.map(({ id, title }) => ({ id, title })),
-			categories: ITEM_CATEGORIES,
+			categories: INVENTORY_ITEM_TYPES,
 			loadoutPresets: LOADOUT_PRESETS,
 			loadoutSlots: LOADOUT_SLOTS,
 			modes: INVENTORY_MODES,
@@ -119,7 +119,10 @@ export const itemRoutes = new Hono<AppEnv>()
 				mode: z.enum(INVENTORY_MODES).default("inspect"),
 				order: z.coerce.number().int().min(1).max(8).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
+				quality: z.string().max(32).optional(),
 				search: z.string().max(100).optional(),
+				// Only what may be listed or traded.
+				tradable: z.enum(["1"]).optional(),
 				// Only the copies you have not looked at yet (#226).
 				unseen: z.enum(["1"]).optional(),
 			})
@@ -140,7 +143,13 @@ export const itemRoutes = new Hono<AppEnv>()
 			const [page, summary] = await Promise.all([
 				listInventory(
 					profile.userId,
-					{ ...query, mode, unseen: owner.isOwner && query.unseen === "1" },
+					{
+						...query,
+						facets: query.page === 1,
+						mode,
+						tradable: query.tradable === "1",
+						unseen: owner.isOwner && query.unseen === "1",
+					},
 					viewerOf(c)
 				),
 				inventorySummary(profile.userId),

@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ComponentProps, CSSProperties } from "react";
 
@@ -36,15 +35,6 @@ export function ClassIcon({
 	);
 }
 
-/** The Titan+ mark beside a player's name (lists, team columns, the lobby). */
-export function PlusBadge({ className }: { className?: string }) {
-	return (
-		<Badge className={className} variant="plus">
-			Titan+
-		</Badge>
-	);
-}
-
 /**
  * A player's Steam picture in a ring of their team colour (servers.css,
  * `.player-face`); a player with no picture gets their class silhouette.
@@ -59,7 +49,7 @@ export function PlayerFace({
 	player: Pick<LivePlayer, "avatar" | "name" | "steamId" | "team">;
 } & Pick<
 	ComponentProps<typeof PlayerPicture>,
-	"className" | "hat" | "size" | "title"
+	"className" | "size" | "title"
 >) {
 	return (
 		<PlayerPicture
@@ -99,7 +89,6 @@ export function FaceStack({
 		<span aria-label={label} className={cn("face-stack", className)} role="img">
 			{shown.map((p) => (
 				<PlayerFace
-					hat={false}
 					key={p.steamId}
 					player={p}
 					title={`${p.name}, level ${p.level}`}

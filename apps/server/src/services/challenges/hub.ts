@@ -3,12 +3,14 @@
 // buckets each set belongs to.
 
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
+import { compareStepNames } from "@hype/contracts/step-order";
 import {
 	ACTIVE_CHALLENGES_WARNING,
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeRequirementModel,
 	ChallengeSetModel,
+	EventModel,
 	MAX_ACTIVE_CHALLENGES,
 	type mongoose,
 	UserChallengeModel,
@@ -16,7 +18,9 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
+import { packArt } from "./mvm-pack-art";
 import {
 	isExpired,
 	percent,
@@ -47,6 +51,9 @@ export type {
 const compareName = (a: { name: string }, b: { name: string }) =>
 	a.name < b.name ? -1 : Number(a.name > b.name); // legacy ORDER BY BIN(name)
 
+const comparePosition = (a: ChallengeDoc, b: ChallengeDoc) =>
+	(a.position ?? 0) - (b.position ?? 0) || compareName(a, b);
+
 interface ChallengeDoc {
 	_id: Id;
 	description?: string | null;
@@ -56,6 +63,8 @@ interface ChallengeDoc {
 	name: string;
 	parameters?: string | null;
 	points: number;
+	/** The order of an event campaign. */
+	position?: number | null;
 	setId: Id;
 	/** Absent or null on 189 challenges of the legacy import. */
 	unlockAt?: Date | null;
@@ -177,11 +186,20 @@ function challengeView(
 	};
 }
 
+interface EventDoc {
+	_id: Id;
+	banner?: string | null;
+	title: string;
+}
+
 interface HubContext {
 	challengesBySet: Map<string, ChallengeDoc[]>;
+	events: Map<string, EventDoc>;
 	hosts: Map<string, UserView>;
 	lockedBy: Map<string, string[]>;
 	now: Date;
+	/** Picture of a Machine Attacks pack, by season key (#1557). */
+	packArt: Map<string, string>;
 	rewardMap: Map<string, RewardView[]>;
 	rowByChallenge: Map<string, RowDoc>;
 	setRewardMap: Map<string, RewardView[]>;
@@ -194,16 +212,25 @@ interface SetDoc {
 	code: string;
 	description?: string | null;
 	enabled: boolean;
+	/** The event it is the campaign of (#1495). */
+	eventId?: Id | null;
 	expiresAt?: Date | null;
+	image?: string | null;
 	name: string;
 	plusMonths?: number | null;
 	rewardRequirement: number;
+	/** The host who gives their own items as the rewards (#1496). */
+	rewardsFrom?: Id | null;
+	seasonKey?: string | null;
 	unlockAt?: Date | null;
 }
 
 function setView(set: SetDoc, ctx: HubContext): HubSet {
 	const id = String(set._id);
-	const list = [...(ctx.challengesBySet.get(id) ?? [])].sort(compareName);
+	const event = ctx.events.get(String(set.eventId));
+	const list = [...(ctx.challengesBySet.get(id) ?? [])].sort(
+		set.eventId ? comparePosition : compareName
+	);
 	const statuses: UserChallengeStatus[] = [];
 	let points = 0;
 	let progress = 0;
@@ -238,15 +265,23 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 			statuses.length,
 			completed
 		),
-		buckets: setBuckets(set, statuses, ctx.now),
+		buckets: setBuckets(set, statuses, ctx.now, list.length),
 		categoryId: String(set.categoryId),
 		challenges,
 		description: set.description ?? "",
+		event: set.eventId
+			? { id: String(set.eventId), title: event?.title ?? "" }
+			: null,
 		expired: isExpired(set, ctx.now),
 		expiresAt: set.expiresAt ? set.expiresAt.toISOString() : null,
 		hasCode: set.code !== "",
 		host: set.authorId ? (ctx.hosts.get(String(set.authorId)) ?? null) : null,
 		id,
+		image:
+			set.image ||
+			event?.banner ||
+			ctx.packArt.get(set.seasonKey ?? "") ||
+			null,
 		lockedBy: ctx.lockedBy.get(id) ?? [],
 		name: set.name,
 		plusMonths,
@@ -269,53 +304,85 @@ export async function buildHub(
 	}).lean<SetDoc[]>();
 	const setIds = sets.map((s) => s._id);
 
-	const [challenges, rows, requirements, setRewardMap, activeCount, hosts] =
-		await Promise.all([
-			ChallengeModel.find(
-				{ setId: { $in: setIds } },
-				{
-					description: 1,
-					filter: 1,
-					map: 1,
-					name: 1,
-					parameters: 1,
-					points: 1,
-					setId: 1,
-					unlockAt: 1,
-				}
-			).lean<ChallengeDoc[]>(),
-			UserChallengeModel.find(
-				{ userId },
-				{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
-			).lean<RowDoc[]>(),
-			ChallengeRequirementModel.find(
-				{ setId: { $in: setIds } },
-				{ requiredSetId: 1, setId: 1 }
-			).lean<RequirementDoc[]>(),
-			setRewards(setIds),
-			countActiveChallenges(userId, now),
-			userViews(sets.map((s) => s.authorId)),
-		]);
+	const [
+		challenges,
+		rows,
+		requirements,
+		setRewardMap,
+		activeCount,
+		hosts,
+		events,
+	] = await Promise.all([
+		ChallengeModel.find(
+			{ setId: { $in: setIds } },
+			{
+				description: 1,
+				filter: 1,
+				map: 1,
+				name: 1,
+				parameters: 1,
+				points: 1,
+				position: 1,
+				setId: 1,
+				unlockAt: 1,
+			}
+		).lean<ChallengeDoc[]>(),
+		UserChallengeModel.find(
+			{ userId },
+			{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
+		).lean<RowDoc[]>(),
+		ChallengeRequirementModel.find(
+			{ setId: { $in: setIds } },
+			{ requiredSetId: 1, setId: 1 }
+		).lean<RequirementDoc[]>(),
+		setRewards(setIds),
+		countActiveChallenges(userId, now),
+		userViews(sets.map((s) => s.authorId)),
+		EventModel.find(
+			{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
+			{ banner: 1, title: 1 }
+		).lean<EventDoc[]>(),
+	]);
 
-	const [rewardMap, lockedBy] = await Promise.all([
+	const [rewardMap, lockedBy, art] = await Promise.all([
 		challengeRewards(
 			challenges
 				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
 				.map((c) => c._id)
 		),
 		lockedByMap(requirements, rows),
+		// A pack without its picture still shows, with its group's.
+		packArt().catch(() => new Map<string, string>()),
 	]);
+	// Items a host gave run out: a reward nobody can earn any more is not shown.
+	const held = new Set(
+		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
+	);
+	await dropSpent(
+		[rewardMap, setRewardMap],
+		[
+			...held,
+			...challenges
+				.filter((c) => held.has(String(c.setId)))
+				.map((c) => String(c._id)),
+		]
+	);
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
+		events: new Map(events.map((e) => [String(e._id), e])),
 		hosts,
 		lockedBy,
 		now,
+		packArt: art,
 		rewardMap,
 		rowByChallenge: new Map(rows.map((r) => [String(r.challengeId), r])),
 		setRewardMap,
 	};
 	const setsByCategory = groupBy(
-		[...sets].sort(compareName).map((set) => setView(set, ctx)),
+		// In reading order: "Ep 2" before "Ep 10".
+		[...sets]
+			.sort((a, b) => compareStepNames(a.name, b.name) || compareName(a, b))
+			.map((set) => setView(set, ctx)),
 		(s) => s.categoryId
 	);
 

@@ -90,7 +90,13 @@ export function ItemPreview({
 		);
 	}
 	if (kind === "site") {
-		return <SiteLookPreview className={className} fn={item.function} />;
+		return (
+			<SiteLookPreview
+				className={className}
+				compact={compact}
+				fn={item.function}
+			/>
+		);
 	}
 	if (kind === "effect") {
 		const effect = (

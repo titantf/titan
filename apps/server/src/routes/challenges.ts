@@ -10,7 +10,7 @@
 // GET    /leaderboards/challenge/:id        per-challenge progress of every player
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
-// GET    /community                         current week + recent weeks + your part
+// GET    /community                         current week + recent weeks + reward chests + your part
 // GET    /community/weeks/:week             one week (for feed posts)
 // /factory/**                              staff: Challenge Factory (./challenges/factory.ts)
 //
@@ -41,8 +41,11 @@ import {
 	communityPartOf,
 	communityWeekByNumber,
 	currentCommunityWeek,
-	recentCommunityWeeks,
 } from "../services/challenges/community";
+import {
+	communityChests,
+	recentCommunityWeeks,
+} from "../services/challenges/community-history";
 import { buildHub } from "../services/challenges/hub";
 import {
 	challengeLeaderboard,
@@ -62,7 +65,7 @@ function actorOf(c: AppContext) {
 export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/hub",
-		describe({ summary: "Challenges hub", tags: TAGS }),
+		describe({ summary: "Campaign contracts hub", tags: TAGS }),
 		requireUser,
 		async (c) => {
 			const profile = currentProfile(c);
@@ -71,7 +74,10 @@ export const challengesRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/sets/:id/accept",
-		describe({ summary: "Accept or re-enable a challenge set", tags: TAGS }),
+		describe({
+			summary: "Accept or re-enable a campaign contract",
+			tags: TAGS,
+		}),
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
 		idempotent(),
@@ -84,7 +90,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.post(
 		"/sets/:id/disable",
 		describe({
-			summary: "Disable a challenge set (progress kept)",
+			summary: "Disable a campaign contract (progress kept)",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -111,7 +117,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/leaderboards/challenge/:id",
 		describe({
-			summary: `Per-challenge progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
+			summary: `Per-goal progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
 			tags: TAGS,
 		}),
 		validate("param", idParam),
@@ -150,7 +156,8 @@ export const challengesRoutes = new Hono<AppEnv>()
 		});
 	})
 	.get("/community", async (c) => {
-		const [current, recent] = await Promise.all([
+		const [chests, current, recent] = await Promise.all([
+			communityChests(),
 			currentCommunityWeek(),
 			recentCommunityWeeks(),
 		]);
@@ -158,7 +165,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 		const steamId = c.get("profile")?.steamId;
 		const you =
 			current && steamId ? await communityPartOf(current.id, steamId) : null;
-		return c.json({ current, recent, you });
+		return c.json({ chests, current, recent, you });
 	})
 	.get(
 		"/community/weeks/:week",

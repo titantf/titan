@@ -33,7 +33,7 @@ function OfferSlot({
 	return (
 		<article
 			aria-label="Third contract: not picked yet"
-			className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed p-5 text-center"
+			className="flex flex-col items-center justify-center gap-4 rounded-2xl bg-tint p-5 text-center"
 		>
 			<ul aria-label="The three choices" className="flex gap-2">
 				{offer.options.map((option) => {

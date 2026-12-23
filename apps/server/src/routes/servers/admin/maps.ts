@@ -7,6 +7,11 @@ import {
 	mapNextUpdateSchema,
 } from "@hype/contracts/maps";
 import {
+	type MapFeedbackPage,
+	mapFeedbackPageSchema,
+	mapFeedbackQuerySchema,
+} from "@hype/contracts/maps-admin";
+import {
 	MAP_NAME_RE,
 	parseMapNames,
 } from "@hype/contracts/staff-maps-commands";
@@ -26,6 +31,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { listFeedback } from "../../../services/maps/feedback";
 import { setNextMapUpdate } from "../../../services/maps/next-update";
 import { toStaffMapDto } from "../../../services/servers/dto";
 import { idParam } from "./shared";
@@ -64,6 +70,21 @@ const mapPatchSchema = z
 	});
 
 export const mapRoutes = new Hono<AppEnv>()
+	/** GET /maps/feedback?map=: what players sent with !feedback (#421). */
+	.get(
+		"/maps/feedback",
+		describe({
+			errors: [{ code: "INVALID_CURSOR", status: 400 }],
+			response: mapFeedbackPageSchema,
+			summary: "What players wrote about a map with !feedback, newest first",
+		}),
+		requireRole("mod"),
+		validate("query", mapFeedbackQuerySchema),
+		async (c) => {
+			const body: MapFeedbackPage = await listFeedback(c.req.valid("query"));
+			return c.json(body);
+		}
+	)
 	/**
 	 * PUT /maps/next-update { at, note } (#427): when the next map rotation
 	 * update lands; the Maps page counts down to it. `at: null` clears it.

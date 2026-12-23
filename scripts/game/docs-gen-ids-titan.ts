@@ -12,7 +12,7 @@ import {
 	CLASS_CONTRACT_TIERS,
 	CONTRACT_CATEGORIES,
 } from "../../packages/game-contract/src/domains/challenges-contracts";
-import { LOADOUT_SLOTS } from "../../packages/game-contract/src/domains/items";
+import { LOADOUT_SLOTS } from "../../packages/game-contract/src/domains/items-slots";
 import { TF_CLASS_BY_INDEX } from "../../packages/game-contract/src/domains/maps";
 import { REPORT_CATEGORIES } from "../../packages/game-contract/src/domains/players-chat";
 import {
@@ -58,7 +58,7 @@ import { MODES_DIR, readGameModes } from "./modes-ini";
 import { ROOT } from "./plugin-deps";
 
 const CONTRACT = "packages/game-contract/src/domains";
-const ITEMS_TS = `${CONTRACT}/items.ts`;
+const LOADOUT_TS = `${CONTRACT}/items-slots.ts`;
 const CONSUMABLES_TS = `${CONTRACT}/store/consumables.ts`;
 const CHEATS_TS = `${CONTRACT}/store/cheat-codes.ts`;
 const CONTRACTS_TS = `${CONTRACT}/challenges-contracts.ts`;
@@ -140,7 +140,7 @@ export function itemsPage(): Page {
 				])
 			),
 			"## Loadout slots",
-			doc(ITEMS_TS, "LOADOUT_SLOTS"),
+			doc(LOADOUT_TS, "LOADOUT_SLOTS"),
 			table(
 				"loadout slots",
 				["Key", "Loadout ID", "Label", "Item type contains"],
@@ -271,7 +271,7 @@ export function modesPage(): Page {
 			),
 		],
 		description:
-			"Every game mode titan detects, with how it is detected, and the objective codes each mode adds.",
+			"Every game mode Titan detects, with how it is detected, and the objective codes each mode adds.",
 		slug: "modes",
 		title: "Game modes",
 	};

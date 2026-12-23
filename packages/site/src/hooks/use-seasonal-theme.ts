@@ -93,7 +93,7 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Decorations (hats, snow caps, lights) show while a season is on and the
+ * Decorations (snow caps, lights) show while a season is on and the
  * quiet look is off.
  */
 export function useSeasonDecor(): Season | null {

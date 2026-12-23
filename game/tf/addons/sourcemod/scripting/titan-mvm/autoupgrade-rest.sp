@@ -1,0 +1,144 @@
+// titan-mvm auto-upgrade: what is left after the plan (titantf/titan#1327). Used by autoupgrade-spend.sp.
+//
+// When every plan step the station sells is maxed or not for the player's items, the cash goes on: each
+// other upgrade on the station's list is bought for each item the player has, weapons first, then the
+// player's own upgrades (the other way round when the player put body first), until TF2 turns all of them down or the cash is gone. TF2's own list and the
+// Machine Attacks lists go the same way. TF2 decides what an item takes. Canteen charges are not in here:
+// the plan fills an empty canteen, and one the player filled stays.
+//
+// Then the player reads "everything is maxed" once in chat. It is said again only after more was bought,
+// such as after a lost wave took upgrades back. Canteen charges do not count for that.
+//
+// Log lines (grep "autoupgrade:"): the buys and skips of autoupgrade-spend.sp, with reason=rest level<l>, and
+//   autoupgrade: <steamid> <class> everything is maxed on this <stock|MA|custom> list, cash=<n>
+
+static bool s_bRestBought[MAXPLAYERS + 1];   // something was bought since "everything is maxed" was said
+
+/** Another player, or another map. */
+void AutoRest_Forget(int client)
+{
+	s_bRestBought[client] = false;
+}
+
+/** Levels were bought, by the plan or by the rest. */
+void AutoRest_Bought(int client, int slot)
+{
+	if (slot != AUTO_SLOT_CANTEEN)
+	{
+		s_bRestBought[client] = true;
+	}
+}
+
+/** Buys what the plan does not name, inside the batch of AutoUpgrade_Spend. */
+void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, int &count, bool &begun, bool &limited)
+{
+	int slots[6];
+	int slotCount = AutoRest_Slots(client, class, slots);
+	char reason[32];
+	AutoEntry entry;
+	AutoStep step;
+	for (int k = 0; k < slotCount && !limited; k++)
+	{
+		step.slot = slots[k];
+		for (int i = 0; i < g_hAutoList.Length && !limited; i++)
+		{
+			g_hAutoList.GetArray(i, entry);
+			strcopy(step.attr, sizeof(step.attr), entry.attr);
+			if (entry.group != AutoUpgrade_GroupOf(step.slot) || AutoRest_Earlier(i, entry)
+				|| AutoRest_InPlan(plan, step) || !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
+			{
+				continue;
+			}
+			int price = 0, id = AUTO_STEP_REST + k * 1000 + i;
+			int levels = AutoUpgrade_BuyStep(client, class, id, step, kind, count, begun, limited, price, reason, sizeof(reason));
+			// Most of the list is for other items: that is not worth a line each. Low cash is one line for all.
+			if (!StrEqual(reason, "not-for-item"))
+			{
+				id = StrEqual(reason, "cash") ? AUTO_STEP_REST - 1 : id;
+				AutoUpgrade_Decide(client, class, id, false, step.slot, step.attr, price, AutoUpgrade_Cash(client), reason);
+			}
+			if (levels > 0)
+			{
+				AutoHint_Bought(client, step.slot, step.attr, levels);
+				AutoRest_Bought(client, step.slot);
+			}
+		}
+	}
+}
+
+/** TF2 turned down every upgrade there is: told once, until more is bought. */
+void AutoRest_Maxed(int client, int class, const char[] kind)
+{
+	if (!s_bRestBought[client])
+	{
+		return;
+	}
+	s_bRestBought[client] = false;
+	char steamid[32], left[16];
+	int cash = AutoUpgrade_Cash(client);
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s %s everything is maxed on this %s list, cash=%d", steamid, g_AutoClassNames[class], kind, cash);
+	Titan_FormatNumber(cash, left, sizeof(left));
+	Titan_PrintToChat(client, "Auto-upgrade: everything is maxed. You have $%s left.", left);
+}
+
+/** The item slots a class can upgrade, as in !upgrades (upgrade-menu.sp), without the canteen. */
+static int AutoRest_Slots(int client, int class, int slots[6])
+{
+	TFClassType type = view_as<TFClassType>(class);
+	int count = 0;
+	bool body = AutoOrder_BodyFirst(client);
+	if (body)
+	{
+		slots[count++] = AUTO_SLOT_PLAYER;
+	}
+	if (type != TFClass_Spy)
+	{
+		slots[count++] = 0;
+	}
+	slots[count++] = 1;
+	slots[count++] = 2;
+	if (type == TFClass_Engineer)
+	{
+		slots[count++] = 5;
+	}
+	else if (type == TFClass_Spy)
+	{
+		slots[count++] = 4;
+		slots[count++] = 6;
+	}
+	if (!body)
+	{
+		slots[count++] = AUTO_SLOT_PLAYER;
+	}
+	return count;
+}
+
+/** True when the list named this upgrade before: AutoUpgrade_BuyStep tries all entries of a name at once. */
+static bool AutoRest_Earlier(int index, AutoEntry entry)
+{
+	AutoEntry other;
+	for (int i = 0; i < index; i++)
+	{
+		g_hAutoList.GetArray(i, other);
+		if (other.group == entry.group && StrEqual(other.attr, entry.attr, false))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool AutoRest_InPlan(ArrayList plan, AutoStep step)
+{
+	AutoStep other;
+	for (int s = 0; s < plan.Length; s++)
+	{
+		plan.GetArray(s, other);
+		if (other.slot == step.slot && StrEqual(other.attr, step.attr, false))
+		{
+			return true;
+		}
+	}
+	return false;
+}

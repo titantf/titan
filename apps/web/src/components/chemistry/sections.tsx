@@ -9,7 +9,6 @@ import {
 	CHEMISTRY_RULES,
 	oneIn,
 } from "@hype/contracts/chemistry-rules";
-import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -18,11 +17,7 @@ import { qualityColor } from "@/lib/items";
 
 import { Flask } from "./flask";
 import { useStartSet } from "./hooks";
-
-const BLOCK_TEXT: Record<NonNullable<ChemistrySetView["blocked"]>, string> = {
-	ALREADY_ACTIVE: "This set is already on your bench.",
-	TOO_MANY_ACTIVE: `Your bench is full (${CHEMISTRY_RULES.maxActive} sets).`,
-};
+import { setNote } from "./set-note";
 
 /** Unopened sets in your inventory, each with "Start this set". */
 export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
@@ -40,11 +35,7 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 							<span style={{ color: qualityColor(s.rarity) }}>{s.rarity}</span>{" "}
 							Chemistry Set: <ColouredText text={s.target.name} />
 						</p>
-						<p className="text-muted-foreground text-xs">
-							{s.blocked
-								? BLOCK_TEXT[s.blocked]
-								: `Takes ${s.copiesNeeded} copies, gives one ${s.rarity} ${plainText(s.target.name)}.`}
-						</p>
+						<p className="text-muted-foreground text-xs">{setNote(s)}</p>
 					</div>
 					<Button
 						disabled={Boolean(s.blocked) || start.isPending}

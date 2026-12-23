@@ -9,11 +9,12 @@ name: Release images
 # next build skips its own TypeScript pass, as the CI type check (part of the release gate) covers it.
 # Rollback on the box (one command): titan-ops/hype-ship.sh --rollback (fetches the previous version's artifacts
 # when the box no longer has its images).
+#
+# ci.yml calls this for every push to main it checks (job images, #991): built on the push itself, the newest waiting
+# image build and the newest waiting CI run were often two different commits, and the green one had no images.
 on:
-  push:
-    branches: [main]
-  # The deploy PC dispatches a build for one main commit whose push run was dropped (only the newest waiting push
-  # builds), when that commit is the one the release gate passed.
+  workflow_call:
+  # By hand, or from the deploy PC when a green commit has no images.
   workflow_dispatch:
     inputs:
       sha:
@@ -21,14 +22,15 @@ on:
         required: false
         default: ""
 
+# The deploy PC finds a build it asked for by this name.
+run-name: Release images ${{ inputs.sha || github.sha }}
+
 permissions:
   contents: read
 
-# One build at a time, and only the newest waiting push builds next (the ship takes the newest green main anyway).
-# A build per push was tried (#991): at ~10 pushes in 10 minutes it filled the 20 free runner slots and the gate
-# jobs queued behind other commits' builds.
+# One build per commit. CI runs on main take turns, so at most two commits build side by side.
 concurrency:
-  group: release-images${{ inputs.sha && format('-{0}', inputs.sha) || '' }}
+  group: release-images-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -64,6 +66,10 @@ jobs:
           - app: discord-bot
             file: apps/discord-bot/Dockerfile
             args: ""
+          # The trade bot: built here only; no deploy starts it.
+          - app: trade-bot
+            file: apps/trade-bot/Dockerfile
+            args: ""
     steps:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,16 +78,6 @@ jobs:
           fetch-depth: 0
           filter: tree:0
           persist-credentials: false
-      # The web image's Next.js (Turbopack) build cache from the newest earlier image build (#991): next build
-      # compiles in ~2.4 min cold and ~0.5 min warm. Only apps/web/.next/cache (no fetch or image cache), one
-      # entry per commit; a miss only makes this build cold. The docs build compiles in ~30 s, so it has none.
-      - name: Restore the web build cache
-        if: matrix.app == 'web'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/next-cache
-          key: next-image-web-${{ inputs.sha || github.sha }}
-          restore-keys: next-image-web-
       - name: Build hype-${{ matrix.app }}
         env:
           APP: ${{ matrix.app }}
@@ -93,26 +89,17 @@ jobs:
           S7=${SHA::7}
           N=$(git rev-list --count HEAD)
           IMG=hype-$APP:$S7
-          EXTRA=()
           # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public build:
           # the lines are dropped here, and the titan.tf box adds the fonts after the download, checked against the
           # same sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
           if [ "$APP" = web ]; then
             sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' "$FILE" > "$RUNNER_TEMP/Dockerfile"
             ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
-            # Warm Next.js cache in (named build context next-cache, empty on a miss) and out (stage
-            # next-cache-out, exported after the image is saved).
-            mkdir -p "$RUNNER_TEMP/next-cache"
-            awk '{ print } $0 == "WORKDIR /repo/apps/web" && !done { print "COPY --from=next-cache . .next/cache/"; done = 1 }' \
-              "$RUNNER_TEMP/Dockerfile" > "$RUNNER_TEMP/Dockerfile.warm"
-            grep -q '^COPY --from=next-cache ' "$RUNNER_TEMP/Dockerfile.warm" || { echo "::error::no 'WORKDIR /repo/apps/web' line in the web Dockerfile for the Next.js cache"; exit 1; }
-            printf '\nFROM scratch AS next-cache-out\nCOPY --from=build /repo/apps/web/.next/cache /\n' >> "$RUNNER_TEMP/Dockerfile.warm"
-            mv "$RUNNER_TEMP/Dockerfile.warm" "$RUNNER_TEMP/Dockerfile"
+            # No Next.js build cache here: moving its 3 GB in and out took longer than it saved (#991).
             FILE=$RUNNER_TEMP/Dockerfile ARGS="$ARGS --label hype.valve-assets=box"
-            EXTRA=(--build-context "next-cache=$RUNNER_TEMP/next-cache")
           fi
           read -ra MATRIX_ARGS <<< "$ARGS"
-          COMMON=(-f "$FILE" "${MATRIX_ARGS[@]}" "${EXTRA[@]}"
+          COMMON=(-f "$FILE" "${MATRIX_ARGS[@]}"
             --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY"
             --label hype.builder=github --label hype.commit="$S7"
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY")
@@ -125,18 +112,6 @@ jobs:
           docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/hype-$APP.tar.zst"
           echo "S7=$S7" >> "$GITHUB_ENV"
           echo "$IMG build $N, image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-$APP.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
-          # The build stage is already built, so this only copies its .next/cache out. Never fails the image.
-          if [ "$APP" = web ]; then
-            if docker build "${COMMON[@]}" --target next-cache-out --output "type=local,dest=$RUNNER_TEMP/next-cache-new" . > "$RUNNER_TEMP/next-cache.log" 2>&1; then
-              rm -rf "$RUNNER_TEMP/next-cache" "$RUNNER_TEMP/next-cache-new/fetch-cache" "$RUNNER_TEMP/next-cache-new/images"
-              mv "$RUNNER_TEMP/next-cache-new" "$RUNNER_TEMP/next-cache"
-              echo "Next.js cache for the next web build: $(du -sh "$RUNNER_TEMP/next-cache" | cut -f1)"
-            else
-              tail -20 "$RUNNER_TEMP/next-cache.log"
-              echo "::warning::The Next.js cache was not exported; the next web image builds cold"
-              rm -rf "$RUNNER_TEMP/next-cache"
-            fi
-          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hype-${{ matrix.app }}-${{ env.S7 }}
@@ -144,10 +119,3 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
-      - name: Save the web build cache
-        if: matrix.app == 'web'
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/next-cache
-          key: next-image-web-${{ inputs.sha || github.sha }}

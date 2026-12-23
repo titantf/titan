@@ -19,7 +19,7 @@ import {
 import { ENV } from "../../env.server";
 import { HttpError } from "../../lib/errors";
 import { cleanText } from "../../lib/sanitize";
-import { ensureTwoStep, loadTwoStep } from "./store";
+import { ensureTwoStep, loadTwoStep, SETUP_DONE } from "./store";
 
 type Purpose = "confirm" | "register";
 
@@ -165,7 +165,7 @@ export async function addPasskey(
 						transports: credential.transports ?? [],
 					},
 				},
-				$set: { resetAt: null },
+				$set: SETUP_DONE,
 			}
 		);
 		if (added.modifiedCount !== 1) {
@@ -246,13 +246,26 @@ export async function checkPasskey(
 	}
 }
 
-/** The name of the removed passkey, null when there is none with this id. */
+/**
+ * The name of the removed passkey. Null when there is none with this id, or
+ * when `last` is false and the other method was removed at the same moment:
+ * only a check made for it removes the last one.
+ */
 export async function removePasskey(
 	userId: string,
-	id: string
+	id: string,
+	{ last }: { last: boolean }
 ): Promise<string | null> {
+	const other = last
+		? {}
+		: {
+				$or: [
+					{ "app.secretEnc": { $exists: true } },
+					{ "passkeys.1": { $exists: true } },
+				],
+			};
 	const row = await TwoStepModel.findOneAndUpdate(
-		{ "passkeys._id": id, userId },
+		{ ...other, "passkeys._id": id, userId },
 		{ $pull: { passkeys: { _id: id } } },
 		{ returnDocument: "before" }
 	).lean<{ passkeys: { _id: unknown; name: string }[] }>();

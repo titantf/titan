@@ -1,8 +1,11 @@
 // What a used item shows: chest HUD, item messages, effect text and the
 // loot voice lines. Called from Use_OnResult in use.sp.
 
-/** Reveal the applied result (chest HUD, item messages, effect text). */
-void Use_Reveal(int client, JSONObject result)
+/**
+ * Reveal the applied result (chest HUD, item messages, effect text). `late`: the player
+ * pressed a while ago, so nothing that takes the screen (menus, panels) opens (#1467).
+ */
+void Use_Reveal(int client, JSONObject result, bool late = false)
 {
 	char kind[16], message[256];
 	result.GetString("kind", kind, sizeof(kind));
@@ -23,17 +26,20 @@ void Use_Reveal(int client, JSONObject result)
 	if (StrEqual(kind, "giftCard") || StrEqual(kind, "refund") || StrEqual(kind, "expPack"))
 	{
 		Titan_PrintToChat(client, "%s", message);
-		if (g_cvReopenInventory.BoolValue)
+		if (g_cvReopenInventory.BoolValue && !late)
 		{
 			FakeClientCommandEx(client, "sm_inventory");
 		}
 	}
 	else if (StrEqual(kind, "expander"))
 	{
-		Panel panel = new Panel();
-		panel.DrawItem("Success.", ITEMDRAW_RAWLINE);
-		panel.Send(client, Titan_MenuHandler_Close, 1);
-		delete panel;
+		if (!late)
+		{
+			Panel panel = new Panel();
+			panel.DrawItem("Success.", ITEMDRAW_RAWLINE);
+			panel.Send(client, Titan_MenuHandler_Close, 1);
+			delete panel;
+		}
 		Titan_PrintToChat(client, "%s", message);
 	}
 	else if (StrEqual(kind, "mystery"))
@@ -59,7 +65,10 @@ void Use_Reveal(int client, JSONObject result)
 	else if (StrEqual(kind, "questAlter"))
 	{
 		Titan_PrintToChat(client, "Your contract replace timer has been reset.");
-		FakeClientCommandEx(client, "sm_quests");
+		if (!late)
+		{
+			FakeClientCommandEx(client, "sm_quests");
+		}
 	}
 	else if (StrEqual(kind, "cheatCode"))
 	{

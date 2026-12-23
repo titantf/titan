@@ -21,7 +21,7 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					titan is the website at titan.tf, the Titan Team Fortress 2 game
+					Titan is the website at titan.tf, the Titan Team Fortress 2 game
 					servers, and the Titan Launcher, mobile app and browser extension. We
 					run it as a community service, and we change, add and remove features
 					over time.
@@ -31,7 +31,7 @@ const SECTIONS: LegalDocSection[] = [
 					agreement between you and us.
 				</p>
 				<p>
-					These terms apply whenever you use any part of titan. The{" "}
+					These terms apply whenever you use any part of Titan. The{" "}
 					<Link href="/rules">Rules</Link> and the{" "}
 					<Link href="/privacy">Privacy Policy</Link> go with them. The sign-in
 					page asks you to agree to all three before you sign in.
@@ -44,7 +44,7 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>You must be at least 16 years old to have a titan account.</p>
+				<p>You must be at least 16 years old to have a Titan account.</p>
 				<p>
 					You sign in with Steam. We never see or store a password for you, and
 					there is no other way to create an account on the website.
@@ -54,7 +54,7 @@ const SECTIONS: LegalDocSection[] = [
 					and a profile for your SteamID, even if you never visit the website.
 				</p>
 				<p>
-					Your Steam account is your titan account. It cannot be unlinked or
+					Your Steam account is your Titan account. It cannot be unlinked or
 					swapped for another one. You can link a Discord account in Settings,
 					Connections, and unlink it there at any time.
 				</p>
@@ -70,19 +70,19 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>When you use titan you agree to:</p>
+				<p>When you use Titan you agree to:</p>
 				<ul>
 					<li>
 						follow the <Link href="/rules">Rules</Link> and what staff tell you
 						on our servers and website;
 					</li>
-					<li>not break the law through titan;</li>
+					<li>not break the law through Titan;</li>
 					<li>
 						not try to crash, overload or slow down our servers or website, or
 						get into parts of them you are not allowed into;
 					</li>
 					<li>
-						not trade titan credits, gems or items, or TF2 items, for real
+						not trade Titan credits, gems or items, or TF2 items, for real
 						money, gift cards or crypto. Trade notes and offers that ask for
 						these are refused when you write them.
 					</li>
@@ -96,9 +96,9 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					What you post on titan (posts, comments, forum threads, chat, trade
+					What you post on Titan (posts, comments, forum threads, chat, trade
 					notes, workshop entries, tickets) stays yours. You allow us to store
-					it, show it on titan and copy it between our systems as far as we need
+					it, show it on Titan and copy it between our systems as far as we need
 					to run the service.
 				</p>
 				<p>
@@ -152,7 +152,7 @@ const SECTIONS: LegalDocSection[] = [
 					Polar. Your card details go to Polar, not to us.
 				</p>
 				<p>
-					To cancel a Titan+ card subscription, use Manage subscription on the{" "}
+					To cancel a Titan+ card subscription, use Manage or cancel on the{" "}
 					<Link href="/billing">Billing</Link> page, which opens Polar's
 					customer portal. After you cancel, you keep Titan+ until the end of
 					the period you paid for. If a subscription is revoked instead of
@@ -215,8 +215,8 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					titan has its own currencies (credits, gems and lucky coins) and items
-					you keep in your inventory. They are for use on titan. We do not pay
+					Titan has its own currencies (credits, gems and lucky coins) and items
+					you keep in your inventory. They are for use on Titan. We do not pay
 					them out as money.
 				</p>
 				<ul>
@@ -291,7 +291,7 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					You can stop using titan at any time. There is no button to delete
+					You can stop using Titan at any time. There is no button to delete
 					your account today; the{" "}
 					<Link href="/privacy#rights">Privacy Policy</Link> says what you can
 					ask for instead.
@@ -309,7 +309,7 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					titan is offered as it is. It can have bugs, downtime and lost data,
+					Titan is offered as it is. It can have bugs, downtime and lost data,
 					and we cannot promise that any feature, server or item stays the same
 					or stays available.
 				</p>
@@ -341,7 +341,7 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<p>
 				The laws of Singapore govern these terms, and only the courts of
-				Singapore decide disputes about them. If you use titan as a consumer,
+				Singapore decide disputes about them. If you use Titan as a consumer,
 				you also keep the protection of the mandatory consumer laws of the
 				country where you live.
 			</p>
@@ -361,7 +361,7 @@ export default function TermsPage() {
 				current="/terms"
 				intro={
 					<p>
-						The deal between you and titan: your account, what you may and may
+						The deal between you and Titan: your account, what you may and may
 						not do, what you can buy, how refunds and bans work, and the limits
 						of our liability.
 					</p>

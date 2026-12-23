@@ -22,6 +22,13 @@ export type AnnouncementTheme =
 	| "box"
 	| "plus"
 	| "party"
+	| "rebirth"
+	| "level"
+	| "battlepass"
+	| "achievement"
+	| "title"
+	| "rare-find"
+	| "big-win"
 	| "notice";
 
 export interface AnnouncementStyle {
@@ -82,17 +89,24 @@ const NAMED: Extra = { big: "subtitle", lead: false };
 const NAMED_WITH_LEAD: Extra = { big: "subtitle", lead: true };
 
 const STYLES: Record<string, AnnouncementStyle> = {
+	achievement: strip("achievement", "Achievement", "See flair"),
+	battlepass_done: banner(
+		"battlepass",
+		"Battle pass finished",
+		"See the battle pass"
+	),
 	blog: banner("news", "Blog", "Read it", NAMED),
+	coinflip_win: banner("big-win", "Big coinflip", "See the coinflip"),
 	community_challenge_completed: banner(
 		"challenge-done",
-		"Challenge complete",
-		"See the challenge",
+		"Community goal reached",
+		"See the goal",
 		NAMED_WITH_LEAD
 	),
 	community_challenge_started: banner(
 		"challenge",
-		"Community challenge",
-		"Join the challenge",
+		"Community goal",
+		"Join in",
 		NAMED_WITH_LEAD
 	),
 	daily_raid: banner("raid", "Daily raid", "See the raid"),
@@ -103,6 +117,10 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		NAMED_WITH_LEAD
 	),
 	guild_founded: strip("party", "New guild", "See the guild"),
+	guild_joined: strip("party", "New member", "See the guild"),
+	guild_owner: strip("party", "New owner", "See the guild"),
+	jackpot_win: banner("big-win", "Jackpot", "See the jackpot"),
+	level_up: strip("level", "Level milestone", "See the leaderboards"),
 	lfg: strip("party", "Looking for players", "Join"),
 	lottery_contribution: strip("lottery", "Lottery", "See the pot"),
 	lottery_status: strip("lottery", "Lottery", "Get a ticket"),
@@ -111,6 +129,8 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	mystery_box: strip("box", "Mystery box", "Take a look"),
 	patch: banner("patch", "Patch notes", "Read the notes", NAMED),
 	plus_donation: strip("plus", "Titan+", "See Plus"),
+	rare_drop: strip("rare-find", "Rare find", "See the drops"),
+	rebirth: banner("rebirth", "Rebirth", "About rebirths"),
 	safe_exploded: banner("safe-boom", "Break the safe", "See the next safe"),
 	safe_new: banner("safe", "Break the safe", "Try a code"),
 	safe_status: strip("safe", "Break the safe", "Try a code"),
@@ -122,6 +142,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 		NAMED_WITH_LEAD
 	),
 	secret_santa: banner("giveaway", "Secret Santa", "Join Secret Santa"),
+	title_won: strip("title", "Title won", "See the titles"),
 };
 
 /** A system post of a kind this list does not know yet. */

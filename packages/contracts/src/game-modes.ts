@@ -44,6 +44,14 @@ export const GAME_MODES: readonly GameMode[] = GAME_MODE_LIST.map((m) => ({
 export const GAME_MODE_OBJECTIVES: Readonly<Record<string, GameModeObjective>> =
 	{ ...GAME_MODE_PLAYER_LAW, ...GAME_MODE_STAFF_LAW };
 
+/**
+ * Modes where a dead player stays dead for the round, by name (the set
+ * `lastlife` of the mode files): the only ones where `outlive` counts (#1491).
+ */
+export const LAST_LIFE_MODES: readonly string[] = GAME_MODES.filter((m) =>
+	m.law.has("outlive")
+).map((m) => m.name);
+
 /** Standard codes that depend on the mode; every other one counts everywhere. */
 const MODE_CODES = new Set(GAME_MODES.flatMap((m) => [...m.law]));
 

@@ -145,7 +145,7 @@ export function SellDialog({
 							<ShelfLine usage={usage} />
 						</div>
 						<ItemPicker
-							className="h-[min(50dvh,24rem)]"
+							className="h-[min(50dvh,24rem)] max-sm:h-[18rem]"
 							empty={
 								<p className="text-muted-foreground text-sm">
 									No items in your inventory.{" "}

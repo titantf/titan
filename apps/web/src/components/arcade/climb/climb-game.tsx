@@ -40,7 +40,10 @@ function stageLabel(stage: Stage): string {
 		return stage.why;
 	}
 	if (stage.kind === "map") {
-		return `Loading the map ${Math.round(stage.done * 100)}%`;
+		// The file is in: what is left is lighting it and handing it to the GPU.
+		return stage.done >= 1
+			? "Setting up the map"
+			: `Loading the map ${Math.round(stage.done * 100)}%`;
 	}
 	return "Loading TF2 models";
 }
@@ -180,7 +183,12 @@ export function ClimbGame() {
 		<div className="relative isolate aspect-[2/3] w-full select-none overflow-hidden rounded-3xl bg-[#1b2440] sm:aspect-[16/10] lg:aspect-[16/9]">
 			<canvas
 				aria-label="The Climb game, in 3D in real TF2 maps. Use the left and right arrow keys, or tap the left or right half."
-				className="absolute inset-0 size-full touch-manipulation"
+				className={cn(
+					"absolute inset-0 size-full touch-manipulation transition-transform duration-500 motion-reduce:transition-none",
+					// On a phone the panel takes the bottom of the frame, so the scene
+					// stands higher until the climb starts: the climber stays in view.
+					phase !== "playing" && "max-sm:-translate-y-[20%]"
+				)}
 				onPointerDown={onPointer}
 				ref={canvasRef}
 			/>
@@ -256,7 +264,7 @@ export function ClimbGame() {
 				// the tower would stand. When only the map is missing the stage
 				// still draws the class model in its team, so no picture covers it.
 				<ClassIcon
-					className="pointer-events-none absolute inset-x-0 top-[6%] h-[44%] w-full sm:inset-x-auto sm:top-[12%] sm:right-[6%] sm:h-[76%] sm:w-[42%]"
+					className="pointer-events-none absolute inset-x-0 top-[24%] h-[32%] w-full sm:inset-x-auto sm:top-[12%] sm:right-[6%] sm:h-[76%] sm:w-[42%]"
 					style={{ color: CLIMB_TEAM_COLOR[look.team] }}
 					tfClass={look.cls}
 				/>

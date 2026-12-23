@@ -33,22 +33,6 @@ void Tips_OnPlayerLoaded(int client, bool fromCache)
 	}
 }
 
-/** At connect, before any download (#724): logs a game that cannot download a map it lacks, so
- *  a "missing map" drop right after it is known to come from the player's own settings. */
-void Tips_OnClientConnected(int client)
-{
-	if (IsFakeClient(client)) return;
-	QueryClientConVar(client, "cl_allowdownload", OnQuery_ConnectDownload);
-	QueryClientConVar(client, "cl_downloadfilter", OnQuery_ConnectDownload);
-}
-
-public void OnQuery_ConnectDownload(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue)
-{
-	if (result != ConVarQuery_Okay || !IsClientConnected(client)) return;
-	bool blocked = StrEqual(cvarName, "cl_allowdownload") ? StrEqual(cvarValue, "0") : StrEqual(cvarValue, "none", false);
-	if (blocked) LogMessage("%L joins with %s \"%s\": the game cannot download a custom map it lacks (#724)", client, cvarName, cvarValue);
-}
-
 public Action Command_NextTip(int client, int args)
 {
 	Tips_ShowNext();
@@ -97,10 +81,19 @@ static bool Tips_DateMatches(const char[] range)
 	return from <= to ? (now >= from && now <= to) : (now >= from || now <= to);
 }
 
+/** {{open:key}}: the site takes applications for that position (bootstrap `applications`). */
+static bool Tips_IsOpen(const char[] key)
+{
+	char path[64];
+	int open;
+	Format(path, sizeof(path), "applications.%s", key);
+	return g_bApi && TitanAPI_GetServerInt(path, open) && open != 0;
+}
+
 /**
  * Reads the tags in front of a tip. Mode tags: one match is enough (none: every
- * server). {{cmd:}}, {{map:}} and {{date:}} must all hold. `text` is where the
- * tip's own text starts.
+ * server). {{cmd:}}, {{map:}}, {{date:}} and {{open:}} must all hold. `text` is
+ * where the tip's own text starts.
  */
 static bool Tips_Applies(const char[] tip, int &text)
 {
@@ -119,6 +112,7 @@ static bool Tips_Applies(const char[] tip, int &text)
 		if (strncmp(tag, "cmd:", 4) == 0) ok = ok && CommandExists(tag[4]);
 		else if (strncmp(tag, "map:", 4) == 0) ok = ok && Chat_MapContains(tag[4]);
 		else if (strncmp(tag, "date:", 5) == 0) ok = ok && Tips_DateMatches(tag[5]);
+		else if (strncmp(tag, "open:", 5) == 0) ok = ok && Tips_IsOpen(tag[5]);
 		else
 		{
 			moded = true;

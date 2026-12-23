@@ -118,6 +118,17 @@ export function unseenMessages(
 	return fresh;
 }
 
+/** The timeline without messages by `authors` (SteamID64s the viewer blocks). */
+export const withoutAuthors = (
+	entries: Entry[],
+	authors: ReadonlySet<string>
+): Entry[] =>
+	authors.size > 0
+		? entries.filter(
+				(e) => e.kind !== "msg" || !authors.has(e.msg.author.steamId)
+			)
+		: entries;
+
 /** Map change markers not seen yet (marks them seen). */
 export function unseenMaps(
 	maps: readonly ChatMapChange[] | undefined,

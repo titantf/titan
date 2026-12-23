@@ -15,6 +15,7 @@ import {
 	encodeCursor,
 } from "@hype/db/lib/pagination";
 
+import { asShown } from "../../lib/staff-buttons";
 import { adminXpForRemoval } from "../admin-xp/hooks-site";
 import {
 	type Actor,
@@ -150,7 +151,7 @@ export async function listComments(
 		>();
 	const page = cursorPage(docs, limit, (d) => ({ id: d._id, v: d.createdAt }));
 	const profiles = await profilesFor(page.items.map((d) => d.authorId));
-	const staff = isStaff(viewer);
+	const staff = isStaff(asShown(viewer));
 	return {
 		items: page.items.map((d) => ({
 			author: profiles.get(String(d.authorId)) ?? null,

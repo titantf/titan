@@ -12,8 +12,10 @@ import {
 import { SUPPLY_MIN_DELIVERY_HOURS } from "@hype/contracts/supply-limits";
 import {
 	ServerLogModel,
+	SUPPLY_DROP_SETTINGS_KEY,
 	SupplyDailyDropModel,
 	SupplyDropPoolEntryModel,
+	SupplyDropSettingsModel,
 	SupplyOfferModel,
 } from "@hype/db";
 import mongoose from "mongoose";
@@ -93,27 +95,25 @@ const fixtures = () => {
 };
 
 describe("ensureDailyDrop", () => {
-	test("puts the day's drop and deals on sale, once", async () => {
-		const { pool, shop } = await fixtures();
+	test("puts the day's drop on sale, once", async () => {
+		const { pool } = await fixtures();
 		const now = at("2027-05-10T00:00:30.000Z");
 		const first = await ensureDailyDrop({ now, random: seeded(1) });
 		expect(first.created).toBe(true);
 		expect(first.day).toBe("2027-05-10");
 		expect(first.drops).toBeGreaterThanOrEqual(SUPPLY_DROP_DEFAULTS.minCount);
 		expect(first.drops).toBeLessThanOrEqual(SUPPLY_DROP_DEFAULTS.maxCount);
-		expect(first.deals).toBeGreaterThanOrEqual(4);
-		expect(first.deals).toBeLessThanOrEqual(6);
+		// The shop has the daily deals.
+		expect(first.deals).toBe(0);
 
 		const again = await ensureDailyDrop({
 			now: at("2027-05-10T13:00:00.000Z"),
 		});
 		expect(again.created).toBe(false);
 		const offers = await offersOf("2027-05-10");
-		expect(offers).toHaveLength(first.drops + first.deals);
+		expect(offers).toHaveLength(first.drops);
 
-		const { rarities, deals } = SUPPLY_DROP_DEFAULTS;
-		// The priciest 30% of the 20 shop items: 24.00 to 29.00 credits.
-		const tier = new Set(shop.slice(14));
+		const { rarities } = SUPPLY_DROP_DEFAULTS;
 		for (const offer of offers) {
 			expect(offer.endsAt?.toISOString()).toBe("2027-05-11T00:00:00.000Z");
 			expect(offer.deliveryHours).toBeGreaterThanOrEqual(
@@ -123,29 +123,16 @@ describe("ensureDailyDrop", () => {
 			// Rare picks sell for credits.
 			expect(offer.currency).toBe("credits");
 			expect(offer.stockRemaining).toBe(offer.stockTotal as number);
-			const itemId = String(offer.items[0]?.itemId);
-			if (offer.rotation === "drop") {
-				expect(pool).toContain(itemId);
-				expect(offer.exclusive).toBe(true);
-				expect(offer.perPlayerLimit).toBe(1);
-				expect(offer.stockTotal).toBe(rarities.Rare.stock);
-				// A Rare drop takes 3 days.
-				expect(offer.deliveryHours).toBe(rarities.Rare.deliveryDays * 24);
-				// No Marketplace sales: the rarity's floor price.
-				expect(offer.price).toBe(rarities.Rare.floorPrice);
-				expect(offer.compareAtPrice).toBeNull();
-			} else {
-				expect(tier.has(itemId)).toBe(true);
-				expect(offer.exclusive).toBe(false);
-				expect(offer.perPlayerLimit).toBe(deals.perPlayerLimit);
-				// A deal below Legendary takes 1 day.
-				expect(offer.deliveryHours).toBe(deals.deliveryDays * 24);
-				const off = 100 - (offer.price * 100) / (offer.compareAtPrice ?? 0);
-				expect(off).toBeGreaterThanOrEqual(deals.minDiscount - 0.5);
-				expect(off).toBeLessThanOrEqual(deals.maxDiscount + 0.5);
-				expect(offer.stockTotal).toBeGreaterThanOrEqual(deals.minStock);
-				expect(offer.stockTotal).toBeLessThanOrEqual(deals.maxStock);
-			}
+			expect(offer.rotation).toBe("drop");
+			expect(pool).toContain(String(offer.items[0]?.itemId));
+			expect(offer.exclusive).toBe(true);
+			expect(offer.perPlayerLimit).toBe(1);
+			expect(offer.stockTotal).toBe(rarities.Rare.stock);
+			// A Rare drop takes 3 days.
+			expect(offer.deliveryHours).toBe(rarities.Rare.deliveryDays * 24);
+			// No Marketplace sales: the rarity's floor price.
+			expect(offer.price).toBe(rarities.Rare.floorPrice);
+			expect(offer.compareAtPrice).toBeNull();
 		}
 		const row = await rotationOf("2027-05-10");
 		expect(row?.picks.map((p) => String(p.offerId)).sort()).toEqual(
@@ -153,37 +140,30 @@ describe("ensureDailyDrop", () => {
 		);
 	});
 
-	test("the public page says when the next rotation is and shows the struck price", async () => {
+	test("the public page says when the next rotation is", async () => {
 		const now = at("2027-05-10T08:00:00.000Z");
 		const page = await supplyPage(null, now);
 		expect(page.rotation).toEqual({
-			deals: true,
+			deals: false,
 			drop: true,
 			nextAt: "2027-05-11T00:00:00.000Z",
 		});
-		const deal = page.offers.find((o) => o.rotation === "deal");
-		expect(deal?.compareAtPrice).toBeGreaterThan(deal?.price ?? 0);
 	});
 
-	test("a deal is limited to 2 per player, a drop to 1", async () => {
+	test("a drop is limited to 1 per player", async () => {
 		const now = at("2027-05-10T09:00:00.000Z");
 		const u = await makeUser({ credits: 1_000_000 });
-		const offers = await offersOf("2027-05-10");
-		const deal = offers.find((o) => o.rotation === "deal");
-		const drop = offers.find((o) => o.rotation === "drop");
-		const buy = (offer: typeof deal) =>
+		const [drop] = await offersOf("2027-05-10");
+		const buy = () =>
 			buySupplyOffer(
 				u,
-				String(offer?._id),
-				{ currency: "credits", price: offer?.price ?? 0 },
+				String(drop?._id),
+				{ currency: "credits", price: drop?.price ?? 0 },
 				key(),
 				now
 			);
-		await buy(deal);
-		await buy(deal);
-		await expect(buy(deal)).rejects.toMatchObject({ code: "LIMIT_REACHED" });
-		await buy(drop);
-		await expect(buy(drop)).rejects.toMatchObject({ code: "LIMIT_REACHED" });
+		await buy();
+		await expect(buy()).rejects.toMatchObject({ code: "LIMIT_REACHED" });
 	});
 
 	test("the next day repeats nothing of the last 7 days", async () => {
@@ -214,27 +194,30 @@ describe("ensureDailyDrop", () => {
 
 	test("staff pins come first and skips are left out", async () => {
 		const { pool, shop } = await fixtures();
-		const cheap = shop[0] as string;
-		const skipped = shop.slice(14);
+		const skips = pool.slice(0, 5);
 		await putDropPlan(
 			staff,
 			"2027-07-01",
-			{ pins: [pool[9] as string, cheap], skips: skipped.slice(0, 5) },
+			{ pins: [pool[9] as string], skips },
 			at("2027-06-30T12:00:00.000Z")
 		);
+		// A shop item is planned on the shop's daily deals page.
+		await expect(
+			putDropPlan(
+				staff,
+				"2027-07-02",
+				{ pins: [shop[0] as string], skips: [] },
+				at("2027-06-30T12:00:00.000Z")
+			)
+		).rejects.toMatchObject({ code: "NOT_PINNABLE" });
 		await ensureDailyDrop({
 			now: at("2027-07-01T00:00:10.000Z"),
 			random: seeded(3),
 		});
 		const offers = await offersOf("2027-07-01");
-		const drops = offers.filter((o) => o.rotation === "drop");
-		const deals = offers.filter((o) => o.rotation === "deal");
-		expect(String(drops[0]?.items[0]?.itemId)).toBe(pool[9] as string);
-		// A pin below the tier is still a deal, with the most units.
-		expect(String(deals[0]?.items[0]?.itemId)).toBe(cheap);
-		expect(deals[0]?.stockTotal).toBe(SUPPLY_DROP_DEFAULTS.deals.maxStock);
 		const ids = offers.map((o) => String(o.items[0]?.itemId));
-		for (const id of skipped.slice(0, 5)) {
+		expect(ids[0]).toBe(pool[9] as string);
+		for (const id of skips) {
 			expect(ids).not.toContain(id);
 		}
 		// Today's plan is closed once its rotation is on sale.
@@ -248,29 +231,46 @@ describe("ensureDailyDrop", () => {
 		).rejects.toMatchObject({ code: "ROTATION_DONE" });
 	});
 
-	test("an item on sale in the shop or standing in for money is never a deal", async () => {
-		const onSale = await makeItem({ name: "Sale hat", price: 9000, sale: 0.2 });
-		const gift = await makeItem({
-			function: "Gift_Card",
-			name: "Gift card",
-			price: 9500,
-		});
-		await ensureDailyDrop({
-			now: at("2027-08-01T00:00:10.000Z"),
-			random: seeded(4),
-		});
-		const ids = (await offersOf("2027-08-01")).map((o) =>
-			String(o.items[0]?.itemId)
+	test("a saved deals shelf that is on starts no deals; a running one ends on time", async () => {
+		await SupplyDropSettingsModel.updateOne(
+			{ key: SUPPLY_DROP_SETTINGS_KEY },
+			{
+				$set: {
+					deals: { ...SUPPLY_DROP_DEFAULTS.deals, enabled: true },
+					enabled: true,
+				},
+				$setOnInsert: { key: SUPPLY_DROP_SETTINGS_KEY },
+			},
+			{ upsert: true }
 		);
-		expect(ids.length).toBeGreaterThan(0);
-		expect(ids).not.toContain(onSale);
-		expect(ids).not.toContain(gift);
+		// Put on sale before the shelf was switched off.
+		const running = await makeOffer({
+			endsAt: at("2027-08-02T00:00:00.000Z"),
+			startsAt: at("2027-08-01T00:00:00.000Z"),
+			stock: 25,
+		});
+		const now = at("2027-08-01T00:00:10.000Z");
+		const result = await ensureDailyDrop({ now, random: seeded(4) });
+		expect(result.created).toBe(true);
+		expect(result.deals).toBe(0);
+		const u = await makeUser({ credits: 10_000 });
+		const buy = (time: Date) =>
+			buySupplyOffer(
+				u,
+				running,
+				{ currency: "credits", price: 500 },
+				key(),
+				time
+			);
+		await buy(at("2027-08-01T23:00:00.000Z"));
+		await expect(buy(at("2027-08-02T00:00:01.000Z"))).rejects.toMatchObject({
+			code: "SALE_ENDED",
+		});
 	});
 
-	test("both shelves off: no rotation, and the change is logged", async () => {
+	test("the shelf off: no rotation, and the change is logged", async () => {
 		const off: SupplyDropSettings = {
 			...SUPPLY_DROP_DEFAULTS,
-			deals: { ...SUPPLY_DROP_DEFAULTS.deals, enabled: false },
 			enabled: false,
 		};
 		const now = at("2027-09-01T10:00:00.000Z");
@@ -283,7 +283,7 @@ describe("ensureDailyDrop", () => {
 		const log = await ServerLogModel.findOne({
 			message: { $regex: "daily rotation" },
 		}).lean();
-		expect(log?.message).toContain("deals.enabled true → false");
+		expect(log?.message).toContain("enabled true → false");
 	});
 });
 
@@ -374,18 +374,13 @@ describe("gem prices and delivery days by rarity", () => {
 			quality: "Legendary",
 			type: "Death Cry",
 		});
-		const hat = await makeItem({
-			name: "Legendary shop hat",
-			price: 2800,
-			quality: "Legendary",
-		});
 		await SupplyDropPoolEntryModel.create({ itemId: legendary });
-		// The shelves were turned off above: on again, as staff would. That
-		// fills today at once, so today skips both items.
+		// The shelf was turned off above: on again, as staff would. That fills
+		// today at once, so today skips the item.
 		await putDropPlan(
 			staff,
 			"2027-09-30",
-			{ pins: [], skips: [legendary, hat] },
+			{ pins: [], skips: [legendary] },
 			at("2027-09-30T11:00:00.000Z")
 		);
 		await updateDropSettings(
@@ -396,15 +391,14 @@ describe("gem prices and delivery days by rarity", () => {
 		await putDropPlan(
 			staff,
 			"2027-10-01",
-			{ pins: [legendary, hat], skips: [] },
+			{ pins: [legendary], skips: [] },
 			at("2027-09-30T13:00:00.000Z")
 		);
 		const now = at("2027-10-01T00:00:10.000Z");
 		await ensureDailyDrop({ now, random: seeded(5) });
 		const offers = await offersOf("2027-10-01");
 		const drop = offers.find((o) => String(o.items[0]?.itemId) === legendary);
-		const deal = offers.find((o) => String(o.items[0]?.itemId) === hat);
-		const { deals, rarities } = SUPPLY_DROP_DEFAULTS;
+		const { rarities } = SUPPLY_DROP_DEFAULTS;
 		// No Marketplace sales: the credit floor in gems, at least the gem floor.
 		const gems = gemPrice(
 			rarities.Legendary.floorPrice,
@@ -414,9 +408,6 @@ describe("gem prices and delivery days by rarity", () => {
 		expect(drop?.currency).toBe("gems");
 		expect(drop?.price).toBe(gems);
 		expect(drop?.deliveryHours).toBe(4 * 24);
-		// A Legendary deal stays in credits and takes 2 days.
-		expect(deal?.currency).toBe("credits");
-		expect(deal?.deliveryHours).toBe(deals.highTierDeliveryDays * 24);
 
 		const row = await rotationOf("2027-10-01");
 		const pick = row?.picks.find((p) => String(p.itemId) === legendary);

@@ -235,7 +235,7 @@ static void Preview_ChatColors(char[] text, int maxlen)
 static void Preview_NameTag(int client, const char[] tagName, const char[] tagColor)
 {
 	char player[MAX_NAME_LENGTH];
-	GetClientName(client, player, sizeof(player));
+	Titan_CleanClientName(client, player, sizeof(player));
 	char tag[ITEM_NAME_LEN];
 	strcopy(tag, sizeof(tag), tagName);
 	ReplaceString(tag, sizeof(tag), "Limited Name Tag: ", "");
@@ -254,11 +254,44 @@ static void Preview_NameTag(int client, const char[] tagName, const char[] tagCo
 	PrintToChat(client, "%s SPEC | \x07%s%s %s%s", C_GREY, tagColor, tag, C_WHITE, player);
 }
 
+/**
+ * A Dead Tag or Spectator Tag in a chat line, between its stars as titan-chat draws it (#1535). False for a
+ * blank item, which has no text to show yet.
+ */
+static bool Preview_StateTag(int client, bool dead, const char[] itemFn)
+{
+	if (strlen(itemFn) < 9 || itemFn[0] != '#' || itemFn[7] != '|')
+	{
+		return false;
+	}
+	char color[8], state[96], line[256];
+	strcopy(color, 7, itemFn[1]);
+	Titan_ChatState(dead, !dead, false, itemFn[8], color, state, sizeof(state));
+	PrintToChat(client, "%sTeam | Preview", C_WHITE);
+	if (!dead)
+	{
+		Preview_TaggedName(client, "FFFFFF", "FFFFFF", line, sizeof(line));
+		PrintToChat(client, "%s SPEC | \x01%s%s", C_GREY, state, line);
+		return true;
+	}
+	char red[16], blu[16];
+	if (!Slots_NameDye(client, red, sizeof(red), blu, sizeof(blu)))
+	{
+		strcopy(red, sizeof(red), TEAM_RED_HEX);
+		strcopy(blu, sizeof(blu), TEAM_BLU_HEX);
+	}
+	Preview_TaggedName(client, red, "FFFFFF", line, sizeof(line));
+	PrintToChat(client, "%s   RED | \x01%s%s", C_GREY, state, line);
+	Preview_TaggedName(client, blu, "FFFFFF", line, sizeof(line));
+	PrintToChat(client, "%s   BLU | \x01%s%s", C_GREY, state, line);
+	return true;
+}
+
 /** One preview line "<front tag> <name> <back tag>[ : chat]" with the worn name tags. */
 static void Preview_TaggedName(int client, const char[] nameColor, const char[] chat, char[] out, int maxlen)
 {
 	char player[MAX_NAME_LENGTH];
-	GetClientName(client, player, sizeof(player));
+	Titan_CleanClientName(client, player, sizeof(player));
 	char front[ITEM_NAME_LEN];
 	char frontColor[16];
 	char back[ITEM_NAME_LEN];
@@ -289,6 +322,11 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 	if (StrContains(type, "Name Tag") != -1)
 	{
 		Preview_NameTag(client, name, itemFn);
+	}
+	else if ((StrEqual(type, "Dead Tag") || StrEqual(type, "Spectator Tag"))
+		&& Preview_StateTag(client, StrEqual(type, "Dead Tag"), itemFn))
+	{
+		return;
 	}
 	else if (StrContains(type, "Name Dye") != -1)
 	{

@@ -1,7 +1,7 @@
 // The whole economy's ledger for staff: every player's rows, newest first,
 // each with its player (GET /api/admin/economy/ledger, and one country's at
 // /api/admin/economy/countries/:country/ledger), and the chart of what came
-// in and went out per UTC day with the supply at each day's end.
+// in and went out per day with the supply at each day's end.
 //
 // A country's rows: a country of at most `countryLimits.byId` players is read by
 // its players' ids; a bigger one looks up each row's country, newest first,
@@ -21,6 +21,7 @@ import {
 import { cursorPage } from "@hype/db/lib/pagination";
 
 import { loadProfileCards } from "../core/user-cards";
+import { chartZone, DAY_MS, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { countriesOf, countryMatch, supplyNow } from "./economy";
 import {
 	assertRange,
@@ -34,7 +35,6 @@ import { describeLedger } from "./ledger-text";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-const DAY_MS = 86_400_000;
 /** Countries up to `byId` players are filtered by player id (tests lower it). */
 export const countryLimits = { byId: 5000 };
 /** The economy reads more rows than one player's: allow a little longer. */
@@ -139,10 +139,9 @@ interface DayFlow {
 	out: number;
 }
 
-const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
 /**
- * The economy's chart of one currency: in and out per UTC day, and the supply
+ * The economy's chart of one currency: in and out per day of the caller's
+ * zone (UTC without one), and the supply
  * (everything held, by the place) at each day's end: the supply now minus
  * the net of every row after that day.
  */
@@ -152,7 +151,9 @@ export async function economyChart(
 	now = new Date()
 ): Promise<LedgerChart> {
 	assertRange(query.from, query.to);
-	const { first, last } = chartWindow(query, now);
+	const zone = chartZone(query.timezone);
+	const { first, last } = chartWindow(query, now, zone);
+	const end = dayStart(last + DAY_MS, zone);
 	const xp = query.currency === "xp";
 	const scope = await countryScope(country);
 	const base = {
@@ -182,16 +183,10 @@ export async function economyChart(
 	];
 	const [days, afterWindow, supply] = await Promise.all([
 		run<DayFlow>([
-			...between(first, last + DAY_MS),
+			...between(dayStart(first, zone), end),
 			{
 				$group: {
-					_id: {
-						$dateToString: {
-							date: "$createdAt",
-							format: "%Y-%m-%d",
-							timezone: "UTC",
-						},
-					},
+					_id: dayOf("$createdAt", zone),
 					in: { $sum: { $max: ["$delta", 0] } },
 					out: { $sum: { $max: [{ $multiply: ["$delta", -1] }, 0] } },
 				},
@@ -199,7 +194,7 @@ export async function economyChart(
 			{ $project: { _id: 0, day: "$_id", in: 1, out: 1 } },
 		]),
 		run<{ net: number }>([
-			...between(last + DAY_MS),
+			...between(end),
 			{ $group: { _id: null, net: { $sum: "$delta" } } },
 		]),
 		supplyNow(country),

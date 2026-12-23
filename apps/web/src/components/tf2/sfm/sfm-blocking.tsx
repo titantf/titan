@@ -41,7 +41,7 @@ const HINTS: Readonly<
 		mouse: "Drag to look round. Scroll to zoom. Right-drag to slide.",
 	},
 	shot: {
-		finger: "Drag him to move. Drag the set to swing. Pinch to zoom.",
+		finger: "Drag him or the set. Pinch to zoom.",
 		mouse:
 			"Drag him to move. Drag the set to swing the camera. Scroll to zoom.",
 	},
@@ -98,8 +98,8 @@ export function SfmStageTools({
 				))}
 			</fieldset>
 			{hint ? (
-				<p className="pointer-events-none absolute inset-x-3 bottom-3 text-center">
-					<span className="inline-block rounded-lg bg-black/60 px-2.5 py-1.5 font-medium text-sm text-white">
+				<p className="pointer-events-none absolute inset-x-2 bottom-2 text-center sm:inset-x-3 sm:bottom-3">
+					<span className="inline-block rounded-lg bg-black/60 px-2 py-1 font-medium text-white text-xs sm:px-2.5 sm:py-1.5 sm:text-sm">
 						<span className="[@media(pointer:coarse)]:hidden">{how.mouse}</span>
 						<span className="hidden [@media(pointer:coarse)]:inline">
 							{how.finger}

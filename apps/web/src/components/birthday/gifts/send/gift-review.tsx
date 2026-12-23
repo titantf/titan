@@ -77,7 +77,7 @@ export function GiftReview({
 			>
 				Check your gift for {name}
 			</h3>
-			<div className="flex flex-col gap-6 rounded-2xl border p-5 sm:flex-row sm:items-start">
+			<div className="flex flex-col gap-6 rounded-2xl bg-tint p-5 sm:flex-row sm:items-start">
 				<div className="flex justify-center sm:w-44">
 					<GiftWrapArt size={128} wrap={draft.wrap} />
 				</div>

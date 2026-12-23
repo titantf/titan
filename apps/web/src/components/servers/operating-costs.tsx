@@ -1,5 +1,6 @@
 "use client";
 
+import type { ServerCostsResponse } from "@hype/contracts/servers";
 import {
 	Dialog,
 	DialogContent,
@@ -16,16 +17,18 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { useQuery } from "@tanstack/react-query";
 import type { RefObject } from "react";
 
+import { api } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
 
 type Currency = "EUR" | "SGD" | "USD";
 
 interface CostRow {
 	currency: Currency;
-	/** What one month costs, in `currency`. */
-	monthly: number;
+	/** What one month costs, in `currency`; null while it is not known. */
+	monthly: number | null;
 	/** Shown under the provider, e.g. what pays for it. */
 	note?: string;
 	provider: string;
@@ -39,7 +42,12 @@ const TO_SGD: Record<Currency, number> = {
 	USD: 1.4132 / 1.0957,
 };
 
-/** What Titan pays for today, from the providers' own bills. */
+const GAME_SERVERS = "Game servers";
+
+/**
+ * What Titan runs on today, from the providers' own bills. The game servers
+ * have no typed-in price: costRows() fills in the live one.
+ */
 export const OPERATING_COSTS: readonly CostRow[] = [
 	{
 		currency: "EUR",
@@ -49,10 +57,10 @@ export const OPERATING_COSTS: readonly CostRow[] = [
 	},
 	{
 		currency: "USD",
-		monthly: 0,
-		note: "Paid by Azure sponsorship credits. Live cost per server is on the Play page",
+		monthly: null,
+		note: "Azure list prices, paid by sponsorship credits",
 		provider: "Microsoft Azure",
-		service: "Game servers",
+		service: GAME_SERVERS,
 	},
 	{
 		currency: "USD",
@@ -76,13 +84,25 @@ export const OPERATING_COSTS: readonly CostRow[] = [
 	},
 ];
 
-const toSgd = (row: CostRow, months: number) =>
-	row.monthly * months * TO_SGD[row.currency];
-
-/** Sum of every row in SGD, for `months` months. */
-export function totalSgd(months: number): number {
-	return OPERATING_COSTS.reduce((sum, row) => sum + toSgd(row, months), 0);
+/** The rows, with this month's game server cost from `/api/servers/costs`. */
+export function costRows(costs: ServerCostsResponse | undefined): CostRow[] {
+	const monthly = costs?.available ? costs.forecastCents / 100 : null;
+	return OPERATING_COSTS.map((row) =>
+		row.service === GAME_SERVERS ? { ...row, monthly } : row
+	);
 }
+
+const toSgd = (row: CostRow, months: number) =>
+	(row.monthly ?? 0) * months * TO_SGD[row.currency];
+
+/** Sum of every known row in SGD, for `months` months. */
+export function totalSgd(rows: readonly CostRow[], months: number): number {
+	return rows.reduce((sum, row) => sum + toSgd(row, months), 0);
+}
+
+/** A row's amount, or "Unknown" while its cost has not loaded. */
+const amount = (row: CostRow, value: number, currency: Currency) =>
+	row.monthly === null ? "Unknown" : formatMoney(value, currency);
 
 /**
  * The Operating costs dialog. A chunk of its own: play/costs-link.tsx loads it
@@ -97,6 +117,13 @@ export function OperatingCostsView({
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 }) {
+	// The same read as the Server costs card on the Play page.
+	const { data } = useQuery({
+		queryFn: () => api.get<ServerCostsResponse>("/api/servers/costs"),
+		queryKey: ["servers", "costs"],
+		retry: false,
+	});
+	const rows = costRows(data);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-3xl" finalFocus={finalFocus}>
@@ -118,7 +145,7 @@ export function OperatingCostsView({
 							</TableRow>
 						</TableHeader>
 						<TableBody className="text-xs tabular-nums">
-							{OPERATING_COSTS.map((row) => (
+							{rows.map((row) => (
 								<TableRow key={`${row.service}-${row.provider}`}>
 									<TableCell className="font-sans">{row.service}</TableCell>
 									<TableCell className="font-sans">
@@ -130,13 +157,13 @@ export function OperatingCostsView({
 										) : null}
 									</TableCell>
 									<TableCell className="text-right">
-										{formatMoney(row.monthly, row.currency)}
+										{amount(row, row.monthly ?? 0, row.currency)}
 									</TableCell>
 									<TableCell className="text-right">
-										{formatMoney(toSgd(row, 1), "SGD")}
+										{amount(row, toSgd(row, 1), "SGD")}
 									</TableCell>
 									<TableCell className="text-right">
-										{formatMoney(toSgd(row, 12), "SGD")}
+										{amount(row, toSgd(row, 12), "SGD")}
 									</TableCell>
 								</TableRow>
 							))}
@@ -145,10 +172,10 @@ export function OperatingCostsView({
 							<TableRow>
 								<TableCell colSpan={3}>Total</TableCell>
 								<TableCell className="text-right">
-									{formatMoney(totalSgd(1), "SGD")}
+									{formatMoney(totalSgd(rows, 1), "SGD")}
 								</TableCell>
 								<TableCell className="text-right">
-									{formatMoney(totalSgd(12), "SGD")}
+									{formatMoney(totalSgd(rows, 12), "SGD")}
 								</TableCell>
 							</TableRow>
 						</TableFooter>

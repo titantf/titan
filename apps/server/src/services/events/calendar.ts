@@ -9,6 +9,7 @@ import {
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { asShown } from "../../lib/staff-buttons";
 import { type Actor, isAdmin, profilesFor } from "./access";
 import { integrations, safely } from "./integrations";
 import type { ObjectIdT, Session } from "./types";
@@ -152,7 +153,7 @@ export async function calendarDetail(
 	]);
 	return {
 		author: post.authorId ? (authors.get(String(post.authorId)) ?? null) : null,
-		canEdit: admin,
+		canEdit: isAdmin(asShown(viewer)),
 		patch,
 		post: {
 			...toListItem(post),

@@ -178,7 +178,11 @@ static void Parse_ModeKey(ModeDef mode, IniSection section, const char[] key, co
 	{
 		strcopy(mode.maps, sizeof(mode.maps), value);
 	}
-	else if (section != Ini_Track)   // [track] is for the website
+	else if (section == Ini_Track && StrEqual(key, "sets"))
+	{
+		strcopy(mode.sets, sizeof(mode.sets), value);
+	}
+	else if (section != Ini_Track)   // the rest of [track] is for the website
 	{
 		Parse_Error("unknown key \"%s\"", key);
 	}

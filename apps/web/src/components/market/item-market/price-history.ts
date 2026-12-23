@@ -5,6 +5,8 @@
  * (`PriceHistory` in `@hype/contracts/market-exchange`).
  */
 
+import { zonedFormat } from "@/lib/zone";
+
 export const PRICE_RANGES = [
 	{ label: "7 days", period: "in 7 days", value: "7d" },
 	{ label: "30 days", period: "in 30 days", value: "30d" },
@@ -219,7 +221,7 @@ const HOUR_UTC_LABEL = new Intl.DateTimeFormat("en-US", {
 	month: "short",
 	timeZone: "UTC",
 });
-const HOUR_LOCAL_LABEL = new Intl.DateTimeFormat("en-US", {
+const HOUR_VIEWER_LABEL = zonedFormat("en-US", {
 	day: "numeric",
 	hour: "numeric",
 	month: "short",
@@ -240,7 +242,7 @@ export function bucketLabel(
 		return FULL_DAY_LABEL.format(date);
 	}
 	return local
-		? HOUR_LOCAL_LABEL.format(date)
+		? HOUR_VIEWER_LABEL.format(date)
 		: `${HOUR_UTC_LABEL.format(date)} UTC`;
 }
 

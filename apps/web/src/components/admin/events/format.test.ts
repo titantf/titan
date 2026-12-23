@@ -3,6 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import type { StaffEventRow } from "@hype/contracts/staff-events-news";
 
+import { formatViewerDateTime } from "@/lib/utc";
+
 import {
 	approvedText,
 	durationText,
@@ -58,13 +60,13 @@ describe("staff events list wording", () => {
 		expect(durationText(1000)).toBe("1 min");
 	});
 
-	test("length note: duration under a day, end time in UTC from a day on", () => {
+	test("length note: duration under a day, else the viewer's end time", () => {
 		const startAt = "2026-12-01T03:00:00.000Z";
 		expect(lengthNote({ endAt: "2026-12-01T05:30:00.000Z", startAt })).toBe(
 			"2 h 30 min"
 		);
 		expect(lengthNote({ endAt: "2026-12-03T14:00:00.000Z", startAt })).toBe(
-			"Until 3 Dec 2026, 14:00 UTC"
+			`Until ${formatViewerDateTime("2026-12-03T14:00:00.000Z")}`
 		);
 		expect(lengthNote({ allDay: true, endAt: startAt, startAt })).toBe(
 			"All day (UTC)"

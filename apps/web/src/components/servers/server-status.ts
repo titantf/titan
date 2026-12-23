@@ -22,7 +22,7 @@ export interface ServerStatus {
 	kind: StatusKind;
 	/** "Almost full", "3 more to start". */
 	label: string;
-	/** Seats a new player can take now (0 when full, locked or down). */
+	/** Seats free now, the ones kept for Titan+ too (0 when full, locked or down). */
 	open: number;
 }
 
@@ -32,6 +32,14 @@ export const ALMOST_FULL_SHARE = 0.75;
 /** People on a server and people joining it: the seats taken. */
 export const seated = (row: Pick<Row, "connecting" | "humans">): number =>
 	row.humans + row.connecting;
+
+/** Free seats when all of them are kept for Titan+ and staff (#1479), else 0. */
+export function plusSeats(
+	row: Pick<Row, "connecting" | "humans" | "server" | "slots">
+): number {
+	const free = Math.max(0, row.slots - seated(row));
+	return free <= (row.server.state?.reserved ?? 0) ? free : 0;
+}
 
 /** The server answers: it is up, whatever is on it. */
 export const isOnline = (row: Pick<Row, "occupancy">): boolean =>
@@ -94,6 +102,9 @@ export function statusOf(row: Row): ServerStatus {
 	}
 	if (row.occupancy === "full") {
 		return { kind: "full", label: "Full", open: 0 };
+	}
+	if (plusSeats(row) > 0) {
+		return { kind: "almostFull", label: "Titan+ seats left", open };
 	}
 	if (isAlmostFull(row)) {
 		return {

@@ -1,9 +1,9 @@
 import type { MapDetail } from "@hype/contracts/maps";
 import { Num } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { formatDate } from "@/lib/format";
 import { formatHours } from "../shared/format";
 import { recordText, winRate } from "./format";
 import { Panel, PanelEmpty } from "./panel";
@@ -94,7 +94,7 @@ export function MapRecords({ records }: { records: MapDetail["records"] }) {
 									)}
 									{r.at ? (
 										<span className="shrink-0 text-muted-foreground">
-											{formatDate(r.at)}
+											<ViewerDate at={r.at} />
 										</span>
 									) : null}
 								</div>

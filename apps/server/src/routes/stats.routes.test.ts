@@ -200,6 +200,11 @@ describe("reads", () => {
 			status: "claimed" as const,
 			targetSteamId: target,
 		});
+		const head = {
+			class: "pyro",
+			items: [{ def: 378 }],
+			team: "blu" as const,
+		};
 		await GameBountyModel.create([
 			{
 				amountCents: 500,
@@ -220,8 +225,8 @@ describe("reads", () => {
 				targetSteamId: b,
 			},
 			// One kill on b collected two bounties; an earlier kill on a, one.
-			claimed(300, b, later),
-			claimed(200, b, later),
+			{ ...claimed(300, b, later), head },
+			{ ...claimed(200, b, later), head },
 			claimed(100, a, t0),
 		]);
 		const res = await call("GET", "/api/stats/leaderboards/bounties");
@@ -242,6 +247,7 @@ describe("reads", () => {
 			expect.objectContaining({
 				bounties: 3,
 				collectedCents: 600,
+				heads: 1,
 				kills: 2,
 				rank: 1,
 			}),
@@ -252,6 +258,12 @@ describe("reads", () => {
 			[b, 500, 2],
 			[a, 100, 1],
 		]);
+		expect(body.recent[0]?.head).toMatchObject({
+			class: "pyro",
+			items: [{ def: 378, paint: null }],
+			team: "blu",
+		});
+		expect(body.recent[1]?.head).toBeNull();
 		expect(body.totals).toEqual({
 			claimedBounties: 3,
 			claimedCents: 600,

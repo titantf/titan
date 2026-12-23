@@ -64,7 +64,7 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 			goal: week.goal,
 			id: String(week._id),
 			module: law?.module ?? "",
-			name: challenge?.name ?? "Community Challenge",
+			name: challenge?.name ?? "Community goal",
 			number: week.week,
 			progress: Math.floor(week.progress + pending),
 		},

@@ -159,7 +159,7 @@ export function Logo({ className }: { className?: string }) {
 		>
 			<LogoMark className="size-[1em]" small />
 			<span className="font-display font-extrabold text-[0.5em] text-foreground uppercase leading-none">
-				titan
+				Titan
 			</span>
 		</span>
 	);

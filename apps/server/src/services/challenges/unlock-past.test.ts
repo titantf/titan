@@ -149,11 +149,17 @@ describe("the step", () => {
 		});
 		const make = (
 			name: string,
-			fields: { enabled?: boolean; expiresAt?: Date | null; unlockAt: Date }
+			fields: {
+				enabled?: boolean;
+				eventId?: mongoose.Types.ObjectId;
+				expiresAt?: Date | null;
+				unlockAt: Date;
+			}
 		) =>
 			ChallengeSetModel.create({
 				categoryId: category._id,
 				enabled: fields.enabled ?? true,
+				eventId: fields.eventId ?? null,
 				expiresAt: fields.expiresAt ?? null,
 				name,
 				unlockAt: fields.unlockAt,
@@ -165,6 +171,12 @@ describe("the step", () => {
 			}),
 			deathAThon: await make("Death-a-Thon 2019", {
 				expiresAt: new Date("2019-11-05T00:00:00Z"),
+				unlockAt: OLD,
+			}),
+			// The campaign of an event stays ended (#1495).
+			event: await make("Boss Night", {
+				eventId: new mongoose.Types.ObjectId(),
+				expiresAt: new Date("2026-06-01T00:00:00Z"),
 				unlockAt: OLD,
 			}),
 			off: await make("Wrath of the Lamb", {
@@ -214,6 +226,9 @@ describe("the step", () => {
 		]);
 		expect(deathAThon && isLive(deathAThon, NOW)).toBe(true);
 		expect(battlePass?.expiresAt).toEqual(new Date("2026-06-01T00:00:00Z"));
+		expect((await get(sets.event._id))?.expiresAt).toEqual(
+			new Date("2026-06-01T00:00:00Z")
+		);
 		expect(off).toMatchObject({ enabled: false });
 		expect(off?.expiresAt).toEqual(new Date("2020-01-01T00:00:00Z"));
 		expect(week2 && isLive(week2, NOW)).toBe(true);

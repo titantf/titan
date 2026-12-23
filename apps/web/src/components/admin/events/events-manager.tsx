@@ -160,7 +160,7 @@ function EventsTable({ items }: { items: StaffEventList["items"] }) {
 					<TableRow>
 						<TableHead className="pl-3">Event</TableHead>
 						<TableHead className="hidden md:table-cell">Host</TableHead>
-						<TableHead className="hidden md:table-cell">When (UTC)</TableHead>
+						<TableHead className="hidden md:table-cell">When</TableHead>
 						<TableHead className="hidden text-right md:table-cell">
 							RSVPs
 						</TableHead>
@@ -269,7 +269,7 @@ export function EventsManager() {
 					</StatusPill>
 				) : undefined
 			}
-			description="Review what players submit and manage what is on the calendar. A repeating event is one row. All times are UTC."
+			description="Review what players submit and manage what is on the calendar. A repeating event is one row."
 			title="Events"
 		>
 			<FilterBar>

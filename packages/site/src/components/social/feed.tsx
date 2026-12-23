@@ -7,7 +7,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
@@ -18,7 +18,6 @@ import { FeedEnd } from "./feed-end";
 import { FeedSkeleton } from "./feed-skeleton";
 import { TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
-import { HomePinnedLine } from "./home-pin";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";
@@ -241,15 +240,16 @@ export function ActivityFeed({
 					}
 				: old
 		);
-	const renderPost = (post: FeedPost) =>
-		guildOf(post) ? (
-			<Fragment key={post.id}>
-				<GuildPostStrip onRemoved={drop} post={post} />
-				<PostCard onDeleted={drop} post={post} />
-			</Fragment>
-		) : (
-			<PostCard key={post.id} onDeleted={drop} post={post} />
-		);
+	const renderPost = (post: FeedPost) => (
+		<PostCard
+			key={post.id}
+			onDeleted={drop}
+			post={post}
+			strip={
+				guildOf(post) ? <GuildPostStrip onRemoved={drop} post={post} /> : null
+			}
+		/>
+	);
 
 	// Staff pins lead the feed (#811); in the list below they are left out.
 	const pinned = pinsOf(firstPage, author);
@@ -303,12 +303,7 @@ export function ActivityFeed({
 				onRetry={() => feed.refetch()}
 				skeleton={<FeedSkeleton />}
 			>
-				{pinned.map((post) => (
-					<Fragment key={`pin${post.id}`}>
-						<HomePinnedLine />
-						{renderPost(post)}
-					</Fragment>
-				))}
+				{pinned.map(renderPost)}
 				<FeedRows
 					entries={entries}
 					renderPost={renderPost}

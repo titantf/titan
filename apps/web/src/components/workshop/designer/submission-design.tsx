@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
 import type { WorkshopDetail } from "../types";
 import { DesignPreview } from "./design-preview";
@@ -163,7 +164,7 @@ export function SubmissionDesign({
 	const sound = isSoundKind(kind);
 	const name =
 		kind.needs === "tag" ? tagPlainText(design.tagText) : submission.itemName;
-	const staff = hasRole(me?.user.role, "mod");
+	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<section className="space-y-4">
 			<h2 className={HEADING}>{sound ? "Listen" : "As the game shows it"}</h2>

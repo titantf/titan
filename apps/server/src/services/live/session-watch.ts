@@ -7,14 +7,15 @@
 //   changes;
 // - within LIVE_SESSION_RECHECK_MS, from a sweep that reads the session rows
 //   and staff roles of the open streams in one query each (covers a session
-//   that expired, a staff grant that ran out, and changes made while the
-//   change stream was down).
+//   that expired, a staff grant that ran out, a two-step check that is no
+//   longer good, and changes made while the change stream was down).
 import { hasRole } from "@hype/auth";
 import { SessionModel, UserModel } from "@hype/db";
 import { log } from "evlog";
 
 import { errorMessage } from "../../lib/errors";
 import { staffGrantExpired } from "../core/roles";
+import { gateClosed, staffGateFor } from "../two-step/policy";
 import { keyOf, type LiveRoute } from "./mapper";
 import {
 	closeLiveSession,
@@ -56,8 +57,13 @@ export const liveControlRoutes = (): LiveRoute[] => [
 export interface SessionSweepDeps {
 	/** Ids of the listed sessions that exist and have not expired. */
 	liveSessions: (ids: string[], now: Date) => Promise<Set<string>>;
-	/** Ids of the listed users who hold the admin role right now. */
-	stillAdmin: (userIds: string[]) => Promise<Set<string>>;
+	/** Session ids of the listed staff streams that may still see admin hints. */
+	stillAdmin: (streams: StaffStream[], now: Date) => Promise<Set<string>>;
+}
+
+export interface StaffStream {
+	sessionId: string;
+	userId: string;
 }
 
 const databaseDeps: SessionSweepDeps = {
@@ -70,41 +76,53 @@ const databaseDeps: SessionSweepDeps = {
 			.lean();
 		return new Set(rows.map((row) => String(row._id)));
 	},
-	stillAdmin: async (userIds) => {
-		const rows = await UserModel.find({ _id: { $in: userIds } })
+	stillAdmin: async (streams, now) => {
+		const rows = await UserModel.find({
+			_id: { $in: [...new Set(streams.map((stream) => stream.userId))] },
+		})
 			.select({ banned: 1, role: 1, steamId: 1 })
 			.lean();
-		const admins = new Set<string>();
-		for (const row of rows) {
-			if (
-				row.banned !== true &&
-				hasRole(row.role, "admin") &&
-				// biome-ignore lint/performance/noAwaitInLoops: a handful of staff, cached 60 s
-				!(await staffGrantExpired(row.steamId))
-			) {
-				admins.add(String(row._id));
-			}
-		}
-		return admins;
+		const users = new Map(rows.map((row) => [String(row._id), row]));
+		const allowed = await Promise.all(
+			streams.map(async ({ sessionId, userId }) => {
+				const row = users.get(userId);
+				if (
+					!(row && hasRole(row.role, "admin")) ||
+					row.banned === true ||
+					(await staffGrantExpired(row.steamId))
+				) {
+					return [];
+				}
+				const gate = await staffGateFor(
+					{ id: userId, role: row.role },
+					sessionId,
+					now
+				);
+				return gate && !gateClosed(gate) ? [sessionId] : [];
+			})
+		);
+		return new Set(allowed.flat());
 	},
 };
 
 /**
  * End the open streams whose session is gone or expired, and the staff
- * streams whose user is no longer an admin. Returns how many ended.
+ * streams whose user is no longer an admin or whose two-step sign-in is not
+ * good any more. Returns how many ended.
  */
 export async function sweepLiveSessions(
 	now = new Date(),
 	deps: SessionSweepDeps = databaseDeps
 ): Promise<number> {
 	const sessionIds = new Set<string>();
-	const adminIds = new Set<string>();
+	const staff = new Map<string, StaffStream>();
 	for (const stream of openLiveStreams()) {
 		if (stream.sessionId !== null) {
 			sessionIds.add(stream.sessionId);
 		}
-		if (stream.viewer.admin && stream.viewer.userId !== null) {
-			adminIds.add(stream.viewer.userId);
+		const { admin, userId } = stream.viewer;
+		if (admin && userId !== null && stream.sessionId !== null) {
+			staff.set(stream.sessionId, { sessionId: stream.sessionId, userId });
 		}
 	}
 	if (sessionIds.size === 0) {
@@ -112,17 +130,15 @@ export async function sweepLiveSessions(
 	}
 	const [alive, admins] = await Promise.all([
 		deps.liveSessions([...sessionIds], now),
-		adminIds.size > 0
-			? deps.stillAdmin([...adminIds])
+		staff.size > 0
+			? deps.stillAdmin([...staff.values()], now)
 			: Promise.resolve(new Set<string>()),
 	]);
 	return closeLiveStreams(
 		"session",
 		(stream) =>
 			(stream.sessionId !== null && !alive.has(stream.sessionId)) ||
-			(stream.viewer.admin &&
-				stream.viewer.userId !== null &&
-				!admins.has(stream.viewer.userId))
+			(stream.viewer.admin && !admins.has(stream.sessionId ?? ""))
 	);
 }
 

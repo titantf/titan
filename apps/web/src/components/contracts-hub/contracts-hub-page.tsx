@@ -8,12 +8,14 @@ import type {
 	HubTakeResult,
 } from "@hype/contracts/contracts-hub";
 import { UNTRACKED_NOTE } from "@hype/contracts/player-tracking";
+import type { NewsSection } from "@hype/contracts/whats-new";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
+import { useSectionVisit } from "@/hooks/use-news";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
@@ -30,6 +32,13 @@ const HUB = "/api/progression/hub";
 const QUERY_KEY = CONTRACTS_HUB_KEY;
 /** How long the view rests before it is saved for the player. */
 const SAVE_DELAY_MS = 800;
+
+/** The counter each tab clears (#1559). */
+const SECTION: Record<ContractsTab, NewsSection> = {
+	bounties: "contract-market",
+	campaign: "campaign",
+	daily: "daily",
+};
 
 /** Where a card's pin goes: a daily contract's own store, else the contract run. */
 function pinPath(hub: ContractsHub, id: string): string {
@@ -48,14 +57,11 @@ function pinPath(hub: ContractsHub, id: string): string {
  * tab's kinds, so a bare `/contracts` opens the last tab and view.
  */
 export function ContractsHubPage({
-	banner,
 	initial,
 	initialView,
 	saved,
 	tab,
 }: {
-	/** A strip under the header (side objectives running, on the market). */
-	banner?: ReactNode;
 	initial: ContractsHub;
 	/** The view the page opened with (from the URL, else the saved one). */
 	initialView: HubView;
@@ -70,6 +76,7 @@ export function ContractsHubPage({
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
+	const newIds = useSectionVisit(SECTION[tab]);
 	const [view, setView] = useState(initialView);
 	const viewRef = useRef(initialView);
 	const savedRef = useRef(viewToQuery(saved ?? savedView(initialView, tab)));
@@ -228,7 +235,8 @@ export function ContractsHubPage({
 				() =>
 					pinned
 						? toast.success("Tracked", {
-								description: "It shows on your in-game side panel.",
+								description:
+									"It shows on your in-game side panel, on maps where it can progress.",
 							})
 						: toast.success("Untracked", { description: UNTRACKED_NOTE })
 			),
@@ -248,8 +256,8 @@ export function ContractsHubPage({
 	return (
 		<ContractsHubView
 			actions={actions}
-			banner={banner}
 			hub={hub}
+			newIds={newIds}
 			onViewChange={changeView}
 			tab={tab}
 			view={view}

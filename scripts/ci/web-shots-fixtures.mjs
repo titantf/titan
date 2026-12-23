@@ -6,6 +6,10 @@
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // Any other write is blocked by the script.
 
+import { safeTry, wallet } from "./web-shots-balances.mjs";
+import { equip } from "./web-shots-equip.mjs";
+import { santaHat } from "./web-shots-santa-hat.mjs";
+
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
 /** Items by look: two TF2 models in non-gold qualities, one titan card. */
@@ -382,15 +386,34 @@ const OWNER = {
 	steamId: "0",
 };
 
+/** How many of `items` share each value of `key`. */
+const countBy = (items, key) => {
+	const counts = new Map();
+	for (const item of items) {
+		counts.set(item[key], (counts.get(item[key]) ?? 0) + 1);
+	}
+	return [...counts].map(([value, count]) => ({ count, value }));
+};
+
 /** Your own items (/inventory/me): the search works, each opens with every action. */
 const inventory = () => ({
 	reads: {
 		"/api/inventory/users/me/items": (_live, query) => {
 			const search = (query.get("search") ?? "").toLowerCase();
-			const items = OWNED.filter(({ name }) =>
+			const found = OWNED.filter(({ name }) =>
 				name.toLowerCase().includes(search)
 			);
+			const category = query.get("category") ?? "Any";
+			const items = found.filter(
+				({ type }) => category === "Any" || type === category
+			);
 			return {
+				facets: {
+					locked: 0,
+					qualities: countBy(items, "quality"),
+					tradable: items.length,
+					types: countBy(found, "type"),
+				},
 				items,
 				limit: 120,
 				mode: "inspect",
@@ -422,46 +445,6 @@ const inventory = () => ({
 	writes: [],
 });
 
-/** A test wallet's closing balances for 30 days, ending on `balance`. */
-const walletSeries = (balance) =>
-	Array.from({ length: 30 }, (_, day) =>
-		Math.round(balance * (0.55 + (0.45 * day) / 29 + 0.04 * Math.sin(day)))
-	).with(-1, balance);
-
-const testWallet = (currency, balance, change24h) => ({
-	balance,
-	change24h,
-	currency,
-	series: walletSeries(balance),
-});
-
-/** The balance chip's wallet ("refetch" first, then press the chip). */
-const wallet = () => ({
-	reads: {
-		"/api/commerce/tickets": () => ({
-			balance: 3,
-			earned: 8,
-			plusLifetime: false,
-			plusUntil: null,
-			settings: { perReport: 1, perWorkshop: 3, redeemCost: 10, redeemDays: 7 },
-			spent: 5,
-		}),
-		"/api/commerce/wallets": () => ({
-			days: 30,
-			wallets: [
-				testWallet("credits", 5_000_000, 125_000),
-				testWallet("gems", 640, 40),
-				testWallet("luckycoins", 1200, -300),
-			],
-		}),
-		"/api/core/viewer": () => ({
-			...TEST_VIEWER,
-			balances: { credits: 5_000_000, gems: 640, luckycoins: 1200, tokens: 0 },
-		}),
-	},
-	writes: [],
-});
-
 export const FIXTURES = {
 	"advent-card": advent([adventItem("card")]),
 	"advent-opened": advent([adventItem("unusual")], true),
@@ -469,12 +452,15 @@ export const FIXTURES = {
 	"advent-token": advent([{ amount: 25, kind: "gems" }]),
 	"advent-unusual": advent([adventItem("unusual")]),
 	"chest-open": chestOpen,
+	equip: equip(TEST_VIEWER),
 	inventory,
 	"market-buy": marketBuy,
+	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
+	"santa-hat": santaHat(TEST_VIEWER),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"shop-buy": shopBuy,
-	wallet,
+	wallet: wallet(TEST_VIEWER),
 };
 
 /** The named sets ("advent-token santa") as one; an unknown name throws. */

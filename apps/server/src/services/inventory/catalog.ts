@@ -7,59 +7,17 @@ import {
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
+import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { cleanItemName } from "@hype/db";
 import { FRAGMENT_ROLLS } from "@hype/game-contract";
 
 /* ------------------------------- categories ------------------------------- */
 
-/** store_items.item_type values offered as inventory filters (load_categories.php). */
-export const ITEM_CATEGORIES = [
-	"Miscellaneous",
-	"Passive",
-	"Consumable",
-	"Battle Call",
-	"Death Cry",
-	"Medic Cry",
-	"Name Tag",
-	"Limited Name Tag",
-	"Signature Name Tag",
-	"Chat Dye",
-	"Name Dye",
-	"Ubercharge Reaction",
-	"Taunt Reaction",
-	"Charge Reaction",
-	"Emote",
-	"REM",
-	"Trail",
-	"Dispenser Theme",
-	"Spawn Music",
-	"Upgrade Station Music",
-	"Weapon",
-	"Trading Card",
-	"Chest",
-	"Battle Pass",
-	"Badge",
-	"Event Coin",
-	"Trash",
-	"Prefix Divider",
-	"Hud Title",
-	"Join Message",
-	"Join Team Message",
-	"Leave Message",
-	"Death Card",
-	"Spectator Tag",
-	"Dead Tag",
-	"Chat Bubble",
-	"Gravestone Message",
-	// Titles as items (#945); shown to players as "Title".
-	"Player Title",
-	// Titles above Engineer buildings (#1346, @hype/contracts/building-titles).
-	"Building Title",
-	// Used on a name tag or title to recolour it (#1357, @hype/contracts/item-paint).
-	"Paint Can",
-	// Looks worn on the website (#933, @hype/contracts/site-items).
-	"Site Look",
-] as const;
+/**
+ * Item types that can be sold, and that staff can make. The inventory's own
+ * filter has more: INVENTORY_ITEM_TYPES (@hype/contracts/inventory-types).
+ */
+export const ITEM_CATEGORIES: readonly string[] = SHOP_ITEM_CATEGORIES;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */
 export const INVENTORY_ORDERS = {

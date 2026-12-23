@@ -219,7 +219,8 @@ async function runOnce(
 	}
 	const [sets, categories, campaigns] = await Promise.all([
 		ChallengeSetModel.find(
-			{ enabled: true },
+			// The campaign of an event stays ended (#1495).
+			{ enabled: true, eventId: null },
 			{ categoryId: 1, expiresAt: 1, name: 1, unlockAt: 1 },
 			{ session }
 		).lean(),

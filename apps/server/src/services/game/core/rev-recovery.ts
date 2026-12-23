@@ -15,11 +15,34 @@ import {
 
 const NAMESPACE_EXISTS = 48;
 
+/** The names among `collections` whose pre-images are already on. */
+async function withBeforeImages(
+	db: NonNullable<typeof mongoose.connection.db>,
+	collections: string[]
+): Promise<Set<string>> {
+	const infos = (await db
+		.listCollections({ name: { $in: collections } })
+		.toArray()) as {
+		name: string;
+		options?: { changeStreamPreAndPostImages?: { enabled?: boolean } };
+	}[];
+	return new Set(
+		infos
+			.filter((info) => info.options?.changeStreamPreAndPostImages?.enabled)
+			.map((info) => info.name)
+	);
+}
+
 /**
  * Turn on change-stream pre-images for the `beforeImage` collections
  * (idempotent; MongoDB ≥ 6.0). Without them deletes and owner changes bump
  * nothing and the plugin's 10 min revalidation bounds staleness, so a failure
  * (e.g. no collMod privilege) is logged, not fatal.
+ *
+ * A collection that already has them is left alone: `collMod` waits for every
+ * open transaction on the collection, and one left behind by a crashed API
+ * lives for 60 s or more. The API opens its port only after this step, so
+ * every crash kept it down for that long (#1493).
  */
 export async function enableBeforeImages(
 	log: (msg: string, err?: unknown) => void = logGameError
@@ -29,7 +52,14 @@ export async function enableBeforeImages(
 		return;
 	}
 	const option = { changeStreamPreAndPostImages: { enabled: true } };
-	for (const coll of beforeImageCollections()) {
+	const collections = [...beforeImageCollections()];
+	const done = await withBeforeImages(db, collections).catch(
+		() => new Set<string>()
+	);
+	for (const coll of collections) {
+		if (done.has(coll)) {
+			continue;
+		}
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: a handful of collections, once at start
 			await db.createCollection(coll, option).catch((err: unknown) => {

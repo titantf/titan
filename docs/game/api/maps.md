@@ -7,6 +7,63 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `maps.feedback`
+
+The player's written feedback about the map (`!feedback <text>`), for staff on the map's page. The server cleans the text to `MAP_FEEDBACK_MAX` characters and limits each player to one message per `MAP_FEEDBACK_GAP_SECONDS` and `MAP_FEEDBACK_PER_DAY` per 24 hours; over that the outcome is `wait` with the seconds left and nothing is stored. A community or dev server's feedback is `not-counted`.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `social` | yes | 20 s | player | 1 | 6/min per player | 14 d | titan-maps |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "map",
+    "text"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "stored",
+        "wait",
+        "not-counted"
+      ]
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "outcome",
+    "waitSeconds"
+  ]
+}
+```
+
 ### `maps.kills`
 
 Kills on this map since the last flush, up to `MAP_KILLS_PER_EVENT` rows, each with the killer's and the victim's class, team and position (x, y in world units) and the assister. The plugin flushes at 32 rows, every 30 seconds, at round end and before any listed player's `session.end`; it leaves out every kill in which a bot killed or died and Dead Ringer feign deaths. Counts kills, deaths and assists per map, class and player; positions go into the map's heatmap sample (`MAP_HEAT_POINTS_PER_MONTH` per map and month, reservoir-sampled).
@@ -406,7 +463,7 @@ The player rated the map 1 to 5 stars in the in-game menu (`!rate`, or the menu 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | yes | 60 s | player | 1 | 6/min per player | 14 d | titan-maps |
+| `social` | yes | 20 s | player | 1 | 6/min per player | 14 d | titan-maps |
 
 Payload:
 

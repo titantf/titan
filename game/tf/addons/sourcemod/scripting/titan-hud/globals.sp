@@ -43,6 +43,7 @@ enum struct HudCache
 	int levelHudAnimation;
 	bool levelHudPercent;
 	bool levelHudTitle;
+	bool hideEffects;    // "Particle Effects" off: no effects of Unusual titles (#1449)
 	bool targetHud;
 	bool targetHudSpawn;
 	int spectators;

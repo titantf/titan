@@ -45,7 +45,6 @@ export const OVERDUE_DAYS = 25;
 const BATCH = 10;
 
 export interface DeletionActor {
-	role: string | null | undefined;
 	steamId: string | null;
 	userId: string;
 }
@@ -101,9 +100,17 @@ export async function pendingDeletionOf(
 	return row ? toPending(row) : null;
 }
 
-/** Open blockers of an account, in the order of ACCOUNT_DELETE_BLOCKERS. */
-export const blockersOf = (actor: Omit<DeletionActor, "steamId">) =>
-	getBlockers(actor);
+/**
+ * Open blockers of an account, in the order of ACCOUNT_DELETE_BLOCKERS. The
+ * role comes from the database: a session whose second step is still to come
+ * counts as a player's (#484).
+ */
+export async function blockersOf(userId: string) {
+	const user = await UserModel.findById(userId, { role: 1 }).lean<{
+		role?: string | null;
+	}>();
+	return await getBlockers({ role: user?.role, userId });
+}
 
 /** True when the account is banned (a `bans` row or the sign-in ban). */
 async function isBanned(userId: string, steamId: string | null, now: Date) {
@@ -128,7 +135,7 @@ export async function assertDeletable(actor: DeletionActor, now = new Date()) {
 			"A banned account cannot be deleted here. Ask staff through your ban appeal."
 		);
 	}
-	const blockers = await blockersOf(actor);
+	const blockers = await blockersOf(actor.userId);
 	if (blockers.length > 0) {
 		throw new HttpError(
 			409,

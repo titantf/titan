@@ -18,7 +18,7 @@ const length = (text: string): number => [...text].length;
  * The first step whose limit holds `text`, else the last step. `steps` are
  * [most characters, size, lines], the last limit being Infinity.
  */
-function stepFor(
+export function stepFor(
 	text: string,
 	steps: readonly (readonly [number, number, number])[]
 ): TextStep {

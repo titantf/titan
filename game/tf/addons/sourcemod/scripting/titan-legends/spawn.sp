@@ -22,6 +22,9 @@ native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClas
 static float s_fLastPos[MAX_LEGENDS_ACTIVE][3];
 static int s_iStillTicks[MAX_LEGENDS_ACTIVE];
 
+#define LEGENDS_TAG_SIZE 7.5 // the name over a player of normal size: about 14 over a 1.9x legend
+static float s_fTagScale[MAX_LEGENDS_ACTIVE]; // the size the name was last placed for
+
 void Spawn_MarkOptional()
 {
 	MarkNativeAsOptional("TF2Econ_GetItemClassName");
@@ -142,9 +145,11 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	for (int i = 0; i <= MaxClients; i++)
 	{
 		g_iBossDamage[slot][i] = 0;
+		g_iBossDealt[slot][i] = 0;
 	}
 	// Tougher with every human in the fight and by mode (#862, #1052), still capped by the pool.
-	int robotHealth = SpawnOpts_Health(client, legend, Scale_SpawnHealth(legend)); // sm_spawnlegend health (#1081)
+	int poolHealth = Scale_SpawnHealth(legend);
+	int robotHealth = SpawnOpts_Health(client, legend, poolHealth, Scale_PlayHealth(poolHealth)); // more on x1000 (#1464), or sm_spawnlegend health (#1081)
 	g_iBossRobotHealth[slot] = robotHealth;
 	g_iBossLastHealth[slot] = robotHealth;
 	g_iBossFatalRemaining[slot] = -1;
@@ -221,7 +226,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));
-	Titan_FormatNumber(robotHealth, health, sizeof(health));
+	Titan_FormatBigNumber(robotHealth, health, sizeof(health));
 	if (g_bRobotServer)
 	{
 		PrintToChatAll("\x07%s%s\x01 has joined the wave with \x07%s%s\x01 health!", color, title, color, health);
@@ -290,12 +295,18 @@ static bool Spawn_HullHits(int client, float ahead, float scale)
 /**
  * Each power tick: a legend above the giant size that has stood still for
  * LEGENDS_STUCK_SECONDS with the map in front of its hull (a door, a low
- * ceiling) where a giant would fit goes down to the giant size for good.
+ * ceiling) where a giant would fit goes down to the giant size for good. The
+ * name over its head follows any new size.
  */
 void Spawn_SizeTick(int client)
 {
 	int slot = Legends_SlotOf(client);
-	if (slot == -1 || GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
+	if (slot == -1)
+	{
+		return;
+	}
+	Spawn_TagSize(client, slot);
+	if (GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
 	{
 		return;
 	}
@@ -315,10 +326,44 @@ void Spawn_SizeTick(int client)
 	if (Spawn_HullHits(client, 32.0, LEGENDS_MODEL_SCALE) && !Spawn_HullHits(client, 32.0, LEGENDS_GIANT_SCALE))
 	{
 		Spawn_SetScale(client, LEGENDS_GIANT_SCALE);
+		Spawn_TagSize(client, slot);
 	}
 }
 
-/** "Legend IV · Name" floating over the robot's head, in its team colour. */
+/** Places the name for the legend's size, only when that changed (#1445). */
+static void Spawn_TagSize(int client, int slot)
+{
+	int tag = EntRefToEntIndex(g_iBossNameTag[slot]);
+	float scale = Titan_OverheadPlayerScale(client);
+	if (tag <= MaxClients || scale == s_fTagScale[slot])
+	{
+		return;
+	}
+	s_fTagScale[slot] = scale;
+	Titan_SetWorldTextLayout(tag, Titan_OverheadTextHeight(scale, false, LEGENDS_TAG_SIZE),
+		Titan_OverheadTextSize(scale, LEGENDS_TAG_SIZE));
+}
+
+/** The name is sent to nobody while its legend is hidden (#1446): some powers make it invisible. */
+public Action Spawn_TagTransmit(int entity, int viewer)
+{
+	int flags = GetEdictFlags(entity);
+	if (flags & FL_EDICT_ALWAYS)
+	{
+		SetEdictFlags(entity, flags ^ FL_EDICT_ALWAYS);
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		int client = g_iBoss[slot];
+		if (client > 0 && EntRefToEntIndex(g_iBossNameTag[slot]) == entity)
+		{
+			return IsClientInGame(client) && !Titan_IsHidden(client) ? Plugin_Continue : Plugin_Handled;
+		}
+	}
+	return Plugin_Continue;
+}
+
+/** "Legend IV · Name" floating over the robot's head, in its team colour, sized with it. */
 static void Spawn_NameTag(int client, int slot, const char[] title)
 {
 	int color[4] = {255, 64, 64, 255};
@@ -328,12 +373,16 @@ static void Spawn_NameTag(int client, int slot, const char[] title)
 		color[1] = 204;
 		color[2] = 255;
 	}
-	int text = Titan_CreateWorldText(client, title, 175.0, 14.0, color);
+	float scale = Titan_OverheadPlayerScale(client);
+	int text = Titan_CreateWorldText(client, title, Titan_OverheadTextHeight(scale, false, LEGENDS_TAG_SIZE),
+		Titan_OverheadTextSize(scale, LEGENDS_TAG_SIZE), color);
 	if (text <= 0)
 	{
 		return;
 	}
 	g_iBossNameTag[slot] = EntIndexToEntRef(text);
+	s_fTagScale[slot] = scale;
+	SDKHook(text, SDKHook_SetTransmit, Spawn_TagTransmit);
 }
 
 /**

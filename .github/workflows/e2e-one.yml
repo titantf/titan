@@ -5,6 +5,8 @@ name: E2E one suite
 # counts. GitHub-hosted, read-only token, no secrets.
 #   gh workflow run e2e-one.yml --ref main -f suite=native
 #   gh workflow run e2e-one.yml --ref main -f suite=docs -f grep="search ranks"
+#   gh workflow run e2e-one.yml --ref main -f suite=two-step   (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +14,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys]
+        options: [native, docs, journeys, two-step, in-game]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -84,6 +86,10 @@ jobs:
               bun run test:e2e -- --project flows --project a11y --project webperf \
                 --project crawl-signed-out-light-1440 --project crawl-user-dark-390 \
                 --project crawl-admin-light-1440 "${args[@]}" ;;
+            two-step)
+              E2E_TWO_STEP=1 bun run test:e2e -- --project two-step "${args[@]}" ;;
+            in-game)
+              bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
       - name: Upload results
         if: ${{ !cancelled() }}
@@ -91,9 +97,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-${{ inputs.suite }}
+          # The report folders start with a dot. Demo accounts only.
+          include-hidden-files: true
           path: |
             ${{ runner.temp }}/native-probe
             apps/web/e2e/.report
             apps/web/e2e/.report-docs
+            apps/web/e2e/.output
+            apps/web/e2e/__screenshots__/two-step
+            apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
           retention-days: 5

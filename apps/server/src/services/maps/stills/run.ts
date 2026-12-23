@@ -3,7 +3,8 @@
 // Workshop page, else its TF2 Wiki picture. A map whose source version was
 // scraped before is not fetched again (unless forced). Without a dry run's
 // writes nothing touches the bucket or the database beyond reads. A map
-// picked as "capture" takes titan's own in-game capture instead (#803).
+// picked as "capture" takes titan's own in-game capture instead (#803), and a
+// "gamebanana:" pick a screenshot of its GameBanana page (#1557).
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -16,13 +17,16 @@ import {
 	type MapRef,
 	MIN_WIKI_ASPECT,
 	MIN_WIKI_WIDTH,
-	parsePick,
+	parsePicks,
 	readInfobox,
 	type StillPick,
 	wikiPictureIndex,
 } from "./rules";
 import {
 	fetchBytes,
+	gamebananaMod,
+	gamebananaPageUrl,
+	gamebananaPicture,
 	MAX_PICTURE_BYTES,
 	type WorkshopItem,
 	wikiContents,
@@ -36,6 +40,7 @@ import {
 	encodeStill,
 	type MediaBucket,
 	measure,
+	type SaveOptions,
 	type ScrapedShot,
 	saveScraped,
 	scrapedVersions,
@@ -195,7 +200,40 @@ async function fromCapture(
 	};
 }
 
-/** The picture a pick asks for: the capture, else Workshop, else the Wiki. */
+type GamebananaPick = Extract<StillPick, { kind: "gamebanana" }>;
+
+const gamebananaVersion = (pick: GamebananaPick) =>
+	`gamebanana:${pick.mod}:${pick.file}`;
+
+async function fromGamebanana(
+	ctx: Context,
+	ref: MapRef,
+	pick: GamebananaPick,
+	known: Set<string>
+): Promise<Found> {
+	const version = gamebananaVersion(pick);
+	if (known.has(version) && !ctx.options.force) {
+		return { unchanged: true };
+	}
+	const { author, files } = await gamebananaMod(pick.mod);
+	if (!files.includes(pick.file)) {
+		ctx.options.log(
+			`  ${ref.name}: GameBanana ${pick.mod} no longer has ${pick.file}`
+		);
+		return null;
+	}
+	return {
+		shot: {
+			caption: `Screenshot: ${author} via GameBanana`,
+			mapName: ref.name,
+			sourceUrl: gamebananaPageUrl(pick.mod),
+			sourceVersion: version,
+			still: await encodeStill(await gamebananaPicture(pick.file)),
+		},
+	};
+}
+
+/** The picture a pick asks for: the capture or GameBanana, else Workshop, else the Wiki. */
 async function findStill(
 	ctx: Context,
 	ref: MapRef,
@@ -205,6 +243,9 @@ async function findStill(
 	if (pick.kind === "capture") {
 		return await fromCapture(ctx, ref, known);
 	}
+	if (pick.kind === "gamebanana") {
+		return await fromGamebanana(ctx, ref, pick, known);
+	}
 	return (
 		(pick.kind === "wiki" ? null : await fromWorkshop(ctx, ref, pick, known)) ??
 		(await fromWiki(ctx, ref, pick, known))
@@ -213,8 +254,32 @@ async function findStill(
 
 type Outcome = "saved" | "skipped" | "unchanged" | "missing";
 
-async function stillOf(ctx: Context, ref: MapRef): Promise<Outcome> {
-	const pick = parsePick(ref.name, STILL_PICKS[ref.name]);
+/** Every picture of a map: "missing" when one is, "saved" when one is new. */
+async function stillsOf(ctx: Context, ref: MapRef): Promise<Outcome> {
+	const picks = parsePicks(ref.name, STILL_PICKS[ref.name]);
+	const keep = picks.flatMap((pick) =>
+		pick.kind === "gamebanana" ? [gamebananaVersion(pick)] : []
+	);
+	const outcomes: Outcome[] = [];
+	for (const [at, pick] of picks.entries()) {
+		outcomes.push(
+			// biome-ignore lint/performance/noAwaitInLoops: one picture at a time, the cover first.
+			await stillOf(ctx, ref, pick, { cover: at === 0, keep })
+		);
+	}
+	return (
+		(["missing", "saved", "unchanged"] as const).find((o) =>
+			outcomes.includes(o)
+		) ?? "skipped"
+	);
+}
+
+async function stillOf(
+	ctx: Context,
+	ref: MapRef,
+	pick: StillPick,
+	save: SaveOptions
+): Promise<Outcome> {
 	if (pick.kind === "skip") {
 		return "skipped";
 	}
@@ -232,7 +297,7 @@ async function stillOf(ctx: Context, ref: MapRef): Promise<Outcome> {
 		ctx.options.log(`${ref.name}: would save ${what}`);
 		return "saved";
 	}
-	const { coverSet } = await saveScraped(ctx.options.bucket, found.shot);
+	const { coverSet } = await saveScraped(ctx.options.bucket, found.shot, save);
 	ctx.options.log(`${ref.name}: saved ${what}${coverSet ? ", cover" : ""}`);
 	return "saved";
 }
@@ -261,10 +326,11 @@ export async function runStills(
 	refs: readonly MapRef[],
 	options: StillsOptions
 ): Promise<StillsSummary> {
-	const ids = refs.flatMap((ref) => {
-		const id = workshopIdOf(ref, parsePick(ref.name, STILL_PICKS[ref.name]));
-		return id ? [id] : [];
-	});
+	const ids = refs.flatMap((ref) =>
+		parsePicks(ref.name, STILL_PICKS[ref.name]).flatMap(
+			(pick) => workshopIdOf(ref, pick) ?? []
+		)
+	);
 	const items = await workshopItems(ids);
 	options.log(
 		`${refs.length} maps, ${items.size} of ${new Set(ids).size} Workshop items found`
@@ -280,7 +346,7 @@ export async function runStills(
 	for (const ref of refs) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one map at a time, so Steam and the Wiki are not flooded.
-			const outcome = await stillOf(ctx, ref);
+			const outcome = await stillsOf(ctx, ref);
 			if (outcome === "missing") {
 				summary.missing.push(ref.name);
 			} else {

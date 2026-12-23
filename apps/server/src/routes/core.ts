@@ -12,8 +12,10 @@ import {
 	type ProfileDoc,
 	requireUser,
 } from "../lib/http";
+import { isInGame } from "../lib/in-game/session";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
+import { contributorMarksByUserId } from "../services/core/player-marks";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
@@ -22,6 +24,7 @@ import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { avatarRoutes } from "./core/avatar";
+import { banAppealRoutes } from "./core/ban-appeal";
 import { banBoardRoutes } from "./core/bans";
 import { clientErrorRoutes } from "./core/client-errors";
 import { connectionsRoutes } from "./core/connections";
@@ -29,6 +32,7 @@ import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
 import { emailHatRoutes } from "./core/email-hat";
 import { flagsRoutes } from "./core/flags";
 import { homeRoutes } from "./core/home";
+import { launcherPacksRoutes } from "./core/launcher-packs";
 import { legacyLinkRoutes } from "./core/legacy-links";
 import { notificationsRoutes } from "./core/notifications";
 import { playerSettingsRoutes } from "./core/player-settings";
@@ -40,6 +44,7 @@ import { seenBadgesRoutes } from "./core/seen-badges";
 import { sessionsRoutes } from "./core/sessions";
 import { settingsRoutes } from "./core/settings";
 import { twoStepRoutes } from "./core/two-step";
+import { webPushRoutes } from "./core/web-push";
 
 /** Balances object from a profile (`credits` in cents). */
 export const balancesOf = (profile: ProfileDoc | null) =>
@@ -53,22 +58,32 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const profile = c.get("profile");
 	const gate = c.get("staffGate");
 	const { level, progress } = shownLevel(profile);
-	const [ban, newItems, unreadNotifications, unviewedNotifications] =
-		await Promise.all([
-			requestBanLockout(c),
-			// The count on the Inventory row (#226).
-			newCopyCount(user.id),
-			NotificationModel.countDocuments({ read: false, recipientId: user.id }),
-			NotificationModel.countDocuments({
-				recipientId: user.id,
-				viewed: false,
-			}),
-		]);
+	const [
+		ban,
+		contributors,
+		newItems,
+		unreadNotifications,
+		unviewedNotifications,
+	] = await Promise.all([
+		requestBanLockout(c),
+		contributorMarksByUserId([user.id]),
+		// The count on the Inventory row (#226).
+		newCopyCount(user.id),
+		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
+		NotificationModel.countDocuments({
+			recipientId: user.id,
+			viewed: false,
+		}),
+	]);
 	return {
 		age: ageStatusOf(user),
 		balances: balancesOf(profile),
 		// The ban screen in place of every page (#835, lib/ban-gate.ts).
 		ban,
+		// The diamond beside the player's own name in the menus (#766).
+		contributor: contributors.get(user.id) ?? null,
+		// The web shell offers "Continue with Steam" where it is needed (#1561).
+		...(isInGame(c) ? { inGame: true } : {}),
 		level,
 		levelProgress: progress,
 		newItems,
@@ -80,6 +95,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		seenBadges: seenBadgesOf(profile),
 		// The launcher shows every time in this zone (#960); unset is null.
 		timezone: profile?.settings?.timezone || null,
+		timezoneAuto: profile?.settings?.timezoneFixed !== true,
 		// Staff only (#484): `user.role` below is "user" while the gate is closed.
 		...(gate
 			? {
@@ -129,12 +145,14 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/avatar", avatarRoutes)
 	.route("/notifications", notificationsRoutes)
 	.route("/push-tokens", pushTokenRoutes)
+	.route("/web-push", webPushRoutes)
 	.route("/settings/notifications", notificationPrefsRoutes)
 	.route("/settings/email", emailSettingsRoutes)
 	.route("/email", emailUnsubscribeRoutes)
 	.route("/email", emailHatRoutes)
 	.route("/settings", settingsRoutes)
 	.route("/player-settings", playerSettingsRoutes)
+	.route("/launcher-packs", launcherPacksRoutes)
 	.route("/settings", connectionsRoutes)
 	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
@@ -144,7 +162,9 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/search", searchRoutes)
 	.route("/legacy", legacyLinkRoutes)
 	.route("/flags", flagsRoutes)
-	// The public Ban Board (#433); /bans/status and /bans/appeal are in home.
+	// The public Ban Board (#433) and a banned player's own appeal (#1474);
+	// /bans/status is in home.
 	.route("/bans", banBoardRoutes)
+	.route("/bans", banAppealRoutes)
 	.route("/", clientErrorRoutes)
 	.route("/", homeRoutes);

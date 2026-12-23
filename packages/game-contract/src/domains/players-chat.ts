@@ -27,6 +27,11 @@ export const playersChatDomain = "players-chat" as const;
 export const CHAT_MESSAGE_MAX = 255;
 /** Longest styled global line (the plugin's 512-byte formatted line). */
 export const CHAT_STYLED_MAX = 512;
+/**
+ * Notice kind of a party invite from the website (#494), `{ from, title }`:
+ * the leader's name and the party's title.
+ */
+export const PARTY_INVITE_NOTICE = "party.invite";
 /** Longest report text (legacy `sm_reportmsg`, 256 chars). */
 export const REPORT_MESSAGE_MAX = 512;
 /** Report categories of the in-game `!report` menu (legacy `g_sReportReasons`). */
@@ -327,6 +332,20 @@ export const socialSection = defineSection({
 
 export const RankResponse = SocialSection.shape.rank;
 
+/**
+ * `GET /players/:id/launcher` (#45): true when the account has a live Titan
+ * launcher sign-in. False says nothing about a launcher that is signed out.
+ */
+export const PlayerLauncherResponse = z.object({
+	launcher: z.boolean(),
+	/**
+	 * Names of the Titan content packs the player should update (#1442), []
+	 * when all are current. Null when the launcher has not reported any.
+	 */
+	outdatedPacks: z.array(z.string()).nullable(),
+});
+export type PlayerLauncherResponse = z.infer<typeof PlayerLauncherResponse>;
+
 export const LeaderboardPlayersQuery = z.object({
 	/**
 	 * The ranks around this player (#156): up to 5 above, the player and the
@@ -406,4 +425,25 @@ export const TradePostBroadcastResponse = z.object({
 });
 export type TradePostBroadcastResponse = z.infer<
 	typeof TradePostBroadcastResponse
+>;
+
+/**
+ * `GET /players/:id/sponsor-line` (#99): the sponsor line titan-chat prints as
+ * "Sponsor <sponsor>: <text> <link>". `line` is null when none runs, for a
+ * Titan+ member and for a player known to be under 18. The lengths are bytes
+ * and keep the whole line inside TF2's 254 byte chat line.
+ */
+export const PlayerSponsorLineResponse = z.object({
+	line: z
+		.object({
+			id: z.string(),
+			/** The address without "https://". */
+			link: z.string().max(64),
+			sponsor: z.string().max(32),
+			text: z.string().max(90),
+		})
+		.nullable(),
+});
+export type PlayerSponsorLineResponse = z.infer<
+	typeof PlayerSponsorLineResponse
 >;

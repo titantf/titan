@@ -9,9 +9,7 @@ import {
 	RED_PACKET_PRIZES,
 } from "@hype/contracts/lunar-new-year";
 import { Button } from "@hype/ui/components/button";
-import { BackpackIcon, GiftIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { GiftIcon } from "lucide-react";
 
 import { RedPacketArt } from "./red-packet-art";
 
@@ -22,7 +20,8 @@ export type RedPacketBannerState =
 	| "need-play"
 	| "preview"
 	| "ready"
-	| "signed-out";
+	| "signed-out"
+	| "taken";
 
 const cents = RED_PACKET_PRIZES.map((p) => p.cents);
 const LOW = formatCredits(Math.min(...cents));
@@ -38,20 +37,19 @@ const LAST_DAY = new Intl.DateTimeFormat("en-GB", {
 
 function Action({
 	onClaim,
+	onOpen,
 	pending,
 	state,
 }: {
 	onClaim?: () => void;
+	onOpen?: () => void;
 	pending: boolean;
 	state: RedPacketBannerState;
 }) {
 	if (state === "claimed") {
 		return (
-			<Button
-				className="lny-button"
-				render={<Link href={"/inventory" as Route} />}
-			>
-				<BackpackIcon /> Open it in your inventory
+			<Button className="lny-button" onClick={onOpen}>
+				<GiftIcon /> Open your red packet
 			</Button>
 		);
 	}
@@ -87,6 +85,8 @@ function stateLine(state: RedPacketBannerState): string {
 			return "Preview: the button works on the day.";
 		case "signed-out":
 			return "Sign in to take yours.";
+		case "taken":
+			return "You took yours. Happy Lunar New Year!";
 		default:
 			return "Open it for credits, or give it to a friend in a trade.";
 	}
@@ -101,11 +101,14 @@ function stateLine(state: RedPacketBannerState): string {
 export function RedPacketBanner({
 	now = Date.now(),
 	onClaim,
+	onOpen,
 	pending = false,
 	state,
 }: {
 	now?: number;
 	onClaim?: () => void;
+	/** Shows the packet the player holds. */
+	onOpen?: () => void;
 	pending?: boolean;
 	state: RedPacketBannerState;
 }) {
@@ -131,7 +134,12 @@ export function RedPacketBanner({
 					<p className="text-sm text-white/85 sm:text-base">
 						{introLine()} {stateLine(state)}
 					</p>
-					<Action onClaim={onClaim} pending={pending} state={state} />
+					<Action
+						onClaim={onClaim}
+						onOpen={onOpen}
+						pending={pending}
+						state={state}
+					/>
 					<p className="text-white/60 text-xs">{oddsLine()}</p>
 				</div>
 				<span className="lny-packet self-start sm:self-center">

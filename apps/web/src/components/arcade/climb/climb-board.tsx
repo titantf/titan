@@ -70,7 +70,7 @@ export function ClimbBoardSection({
 				</div>
 			) : null}
 			{isError && !data ? (
-				<div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed px-4 py-6 text-sm">
+				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint px-4 py-6 text-sm">
 					<p className="text-muted-foreground">
 						The leaderboard could not be loaded.
 					</p>

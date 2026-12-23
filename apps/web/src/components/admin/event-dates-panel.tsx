@@ -14,13 +14,12 @@ import { useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { SettingsCard } from "@/components/core/setting-controls";
 import { QueryView } from "@/components/site/query-state";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import {
-	formatUtcDateTime,
-	fromUtcInputValue,
-	toUtcInputValue,
-} from "@/lib/utc";
+import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
 
 const EVENT_DATES_KEY = ["admin", "event-dates"] as const;
 
@@ -46,25 +45,14 @@ const SAMPLE: EventDates = {
 	})),
 };
 
-/** Singapore time, which is how the team reads end dates ("23:59 SGT"). */
-const SGT = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	hour: "2-digit",
-	hourCycle: "h23",
-	minute: "2-digit",
-	month: "short",
-	timeZone: "Asia/Singapore",
-	year: "numeric",
-});
-
-const sgt = (iso: string) => `${SGT.format(new Date(iso))} SGT`;
-
 function EventDateRow({ item }: { item: EventDate }) {
 	const queryClient = useQueryClient();
-	const [value, setValue] = useState(() => toUtcInputValue(item.endsAt));
+	const { iso: next, onChange, value, zone } = useZonedInput(item.endsAt);
 	const [reason, setReason] = useState("");
-	const next = fromUtcInputValue(value);
-	const changed = next !== null && next !== item.endsAt;
+	// UTC first, so the server's text and the first one here are the same.
+	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
+	const ends = dateTime(item.endsAt);
+	const changed = next !== null && Date.parse(next) !== Date.parse(item.endsAt);
 	const save = useMutation({
 		mutationFn: () =>
 			api.patch<EventDateChange>(
@@ -74,7 +62,7 @@ function EventDateRow({ item }: { item: EventDate }) {
 		onError: (e) => toastError(e, "Could not move the end date"),
 		onSuccess: async (change) => {
 			toast.success(
-				`${item.label} now ends ${formatUtcDateTime(change.to)} UTC (${sgt(change.to)}).`
+				`${item.label} now ends ${formatViewerDateTime(change.to)}.`
 			);
 			setReason("");
 			await queryClient.invalidateQueries({ queryKey: EVENT_DATES_KEY });
@@ -98,14 +86,8 @@ function EventDateRow({ item }: { item: EventDate }) {
 				{item.locked ? <Badge variant="secondary">{item.locked}</Badge> : null}
 			</div>
 			<p className="text-muted-foreground text-xs">
-				{item.startsAt ? (
-					<>Started {formatUtcDateTime(item.startsAt)} UTC. </>
-				) : null}
-				Ends{" "}
-				<strong className="text-foreground">
-					{formatUtcDateTime(item.endsAt)} UTC
-				</strong>{" "}
-				({sgt(item.endsAt)}). {item.note}
+				{item.startsAt ? <>Started {dateTime(item.startsAt)}. </> : null}
+				Ends <strong className="text-foreground">{ends}</strong>. {item.note}
 			</p>
 			{item.locked ? null : (
 				<form
@@ -116,11 +98,13 @@ function EventDateRow({ item }: { item: EventDate }) {
 					}}
 				>
 					<label className="space-y-1 text-xs" htmlFor={`${fieldId}-end`}>
-						<span className="block text-muted-foreground">New end (UTC)</span>
+						<span className="block text-muted-foreground">
+							New end ({zonePlace(zone)})
+						</span>
 						<Input
 							className="tabular-nums"
 							id={`${fieldId}-end`}
-							onChange={(e) => setValue(e.target.value)}
+							onChange={(e) => onChange(e.target.value)}
 							required
 							type="datetime-local"
 							value={value}
@@ -151,11 +135,6 @@ function EventDateRow({ item }: { item: EventDate }) {
 					</Button>
 				</form>
 			)}
-			{changed && next ? (
-				<p className="text-muted-foreground text-xs">
-					New end in Singapore: {sgt(next)}.
-				</p>
-			) : null}
 		</li>
 	);
 }

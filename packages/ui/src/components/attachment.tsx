@@ -6,7 +6,7 @@ import { cn } from "cn";
 import type * as React from "react";
 
 const attachmentVariants = cva(
-	"group/attachment relative flex w-fit min-w-0 max-w-full shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors focus-within:ring-1 focus-within:ring-ring has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+	"group/attachment relative flex w-fit min-w-0 max-w-full shrink-0 flex-wrap rounded-xl bg-card text-card-foreground transition-colors focus-within:ring-1 focus-within:ring-ring has-[>a,>button]:hover:bg-muted/50 data-[state=error]:ring-1 data-[state=error]:ring-destructive/30",
 	{
 		variants: {
 			orientation: {

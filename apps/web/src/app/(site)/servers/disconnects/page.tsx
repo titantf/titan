@@ -19,7 +19,6 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { apiGet } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -56,7 +55,7 @@ export default async function DisconnectsPage() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="rounded-lg border">
+				<div className="rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>
@@ -74,11 +73,8 @@ export default async function DisconnectsPage() {
 									<TableCell className="pl-4 font-mono text-xs">
 										{d.id}
 									</TableCell>
-									<TableCell
-										className="whitespace-nowrap text-muted-foreground text-xs"
-										title={formatDateTime(d.createdAt)}
-									>
-										<RelativeTime date={d.createdAt} />
+									<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
+										<RelativeTime date={d.createdAt} withTitle />
 									</TableCell>
 									<TableCell className="max-w-56 truncate">
 										{d.hostname}

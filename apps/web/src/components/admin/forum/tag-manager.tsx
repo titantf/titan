@@ -143,7 +143,7 @@ export function TagManager({ initial }: { initial: Category[] }) {
 		onSuccess: () => done("Tag deleted."),
 	});
 	return (
-		<div className="overflow-hidden rounded-xl border">
+		<div className="overflow-hidden rounded-xl bg-tint">
 			{data.items.map((c) => (
 				<Row
 					initial={c}

@@ -7,16 +7,28 @@
 //     when nobody chose a quality: it then goes by how many players hold one,
 //     once; any other quality (staff's pick, or this sweep's) is kept;
 //   - an empty description gets the title's description; one staff wrote is
-//     kept.
+//     kept;
+//   - a title of the day still called by its first name gets the name it has
+//     now, and a region owner still in the shared gold its region's colour
+//     (#1432); a name or colour staff chose is kept.
 // Runs before each role title sync (jobs/pkg-core.ts, every 15 minutes), so
 // it backfills on the first run after a deploy. Idempotent: a second run
 // changes nothing.
 
-import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
+import { PLAYER_REGIONS } from "@hype/contracts/player-regions";
+import {
+	TITLE_ITEM_TYPE,
+	TITLE_NAME_PREFIX,
+} from "@hype/contracts/player-titles";
 import {
 	titleItemDescription,
 	titleItemQuality,
 } from "@hype/contracts/title-item-info";
+import {
+	type DailyTitleId,
+	TITLE_TONE_HEX,
+	titleDef,
+} from "@hype/contracts/titles-catalog";
 import {
 	InventoryItemModel,
 	itemSearchName,
@@ -31,6 +43,7 @@ type ObjectId = mongoose.Types.ObjectId;
 export interface TitleItemRow {
 	_id: ObjectId;
 	description?: string | null;
+	function?: string | null;
 	name: string;
 	price?: number | null;
 	quality?: string | null;
@@ -39,8 +52,46 @@ export interface TitleItemRow {
 
 export interface TitleItemFix {
 	description?: string;
+	function?: string;
+	name?: string;
 	quality?: string;
 	searchName?: string;
+}
+
+/** What the titles of the day were called before #1432. */
+const FIRST_NAMES: Readonly<Record<DailyTitleId, string>> = {
+	"arms-dealer": "Arms Dealer",
+	"clock-puncher": "Clock Puncher",
+	"coin-shark": "Coin Shark",
+	"contract-killer": "Contract Killer",
+	"crowd-pleaser": "Crowd Pleaser",
+	"fast-learner": "Fast Learner",
+	"gift-giver": "Gift Giver",
+	"helping-hand": "Helping Hand",
+	"task-master": "Task Master",
+};
+/** Title key of a title of the day: its item's first name, and its name now. */
+const RENAMES = new Map(
+	Object.entries(FIRST_NAMES).map(([id, first]) => [
+		`leaderboard.daily.${id}`,
+		{
+			from: `${TITLE_NAME_PREFIX}${first}`,
+			to: `${TITLE_NAME_PREFIX}${titleDef(id)?.name ?? first}`,
+		},
+	])
+);
+/** Title key of a region owner: its region's colour. */
+const REGION_COLOURS = new Map(
+	PLAYER_REGIONS.map(({ id }) => [
+		`leaderboard.region.${id}`,
+		TITLE_TONE_HEX[id],
+	])
+);
+
+/** The name a title item should have: today's, unless staff renamed it. */
+function nameOf(row: TitleItemRow): string {
+	const rename = RENAMES.get(row.titleKey ?? "");
+	return rename && row.name === rename.from ? rename.to : row.name;
 }
 
 /** A title without a key whose quality nobody chose (the old default). */
@@ -61,7 +112,20 @@ export function titleItemFix(
 		key || unchosenQuality(row) ? titleItemQuality(key, holders) : null;
 	if (quality && quality !== (row.quality || "Common")) {
 		fix.quality = quality;
-		fix.searchName = itemSearchName(quality, row.name);
+	}
+	const name = nameOf(row);
+	if (name !== row.name) {
+		fix.name = name;
+	}
+	if (fix.name || fix.quality) {
+		fix.searchName = itemSearchName(
+			fix.quality ?? row.quality ?? "Common",
+			name
+		);
+	}
+	const colour = REGION_COLOURS.get(key ?? "");
+	if (colour && row.function === TITLE_TONE_HEX.gold) {
+		fix.function = colour;
 	}
 	if (!row.description?.trim()) {
 		fix.description = titleItemDescription(key, {
@@ -89,11 +153,18 @@ async function holderCounts(
 	return new Map(rows.map((row) => [String(row._id), row.holders]));
 }
 
-/** Gives every title item its quality and description. */
+/** Gives every title item its quality, description, name and colour. */
 export async function backfillTitleItemInfo(): Promise<{ updated: number }> {
 	const rows = await StoreItemModel.find(
 		{ type: TITLE_ITEM_TYPE },
-		{ description: 1, name: 1, price: 1, quality: 1, titleKey: 1 }
+		{
+			description: 1,
+			function: 1,
+			name: 1,
+			price: 1,
+			quality: 1,
+			titleKey: 1,
+		}
 	).lean<TitleItemRow[]>();
 	const counts = await holderCounts(
 		rows

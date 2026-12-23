@@ -10,7 +10,7 @@ html[data-season="christmas"] {
 	--season-snow-cap: rgb(255 255 255 / 0.96);
 	--season-snow-shade: rgb(15 23 42 / 0.12);
 	--season-icicle: rgb(219 234 254);
-	/* The Santa hat on avatars (santa-hat.tsx). */
+	/* Red felt and white fur (site/festive-art.tsx, secret-santa.css). */
 	--season-hat: rgb(220 38 38);
 	--season-hat-trim: rgb(255 255 255);
 	/* The gift box and calendar of the festive nav rows (site/festive-art.tsx). */

@@ -286,7 +286,7 @@ Buy 1, 5 or 10 units of a shop item with credits (legacy shop/inspect.sp + purch
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store |
+| `value` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store |
 
 Payload:
 
@@ -415,7 +415,7 @@ Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): c
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store, titan-consumables |
+| `value` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-store, titan-consumables |
 
 Payload:
 

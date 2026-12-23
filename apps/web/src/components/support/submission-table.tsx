@@ -9,7 +9,7 @@ import {
 } from "@hype/ui/components/table";
 import type { Route } from "next";
 import Link from "next/link";
-import { formatDate } from "./format";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { TicketStatusBadge } from "./status-badge";
 
 /** "My Reports" / "My Applications" / "My Sponsorships" (ID links to the ticket). */
@@ -55,7 +55,7 @@ export function SubmissionTable({
 							</TableCell>
 							<TableCell className="max-w-0 truncate">{r.type}</TableCell>
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-								{formatDate(r.createdAt)}
+								<ViewerDate at={r.createdAt} />
 							</TableCell>
 							<TableCell className="text-right">
 								<TicketStatusBadge label={r.statusLabel} status={r.status} />

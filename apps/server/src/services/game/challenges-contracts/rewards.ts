@@ -88,7 +88,7 @@ export const noticeReward = ({
 	quantity,
 	view,
 }: ResolvedReward): NoticeReward => ({
-	itemId: view.itemId,
+	itemId: view.itemId ?? undefined,
 	label: view.label,
 	many: rewardName(labelInput(item, 2)),
 	quality: view.quality,

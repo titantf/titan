@@ -5,9 +5,9 @@ import type { Route } from "next";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AuthorLevel, type ShowLevel } from "./author-level";
 import { PlayerMarks } from "./player-marks";
 import { RoleMark } from "./role-mark";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
@@ -56,12 +56,18 @@ export function AuthorLine({
 	className,
 	levelClassName,
 	showLevel = true,
+	stacked = false,
 }: {
 	author: AuthorSummary;
 	className?: string;
 	/** For the level, e.g. to hide it where the row shows it elsewhere. */
 	levelClassName?: string;
-	showLevel?: boolean;
+	showLevel?: ShowLevel;
+	/**
+	 * In a PostRow that has the author too: on phones the level and the guild
+	 * tag are on the line under the name, not here.
+	 */
+	stacked?: boolean;
 }) {
 	return (
 		// max-w-full: without it a long name (or a name with tags) pushes the
@@ -92,16 +98,15 @@ export function AuthorLine({
 				<span className="truncate font-medium text-sm">{author.name}</span>
 			)}
 			<RoleBadge badge={author.badge} />
-			<PlayerMarks player={author} />
-			{showLevel ? (
-				<CareerLevelChip
-					className={levelClassName}
-					level={author.level}
-					name={author.name}
-					rebirths={author.rebirths}
-					steamId={author.steamId}
-				/>
-			) : null}
+			<PlayerMarks
+				guildClassName={stacked ? "max-sm:hidden" : undefined}
+				player={author}
+			/>
+			<AuthorLevel
+				author={author}
+				className={cn(stacked && "max-sm:hidden", levelClassName)}
+				show={showLevel}
+			/>
 		</span>
 	);
 }

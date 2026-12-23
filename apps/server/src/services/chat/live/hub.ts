@@ -14,6 +14,7 @@
 import { isDraining, onDrain } from "../../../lib/drain";
 import { EventRing } from "../../../lib/event-ring";
 import type { MapChangeRow } from "../map-changes";
+import type { MapLineRow } from "../map-lines";
 import type { ChatPresenceEvent } from "../servers";
 
 /** A stored chat line as the hub passes it on (lean `ChatMessage`). */
@@ -31,9 +32,13 @@ export interface ChatLiveRow {
 }
 
 export type ChatLiveEvent =
+	/** `userId` blocked or unblocked someone: their streams read it again. */
+	| { kind: "blocks"; userId: string }
 	| { kind: "delete"; id: string }
 	/** A map started on a server (its channel shows a marker). */
 	| { kind: "map"; row: MapChangeRow }
+	/** A map line for the chat of the other game servers. */
+	| { kind: "mapLine"; row: MapLineRow }
 	| { kind: "message"; row: ChatLiveRow }
 	| { kind: "presence"; event: ChatPresenceEvent }
 	/** The feed lost its place: consumers reload from the database. */

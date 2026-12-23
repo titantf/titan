@@ -36,7 +36,10 @@ import type { OpenedLoadout } from "./use-opened-loadout";
 import { VisibilitySelect } from "./visibility-select";
 
 /** This loadout's own address, for the way back from Steam sign-in. */
-function loadoutHref(loadout: LoadoutLink, slug: string | undefined): string {
+export function loadoutHref(
+	loadout: LoadoutLink,
+	slug: string | undefined
+): string {
 	const base = slug ? openHref(slug) : "/loadout?tab=tf2";
 	const [path, search = ""] = base.split("?");
 	return `${path}?${writeLoadout(loadout, search)}`;

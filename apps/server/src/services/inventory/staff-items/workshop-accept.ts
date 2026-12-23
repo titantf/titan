@@ -1,6 +1,7 @@
 // Accepting a Workshop submission (#646): an item is listed in the shop, or
 // where its creator meant it to go, in the accept's transaction, and its
-// files are asked to be published (#679). The listing itself: ./submission.
+// files are asked to be published (#679). Its creator gets a copy (#473,
+// ./workshop-creator-copy). The listing itself: ./submission.
 import { WorkshopSubmissionModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -16,6 +17,7 @@ import {
 	WORKSHOP_LISTING_REASON,
 	workshopListing,
 } from "./submission";
+import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
 import { placeItem, planPlacement } from "./workshop-place";
 
@@ -72,6 +74,7 @@ export async function acceptWorkshopSubmission(
 				submissionId,
 				uploadId,
 			});
+			await giveCreatorCopy(session, submissionId);
 			return done;
 		});
 		return { ...again, itemId: null };
@@ -100,6 +103,7 @@ export async function acceptWorkshopSubmission(
 				accepted = await acceptSubmission(reviewer, submissionId, session);
 				await placeItem(session, plan, submissionId, actor.id);
 				await requestItemPublish(session, submissionId, hold);
+				await giveCreatorCopy(session, submissionId);
 			},
 			submissionId,
 		}

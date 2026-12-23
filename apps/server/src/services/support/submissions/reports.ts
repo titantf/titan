@@ -151,12 +151,12 @@ const CONTENT_TARGETS: Record<
 > = {
 	contract: {
 		category: "Report Contract",
-		discord: "New Player Job Report",
-		label: "Job",
+		discord: "New Workshop Contract Report",
+		label: "Workshop contract",
 		link: (id) => `${SITE_URL}/workshop/contracts/${id}`,
-		linkText: "Link to Job",
+		linkText: "Link to Contract",
 		find: (f) => PlayerContractModel.findOne(f).lean<TargetDoc>(),
-		subject: (id) => `Player Job #${id}`,
+		subject: (id) => `Workshop Contract #${id}`,
 	},
 	comment: {
 		category: "Report Comment",

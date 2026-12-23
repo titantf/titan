@@ -45,7 +45,7 @@ const CAPS_POINTS = 3;
 let app: App;
 
 beforeAll(async () => {
-	app = await setupGameTests();
+	app = await setupGameTests(["Contract", "ContractRun"]);
 }, 120_000);
 
 beforeEach(async () => {

@@ -102,7 +102,7 @@ export function LiveTradeLobby({
 	return (
 		<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 			<div className="space-y-4">
-				<section className="space-y-3 rounded-2xl border bg-card p-4">
+				<section className="space-y-3 rounded-2xl bg-card p-4">
 					<div>
 						<h2 className="font-semibold">Invite a player</h2>
 						<p className="text-muted-foreground text-sm">
@@ -136,7 +136,7 @@ export function LiveTradeLobby({
 				</section>
 				<section
 					aria-labelledby="live-trade-online"
-					className="overflow-hidden rounded-2xl border bg-card"
+					className="overflow-hidden rounded-2xl bg-card"
 				>
 					<div className="flex min-h-12 items-baseline gap-2 border-b px-4 py-3">
 						<h2 className="font-semibold text-sm" id="live-trade-online">
@@ -183,7 +183,7 @@ export function LiveTradeLobby({
 					)}
 				</section>
 			</div>
-			<ol className="space-y-3 rounded-2xl border bg-card p-4">
+			<ol className="space-y-3 rounded-2xl bg-card p-4">
 				{HOW.map(([title, text], index) => (
 					<li className="flex gap-3" key={title}>
 						<span className="font-display font-extrabold text-2xl text-brand-text tabular-nums leading-none">

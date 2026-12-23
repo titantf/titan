@@ -2,16 +2,13 @@
 
 import type { TwoStepStatus } from "@hype/contracts/two-step";
 import { Badge } from "@hype/ui/components/badge";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { KeyRoundIcon, SmartphoneIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
-import { passkeysSupported } from "./passkey-browser";
 import { TwoStepShield } from "./shield";
+import { hasMethod } from "./use-two-step";
 
 function StepTile({
 	n,
@@ -57,56 +54,6 @@ function StepTile({
 	);
 }
 
-/** The first method needs a new Steam sign-in; then the two ways to start. */
-function FirstMethod({
-	fresh,
-	onApp,
-	onPasskey,
-	pending,
-}: {
-	fresh: boolean;
-	onApp: () => void;
-	onPasskey: () => void;
-	pending: boolean;
-}) {
-	if (!fresh) {
-		return (
-			<div className="space-y-2">
-				<Button
-					className="h-11 w-full sm:w-auto"
-					nativeButton={false}
-					render={<a href={steamSignInUrl("/settings/security")} />}
-				>
-					Sign in with Steam again
-				</Button>
-				<p className="text-muted-foreground text-xs">
-					The first step is to show that this is still you. Then choose an
-					authenticator app or a passkey, within 10 minutes.
-				</p>
-			</div>
-		);
-	}
-	return (
-		<div className="flex flex-col gap-2 sm:flex-row">
-			<Button className="h-11" disabled={pending} onClick={onApp}>
-				<SmartphoneIcon />
-				Use an authenticator app
-			</Button>
-			{passkeysSupported() ? (
-				<Button
-					className="h-11"
-					disabled={pending}
-					onClick={onPasskey}
-					variant="outline"
-				>
-					<KeyRoundIcon />
-					Use a passkey
-				</Button>
-			) : null}
-		</div>
-	);
-}
-
 /** The second tile's line: what is set up, or what it is for. */
 function methodsNote({ app, passkeys }: TwoStepStatus): string {
 	const parts: string[] = [];
@@ -120,27 +67,23 @@ function methodsNote({ app, passkeys }: TwoStepStatus): string {
 	}
 	return parts.length > 0
 		? parts.join(" · ")
-		: "Protects the staff console when Steam or a session is taken over.";
+		: "Protects staff tools when Steam or a session is taken over.";
 }
 
 /**
  * The top of Settings, Security: the shield, the state in one big word, and
- * the two steps side by side. Off shows half a shield and the ways to turn
- * it on.
+ * the two steps side by side. Off shows half a shield and the setup, its
+ * children.
  */
 export function StatusCard({
+	children,
 	status,
-	pending,
-	onApp,
-	onPasskey,
 }: {
+	/** The way to a first second step, while there is none. */
+	children: ReactNode;
 	status: TwoStepStatus;
-	/** A method is being set up. */
-	pending: boolean;
-	onApp: () => void;
-	onPasskey: () => void;
 }) {
-	const on = status.app !== null || status.passkeys.length > 0;
+	const on = hasMethod(status);
 	return (
 		<section
 			aria-labelledby="two-step-title"
@@ -165,17 +108,10 @@ export function StatusCard({
 			</div>
 			<p className="max-w-prose text-sm">
 				{on
-					? "Every new sign-in asks for your second step before the staff console opens. Important staff actions ask again."
+					? "Every new sign-in asks for your second step before staff tools open. Important staff actions ask again."
 					: "Staff accounts need a second step after Steam: a 6-digit code from an authenticator app, or a passkey (your fingerprint, face or device PIN). Setting it up takes about two minutes, and you can have both."}
 			</p>
-			{on ? null : (
-				<FirstMethod
-					fresh={status.freshSignIn}
-					onApp={onApp}
-					onPasskey={onPasskey}
-					pending={pending}
-				/>
-			)}
+			{!on && children}
 			<ol className="grid gap-2 sm:grid-cols-2">
 				<StepTile
 					badge="Always on"

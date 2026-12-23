@@ -42,6 +42,13 @@ export type SetList = SetBucket | "live" | "leaderboard";
 
 const LIVE: readonly SetBucket[] = ["available", "active", "disabled"];
 
+/**
+ * The campaign of an event that runs now, which the viewer gets by joining
+ * the event's server (#1495). Until then it is in none of their buckets.
+ */
+export const waitsForEvent = (set: HubSet): boolean =>
+	!!set.event && set.buckets.length === 0 && !set.expired;
+
 /** Sets of one tab: the bucket's sets, the live ones, or every set. */
 export function setsIn(category: HubCategory, list: SetList): HubSet[] {
 	if (list === "leaderboard") {
@@ -49,7 +56,9 @@ export function setsIn(category: HubCategory, list: SetList): HubSet[] {
 	}
 	if (list === "live") {
 		return category.sets.filter(
-			(s) => !s.expired && s.buckets.some((b) => LIVE.includes(b))
+			(s) =>
+				waitsForEvent(s) ||
+				(!s.expired && s.buckets.some((b) => LIVE.includes(b)))
 		);
 	}
 	return category.sets.filter((s) => s.buckets.includes(list));

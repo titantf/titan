@@ -1,9 +1,9 @@
-// PLAY, PLAYING and Stop (issue #722) in the sidebar and on Home, the TF2
-// status in their tooltip on mouse and touch, and the theme in the account
+// PLAY (its menu: play-menu.spec.ts), PLAYING and Stop (issue #722) in the
+// sidebar and on Home, the TF2 status in their tooltip on mouse and touch, and the theme in the account
 // menu: a dropdown on a computer, a drawer in a phone-wide window.
 import { expect, type Page, test } from "@playwright/test";
 
-import { open, seriousViolations, watch } from "./helpers";
+import { open, playMenu, seriousViolations, startTf2, watch } from "./helpers";
 
 const shots = process.env.PLAY_SHOTS;
 const THEMES = ["light", "dark"] as const;
@@ -19,6 +19,10 @@ const sidebar = (page: Page) =>
 	page.getByRole("complementary", { name: "Sidebar" });
 const play = (page: Page) =>
 	sidebar(page).getByRole("button", { name: "Play Team Fortress 2" });
+/** Play in the menu the sidebar's button opens (#1505). */
+const menuPlay = (page: Page) =>
+	playMenu(page).getByRole("button", { name: /^Play/u });
+const playing = (page: Page) => sidebar(page).getByRole("status");
 const stop = (page: Page) =>
 	sidebar(page).getByRole("button", { name: "Stop" });
 
@@ -54,8 +58,8 @@ for (const theme of THEMES) {
 		await open(page, "home", ["no-auto-update", "signed-in"]);
 		const hero = page.getByRole("region", { name: "Play" });
 		await shot(page, `${theme}-closed`);
-		await play(page).click();
-		await expect(sidebar(page).getByText("Playing")).toBeVisible();
+		await startTf2(page);
+		await expect(playing(page)).toHaveText("Playing");
 		await expect(hero.getByRole("heading", { name: "In game" })).toBeVisible();
 		await expect(hero.getByText("Playing", { exact: true })).toBeVisible();
 		await expect(play(page)).toHaveCount(0);
@@ -89,7 +93,7 @@ test("Stop says why when TF2 can't be closed", async ({ page }) => {
 
 test("no Stop where the system has none", async ({ page }) => {
 	await open(page, "downloads", ["no-auto-update", "playing", "no-stop"]);
-	await expect(sidebar(page).getByText("Playing")).toBeVisible();
+	await expect(playing(page)).toHaveText("Playing");
 	await expect(stop(page)).toHaveCount(0);
 });
 
@@ -106,7 +110,7 @@ test("the TF2 status is PLAY's tooltip, not a line in the sidebar", async ({
 test.describe("touch", () => {
 	test.use({ hasTouch: true, viewport: { height: 1180, width: 820 } });
 
-	test("holding PLAY shows the status and doesn't start TF2; a tap does", async ({
+	test("holding PLAY shows the status and doesn't open its menu; a tap does", async ({
 		page,
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
@@ -116,8 +120,9 @@ test.describe("touch", () => {
 		await release();
 		await expect(page.getByRole("tooltip")).toHaveCount(0);
 		await page.waitForTimeout(1500);
-		await expect(play(page)).toBeVisible();
+		await expect(menuPlay(page)).toHaveCount(0);
 		await play(page).tap();
+		await menuPlay(page).tap();
 		await expect(stop(page)).toBeVisible();
 		await shot(page, "ipad-running");
 	});

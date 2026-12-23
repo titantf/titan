@@ -6,11 +6,8 @@ import {
 	titanHatId,
 	titanHatName,
 } from "@hype/contracts/flair-titan-birthday";
-import { Button } from "@hype/ui/components/button";
-import { ShirtIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { HatArt } from "@/components/flair/hat-art";
+import { WearButton } from "@/components/flair/wear-button";
 import { MarkShapes } from "@/components/site/logo";
 import { MARK_VIEW_BOX } from "@/lib/brand-mark";
 
@@ -72,12 +69,10 @@ export function TitanBirthdayBanner({
 							: `This year's hat is the ${hat}.`}
 					</p>
 					{owned ? (
-						<Button
+						<WearButton
 							className="titan-bday-button"
-							render={<Link href={"/loadout#look" as Route} />}
-						>
-							<ShirtIcon /> Wear it
-						</Button>
+							id={titanHatId(day.year)}
+						/>
 					) : null}
 				</div>
 				<span className="titan-bday-hat self-start sm:self-center">

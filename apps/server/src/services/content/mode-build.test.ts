@@ -12,18 +12,18 @@ import {
 	readModeReferences,
 	readStockPaths,
 } from "./mode-build";
-import { MODE_PACKS, type ModePack, selectModePacks } from "./mode-packs";
+import {
+	MODE_PACKS,
+	type ModePack,
+	MVM_PACK,
+	selectModePacks,
+} from "./mode-packs";
 import { formatModeBuild } from "./mode-report";
 import { makeMdl, makeSmx, makeVpk } from "./source-fixtures";
 
-const MAP_CONFIGS = resolve(
-	import.meta.dir,
-	"../../../../../game/custom/hub/map-cfg"
-);
-const PLUGIN_SOURCES = resolve(
-	import.meta.dir,
-	"../../../../../game/server/plugins"
-);
+const GAME = resolve(import.meta.dir, "../../../../../game");
+const MAP_CONFIGS = join(GAME, "custom/hub/map-cfg");
+const PLUGIN_SOURCES = join(GAME, "server/plugins");
 const EXCLUDE_RE = /^maps\/x_(?:one|b)\.bsp$|\.wav$/iu;
 const MODE: ModePack = {
 	configs: ["configs/boss/", "configs/gone.cfg"],
@@ -45,8 +45,9 @@ const entry = (path: string) => ({
 });
 
 describe("MODE_PACKS", () => {
-	test("has the nine modes, each with map configs that exist", async () => {
+	test("has the packs of every mode, each with sources that exist", async () => {
 		expect(MODE_PACKS.map((mode) => mode.key)).toEqual([
+			"mode-mvm",
 			"mode-vsh",
 			"mode-deathrun",
 			"mode-surf",
@@ -54,26 +55,69 @@ describe("MODE_PACKS", () => {
 			"mode-prophunt",
 			"mode-szf",
 			"mode-sf2",
+			"maps-slender",
 			"mode-zombie",
 			"mode-dodgeball",
 		]);
-		for (const mode of MODE_PACKS) {
+		// The maps of MvM are packs of their own.
+		expect(MVM_PACK.excludePacks).toEqual(["core"]);
+		expect(MVM_PACK.mapPrefixes).toEqual([]);
+		for (const path of MVM_PACK.lists ?? []) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			await access(join(GAME, path));
+		}
+		for (const mode of MODE_PACKS.filter((other) => other !== MVM_PACK)) {
 			expect(mode.excludePacks).toEqual(
 				mode.key === "mode-vsh"
 					? ["core", "mode-mvm", FF2_PACK.key]
 					: ["core", "mode-mvm"]
 			);
-			expect(mode.mapPrefixes.length).toBeGreaterThan(0);
+			// Slender Fortress has its maps in maps-slender.
+			expect(mode.mapPrefixes.length > 0).toBe(mode.key !== "mode-sf2");
 			for (const path of mode.mapConfigs) {
 				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 				await access(join(MAP_CONFIGS, path));
 			}
-			for (const path of mode.sources ?? []) {
-				// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-				await access(join(PLUGIN_SOURCES, path));
-			}
+		}
+		for (const path of MODE_PACKS.flatMap((mode) => mode.sources ?? [])) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			await access(join(PLUGIN_SOURCES, path));
 		}
 		expect(selectModePacks("mode-sf2")[0]?.sources).toEqual(["slender/"]);
+		expect(selectModePacks("maps-slender")[0]).toMatchObject({
+			configs: [],
+			mapPrefixes: ["slender_"],
+			plugins: [],
+		});
+	});
+	test("MvM takes the files its lists and the Amplifier's source name", async () => {
+		const { missingSources, refs } = await readModeReferences(MVM_PACK, {
+			game: GAME,
+			mapConfigs: MAP_CONFIGS,
+			pluginSources: PLUGIN_SOURCES,
+			sourcemod: join(GAME, "tf/addons/sourcemod"),
+		});
+		expect(missingSources).toEqual([]);
+		for (const [path, from] of [
+			["materials/color/white.vtf", "custom/mvm/mode-mvm-additions.txt"],
+			[
+				"models/buildables/amplifier_test/amplifier.mdl",
+				"server/plugins/Amplifier.sp",
+			],
+		] as const) {
+			expect(refs.get(path)).toBe(`game/${from}`);
+		}
+		// A list row never becomes a wildcard, nor a map or script a file.
+		const listed = [...refs].filter(([, from]) => from.endsWith(".txt"));
+		expect(listed.length).toBeGreaterThan(1000);
+		expect(
+			listed.filter(
+				([path]) =>
+					path.includes("*") ||
+					path.startsWith("maps/") ||
+					path.startsWith("scripts/")
+			)
+		).toEqual([]);
 	});
 	test("selects by key, or all", () => {
 		expect(selectModePacks("all")).toEqual(MODE_PACKS);
@@ -91,6 +135,8 @@ describe("buildModeFiles", () => {
 	beforeAll(async () => {
 		dir = await mkdtemp(join(tmpdir(), "mode-build-"));
 		const files: Record<string, Buffer | string> = {
+			"game/lists/x.txt":
+				"models/boss/a.mdl\tmode-x\nsound/core.wav\tcore\nsound/live.wav\tmode-x\nsound/none.wav\tmode-x\nsound/ui/duel.wav\tstock\n",
 			"hl2/hl2_misc_dir.vpk": makeVpk([["wav", "sound/UI", "Duel"]]),
 			"map-cfg/x/x_.cfg": "sm plugins load disabled/x/x\n",
 			"root/custom/extra/sound/x/extra.wav": "e",
@@ -208,6 +254,57 @@ describe("buildModeFiles", () => {
 		expect(build.keptMaps).toEqual([entry("maps/x_b.bsp")]);
 	});
 
+	test("a pack of lists keeps published files and needs no maps", async () => {
+		const mode: ModePack = {
+			...MODE,
+			configs: [],
+			keepPublished: true,
+			lists: ["lists/x.txt"],
+			mapConfigs: [],
+			mapPrefixes: [],
+			plugins: [],
+		};
+		const other = { ...entry("sound/same.wav"), sha256: "1".repeat(64) };
+		const live = [
+			entry("models/boss/a.mdl"),
+			entry("models/old.mdl"),
+			entry("sound/core.wav"),
+			entry("sound/live.wav"),
+			entry("sound/same.wav"),
+		];
+		const listed = { ...options, game: join(dir, "game") };
+		const build = await buildModeFiles(mode, {
+			...listed,
+			published: new Map([
+				["core", [entry("sound/core.wav"), other]],
+				["mode-x", live],
+			]),
+		});
+		expect(build.maps).toEqual([]);
+		expect(build.keptMaps).toEqual([]);
+		// The list's model, with its companion; core and stock files are out.
+		expect(paths(build.assets)).toEqual([
+			"models/Boss/a.mdl",
+			"models/Boss/a.vvd",
+		]);
+		// Core's sound/core.wav is the same file, its sound/same.wav is not.
+		expect(paths(build.keptAssets)).toEqual([
+			"models/old.mdl",
+			"sound/live.wav",
+			"sound/same.wav",
+		]);
+		expect(build.missing).toEqual([
+			{ from: "game/lists/x.txt", path: "sound/none.wav" },
+		]);
+		expect(formatModeBuild("mode-x", build, "1 KB")).toStartWith(
+			"mode-x: 2 assets (1 KB), 0 maps from the root, 0 published maps kept, 3 other published files kept; left out 1 stock files and 1 in other packs"
+		);
+		// Without its live list the pack would lose those files.
+		await expect(buildModeFiles(mode, listed)).rejects.toThrow("published");
+		const without = await readModeReferences(mode, options);
+		expect(without.missingSources).toEqual(["game/lists/x.txt"]);
+	});
+
 	test("exclude leaves out maps and assets", async () => {
 		const published = new Map([
 			...options.published,
@@ -224,6 +321,19 @@ describe("buildModeFiles", () => {
 			"models/Boss/a.mdl",
 			"models/Boss/a.vvd",
 		]);
+	});
+
+	test("a map in leaveOutMaps is not built and not kept", async () => {
+		const published = new Map([
+			...options.published,
+			["mode-x", [entry("maps/x_b.bsp"), entry("maps/x_c.bsp")]],
+		] as const);
+		const build = await buildModeFiles(
+			{ ...MODE, leaveOutMaps: ["x_one", "X_b"] },
+			{ ...options, published }
+		);
+		expect(build.maps).toEqual([]);
+		expect(paths(build.keptMaps)).toEqual(["maps/x_c.bsp"]);
 	});
 
 	test("fails without maps or the file list of a pack it leaves out", async () => {

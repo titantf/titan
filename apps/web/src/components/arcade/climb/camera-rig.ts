@@ -21,8 +21,16 @@ const LOOK_EVERY = 0.12;
 const ROOM = 0.5;
 
 export interface CameraRig {
-	/** Moves the camera on; `focus` is the point it follows (stage). */
-	sync: (focus: Vec3, live: LiveZone | null, shake: number, dt: number) => void;
+	/** Moves the camera on; `focus` is the point it follows (stage). `aside`
+	 * moves the picture right by that share of a wide screen, out from
+	 * behind a panel. */
+	sync: (
+		focus: Vec3,
+		live: LiveZone | null,
+		shake: number,
+		dt: number,
+		aside: number
+	) => void;
 }
 
 export function createCameraRig(stage: PlayStage, start: Vec3): CameraRig {
@@ -32,6 +40,8 @@ export function createCameraRig(stage: PlayStage, start: Vec3): CameraRig {
 	let arm: number = CAMERA.distance;
 	let armWanted: number = CAMERA.distance;
 	let lookClock = 0;
+	/** Where the picture stands now; null until the first frame. */
+	let shown: number | null = null;
 
 	/** How far the camera can stand out before the map is in the way. */
 	function freeArm(live: LiveZone | null, distance: number): number {
@@ -52,12 +62,29 @@ export function createCameraRig(stage: PlayStage, start: Vec3): CameraRig {
 		return hit === null ? distance : hit * distance;
 	}
 
+	/** Slides the picture to `aside`: at once on the first frame, then with
+	 * the camera. A tall screen has its panel under the scene, not beside it. */
+	function slide(aside: number, dt: number) {
+		const wanted = camera.aspect > 1 ? aside : 0;
+		const next =
+			shown === null || Math.abs(wanted - shown) < 0.001
+				? wanted
+				: shown + (wanted - shown) * Math.min(1, dt * 6);
+		if (next !== shown) {
+			shown = next;
+			const { aspect } = camera;
+			camera.setViewOffset(aspect, 1, -next * aspect, 0, aspect, 1);
+		}
+	}
+
 	function sync(
 		target: Vec3,
 		live: LiveZone | null,
 		shake: number,
-		dt: number
+		dt: number,
+		aside: number
 	) {
+		slide(aside, dt);
 		focus.lerp(new THREE.Vector3(...target), Math.min(1, dt * 6));
 		// A tall, narrow screen stands the camera farther out to fit the tower.
 		const distance = CAMERA.distance * (camera.aspect < 1 ? 1.45 : 1);

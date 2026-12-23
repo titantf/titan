@@ -26,10 +26,13 @@ export function avatarUrl(
 export function UserChip({
 	user,
 	className,
+	marks,
 	size = "sm",
 }: {
 	user: CasinoUser | null | undefined;
 	className?: string;
+	/** Off in a narrow row, where the badges would push out the name. */
+	marks?: false;
 	size?: "sm" | "default";
 }) {
 	if (!user) {
@@ -51,7 +54,10 @@ export function UserChip({
 			<span className="truncate font-medium" style={{ color }}>
 				{user.name || "Unnamed"}
 			</span>
-			<PlayerLevel steamId={user.steamId} />
+			<PlayerLevel
+				marks={marks ?? (size === "sm" ? "icon" : true)}
+				steamId={user.steamId}
+			/>
 		</PlayerLink>
 	);
 }

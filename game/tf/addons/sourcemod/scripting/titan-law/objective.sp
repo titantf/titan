@@ -44,7 +44,8 @@ public void Objective_EscortScore(Event event, const char[] name, bool dontBroad
 
 public void Objective_BuildingHealed(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_Fire(GetClientOfUserId(event.GetInt("healer")), 0, LAW_HEAL_BUILDING, event.GetInt("amount"));
+	// The game sends an entity index here, not a userid.
+	Law_Fire(event.GetInt("healer"), 0, LAW_HEAL_BUILDING, event.GetInt("amount"));
 }
 
 public void Objective_ObjectDestroyed(Event event, const char[] name, bool dontBroadcast)

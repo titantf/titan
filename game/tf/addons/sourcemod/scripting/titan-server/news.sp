@@ -144,7 +144,7 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 			}
 			else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
 			{
-				Titan_ShowMOTD(client, "News", link);
+				Titan_ShowSite(client, "News", link);
 				Command_News(client, 0);
 			}
 			else

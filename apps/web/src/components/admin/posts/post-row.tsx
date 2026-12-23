@@ -9,7 +9,7 @@ import type { MouseEvent } from "react";
 import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
 import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { countLabel } from "@/lib/format";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { RemovalState } from "../content/parts";
 import { Person } from "../kit/person";
@@ -93,7 +93,7 @@ export function PostRow({
 			<TableCell className="w-full max-w-0 whitespace-normal py-2.5">
 				{/* Phone: the author and the time have no column of their own. */}
 				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
-					{name}, {formatUtcDateTime(row.createdAt)}
+					{name}, {formatViewerDateTime(row.createdAt)}
 				</span>
 				<button
 					className="block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

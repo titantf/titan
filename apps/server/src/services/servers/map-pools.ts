@@ -2,6 +2,7 @@
 // servers, which read their own one from the Game API (./map-pools/game-read).
 // Every save is a new revision with a stored version, so it can be undone.
 // Missions and the map library: ./map-pools/catalog.
+import { heldMap } from "@hype/contracts/held-maps";
 import {
 	type MapPool,
 	type MapPoolList,
@@ -335,7 +336,9 @@ export async function restoreVersion(
 	if (!old) {
 		throw notFound("This version is no longer kept");
 	}
-	const { description, maps, name } = old;
+	const { description, name } = old;
+	// A version from before a hold still comes back, without the held map.
+	const maps = old.maps.filter((entry) => !heldMap(entry.map));
 	return savePool(id, revision, { description, maps, name }, log, version);
 }
 

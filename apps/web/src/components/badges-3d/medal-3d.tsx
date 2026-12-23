@@ -47,6 +47,16 @@ export function SeasonEndBadge3D({
 	);
 }
 
+/** What the clasp of a legacy medal says (the Titan 1 model has its own). */
+function legacyClasp(generation: 1 | 2 | 3, year: number | null) {
+	if (generation === 1) {
+		return null;
+	}
+	// A Titan 1 player's Titan 2 medal has no year: its clasp names the
+	// generation, as the 2D one does (#1331).
+	return generation === 2 && year ? year : `TITAN ${generation}`;
+}
+
 /** A legacy medal in 3D, the Titan 2 one with its enlist year on the clasp. */
 export function LegacyMedal3D({
 	at,
@@ -55,15 +65,17 @@ export function LegacyMedal3D({
 	generation,
 	interactive,
 	size = 48,
-}: Badge3DMotion & { at: string | null; generation: 1 | 2; size?: number }) {
+}: Badge3DMotion & {
+	at: string | null;
+	generation: 1 | 2 | 3;
+	size?: number;
+}) {
 	const year = at ? new Date(at).getUTCFullYear() : null;
 	return (
 		<Badge3D
 			badgeKey={legacyBadgeKey(generation)}
 			calm={calm}
-			// A Titan 1 player's Titan 2 medal has no year: its clasp names the
-			// generation, as the 2D one does (#1331).
-			clasp={generation === 2 ? (year ?? "TITAN 2") : null}
+			clasp={legacyClasp(generation, year)}
 			className={className}
 			fallback={<LegacyMedal at={at} generation={generation} size={size} />}
 			interactive={interactive}

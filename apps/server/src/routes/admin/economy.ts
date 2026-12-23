@@ -3,7 +3,7 @@
 //   GET  /economy?range&currency&country                 held, flows, countries, top holders
 //   POST /economy/snapshot                               read every profile now
 //   GET  /economy/ledger?currency&kind&from&to&cursor    every player's rows, newest first
-//   GET  /economy/ledger/chart?currency&from&to          in, out and supply per day
+//   GET  /economy/ledger/chart?currency&from&to&timezone in, out and supply per day
 //   GET  /economy/countries/:country/ledger[/chart]      the same for one country
 //
 // Each player's own ledger stays at /ledger/:id (./ledger.ts).

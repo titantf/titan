@@ -1,34 +1,39 @@
 // titan-missions — Team Contracts (docs/game/ARCHITECTURE.md §10.1
 // "titan-missions", §13 "quests-law").
 //
-// Every 40 minutes (40 % chance, at least 6 humans) a team mission starts:
+// ONE system (#1251): one scheduler (sidequest-director.sp), one contract at a
+// time, one pair of events (`teamcontracts.start` / `.complete`, contract.sp)
+// and one reward rule on the server, by the difficulty of the entry
+// (TEAM_CONTRACT_REWARDS), told by the `teamcontracts.rewarded` notice.
+//
+// The entry "goal" (run.sp), due 40 minutes after the last one ended with at
+// least 6 humans:
 // one objective ("single": first team to reach the points wins) or 2–3
 // objectives ("scoring": each completion adds the objective's score, first
 // team to the goal wins). Goals scale with the humans on RED/BLU and only go
 // up during the run (MISSION_SCALE, scale.sp). Objectives come from the mission pool
 // (GET /api/game/v1/missions/pool, cached), progress from the law engine.
-// Contributions are `mission:<missionKey>:<team>` counters (audit); the win
-// is the server-scoped `missions.complete` event and the SERVER pays the
-// winners (3 500 base XP + a random item) and announces them.
+// Contributions are `mission:<runKey>:<team>` counters (audit).
 //
 // Replaces titan/mission/{function,stock,variable}.sp, the mission branch of
 // titan/law/function.sp, the Team Contract part of titan/panel.sp and
 // sm_startmission (titan/admin/command.sp).
 //
-// Modules (titan-missions/*.sp): globals, pool (mission pool fetch), run
-// (timers, start, draw, completion, expiry), scale (goals from the humans,
+// Modules (titan-missions/*.sp): globals, contract (what every contract
+// shares: run key, start and end events, reward text), pool (goal pool
+// fetch), run (goal contracts: start, draw, completion, expiry), scale (goals from the humans,
 // raises), progress (Titan_OnLaw), hud (start panel, centre text, side-panel
 // lines), notices (rewards, results).
 //
-// Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
-// short team quests ported from Renown (escort the Civilian, protect the
+// The other entries (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
+// short team contracts ported from Renown (escort the Civilian, protect the
 // Engineers, defend a spot, destroy, capture and hold, reach extraction, hold
 // the line, crit window, MvM no upgrades round, the MvM giant hunt, money
 // magnet and Sentry Buster, #1086 to #1088, revive the Medic #1184, the MvM
 // robot nest #1181, and the RED and BLU races of #941: hot zone, crate drop,
 // wanted, King's guard, Merasmus' wager, pumpkin harvest, gold rush, duck
-// hunt, intel heist and cart race), one at a time, at random
-// (titan_sidequests_random) or by the root-only sm_sidequest. On PvP every
+// hunt, intel heist and cart race), at random
+// (titan_sidequests_random) or by staff with sm_forcecontract. On PvP every
 // one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
 // Modules: sidequest-rules (pure, tested; -rules-race for the races,
 // -rules-duel for the PvP races of #1274), -state (settings), -zones (spots, ring),
@@ -52,7 +57,10 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/chat>
+#include <titan/common/complete>
 #include <titan/common/entity>
 #include <titan/common/particle>
 #include <sdkhooks>
@@ -69,6 +77,7 @@
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
+#include "titan-missions/contract.sp"
 #include "titan-missions/pool.sp"
 #include "titan-missions/hud.sp"
 #include "titan-missions/run.sp"
@@ -208,13 +217,14 @@ public void OnConfigsExecuted()
 
 public void OnMapEnd()
 {
-	Run_Reset();
+	Run_Fail("the map ended", true);
 	SideQuest_OnMapEnd();
 }
 
 public void OnClientDisconnect(int client)
 {
 	Settings_Reset(client);
+	Titan_GoalReset(client);
 	SideQuest_OnClientDisconnect(client);
 }
 
@@ -265,24 +275,16 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 {
-	if (StrEqual(kind, "missions.rewarded"))
+	if (StrEqual(kind, "teamcontracts.rewarded"))
 	{
 		Notices_Rewarded(client, data);
-	}
-	else if (StrEqual(kind, "sidequests.rewarded"))
-	{
-		SideQuestHud_Rewarded(client, data);
 	}
 }
 
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
-	if (StrEqual(type, TITAN_EV_MISSIONS_COMPLETE))
+	if (StrEqual(type, TITAN_EV_TEAMCONTRACTS_START) || StrEqual(type, TITAN_EV_TEAMCONTRACTS_COMPLETE))
 	{
-		Notices_OnResult(status, code);
-	}
-	else if (StrEqual(type, TITAN_EV_SIDEQUESTS_COMPLETE) || StrEqual(type, TITAN_EV_SIDEQUESTS_START))
-	{
-		SideQuestApi_OnResult(type, status, code);
+		Notices_OnResult(type, status, code, result);
 	}
 }

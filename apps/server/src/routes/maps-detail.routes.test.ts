@@ -24,9 +24,12 @@ process.env.JOBS_ENABLED = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
 
 const {
+	GameServerModel,
 	MapDayModel,
 	MapEntryModel,
 	MapPlayerDayModel,
+	MapPoolModel,
+	MapPoolServerModel,
 	MapRecordModel,
 	mongoose,
 	NewMapModel,
@@ -37,6 +40,7 @@ const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
 const { MAP_LIST_CACHE } = await import("../services/maps/list");
 const { MAP_DETAIL_CACHE } = await import("../services/maps/detail");
+const { ROTATIONS_CACHE } = await import("../services/servers/rotations");
 const { dayKey } = await import("../services/maps/keys");
 const { memoryRateLimits } = await import("../lib/http");
 
@@ -151,11 +155,30 @@ beforeAll(async () => {
 			value: 95,
 		},
 	]);
+	// A server that plays a pool with maps nobody added to the library.
+	const server = await GameServerModel.create({
+		address: "10.0.0.1:27015",
+		enabled: true,
+	});
+	const pool = await MapPoolModel.create({
+		maps: [
+			{ group: "Payload", map: "pl_Rotation_Only" },
+			{ group: "Gun Game", map: "workshop_3239201271" },
+			{ group: "Mann vs. Machine", map: "mvm_ma_ep7_3_v3" },
+		],
+		name: "Multi-mod",
+	});
+	await MapPoolServerModel.create({
+		poolId: pool._id,
+		readPoolId: pool._id,
+		serverId: server._id,
+	});
 }, 60_000);
 
 beforeEach(() => {
 	clearCache(MAP_LIST_CACHE);
 	clearCache(MAP_DETAIL_CACHE);
+	clearCache(ROTATIONS_CACHE);
 	memoryRateLimits.clear();
 });
 
@@ -269,6 +292,27 @@ describe("GET /api/maps/:name", () => {
 			topPlayers: [],
 		});
 		expect(body.allTime.rounds).toBe(0);
+	});
+
+	test("a map only a server's rotation has, a Workshop one by its name", async () => {
+		for (const name of ["pl_Rotation_Only", "gg_badworks_v18"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one map at a time
+			const res = await get(`/api/maps/${name.toLowerCase()}`);
+			expect(res.status).toBe(200);
+			const body = (await res.json()) as MapDetail;
+			expect(mapDetailSchema.safeParse(body).success).toBe(true);
+			expect(body).toMatchObject({
+				addedAt: null,
+				downloadUrl: null,
+				name,
+				rotationServers: 1,
+				shots: [],
+			});
+		}
+	});
+
+	test("a map on hold is in the pool but in no rotation", async () => {
+		expect((await get("/api/maps/mvm_ma_ep7_3_v3")).status).toBe(404);
 	});
 
 	test("one address gets 429 after 240 map reads a minute", async () => {

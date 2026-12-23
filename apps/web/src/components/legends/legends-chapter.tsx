@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
 
 import { type Chapter, type ChapterStatus, STATUS_LABEL } from "./legends-data";
+import { LegendsSnow } from "./legends-snow";
 
 /** The status chip and the line next to it: whether it is live, and where. */
 function StatusLine({
@@ -74,6 +75,7 @@ export function LegendsChapter({
 							<li key={p}>{p}</li>
 						))}
 					</ul>
+					{c.id === "winter" ? <LegendsSnow /> : null}
 					<OpenSection href={c.cta.href}>
 						<Link className="rotl-text-link" href={c.cta.href as Route}>
 							{c.cta.label}

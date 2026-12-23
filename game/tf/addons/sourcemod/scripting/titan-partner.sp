@@ -105,7 +105,7 @@ public void OnPluginStart()
 	g_cvKey = CreateConVar("titan_partner_key", "", "Partner key from titan.tf staff (tpk_...). Keep it secret", FCVAR_PROTECTED);
 	g_cvUrl = CreateConVar("titan_partner_url", "https://titan.tf/api/partner/v1/xp-reports", "Where XP reports go", FCVAR_PROTECTED);
 	g_cvInterval = CreateConVar("titan_partner_interval", "300", "Seconds between XP reports", _, true, 60.0, true, 900.0);
-	g_cvNotify = CreateConVar("titan_partner_notify", "1", "Tell players in chat what titan XP they earned", _, true, 0.0, true, 1.0);
+	g_cvNotify = CreateConVar("titan_partner_notify", "1", "Tell players in chat what Titan XP they earned", _, true, 0.0, true, 1.0);
 	g_cvAdmins = CreateConVar("titan_partner_admins", "1", "Make titan.tf staff SourceMod admins here when titan.tf staff turned it on for this server", _, true, 0.0, true, 1.0);
 	AutoExecConfig(true, "titan-partner");
 	g_cvKey.AddChangeHook(OnKeyChanged);
@@ -133,7 +133,7 @@ public void OnAllPluginsLoaded()
 	g_bTitanServer = LibraryExists("titan-api");
 	if (g_bTitanServer)
 	{
-		LogMessage("titan-api is loaded: this is a titan server, titan-partner stays idle");
+		LogMessage("titan-api is loaded: this is a Titan server, titan-partner stays idle");
 	}
 }
 
@@ -173,7 +173,7 @@ void Key_Load()
 	}
 	if (!valid)
 	{
-		LogError("titan_partner_key is not a titan partner key (tpk_<id>_<secret>)");
+		LogError("titan_partner_key is not a Titan partner key (tpk_<id>_<secret>)");
 		return;
 	}
 	strcopy(g_sPartnerId, sizeof(g_sPartnerId), key[4]);
@@ -450,11 +450,11 @@ void Report_Notify(JSONObject data)
 		if (held && !g_bToldHeld[client])
 		{
 			g_bToldHeld[client] = true;
-			PrintToChat(client, TITAN_TAG ... "Sign in once at titan.tf with Steam to earn titan XP on this server.");
+			PrintToChat(client, TITAN_TAG ... "Sign in once at titan.tf with Steam to earn Titan XP on this server.");
 		}
 		else if (!held && xp > 0)
 		{
-			PrintToChat(client, TITAN_TAG ... "+%d titan XP for playing here", xp);
+			PrintToChat(client, TITAN_TAG ... "+%d Titan XP for playing here", xp);
 		}
 	}
 	delete players;

@@ -183,7 +183,7 @@ function ScopeLists({
 		);
 	}
 	return (
-		<div className="grid gap-3 rounded-xl border p-2">
+		<div className="grid gap-3 rounded-xl bg-tint p-2">
 			{modes.length > 0 ? (
 				<fieldset className="grid gap-0.5">
 					<legend className="px-2 pb-1 font-medium text-muted-foreground text-xs">

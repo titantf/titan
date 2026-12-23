@@ -187,7 +187,7 @@ type Actor = ReturnType<typeof actorOf>;
  * the actor outranks who was on this server lately, and only from an
  * established session. Returns the actor's rights and the target's account.
  */
-async function assertMayBan(
+export async function assertMayBan(
 	ctx: EventCtx,
 	actor: Actor,
 	targetSteamId: string,

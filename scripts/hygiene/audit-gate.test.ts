@@ -1,4 +1,4 @@
-// Dependency audit gate (scripts/supply/audit-gate.ts, CI job "Dependency
+// Dependency audit gate (scripts/supply/audit-gate.ts, CI job "Lint &
 // audit"): allowlist entries carry an owner and an expiry and fail once
 // expired; trade-bot runtime moderates are reported.
 // supply-trade-bot-deprecated-runtime-deps.

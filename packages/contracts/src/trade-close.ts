@@ -26,8 +26,8 @@ export const SOLD_VIA_LABELS: Readonly<Record<SoldVia, string>> = {
 	scrap_tf: "scrap.tf",
 	steam_market: "Steam Community Market",
 	tf2_servers: "Other TF2 servers",
-	titan_outpost: "titan Outpost",
-	titan_servers: "titan servers",
+	titan_outpost: "Titan Outpost",
+	titan_servers: "Titan servers",
 };
 
 /** Longest "Other" answer, one line. */

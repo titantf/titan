@@ -8,12 +8,13 @@ import {
 import { CheckIcon, XIcon } from "lucide-react";
 import type { Metadata } from "next";
 
-import { formatDateTime, padCode } from "@/components/casino/format";
+import { padCode } from "@/components/casino/format";
 import { FairRow, ProvablyFairCard } from "@/components/casino/provably-fair";
 import type { SafeVerify } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
 import { Credits } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -54,7 +55,21 @@ function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 				<FairRow label="Round" value={result.number} />
 				<FairRow
 					label="Date"
-					value={`${result.startedAt ? formatDateTime(result.startedAt) : "—"} → ${result.endedAt ? formatDateTime(result.endedAt) : "—"}`}
+					value={
+						<>
+							{result.startedAt ? (
+								<ViewerDate at={result.startedAt} format="time" />
+							) : (
+								"—"
+							)}{" "}
+							→{" "}
+							{result.endedAt ? (
+								<ViewerDate at={result.endedAt} format="time" />
+							) : (
+								"—"
+							)}
+						</>
+					}
 				/>
 				<FairRow label="Server seed" value={result.serverSeed} />
 				<FairRow label="Public seed" value={result.publicSeed} />

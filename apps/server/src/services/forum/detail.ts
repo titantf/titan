@@ -8,7 +8,9 @@ import {
 	ForumSubscriptionModel,
 } from "@hype/db";
 
+import { asShown } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
+import { answerOf, mayAnswer } from "./answer";
 import { isArchived } from "./archive";
 import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { findEmotesByIds } from "./emotes";
@@ -109,11 +111,13 @@ function viewerFlags(
 	const visible = thread.deleted === FORUM_DELETED.none;
 	const archived = isArchived(thread);
 	const isAuthor = viewer !== null && String(thread.authorId) === viewer.id;
+	const shown = asShown(viewer);
 	return {
+		canAnswer: visible && mayAnswer(thread, shown),
 		canComment: viewer !== null && visible && !thread.locked && !archived,
-		canDelete: visible && (isAuthor || isMod(viewer)),
-		canEdit: visible && !archived && (isAuthor || isAdmin(viewer)),
-		canModerate: visible && isAdmin(viewer),
+		canDelete: visible && (isAuthor || isMod(shown)),
+		canEdit: visible && !archived && (isAuthor || isAdmin(shown)),
+		canModerate: visible && isAdmin(shown),
 		isAuthor,
 		signedIn: viewer !== null,
 		subscribed,
@@ -125,7 +129,7 @@ const isLegacyThread = (thread: ThreadDoc) =>
 	thread.legacyId !== undefined && thread.legacyId !== null;
 
 async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
-	const [ctx, poll, reactions, commenters] = await Promise.all([
+	const [ctx, poll, reactions, commenters, answer] = await Promise.all([
 		buildRenderContext(
 			[thread.message],
 			isLegacyThread(thread) ? [thread.message] : []
@@ -133,8 +137,10 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 		thread.pollId ? getPollView(thread.pollId, viewer?.id) : null,
 		reactionGroups(thread._id, viewer?.id),
 		commenterStats(thread),
+		answerOf(thread, viewer),
 	]);
 	return {
+		answer,
 		commenters,
 		html: renderForumMarkdown(thread.message, ctx, {
 			authorId: thread.authorId,
@@ -146,6 +152,7 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 }
 
 const HIDDEN_EXTRAS = {
+	answer: null,
 	commenters: { commenters: [], users: 0 },
 	html: "",
 	poll: null,
@@ -173,6 +180,7 @@ export async function getThreadDetail(
 		throw threadNotFound();
 	}
 	return {
+		answer: extras.answer,
 		poll: extras.poll,
 		reactions: extras.reactions,
 		stats: {

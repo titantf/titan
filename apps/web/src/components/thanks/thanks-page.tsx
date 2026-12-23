@@ -3,21 +3,24 @@
 // /thanks (#1354): the thank-you page for the 2026 Gathering (20 Dec 2026,
 // event #1057) and for the year. A winter night in the Christmas Season's
 // palette (thanks.css) with titan blue for the links: the title, the group
-// photo in 3D (group-scene.tsx), every guest's name, a thank-you for the
-// year and what comes next on Titan 3. Site fonts only.
+// photo (group-photo.tsx), every guest's name, a thank-you for the year and
+// what comes next on Titan 3. Site fonts only.
 
-import type { TfClass } from "@hype/tf-stage";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
+import type { PlayerCard } from "@hype/contracts/social";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 
-import { classTitle } from "@/components/tf2/classes";
+import { scrollBehavior } from "@/lib/a11y";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
-import { GroupScene } from "./group-scene";
+import { GroupPhoto } from "./group-photo";
+import { GuestCard } from "./guest-card";
 import { GATHERING, type GatheringGuest, GUESTS, guestKey } from "./guests";
+import { PHOTO_CLASSES } from "./photo-spots";
 
 const DISPLAY = "font-display font-black uppercase";
 const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";
@@ -25,21 +28,6 @@ const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";
 const inGame = GUESTS.filter((guest) => guest.steamId).length;
 const finished = GUESTS.filter((guest) => guest.finished).length;
 const host = GUESTS.find((guest) => guest.host);
-
-/** Under a name: host, finished the pack, and the class they stand as. */
-function metaOf(guest: GatheringGuest, cls: TfClass | undefined): string {
-	const parts: string[] = [];
-	if (guest.host) {
-		parts.push("Host");
-	}
-	if (guest.finished) {
-		parts.push("Finished the pack");
-	}
-	if (cls) {
-		parts.push(classTitle(cls));
-	}
-	return parts.join(" · ");
-}
 
 function Pill({
 	children,
@@ -74,12 +62,31 @@ function Pill({
 	);
 }
 
-export function ThanksPage() {
+export function ThanksPage({
+	players,
+}: {
+	/** Live player cards by SteamID64; a Discord-only guest has none. */
+	players: Record<string, PlayerCard>;
+}) {
 	const [focus, setFocus] = useState<string | null>(null);
-	const [classes, setClasses] = useState<ReadonlyMap<string, TfClass>>(
-		new Map()
-	);
+	/** The 3D view is on, instead of the picture. */
+	const [live, setLive] = useState(false);
+	const stageRef = useRef<HTMLDivElement>(null);
 	const cheerRef = useRef<((key: string) => void) | null>(null);
+	const playerOf = (guest: GatheringGuest): PlayerCard | undefined =>
+		guest.steamId ? players[guest.steamId] : undefined;
+	/** Their name today, else the one they came with. */
+	const nameOf = (guest: GatheringGuest): string =>
+		plainPlayerName(playerOf(guest)?.name) || guest.name;
+	/** Lights a guest from the list up on the photo, and brings it on screen. */
+	const pick = (key: string) => {
+		setFocus(key);
+		cheerRef.current?.(key);
+		stageRef.current?.scrollIntoView({
+			behavior: scrollBehavior(),
+			block: "nearest",
+		});
+	};
 
 	return (
 		<div className="thx">
@@ -93,7 +100,7 @@ export function ThanksPage() {
 				<p className="thx-lead">
 					We got together one last time this year: on the titan.tf HK x1000
 					server, in the Discord's Plaza Lounge and over a small Christmas
-					challenge pack. Here is everyone who came, in one photo.
+					campaign contract. Here is everyone who came, in one photo.
 				</p>
 				<ul className="thx-facts">
 					<li>
@@ -107,54 +114,58 @@ export function ThanksPage() {
 					</li>
 					{host ? (
 						<li>
-							Hosted by <strong>{host.name}</strong>
+							Hosted by <strong>{nameOf(host)}</strong>
 						</li>
 					) : null}
 				</ul>
 			</header>
 
-			<GroupScene
+			<GroupPhoto
 				cheerRef={cheerRef}
 				focus={focus}
-				onDressed={setClasses}
+				live={live}
+				nameOf={nameOf}
 				onFocus={setFocus}
+				onLive={setLive}
+				stageRef={stageRef}
 			/>
 			<p className="thx-hint">
-				Point at anyone to see their name, tap to make them cheer, drag to look
-				around. Players wear what they wore on our servers that night.
+				{live
+					? "Point at anyone to see their name, tap to make them cheer, drag to look around."
+					: "Point at or tap anyone to see their name."}{" "}
+				Players wear what they wore on our servers that night.
 			</p>
 
 			<section aria-labelledby="thx-guests" className="thx-section">
 				<h2 className={cn(DISPLAY, "thx-h2")} id="thx-guests">
 					Everyone who came
 				</h2>
+				<p className="thx-hint">
+					{live
+						? "Tap a card to make them cheer."
+						: "Tap a card to find them in the photo."}{" "}
+					Tap a picture to open their profile.
+				</p>
 				<ul className="thx-names">
 					{GUESTS.map((guest) => {
 						const key = guestKey(guest);
 						return (
-							<li key={key}>
-								<button
-									aria-pressed={focus === key}
-									className="thx-name"
-									onClick={() => {
-										setFocus(key);
-										cheerRef.current?.(key);
-									}}
-									onFocus={() => setFocus(key)}
-									onMouseEnter={() => setFocus(key)}
-									type="button"
-								>
-									<span className="thx-name-text">{guest.name}</span>
-									<span className="thx-name-meta">
-										{metaOf(guest, classes.get(key))}
-									</span>
-								</button>
-							</li>
+							<GuestCard
+								cheers={live}
+								cls={PHOTO_CLASSES.get(key)}
+								guest={guest}
+								key={key}
+								name={nameOf(guest)}
+								on={focus === key}
+								onPick={() => pick(key)}
+								onPoint={() => setFocus(key)}
+								player={playerOf(guest)}
+							/>
 						);
 					})}
 				</ul>
 				<p className="thx-small">
-					From the gathering's challenge pack on our servers and the Discord
+					From the gathering's campaign contract on our servers and the Discord
 					event's guest list. Missing from the photo?{" "}
 					<a
 						className="thx-link"
@@ -173,7 +184,7 @@ export function ThanksPage() {
 					To everyone who played this year
 				</h2>
 				<p>
-					Every match, trade, bug report and idea you sent made titan better.
+					Every match, trade, bug report and idea you sent made Titan better.
 					Thank you for playing, for building it with us and for bringing your
 					friends along.
 				</p>
@@ -183,7 +194,7 @@ export function ThanksPage() {
 				<p>
 					Titan 3 came this December with the Return of the Legends update.
 					Season 1 ends on 1 January, and 2027 is the first whole year on the
-					new titan. See you on the servers.
+					new Titan. See you on the servers.
 				</p>
 				<div className="thx-actions">
 					<Pill href="/return-of-the-legends">What's new in Titan 3</Pill>

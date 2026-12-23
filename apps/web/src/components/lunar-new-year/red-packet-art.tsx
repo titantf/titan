@@ -1,7 +1,7 @@
 /**
  * The Red Packet (#187): a red envelope with its flap folded down and a gold
- * coin with a square hole as the seal. The same drawing as the item picture,
- * public/art/items/red-packet.svg.
+ * coin with a square hole as the seal. The item picture is the same envelope
+ * as a 3D model (scripts/item-art/red-packet-scene.js).
  */
 export function RedPacketArt({ className }: { className?: string }) {
 	return (

@@ -1,14 +1,19 @@
-// titan-legends: health and size of one forced spawn (#1081, sm_spawnlegend
-// <legend> [health] [size], admin.sp). The options only change that spawn's
-// gameplay: the robot gets `health` as its health (the HUD, the boss bar and
-// the loot cap follow it) and `size` as its model scale (SetModelScale, so the
-// hull grows with it; clamped to 0.5..3.0). The legend's configured robot
-// health (scale.sp, capped by the pool) stays what the pool loses: each scored
-// hit is reported as the share of the configured health it took (at most 150,
-// SpawnOpts_PoolCredit) and the kill's `remaining` is the rest
-// (SpawnOpts_Remaining), so a kill still takes exactly that much from the pool. A spawn with its own health is not rescaled when humans join or
-// leave (Scale_Tick). The options wait for the legend they were given for
-// (the neutral bot joins a moment later) and expire after
+// titan-legends: the health a legend robot fights with, what the pool loses
+// for it, and the health and size of one forced spawn.
+// A robot has two numbers: its health (the HUD, the boss bar, the fight) and
+// its pool points (scale.sp, capped by the pool): what a kill takes from the
+// legend's pool. They are the same number except on x1000, where the robot
+// has titan_legends_scale_x1000 times its points as health (#1464), and for a
+// spawn with a health of its own (#1081). Then each hit is reported as the
+// points it stands for (at most 150, SpawnOpts_PoolCredit), and the kill's
+// `remaining` is the rest (SpawnOpts_Remaining), so a kill always takes
+// exactly the pool points.
+// Forced spawns (#1081, sm_spawnlegend <legend> [health] [size], admin.sp):
+// the options only change that spawn's gameplay: `health` as its health and
+// `size` as its model scale (SetModelScale, so the hull grows with it;
+// clamped to 0.5..3.0). A spawn with its own health is not rescaled when
+// humans join or leave (Scale_Tick). The options wait for the legend they
+// were given for (the neutral bot joins a moment later) and expire after
 // LEGENDS_OPTS_TTL seconds or at the map change. State is per robot client,
 // so several legends at once each keep their own.
 
@@ -22,11 +27,12 @@ static int s_iPendingHealth;
 static float s_fPendingScale;
 static float s_fPendingAt;
 
-/* Per legend robot: the configured (pool) robot health and the gameplay health (0 = no option). */
+/* Per legend robot: its pool points, its health, and whether an admin gave that health. */
 static int s_iPoolMax[MAXPLAYERS + 1];
 static int s_iPlayMax[MAXPLAYERS + 1];
+static bool s_bFixed[MAXPLAYERS + 1];
 static float s_fScale[MAXPLAYERS + 1];
-/** Pool damage reported for the robot so far (SpawnOpts_PoolCredit). */
+/** Pool points its scored hits took so far (SpawnOpts_PoolCredit). */
 static int s_iPoolTaken[MAXPLAYERS + 1];
 
 /** Health argument: a whole number 1..LEGENDS_ROBOT_MAX, or 0 / "-" for the default; -1 when not valid. */
@@ -93,24 +99,29 @@ void SpawnOpts_Reset()
 }
 
 /**
- * Spawn_Promote: the robot health of `client` becoming `legend`, from the
- * configured one (`configured`, Scale_SpawnHealth). Takes the pending options
- * when they were given for this legend.
+ * Spawn_Promote: the health `client` fights with as `legend`, worth
+ * `poolHealth` pool points (Scale_SpawnHealth): `playHealth`
+ * (Scale_PlayHealth), or the pending option given for this legend.
  */
-int SpawnOpts_Health(int client, const Legend legend, int configured)
+int SpawnOpts_Health(int client, const Legend legend, int poolHealth, int playHealth)
 {
-	s_iPoolMax[client] = configured;
-	s_iPlayMax[client] = 0;
+	s_iPoolMax[client] = poolHealth;
+	s_iPlayMax[client] = playHealth;
+	s_bFixed[client] = false;
 	s_fScale[client] = 0.0;
 	s_iPoolTaken[client] = 0;
 	if (s_sPendingId[0] != '\0' && StrEqual(s_sPendingId, legend.id)
 		&& GetEngineTime() - s_fPendingAt <= LEGENDS_OPTS_TTL)
 	{
-		s_iPlayMax[client] = s_iPendingHealth;
+		if (s_iPendingHealth > 0)
+		{
+			s_iPlayMax[client] = s_iPendingHealth;
+			s_bFixed[client] = true;
+		}
 		s_fScale[client] = s_fPendingScale;
 	}
 	SpawnOpts_Reset();
-	return s_iPlayMax[client] > 0 ? s_iPlayMax[client] : configured;
+	return s_iPlayMax[client];
 }
 
 /** Spawn_Promote: the model scale of `client`, its option or `fallback` (the default size). */
@@ -122,58 +133,62 @@ float SpawnOpts_Scale(int client, float fallback)
 /** The legend robot `client` has its own health: no rescale for the humans (Scale_Tick). */
 bool SpawnOpts_HealthFixed(int client)
 {
-	return s_iPlayMax[client] > 0;
+	return s_bFixed[client];
 }
 
-/** Robot health of `client` (0..its own health) in configured units: the same share of the configured health. */
-static int SpawnOpts_PoolUnits(int client, int health)
+/** The pool points of the legend robot `client`: what its kill takes from the pool, the most one player's loot counts. */
+int SpawnOpts_PoolMax(int client)
 {
-	if (health > s_iPlayMax[client])
+	return s_iPoolMax[client];
+}
+
+/** Scale_Tick: other pool points and health for the humans now; what the hits took keeps its share. */
+void SpawnOpts_Rescale(int client, int poolHealth, int playHealth)
+{
+	if (s_iPoolMax[client] > 0)
 	{
-		health = s_iPlayMax[client];
+		s_iPoolTaken[client] = RoundToFloor(float(s_iPoolTaken[client]) * float(poolHealth) / float(s_iPoolMax[client]) + 0.5);
 	}
-	if (health <= 0)
-	{
-		return 0;
-	}
-	return RoundToFloor(float(health) * float(s_iPoolMax[client]) / float(s_iPlayMax[client]) + 0.5);
+	s_iPoolMax[client] = poolHealth;
+	s_iPlayMax[client] = playHealth;
+}
+
+/** The robot's health is not its pool points (x1000, or an admin's own health). */
+static bool SpawnOpts_Converts(int client)
+{
+	return s_iPlayMax[client] > 0 && s_iPoolMax[client] > 0 && s_iPlayMax[client] != s_iPoolMax[client];
 }
 
 /**
- * Fight_OnTakeDamage: the pool damage of a scored hit of `credited` on
- * `client` at `health`. Without options the hit itself; with its own health
- * the configured health it stands for, at most LEGENDS_HIT_CAP per hit (the
- * rest of a kill goes in `remaining`, SpawnOpts_Remaining).
+ * Fight_OnTakeDamage: the pool points of a hit on `client` at `health` that
+ * takes `dealt` of it: `credited` (the capped hit) when health and points are
+ * the same, else the points it stands for, at most LEGENDS_HIT_CAP (the rest
+ * of a kill goes in `remaining`, SpawnOpts_Remaining).
  */
-int SpawnOpts_PoolCredit(int client, int health, int credited)
+int SpawnOpts_PoolCredit(int client, int health, int dealt, int credited)
 {
-	if (s_iPlayMax[client] <= 0 || s_iPoolMax[client] <= 0)
+	int points = credited;
+	if (SpawnOpts_Converts(client))
 	{
-		return credited;
+		points = Legends_PoolHit(health, dealt, s_iPlayMax[client], s_iPoolMax[client]);
+		int left = s_iPoolMax[client] - s_iPoolTaken[client];
+		if (points > left)
+		{
+			points = left < 0 ? 0 : left;
+		}
 	}
-	int share = SpawnOpts_PoolUnits(client, health) - SpawnOpts_PoolUnits(client, health - credited);
-	int cap = RoundFloat(LEGENDS_HIT_CAP);
-	if (share > cap)
-	{
-		share = cap;
-	}
-	if (share > s_iPoolMax[client] - s_iPoolTaken[client])
-	{
-		share = s_iPoolMax[client] - s_iPoolTaken[client];
-	}
-	share = share < 0 ? 0 : share;
-	s_iPoolTaken[client] += share;
-	return share;
+	s_iPoolTaken[client] += points;
+	return points;
 }
 
 /**
- * Fight_Killed: `remaining` of the kill of `client`. Without options
- * `remaining` (Legends_Remaining); with its own health the configured health
- * the reported hits did not take, so a kill takes exactly the configured health.
+ * Fight_Killed: `remaining` of the kill of `client`: the pool points no scored
+ * hit took. On a normal server with no health of its own the robot's health
+ * no hit took (`remaining`, Legends_Remaining); there every hit scores whole.
  */
 int SpawnOpts_Remaining(int client, int remaining)
 {
-	if (s_iPlayMax[client] <= 0 || s_iPoolMax[client] <= 0)
+	if (!g_bRobotServer && !SpawnOpts_Converts(client))
 	{
 		return remaining;
 	}

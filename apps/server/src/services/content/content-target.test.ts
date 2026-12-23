@@ -110,16 +110,19 @@ describe("listPacks by target", () => {
 		const get = async (query: string) => {
 			const response = await app.request(`/api/content/packs${query}`);
 			const body = (await response.json()) as {
+				collections?: { key: string; parts: { key: string }[] }[];
 				packs?: { key: string }[];
 			};
 			return {
 				cache: response.headers.get("cache-control"),
+				collections: body.collections,
 				keys: body.packs?.map((p) => p.key),
 				status: response.status,
 			};
 		};
 		expect(await get("")).toEqual({
 			cache: "public, max-age=60, stale-while-revalidate=300",
+			collections: [],
 			keys: ["legacy", "maps"],
 			status: 200,
 		});
@@ -131,5 +134,17 @@ describe("listPacks by target", () => {
 		expect((await get("?targets=pictures")).keys).toEqual(["weare-titan"]);
 		expect((await get("?targets=maps")).status).toBe(400);
 		expect((await get("?targets=")).status).toBe(400);
+
+		// A mode's packs come with their collection (#1542).
+		await Promise.all(
+			["mode-ff2", "mode-vsh"].map((key) =>
+				publishPack({ files: [file(`maps/${key}.bsp`)], key, name: key })
+			)
+		);
+		const withModes = await get("");
+		expect(withModes.keys).toContain("mode-ff2");
+		expect(
+			withModes.collections?.map((c) => [c.key, c.parts.map((p) => p.key)])
+		).toEqual([["freak-fortress", ["mode-ff2", "mode-vsh"]]]);
 	}, 30_000);
 });

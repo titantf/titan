@@ -67,7 +67,7 @@ export function PresentCard({
 	const name = person.name || person.steamId;
 	const wrapped = gift.state === "wrapped";
 	return (
-		<article className="flex h-full gap-3 rounded-2xl border bg-card p-3 text-card-foreground">
+		<article className="flex h-full gap-3 rounded-2xl bg-card p-3 text-card-foreground">
 			<GiftWrapArt
 				className="mt-1"
 				size={56}

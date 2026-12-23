@@ -1,5 +1,6 @@
 "use client";
 
+import { isRoleMarkTitleKey } from "@hype/contracts/title-keys";
 import {
 	createHoverCardHandle,
 	HoverCard,
@@ -58,10 +59,12 @@ export function MentionRowCard() {
 
 /**
  * Who they are at a glance: why they are suggested, else their handle and
- * the title they wear.
+ * the title they wear (a role is the symbol beside the name, #1502).
  */
 function RowHint({ player }: { player: MentionCandidate }) {
-	const title = player.title?.name;
+	const title = isRoleMarkTitleKey(player.title?.key)
+		? undefined
+		: player.title?.name;
 	// Why a suggestion is offered ("Commented on your post", #1056).
 	if (player.reason) {
 		return (
@@ -149,7 +152,7 @@ export function MentionRow({
 			render={<button tabIndex={-1} type="button" />}
 			role="option"
 		>
-			<PlayerPicture className="size-8 shrink-0" hat={false} player={player} />
+			<PlayerPicture className="size-8 shrink-0" player={player} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="flex min-w-0 items-center gap-1.5">
 					<PlayerName

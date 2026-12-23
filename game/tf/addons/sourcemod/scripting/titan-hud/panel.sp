@@ -9,8 +9,9 @@
 // (order, owner). Lines are refreshed by their owners from
 // TitanHud_OnPanelRefresh, fired right before each redraw.
 //
-// That is Manual mode. On Auto (setting `sidePanel`, #1419) offers.sp picks
-// and orders the blocks by what matters most right now.
+// That is Manual mode. On Auto (setting `sidePanel`, #1419) offers.sp orders the
+// same blocks by itself: live events first, then the closest to complete. In
+// both modes contracts, quests and challenges show only while tracked.
 //
 // A panel that does not fit rotates through its pages or shows what fits, as
 // the player chose (settings `panelMode` and `panelInterval`, #1413).
@@ -144,7 +145,7 @@ void Panel_Draw(int client)
 	ArrayList blocks = new ArrayList(sizeof(PanelBlock));
 	if (automatic)
 	{
-		Offers_Blocks(client, stuck, spectators, blocks);
+		Offers_Blocks(client, spectators, blocks);
 	}
 	else
 	{

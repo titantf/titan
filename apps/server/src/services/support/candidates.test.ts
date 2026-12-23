@@ -25,7 +25,11 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { ELIGIBLE, makeEligible } from "./eligibility-test-kit";
+import {
+	ELIGIBLE,
+	makeEligible,
+	makeModeratorRecord,
+} from "./eligibility-test-kit";
 import { SupportError } from "./errors";
 import {
 	applicationOverview,
@@ -67,6 +71,9 @@ async function player(
 	if (hours >= ELIGIBLE.hours) {
 		// Applicants: days played, level and Discord as every position asks (#500).
 		await makeEligible(userId.toHexString(), steamId);
+		if (role === "mod") {
+			await makeModeratorRecord(userId.toHexString(), steamId);
+		}
 	}
 	return { name: `P${seq}`, role, steamId, userId: userId.toHexString() };
 }

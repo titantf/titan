@@ -96,7 +96,7 @@ export function OfferInventory({
 	};
 
 	return (
-		<section className="rounded-lg border">
+		<section className="rounded-lg bg-tint">
 			<div className="border-b p-2">
 				<Tabs onValueChange={(v) => onTab(v as Side)} value={tab}>
 					<TabsList>

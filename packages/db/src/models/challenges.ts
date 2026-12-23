@@ -74,22 +74,48 @@ const challengeSetSchema = new Schema(
 		code: { default: "", trim: true, type: String }, // set_code
 		description: { default: "", type: String }, // set_description
 		enabled: { default: false, type: Boolean }, // set_enabled
+		/**
+		 * The event this pack is the campaign of (#1495): the series root. Its
+		 * dates follow the event, it counts on `serverId` only, and players get
+		 * it by joining that server (services/events/campaign.ts). null: any
+		 * other pack.
+		 */
+		eventId: { default: null, ref: "Event", type: ObjectId },
 		/** null = never expires. */
 		expiresAt: { default: null, type: Date }, // set_date + set_unlock + set_expires
+		/** Its own picture (https). "": the banner of its category. */
+		image: { default: "", type: String },
 		name: { required: true, trim: true, type: String }, // set_name
+		/**
+		 * Switched off by the server because its MvM mission is out of play
+		 * (services/challenges/mvm-packs.ts): it comes back with the mission.
+		 * null: a set that is off was switched off by staff.
+		 */
+		parkedAt: { default: null, type: Date },
 		/**
 		 * Months of Titan Plus (31 days each) paid with the set bonus, on top
 		 * of its item rewards. 0: none.
 		 */
 		plusMonths: { default: 0, min: 0, type: Number },
 		publishedAt: { default: Date.now, type: Date }, // set_date
+		/** How many players the held items pay (#1496). 0: no limit. */
+		rewardPlayers: { default: 0, min: 0, type: Number },
 		/** 0 = all challenges, -1 = no set reward, N = any N (1 hides the bonus row, legacy quirk). */
 		rewardRequirement: { default: 0, type: Number }, // set_reward_requirements
+		/**
+		 * The host whose own items an event campaign gives away (#1496): they
+		 * are held until a player earns them. null: staff rewards, or none.
+		 */
+		rewardsFrom: { default: null, ref: "User", type: ObjectId },
+		/** When the items nobody earned went back to `rewardsFrom`. */
+		rewardsReturnedAt: { default: null, type: Date },
 		/**
 		 * A seasonal pack the server keeps in place (e.g. "smissmas-2026"):
 		 * services/challenges/season-pack.ts. Unset: a set staff made.
 		 */
 		seasonKey: { type: String },
+		/** The one server it counts on. null: every server. */
+		serverId: { default: null, ref: "GameServer", type: ObjectId },
 		unlockAt: { default: Date.now, type: Date }, // set_date + set_unlock
 		/** 0 = unlimited. */
 		uses: { default: 0, min: 0, type: Number }, // set_uses
@@ -101,6 +127,7 @@ challengeSetSchema.plugin(legacyPlugin);
 challengeSetSchema.index({ categoryId: 1, enabled: 1, unlockAt: 1 });
 challengeSetSchema.index({ enabled: 1, unlockAt: 1 });
 challengeSetSchema.index({ authorId: 1 });
+challengeSetSchema.index({ eventId: 1 });
 challengeSetSchema.index(
 	{ code: 1 },
 	{
@@ -141,14 +168,31 @@ const challengeSchema = new Schema(
 		parameters: { default: "", type: String }, // challenge_module_parameters
 		/** Target progress (required count). Always > 0 for new challenges. */
 		points: { default: 1, min: 0, type: Number }, // challenge_points
+		/** Its place in the pack, from 0. Unset: by name (packs of before). */
+		position: { type: Number },
 		publishedAt: { default: Date.now, type: Date }, // challenge_date
 		setId: { ref: "ChallengeSet", required: true, type: ObjectId }, // challenge_set
+		/**
+		 * The MvM mission goal this step is, as `mvm.challenge.complete` names it
+		 * (e.g. "ma/ep1/finish"): services/challenges/mvm-packs.ts. Unset: any
+		 * other challenge.
+		 */
+		stepKey: { type: String },
+		/** What the contract designer made it from, to edit it again (#1495). */
+		task: { type: Mixed },
 		unlockAt: { default: Date.now, type: Date }, // challenge_date + challenge_unlock
 	},
 	{ collection: "challenges", timestamps: true }
 );
 challengeSchema.plugin(legacyPlugin);
 challengeSchema.index({ setId: 1, name: 1 });
+challengeSchema.index(
+	{ stepKey: 1 },
+	{
+		partialFilterExpression: { stepKey: { $gt: "" } },
+		unique: true,
+	}
+);
 
 export const ChallengeModel = defineModel("Challenge", challengeSchema);
 export type Challenge = InferSchemaType<typeof challengeSchema>;
@@ -413,57 +457,10 @@ export type CommunityChallengeContribution = InferSchemaType<
 	typeof communityChallengeContributionSchema
 >;
 
-/* -------------------------------------------------------------------------- */
-/* CommunityReward: what a player is owed when a week ends, by place (#1406)   */
-/* -------------------------------------------------------------------------- */
-export const COMMUNITY_REWARD_STATUSES = [
-	"pending",
-	"paid",
-	"skipped",
-] as const;
-export const COMMUNITY_REWARD_SKIPS = [
-	"banned",
-	"deleted",
-	"excluded",
-] as const;
-
-const communityRewardChestSchema = new Schema(
-	{
-		count: { min: 1, required: true, type: Number },
-		tier: { required: true, type: String },
-	},
-	{ _id: false }
-);
-
-const communityRewardSchema = new Schema(
-	{
-		/** Still owed at the end: without the chest paid when the goal was met. */
-		chests: { default: [], type: [communityRewardChestSchema] },
-		gems: { default: 0, min: 0, type: Number },
-		paidAt: { default: null, type: Date },
-		points: { default: 0, min: 0, type: Number },
-		/** Final place; tied players share it. */
-		rank: { min: 1, required: true, type: Number },
-		skip: { enum: COMMUNITY_REWARD_SKIPS, type: String },
-		status: { enum: COMMUNITY_REWARD_STATUSES, required: true, type: String },
-		steamId: { required: true, type: String },
-		/** Missing for a helper without an account ("deleted"). */
-		userId: { ref: "User", type: ObjectId },
-		weekId: {
-			ref: "CommunityChallengeWeek",
-			required: true,
-			type: ObjectId,
-		},
-	},
-	{ collection: "community_rewards", timestamps: true }
-);
-communityRewardSchema.index({ weekId: 1, steamId: 1 }, { unique: true });
-communityRewardSchema.index({ weekId: 1, status: 1, rank: 1 });
-
-export const CommunityRewardModel = defineModel(
-	"CommunityReward",
-	communityRewardSchema
-);
-export type CommunityRewardDoc = InferSchemaType<typeof communityRewardSchema>;
-
 export { challengesLegacyTableMap } from "./challenges-legacy-map";
+export {
+	COMMUNITY_REWARD_SKIPS,
+	COMMUNITY_REWARD_STATUSES,
+	type CommunityRewardDoc,
+	CommunityRewardModel,
+} from "./community-rewards";

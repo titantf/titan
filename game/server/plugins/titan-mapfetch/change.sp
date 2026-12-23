@@ -214,7 +214,7 @@ void NextmapMapStart()
 public void Frame_NextmapReady(any data)
 {
 	char next[MAP_LEN], text[128];
-	if (SameMap(g_sNext, g_sCurrent) || g_sNext[0] == '\0')
+	if (SameMap(g_sNext, g_sCurrent) || g_sNext[0] == '\0' || HeldAt(g_sNext) != -1)
 	{
 		g_NextWhy = Why_Rotation;
 		g_sNextBy[0] = '\0';
@@ -228,6 +228,7 @@ public void Frame_NextmapReady(any data)
 	WhyText(g_NextWhy, g_sNextBy, text, sizeof(text));
 	LogMessage("map started: %s, next map: %s (%s)", g_sCurrent, g_sNext, text);
 	SaveState();
+	HeldMapStart();
 }
 
 void SaveState()

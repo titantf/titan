@@ -1,9 +1,15 @@
 /// <reference types="bun" />
 // Site items (#933): everything with a credit price in the two catalogues is
-// a store item, nothing earned is, and the ids never collide or move.
+// a store item, and of the earned looks only the season items are (#1506).
+// The ids never collide or move.
 import { describe, expect, test } from "bun:test";
 
-import { FLAIR, findFlairItem, flairPriceCents } from "./flair-catalog";
+import {
+	FLAIR,
+	findFlairItem,
+	flairPriceCents,
+	isSeasonFlair,
+} from "./flair-catalog";
 import { SHOP_CATEGORIES } from "./shop-categories";
 import {
 	SITE_FLAIR_IDS,
@@ -26,9 +32,11 @@ const ALL: SiteItemRef[] = [
 ];
 
 describe("site items", () => {
-	test("list exactly the Flair items sold for credits", () => {
-		const sold = FLAIR.filter((i) => flairPriceCents(i) !== null);
-		expect([...SITE_FLAIR_IDS].sort()).toEqual(sold.map((i) => i.id).sort());
+	test("list exactly the Flair sold for credits and the season items", () => {
+		const listed = FLAIR.filter(
+			(i) => flairPriceCents(i) !== null || isSeasonFlair(i)
+		);
+		expect([...SITE_FLAIR_IDS].sort()).toEqual(listed.map((i) => i.id).sort());
 	});
 	test("list every Wardrobe cosmetic", () => {
 		expect([...SITE_WARDROBE_IDS].sort()).toEqual(
@@ -53,6 +61,9 @@ describe("site items", () => {
 	test("ids given out once stay where they are", () => {
 		expect(siteItemLegacyId({ id: "hat-party", source: "flair" })).toBe(4300);
 		expect(siteItemLegacyId({ id: "stance-1", source: "wardrobe" })).toBe(4500);
+		expect(siteItemLegacyId({ id: "hat-santa-2026", source: "flair" })).toBe(
+			4300 + SITE_FLAIR_IDS.indexOf("name-mono") + 1
+		);
 		expect(SITE_FLAIR_IDS.length).toBeLessThan(200);
 	});
 	test("an earned or unknown item has none", () => {

@@ -65,7 +65,7 @@ export function OfferSidePanel({
 	const credits = hasAmount(side.credits);
 	const gems = hasAmount(side.gems);
 	return (
-		<div className="min-w-0 flex-1 space-y-2 rounded-lg border p-3">
+		<div className="min-w-0 flex-1 space-y-2 rounded-lg bg-tint p-3">
 			<div className="flex items-center justify-between gap-2 text-sm">
 				{user ? <UserChip user={user} /> : <span>{title}</span>}
 				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">

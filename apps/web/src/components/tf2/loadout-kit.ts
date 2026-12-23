@@ -48,9 +48,11 @@ export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
 
 export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
 
-/** A picked item: what the stage puts on, and the skin, wear and unusual
- * effect (TF2's id) it has. */
+/** A picked item: what the stage puts on, and the skin, wear, unusual effect
+ * (TF2's id), killstreak (1 to 3) and sheen (TF2's id) it has. */
 export interface KitItem extends ItemPick {
+	killstreak?: number;
+	sheen?: number;
 	skin?: number;
 	unusual?: number;
 	wear?: Wear;
@@ -261,8 +263,8 @@ function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 }
 
 /**
- * What of a kit the 3D merc does not show yet, by name: weapon skins and
- * effects, hat effects the stage has no drawing of (and any after the first),
+ * What of a kit the 3D merc does not show yet, by name: weapon skins,
+ * effects and sheens, hat effects the stage has no drawing of (and any after the first),
  * the taunt, and items newer than the converted models.
  */
 export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
@@ -279,6 +281,7 @@ export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
 		const parts = [
 			...(item.skin === undefined ? [] : ["skin"]),
 			...(item.unusual === undefined || slot === crowned ? [] : ["effect"]),
+			...(item.sheen === undefined ? [] : ["sheen"]),
 		];
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
 	});

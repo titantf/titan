@@ -36,6 +36,21 @@ describe("launcher images", () => {
 		}
 	});
 
+	test("a class portrait from titan.tf shows, nothing else from there does", () => {
+		const portrait =
+			"https://titan.tf/api/core/avatar/class/soldier/team-spirit-red.png";
+		expect(shownImage(portrait)).toBe(portrait);
+		for (const url of [
+			"https://titan.tf/api/core/avatar",
+			"https://titan.tf/api/core/avatar/class/soldier/../../me.png",
+			"https://titan.tf/a.png",
+			"http://titan.tf/api/core/avatar/class/soldier/team-spirit-red.png",
+			"https://www.evil.example/api/core/avatar/class/soldier/team-spirit-red.png",
+		]) {
+			expect(shownImage(url), url).toBeNull();
+		}
+	});
+
 	test("an emote hosted elsewhere stays text", () => {
 		const emotes = {
 			gg: "https://media.titan.tf/emotes/gg.webp",

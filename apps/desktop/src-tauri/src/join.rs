@@ -1,0 +1,338 @@
+//! Joining a server and starting TF2, each step in the log (#1457).
+//!
+//! - `steam://connect/` takes numbers only: given a DNS name, Steam's own
+//!   window stops with a script error and nothing else happens. So a name is
+//!   looked up here first ([`numeric`]), and a link never carries one.
+//! - Steam reports nothing back. When its own note says TF2 is closed, the
+//!   launcher watches that note ([`watch`]) and tells the player when TF2
+//!   doesn't come up.
+//! - PLAY pressed while a join is still starting TF2 joins that server too,
+//!   instead of opening TF2 without it.
+
+use std::collections::HashMap;
+use std::future::Future;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use tauri::{AppHandle, Emitter};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use url::Url;
+
+use crate::error::{AppError, AppResult};
+use crate::launcher::{connect_url, launch_url, open, validate_address};
+use crate::state::AppState;
+use crate::steam::running::tf2_running;
+use crate::window_chrome::main_window;
+
+/// A sentence about a join or start that went wrong after the click was
+/// answered (`src/components/site-connect.tsx` shows it).
+pub const EVENT_PROBLEM: &str = "launcher://problem";
+
+/// The site's own join link (`apps/server/src/routes/servers/public.ts`): it
+/// leads to `steam://connect/` with the server's numeric address.
+pub const JOIN_PATH: &str = "/api/servers/join";
+
+const NOT_FOUND: &str = "Couldn't find that server's address. Check your internet and try again.";
+const NOT_STARTED: &str = "TF2 hasn't started yet. Check Steam for a message, then press Play.";
+
+/// Steam's port when an address has none.
+const DEFAULT_PORT: u16 = 27015;
+const LOOKUP_LIMIT: Duration = Duration::from_secs(5);
+const LOOK_EVERY: Duration = Duration::from_secs(2);
+/// Steam usually starts TF2 within seconds; past this the player hears of it.
+const TELL_AFTER: Duration = Duration::from_secs(60);
+/// Steam has started TF2 as late as two minutes after the click.
+const GIVE_UP_AFTER: Duration = Duration::from_secs(180);
+
+/// Where the player clicked, for the log.
+#[derive(Debug, Clone, Copy)]
+pub enum Place {
+    Window,
+    Tray,
+}
+
+impl Place {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Window => "the window",
+            Self::Tray => "the tray",
+        }
+    }
+}
+
+/// Number of the newest click; the log lines of one click share it.
+static NEWEST: AtomicU32 = AtomicU32::new(0);
+
+/// The server a click is starting TF2 for, with that click's number.
+static WAITING: Mutex<Option<(u32, String)>> = Mutex::new(None);
+
+/// The last address of each name, for when DNS doesn't answer.
+static KNOWN: Mutex<Option<HashMap<String, Ipv4Addr>>> = Mutex::new(None);
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn next_click() -> u32 {
+    NEWEST.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+/// Host and port of a checked address; no port for one that names none, and
+/// none for an IPv6 address, which is left as it is.
+fn split(address: &str) -> (&str, Option<u16>) {
+    match address.rsplit_once(':') {
+        Some((host, port)) if !host.contains(':') => (host, port.parse().ok()),
+        _ => (address, None),
+    }
+}
+
+/// `address` with its DNS name replaced by the name's IPv4 address. Numeric
+/// addresses come back unchanged.
+async fn numeric<F>(address: &str, lookup: impl FnOnce(String, u16) -> F) -> AppResult<String>
+where
+    F: Future<Output = std::io::Result<Vec<SocketAddr>>>,
+{
+    let (host, port) = split(address);
+    if host.contains([':', '[']) || host.parse::<Ipv4Addr>().is_ok() {
+        return Ok(address.to_owned());
+    }
+    let port = port.unwrap_or(DEFAULT_PORT);
+    let name = host.to_ascii_lowercase();
+    let why = match tokio::time::timeout(LOOKUP_LIMIT, lookup(name.clone(), port)).await {
+        Ok(Ok(found)) => {
+            let ip = found.iter().find_map(|at| match at.ip() {
+                IpAddr::V4(ip) if !ip.is_unspecified() => Some(ip),
+                _ => None,
+            });
+            if let Some(ip) = ip {
+                locked(&KNOWN).get_or_insert_default().insert(name, ip);
+                return Ok(format!("{ip}:{port}"));
+            }
+            "it has no IPv4 address".to_owned()
+        }
+        Ok(Err(e)) => e.to_string(),
+        Err(_) => "DNS did not answer in time".to_owned(),
+    };
+    let known = locked(&KNOWN).as_ref().and_then(|known| known.get(&name).copied());
+    log::warn!("cannot look up {name}: {why}; last known address: {known:?}");
+    known.map(|ip| format!("{ip}:{port}")).ok_or_else(|| AppError::invalid(NOT_FOUND))
+}
+
+async fn dns(name: String, port: u16) -> std::io::Result<Vec<SocketAddr>> {
+    Ok(tokio::net::lookup_host((name, port)).await?.collect())
+}
+
+/// Steam's note, read off the async threads (the registry or a file).
+async fn is_running() -> Option<bool> {
+    tokio::task::spawn_blocking(tf2_running).await.ok().flatten()
+}
+
+fn told(running: Option<bool>) -> &'static str {
+    match running {
+        Some(true) => "TF2 is open",
+        Some(false) => "TF2 is closed",
+        None => "Steam doesn't say whether TF2 is open",
+    }
+}
+
+/// The player's launch options, plus the server a join is starting TF2 for.
+fn with_join(options: &str, join: Option<&str>) -> String {
+    match join {
+        Some(address) => format!("{} +connect {address}", options.trim()).trim_start().to_owned(),
+        None => options.to_owned(),
+    }
+}
+
+/// Joins `address` through Steam.
+pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Place) -> AppResult<()> {
+    let click = next_click();
+    log::info!("join #{click} from {}: {address:?}", from.name());
+    let done = join(app, state, address, click).await;
+    if let Err(e) = &done {
+        log::error!("join #{click} stopped before Steam: {e}");
+    }
+    done
+}
+
+async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> AppResult<()> {
+    let target = numeric(validate_address(address)?, dns).await?;
+    let url = connect_url(&target)?;
+    let running = is_running().await;
+    log::info!("join #{click}: asking Steam for {target}; {}", told(running));
+    open(app, state, url).await?;
+    log::info!("join #{click}: handed to Steam");
+    if running == Some(false) {
+        watch(app, click, Some(target));
+    }
+    Ok(())
+}
+
+/// Starts TF2 through Steam with the player's launch options.
+pub async fn launch(app: &AppHandle, state: &AppState, from: Place) -> AppResult<()> {
+    let click = next_click();
+    log::info!("play #{click} from {}", from.name());
+    let done = play(app, state, click).await;
+    if let Err(e) = &done {
+        log::error!("play #{click} stopped before Steam: {e}");
+    }
+    done
+}
+
+async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
+    let running = is_running().await;
+    // An open TF2 takes no options, so there is no join left to carry.
+    let waiting = match running {
+        Some(false) => locked(&WAITING).clone(),
+        _ => None,
+    };
+    if let Some((join, address)) = &waiting {
+        log::info!("play #{click}: carries join #{join} to {address}");
+    }
+    let join = waiting.map(|(_, address)| address);
+    let options = with_join(&state.settings.read().await.launch_options, join.as_deref());
+    let url = launch_url(&options)?;
+    // A TF2 started by PLAY is not Idle mode's, whatever ran before.
+    crate::idle::forget();
+    open(app, state, url).await?;
+    log::info!("play #{click}: handed to Steam; {}", told(running));
+    if running == Some(false) {
+        watch(app, click, join);
+    }
+    Ok(())
+}
+
+/// Follows a start until TF2 runs, a newer click replaces it or time is up.
+/// `join`: the server it is for; a PLAY in the meantime joins it too.
+fn watch(app: &AppHandle, click: u32, join: Option<String>) {
+    *locked(&WAITING) = join.map(|address| (click, address));
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        follow(&app, click).await;
+        let mut waiting = locked(&WAITING);
+        if waiting.as_ref().is_some_and(|(of, _)| *of == click) {
+            *waiting = None;
+        }
+    });
+}
+
+async fn follow(app: &AppHandle, click: u32) {
+    let start = Instant::now();
+    let mut warned = false;
+    loop {
+        tokio::time::sleep(LOOK_EVERY).await;
+        let newest = NEWEST.load(Ordering::SeqCst);
+        if newest != click {
+            log::info!("#{click}: click #{newest} replaced it");
+            return;
+        }
+        let waited = start.elapsed();
+        if is_running().await == Some(true) {
+            log::info!("#{click}: TF2 started after {} s", waited.as_secs());
+            return;
+        }
+        if waited >= GIVE_UP_AFTER {
+            log::warn!("#{click}: still no TF2 after {} s", waited.as_secs());
+            return;
+        }
+        if waited >= TELL_AFTER && !warned {
+            warned = true;
+            log::warn!("#{click}: no TF2 after {} s, telling the player", waited.as_secs());
+            tell(app, NOT_STARTED);
+        }
+    }
+}
+
+/// Shows `text` in the launcher's window, or in a message of its own while
+/// the window is in the tray, minimized or let go (`unload`).
+pub fn tell(app: &AppHandle, text: &str) {
+    let on_screen = main_window(app)
+        .is_some_and(|window| window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false));
+    if on_screen && app.emit(EVENT_PROBLEM, text).is_ok() {
+        return;
+    }
+    app.dialog()
+        .message(text)
+        .title("Titan Launcher")
+        .kind(MessageDialogKind::Warning)
+        .show(|_| {});
+}
+
+/// The address a site link to [`JOIN_PATH`] asks for; empty without one.
+pub fn asked_address(link: &Url) -> String {
+    link.query_pairs()
+        .find(|(key, _)| key == "address")
+        .map(|(_, address)| address.into_owned())
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Error, ErrorKind};
+
+    use super::*;
+
+    async fn found(ips: &[&str], port: u16) -> std::io::Result<Vec<SocketAddr>> {
+        Ok(ips.iter().map(|ip| SocketAddr::new(ip.parse().expect("ip"), port)).collect())
+    }
+
+    async fn no_dns() -> std::io::Result<Vec<SocketAddr>> {
+        Err(Error::new(ErrorKind::TimedOut, "no DNS"))
+    }
+
+    #[tokio::test]
+    async fn numbers_are_never_looked_up() {
+        for address in ["203.0.113.7:27015", "203.0.113.7", "[2001:db8::1]:27015"] {
+            let kept = numeric(address, |_, _| no_dns()).await;
+            assert_eq!(kept.expect("kept"), address);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_name_becomes_its_ipv4_address() {
+        let named = numeric("MvM.example.test:27016", |name, port| async move {
+            assert_eq!(name, "mvm.example.test");
+            found(&["2001:db8::1", "203.0.113.7"], port).await
+        });
+        assert_eq!(named.await.expect("address"), "203.0.113.7:27016");
+        let no_port = numeric("x1000.example.test", |_, port| async move { found(&["203.0.113.8"], port).await });
+        assert_eq!(no_port.await.expect("address"), "203.0.113.8:27015");
+    }
+
+    #[tokio::test]
+    async fn the_last_answer_serves_while_dns_is_down() {
+        let first = numeric("kept.example.test:27015", |_, port| async move { found(&["203.0.113.9"], port).await });
+        first.await.expect("address");
+        let again = numeric("Kept.example.test:27020", |_, _| no_dns()).await;
+        assert_eq!(again.expect("kept"), "203.0.113.9:27020");
+    }
+
+    #[tokio::test]
+    async fn an_unknown_name_is_an_error_never_a_link() {
+        let failed = numeric("gone.example.test:27015", |_, _| no_dns()).await.expect_err("no address");
+        assert_eq!(failed.friendly(), NOT_FOUND);
+        let blocked = numeric("blocked.example.test", |_, port| async move { found(&["0.0.0.0"], port).await });
+        assert!(blocked.await.is_err(), "a blocked name");
+        let six = numeric("six.example.test", |_, port| async move { found(&["2001:db8::1"], port).await });
+        assert!(six.await.is_err(), "TF2 has no IPv6");
+    }
+
+    #[test]
+    fn play_after_a_join_keeps_the_server() {
+        assert_eq!(with_join("-novid", None), "-novid");
+        assert_eq!(with_join(" -novid ", Some("203.0.113.7:27015")), "-novid +connect 203.0.113.7:27015");
+        assert_eq!(with_join("", Some("203.0.113.7:27015")), "+connect 203.0.113.7:27015");
+        assert_eq!(
+            launch_url(&with_join("", Some("203.0.113.7:27015"))).expect("link"),
+            "steam://rungameid/440//%2Bconnect%20203.0.113.7%3A27015"
+        );
+    }
+
+    #[test]
+    fn the_sites_join_link_names_the_address() {
+        let link = |text: &str| asked_address(&Url::parse(text).expect("link"));
+        assert_eq!(link("https://titan.tf/api/servers/join?address=mvm.titan.tf%3A27015"), "mvm.titan.tf:27015");
+        assert_eq!(link("https://titan.tf/api/servers/join"), "");
+    }
+}

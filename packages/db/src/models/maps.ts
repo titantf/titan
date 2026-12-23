@@ -250,3 +250,24 @@ mapRatingSchema.index({ steamId: 1 });
 
 export const MapRatingModel = defineModel("MapRating", mapRatingSchema);
 export type MapRating = InferSchemaType<typeof mapRatingSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* MapFeedback: one `!feedback` message of a player about a map (#421).       */
+/* -------------------------------------------------------------------------- */
+const mapFeedbackSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		mapName: { required: true, type: String },
+		/** Name of the server it was sent from. */
+		server: { default: "", type: String },
+		steamId: { required: true, type: String },
+		text: { required: true, type: String },
+		userId: { default: null, ref: "User", type: ObjectId },
+	},
+	{ collection: "map_feedback" }
+);
+mapFeedbackSchema.index({ mapName: 1, at: -1, _id: -1 });
+mapFeedbackSchema.index({ steamId: 1, at: -1 });
+
+export const MapFeedbackModel = defineModel("MapFeedback", mapFeedbackSchema);
+export type MapFeedback = InferSchemaType<typeof mapFeedbackSchema>;

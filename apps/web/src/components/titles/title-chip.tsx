@@ -1,4 +1,6 @@
+import { catalogueTitleGradient } from "@hype/contracts/title-gradient";
 import {
+	type TitleGlobeIcon,
 	type TitleIcon,
 	type TitleRef,
 	type TitleTone,
@@ -7,9 +9,9 @@ import {
 } from "@hype/contracts/titles-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	AwardIcon,
 	ClockIcon,
 	CoinsIcon,
-	CrownIcon,
 	GiftIcon,
 	HeartIcon,
 	LifeBuoyIcon,
@@ -19,12 +21,12 @@ import {
 	StoreIcon,
 	ZapIcon,
 } from "lucide-react";
+import type { CSSProperties } from "react";
 
-const ICONS: Record<TitleIcon, LucideIcon> = {
+const ICONS: Record<Exclude<TitleIcon, TitleGlobeIcon>, LucideIcon> = {
 	checks: ListChecksIcon,
 	clock: ClockIcon,
 	coins: CoinsIcon,
-	crown: CrownIcon,
 	gift: GiftIcon,
 	heart: HeartIcon,
 	lifebuoy: LifeBuoyIcon,
@@ -37,7 +39,30 @@ const ICONS: Record<TitleIcon, LucideIcon> = {
 export const titleToneClass = (tone: TitleTone): string =>
 	`title-tone--${tone}`;
 
-/** The drawing of a title, in the current text colour. */
+/**
+ * The title's own colours as the fill of a `title-fill` surface, standing
+ * still (a plaque's medal moves, title-plaque.tsx). Undefined for a title the
+ * catalogue does not know: its tone's flat fill stays.
+ */
+export function titleFillStyle(id: string): CSSProperties | undefined {
+	const gradient = catalogueTitleGradient(id);
+	if (!gradient) {
+		return;
+	}
+	const stops = gradient.stops.map((stop) => `#${stop}`).join(", ");
+	const fill: Record<string, string> = {
+		"--title-fill": `linear-gradient(100deg, ${stops})`,
+	};
+	return fill as CSSProperties;
+}
+
+const isGlobe = (icon: TitleIcon): icon is TitleGlobeIcon =>
+	icon.startsWith("globe-");
+
+/**
+ * The drawing of a title, in the current text colour. A region owner has a
+ * globe turned to its region (public/title-globes.svg, #1432).
+ */
 export function TitleGlyph({
 	className,
 	icon,
@@ -45,13 +70,20 @@ export function TitleGlyph({
 	className?: string;
 	icon: TitleIcon;
 }) {
-	const Icon = ICONS[icon];
+	if (isGlobe(icon)) {
+		return (
+			<svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+				<use href={`/title-globes.svg#${icon}`} />
+			</svg>
+		);
+	}
+	const Icon = ICONS[icon] ?? AwardIcon;
 	return <Icon aria-hidden="true" className={className} strokeWidth={2.4} />;
 }
 
 /**
  * The chip beside a player's name while they hold a title: a filled pill in
- * the title's tone with its icon and short name, the sibling of the birthday
+ * the title's colours with its icon and short name, the sibling of the birthday
  * badge (same height, same place after the name). One chip per player: their
  * highest-priority title, with the others in the tooltip.
  *
@@ -84,6 +116,7 @@ export function TitleChip({
 				className
 			)}
 			role="img"
+			style={titleFillStyle(def.id)}
 			title={tooltip}
 		>
 			<TitleGlyph className="title-chip__icon" icon={def.icon} />

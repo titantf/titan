@@ -9,6 +9,8 @@
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -192,11 +194,14 @@ export async function inventoryDetail(
 			id: String(userId),
 		}),
 	]);
-	// TF2's paint and gift attributes (#1357, #1351) under the text:
-	// "Paint Color: <name>", "Gifted by <player> · <date>".
+	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) under the
+	// text: "Paint Color: <name>", "Unusual Effect: <name>", "Gifted by
+	// <player> · <date>".
+	const unusual = unusualView(row.unusual);
 	const description = [
 		cleanDescription(item.description),
 		row.paint ? paintLine(row.paint) : "",
+		unusual ? unusualLine(unusual) : "",
 		gift ? giftMarkText(gift) : "",
 	]
 		.filter(Boolean)

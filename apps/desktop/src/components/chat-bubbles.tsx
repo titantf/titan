@@ -32,7 +32,7 @@ import { LevelChip } from "./level-chip";
  * A relative time, refreshed every 30 s; on hover the full date in the
  * player's zone, with the zone (#960).
  */
-function RelativeTime({ date, zone }: { date: string; zone: string }) {
+export function RelativeTime({ date, zone }: { date: string; zone: string }) {
 	const [label, setLabel] = useState(() => relativeTime(date));
 	useEffect(() => {
 		const update = () => setLabel(relativeTime(date));

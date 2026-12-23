@@ -8,6 +8,23 @@
 // other boost) has its own line, and the level is the shown one with its R mark
 // and the season level ("(R3 · 12 · Season Lvl 7)", include/titan/level.inc).
 
+/** XP awards sent on this map (one log line at map end, #72). */
+static int g_iAwards;
+static int g_iAwardsAfkEarner;
+static int g_iAwardsAfkVictim;
+
+void Awards_OnMapEnd()
+{
+	if (g_iAwards > 0)
+	{
+		LogMessage("titan-economy: %d XP awards on this map, %d to AFK players, %d for AFK victims (0 XP)",
+			g_iAwards, g_iAwardsAfkEarner, g_iAwardsAfkVictim);
+	}
+	g_iAwards = 0;
+	g_iAwardsAfkEarner = 0;
+	g_iAwardsAfkVictim = 0;
+}
+
 /**
  * Award base XP to `client` for `reason` (a registered XP reason, see
  * include/titan/events/economy.inc). `client2` names the other player for the
@@ -25,6 +42,15 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 	char key[96];
 	Economy_XpCounterKey(reason, key, sizeof(key), afkVictim);
 	TitanAPI_AddCounter(client, key, baseMilli);
+	g_iAwards++;
+	if (Gamemode_IsIdle(client))
+	{
+		g_iAwardsAfkEarner++;
+	}
+	if (afkVictim)
+	{
+		g_iAwardsAfkVictim++;
+	}
 
 	char boosts[512];
 	int bonus = Boosts_DescribeAward(client, baseMilli, boosts, sizeof(boosts), g_iDropXp[client] == 1);
@@ -66,7 +92,9 @@ void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebi
 	Display_Xp(baseMilli, amount, sizeof(amount));
 	if (Economy_IsHuman(client2))
 	{
-		Format(text, sizeof(text), "(%N) %s +%s\n", client2, label, amount);
+		char player[MAX_NAME_LENGTH];
+		Titan_CleanClientName(client2, player, sizeof(player));
+		Format(text, sizeof(text), "(%s) %s +%s\n", player, label, amount);
 	}
 	else
 	{

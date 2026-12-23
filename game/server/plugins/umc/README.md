@@ -11,4 +11,4 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   needed nor in the votes, and the count is made again when somebody goes AFK or comes back (`<titan/afk>`).
 - Built by `game/scripts/compile-umc.sh` (setup.sh on the server, the `game` CI job). The archive's
   copies in `plugins/disabled` are no longer used.
-- Wording: titan's `ultimate-mapchooser.phrases.txt`; `titan-chattag` swaps the `[UMC]` and `[SM]` tags.
+- Wording: Titan's `ultimate-mapchooser.phrases.txt`; `titan-chattag` swaps the `[UMC]` and `[SM]` tags.

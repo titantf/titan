@@ -33,6 +33,7 @@ interface Row {
 	decidedById?: ObjectId | null;
 	dueAt: Date;
 	eligibleIds: ObjectId[];
+	falseBan?: boolean | null;
 	kind: BanReviewKind;
 	openedAt: Date;
 	outcome?: BanReviewOutcome | null;
@@ -47,6 +48,7 @@ interface Row {
 	votes: {
 		choice: BanReviewChoice;
 		createdAt: Date;
+		falseBan?: boolean | null;
 		reason: string;
 		voterId: ObjectId;
 	}[];
@@ -126,6 +128,7 @@ function summary(
 		decidedAt: row.decidedAt?.toISOString() ?? null,
 		dueAt: row.dueAt.toISOString(),
 		eligible: row.eligibleIds.length,
+		falseBan: row.falseBan ?? null,
 		id: String(row._id),
 		kind: row.kind,
 		lift: counts.lift,
@@ -197,6 +200,7 @@ export async function getBanReview(
 		votes: row.votes.map((v) => ({
 			choice: v.choice,
 			createdAt: v.createdAt.toISOString(),
+			falseBan: v.falseBan ?? null,
 			reason: v.reason,
 			voter: personOf(people, v.voterId),
 		})),

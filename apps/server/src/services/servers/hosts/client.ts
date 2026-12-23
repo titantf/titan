@@ -75,7 +75,7 @@ async function failure(res: Response, target: HostTarget): Promise<HttpError> {
 		return new HttpError(
 			502,
 			HOST_UNREACHABLE.code,
-			"The server's panel refused the titan server's key"
+			"The server's panel refused the Titan server's key"
 		);
 	}
 	if (res.status >= 500) {

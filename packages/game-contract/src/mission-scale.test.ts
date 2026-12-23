@@ -95,9 +95,11 @@ function loadSpStocks(include: string): SpStocks {
 	}
 	const start = include.indexOf("stock int TitanMission_");
 	expect(start).toBeGreaterThan(-1);
+	// The next tuning of the domain starts with its own values.
+	const next = include.indexOf("#define", start);
 	const names: string[] = [];
 	const code = include
-		.slice(start)
+		.slice(start, next === -1 ? undefined : next)
 		.replace(/\/\*\*[\s\S]*?\*\//g, "")
 		.replace(
 			/stock int (\w+)\(([^)]*)\)/g,

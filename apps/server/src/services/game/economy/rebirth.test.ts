@@ -8,6 +8,7 @@ import {
 	GamePlayerPushModel,
 	InventoryItemModel,
 	mongoose,
+	PostModel,
 	ProfileModel,
 } from "@hype/db";
 import type { BatchResponse } from "@hype/game-contract";
@@ -117,6 +118,31 @@ describe("hot values of an XP grant", () => {
 		const level = String(calculateLevel((await profileOf(A))?.score ?? 0));
 		expect(hot?.["profile.level"]).toBe(level);
 		expect(hot?.["profile.rebirth.lifetimeLevel"]).toBe(level);
+	});
+});
+
+describe("the activity feed (#755)", () => {
+	const postsOf = (userId: mongoose.Types.ObjectId) =>
+		PostModel.find({ authorId: userId, kind: "rebirth" }).lean();
+
+	test("a rebirth writes one post", async () => {
+		await seedChests();
+		const userId = await makePlayer(READY);
+		await confirmRebirth(String(userId), 0);
+		const posts = await postsOf(userId);
+		expect(posts).toHaveLength(1);
+		expect(posts[0]?.payload).toEqual({
+			boost: 1.5,
+			chests: 1,
+			from: 0,
+			to: 1,
+		});
+	});
+
+	test("a rebirth from before is not posted, a refused one neither", async () => {
+		const userId = await makePlayer(READY, 1);
+		await expect(confirmRebirth(String(userId), 1)).rejects.toThrow();
+		expect(await postsOf(userId)).toHaveLength(0);
 	});
 });
 

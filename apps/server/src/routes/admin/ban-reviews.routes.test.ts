@@ -1,14 +1,17 @@
 // Ban reviews end to end: a long ban, an appeal or an unban of someone
 // else's ban goes to a staff vote; the issuer and the requester cannot vote;
 // a share of the staff decides; root may decide with all staff told; staff
-// hear about each step in their inbox; the sweep reminds and escalates.
-import { beforeAll, describe, expect, test } from "bun:test";
+// hear about each step in their inbox; the sweep reminds and escalates. A ban
+// lifted as false gives its issuer a strike (#221).
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { requiredVotes } from "@hype/contracts/ban-reviews";
 import {
 	BanReviewModel,
 	BanReviewSettingsModel,
 	NotificationModel,
+	StrikeModel,
 	SupportTicketModel,
+	UserModel,
 } from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
@@ -29,6 +32,7 @@ const VOTE = "I checked the demo and the chat log of the match.";
 interface Detail {
 	canVote: boolean;
 	eligible: number;
+	falseBan: boolean | null;
 	id: string;
 	kind: string;
 	lift: number;
@@ -39,7 +43,12 @@ interface Detail {
 	status: string;
 	ticketNumber: number | null;
 	uphold: number;
-	votes: { choice: string; reason: string; voter: { id: string } }[];
+	votes: {
+		choice: string;
+		falseBan: boolean | null;
+		reason: string;
+		voter: { id: string };
+	}[];
 	waitingOn: { id: string }[];
 }
 
@@ -47,7 +56,11 @@ let mod2: SessionUser;
 let mod3: SessionUser;
 
 beforeAll(async () => {
-	await Promise.all([BanReviewModel.init(), BanReviewSettingsModel.init()]);
+	await Promise.all([
+		BanReviewModel.init(),
+		BanReviewSettingsModel.init(),
+		StrikeModel.init(),
+	]);
 	mod2 = await makeUser("mod");
 	mod3 = await makeUser("mod");
 }, 60_000);
@@ -78,12 +91,16 @@ const vote = (
 	id: string,
 	user: SessionUser,
 	choice: "lift" | "uphold",
-	reason = VOTE
+	reason = VOTE,
+	falseBan = false
 ) =>
 	call("POST", `/api/admin/ban-reviews/${id}/vote`, {
-		body: { choice, reason },
+		body: { choice, reason, ...(choice === "lift" ? { falseBan } : {}) },
 		user,
 	});
+
+const strikesOf = (user: SessionUser) =>
+	StrikeModel.countDocuments({ removedAt: null, userId: user.id });
 
 const inbox = (user: SessionUser, type: string) =>
 	NotificationModel.countDocuments({ recipientId: user.id, type });
@@ -163,6 +180,89 @@ describe("voting", () => {
 	});
 });
 
+describe("false bans (#221)", () => {
+	const issuers: string[] = [];
+	const newIssuer = async () => {
+		const issuer = await makeUser("mod");
+		issuers.push(issuer.id);
+		return issuer;
+	};
+	// The extra moderators leave the staff, so later votes count the same staff.
+	afterAll(async () => {
+		await UserModel.updateMany(
+			{ _id: { $in: issuers } },
+			{ $set: { role: "user" } }
+		);
+	});
+
+	test("a lift vote has to say whether the ban was false", async () => {
+		const player = await makeUser("user");
+		const id = (await ban(staff.mod, player, 30)) as string;
+		const res = await call("POST", `/api/admin/ban-reviews/${id}/vote`, {
+			body: { choice: "lift", reason: VOTE },
+			user: staff.admin,
+		});
+		expect(res.status).toBe(400);
+	});
+
+	test("a false ban gives the issuer one strike, another reason gives none", async () => {
+		const issuer = await newIssuer();
+		const player = await makeUser("user");
+		const other = (await ban(issuer, player, 30)) as string;
+		await vote(other, staff.admin, "lift", VOTE, false);
+		const lifted = await json<Detail>(
+			await vote(other, mod2, "lift", VOTE, false)
+		);
+		expect(lifted).toMatchObject({ falseBan: false, outcome: "lifted" });
+		expect(await strikesOf(issuer)).toBe(0);
+
+		const wrong = (await ban(issuer, player, 30)) as string;
+		await vote(wrong, staff.admin, "lift", VOTE, true);
+		const called = await json<Detail>(
+			await vote(wrong, mod2, "lift", VOTE, true)
+		);
+		expect(called).toMatchObject({ falseBan: true, outcome: "lifted" });
+		expect(called.votes.map((v) => v.falseBan)).toEqual([true, true]);
+		const strike = await StrikeModel.findOne({ userId: issuer.id }).lean();
+		expect(strike).toMatchObject({
+			givenById: null,
+			source: "false-ban",
+			targetRole: "mod",
+		});
+		expect(String(strike?.reviewId)).toBe(wrong);
+		expect(await strikesOf(issuer)).toBe(1);
+		expect(await inbox(issuer, "strike.given")).toBe(1);
+	});
+
+	test("a split lift vote is not a false ban", async () => {
+		const issuer = await newIssuer();
+		const player = await makeUser("user");
+		const id = (await ban(issuer, player, 30)) as string;
+		await vote(id, staff.admin, "lift", VOTE, true);
+		const d = await json<Detail>(await vote(id, mod2, "lift", VOTE, false));
+		expect(d).toMatchObject({ falseBan: false, outcome: "lifted" });
+		expect(await strikesOf(issuer)).toBe(0);
+	});
+
+	test("root calls a ban false; the owner never gets a strike", async () => {
+		const issuer = await newIssuer();
+		const player = await makeUser("user");
+		const decide = (id: string) =>
+			call("POST", `/api/admin/ban-reviews/${id}/decide`, {
+				body: { falseBan: true, outcome: "lifted", reason: "wrong player" },
+				user: staff.root,
+			});
+		expect(
+			(await decide((await ban(issuer, player, 30)) as string)).status
+		).toBe(200);
+		expect(await strikesOf(issuer)).toBe(1);
+		expect(
+			(await decide((await ban(staff.root, player, 30)) as string)).status
+		).toBe(200);
+		expect(await strikesOf(staff.root)).toBe(0);
+	});
+});
+
 describe("the case list", () => {
 	test("finds a case by player name or SteamID and by kind, oldest or newest first", async () => {
 		const first = await makeUser("user", "Listcase Alpha");
@@ -223,7 +323,11 @@ describe("unbans", () => {
 	test("root decides without the vote, and every staff member is told", async () => {
 		const player = await makeUser("user");
 		const id = (await ban(staff.mod, player, 30)) as string;
-		const body = { outcome: "lifted", reason: "the evidence was faked" };
+		const body = {
+			falseBan: false,
+			outcome: "lifted",
+			reason: "the evidence was faked",
+		};
 		const denied = await call("POST", `/api/admin/ban-reviews/${id}/decide`, {
 			body,
 			user: staff.admin,

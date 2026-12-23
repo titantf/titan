@@ -524,6 +524,7 @@ population
 					Health	22000
 					Name	tankboss
 					Speed	75
+					StartingPathTrackNode	"boss_path_1"
 					OnKilledOutput
 					{
 						Target	boss_dead_relay
@@ -898,6 +899,7 @@ population
 					Health	19000
 					Name	tankboss_uber
 					Speed	75
+					StartingPathTrackNode	"boss_path_1"
 					OnKilledOutput
 					{
 						Target	boss_dead_relay
@@ -1108,6 +1110,7 @@ population
 				Health	17000
 				Name	tankboss_uber_2
                 Speed	75
+                StartingPathTrackNode	"boss_path_1"
 				OnKilledOutput
 				{
 					Target	boss_dead_relay
@@ -1650,6 +1653,7 @@ population
                 Health	32500
                 Name	tankboss_uber
                 Speed	75
+                StartingPathTrackNode	"boss_path_1"
                 OnKilledOutput
                 {
                     Target	boss_dead_relay
@@ -1991,6 +1995,7 @@ population
 					Health	35000
 					Name	tankboss
 					Speed	75
+					StartingPathTrackNode	"boss_path_1"
 					Skin	1
 					OnKilledOutput
 					{

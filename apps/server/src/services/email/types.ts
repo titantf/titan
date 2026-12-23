@@ -15,6 +15,7 @@ export type EmailKind =
 	| "verify-address"
 	| "account-deleted"
 	| "sign-in-link"
+	| "two-step-setup"
 	| "receipt"
 	| "gift-received"
 	| "trade-offer"
@@ -58,10 +59,12 @@ export const ADDRESS_GIVEN_KINDS: ReadonlySet<EmailKind> = new Set([
 
 /**
  * Kinds whose outbox row is removed once it is sent or given up: mail to an
- * account that no longer exists keeps no address behind.
+ * account that no longer exists keeps no address behind, and a code that opens
+ * staff tools is not kept in a readable form.
  */
 export const FORGET_AFTER_SEND_KINDS: ReadonlySet<EmailKind> = new Set([
 	"account-deleted",
+	"two-step-setup",
 ]);
 
 export type EnqueueEmailResult =
@@ -81,6 +84,7 @@ export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"verify-address": "required",
 	"account-deleted": "required",
 	"sign-in-link": "required",
+	"two-step-setup": "required",
 	receipt: "required",
 	"gift-received": "account",
 	"trade-offer": "account",

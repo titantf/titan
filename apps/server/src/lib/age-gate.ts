@@ -50,7 +50,7 @@ export const ageRequired = () =>
 	new HttpError(
 		403,
 		AGE_REQUIRED_CODE,
-		"Confirm you are 16 or older to use titan"
+		"Confirm you are 16 or older to use Titan"
 	);
 
 export const adultRequired = () =>

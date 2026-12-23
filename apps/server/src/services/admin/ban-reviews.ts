@@ -16,15 +16,19 @@
 // votes once, with a reason, and every vote is visible to all staff. When
 // "lift" reaches the number the bans issued up to the case's opening are
 // lifted; when "uphold" does, they stay. Root may decide a case without the
-// vote (with a reason, all staff are told). Everyone involved hears about
-// each step in their inbox and on their devices (./ban-review-notify.ts);
-// the sweep job reminds and escalates (./ban-review-sweep.ts). Cases open and
-// end without a decision in ./ban-review-cases.ts.
-import type {
-	BanReviewChoice,
-	BanReviewDecideInput,
-	BanReviewOutcome,
-	BanReviewVoteInput,
+// vote (with a reason, all staff are told). Who lifts a ban also says whether
+// it was a false ban or is lifted for another reason: a false ban gives the
+// staff member who issued it a strike (./strike-false-ban.ts, #221). Everyone
+// involved hears about each step in their inbox and on their devices
+// (./ban-review-notify.ts); the sweep job reminds and escalates
+// (./ban-review-sweep.ts). Cases open and end without a decision in
+// ./ban-review-cases.ts.
+import {
+	BAN_LIFT_REASON_TEXT,
+	type BanReviewChoice,
+	type BanReviewDecideInput,
+	type BanReviewOutcome,
+	type BanReviewVoteInput,
 } from "@hype/contracts/ban-reviews";
 import { BanReviewModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -43,6 +47,7 @@ import { type LiftedBan, liftActiveBanRows, resyncBans } from "./ban-lift";
 import { closeCase, type ReviewCase } from "./ban-review-cases";
 import {
 	activeStaff,
+	liftIsFalseBan,
 	notifyEach,
 	reviewHref,
 	tally,
@@ -50,9 +55,18 @@ import {
 } from "./ban-review-notify";
 import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
+import {
+	afterFalseBan,
+	type FalseBanStrikes,
+	strikeForFalseBan,
+} from "./strike-false-ban";
 
 type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
+
+/** ", false ban" or ", lifted for another reason", for the log and the notes. */
+const liftWords = (falseBan: boolean): string =>
+	`, ${BAN_LIFT_REASON_TEXT[falseBan ? "false-ban" : "other"].toLowerCase()}`;
 
 /** What has to happen after the commit of a decision. */
 export interface AfterDecision {
@@ -65,6 +79,8 @@ export interface AfterDecision {
 	/** Ban rows the decision revoked. */
 	revoked: number;
 	steamId: string | null;
+	/** The strikes a false ban gave and took back (#221). */
+	strikes: FalseBanStrikes | null;
 }
 
 export async function runAfterDecision(
@@ -84,6 +100,9 @@ export async function runAfterDecision(
 	if (after.mail) {
 		mailAppealDecision(after.mail);
 	}
+	if (after.strikes) {
+		await afterFalseBan(after.strikes, now);
+	}
 }
 
 /**
@@ -95,6 +114,8 @@ async function settle(
 	doc: ReviewCase,
 	end: {
 		by: StaffActor;
+		/** Only counts for a lifted ban. */
+		falseBan: boolean;
 		note: string | null;
 		outcome: "lifted" | "upheld";
 		override: boolean;
@@ -104,6 +125,7 @@ async function settle(
 ): Promise<AfterDecision> {
 	await closeCase(doc, end, now, session);
 	const lifted = end.outcome === "lifted";
+	const why = lifted ? liftWords(end.falseBan) : "";
 	const counts = tally(doc.votes);
 	const how = end.override
 		? `Root decided it without the vote: ${end.note}`
@@ -119,7 +141,7 @@ async function settle(
 	const revoked = liftedBans.length;
 	await logStaffAction(
 		end.by,
-		`${end.override ? "decided by root" : "settled by staff vote"}: ban of ${doc.playerName} ${end.outcome} (${end.override ? end.note : tallyText(counts)})${lifted ? ` [${revoked} ban rows revoked]` : ""}`,
+		`${end.override ? "decided by root" : "settled by staff vote"}: ban of ${doc.playerName} ${end.outcome}${why} (${end.override ? end.note : tallyText(counts)})${lifted ? ` [${revoked} ban rows revoked]` : ""}`,
 		{ session }
 	);
 	const told = end.override
@@ -129,7 +151,7 @@ async function settle(
 		told,
 		{
 			href: reviewHref(doc._id),
-			message: `${doc.playerName}: ban ${end.outcome}. ${how}`,
+			message: `${doc.playerName}: ban ${end.outcome}${why}. ${how}`,
 			title: lifted ? "Ban lifted" : "Ban upheld",
 			type: "ban-review.decided",
 		},
@@ -150,12 +172,15 @@ async function settle(
 			session
 		);
 	}
+	const strikes =
+		lifted && end.falseBan ? await strikeForFalseBan(doc, now, session) : null;
+	// The player reads this one: no vote count and no staff note (#1474).
 	const mail = doc.ticketNumber
 		? await postAppealDecision(
 				doc.ticketNumber,
 				lifted
-					? `Staff reviewed your appeal and lifted your ban. ${how}`
-					: `Staff reviewed your appeal and kept your ban. ${how}`,
+					? "Staff reviewed your appeal and lifted your ban."
+					: "Staff reviewed your appeal and kept your ban.",
 				session
 			)
 		: null;
@@ -180,6 +205,7 @@ async function settle(
 		mail,
 		revoked,
 		steamId: doc.steamId ?? null,
+		strikes,
 	};
 }
 
@@ -227,6 +253,7 @@ export async function castBanReviewVote(
 	now = new Date()
 ): Promise<{ outcome: BanReviewOutcome | null }> {
 	const choice: BanReviewChoice = input.choice;
+	const falseBan = choice === "lift" ? input.falseBan === true : null;
 	const reason = input.reason.trim();
 	const result = await withTransaction(async (session) => {
 		const doc = await BanReviewModel.findOneAndUpdate(
@@ -237,16 +264,25 @@ export async function castBanReviewVote(
 				"votes.voterId": { $ne: actor.id },
 			},
 			{
-				$push: { votes: { choice, createdAt: now, reason, voterId: actor.id } },
+				$push: {
+					votes: {
+						choice,
+						createdAt: now,
+						falseBan,
+						reason,
+						voterId: actor.id,
+					},
+				},
 			},
 			{ returnDocument: "after", session }
 		).lean<ReviewCase & { required: number }>();
 		if (!doc) {
 			throw await voteRefusal(id, actor.id, session);
 		}
+		const called = falseBan === null ? "" : liftWords(falseBan);
 		await logStaffAction(
 			actor,
-			`voted to ${choice} the ban of ${doc.playerName} (${reason})`,
+			`voted to ${choice} the ban of ${doc.playerName}${called} (${reason})`,
 			{ session }
 		);
 		const counts = tally(doc.votes);
@@ -261,7 +297,13 @@ export async function castBanReviewVote(
 		}
 		const after = await settle(
 			doc,
-			{ by: actor, note: null, outcome, override: false },
+			{
+				by: actor,
+				falseBan: liftIsFalseBan(doc.votes),
+				note: null,
+				outcome,
+				override: false,
+			},
 			now,
 			session
 		);
@@ -300,6 +342,7 @@ export async function decideBanReview(
 			doc,
 			{
 				by: actor,
+				falseBan: input.falseBan === true,
 				note: input.reason.trim(),
 				outcome: input.outcome,
 				override: true,
@@ -312,7 +355,10 @@ export async function decideBanReview(
 	return { outcome: input.outcome };
 }
 
-/** Root lifted a ban directly while its case was open: the case ends as a root decision. */
+/**
+ * Root lifted a ban directly while its case was open: the case ends as a root
+ * decision. No false ban: root says that in the case itself.
+ */
 export async function settleByRootUnban(
 	actor: StaffActor,
 	doc: ReviewCase,
@@ -322,7 +368,13 @@ export async function settleByRootUnban(
 ): Promise<AfterDecision> {
 	return await settle(
 		doc,
-		{ by: actor, note: reason, outcome: "lifted", override: true },
+		{
+			by: actor,
+			falseBan: false,
+			note: reason,
+			outcome: "lifted",
+			override: true,
+		},
 		now,
 		session
 	);

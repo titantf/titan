@@ -14,6 +14,7 @@ enum struct Challenge
 	char name[64];
 	char desc[160];
 	bool win;
+	bool normal;              // an ordinary step of the mission: reported without a team announcement
 
 	// Detection (config).
 	char start[MVMC_SIG];     // arms (and re-arms) the window; empty = armed from map load

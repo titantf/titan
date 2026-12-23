@@ -16,10 +16,12 @@ export * from "./domains/farm";
 export * from "./domains/items";
 export * from "./domains/items-found";
 export * from "./domains/items-paint";
+export * from "./domains/items-slots";
 export * from "./domains/items-weapons";
 
 // Domain contracts (each domain edits only its own file).
 export * from "./domains/maps";
+export * from "./domains/mvm-missions";
 export * from "./domains/players-chat";
 export * from "./domains/players-chat-couples";
 export * from "./domains/presentation-gamemodes";
@@ -29,6 +31,7 @@ export * from "./domains/server-admin-anticheat";
 export * from "./domains/server-admin-events";
 export * from "./domains/server-admin-heartbeat";
 export * from "./domains/server-admin-staff";
+export * from "./domains/server-admin-strikes";
 export * from "./domains/server-hop";
 export * from "./domains/server-plugins";
 export * from "./domains/server-status";

@@ -31,7 +31,9 @@ TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
 DEST_RE = re.compile(r"^(disabled/)?[A-Za-z0-9._+-]{1,96}\.smx$")
-EXTRA_RE = re.compile(r"^(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt$")  # next to plugins/ (github)
+# next to plugins/ (github): gamedata, translations and the goal files of the MvM challenges (#1551)
+EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
+                      r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg)$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -103,7 +105,7 @@ def prune(backup_dir, keep):
 
 
 def dest_of(a, name):
-    """plugins/<name>.smx, plugins/disabled/<name>.smx, or gamedata/... and translations/... next to plugins/."""
+    """plugins/<name>.smx, plugins/disabled/<name>.smx, or a file of EXTRA_RE next to plugins/."""
     if EXTRA_RE.match(name):
         return os.path.join(os.path.dirname(a.plugins_dir), name)
     if not DEST_RE.match(name):
@@ -160,7 +162,7 @@ def swap(a, parts, manifests, installed):
         "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced,
         "previous": {m["key"]: installed.get(m["key"]) for m in manifests if "follows" in m}})  # for rollback()
     record(a, installed, {m["key"]: m["version"] for m in manifests if "follows" in m})
-    # gamedata and translations first: a plugin that loads at the map change finds them in place
+    # gamedata, translations and goal files first: a plugin that loads at the map change finds them in place
     for f, part in sorted(parts, key=lambda p: p[0]["name"].endswith(".smx")):
         os.replace(part, dest_of(a, f["name"]))
         log(f"  staged {f['name']} for the next map change")
@@ -232,7 +234,7 @@ def stage(a, sources, fetch, delay=0):
 def pull(a):
     sm = os.path.dirname(a.plugins_dir)
     for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"), os.path.join(sm, "gamedata"),
-              os.path.join(sm, "translations")):  # left by a killed run
+              os.path.join(sm, "translations"), os.path.join(sm, github.GOALS)):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.startswith(".plugin-pull.") and name.endswith(".part"):
                 os.unlink(os.path.join(d, name))

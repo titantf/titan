@@ -12,6 +12,7 @@ void LoadConfig()
 	}
 	g_Text.Clear();
 	int count = 0, missing = 0;
+	int groups[GROUP_COUNT]; // pets this server can show, by group
 	char missingNames[256];
 	for (int i = 1; i <= MAX_PETS; i++)
 	{
@@ -20,6 +21,7 @@ void LoadConfig()
 			break;
 		count = i;
 		kv.GetString("name", g_Pet[i].name, NAME_LEN);
+		TrimString(g_Pet[i].name);
 		kv.GetString("model", g_Pet[i].model, PLATFORM_MAX_PATH);
 		// A model the server does not have (in TF2's VPKs or as a file) cannot be shown to anyone (#48).
 		g_Pet[i].missing = g_Pet[i].model[0] == '\0' || !FileExists(g_Pet[i].model, true);
@@ -31,6 +33,9 @@ void LoadConfig()
 		}
 		kv.GetString("adminflag", value, sizeof value, "0");
 		g_Pet[i].flags = ReadFlagString(value);
+		g_Pet[i].group = PetGroup(g_Pet[i].flags);
+		if (!g_Pet[i].missing)
+			groups[g_Pet[i].group]++;
 		g_Pet[i].canBeColored = kv.GetNum("can_be_colored", 1) == 1;
 		g_Pet[i].hidden = kv.GetNum("hidden") == 1;
 		g_Pet[i].skins = kv.GetNum("skins");
@@ -84,4 +89,6 @@ void LoadConfig()
 	g_PetCount = count;
 	LogMessage("pets_tf2 %s: %d pets from configs/pets.cfg, %d without a model on this server%s%s", TITAN_VERSION,
 		count, missing, missing > 0 ? ", pet " : "", missingNames);
+	LogMessage("pets_tf2 %s: %d free pets, %d Titan+ pets, %d staff pets on this server", TITAN_VERSION,
+		groups[GROUP_FREE], groups[GROUP_PLUS], groups[GROUP_STAFF]);
 }

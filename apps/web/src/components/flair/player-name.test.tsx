@@ -7,6 +7,27 @@ import { PlayerName } from "@/components/flair/player-name";
 const CODE = "ef8141";
 const tags = { back: { color: "", text: "Medic Main" } };
 
+describe("PlayerName: titles that repeat a role (#1502)", () => {
+	const title = { color: "EF4293", id: "t1", name: "Titan+" };
+	const draw = (worn: Parameters<typeof PlayerName>[0]["title"]) =>
+		renderToStaticMarkup(<PlayerName title={worn}>Demo</PlayerName>);
+
+	test("are not drawn beside the name", () => {
+		for (const key of ["plus", "role.admin", "role.mod", "contributor"]) {
+			const html = draw({ ...title, key });
+			expect(html).toContain("Demo");
+			expect(html).not.toContain("Titan+");
+		}
+	});
+
+	test("every other title stays, also one a player gave the same words", () => {
+		expect(draw(title)).toContain("Titan+");
+		expect(
+			draw({ ...title, key: "contributor.3", name: "Engineer" })
+		).toContain("Engineer");
+	});
+});
+
 describe("PlayerName: chat colour codes in a Steam name (#745)", () => {
 	test("a plain name is drawn as it is", () => {
 		expect(renderToStaticMarkup(<PlayerName>Poot Man</PlayerName>)).toBe(

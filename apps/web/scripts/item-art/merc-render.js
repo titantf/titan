@@ -1,7 +1,6 @@
 // The TF2 Wiki's class renders for the item pictures that show a mercenary
-// (boss-egg-scene.js, mercs-scene.js). The wiki has them in RED only, so
-// blu() repaints the RED team cloth in BLU, leaving skin, leather and guns.
-// Credited in public/art/tf2/CREDITS.md.
+// (mercs-scene.js), and the other wiki renders. Credited in
+// public/art/tf2/CREDITS.md.
 import { canvas2d, remoteImage, trimmed, wikiFile } from "./item-art-stage.js";
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -24,33 +23,6 @@ function mix(px, i, to, amount) {
 		px[i + k] += (to[k] - px[i + k]) * amount;
 	}
 }
-
-/** How much of a pixel is red cloth at least `least` saturated, 0 to 1. */
-function cloth([r, g, b], least, hueEnd) {
-	const max = Math.max(r, g, b);
-	const c = max - Math.min(r, g, b);
-	if (c === 0 || max !== r) {
-		return 0;
-	}
-	const hue = Math.abs((60 * (g - b)) / c);
-	return clamp((c / max - least) / 0.08) * clamp((hueEnd - hue) / 4);
-}
-
-/** The render with its RED cloth in BLU. */
-export const blu = (render) =>
-	repainted(render, (px, i) => {
-		const v = px[i];
-		const m = cloth(px.subarray(i, i + 3), 0.56, 14);
-		mix(px, i, [v * 0.42, v * 0.66, v * 0.8], m);
-	});
-
-/** The Spy in BLU: his suit is a pale red all over, his mask a deep one. */
-export const bluSuit = (render) =>
-	repainted(render, (px, i) => {
-		const v = px[i];
-		const m = cloth(px.subarray(i, i + 3), 0.2, 17);
-		mix(px, i, [v * 0.55, v * 0.75, v * 0.92], m);
-	});
 
 /** The Horsemann without the purple light his render has on it. */
 export const daylight = (render) =>

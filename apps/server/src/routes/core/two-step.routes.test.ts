@@ -1,16 +1,15 @@
-// /api/core/two-step and the resets through the real app (#484): setting up
-// and removing methods, wrong and used codes, passkeys, recovery codes, the
-// owner's reset of somebody else and the reset on the server.
+// /api/core/two-step through the real app (#484): setting up and removing
+// methods, wrong and used codes, passkeys and recovery codes. Resets and the
+// switch are in two-step-time.routes.test.ts, the code by email in
+// two-step-email.routes.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { TwoStepChanged, TwoStepStatus } from "@hype/contracts/two-step";
+import type { TwoStepChanged } from "@hype/contracts/two-step";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import {
-	mintSessionCookie,
-	sessionUserFactory,
-} from "../../testing/session-users";
+import { sessionUserFactory } from "../../testing/session-users";
 import { loadTestApp } from "../../testing/test-app";
 import { createTestClient, errorCode } from "../../testing/test-client";
+import { API, twoStepKit } from "./two-step-test-kit";
 
 const ADDED_APP = /added an authenticator app/;
 
@@ -33,17 +32,18 @@ const {
 	switchRuleOff,
 	switchRuleOn,
 } = await import("../../testing/two-step");
-const { resetOnServer, rolloutStatus, setEnforceAt, startNotice, switchOff } =
-	await import("../../services/two-step/rollout");
+const { removeApp } = await import("../../services/two-step/app");
+const { removePasskey } = await import("../../services/two-step/passkeys");
 
-const API = "/api/core/two-step";
 const call = createTestClient(app, { origin: authEnv.origin });
+const { adminOpen, confirm, signedInAgain, statusOf } = twoStepKit(
+	call,
+	authEnv
+);
 const makeUser = sessionUserFactory(authEnv, {
 	steamIdBase: 76_561_198_484_500_000n,
 });
 const MINUTE = 60_000;
-
-type Person = Awaited<ReturnType<typeof makeUser>>;
 
 beforeAll(async () => {
 	await resetTestDatabase();
@@ -59,22 +59,6 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-const statusOf = async (user: Person) =>
-	(await (await call("GET", API, { user })).json()) as TwoStepStatus;
-const confirm = (
-	user: Person,
-	kind: "app" | "recovery",
-	code: string,
-	action: string | null = null
-) => call("POST", `${API}/confirm`, { body: { action, code, kind }, user });
-const adminOpen = async (user: Person) =>
-	(await call("GET", "/api/admin/staff", { user })).status === 200;
-const reset = (user: Person, target: { id: string }) =>
-	call("POST", `/api/admin/staff/${target.id}/two-step/reset`, {
-		body: { reason: "lost phone" },
-		user,
-	});
-
 describe("setting up", () => {
 	test("the first method needs a fresh Steam sign-in", async () => {
 		const mod = await makeUser("mod");
@@ -89,6 +73,7 @@ describe("setting up", () => {
 	});
 
 	test("an authenticator app: key, first code, recovery codes", async () => {
+		const owner = await makeUser("root");
 		const mod = await makeUser("mod");
 		const wrong = await call("POST", `${API}/app/verify`, {
 			body: { code: "000000" },
@@ -125,6 +110,13 @@ describe("setting up", () => {
 				type: "security.two_step",
 			})
 		).not.toBeNull();
+		// The owners too: this account has no email, so only Steam vouched.
+		expect(
+			await NotificationModel.exists({
+				recipientId: owner.id,
+				type: "security.two_step",
+			})
+		).not.toBeNull();
 	});
 
 	test("a passkey: made, used, bound to its account and to one prompt", async () => {
@@ -134,10 +126,7 @@ describe("setting up", () => {
 		expect(added.recoveryCodes).toHaveLength(10);
 		expect(added.status.passkeys.map((key) => key.name)).toEqual(["My laptop"]);
 
-		const phone = {
-			...admin,
-			cookie: await mintSessionCookie(authEnv, admin.id),
-		};
+		const phone = await signedInAgain(admin);
 		expect(await adminOpen(phone)).toBe(false);
 		const checked = await confirmWithPasskey(call, phone, passkey);
 		expect(checked.status).toBe(200);
@@ -206,6 +195,28 @@ describe("setting up", () => {
 			state: "setup",
 		});
 		expect(await adminOpen(admin)).toBe(false);
+		// They add a new one themselves and are in again.
+		await setUpApp(call, admin);
+		expect(await adminOpen(admin)).toBe(true);
+	});
+
+	test("two removals at the same time leave one method", async () => {
+		const admin = await makeUser("admin");
+		await setUpApp(call, admin);
+		const { status } = await addSoftPasskey(
+			call,
+			admin,
+			new SoftPasskey(authEnv.origin)
+		);
+		const id = status.passkeys[0]?.id ?? "";
+		// Both read the account while it had two methods.
+		const [appGone, passkeyName] = await Promise.all([
+			removeApp(admin.id, { last: false }),
+			removePasskey(admin.id, id, { last: false }),
+		]);
+		expect([appGone, passkeyName !== null].filter(Boolean)).toHaveLength(1);
+		const after = await statusOf(admin);
+		expect((after.app ? 1 : 0) + after.passkeys.length).toBe(1);
 	});
 });
 
@@ -291,101 +302,5 @@ describe("codes", () => {
 		).toBe("WRONG_CODE");
 		const row = await TwoStepModel.findOne({ userId: admin.id }).lean();
 		expect(row).toMatchObject({ failures: 1, lockedUntil: null });
-	});
-});
-
-describe("lost device", () => {
-	test("an owner resets somebody else, who is signed out everywhere", async () => {
-		const owner = await makeUser("root");
-		const { recoveryCodes } = await setUpApp(call, owner);
-		const mod = await makeUser("mod");
-		await setUpApp(call, mod);
-
-		const asked = await reset(owner, mod);
-		expect(await errorCode(asked)).toBe("TWO_STEP_REQUIRED");
-		const action = `POST /api/admin/staff/${mod.id}/two-step/reset`;
-		await confirm(owner, "recovery", recoveryCodes[0] ?? "", action);
-		const done = await reset(owner, mod);
-		expect(done.status).toBe(200);
-		expect(await done.json()).toEqual({ ok: true, sessions: 1 });
-
-		expect((await call("GET", API, { user: mod })).status).toBe(401);
-		const back = { ...mod, cookie: await mintSessionCookie(authEnv, mod.id) };
-		expect(await statusOf(back)).toMatchObject({
-			app: null,
-			recovery: null,
-			state: "setup",
-		});
-	});
-
-	test("not themselves, not another owner, not an admin's job", async () => {
-		const owner = await makeUser("root");
-		const { recoveryCodes } = await setUpApp(call, owner);
-		const other = await makeUser("root");
-		const attempt = async (target: Person, code: string) => {
-			const action = `POST /api/admin/staff/${target.id}/two-step/reset`;
-			await confirm(owner, "recovery", code, action);
-			return await errorCode(await reset(owner, target));
-		};
-		expect(await attempt(owner, recoveryCodes[0] ?? "")).toBe(
-			"CANNOT_MODIFY_SELF"
-		);
-		expect(await attempt(other, recoveryCodes[1] ?? "")).toBe(
-			"OWNER_RESET_ON_SERVER"
-		);
-		const admin = await makeUser("admin");
-		await setUpApp(call, admin);
-		expect(await errorCode(await reset(admin, other))).toBe("FORBIDDEN");
-	});
-
-	test("the server script brings the only owner back in", async () => {
-		const owner = await makeUser("root");
-		await setUpApp(call, owner);
-		await expect(resetOnServer("123", "lost phone")).rejects.toThrow(
-			"SteamID64"
-		);
-		const { sessions } = await resetOnServer(owner.steamId, "lost phone");
-		expect(sessions).toBe(1);
-		expect((await call("GET", API, { user: owner })).status).toBe(401);
-
-		// Signs in with Steam again and sets up a new one: in.
-		const back = {
-			...owner,
-			cookie: await mintSessionCookie(authEnv, owner.id),
-		};
-		expect(await adminOpen(back)).toBe(false);
-		await setUpApp(call, back);
-		expect(await adminOpen(back)).toBe(true);
-	});
-});
-
-describe("switching it on", () => {
-	test("notice once, today's staff only, a reset ends it, off again", async () => {
-		await switchRuleOff();
-		const [mod, admin] = [await makeUser("mod"), await makeUser("admin")];
-		const { enforceAt } = await startNotice({ days: 3 });
-		expect(enforceAt.getTime()).toBeGreaterThan(Date.now() + 2 * 86_400_000);
-		await expect(startNotice()).rejects.toThrow("on already");
-		expect((await statusOf(mod)).state).toBe("notice");
-		expect(await adminOpen(mod)).toBe(true);
-
-		const late = await makeUser("mod");
-		expect((await statusOf(late)).state).toBe("setup");
-
-		await resetOnServer(admin.steamId, "lost phone");
-		const back = {
-			...admin,
-			cookie: await mintSessionCookie(authEnv, admin.id),
-		};
-		expect((await statusOf(back)).state).toBe("setup");
-
-		await setEnforceAt(new Date());
-		expect(await adminOpen(mod)).toBe(false);
-		expect((await rolloutStatus()).noticeFor).toBeGreaterThan(1);
-
-		expect(await switchOff()).toBe(true);
-		expect(await switchOff()).toBe(false);
-		expect(await adminOpen(mod)).toBe(true);
-		await expect(setEnforceAt(new Date())).rejects.toThrow("not on");
 	});
 });

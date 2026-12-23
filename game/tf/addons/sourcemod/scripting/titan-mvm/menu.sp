@@ -104,7 +104,7 @@ void Menu_ShowTiers(int client)
 		list.GetArray(i, entry);
 		counts[entry.tier]++;
 	}
-	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH], running[64];
+	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH], running[MISSION_LABEL_LEN];
 	GetCurrentMap(map, sizeof(map));
 	Mvm_Popfile(popfile, sizeof(popfile));
 	Catalog_Label(popfile, running, sizeof(running));
@@ -126,8 +126,6 @@ void Menu_ShowTiers(int client)
 	{
 		menu.AddItem("", "This map has no mission to switch to", ITEMDRAW_DISABLED);
 	}
-	// After the difficulties: their items are found by number (StringToInt("@raid") is 0).
-	Run_MenuItems(menu);
 	if (CommandExists("sm_rtv") || CommandExists("sm_nominate"))
 	{
 		menu.AddItem("map", "Another map");
@@ -177,7 +175,7 @@ static void Menu_ShowMissions(int client, int tier)
 	Titan_MenuTitle(menu, "%s missions on %s", name, map);
 	menu.ExitBackButton = true;
 	MissionEntry entry;
-	char text[96];
+	char title[MISSION_LABEL_LEN], text[MISSION_LABEL_LEN + 32];
 	for (int i = 0; i < list.Length; i++)
 	{
 		list.GetArray(i, entry);
@@ -186,12 +184,13 @@ static void Menu_ShowMissions(int client, int tier)
 			continue;
 		}
 		bool current = StrEqual(entry.name, running, false);
-		strcopy(text, sizeof(text), entry.label);
+		Catalog_Title(entry, title, sizeof(title));
+		strcopy(text, sizeof(text), title);
 		char length[32];
 		Catalog_Length(entry, length, sizeof(length));
 		if (length[0] != '\0')
 		{
-			Format(text, sizeof(text), "%s (%s)", text, length);
+			FormatEx(text, sizeof(text), "%s (%s)", title, length);
 		}
 		if (current)
 		{
@@ -290,12 +289,7 @@ static void Menu_Choose(int client, const char[] mission)
 	char running[PLATFORM_MAX_PATH];
 	Mvm_Popfile(running, sizeof(running));
 	MissionEntry entry;
-	bool run = Run_Entry(mission, entry);
-	if (run && !Run_CanPick(client, mission))
-	{
-		return;
-	}
-	if (!run && !Catalog_Find(mission, entry))
+	if (!Catalog_Find(mission, entry))
 	{
 		Titan_PrintToChat(client, "%s is not a mission of this map. Type /mission for the list.", mission);
 	}

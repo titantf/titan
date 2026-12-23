@@ -1,10 +1,10 @@
 "use client";
 
 // The menu on a right-click on any player (avatar or name): their profile,
-// its link, their inventory, for guild officers an invite, and Block /
-// Unblock (#216), so the author of a comment or chat line can be blocked
-// where they are. One menu is mounted for the whole site (in the
-// providers); every `PlayerLink` opens it.
+// its link, their inventory, an invite to your open party (#494), for guild
+// officers a guild invite, and Block / Unblock (#216), so the author of a
+// comment or chat line can be blocked where they are. One menu is mounted for
+// the whole site (in the providers); every `PlayerLink` opens it.
 // Shift and right-click keeps the browser's own menu.
 import {
 	DropdownMenu,
@@ -21,6 +21,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { PartyInviteMenuItem } from "@/components/chat/party-invite-menu-item";
 import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
 import {
 	onPlayerMenu,
@@ -95,6 +96,7 @@ export function PlayerMenu() {
 					>
 						<BackpackIcon /> Inventory
 					</DropdownMenuItem>
+					<PartyInviteMenuItem steamId={steamId} />
 					<InviteMenuItem steamId={steamId} />
 					<BlockMenuItem
 						onBlock={() => {

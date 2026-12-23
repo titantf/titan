@@ -3,7 +3,7 @@
 // and UTC day; the author's own reads, bots and posts the reader can't read
 // don't count. What the author sees is in ./post-insights.ts.
 
-import { createHash } from "node:crypto";
+import type { ProfileViewSource } from "@hype/contracts/profile-insights";
 import {
 	DELETED,
 	FollowModel,
@@ -12,13 +12,15 @@ import {
 	PostInsightModel,
 	PostModel,
 	WITH_GUILD_ONLY,
+	WITH_REPLIES,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { guildPostAccess } from "../guilds/post-access";
 import { userBySteamId } from "./follows";
 import { isObjectIdString } from "./ids";
+import { noteViewers, viewSourceOf } from "./profile-insights/record";
+import { isBotAgent, type Reader, readerKey, utcDay } from "./reader";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -26,46 +28,7 @@ type ObjectIdT = mongoose.Types.ObjectId;
 
 const HOUR_MS = 3_600_000;
 
-/**
- * Crawlers, link previews, monitors and scripts. Views are counted by a
- * request the page makes after it loads, so most of these never get here;
- * this catches the ones that run pages (headless browsers, search renderers).
- */
-const BOT_AGENT =
-	/bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|curl\/|wget|python|okhttp|axios|go-http|java\/|httpclient|phantomjs|puppeteer|playwright|selenium/i;
-
-export const isBotAgent = (agent: string | undefined | null): boolean =>
-	!agent?.trim() || BOT_AGENT.test(agent);
-
-/** Who is reading: a signed-in player, or a signed-out browser. */
-export interface Reader {
-	agent: string | null;
-	/** Client address, only hashed (never stored). */
-	ip: string;
-	viewer: Pick<Viewer, "id" | "role"> | null;
-}
-
-export const utcDay = (at: Date) => at.toISOString().slice(0, 10);
-
-/**
- * The reader's key for `day`: the user id, or for a signed-out reader a hash
- * of the address and browser that changes every day. null: a bot.
- */
-export function readerKey(reader: Reader, day: string): string | null {
-	if (isBotAgent(reader.agent)) {
-		return null;
-	}
-	if (reader.viewer) {
-		return reader.viewer.id;
-	}
-	const hash = createHash("sha256")
-		.update(
-			`${ENV.BETTER_AUTH_SECRET}|post-view|${day}|${reader.ip}|${reader.agent}`
-		)
-		.digest("base64url")
-		.slice(0, 22);
-	return `a:${hash}`;
-}
+export { isBotAgent, type Reader, readerKey, utcDay } from "./reader";
 
 interface CountedPost {
 	_id: ObjectIdT;
@@ -73,9 +36,29 @@ interface CountedPost {
 	createdAt: Date;
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
+	/** Set on a reply (#1416): the feed post it is under. */
+	postId?: ObjectIdT | null;
 }
 
-/** The posts of `ids` this reader may read and that aren't their own. */
+const COUNTED_FIELDS = "authorId createdAt guildId guildOnly postId";
+
+/** The feed posts the replies among `posts` are under; a removed one is out. */
+async function rootsOf(posts: CountedPost[]) {
+	const ids = posts.flatMap((p) => (p.postId ? [p.postId] : []));
+	const roots = ids.length
+		? await PostModel.find(
+				{ _id: { $in: ids }, deleted: DELETED.visible },
+				COUNTED_FIELDS,
+				WITH_GUILD_ONLY
+			).lean<CountedPost[]>()
+		: [];
+	return new Map(roots.map((p) => [String(p._id), p]));
+}
+
+/**
+ * The posts and replies of `ids` this reader may read and that aren't their
+ * own. A reply is as readable as the post it is under.
+ */
 async function countablePosts(
 	ids: readonly string[],
 	viewer: Reader["viewer"]
@@ -90,15 +73,19 @@ async function countablePosts(
 			authorId: { $exists: true },
 			deleted: DELETED.visible,
 		},
-		"authorId createdAt guildId guildOnly",
-		WITH_GUILD_ONLY
+		COUNTED_FIELDS,
+		{ ...WITH_GUILD_ONLY, ...WITH_REPLIES }
 	).lean<CountedPost[]>();
+	const roots = await rootsOf(posts);
 	const own = (p: CountedPost) =>
 		viewer !== null && String(p.authorId) === viewer.id;
 	const readable = await Promise.all(
-		posts.map(async (p) =>
-			!own(p) && (await guildPostAccess(p, viewer)) !== "none" ? p : null
-		)
+		posts.map(async (p) => {
+			const root = p.postId ? roots.get(String(p.postId)) : p;
+			return root && !own(p) && (await guildPostAccess(root, viewer)) !== "none"
+				? p
+				: null;
+		})
 	);
 	return readable.filter((p): p is CountedPost => p !== null);
 }
@@ -123,7 +110,8 @@ async function writeRows(
 	posts: CountedPost[],
 	kind: PostInsightKind,
 	reader: Reader,
-	now: Date
+	now: Date,
+	source?: ProfileViewSource
 ): Promise<number> {
 	const day = utcDay(now);
 	const viewer = readerKey(reader, day);
@@ -146,6 +134,7 @@ async function writeRows(
 					authorId: p.authorId,
 					createdAt: now,
 					follower: followed.has(String(p.authorId)),
+					...(source ? { source } : {}),
 					...(reader.viewer ? { userId: new ObjectId(reader.viewer.id) } : {}),
 				},
 			},
@@ -154,6 +143,14 @@ async function writeRows(
 	}));
 	try {
 		const result = await PostInsightModel.bulkWrite(ops, { ordered: false });
+		if (kind === "view" && result.upsertedCount > 0) {
+			await noteViewers(
+				posts.map((p) => p.authorId as ObjectIdT),
+				followed,
+				reader,
+				now
+			);
+		}
 		return result.upsertedCount;
 	} catch (error) {
 		// Two tabs counting the same post at once: the other one counted it.
@@ -168,7 +165,8 @@ async function writeRows(
 export async function recordPostViews(
 	ids: readonly string[],
 	reader: Reader,
-	now = new Date()
+	now = new Date(),
+	from?: ProfileViewSource
 ): Promise<number> {
 	if (isBotAgent(reader.agent)) {
 		return 0;
@@ -176,6 +174,24 @@ export async function recordPostViews(
 	return writeRows(
 		await countablePosts(ids, reader.viewer),
 		"view",
+		reader,
+		now,
+		from ? viewSourceOf(reader, from) : undefined
+	);
+}
+
+/** POST /posts/:id/share: the reader copied the post's link. */
+export async function recordShare(
+	postId: string,
+	reader: Reader,
+	now = new Date()
+): Promise<number> {
+	if (isBotAgent(reader.agent)) {
+		return 0;
+	}
+	return writeRows(
+		await countablePosts([postId], reader.viewer),
+		"share",
 		reader,
 		now
 	);

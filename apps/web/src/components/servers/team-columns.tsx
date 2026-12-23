@@ -1,8 +1,9 @@
 import { Num } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
-import { ClassIcon, PlayerFace, PlusBadge } from "./player-faces";
+import { ClassIcon, PlayerFace } from "./player-faces";
 import type { LivePlayer } from "./types";
 import { flagEmoji, titleCase } from "./utils";
 
@@ -35,7 +36,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 						<span aria-hidden="true">{flagEmoji(player.country)} </span>
 						{player.name}
 					</PlayerLink>
-					{player.plus ? <PlusBadge /> : null}
+					<PlayerRole steamId={player.steamId} />
 				</span>
 				<span className="block text-muted-foreground text-xs">
 					{known ? titleCase(tfClass) : "Picking a class"},{" "}
@@ -49,7 +50,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 
 /**
  * Who is playing on a server: RED and BLU side by side in the team colours,
- * each player with their class, picture, level and Titan+ mark, then the
+ * each player with their class, picture, level and role symbol, then the
  * spectators. Only players with a Titan account are listed.
  */
 export function TeamColumns({ players }: { players: readonly LivePlayer[] }) {

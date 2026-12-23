@@ -65,8 +65,8 @@ function OfferTile({
 		<button
 			aria-pressed={picked}
 			className={cn(
-				"rounded-lg border p-3 text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
-				picked && "border-brand bg-tint"
+				"rounded-lg bg-tint p-3 text-left outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring",
+				picked && "ring-1 ring-brand"
 			)}
 			onClick={onPick}
 			type="button"
@@ -288,7 +288,7 @@ export function TradePicker({
 							setRaw={(next) => setRaw((all) => ({ ...all, [want]: next }))}
 						/>
 						{want === "plus" && firstTimeOffer ? (
-							<p className="rounded-lg border border-dashed p-3 text-sm">
+							<p className="rounded-lg bg-tint p-3 text-sm">
 								First subscription? You get <strong>one extra month</strong> for
 								free on top of the months you pay for.
 							</p>

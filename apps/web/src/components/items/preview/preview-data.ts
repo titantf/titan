@@ -3,13 +3,20 @@
 // Every line comes from a field of the item; nothing is made up. When a
 // field is missing the line is left out.
 
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import {
+	type UnusualEffectView,
+	unusualLine,
+	unusualName,
+} from "@hype/contracts/unusual-effects";
 import type { ReactNode } from "react";
 
+import { headLines } from "@/components/bounty-heads/head-text";
 import { itemDescriptionText } from "@/lib/item-description";
 
 import { canLookOf, paintBackground } from "../../paint/paint-look";
@@ -29,6 +36,8 @@ export interface PreviewItem {
 	function?: string | null;
 	/** How this copy was given (#1053): a gift, a giveaway prize, a staff grant. */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52). */
+	head?: BountyHead | null;
 	image?: string | null;
 	/**
 	 * Item definition id. When the place showing the item has only some of
@@ -48,6 +57,8 @@ export interface PreviewItem {
 	tf2?: Tf2PreviewItem | null;
 	type?: string | null;
 	typeExplanation?: string | null;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 }
 
 export interface Tf2PreviewItem {
@@ -118,13 +129,14 @@ export const previewNameColor = (item: PreviewItem): string =>
 /**
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
+ * "Unusual" goes before it on a title with an effect (#1449).
  */
 export function previewTitle(item: PreviewItem): string {
 	const quality = item.tf2 ? null : normalizeQuality(item.quality);
 	if (!quality || quality === "Common" || item.name.startsWith(quality)) {
-		return item.name;
+		return unusualName(item.unusual, item.name);
 	}
-	return `${quality} ${item.name}`;
+	return unusualName(item.unusual, `${quality} ${item.name}`);
 }
 
 /** "Level 42 Death Cry", "Level 1 to 100 Name Tag", "Primary weapon". */
@@ -160,6 +172,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
+	lines.push(...bountyHeadLines(item));
 	const explanation = previewExplanation(item);
 	if (explanation) {
 		lines.push({
@@ -190,6 +203,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 		}
 	}
 	lines.push(...paintLines(item, type));
+	lines.push(...unusualLines(item));
 	if (type.includes("Name Tag") && HEX6.test(fn) && !item.paint) {
 		lines.push({
 			swatch: hex(fn.replace("#", "")),
@@ -206,6 +220,16 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	lines.push(...giftLines(item));
 	return lines;
 }
+
+/** Whose head a Bounty Head copy is, and what it was worth (#52). */
+const bountyHeadLines = (item: PreviewItem): PreviewLine[] =>
+	item.head
+		? headLines(item.head).map((text) => ({ text, tone: "neutral" }))
+		: [];
+
+/** An Unusual title's effect (#1449), as TF2 writes it. */
+const unusualLines = (item: PreviewItem): PreviewLine[] =>
+	item.unusual ? [{ text: unusualLine(item.unusual), tone: "positive" }] : [];
 
 /**
  * Paint (#1357): a painted copy's "Paint Color: Aurora", like TF2, and a

@@ -2,6 +2,7 @@
 
 #define SBPP_LIBRARY "sourcebans++"
 #define IDLE_LIBRARY "idlesystem"
+#define ADMINMENU_LIBRARY "adminmenu"
 
 bool g_bApi;
 bool g_bSbpp;

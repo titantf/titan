@@ -26,10 +26,6 @@ const HatArt = dynamic(() => import("./hat-art").then((m) => m.HatArt), {
  * paints over it: it shows through a see-through picture (the in-game look)
  * and stays hidden behind a Steam picture.
  *
- * A worn hat is marked with `data-flair-hat`: the December Santa hat
- * (seasonal/santa-hat.tsx, inside the avatar) is hidden wherever the flair
- * hat is drawn, so nobody wears two hats (flair.css and flair-model.ts).
- *
  * `steamId` is the wearer: the "Show other players' flair" rule compares it
  * with the viewer's. `context` "list" keeps animated pieces still until the
  * row is hovered; "profile" plays them.
@@ -57,7 +53,6 @@ export function PlayerAvatar({
 		<span
 			className={cn("flair-avatar", className)}
 			data-flair-context={context}
-			data-flair-hat={hat ? "" : undefined}
 			data-flair-owner={ownerAttr(steamId)}
 		>
 			{backdrop ? <BackdropArt id={backdrop} /> : null}

@@ -40,6 +40,7 @@ static int s_iPower[MAX_LEGENDS_ACTIVE];
 static int s_iSentries[MAX_LEGENDS_ACTIVE][POWERS_SENTRIES];
 static int s_iRebuildTick[MAX_LEGENDS_ACTIVE];
 static float s_fJumpedAt[MAX_LEGENDS_ACTIVE];
+static Handle s_hTicking; // the tick timer that runs now: it ends itself, closing it here as well is an error
 
 void Powers_Precache()
 {
@@ -87,7 +88,14 @@ void Powers_Start(int client)
 /** Spawn_Clear: the legend of `slot` leaves; its tick, sentries, skill and Larper state go. */
 void Powers_Stop(int slot)
 {
-	delete g_hBossTick[slot];
+	if (g_hBossTick[slot] == s_hTicking)
+	{
+		g_hBossTick[slot] = null;
+	}
+	else
+	{
+		delete g_hBossTick[slot];
+	}
 	Signature_Stop(slot);
 	for (int i = 0; i < POWERS_SENTRIES; i++)
 	{
@@ -103,6 +111,14 @@ void Powers_Stop(int slot)
 }
 
 public Action Timer_PowerTick(Handle timer, int userid)
+{
+	s_hTicking = timer;
+	Action result = Powers_Tick(timer, userid);
+	s_hTicking = null;
+	return result;
+}
+
+static Action Powers_Tick(Handle timer, int userid)
 {
 	int slot = Legends_SlotOfUserId(userid);
 	if (slot == -1 || g_hBossTick[slot] != timer)
@@ -165,7 +181,7 @@ public Action Timer_PowerTick(Handle timer, int userid)
 	}
 	Signature_Tick(client);
 	Fight_ShowHud(client);
-	return Plugin_Continue;
+	return g_hBossTick[slot] == timer ? Plugin_Continue : Plugin_Stop;
 }
 
 /* ------------------------------ kritzkrieg ------------------------------- */

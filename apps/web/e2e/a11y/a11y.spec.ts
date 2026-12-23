@@ -384,7 +384,7 @@ test("sidebars are navigation landmarks", async ({ browser }) => {
 	const admin = await session(browser, "admin");
 	await admin.page.goto("/admin");
 	await expect(
-		admin.page.getByRole("navigation", { name: "Staff console" })
+		admin.page.getByRole("navigation", { name: "Admin Console" })
 	).toBeAttached();
 	await admin.context.close();
 });

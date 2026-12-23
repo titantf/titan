@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { TitanBirthdayBanner } from "@/components/titan-birthday/titan-birthday-banner";
+import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 import {
 	parseTitanBirthdayPreview,
 	TITAN_BIRTHDAY_AUTO,
@@ -31,6 +32,17 @@ describe("Titan birthday banner: 10 Nov 2027 00:00 UTC to 17 Nov 00:00 UTC", () 
 	test("still on at the last moment of 16 Nov, off from 17 Nov", () => {
 		expect(banner(utc("2027-11-16T23:59:59.999"))).toContain("Titan turns");
 		expect(banner(utc("2027-11-17T00:00:00"))).toBe("");
+	});
+
+	test("your own hat is worn from the banner, not in the Loadout (#1525)", () => {
+		const now = utc("2027-11-12T00:00:00");
+		const html = renderWithSwitches(
+			<TitanBirthdayBanner now={now} owned />,
+			null
+		);
+		expect(html).toContain("Wear it");
+		expect(html).not.toContain("/loadout");
+		expect(banner(now)).not.toContain("Wear it");
 	});
 
 	test("each year with a hat has its week, none after the last hat", () => {

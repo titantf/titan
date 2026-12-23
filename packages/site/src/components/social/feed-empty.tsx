@@ -12,8 +12,9 @@ import {
 } from "@hype/ui/components/empty";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useNewsLinks } from "./news/news-links";
+import { type ReactNode, useState } from "react";
+import { useMe } from "@/hooks/use-me";
+import { NewsSettingsDialog } from "./news/news-settings-dialog";
 import type { FeedScope } from "./news/types";
 
 function Nothing({
@@ -55,14 +56,27 @@ function LinkButton({ children, to }: { children: ReactNode; to: string }) {
 
 /** The News filter with nothing in it. */
 function NewsEmpty() {
-	const links = useNewsLinks();
+	const me = useMe();
+	const [open, setOpen] = useState(false);
+	if (!me.data) {
+		return (
+			<Nothing title="No news to show">News bots have not posted yet.</Nothing>
+		);
+	}
 	return (
-		<Nothing
-			actions={<LinkButton to={links.settings}>News settings</LinkButton>}
-			title="No news to show"
-		>
-			News bots have not posted yet, or you have hidden or muted them.
-		</Nothing>
+		<>
+			<Nothing
+				actions={
+					<Button onClick={() => setOpen(true)} size="sm" variant="outline">
+						News settings
+					</Button>
+				}
+				title="No news to show"
+			>
+				News bots have not posted yet, or you have hidden or muted them.
+			</Nothing>
+			<NewsSettingsDialog onOpenChange={setOpen} open={open} />
+		</>
 	);
 }
 

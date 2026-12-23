@@ -179,7 +179,8 @@ describe("request id correlation", () => {
 			headers: { "x-request-id": `bad id ${"x".repeat(300)}` },
 		});
 		const id = res.headers.get("x-request-id") ?? "";
-		expect(id).not.toContain("bad");
+		expect(id).toMatch(REQUEST_ID_SHAPE);
+		expect(id).not.toContain("bad id");
 		const event = await eventFor(id);
 		expect(String(event.clientRequestId)).toHaveLength(64);
 	});

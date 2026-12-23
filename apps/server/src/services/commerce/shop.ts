@@ -3,7 +3,7 @@
 // codes (gems, like EXP packs). The
 // catalogue lives in ./catalog, the cart in ./cart, the shared purchase
 // transaction + replay handling in ./purchase.
-import { CommerceError } from "./errors";
+import { assertShownPrice, CommerceError } from "./errors";
 import {
 	cleanItemName,
 	getStoreItem,
@@ -23,11 +23,15 @@ import {
 } from "./purchase";
 import { getProfileByUserId, getRecipient } from "./users";
 
-/** buy_item.php: buy one shop item with credits at the sale price. */
+/**
+ * buy_item.php: buy one shop item with credits at the sale price. Refused
+ * (409 PRICE_CHANGED) when that is more than `expectedPrice`.
+ */
 export function buyItem(
 	userId: Id,
 	itemRef: string,
-	requestId: string
+	requestId: string,
+	expectedPrice?: number
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ items: [itemRef], kind: "item" }),
@@ -43,10 +47,12 @@ export function buyItem(
 				"This item is not purchasable"
 			);
 		}
+		const price = salePrice(item.price ?? 0, item.sale);
+		assertShownPrice(price, expectedPrice);
 		return executePurchase(buyer, req, {
 			currency: "credits",
 			kind: "item",
-			lines: [{ item, price: salePrice(item.price ?? 0, item.sale) }],
+			lines: [{ item, price }],
 			reason: "shop.purchase",
 			recipient: null,
 		});

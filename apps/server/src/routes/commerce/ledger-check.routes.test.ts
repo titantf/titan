@@ -215,6 +215,47 @@ describe("checkLine", () => {
 		// The rows disagree with each other even though the newest matches.
 		expect(checkLine("gems", 1150, totals(1000, 100, 1150)).ok).toBe(false);
 	});
+	test("a fraction of an XP from an old score is no difference (#1556)", () => {
+		// 16,000.1 + 312 adds up to 16312.1 only up to rounding noise.
+		expect(
+			checkLine("xp", 16_312.1, totals(16_000.1, 312, 16_312.100_000_000_002))
+		).toEqual({
+			balance: 16_312,
+			currency: "xp",
+			last: 16_312,
+			ledger: 16_312,
+			ok: true,
+			opening: 16_000,
+			rows: 2,
+		});
+		// Half a point rounds up on one side only: still the same balance.
+		expect(
+			checkLine("xp", 16_312.5, totals(16_000, 312.499_999, 16_312.499_999))
+		).toMatchObject({
+			balance: 16_313,
+			last: 16_313,
+			ledger: 16_313,
+			ok: true,
+		});
+	});
+	test("a real difference shows whole numbers that differ by exactly it", () => {
+		expect(
+			checkLine("xp", 16_312.4, totals(16_000.4, 300, 16_300.4))
+		).toMatchObject({
+			balance: 16_312,
+			last: 16_300,
+			ledger: 16_300,
+			ok: false,
+		});
+	});
+	test("the rows add up but the newest one says another balance", () => {
+		expect(checkLine("xp", 16_312, totals(16_000, 312, 16_300))).toMatchObject({
+			balance: 16_312,
+			last: 16_300,
+			ledger: 16_312,
+			ok: false,
+		});
+	});
 });
 
 describe("balance check routes", () => {

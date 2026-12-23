@@ -78,7 +78,7 @@ const UTC = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 });
 
-/** "Mar 4, 2027, 12:00 UTC": the moment as staff scheduled it. */
+/** "Mar 4, 2027, 12:00 UTC": a moment on the UTC clock. */
 export const utcLabel = (iso: string): string =>
 	`${UTC.format(new Date(iso))} UTC`;
 
@@ -196,11 +196,3 @@ export function nextUtcMidnight(iso: string): string {
 		Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
 	).toISOString();
 }
-
-/** `<input type="datetime-local">` value (UTC) of an ISO instant. */
-export const toUtcInput = (iso: string | null | undefined): string =>
-	iso ? new Date(iso).toISOString().slice(0, 16) : "";
-
-/** ISO instant of a `datetime-local` value read as UTC; null when empty. */
-export const fromUtcInput = (value: string): string | null =>
-	value ? `${value.length === 16 ? `${value}:00` : value}Z` : null;

@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 import { Num } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { Panel, PlayerFace } from "../parts";
@@ -50,6 +51,7 @@ function Row({
 								<span className="text-muted-foreground"> (you)</span>
 							) : null}
 						</PlayerLink>
+						<PlayerRole className="self-center" steamId={player.steamId} />
 						{rank ? (
 							<span className="shrink-0 text-muted-foreground text-xs">
 								{rank}

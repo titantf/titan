@@ -176,6 +176,9 @@ describe("the season reward cards", () => {
 		for (const progress of [[entry(false, 5)], [entry(true, 5)]]) {
 			const html = rewards(progress, [SANTA]);
 			expect(html).toContain("Earned. It is yours to keep.");
+			// Worn from the card, not in the Loadout (#1525).
+			expect(html).toContain("Wear it");
+			expect(html).not.toContain("/loadout");
 		}
 	});
 });

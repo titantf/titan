@@ -112,6 +112,10 @@ test.describe("downloads", () => {
 	test("TF2 not found: install actions are disabled", async ({ page }) => {
 		await open(page, "content", ["no-tf2", "no-auto-update"]);
 		await expect(page.getByRole("alert")).toContainText("TF2 not found");
+		// The way out is right in the notice (#1525).
+		await expect(
+			page.getByRole("button", { name: "Choose TF2 folder" })
+		).toBeEnabled();
 		for (const name of [
 			"Maps: Install all (1)",
 			"Titan Core: update",

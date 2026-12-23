@@ -21,6 +21,9 @@ import {
 	ProfileModel,
 } from "@hype/db";
 
+import { rewardViews } from "../challenges/views";
+import { copiesOf, linesOf } from "./items";
+
 export type PlayerContractDoc = PlayerContract & {
 	_id: mongoose.Types.ObjectId;
 	createdAt?: Date;
@@ -61,9 +64,16 @@ function toTask(t: {
 }
 
 export function toLedger(pc: PlayerContractDoc): PlayerContractLedger {
+	// Only the author's own copies are held; staff items are created when paid.
+	const share = pc.itemsHeld ? copiesOf(linesOf(pc)) : 0;
+	const itemsPaid = share * (pc.completions ?? 0);
+	const itemsReturned = pc.itemsReturned ?? 0;
 	return {
 		escrowCents: pc.escrowCents,
 		feeCents: pc.feeCents,
+		itemsHeld: share * pc.slots - itemsPaid - itemsReturned,
+		itemsPaid,
+		itemsReturned,
 		paidCents: pc.paidCents ?? 0,
 		poolCents: pc.poolCents,
 		refundedCents: (pc.refundedCents ?? 0) + (pc.feeRefundedCents ?? 0),
@@ -79,7 +89,7 @@ export async function toSummaries(
 		return [];
 	}
 	const contractIds = pcs.map((p) => p.contractId);
-	const [tasks, offers, authors] = await Promise.all([
+	const [tasks, offers, authors, items] = await Promise.all([
 		ContractTaskModel.find(
 			{ contractId: { $in: contractIds }, runId: null },
 			{ contractId: 1, data: 1, description: 1, goal: 1 }
@@ -94,6 +104,12 @@ export async function toSummaries(
 			{ userId: { $in: pcs.map((p) => p.authorId) } },
 			{ avatar: 1, name: 1, steamId: 1, userId: 1 }
 		).lean(),
+		rewardViews(
+			pcs.flatMap((p) =>
+				linesOf(p).map((line) => ({ ...line, contract: p._id }))
+			),
+			"contract"
+		),
 	]);
 	const offersBy = new Map(offers.map((o) => [String(o._id), o.n]));
 	const authorBy = new Map(authors.map((a) => [String(a.userId), a]));
@@ -117,6 +133,7 @@ export async function toSummaries(
 			description: pc.description ?? "",
 			endsAt: pc.endsAt ? pc.endsAt.toISOString() : null,
 			id: String(pc._id),
+			itemRewards: items.get(String(pc._id)) ?? [],
 			name: pc.name,
 			rewardCents: pc.rewardCents,
 			runLimitHours: pc.runLimitHours,

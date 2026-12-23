@@ -26,10 +26,12 @@ export const CONTENT_BULK_MAX = 200;
 /** The list filter "select all matching" stands for. */
 export interface ContentBulkFilter {
 	author?: string;
-	/** UTC days, YYYY-MM-DD. */
+	/** Days in `timezone`, YYYY-MM-DD. */
 	from?: string;
 	q?: string;
 	state: StaffContentStateFilter;
+	/** Zone of the days; UTC without one. */
+	timezone?: string;
 	to?: string;
 }
 

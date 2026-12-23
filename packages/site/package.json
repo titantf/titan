@@ -4,6 +4,9 @@
   "private": true,
   "description": "The website's pages that Titan Desktop draws too (#677). apps/web reaches them through @/ (its own src first), the desktop through @hype/site/.",
   "type": "module",
+  "exports": {
+    "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts"
+  },
   "dependencies": {
     "@hype/contracts": "workspace:*",
     "@hype/ui": "workspace:*",

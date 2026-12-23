@@ -46,7 +46,7 @@ export function CatalogTile({
 	const sources = item.sources.filter((s) => s !== "retired");
 	return (
 		<Link
-			className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border transition hover:ring-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={`/items/${item.slug}` as Route}
 		>
 			<span

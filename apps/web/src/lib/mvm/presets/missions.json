@@ -1,0 +1,272 @@
+[
+  {
+    "difficulty": "haunted",
+    "file": "mvm_ghost_town",
+    "map": "mvm_ghost_town",
+    "title": "Caliginous Caper",
+    "faces": "scout pyro giant-demoman giant-soldier medic soldier heavy giant-heavy tank demoman giant-medic spy sniper buster",
+    "sha256": "8b074ee340781aaa2d7aeed24169562a29271da73042f28c8bba96d637da67bf",
+    "waves": 1
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_mannhattan",
+    "map": "mvm_mannhattan",
+    "title": "Big Apple Barricade",
+    "faces": "scout soldier demoman giant-soldier heavy sniper pyro giant-scout giant-pyro engineer giant-heavy medic giant-demoman buster",
+    "sha256": "6655fdd89d0fc65327b2d89cf346d8bf8c7bc2d37c662590121026b15d04d495",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_mannhattan_advanced1",
+    "map": "mvm_mannhattan",
+    "title": "Empire Escalation",
+    "faces": "scout giant-scout heavy giant-pyro medic sniper pyro soldier demoman giant-heavy giant-soldier engineer giant-medic giant-demoman buster spy",
+    "sha256": "cb73ca6aef2429db14f9b9b3433db43b9a8066c72845425bfded236547f9305d",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_mannhattan_advanced2",
+    "map": "mvm_mannhattan",
+    "title": "Metro Malice",
+    "faces": "scout demoman giant-soldier medic soldier spy heavy giant-scout pyro giant-pyro giant-demoman engineer giant-heavy giant-medic sniper buster",
+    "sha256": "21442986823aeb0228e7b6db312a5a674fa5607d1853bb945875259cbbb79211",
+    "waves": 6
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_rottenburg",
+    "map": "mvm_rottenburg",
+    "title": "Village Vanguard",
+    "faces": "scout demoman soldier giant-scout pyro tank giant-soldier medic heavy giant-heavy giant-pyro sniper buster spy engineer",
+    "sha256": "d4df81b2c07294ca28b38bff3ee760532aa027d8e8cda55ea8386ea6722e40eb",
+    "waves": 7
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_rottenburg_advanced1",
+    "map": "mvm_rottenburg",
+    "title": "Hamlet Hostility",
+    "faces": "scout giant-soldier soldier giant-demoman medic heavy sniper giant-pyro pyro giant-heavy demoman giant-scout tank engineer buster spy",
+    "sha256": "ff4d80e300b0cba194466abfdd0465a57437cad725cdbce1a828b87599ec4f3c",
+    "waves": 7
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_rottenburg_advanced2",
+    "map": "mvm_rottenburg",
+    "title": "Bavarian Botbash",
+    "faces": "soldier giant-scout demoman scout heavy giant-soldier giant-medic giant-pyro pyro tank giant-heavy spy giant-demoman engineer sniper medic buster",
+    "sha256": "3d1f6ea98c4546b9273774db9b9b48e89b27d6a3cbae3911d80b2b3f3147a710",
+    "waves": 7
+  },
+  {
+    "difficulty": "normal",
+    "file": "mvm_bigrock",
+    "map": "mvm_bigrock",
+    "title": "Benign Infiltration",
+    "faces": "scout pyro heavy demoman soldier giant-soldier giant-pyro medic tank giant-demoman giant-heavy sniper buster spy engineer",
+    "sha256": "f0a165bb4a5eb4c150c6e60396faf7891f8686baccfac22b59a482ce3ba5a8b2",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_bigrock_advanced1",
+    "map": "mvm_bigrock",
+    "title": "Broken Parts",
+    "faces": "scout soldier giant-soldier heavy medic pyro sniper tank giant-scout giant-heavy giant-medic giant-demoman spy demoman buster engineer",
+    "sha256": "a168fea745a7e67f3cb30814a5635f81b5629ceb04dce5271da2d16d81d0a78e",
+    "waves": 7
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_bigrock_advanced2",
+    "map": "mvm_bigrock",
+    "title": "Bone Shaker",
+    "faces": "heavy demoman soldier scout tank giant-heavy giant-demoman giant-scout pyro medic sniper giant-medic giant-soldier buster spy engineer",
+    "sha256": "fa963d6b91d11aed81635a6a72ed6535253f105c33949b574e236907ef077a78",
+    "waves": 8
+  },
+  {
+    "difficulty": "normal",
+    "file": "mvm_decoy",
+    "map": "mvm_decoy",
+    "title": "Doe's Drill",
+    "faces": "scout pyro soldier demoman tank heavy giant-heavy giant-soldier medic buster sniper spy",
+    "sha256": "09bdc3455bcbcc66931486ff16f6a1051fa296b943bee46d2e31ee799e1cb02a",
+    "waves": 8
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_decoy_intermediate",
+    "map": "mvm_decoy",
+    "title": "Doe's Doom",
+    "faces": "scout giant-soldier pyro demoman tank heavy giant-scout sniper soldier medic giant-heavy buster spy",
+    "sha256": "88b6d80108009a8edd9574723b1395b0490e5574955bd9ca3cacfeb2ae58bc75",
+    "waves": 7
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_decoy_intermediate2",
+    "map": "mvm_decoy",
+    "title": "Day of Wreckening",
+    "faces": "demoman sniper giant-demoman medic heavy tank giant-soldier soldier giant-pyro giant-scout scout buster spy",
+    "sha256": "a1d533d4fbcbe873e5c400ca7dfa035623bed1c20d83a024eb6470cf1fa308a3",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_decoy_advanced",
+    "map": "mvm_decoy",
+    "title": "Disk Deletion",
+    "faces": "pyro heavy giant-pyro sniper soldier giant-scout demoman giant-soldier medic tank scout giant-heavy buster spy",
+    "sha256": "3119542348f0c14e7d213091d267e29cbda989335372790d6dd32dceb019a799",
+    "waves": 8
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_decoy_advanced2",
+    "map": "mvm_decoy",
+    "title": "Data Demolition",
+    "faces": "heavy scout giant-scout giant-heavy medic demoman sniper giant-demoman tank soldier giant-soldier buster spy",
+    "sha256": "ac931549412605c1753a686065c068a9f4068e13eed342f42d0130468fe1d8c1",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_decoy_advanced3",
+    "map": "mvm_decoy",
+    "title": "Disintegration",
+    "faces": "heavy engineer demoman scout giant-scout giant-demoman sniper medic tank pyro soldier buster",
+    "sha256": "1945abf64d5420836be0f02d2406a9fe04ddc04b01756cdf7b46c988768d8c58",
+    "waves": 6
+  },
+  {
+    "difficulty": "expert",
+    "file": "mvm_decoy_expert1",
+    "map": "mvm_decoy",
+    "title": "Desperation",
+    "faces": "soldier medic giant-demoman scout pyro giant-heavy giant-scout heavy giant-soldier tank sniper giant-medic buster spy",
+    "sha256": "f6638a3c617071289b5a704d4d8a6ad4199b46d18398d9df8ebeaeeba72bef60",
+    "waves": 7
+  },
+  {
+    "difficulty": "normal",
+    "file": "mvm_coaltown",
+    "map": "mvm_coaltown",
+    "title": "Crash Course",
+    "faces": "heavy scout pyro giant-pyro tank demoman soldier giant-demoman giant-heavy medic buster sniper spy",
+    "sha256": "38a32f4bebd15be21b0da174798c62e262112af52e353ac11579e8d89654f61b",
+    "waves": 6
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_coaltown_intermediate",
+    "map": "mvm_coaltown",
+    "title": "Cave-in",
+    "faces": "scout heavy sniper giant-demoman medic tank soldier giant-soldier giant-pyro pyro buster",
+    "sha256": "1434b4a68491c08770014912c2380bdc286ef1dd965cd7577c67bd49424a074e",
+    "waves": 6
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_coaltown_intermediate2",
+    "map": "mvm_coaltown",
+    "title": "Quarry",
+    "faces": "tank scout pyro heavy medic giant-soldier demoman soldier giant-heavy giant-scout giant-demoman buster sniper spy",
+    "sha256": "16fc035351a5628cc6df928984e18ee30a847706224b7ac0f616a53f8b01b380",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_coaltown_advanced",
+    "map": "mvm_coaltown",
+    "title": "Ctrl+Alt+Destruction",
+    "faces": "scout soldier heavy tank sniper giant-soldier giant-heavy giant-scout pyro medic buster spy",
+    "sha256": "c80f8e461090acdd65713377aace47b1f5218f787347967354cc25dc57b6400b",
+    "waves": 7
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_coaltown_advanced2",
+    "map": "mvm_coaltown",
+    "title": "CPU Slaughter",
+    "faces": "scout pyro soldier heavy medic giant-soldier demoman giant-demoman tank giant-heavy buster sniper spy",
+    "sha256": "27c13c0fe7b336f6c5c14c67e626a2537d3b93e9cc1fcce69aba47d68be37ce1",
+    "waves": 6
+  },
+  {
+    "difficulty": "expert",
+    "file": "mvm_coaltown_expert1",
+    "map": "mvm_coaltown",
+    "title": "Cataclysm",
+    "faces": "scout heavy medic pyro soldier giant-scout giant-heavy tank sniper demoman giant-soldier giant-medic buster spy",
+    "sha256": "b39734752388883654333ccbe2ed6fe069874fc8ad4b6213f061dbbebb6b578f",
+    "waves": 7
+  },
+  {
+    "difficulty": "normal",
+    "file": "mvm_mannworks",
+    "map": "mvm_mannworks",
+    "title": "Mann-euvers",
+    "faces": "soldier scout tank pyro demoman heavy giant-soldier giant-scout medic buster sniper spy",
+    "sha256": "5804df75a46df10816d336b65c43af91b821883eebafade21b54d6e0971951dc",
+    "waves": 7
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_mannworks_intermediate",
+    "map": "mvm_mannworks",
+    "title": "Mean Machines",
+    "faces": "heavy pyro demoman giant-pyro scout tank sniper giant-scout giant-soldier giant-demoman medic giant-heavy buster spy",
+    "sha256": "359925d810df9c2948ae3a76a248bdd7a18caad15963f4815f330309de2c2de4",
+    "waves": 6
+  },
+  {
+    "difficulty": "intermediate",
+    "file": "mvm_mannworks_intermediate2",
+    "map": "mvm_mannworks",
+    "title": "Mann Hunt",
+    "faces": "pyro medic scout giant-demoman giant-scout tank soldier giant-soldier heavy giant-heavy buster sniper",
+    "sha256": "4a0e7fcb6e9f702f80f1a42ec035311d75415dddd9fa2429033ac4a673da7b6e",
+    "waves": 6
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_mannworks_advanced",
+    "map": "mvm_mannworks",
+    "title": "Machine Massacre",
+    "faces": "soldier pyro heavy medic scout giant-heavy tank demoman giant-soldier buster sniper spy",
+    "sha256": "267d91847a87d07f8b4d28dedf651fbd2499de2a7dca9906f3b21ba98ff5d6b0",
+    "waves": 7
+  },
+  {
+    "difficulty": "advanced",
+    "file": "mvm_mannworks_ironman",
+    "map": "mvm_mannworks",
+    "title": "Mech Mutilation",
+    "faces": "soldier pyro heavy giant-heavy demoman tank giant-demoman scout sniper giant-pyro medic giant-soldier buster spy",
+    "sha256": "f18e2e26e0b886224393f0216554d5f0d89c4e203e4e8fcb2eb2cc07fa63a0af",
+    "waves": 3
+  },
+  {
+    "difficulty": "expert",
+    "file": "mvm_mannworks_expert1",
+    "map": "mvm_mannworks",
+    "title": "Mannslaughter",
+    "faces": "pyro giant-demoman heavy scout medic giant-soldier giant-scout tank soldier giant-heavy demoman giant-pyro buster sniper spy",
+    "sha256": "c59988a10a046f73d5b3cd7dd1828397d80fa0539b7a996eee1e5a66779abdc3",
+    "waves": 5
+  },
+  {
+    "difficulty": null,
+    "file": "mvm_ghost_town_666",
+    "map": "mvm_ghost_town",
+    "title": null,
+    "faces": "scout pyro giant-demoman giant-soldier medic soldier heavy giant-heavy tank demoman giant-medic spy sniper buster",
+    "sha256": "b81aaace54fdf6f1af34c1ca7614ae7a814beb2a3ebf6ac2929d15787ee83f46",
+    "waves": 1
+  }
+]

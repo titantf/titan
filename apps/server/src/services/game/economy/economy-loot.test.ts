@@ -307,6 +307,9 @@ describe("supply faucets", () => {
 		const first = await roll(sim, 7);
 		expect(first.status).toBe(200);
 		expect(first.body.tier).not.toBeUndefined();
+		// Without the TTL index: MongoDB could delete the expired ticket before the
+		// claim, which then answers UNKNOWN_ROLL.
+		await GameSupplyRollModel.collection.dropIndexes();
 		await GameSupplyRollModel.updateOne(
 			{ _id: first.body.rollId },
 			{ $set: { expiresAt: new Date(Date.now() - 1000) } }

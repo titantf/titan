@@ -26,6 +26,12 @@
 #define CONTRACT_VIEW_LIST 3
 #define CONTRACT_VIEW_DETAIL 4
 
+/**
+ * Bytes the text of a contract's page may use (#1269): TF2 shows 511 bytes of a
+ * menu, and its action lines and the Back / Next / Exit keys need the rest.
+ */
+#define CONTRACT_PAGE_BYTES 380
+
 #define SND_CYOA_OPEN "ui/cyoa_map_open.wav"
 #define SND_CYOA_CLOSE "ui/cyoa_map_close.wav"
 #define SND_CYOA_ACTIVATE "ui/cyoa_node_activate.wav"
@@ -54,6 +60,7 @@ enum struct ContractState
 	char name[96];
 	char description[192];
 	char author[64];
+	char category[16];    // "job", "class" or "side" (side: solo daily extra, no author shown)
 	int level;
 	bool scoreMode;
 	int goal;
@@ -97,6 +104,8 @@ float g_fRoundStart;
 // navigation (legacy g_sJobs_CurrentAuthor, g_jJobDetails)
 char g_sAuthor[MAXPLAYERS + 1][64];
 char g_sDetailContract[MAXPLAYERS + 1][32];
+/** The offer list shows side contracts (Daily page) instead of one market author (#1269). */
+bool g_bSideList[MAXPLAYERS + 1];
 
 // #41: the offer view on screen (redrawn when a background answer changes it),
 // the view a player waits for while nothing is in memory yet, and the press
@@ -268,6 +277,7 @@ void Globals_ResetClient(int client)
 {
 	g_sAuthor[client][0] = '\0';
 	g_sDetailContract[client][0] = '\0';
+	g_bSideList[client] = false;
 	g_hShown[client] = null; // the menu's own End deletes it
 	g_iShown[client] = CONTRACT_VIEW_NONE;
 	g_iWaiting[client] = CONTRACT_VIEW_NONE;
@@ -309,6 +319,19 @@ bool Contracts_Setting(int client, const char[] key, bool fallback = true)
 int Contracts_Now()
 {
 	return g_bApi ? TitanAPI_Now() : GetTime();
+}
+
+/** The completion sound of a contract of `level`. */
+void Contracts_PlayComplete(int client, int level)
+{
+	if (Objective_IsHalloween())
+	{
+		EmitSoundToClient(client, SND_COMPLETE_HALLOWEEN);
+	}
+	else if (level >= 1 && level <= 5)
+	{
+		EmitSoundToClient(client, level <= 2 ? SND_COMPLETE_NOVICE : (level <= 4 ? SND_COMPLETE_ADVANCED : SND_COMPLETE_EXPERT));
+	}
 }
 
 /** Contract multiplier (1 + 0.1 × level). */

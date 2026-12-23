@@ -54,6 +54,8 @@ describe("update page copy", () => {
 		expect(winter.body).toContain("Snow falls on Titan");
 		expect(winter.points).toEqual(["Snow on the site, with an off switch"]);
 		expect(winter.statusNote).toBe("Snow is falling now.");
+		// The page the snow switch is on, not the first settings page (#1525).
+		expect(winter.cta.href).toBe("/settings/customization");
 	});
 
 	test("festive contracts open: the contracts and the hat are back", () => {

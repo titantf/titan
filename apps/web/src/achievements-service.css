@@ -200,23 +200,39 @@
 		display: none;
 	}
 
-	/* The shelf in the profile header. */
+	/* The shelf in the profile header: every badge in it opens on its own. */
 	.ach-shelf {
 		display: inline-flex;
+		flex-wrap: wrap;
 		gap: 0.375rem;
 		align-items: center;
+		min-width: 0;
 		padding: 0.375rem 0.75rem 0.375rem 0.5rem;
 		background: color-mix(in oklab, var(--foreground) 6%, transparent);
+		border-radius: 1.5rem;
+	}
+	.ach-shelf-item {
+		display: inline-flex;
+		cursor: pointer;
 		border-radius: 9999px;
-		transition:
-			background-color 150ms,
-			transform 150ms var(--micro-spring);
+		transition: transform 150ms var(--micro-spring);
 	}
-	.ach-shelf:hover {
-		background: color-mix(in oklab, var(--foreground) 11%, transparent);
+	.ach-shelf-item:active {
+		transform: scale(0.94);
 	}
-	.ach-shelf:active {
-		transform: scale(0.97);
+	:is(.ach-shelf-item, .ach-shelf-more):focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* A picked medal's place until it is read. */
+	.ach-shelf-blank {
+		width: 36px;
+		height: 36px;
+		background: color-mix(in oklab, var(--foreground) 8%, transparent);
+		border-radius: 9999px;
+	}
+	.ach-shelf-more:hover {
+		color: var(--foreground);
 	}
 	.ach-shelf-more {
 		padding-left: 0.125rem;

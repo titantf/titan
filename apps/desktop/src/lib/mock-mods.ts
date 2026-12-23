@@ -103,6 +103,15 @@ const MODS: [
 		131_280,
 		3,
 	],
+	[
+		"payload-bar",
+		"Clear Payload Bar",
+		"Moves TF2's empty bomb meter off the payload bar on Attack on Teufort payload maps. For TF2's default HUD only.",
+		"1.0",
+		"2026-12-23T00:00:00Z",
+		5061,
+		2,
+	],
 ];
 
 export const isMod = (key: string) => MODS.some(([mod]) => mod === key);
@@ -189,6 +198,12 @@ export function filesOf(pack: PackView): PackFile[] {
 			{ path: "materials/vgui/logos/titan-qr.vtf", size: 131_280 },
 			{ path: "materials/vgui/logos/titan-qr.vmt", size: 142 },
 			{ path: "materials/vgui/logos/ui/titan-qr.vmt", size: 148 },
+		];
+	}
+	if (pack.key === "payload-bar") {
+		return [
+			{ path: "info.vdf", size: 42 },
+			{ path: "resource/ui/hudmannvsmachinestatus.res", size: 5019 },
 		];
 	}
 	const { fileCount, totalSize } = pack.remote ?? {

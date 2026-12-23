@@ -1,23 +1,30 @@
 "use client";
 
-// Post insights (#790), the reader's side: a post card that stays on screen
+// Post insights (#790), the reader's side: a post or reply that stays on screen
 // counts as a view of it, opening its author's profile from it counts as a
 // profile visit, and a follow made from its author's hover card counts as a
 // follow from the post. The server counts each reader once per post and day.
+// Views carry where they happened (./view-source, #924).
+import type { ProfileViewSource } from "@hype/contracts/profile-insights";
 import { POST_VIEWS_MAX } from "@hype/contracts/social-insights";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { api } from "@/lib/api-client";
 import { noteAuthorLink } from "./post-view-via";
+import { notePath, postSource, sendCount } from "./view-source";
 
 /** How long a card must stay on screen to count. */
 const DWELL_MS = 1000;
 /** Views are sent in batches, at most this often. */
 const FLUSH_MS = 4000;
 
-const POST_ID = /^post-([a-f0-9]{24})$/u;
+/** Post cards, and the replies under them. */
+const CARDS = "article[id^='post-'], [data-comment][id^='comment-']";
+const POST_ID = /^(?:post|comment)-([a-f0-9]{24})$/u;
+/** Forum replies look the same but are counted by their thread. */
+const FORUM = "/forum";
 const PROFILE = /^\/u\/([^/?#]+)/u;
 
-/** The post a card belongs to, from its `post-<id>` id. */
+/** The post or reply a card shows, from its `post-<id>` or `comment-<id>`. */
 const postIdOf = (el: Element | null) =>
 	el ? (POST_ID.exec(el.id)?.[1] ?? null) : null;
 
@@ -31,13 +38,6 @@ const cardOf = (el: Element | null) =>
 function authorLink(link: HTMLAnchorElement, card: HTMLElement) {
 	const first = card.querySelector<HTMLAnchorElement>("a[href^='/u/']");
 	return first !== null && first.pathname === link.pathname;
-}
-
-function send(path: string, body?: unknown) {
-	// keepalive: a view seen just before leaving the page still arrives.
-	api.post(path, body, { idempotencyKey: false, keepalive: true }).catch(() => {
-		// Counting is best effort.
-	});
 }
 
 /** The author's profile link of a post card, from a click or hover in it. */
@@ -56,7 +56,7 @@ function authorTarget(target: EventTarget | null) {
 }
 
 function watchCards() {
-	const queued = new Set<string>();
+	const queued = new Map<string, ProfileViewSource>();
 	const sent = new Set<string>();
 	const timers = new Map<Element, number>();
 	let flushTimer = 0;
@@ -64,23 +64,25 @@ function watchCards() {
 	const flush = () => {
 		window.clearTimeout(flushTimer);
 		flushTimer = 0;
-		const ids = [...queued].slice(0, POST_VIEWS_MAX);
-		for (const id of ids) {
-			queued.delete(id);
+		const batches = new Map<ProfileViewSource, string[]>();
+		for (const [id, from] of queued) {
+			batches.set(from, [...(batches.get(from) ?? []), id]);
 			sent.add(id);
 		}
-		if (ids.length > 0) {
-			send("/api/social/posts/views", { ids });
-		}
-		if (queued.size > 0) {
-			flush();
+		queued.clear();
+		for (const [from, ids] of batches) {
+			sendCount("/api/social/posts/views", { from, ids });
 		}
 	};
 	const queue = (id: string) => {
-		if (sent.has(id)) {
+		if (
+			sent.has(id) ||
+			queued.has(id) ||
+			window.location.pathname.startsWith(FORUM)
+		) {
 			return;
 		}
-		queued.add(id);
+		queued.set(id, postSource());
 		if (queued.size >= POST_VIEWS_MAX) {
 			flush();
 		} else if (!flushTimer) {
@@ -113,7 +115,7 @@ function watchCards() {
 	);
 	const observed = new WeakSet<Element>();
 	const scan = () => {
-		for (const card of document.querySelectorAll("article[id^='post-']")) {
+		for (const card of document.querySelectorAll(CARDS)) {
 			if (!observed.has(card) && postIdOf(card)) {
 				observed.add(card);
 				observer.observe(card);
@@ -136,7 +138,7 @@ function watchCards() {
 		const hit = authorTarget(event.target);
 		if (hit) {
 			noteAuthorLink(hit);
-			send(`/api/social/posts/${hit.postId}/profile-visit`);
+			sendCount(`/api/social/posts/${hit.postId}/profile-visit`);
 		}
 	};
 	const onPointerOver = (event: PointerEvent) => {
@@ -165,6 +167,8 @@ function watchCards() {
 
 /** Mounted once for the whole site (providers.tsx). */
 export function PostViewTracker() {
+	const path = usePathname();
+	useEffect(() => notePath(path), [path]);
 	useEffect(() => {
 		if (typeof IntersectionObserver === "undefined") {
 			return;

@@ -12,6 +12,7 @@ import {
 	test,
 } from "bun:test";
 import {
+	GameServerModel,
 	mongoose,
 	SupportTicketModel,
 	TICKET_STATUS,
@@ -22,11 +23,13 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import type { IssueDeps } from "./github-issue-api";
 import {
 	filePendingIssues,
 	fileTicketIssue,
-	type IssueDeps,
 	MAX_ATTEMPTS,
+	SLOW_ATTEMPTS,
+	SLOW_RETRY_MS,
 	setTicketIssueFiling,
 } from "./github-issues";
 import { type Actor, getTicketThread, openTicket } from "./tickets";
@@ -159,6 +162,42 @@ describe("GitHub issues of bug tickets", () => {
 		});
 	});
 
+	test("the issue names the server, and leaves out the player's name", async () => {
+		const userId = new mongoose.Types.ObjectId();
+		await UserModel.collection.insertOne({
+			_id: userId,
+			email: "crate-fan@example.test",
+			name: "Crate Fan",
+			role: "user",
+		});
+		await GameServerModel.create({
+			address: "203.0.113.9:27015",
+			alias: "titan.tf HK | x1000",
+		});
+		const report = (server: string, map: string) =>
+			openTicket({
+				actor: { ...player(), userId: String(userId) },
+				category: "Server Bug",
+				message: "Crate Fan here, the server froze",
+				source: "game",
+				subject: `Server Bug (${map} @ ${server})`,
+			});
+		const gh = fakeGithub();
+		// The subject holds the server's name; before 19 Dec 2026 its address.
+		const named = await report("titan.tf HK | x1000", "pl_upward");
+		const byAddress = await report("203.0.113.9:27015", "pl_badwater");
+		await fileTicketIssue(named.number, gh.deps);
+		await fileTicketIssue(byAddress.number, gh.deps);
+		expect(gh.calls).toHaveLength(2);
+		for (const call of gh.calls) {
+			const text = `${call.body.title}\n${call.body.body}`;
+			expect(text).toContain("**Server:** titan.tf HK | x1000");
+			expect(text).toContain("the server froze");
+			expect(text).not.toContain("Crate Fan");
+			expect(text).not.toContain("203.0.113.9");
+		}
+	});
+
 	test("the same bug within 24 h is a comment on the first issue", async () => {
 		const gh = fakeGithub();
 		const a = await gameBug(player());
@@ -194,6 +233,7 @@ describe("GitHub issues of bug tickets", () => {
 		const staffId = new mongoose.Types.ObjectId();
 		await UserModel.collection.insertOne({
 			_id: staffId,
+			email: "staff@example.test",
 			name: "Staff",
 			role: "admin",
 		});
@@ -238,7 +278,7 @@ describe("GitHub issues of bug tickets", () => {
 			state: "filed",
 		});
 		expect(gh.calls).toHaveLength(1);
-		expect(gh.gets[0]).toContain("labels=type%3Abug%2Cneeds-repro");
+		expect(gh.gets[0]).toContain("/issues?state=all&since=");
 		expect(await githubOf(t.number)).toMatchObject({ issue: 101 });
 
 		// The same for the comment on the first ticket's issue.
@@ -274,7 +314,7 @@ describe("GitHub issues of bug tickets", () => {
 		expect(await githubOf(t.number)).toBeUndefined();
 	});
 
-	test("the job files open bug tickets (backfill) and gives up after a few failures", async () => {
+	test("the job files open bug tickets (backfill), slows down after failures and stops in the end", async () => {
 		const closed = await gameBug(player(), "pl_upward");
 		await SupportTicketModel.updateOne(
 			{ _id: closed._id },
@@ -289,6 +329,13 @@ describe("GitHub issues of bug tickets", () => {
 		}
 		expect(broken.calls).toHaveLength(MAX_ATTEMPTS);
 		expect((await githubOf(open.number))?.error).toContain("401");
+		// Then one try each time the slow wait is over, and none at the end.
+		for (let i = 0; i < SLOW_ATTEMPTS + 2; i += 1) {
+			const now = new Date(Date.now() + SLOW_RETRY_MS + 60_000);
+			// biome-ignore lint/performance/noAwaitInLoops: runs one after another, like the job
+			await filePendingIssues({ ...broken.deps, now });
+		}
+		expect(broken.calls).toHaveLength(MAX_ATTEMPTS + SLOW_ATTEMPTS);
 
 		// Staff "File on GitHub" resets the tries and files it now.
 		const gh = fakeGithub();

@@ -2,7 +2,11 @@
 // Workshop thumbnail (#1364).
 import { describe, expect, test } from "bun:test";
 
-import { DRAWN_ITEM_IMAGES, workshopItemImage } from "./workshop-item-image";
+import {
+	DRAWN_ITEM_IMAGES,
+	isSubmissionPicture,
+	workshopItemImage,
+} from "./workshop-item-image";
 
 describe("workshopItemImage", () => {
 	test("a name tag gets the drawn name tag, whatever picture it was sent with", () => {
@@ -45,5 +49,36 @@ describe("workshopItemImage", () => {
 		const result = workshopItemImage("Weapon", "  ");
 		expect(result.image).toBeNull();
 		expect(result.problem).toContain("needs its own item picture");
+	});
+});
+
+describe("isSubmissionPicture", () => {
+	const submission = {
+		itemImage: "https://example.com/photo.jpg",
+		thumbnail: "https://example.com/card.webp",
+	};
+
+	test("a drawn kind keeps neither the thumbnail nor the sent item picture", () => {
+		for (const shown of Object.values(submission)) {
+			expect(isSubmissionPicture("Medic Cry", shown, submission)).toBe(true);
+		}
+	});
+
+	test("another kind keeps its own item picture, not the thumbnail", () => {
+		expect(isSubmissionPicture("Emote", submission.itemImage, submission)).toBe(
+			false
+		);
+		expect(isSubmissionPicture("Emote", submission.thumbnail, submission)).toBe(
+			true
+		);
+	});
+
+	test("a picture staff set, or none, did not come from the submission", () => {
+		expect(
+			isSubmissionPicture("Medic Cry", "images/items/custom.png", submission)
+		).toBe(false);
+		expect(
+			isSubmissionPicture("Medic Cry", "", { itemImage: "", thumbnail: "" })
+		).toBe(false);
 	});
 });

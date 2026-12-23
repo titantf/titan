@@ -36,9 +36,9 @@ export type CommunityWeekView = CommunityWeek;
 
 const TOP_CONTRIBUTORS = 10;
 const REWARD_MESSAGE =
-	"You have received a legendary chest for participating and helping to complete this week's community challenge. Next week's reward may be different.";
+	"You have received a legendary chest for participating and helping to complete this week's community goal. Next week's reward may be different.";
 /** The same in a week that also pays by place when it ends (#1406). */
-const BY_PLACE_MESSAGE = `You helped to complete this week's community challenge: here is your ${COMMUNITY_GOAL_REWARD}. ${COMMUNITY_TOP_TEXT}`;
+const BY_PLACE_MESSAGE = `You helped to complete this week's community goal: here is your ${COMMUNITY_GOAL_REWARD}. ${COMMUNITY_TOP_TEXT}`;
 
 /* ------------------------------- read side -------------------------------- */
 
@@ -76,7 +76,7 @@ async function toView(
 	]);
 	const users = await userViews(top.map((t) => t.userId));
 	return {
-		challengeName: challenge?.name ?? "Community Challenge",
+		challengeName: challenge?.name ?? "Community goal",
 		completedAt: week.completedAt ? week.completedAt.toISOString() : null,
 		expiresAt: week.expiresAt.toISOString(),
 		goal: week.goal,
@@ -139,29 +139,6 @@ export async function communityWeekByNumber(weekNumber: number) {
 		week: weekNumber,
 	}).lean();
 	return week ? toView(week) : null;
-}
-
-/** Most recent weeks (newest first) for the history strip. */
-export async function recentCommunityWeeks(limit = 8) {
-	const weeks = await CommunityChallengeWeekModel.find({})
-		.sort({ week: -1 })
-		.limit(limit)
-		.lean();
-	const names = await CommunityChallengeModel.find(
-		{ _id: { $in: weeks.map((w) => w.challengeId) } },
-		{ name: 1 }
-	).lean();
-	const byId = new Map(names.map((n) => [String(n._id), n.name]));
-	return weeks.map((w) => ({
-		challengeName: byId.get(String(w.challengeId)) ?? "Community Challenge",
-		completedAt: w.completedAt ? w.completedAt.toISOString() : null,
-		goal: w.goal,
-		id: String(w._id),
-		percent: percent(w.progress, w.goal),
-		progress: w.progress,
-		status: w.status,
-		week: w.week,
-	}));
 }
 
 /* ------------------------------- jobs ------------------------------------- */
@@ -258,9 +235,9 @@ export async function refreshCommunityChallenge(
 		throw error;
 	}
 	await announce({
-		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community challenge has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
+		description: `**${picked.name} (${picked.points.toLocaleString("en-US")})**\nA new community goal has started. Everyone who helps gets a ${COMMUNITY_GOAL_REWARD} when the goal is met. ${COMMUNITY_TOP_TEXT}`,
 		thumbnail: "https://media2.giphy.com/media/26DNj3iQi58mrvTDW/giphy.gif",
-		title: `Community Challenge — Week ${weekNumber}`,
+		title: `Community goal: week ${weekNumber}`,
 	});
 	return { created: true, week: weekNumber, weekId: String(weekId) };
 }
@@ -402,7 +379,7 @@ async function completeWeek(
 		current.challengeId,
 		{ name: 1, points: 1 }
 	).lean();
-	const title = `Community Challenge — Week ${current.week}`;
+	const title = `Community goal: week ${current.week}`;
 
 	const result = await withTransaction(async (session) => {
 		const claimed = await CommunityChallengeWeekModel.findOneAndUpdate(
@@ -487,9 +464,9 @@ async function completeWeek(
 		return { completed: false, reason: "already" };
 	}
 	await announce({
-		description: `**${challenge?.name ?? "Community Challenge"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community challenge for this week has been completed. Everyone who contributed to the challenge has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
+		description: `**${challenge?.name ?? "Community goal"} (${(challenge?.points ?? current.goal).toLocaleString("en-US")})**\nThe community goal for this week has been completed. Everyone who contributed to the goal has been rewarded.${byPlace ? ` ${COMMUNITY_TOP_TEXT}` : ""}`,
 		thumbnail: "https://emoji.gg/assets/emoji/8777_Approval.gif",
-		title: `Community Challenge Complete — Week ${current.week}`,
+		title: `Community goal complete: week ${current.week}`,
 	});
 	return { completed: true, rewarded: result, week: current.week };
 }

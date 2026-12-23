@@ -17,6 +17,8 @@
 #include <titan/common/utf8>
 #include "hud-pages.sp"
 #include "hud-auto.sp"
+#include "../titan-hud/unusual-pure.sp"
+#include "hud-unusual.sp"
 
 public Plugin myinfo =
 {
@@ -53,6 +55,9 @@ public void OnPluginStart()
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
 	Tests_Run("Titan_GradientColor", Test_Gradient);
 	Tests_Run("Titan_LetterLayout", Test_Letters);
+	Tests_Run("Unusual_Parse", Test_UnusualParse);
+	Tests_Run("Unusual_Height", Test_UnusualHeight);
+	Tests_Run("Unusual_Nearest", Test_UnusualNearest);
 	Tests_End();
 }
 

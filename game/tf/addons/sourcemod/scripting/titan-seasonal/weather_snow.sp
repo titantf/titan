@@ -228,7 +228,7 @@ static void Snow_Stop(int client)
 }
 
 /** The index of a client effect in the EffectDispatch table (added when missing), or INVALID_STRING_INDEX. */
-static int Snow_EffectIndex(const char[] name)
+int Snow_EffectIndex(const char[] name)
 {
 	int table = FindStringTable("EffectDispatch");
 	if (table == INVALID_STRING_TABLE)

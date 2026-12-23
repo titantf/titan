@@ -23,6 +23,7 @@ const read = (rel: string) => readFileSync(join(SCRIPTING, rel), "utf8");
 
 const API_FILES = [
 	"titan-api.sp",
+	"titan-api/breaker.sp",
 	"titan-api/commands.sp",
 	"titan-api/config.sp",
 	"titan-api/counters.sp",
@@ -31,9 +32,11 @@ const API_FILES = [
 	"titan-api/load_state.sp",
 	"titan-api/natives.sp",
 	"titan-api/natives_outbox.sp",
+	"titan-api/notices.sp",
 	"titan-api/outbox.sp",
 	"titan-api/players.sp",
 	"titan-api/pure.sp",
+	"titan-api/results.sp",
 	"titan-api/sessions.sp",
 	"titan-api/settings.sp",
 	"titan-api/snapshot.sp",
@@ -42,6 +45,7 @@ const API_FILES = [
 	"titan-api/store.sp",
 	"titan-api/sync.sp",
 	"titan-api/util.sp",
+	"titan-api/wait.sp",
 ];
 const SOURCES = new Map(API_FILES.map((f) => [f, read(f)]));
 const ALL = [...SOURCES.values()].join("\n");
@@ -380,10 +384,14 @@ describe("titan-api r4 fixes (source pins)", () => {
 	});
 
 	test("replayed notices are shown once (soak-notices-not-replayed)", () => {
-		expect(body("Sync_HandleBatch")).toContain(
-			"Sync_FirstNotice(noticeId, kind, steamid)"
+		expect(body("Sync_HandleBatch")).toContain("Notices_Dispatch(");
+		expect(body("OnRevsResponse")).toContain("Notices_Dispatch(");
+		expect(body("Notices_Dispatch")).toContain(
+			"Notices_First(eventId, kind, steamid, about)"
 		);
-		expect(body("Sync_FirstNotice")).toContain('"%s|%s|%s"');
+		// Two challenges finished by one event are two notices (#1516).
+		expect(body("Notices_First")).toContain('"%s|%s|%s|%s"');
+		expect(body("Notices_About")).toContain('"userChallengeId"');
 	});
 
 	test("the heartbeat reports the outbox health the contract expects (observability)", async () => {

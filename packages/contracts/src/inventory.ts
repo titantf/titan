@@ -1,11 +1,13 @@
 // Response shapes of /api/inventory/* shared by the server, web and native.
 // The server builds these in apps/server/src/services/inventory; clients import
 // the types from here (never from apps/server).
+import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
+import type { UnusualEffectView } from "./unusual-effects";
 
 export interface ItemDef {
 	description: string;
@@ -35,6 +37,8 @@ export interface InventoryRow extends ItemDef {
 	 * Only on single copies (copies mode, inspect); grouped rows leave it out.
 	 */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52); single copies only. */
+	head?: BountyHead | null;
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
@@ -55,6 +59,8 @@ export interface InventoryRow extends ItemDef {
 	 * Sent to the owner only, on single copies; absent otherwise.
 	 */
 	unseen?: boolean;
+	/** The effect of an Unusual title (#1449); single copies only. */
+	unusual?: UnusualEffectView | null;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }
@@ -75,7 +81,30 @@ export type InventoryMode =
 	| "group"
 	| "delete";
 
+/** One choice of a filter and how many rows it lists. */
+export interface InventoryFacet {
+	count: number;
+	value: string;
+}
+
+/**
+ * What each filter of the inventory would list with the other filters as they
+ * are (#1547). A type or rarity that would list nothing is left out.
+ */
+export interface InventoryFacets {
+	/** Rows that stay with their owner: medals and earned Flair. */
+	locked: number;
+	/** Rarest first. */
+	qualities: InventoryFacet[];
+	/** Rows that may be listed or traded. */
+	tradable: number;
+	/** By stored item type. */
+	types: InventoryFacet[];
+}
+
 export interface InventoryPage extends PageResult<InventoryRow> {
+	/** On the first page only. */
+	facets?: InventoryFacets;
 	mode: InventoryMode;
 	owner: InventoryOwner;
 	/** `held`: copies a game, a giveaway, the lottery or a mystery box holds right now. */
@@ -92,6 +121,8 @@ export interface LoadoutSlotDef {
 export interface InspectResult {
 	actions: {
 		equipSlots: LoadoutSlotDef[];
+		/** True for a medal or an earned look: it can never be listed or traded. */
+		marketLocked?: boolean;
 		preview: boolean;
 		primary: "open" | "open-fragment" | "use" | "in-game" | null;
 		sellable: boolean;
@@ -125,6 +156,31 @@ export interface LoadoutSlotResponse {
 export interface LoadoutResponse {
 	activePreset: number;
 	presets: { preset: number; slots: LoadoutSlotView[] }[];
+}
+
+/** One loadout slot an item is worn in. */
+export interface WornSlot {
+	/** The slot's name ("Emote 3"). */
+	label: string;
+	/** 0 is Loadout A. */
+	preset: number;
+	slot: number;
+}
+
+/** An item the player owns and can put on (#1498). */
+export interface OwnedWearable {
+	/** The copy to equip (an inventory item id, never a wrapped present). */
+	id: string;
+	itemId: string;
+	/** Loadout slots it fits. None: a site look, worn on the website. */
+	slots: number[];
+	worn: WornSlot[];
+}
+
+/** `GET /api/inventory/loadout/owned`. */
+export interface OwnedWearablesResponse {
+	activePreset: number;
+	items: OwnedWearable[];
 }
 
 export interface CollectionItem {
@@ -229,6 +285,8 @@ export interface ChestResult {
 	item: ItemDef;
 	/** The level the new copy rolled (null: the item has no level, #852). */
 	level?: number | null;
+	/** The effect of a title that came out Unusual (#1449), else null. */
+	unusual?: UnusualEffectView | null;
 	upgraded: boolean;
 }
 

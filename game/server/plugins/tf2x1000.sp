@@ -12,6 +12,8 @@
 	plugin. Stats from configs/x1000.default.txt go on each weapon and wearable at post_inventory_application
 	(tf2attributes), the Razorback is rebuilt with CreateEntityByName, and EquipWearable comes from
 	gamedata/tf2.titan.txt. tf2attributes has no 64-bit support, so the server runs srcds_run (32-bit).
+	tf2x1000_list names a list on top of the default, configs/x1000.<list>.txt (titantf/titan#1517: "mvm" on the MvM
+	servers). Empty, as in every other mode: the default only.
 */
 
 #pragma semicolon 1
@@ -31,7 +33,7 @@
 
 #define PLUGIN_NAME			"Multiply a Weapon's Stats by 100"
 #define PLUGIN_AUTHOR		"The TF2 x1000 group"
-#define PLUGIN_VERSION		"1.7.5"
+#define PLUGIN_VERSION		"1.7.5.1"
 #define PLUGIN_CONTACT		"http://steamcommunity.com/group/tf2x1000/"
 #define PLUGIN_DESCRIPTION	"It's in the name! Also known as TF2 x1000."
 
@@ -87,6 +89,8 @@ StringMap itemInfoTrie;
 TopMenu globalTopMenu;
 
 char selectedMod[16] = "default";
+bool namedListLoaded; // selectedMod comes from tf2x1000_list
+int weaponsLoaded; // weapons in the file LoadFileIntoTrie read last
 
 ConVar cvarEnabled;
 ConVar cvarGameDesc;
@@ -95,6 +99,7 @@ ConVar cvarHeadScaling;
 ConVar cvarHeadScalingCap;
 ConVar cvarHealthCap;
 ConVar cvarIncludeBots;
+ConVar cvarList;
 ConVar cvarCritsFJ;
 ConVar cvarCritsDiamondback;
 ConVar cvarCritsManmelter;
@@ -153,10 +158,12 @@ public void OnPluginStart()
 	cvarHeadScalingCap = CreateConVar("tf2x1000_headscalingcap", "600.0", "The number of heads before head scaling stops growing their head. 6.0 = 24 heads.", _, true, 0.0, false);
 	cvarHealthCap = CreateConVar("tf2x1000_healthcap", "210000", "The max health a player can have. -1 to disable.", _, true, -1.0, false);
 	cvarIncludeBots = CreateConVar("tf2x1000_includebots", "0", "1 allows bots to receive TF2x1000 weapons, 0 disables this.", _, true, 0.0, true, 1.0);
+	cvarList = CreateConVar("tf2x1000_list", "", "Weapon list on top of configs/x1000.default.txt: \"mvm\" reads configs/x1000.mvm.txt. Empty: the default only.", FCVAR_DONTRECORD);
 	cvarZatoichiSheathThreshold = CreateConVar("tf2x1000_zatoichi_sheath_threshold", "50000", "Minimum required health needed in order to sheath the Half-Zatoichi.  Damage will be 500 regardless.", _, true, 0.0);
 	cvarFeignDeathDuration = FindConVar("tf_feign_death_duration");
 
 	cvarEnabled.AddChangeHook(OnConVarChanged);
+	cvarList.AddChangeHook(OnConVarChanged);
 
 	AutoExecConfig(true, "plugin.tf2x1000");
 
@@ -244,10 +251,62 @@ public void OnConfigsExecuted()
 			SetFailState("Your configs/x1000.default.txt seems to be corrupt. Aborting.");
 		}
 	}
+
+	LoadNamedList();
+}
+
+/**
+ * Loads the list of tf2x1000_list on top of the default (titantf/titan#1517). A weapon in it replaces its whole
+ * default block, the others keep the default. April Fools and FF2/VSH pick their own list and win. A list that is
+ * missing or corrupt leaves the default on.
+ */
+void LoadNamedList()
+{
+	if(!cvarEnabled.BoolValue || itemInfoTrie == null || aprilFools || ff2Running || vshRunning)
+	{
+		return;
+	}
+
+	char list[16];
+	cvarList.GetString(list, sizeof(list));
+	TrimString(list);
+	if(!list[0] || StrEqual(list, "default"))
+	{
+		if(namedListLoaded)
+		{
+			namedListLoaded = false;
+			selectedMod = "default";
+			LogMessage("x1000 list: the default only");
+		}
+		return;
+	}
+
+	itemInfoTrie.Clear(); // a weapon taken out of the list must not stay
+	LoadFileIntoTrie("default", "tf2x1000_base_items");
+	int result = LoadFileIntoTrie(list);
+	if(result != 1)
+	{
+		namedListLoaded = false;
+		selectedMod = "default";
+		LogError("x1000 list \"%s\": configs/x1000.%s.txt %s, the default stays on", list, list, result == -1 ? "is missing" : "is corrupt (its first key must be the list's name)");
+		return;
+	}
+
+	namedListLoaded = true;
+	strcopy(selectedMod, sizeof(selectedMod), list);
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	LogMessage("x1000 list \"%s\" loaded: %d weapons on top of the default, map %s", list, weaponsLoaded, map);
 }
 
 public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] newValue)
 {
+	if(convar == cvarList)
+	{
+		LoadNamedList();
+		return;
+	}
+
 	if(convar == cvarEnabled)
 	{
 		if(cvarEnabled.BoolValue)
@@ -298,6 +357,8 @@ public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] n
 				selectedMod = "aprilfools";
 				LoadFileIntoTrie(selectedMod);
 			}
+
+			LoadNamedList();
 		}
 		else
 		{
@@ -361,6 +422,7 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 	char tmpID[64];
 	char finalbasename[32];
 	int i;
+	int weapons;
 
 	strcopy(finalbasename, sizeof(finalbasename), StrEqual(basename, "") ? rawname : basename);
 
@@ -397,6 +459,7 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 
 					Format(tmpID, sizeof(tmpID), "%s__%s_size", rawname, weapon);
 					itemInfoTrie.SetValue(tmpID, i);
+					weapons++;
 				}
 				while(kv.GotoNextKey());
 				kv.GoBack();
@@ -416,6 +479,7 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 		return -1;
 	}
 	kv.Close();
+	weaponsLoaded = weapons;
 	return 1;
 }
 
@@ -496,6 +560,7 @@ public Action Command_Recache(int client, int args)
 			}
 			default:
 			{
+				LoadNamedList();
 				ReplyToCommand(client, "[TF2x1000] Weapons recached.");
 			}
 		}
@@ -554,6 +619,7 @@ public Action Command_AprilFools(int client, int args)
 		aprilFools = false;
 		selectedMod = "default";
 		LoadFileIntoTrie(selectedMod, "tf2x1000_base_items");
+		LoadNamedList();
 		ReplyToCommand(client, "[TF2x1000] April Fool's mode has been disabled!");
 	}
 	else

@@ -238,7 +238,7 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 			</Tabs>
 
 			{none ? (
-				<p className="rounded-2xl border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
+				<p className="rounded-2xl bg-tint px-4 py-10 text-center text-muted-foreground text-sm">
 					{filter === "struck"
 						? "No coins struck yet. The first goals are close."
 						: "Every coin is struck in Australium. Nothing left to do here."}

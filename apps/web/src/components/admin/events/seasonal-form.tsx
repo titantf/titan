@@ -23,7 +23,8 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { UtcDateTimeField } from "@/components/admin/news/utc-field";
+import { ZonedDateTimeField } from "@/components/admin/news/utc-field";
+import { seasonalDates } from "@/components/events/seasonal-dates";
 import { SeasonalArt } from "@/components/events/seasonal-events";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
@@ -128,11 +129,14 @@ export function SeasonalEventForm({
 		form.clear(ids[field]);
 	};
 	const send = () => {
-		const input = seasonalInputOf(draft);
+		const input = seasonalInputOf(draft, event);
 		if (input) {
 			onSave(input);
 		}
 	};
+	const dates = seasonalDraftErrors(draft).endsAt
+		? null
+		: seasonalInputOf(draft, event);
 	const checks = () => {
 		const errors = seasonalDraftErrors(draft);
 		return {
@@ -190,27 +194,33 @@ export function SeasonalEventForm({
 						</Field>
 					</div>
 					<div className="grid gap-4 sm:grid-cols-2">
-						<UtcDateTimeField
+						<ZonedDateTimeField
 							error={form.error(ids.startsAt)}
 							id={ids.startsAt}
 							invalid={form.invalid(ids.startsAt)}
 							label="Starts"
 							onChange={(startsAt) => set("startsAt", { startsAt })}
 							quick={[]}
+							showUtc
 							value={draft.startsAt}
+							zone={draft.zone}
 						/>
-						<UtcDateTimeField
+						<ZonedDateTimeField
 							error={form.error(ids.endsAt)}
 							id={ids.endsAt}
 							invalid={form.invalid(ids.endsAt)}
 							label="Ends"
 							onChange={(endsAt) => set("endsAt", { endsAt })}
 							quick={[after("1 week", 7), after("2 weeks", 14)]}
+							showUtc
 							value={draft.endsAt}
+							zone={draft.zone}
 						/>
 					</div>
 					<p className="text-muted-foreground text-sm">
-						For a last day of 7 November, set the end to 8 November, 00:00.
+						The site shows the days in UTC: for a last day of 7 November, end at
+						00:00 UTC on 8 November.
+						{dates ? ` Players see "${seasonalDates(dates)}".` : null}
 					</p>
 					<Field>
 						<FieldLabel htmlFor={ids.summary}>Summary</FieldLabel>

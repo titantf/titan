@@ -1,8 +1,11 @@
 // Rules and wire conversion of the event form (pure, no React).
+import type { DiscordEventValues } from "@hype/contracts/events";
+
 import { ApiError } from "@/lib/api-client";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
 
 import type { EventFormValues, RepeatInterval } from "./types";
-import { toDateInput, toLocalInput } from "./utils";
 
 export const MAX_EVENT_TAGS = 10;
 export const MAX_EVENT_BOOSTS = 8;
@@ -16,26 +19,39 @@ export const REPEAT_OPTIONS: { label: string; value: RepeatInterval }[] = [
 ];
 
 const HOUR_MS = 3_600_000;
+/** How long an event lasts when nobody says. */
+const DEFAULT_LENGTH_MS = 2 * HOUR_MS;
 const TRAILING_COMMA_RE = /,$/;
 
-/** A new event: starts this minute, lasts an hour, nothing else set. */
-export function newEventValues(now = new Date()): EventFormValues {
-	const start = new Date(now);
-	start.setSeconds(0, 0);
+/** The instant typed in `zone`, in ms; NaN when it is no date. */
+const instant = (value: string, zone: string): number =>
+	Date.parse(fromViewerInput(value, zone) ?? "");
+
+/**
+ * A new event: starts at a full hour, one to two hours from now (time to have
+ * it approved and to tell people), lasts two hours, nothing else set.
+ */
+export function newEventValues(
+	now = new Date(),
+	zone = viewerZone()
+): EventFormValues {
+	const inTwoHours = toViewerInput(now.getTime() + 2 * HOUR_MS, zone);
+	const startAt = `${inTwoHours.slice(0, 13)}:00`;
 	return {
 		banner: "",
 		boosts: [],
 		canRegister: false,
 		challengeSetId: null,
+		coHostIds: [],
 		contractIds: [],
 		description: "",
-		endAt: toLocalInput(new Date(start.getTime() + HOUR_MS)),
+		endAt: toViewerInput(instant(startAt, zone) + DEFAULT_LENGTH_MS, zone),
 		hostId: null,
 		link: "",
 		repeatEnd: null,
 		repeatInterval: "none",
 		serverIp: "",
-		startAt: toLocalInput(start),
+		startAt,
 		system: false,
 		tags: [],
 		title: "",
@@ -43,33 +59,44 @@ export function newEventValues(now = new Date()): EventFormValues {
 }
 
 /**
- * The saved event as input values (`datetime-local` and `date` on this
- * device's clock). Run it in the browser: on the server it would read the
- * server's time zone.
+ * The saved event as input values (`datetime-local` and `date` in `zone`,
+ * the viewer's). Run it in the browser: the server doesn't know the viewer's
+ * time zone.
  */
-export function editEventValues(initial: EventFormValues): EventFormValues {
+export function editEventValues(
+	initial: Omit<EventFormValues, "campaign">,
+	zone = viewerZone()
+): EventFormValues {
 	return {
 		...initial,
+		// The form keeps the campaign on its own (event-campaign-draft.ts).
+		campaign: undefined,
 		hostId: initial.hostId ?? null,
-		endAt: toLocalInput(initial.endAt),
-		repeatEnd: initial.repeatEnd ? toDateInput(initial.repeatEnd) : null,
-		startAt: toLocalInput(initial.startAt),
+		endAt: toViewerInput(initial.endAt, zone),
+		repeatEnd: initial.repeatEnd
+			? toViewerInput(initial.repeatEnd, zone).slice(0, 10)
+			: null,
+		startAt: toViewerInput(initial.startAt, zone),
 	};
 }
 
 /**
- * The request body: times as ISO strings, the repeat end as the last second
- * of its day, and no repeat end when the event does not repeat.
+ * The request body: times typed in `zone` as ISO strings, the repeat end as
+ * the last second of its day, and no repeat end when the event does not
+ * repeat. A start or end that is no date is sent empty, and the API refuses it.
  */
-export function eventRequestBody(values: EventFormValues): EventFormValues {
+export function eventRequestBody(
+	values: EventFormValues,
+	zone = viewerZone()
+): EventFormValues {
 	return {
 		...values,
-		endAt: new Date(values.endAt).toISOString(),
+		endAt: fromViewerInput(values.endAt, zone) ?? "",
 		repeatEnd:
 			values.repeatInterval !== "none" && values.repeatEnd
-				? new Date(`${values.repeatEnd}T23:59:59`).toISOString()
+				? fromViewerInput(`${values.repeatEnd}T23:59:59`, zone)
 				: null,
-		startAt: new Date(values.startAt).toISOString(),
+		startAt: fromViewerInput(values.startAt, zone) ?? "",
 	};
 }
 
@@ -89,6 +116,79 @@ export function withAllDay(
 	return allDay
 		? { ...values, endAt: `${day}T00:00`, startAt: `${day}T00:00` }
 		: { ...values, endAt: `${day}T23:59` };
+}
+
+/**
+ * How long the event lasts in ms (0: all-day), or null while a time is missing
+ * or the end is before the start.
+ */
+export function eventLength(
+	values: Pick<EventFormValues, "endAt" | "startAt">,
+	zone = viewerZone()
+): number | null {
+	const ms = instant(values.endAt, zone) - instant(values.startAt, zone);
+	return ms >= 0 ? ms : null;
+}
+
+/**
+ * The event moved to a new start, still `length` ms long; an all-day event
+ * stays all-day. The end stays where it is without a length, or while the start
+ * is empty or its year is half-typed ("0002").
+ */
+export function withStart(
+	values: EventFormValues,
+	startAt: string,
+	length: number | null,
+	zone = viewerZone()
+): EventFormValues {
+	const moved = { ...values, startAt };
+	const start = instant(startAt, zone);
+	if (length === null || Number.isNaN(start) || startAt.startsWith("0")) {
+		return moved;
+	}
+	return length === 0
+		? withAllDay(moved, true)
+		: { ...moved, endAt: toViewerInput(start + length, zone) };
+}
+
+/**
+ * The form filled in from a Discord event. What Discord does not have (a
+ * banner, details, a server) stays as it is; without an end time the event
+ * keeps its length, and an all-day one gets the default length.
+ */
+export function withDiscordEvent(
+	values: EventFormValues,
+	event: DiscordEventValues,
+	zone = viewerZone()
+): EventFormValues {
+	const moved = withStart(
+		values,
+		toViewerInput(event.startAt, zone),
+		eventLength(values, zone) || DEFAULT_LENGTH_MS,
+		zone
+	);
+	return {
+		...moved,
+		banner: event.banner || values.banner,
+		description: event.description || values.description,
+		endAt: event.endAt ? toViewerInput(event.endAt, zone) : moved.endAt,
+		link: event.link || values.link,
+		serverIp: event.serverIp || values.serverIp,
+		title: event.title,
+	};
+}
+
+/**
+ * The co-hosts to send: undefined when they are as saved, so the server keeps
+ * its list (another host may have changed it since the form opened).
+ */
+export function changedCoHosts(
+	ids: string[],
+	saved: string[] = []
+): string[] | undefined {
+	const same =
+		ids.length === saved.length && ids.every((id) => saved.includes(id));
+	return same ? undefined : ids;
 }
 
 /**

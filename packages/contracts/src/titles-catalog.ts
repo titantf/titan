@@ -15,17 +15,41 @@ import {
 	type PlayerRegion,
 	playerRegionName,
 } from "./player-regions";
+import { type UnusualEffectView, unusualLine } from "./unusual-effects";
 
-/** The four colours a title can have (web chip fill and chat tag). */
-export const TITLE_TONES = ["gold", "red", "blue", "green"] as const;
+/**
+ * The colours a title can have (web chip fill and chat tag): one per family
+ * of the titles of the day, and one for each region owner, named after the
+ * region (#1432).
+ */
+export const TITLE_TONES = [
+	"gold",
+	"red",
+	"blue",
+	"green",
+	"sea",
+	"eu",
+	"na",
+	"sa",
+	"oce",
+	"asia",
+	"mea",
+] as const;
 export type TitleTone = (typeof TITLE_TONES)[number];
 
 /** Chat colour of each tone (RRGGBB): the tag before the name in game. */
 export const TITLE_TONE_HEX: Readonly<Record<TitleTone, string>> = {
+	asia: "FF8585",
 	blue: "7DB4E6",
+	eu: "74AEFF",
 	gold: "E7B53B",
 	green: "8CC152",
+	mea: "F0D264",
+	na: "B79BFF",
+	oce: "FFAA4D",
 	red: "F2695C",
+	sa: "9BDD5C",
+	sea: "35D6BE",
 };
 
 export const TITLE_ICONS = [
@@ -38,9 +62,18 @@ export const TITLE_ICONS = [
 	"coins",
 	"heart",
 	"lifebuoy",
-	"crown",
+	// A globe turned to the region, for its owner.
+	"globe-sea",
+	"globe-eu",
+	"globe-na",
+	"globe-sa",
+	"globe-oce",
+	"globe-asia",
+	"globe-mea",
 ] as const;
 export type TitleIcon = (typeof TITLE_ICONS)[number];
+/** The icon of a region owner title. */
+export type TitleGlobeIcon = `globe-${PlayerRegion}`;
 
 export type TitlePeriod = "day" | "week";
 
@@ -58,9 +91,11 @@ export interface TitleDef {
 	minimum: number;
 	/** The minimum in words ("3 players"). */
 	minimumText: string;
-	/** Short name on the chip and the chat tag ("Gift Giver", "SEA Owner"). */
+	/** Short name on the chip and the chat tag ("Secret Saxton", "SEA Owner"). */
 	name: string;
 	period: TitlePeriod;
+	/** What puts a player with nothing counted yet on the board. */
+	start: string;
 	tone: TitleTone;
 	unit: TitleUnit;
 	/** Verb before the number: "gifted" + "14 players". */
@@ -74,6 +109,10 @@ type DailyDef = Omit<TitleDef, "label" | "period">;
  * first one here is the chip beside their name and the others sit in its
  * tooltip. Giving comes first (the title this feature started from), then
  * playing, then trading, then the community ones.
+ *
+ * The ids are what is stored, so a title keeps its id and its history when it
+ * gets a new name (the names changed in #1432, services/titles/item-info.ts
+ * renames the items).
  */
 const DAILY = [
 	{
@@ -82,7 +121,8 @@ const DAILY = [
 		id: "gift-giver",
 		minimum: 3,
 		minimumText: "3 players",
-		name: "Gift Giver",
+		name: "Secret Saxton",
+		start: "Gift another player to get on the board.",
 		tone: "red",
 		unit: { one: "player", other: "players" },
 		verb: "gifted",
@@ -93,7 +133,8 @@ const DAILY = [
 		id: "fast-learner",
 		minimum: 5000,
 		minimumText: "5,000 XP",
-		name: "Fast Learner",
+		name: "Tryhard Hat",
+		start: "Earn XP in game to get on the board.",
 		tone: "blue",
 		unit: "xp",
 		verb: "earned",
@@ -104,7 +145,8 @@ const DAILY = [
 		id: "clock-puncher",
 		minimum: 7200,
 		minimumText: "2 hours",
-		name: "Clock Puncher",
+		name: "Lives in Spawn",
+		start: "Play on a team to get on the board.",
 		tone: "blue",
 		unit: "time",
 		verb: "played",
@@ -115,20 +157,22 @@ const DAILY = [
 		id: "contract-killer",
 		minimum: 3,
 		minimumText: "3 contracts",
-		name: "Contract Killer",
+		name: "Mann for Hire",
+		start: "Complete a contract to get on the board.",
 		tone: "blue",
 		unit: { one: "contract", other: "contracts" },
 		verb: "completed",
 	},
 	{
-		how: "Complete the most challenges.",
+		how: "Complete the most campaign contract goals.",
 		icon: "checks",
 		id: "task-master",
 		minimum: 3,
-		minimumText: "3 challenges",
-		name: "Task Master",
+		minimumText: "3 goals",
+		name: "Cart Pusher",
+		start: "Complete a campaign goal to get on the board.",
 		tone: "blue",
-		unit: { one: "challenge", other: "challenges" },
+		unit: { one: "goal", other: "goals" },
 		verb: "completed",
 	},
 	{
@@ -137,7 +181,8 @@ const DAILY = [
 		id: "arms-dealer",
 		minimum: 3,
 		minimumText: "3 buyers",
-		name: "Arms Dealer",
+		name: "Hat Dealer",
+		start: "Sell something on the market to get on the board.",
 		tone: "green",
 		unit: { one: "buyer", other: "buyers" },
 		verb: "sold to",
@@ -148,7 +193,8 @@ const DAILY = [
 		id: "coin-shark",
 		minimum: 3,
 		minimumText: "3 players",
-		name: "Coin Shark",
+		name: "Random Crit",
+		start: "Win a coinflip to get on the board.",
 		tone: "green",
 		unit: { one: "player at coinflip", other: "players at coinflip" },
 		verb: "beat",
@@ -159,7 +205,8 @@ const DAILY = [
 		id: "crowd-pleaser",
 		minimum: 5,
 		minimumText: "5 players",
-		name: "Crowd Pleaser",
+		name: "Conga Leader",
+		start: "Get a like on one of your posts to get on the board.",
 		tone: "red",
 		unit: { one: "player", other: "players" },
 		verb: "got post likes from",
@@ -170,7 +217,8 @@ const DAILY = [
 		id: "helping-hand",
 		minimum: 3,
 		minimumText: "3 players",
-		name: "Helping Hand",
+		name: "Pocket Medic",
+		start: "Get a like on one of your forum replies to get on the board.",
 		tone: "red",
 		unit: { one: "player", other: "players" },
 		verb: "got forum likes from",
@@ -225,14 +273,15 @@ export function regionOfTitle(id: string): PlayerRegion | null {
 
 const regionOwnerDef = (region: PlayerRegion): TitleDef => ({
 	how: `Earn the most XP in game in a week among players from ${playerRegionName(region)}.`,
-	icon: "crown",
+	icon: `globe-${region}`,
 	id: regionOwnerId(region),
 	label: `Owner of ${playerRegionName(region)}`,
 	minimum: REGION_OWNER_MIN_SECONDS,
 	minimumText: "5 hours played in the week",
 	name: `${REGION_SHORT[region]} Owner`,
 	period: "week",
-	tone: "gold",
+	start: "Earn XP in game this week to get on the board.",
+	tone: region,
 	unit: "xp",
 	verb: "earned",
 });
@@ -318,22 +367,26 @@ export interface TitleRef {
 	/**
 	 * The title's own gradient spec ("sweep 7 FF7A7A FFC36B", #1343,
 	 * ./title-gradient.ts); absent on a solid title. Titles with a preset
-	 * (Titan+, the titles of the day) are known by `key` instead.
+	 * (Titan+, the titles of the day, region owners) are known by `key` instead.
 	 */
 	gradient?: string;
 	id: string;
 	/** Registry key of a title a role or result brings ("plus"), ./title-keys.ts. */
 	key?: string;
-	/** The words shown ("Gift Giver", "Admin"). */
+	/** The words shown ("Secret Saxton", "Admin"). */
 	name?: string;
 	others?: string[];
+	/** The effect of the worn copy when it is Unusual (#1449). */
+	unusual?: UnusualEffectView;
 }
 
 /** Tooltip of the chip: full name, how it was won, and the other titles held. */
 export function titleTooltip(ref: TitleRef): string {
 	const def = titleDef(ref.id);
 	if (!def) {
-		return ref.name ?? "";
+		return [ref.name, ref.unusual ? unusualLine(ref.unusual) : ""]
+			.filter(Boolean)
+			.join(", ");
 	}
 	const held =
 		def.period === "week"

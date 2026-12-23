@@ -1,7 +1,7 @@
 // Any player's ledger for staff (admin+). Mounted at /api/admin by ../admin.ts.
 //
 //   GET /ledger/:id?currency&kind&from&to&cursor&limit   XP and wallet history
-//   GET /ledger/:id/chart?currency&from&to               balance, in and out per day
+//   GET /ledger/:id/chart?currency&from&to&timezone      balance, in and out per day
 //   GET /ledger/:id/items?kind&from&to&cursor&limit      item history entries
 //   GET /ledger/:id/check                                balances against the ledger
 //   GET /ledger-check                                    latest check of every player

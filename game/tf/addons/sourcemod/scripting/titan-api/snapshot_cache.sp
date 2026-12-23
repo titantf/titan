@@ -125,23 +125,63 @@ static void Players_CacheSection(int client, const char[] section, JSONObject va
 	}
 }
 
-/** Keep the live sections for TitanAPI_GetJSON (merged on partial fetches). Takes `sections`. */
-static void Players_KeepSections(int client, JSONObject sections, bool full)
+/**
+ * `section` came as an error stub (`{ error }`, the API sends no flat values
+ * with it) while its live values are already in g_Sections.
+ */
+static bool Players_KeepsHeld(int client, JSONObject flat, const char[] section)
+{
+	if ((flat != null && flat.HasKey(section)) || !g_Sections[client].HasKey(section)
+		|| g_Sections[client].IsNull(section))
+	{
+		return false;
+	}
+	JSONObject held = view_as<JSONObject>(g_Sections[client].Get(section));
+	bool live = held != null && !held.HasKey("error");
+	delete held;
+	return live;
+}
+
+/**
+ * Keep the live sections for TitanAPI_GetJSON (merged on partial fetches).
+ * Takes `sections`. An error stub never replaces live values already here
+ * (#1447): the 18+ answer of a player in game does not go away because one
+ * read of it timed out.
+ */
+static void Players_KeepSections(int client, JSONObject sections, JSONObject flat, bool full)
 {
 	if (sections == null)
 	{
 		return;
 	}
+	char section[64];
 	if (full || g_Sections[client] == null)
 	{
-		delete g_Sections[client];
+		if (g_Sections[client] != null)
+		{
+			JSONObjectKeys held = g_Sections[client].Keys();
+			while (held.ReadKey(section, sizeof(section)))
+			{
+				if (sections.HasKey(section) && Players_KeepsHeld(client, flat, section))
+				{
+					JSON old = g_Sections[client].Get(section);
+					sections.Set(section, old);
+					delete old;
+				}
+			}
+			delete held;
+			delete g_Sections[client];
+		}
 		g_Sections[client] = sections;
 		return;
 	}
-	char section[64];
 	JSONObjectKeys keys = sections.Keys();
 	while (keys.ReadKey(section, sizeof(section)))
 	{
+		if (Players_KeepsHeld(client, flat, section))
+		{
+			continue;
+		}
 		JSON child = sections.Get(section);
 		if (child != null)
 		{
@@ -186,7 +226,7 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 	}
 	Store_Commit();
 
-	Players_KeepSections(client, sections, full);
+	Players_KeepSections(client, sections, flat, full);
 
 	bool firstLive = !g_bLoaded[client] || g_bFromCache[client];
 	g_bLoaded[client] = true;

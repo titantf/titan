@@ -63,8 +63,24 @@ export const siteSettingsSchema = new Schema(
 	{
 		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan, 5 Navy)
 		darkSidebar: { default: false, type: Boolean }, // dark_sidebar
+		/** (new) Featured badge ids in header order (#1430, @hype/contracts/featured-badges); absent is the automatic row. */
+		featuredBadges: { default: undefined, type: [String] },
+		/** (new) Featured item ids in card order (#1430, @hype/contracts/featured-items); absent is the automatic set. */
+		featuredItems: { default: undefined, type: [String] },
 		/** (new) Featured stat keys in hero order (#963, @hype/contracts/featured-stats); absent is the default set. */
 		featuredStats: { default: undefined, type: [String] },
+		// (new) what the activity feed may post about the player (#755); absent is on
+		feedAchievements: { default: undefined, type: Boolean },
+		feedBattlepass: { default: undefined, type: Boolean },
+		feedCoinflips: { default: undefined, type: Boolean },
+		feedDrops: { default: undefined, type: Boolean },
+		feedGuildFounded: { default: undefined, type: Boolean },
+		feedGuildJoins: { default: undefined, type: Boolean },
+		feedGuildOwner: { default: undefined, type: Boolean },
+		feedJackpots: { default: undefined, type: Boolean },
+		feedLevels: { default: undefined, type: Boolean },
+		feedRebirths: { default: undefined, type: Boolean },
+		feedTitles: { default: undefined, type: Boolean },
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
 		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)
@@ -77,7 +93,8 @@ export const siteSettingsSchema = new Schema(
 		privateProfile: { default: false, type: Boolean }, // private
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		theme: { default: "grey", type: String }, // theme (colour name)
-		timezone: { default: "", type: String }, // timezone
+		timezone: { default: "", type: String }, // timezone: the zone in use; on Auto the last one a browser reported
+		timezoneFixed: { default: false, type: Boolean }, // (new) the zone was picked by hand; off is Auto (#1476)
 		undercover: { default: false, type: Boolean }, // (new) staff: hide staff tags, admin rank and chat icons from other players (#1242)
 		walletLeather: { default: 0, type: Number }, // (new) wallet leather, 0 Onyx 1 Saddle 2 Oxblood 3 Sage (#968)
 	},

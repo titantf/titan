@@ -15,23 +15,27 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
+import { countWords, RowCount } from "@/components/site/nav-row";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { MAIN_TABS } from "@/config/main-tabs";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
-import type { NavItem } from "@/config/nav-types";
+import type { NavEntry, NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
-import { usePrimaryNav } from "@/hooks/use-primary-nav";
+import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useNavPlaces } from "@/hooks/use-nav-places";
 import { smallAvatar } from "@/lib/avatar";
 import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
+import { viewerOf } from "@/lib/staff-role";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
 import {
 	PHONE_BAR_ITEM as ITEM,
-	PHONE_BAR_PILL as PILL,
 	PhoneBar,
 	PhoneBarFace,
 	PhoneBarIcon,
+	PHONE_BAR_PILL as PILL,
 } from "./phone-bar";
 
 interface Tab {
@@ -146,12 +150,18 @@ export function BottomTabs() {
 	const avatar = smallAvatar(me?.user.image);
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
-	const { hidden } = usePrimaryNav();
-	const newRows = NEW_ROWS.filter(
-		(item) =>
-			isNavVisible(item, me?.user ?? null, flags) &&
-			!hidden.includes(navId(item.href))
-	);
+	const { isHidden } = useNavPlaces();
+	const inMenu = (item: NavEntry) =>
+		isNavVisible(item, viewerOf(me), flags) && !isHidden(navId(item.href));
+	// Everything new or to claim in the menu, as one number (#1559); the "New"
+	// dot of a section only shows while there is none.
+	const { claim, count } = useNavMarks()([
+		...MAIN_TABS,
+		...navGroups.flatMap((group) => group.items).filter(inMenu),
+	]);
+	const marked = claim || count > 0;
+	const newRows = marked ? [] : NEW_ROWS.filter(inMenu);
+	const menuName = me ? "Menu and account" : "Menu";
 
 	const renderTab = (tab: Tab) => {
 		const active = !openMobile && isActivePath(pathname, tab.href);
@@ -189,7 +199,9 @@ export function BottomTabs() {
 				) : null}
 				<button
 					aria-expanded={openMobile}
-					aria-label={me ? "Menu and account" : "Menu"}
+					aria-label={
+						marked ? `${menuName}, ${countWords(count, claim)}` : menuName
+					}
 					className={ITEM}
 					onClick={() => setOpenMobile(true)}
 					type="button"
@@ -200,6 +212,14 @@ export function BottomTabs() {
 						) : (
 							<PhoneBarIcon active={openMobile} icon={MenuIcon} />
 						)}
+						<RowCount
+							claim={claim}
+							className={cn(
+								"absolute -top-1.5 -right-2 ring-2",
+								openMobile ? "ring-background" : "ring-muted"
+							)}
+							count={count}
+						/>
 						{/* A row of the menu is new: the dot of the bell, in the same
 						    place. One per badge, stacked, so it goes once all are opened. */}
 						{newRows.map((item) => (

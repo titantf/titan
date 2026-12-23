@@ -22,7 +22,7 @@ import { Slider } from "@hype/ui/components/slider";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Textarea } from "@hype/ui/components/textarea";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -33,6 +33,7 @@ import { toast } from "@/lib/toast";
 /** Create-party form (legacy lfg/new). */
 export function LfgForm({ options }: { options: LfgTagsResponse }) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const [title, setTitle] = useState("");
 	const [description, setDescription] = useState("");
 	const [players, setPlayers] = useState(options.players.default);
@@ -64,6 +65,8 @@ export function LfgForm({ options }: { options: LfgTagsResponse }) {
 		onSuccess: () => {
 			attempt.reset();
 			toast.success("Party created.");
+			// The Play page list and "Invite to party" know it at once.
+			queryClient.invalidateQueries({ queryKey: ["lfg"] });
 			router.push("/servers/parties");
 			router.refresh();
 		},

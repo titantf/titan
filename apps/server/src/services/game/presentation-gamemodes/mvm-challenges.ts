@@ -1,173 +1,206 @@
-// MvM mission challenges (#934 Machine Attacks, #950 30 Waves):
-// `mvm.challenge.complete` puts the challenge on every listed player's
-// checklist (`GameMvmChallenge`) and grants the challenge XP through the
-// reward kernel, capped per player and UTC hour (`GameMvmChallengeHourly`).
-// Finishing the fifth Adventure episode also awards the 30 Waves
-// `all_adventures` milestone. The round result is never touched.
-import { GameMvmChallengeHourlyModel, GameMvmChallengeModel } from "@hype/db";
+// MvM mission goals (#934 Machine Attacks, #950 30 Waves) as steps of normal
+// challenge packs (#1482, services/challenges/mvm-packs.ts):
+// `mvm.challenge.complete` completes the goal's step for every listed player,
+// with the step's reward, the set bonus and the notice every challenge has.
+// Each player is paid once: a goal done before, in a pack or in the old
+// checklist (`GameMvmChallenge`), pays nothing. Finishing the fifth Adventure
+// mission also completes the 30 Waves `all_adventures` milestone. The round
+// result is never touched.
 import {
-	MVM_CHALLENGE_REWARDS_PER_HOUR,
-	MVM_CHALLENGE_WIN_XP,
-	MVM_CHALLENGE_XP,
-	type MvmChallengeProgress,
-	mvmChallenge,
-	WAVE30_ADVENTURES,
-} from "@hype/game-contract";
+	ChallengeModel,
+	ChallengeSetModel,
+	GameMvmChallengeModel,
+	type mongoose,
+	UserChallengeModel,
+} from "@hype/db";
+import { mvmChallenge, WAVE30_ADVENTURES } from "@hype/game-contract";
 
+import { mvmStepKey } from "../../challenges/mvm-packs";
+import {
+	type CompletableRow,
+	completeChallenge,
+} from "../challenges-contracts/challenges";
 import type { EventCtx } from "../core/registry";
 import { type Player, playerBySteamId, unique } from "./common";
 
-const MILLI = 1000;
+type Id = mongoose.Types.ObjectId;
 
-interface Payload {
+/** The job that makes the packs runs at every start of the website. */
+const PACK_RETRY_MS = 30_000;
+
+interface Goal {
 	challenge: string;
-	map: string;
 	mission: string;
 	pack: string;
+}
+
+interface Payload extends Goal {
+	map: string;
 	players: string[];
 }
 
-interface Outcome {
-	capped: string[];
-	first: string[];
-	rewarded: string[];
-	xp: number;
+interface Step {
+	challenge: CompletableRow["challenge"];
+	goal: Goal;
+	set: CompletableRow["set"];
 }
 
-/** Record one completion; true when it is the player's first. */
-async function record(
+/** The goal's step; null while staff have its set switched off. */
+async function stepOf(ctx: EventCtx, goal: Goal): Promise<Step | null> {
+	const { session } = ctx;
+	const challenge = await ChallengeModel.findOne(
+		{ stepKey: mvmStepKey(goal) },
+		{ name: 1, points: 1, setId: 1 },
+		{ session }
+	).lean<CompletableRow["challenge"] & { setId: Id }>();
+	const set = challenge
+		? await ChallengeSetModel.findById(
+				challenge.setId,
+				{ enabled: 1, name: 1, parkedAt: 1 },
+				{ session }
+			).lean()
+		: null;
+	if (!(challenge && set)) {
+		return ctx.retry("PACK_NOT_READY", PACK_RETRY_MS);
+	}
+	// A set that is off because its mission left the rotation still counts a
+	// run of it (a staff game, the old map still up).
+	return set.enabled || set.parkedAt ? { challenge, goal, set } : null;
+}
+
+/** Completes the step for the player; true when it is new and was paid. */
+async function completeStep(
 	ctx: EventCtx,
 	player: Player,
-	key: { challenge: string; mission: string; pack: string },
-	map: string
+	{ challenge, goal, set }: Step
 ): Promise<boolean> {
-	const prev = await GameMvmChallengeModel.findOneAndUpdate(
-		{ ...key, steamId: player.steamId },
+	const { session } = ctx;
+	const row = await UserChallengeModel.findOneAndUpdate(
+		{ challengeId: challenge._id, userId: player.userId },
 		{
-			$inc: { count: 1 },
-			$set: { lastAt: ctx.receivedAt, map },
-			$setOnInsert: { firstAt: ctx.receivedAt, userId: player.userId },
+			$setOnInsert: {
+				completedAt: null,
+				pinned: false,
+				progress: 0,
+				receivedAt: ctx.occurredAt,
+				setId: set._id,
+				status: "active",
+				steamId: player.steamId,
+			},
 		},
-		{ session: ctx.session, upsert: true }
+		{ returnDocument: "after", session, upsert: true }
 	).lean();
-	return prev === null;
-}
-
-/** Take one reward from the player's hourly allowance; false when it is spent. */
-async function takeHourly(ctx: EventCtx, steamId: string): Promise<boolean> {
-	const hour = ctx.receivedAt.toISOString().slice(0, 13);
-	const row = await GameMvmChallengeHourlyModel.findOne(
-		{ hour, steamId },
-		{ rewards: 1 },
-		{ session: ctx.session }
-	).lean<{ rewards?: number }>();
-	if ((row?.rewards ?? 0) >= MVM_CHALLENGE_REWARDS_PER_HOUR) {
+	if (!row || row.status === "completed") {
 		return false;
 	}
-	await GameMvmChallengeHourlyModel.updateOne(
-		{ hour, steamId },
-		{ $inc: { rewards: 1 }, $setOnInsert: { hour, steamId } },
-		{ session: ctx.session, upsert: true }
+	// Finished and paid in the old checklist, and not carried over yet
+	// (services/challenges/mvm-carry-over.ts): done, but not paid again.
+	const { challenge: id, mission, pack } = goal;
+	const old = await GameMvmChallengeModel.findOne(
+		{ challenge: id, mission, pack, steamId: player.steamId },
+		{ firstAt: 1 },
+		{ session }
+	).lean();
+	if (old) {
+		await UserChallengeModel.updateOne(
+			{ _id: row._id },
+			{
+				$set: {
+					completedAt: old.firstAt,
+					progress: challenge.points,
+					status: "completed",
+				},
+			},
+			{ session }
+		);
+		return false;
+	}
+	if (row.status === "disabled") {
+		await UserChallengeModel.updateOne(
+			{ _id: row._id },
+			{ $set: { status: "active" } },
+			{ session }
+		);
+	}
+	await completeChallenge(
+		ctx,
+		player.userId,
+		{ challenge, row, set },
+		player.steamId
 	);
 	return true;
 }
 
-/** Whether the player has now finished every Adventure episode. */
+/** Whether the player has now finished every Adventure mission. */
 async function finishedAllAdventures(
 	ctx: EventCtx,
-	steamId: string
+	player: Player
 ): Promise<boolean> {
-	const done = await GameMvmChallengeModel.countDocuments(
+	const { session } = ctx;
+	const finishes = await ChallengeModel.find(
 		{
-			challenge: "finish",
-			mission: { $in: WAVE30_ADVENTURES },
-			pack: "wave30",
-			steamId,
+			stepKey: {
+				$in: WAVE30_ADVENTURES.map((mission) =>
+					mvmStepKey({ challenge: "finish", mission, pack: "wave30" })
+				),
+			},
 		},
-		{ session: ctx.session }
+		{ _id: 1 },
+		{ session }
+	).lean();
+	const done = await UserChallengeModel.countDocuments(
+		{
+			challengeId: { $in: finishes.map((c) => c._id) },
+			status: "completed",
+			userId: player.userId,
+		},
+		{ session }
 	);
 	return done >= WAVE30_ADVENTURES.length;
 }
 
+const isAdventureFinish = (goal: Goal): boolean =>
+	goal.pack === "wave30" &&
+	goal.challenge === "finish" &&
+	WAVE30_ADVENTURES.includes(goal.mission);
+
 export async function applyMvmChallengeComplete(
 	ctx: EventCtx,
 	p: Payload
-): Promise<Outcome> {
+): Promise<{ first: string[] }> {
+	const goal: Goal = {
+		challenge: p.challenge,
+		mission: p.mission,
+		pack: p.pack,
+	};
 	const def = mvmChallenge(p.pack, p.mission, p.challenge);
 	if (!def || def.auto) {
 		return ctx.reject(
 			"UNKNOWN_CHALLENGE",
-			`Unknown challenge ${p.pack}/${p.mission}/${p.challenge}`
+			`Unknown challenge ${mvmStepKey(goal)}`
 		);
 	}
-	const xp = def.win ? MVM_CHALLENGE_WIN_XP : MVM_CHALLENGE_XP;
-	const out: Outcome = { capped: [], first: [], rewarded: [], xp };
-	const key = { challenge: p.challenge, mission: p.mission, pack: p.pack };
-	const adventure =
-		p.pack === "wave30" &&
-		p.challenge === "finish" &&
-		WAVE30_ADVENTURES.includes(p.mission);
-	for (const steamId of unique(p.players)) {
+	const first: string[] = [];
+	const step = await stepOf(ctx, goal);
+	const milestone =
+		step && isAdventureFinish(goal)
+			? await stepOf(ctx, {
+					challenge: "all_adventures",
+					mission: "milestones",
+					pack: "wave30",
+				})
+			: null;
+	for (const steamId of step ? unique(p.players) : []) {
 		// biome-ignore lint/performance/noAwaitInLoops: grants are ordered inside one transaction
 		const player = await playerBySteamId(ctx, steamId);
-		if (await record(ctx, player, key, p.map)) {
-			out.first.push(steamId);
+		if (step && (await completeStep(ctx, player, step))) {
+			first.push(steamId);
 		}
-		let bonus = 0;
-		if (adventure && (await finishedAllAdventures(ctx, steamId))) {
-			const milestone = {
-				challenge: "all_adventures",
-				mission: "milestones",
-				pack: "wave30",
-			};
-			if (await record(ctx, player, milestone, p.map)) {
-				bonus = MVM_CHALLENGE_WIN_XP;
-			}
+		if (milestone && (await finishedAllAdventures(ctx, player))) {
+			await completeStep(ctx, player, milestone);
 		}
-		// The cap limits repeat farming; the one-time Adventurer bonus is paid anyway.
-		let grant = xp + bonus;
-		if (!(await takeHourly(ctx, steamId))) {
-			out.capped.push(steamId);
-			if (bonus === 0) {
-				continue;
-			}
-			grant = bonus;
-		}
-		await ctx.rewards.grant(
-			player.userId,
-			[
-				{
-					baseMilliXp: grant * MILLI,
-					kind: "xp",
-					reason: "mvmChallenge",
-				},
-			],
-			{ reason: ctx.type }
-		);
-		out.rewarded.push(steamId);
+		ctx.touch(steamId, "challenges");
 	}
-	ctx.audit({ challenge: `${p.pack}/${p.mission}/${p.challenge}`, map: p.map });
-	return out;
-}
-
-/** A player's completed challenges, newest first (profile checklist). */
-export async function mvmChallengeProgress(
-	steamId: string
-): Promise<MvmChallengeProgress> {
-	const rows = await GameMvmChallengeModel.find(
-		{ steamId },
-		{ challenge: 1, count: 1, lastAt: 1, mission: 1, pack: 1 }
-	)
-		.sort({ lastAt: -1 })
-		.limit(500)
-		.lean();
-	return {
-		completed: rows.map((r) => ({
-			at: r.lastAt.toISOString(),
-			challenge: r.challenge,
-			count: r.count,
-			mission: r.mission,
-			pack: r.pack,
-		})),
-	};
+	ctx.audit({ challenge: mvmStepKey(goal), map: p.map });
+	return { first };
 }

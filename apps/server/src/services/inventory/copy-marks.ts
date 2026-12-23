@@ -1,17 +1,22 @@
 // What the inventory list and the inspect view show on one copy besides its
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
-// it to its history page (#1402); and the paint of a painted name tag or
-// title (#1357). Read side only; wrapping and unwrapping are in
-// ./gift-wrap.ts, painting in ./paint.ts.
+// it to its history page (#1402); the paint of a painted name tag or title
+// (#1357); the effect of an Unusual title (#1449); and whose head a Bounty
+// Head is (#52, ../bounty-heads/view.ts). Read side only; wrapping and
+// unwrapping are in ./gift-wrap.ts, painting in ./paint.ts.
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import {
 	GIFT_WRAP_FUNCTION,
 	type ItemWrapView,
 } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { mongoose } from "@hype/db";
 
+import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import type { HistoryViewer } from "./history-players";
 import { giftViews, type OriginRead } from "./item-gifts";
 
@@ -32,9 +37,12 @@ export interface PaintRead {
 
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
+	bountyHead?: StoredBountyHead | null;
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	serial?: number | null;
+	/** Unusual effect id (#1449). */
+	unusual?: number | null;
 	wrap?: WrapRead | null;
 }
 
@@ -42,10 +50,14 @@ export interface MarkRead {
 export interface CopyMarks {
 	/** How this copy was given (#1053). */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head is (#52). */
+	head?: BountyHead | null;
 	/** A Paint Can's colour on a name tag or title (#1357). */
 	paint?: ItemPaintView | null;
 	/** Its history page, `/item/<serial>` (#1402). */
 	serial?: number | null;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 	/** A Gift Wrap present (#1351). */
 	wrap?: ItemWrapView | null;
 }
@@ -95,29 +107,32 @@ export const paintView = (
 		: null;
 
 /**
- * Gift origin, paint, serial and Gift Wrap of each copy, in order, as `viewer` sees
- * them. A present someone else wrapped has no serial: its history page names
+ * Gift origin, paint, serial, Unusual effect and Gift Wrap of each copy, in
+ * order, as `viewer` sees them. A present someone else wrapped has no serial: its history page names
  * the item inside.
  */
 export async function copyMarks(
 	rows: readonly MarkRead[],
 	viewer: HistoryViewer | null
 ): Promise<CopyMarks[]> {
-	const [gifts, wraps] = await Promise.all([
+	const [gifts, wraps, heads] = await Promise.all([
 		giftViews(
 			rows.map((r) => r.origin),
 			viewer
 		),
 		wrapViews(rows, viewer),
+		bountyHeadViews(rows.map((r) => r.bountyHead)),
 	]);
 	return rows.map((row, i) => {
 		const wrap = wraps[i] ?? null;
 		const hidden = wrap !== null && !wrap.self;
 		return {
 			gift: gifts[i] ?? null,
-			// A present hides what is inside, its paint too.
+			head: heads[i] ?? null,
+			// A present hides what is inside, its paint and effect too.
 			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
+			unusual: hidden ? null : unusualView(row.unusual),
 			wrap,
 		};
 	});
@@ -126,8 +141,10 @@ export async function copyMarks(
 /** Only the marks a copy has: the list leaves the others out. */
 export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.gift ? { gift: marks.gift } : {}),
+	...(marks?.head ? { head: marks.head } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
+	...(marks?.unusual ? { unusual: marks.unusual } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),
 });
 

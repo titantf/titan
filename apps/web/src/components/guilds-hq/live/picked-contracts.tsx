@@ -111,7 +111,7 @@ export function ContractContributors({
 					<li className="flex items-center gap-1.5" key={player.userId}>
 						<PlayerFace className="size-5" player={player} />
 						<span className="font-medium">{player.name}</span>
-						<PlayerLevel steamId={player.steamId} />
+						<PlayerLevel marks={false} steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}
 						</span>

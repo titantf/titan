@@ -73,6 +73,17 @@ stock int TitanLevel_ShownXp(int score, int spentXp)
 	return xp < 0 ? 0 : xp;
 }
 
+/** "[450/1,000]": XP inside the current level of `xp`, on the TitanLevel_FromXp curve. */
+stock void TitanLevel_FormatProgress(int xp, char[] out, int maxlen)
+{
+	int span = xp <= 25000 ? 1000 : 20000;
+	int current = xp <= 25000 ? xp % span : (xp - 25000) % span;
+	char cur[24], max[24];
+	Titan_FormatNumber(current, cur, sizeof(cur));
+	Titan_FormatNumber(span, max, sizeof(max));
+	Format(out, maxlen, "[%s/%s]", cur, max);
+}
+
 /** Colour (hex, no "#") of the R mark for `rebirths`, the colours of the rebirth badge (#774). */
 stock void TitanLevel_RebirthColor(int rebirths, char[] out, int maxlen)
 {

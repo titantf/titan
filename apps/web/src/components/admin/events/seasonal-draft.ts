@@ -9,7 +9,9 @@ import {
 	type StaffSeasonalEvent,
 } from "@hype/contracts/seasonal-events";
 
-import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
+import { shiftInput, typedInstant } from "@/lib/zoned-input";
 
 export interface SeasonalLinkDraft {
 	href: string;
@@ -20,17 +22,19 @@ export interface SeasonalLinkDraft {
 
 export interface SeasonalDraft {
 	banner: string;
-	/** `datetime-local` value, in UTC. */
+	/** `datetime-local` value, in `zone`. */
 	endsAt: string;
 	kind: SeasonalEventKind;
 	links: SeasonalLinkDraft[];
 	published: boolean;
 	/** One reward per line. */
 	rewards: string;
-	/** `datetime-local` value, in UTC. */
+	/** `datetime-local` value, in `zone`. */
 	startsAt: string;
 	summary: string;
 	title: string;
+	/** The zone both dates are typed in, fixed while the form is open. */
+	zone: string;
 }
 
 const KIND_LABELS: Record<SeasonalEventKind, string> = {
@@ -47,17 +51,21 @@ export const SEASONAL_KIND_CHOICES = SEASONAL_EVENT_KINDS.map((value) => ({
 }));
 
 /** The form of a new event, or of `event` when staff change one. */
-export function seasonalDraftOf(event?: StaffSeasonalEvent): SeasonalDraft {
+export function seasonalDraftOf(
+	event?: StaffSeasonalEvent,
+	zone: string = viewerZone()
+): SeasonalDraft {
 	return {
 		banner: event?.banner ?? "",
-		endsAt: toUtcInputValue(event?.endsAt),
+		endsAt: toViewerInput(event?.endsAt, zone),
 		kind: event?.kind ?? "other",
 		links: (event?.links ?? []).map((link, key) => ({ ...link, key })),
 		published: event?.published ?? true,
 		rewards: (event?.rewards ?? []).join("\n"),
-		startsAt: toUtcInputValue(event?.startsAt),
+		startsAt: toViewerInput(event?.startsAt, zone),
 		summary: event?.summary ?? "",
 		title: event?.title ?? "",
+		zone,
 	};
 }
 
@@ -106,8 +114,8 @@ function rewardsError(text: string): string | null {
 }
 
 function endError(draft: SeasonalDraft): string | null {
-	const start = fromUtcInputValue(draft.startsAt);
-	const end = fromUtcInputValue(draft.endsAt);
+	const start = fromViewerInput(draft.startsAt, draft.zone);
+	const end = fromViewerInput(draft.endsAt, draft.zone);
 	return start && end && Date.parse(end) <= Date.parse(start)
 		? "The event must end after it starts."
 		: null;
@@ -134,12 +142,16 @@ export function seasonalDraftErrors(
 	};
 }
 
-/** The body to send; null while a date is missing. */
+/**
+ * The body to send; null while a date is missing. `stored` is the event being
+ * changed: a date staff did not touch is sent back as it was.
+ */
 export function seasonalInputOf(
-	draft: SeasonalDraft
+	draft: SeasonalDraft,
+	stored?: Pick<StaffSeasonalEvent, "endsAt" | "startsAt">
 ): SeasonalEventInput | null {
-	const startsAt = fromUtcInputValue(draft.startsAt);
-	const endsAt = fromUtcInputValue(draft.endsAt);
+	const startsAt = typedInstant(draft.startsAt, draft.zone, stored?.startsAt);
+	const endsAt = typedInstant(draft.endsAt, draft.zone, stored?.endsAt);
 	if (!(startsAt && endsAt)) {
 		return null;
 	}
@@ -156,8 +168,6 @@ export function seasonalInputOf(
 	};
 }
 
-/** `days` after a `datetime-local` value (UTC); "" when there is none yet. */
-export function daysAfter(value: string, days: number): string {
-	const from = fromUtcInputValue(value);
-	return from ? toUtcInputValue(Date.parse(from) + days * 86_400_000) : "";
-}
+/** `days` after a `datetime-local` value, same time; "" when there is none yet. */
+export const daysAfter = (value: string, days: number): string =>
+	shiftInput(value, days * 86_400_000);

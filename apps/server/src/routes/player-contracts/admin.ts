@@ -48,7 +48,8 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 		"/queue",
 		describe({
 			response: playerContractQueueSchema,
-			summary: "Staff queue of player jobs (pending, live, reported, ended)",
+			summary:
+				"Staff queue of workshop contracts (pending, live, reported, ended)",
 			tags: TAGS,
 		}),
 		validate("query", playerContractQueueQuerySchema),
@@ -56,7 +57,7 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/:id/approve",
-		action("Approve a pending player job (it goes live)"),
+		action("Approve a pending workshop contract (it goes live)"),
 		actionLimit,
 		idempotent(),
 		validate("param", playerContractIdParamSchema),
@@ -72,7 +73,7 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/:id/reject",
-		action("Reject a pending player job (full refund, fee included)"),
+		action("Reject a pending workshop contract (full refund, fee included)"),
 		actionLimit,
 		idempotent(),
 		validate("param", playerContractIdParamSchema),
@@ -88,7 +89,9 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/:id/takedown",
-		action("Take down a live player job (unpaid escrow refunded, fee kept)"),
+		action(
+			"Take down a live workshop contract (unpaid escrow refunded, fee kept)"
+		),
 		actionLimit,
 		idempotent(),
 		validate("param", playerContractIdParamSchema),

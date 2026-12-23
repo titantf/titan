@@ -5,6 +5,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 
@@ -20,6 +21,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { dns } from "../servers/steam-link";
 import type { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
 import { ChatHub } from "./live/hub";
@@ -153,11 +155,13 @@ describe("map change markers", () => {
 describe("map change lines in Global", () => {
 	const t0 = Date.now() - 3 * 60 * 60_000;
 	const at = (minute: number) => new Date(t0 + minute * 60_000);
-	const server = { connect: "sg.titan.tf:27015", name: "Titan.TF SG x1000" };
+	const server = { connect: "ml.titan.tf:27015", name: "Titan.TF SG x1000" };
 	const line = (eventId: string, minute: number, map: string, ip = channel) =>
 		recordMapChange({ at: at(minute), channel: ip, eventId, map, server });
 
 	test("one line per real change of a server, rate-limited", async () => {
+		// The server goes by a name; Steam needs its number (#1457).
+		const ipv4 = spyOn(dns, "ipv4").mockResolvedValue("203.0.113.5");
 		const me = await makeUser();
 		await line("g1", 0, "pl_upward"); // first start known: nothing to compare
 		await line("g2", 10, "koth_harvest_final"); // a new map: a line
@@ -178,18 +182,19 @@ describe("map change lines in Global", () => {
 			[
 				"koth_harvest_final",
 				{
-					connectUrl: "steam://connect/sg.titan.tf:27015",
+					connectUrl: "steam://connect/203.0.113.5:27015",
 					name: "[SG] x1000",
 				},
 			],
 			[
 				"pl_upward",
 				{
-					connectUrl: "steam://connect/sg.titan.tf:27015",
+					connectUrl: "steam://connect/203.0.113.5:27015",
 					name: "[SG] x1000",
 				},
 			],
 		]);
+		ipv4.mockRestore();
 		// The server's own channel keeps a marker for every start, unnamed.
 		const own = await openChannel(channel, me);
 		expect(own.maps?.map((m) => m.map)).toEqual([

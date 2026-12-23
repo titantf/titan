@@ -60,13 +60,13 @@ export function donorTierCents(cents: number): number {
  * GET /api/medals/players/:steamId: anyone's medals, for the Medals card on
  * every profile. `progress` is the family medals' progress with the donor
  * total cut to its tier (donorTierCents) and the join date to its day;
- * `flair` is the legacy medal they hold, as GET /api/flair/mine names it.
+ * `flair` is the legacy medals they hold, as GET /api/flair/mine names it.
  */
 export const playerMedalsSchema = z.object({
 	flair: z.object({
-		/** The year on a Titan 2 Legacy medal; null for Titan 1 or none. */
+		/** The year on a Titan 2 Legacy medal; null for any other or none. */
 		badgeYear: z.number().int().nullable(),
-		/** The legacy medal's flair id, when they hold one. */
+		/** The flair ids of the legacy medals they hold. */
 		owned: z.array(z.string()),
 	}),
 	progress: medalProgressSchema,

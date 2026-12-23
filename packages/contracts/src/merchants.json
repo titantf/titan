@@ -252,11 +252,11 @@
       "id": "handler",
       "lines": {
         "greeting": [
-          "G'day. You lookin' for work? Good. I've got jobs, and they don't do themselves.",
-          "Oi, over here. The contracts board's open. Pick a job, do it clean, get paid.",
+          "G'day. You lookin' for work? Good. I've got contracts, and they don't do themselves.",
+          "Oi, over here. The contracts board's open. Pick a contract, do it clean, get paid.",
           "Welcome back, mate. Same deal as always. You do the job, I sign the cheque.",
           "Righto, another one for the board. Professionals only, but I'll make an exception.",
-          "Pull up a crate. Every job on this board's been scouted. Mostly."
+          "Pull up a crate. Every contract on this board's been scouted. Mostly."
         ],
         "interaction": {
           "click": [
@@ -279,7 +279,7 @@
         "onScreen": {
           "claimReady": [
             "You finished {name} and haven't come to collect? Rewards don't keep forever, mate.",
-            "Jobs done and waitin' on you: {count}. Payday's sittin' right there. Go on, claim it."
+            "Contracts done and waitin' on you: {count}. Payday's sittin' right there. Go on, claim it."
           ],
           "deadline": [
             "{name} runs out in {time}. Clock's tickin', mate. Stop readin' and start shootin'.",
@@ -287,16 +287,16 @@
           ],
           "emptyBoard": [
             "Board's bare right now. Even a hunter's got to wait for the game to show up.",
-            "Nothin' on offer this minute. Sit tight, the jobs always come back."
+            "Nothin' on offer this minute. Sit tight, the contracts always come back."
           ],
           "freebie": [
             "{player}, take {item}. Professional courtesy.",
             "{item} for {player}, free. Don't tell the others."
           ],
           "newContract": [
-            "New job on the board: {name}. Pays {reward}. Clean work, if you're quick about it.",
+            "New contract on the board: {name}. Pays {reward}. Clean work, if you're quick about it.",
             "Fresh contract just in. {name}, worth {reward}. I'd take it before someone else does.",
-            "{name}. Pays {reward}. I've seen worse jobs. I've done worse jobs."
+            "{name}. Pays {reward}. I've seen worse contracts. I've done worse contracts."
           ],
           "noFunds": [
             "Can't cover it, {player}. Finish a contract and come back.",
@@ -312,7 +312,7 @@
           ],
           "restock": [
             "The board restocks in {time}. Good time to finish what you've already got.",
-            "Fresh jobs land in {time}. I'll have 'em pinned up before you're back."
+            "Fresh contracts land in {time}. I'll have 'em pinned up before you're back."
           ],
           "roundLose": [
             "We lost. Pack it up, we'll do better next time.",
@@ -331,7 +331,7 @@
             "{player}, I've got a scope too. Remember that."
           ],
           "signedOut": [
-            "Can't hand you a job if I don't know who you are, mate. Sign in, then we'll talk.",
+            "Can't hand you a contract if I don't know who you are, mate. Sign in, then we'll talk.",
             "No name, no contract. That's not personal, that's paperwork."
           ],
           "supplyDrop": [
@@ -372,6 +372,123 @@
       },
       "name": "The Handler",
       "page": "contracts"
+    },
+    {
+      "class": "heavy",
+      "id": "vaultkeeper",
+      "lines": {
+        "greeting": [
+          "Welcome to Bank. I guard vault. Sandvich guards me.",
+          "Hello, little customer. Count slowly. Vaultkeeper is not in hurry.",
+          "Come in. Wipe boots. This is Bank, not battlefield.",
+          "Is good day for counting. One. Two. Many.",
+          "Ah, is you! I remember face. And wallet."
+        ],
+        "interaction": {
+          "click": [
+            "Do not poke Vaultkeeper. Poke buttons. Buttons are below.",
+            "You want to hug vault? Nobody hugs vault. Only me.",
+            "Is visor. Makes numbers green. Very professional.",
+            "Sandvich is not for exchange. Do not ask for rate.",
+            "I count to ten, then you stop clicking. One. Ten."
+          ],
+          "hidden": [
+            "Knock, knock. Vault is closed. These fists are door.",
+            "You knock twice, you get fists of steel. Bank policy."
+          ],
+          "hiddenUndo": ["Fine. Vault is open. Sandvich is back on duty."],
+          "hover": [
+            "You look. I look back. Is called security.",
+            "Next in line, please. There is no line. You are line."
+          ]
+        },
+        "onScreen": {
+          "credits": [
+            "You have {credits}. I counted twice. Second time was for fun.",
+            "{credits}. I say number out loud so you feel important."
+          ],
+          "empty": [
+            "Wallet is empty. Is okay. Is lighter to carry into battle.",
+            "No credits, no gems. Vault is very easy to guard today."
+          ],
+          "freebie": [
+            "{player}, take {item}. Is free. Tell nobody.",
+            "{item} for {player}. I am in good mood."
+          ],
+          "gems": [
+            "{gems} in wallet. Tiny things. Big responsibility.",
+            "I count gems with big fingers. {gems}. It took all morning."
+          ],
+          "noFunds": [
+            "{player}, pocket is empty. I looked. Is very empty.",
+            "Not enough, {player}. Math is cruel."
+          ],
+          "playerNear": [
+            "{player}! Come. Stand in line.",
+            "Hello, {player}. Hands away from vault."
+          ],
+          "roundLose": [
+            "We lost. Count teeth, then try again.",
+            "Bad round. Sandvich is also sad."
+          ],
+          "roundStart": [
+            "Round begins. Vault is locked. Go, go!",
+            "Time to work. Protect team. Protect sandvich."
+          ],
+          "roundWin": [
+            "{team} wins! I write it in ledger.",
+            "Good round for {team}. Very good numbers."
+          ],
+          "shotAt": [
+            "{player}! You shoot at bank man? Bad idea.",
+            "Ow. I write this down, {player}."
+          ],
+          "signedOut": [
+            "I do not show wallet to stranger. Sign in, then we talk numbers.",
+            "Who are you? Vault does not know. Sign in, please."
+          ],
+          "supplyDrop": [
+            "Supplies have landed, {player}. Go before I eat them.",
+            "{player}, box from sky. Is yours, if you are fast."
+          ],
+          "waiting": [
+            "You have order that is not finished. I watch it. With both eyes.",
+            "Order is still waiting. Be patient, like sandvich in fridge."
+          ],
+          "waveLost": [
+            "Wave {wave} was too big. We eat, we try again.",
+            "Robots win wave {wave}. I am very angry at robots."
+          ],
+          "waveStart": [
+            "Wave {wave} comes. Robots want deposit. We give bullets.",
+            "Wave {wave}. Stand behind me. Not too close."
+          ],
+          "waveWon": [
+            "Wave {wave} is scrap now. Good.",
+            "Wave {wave} is over. Robots are overdrawn."
+          ]
+        },
+        "secret": [
+          "It costs four hundred thousand dollars to fire gun for twelve seconds. So I work at Bank.",
+          "Doctor says money cannot buy health. Doctor sends bill anyway.",
+          "Once, Scout asked for loan. We are still laughing.",
+          "Code to vault is sandvich. Forget I said this."
+        ],
+        "secretChance": 0.025
+      },
+      "look": {
+        "egg": {
+          "held": "melee",
+          "items": [331],
+          "weapon": 331
+        },
+        "held": "secondary",
+        "items": [42, 292],
+        "team": "red",
+        "weapon": 42
+      },
+      "name": "The Vaultkeeper",
+      "page": "bank"
     }
   ],
   "version": 1

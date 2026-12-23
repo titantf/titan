@@ -69,7 +69,7 @@ export function fromPlaytime(
 	if (w.claimable) {
 		action = { kind: "claim", label: "Claim" };
 	} else if (!w.claimed) {
-		action = { kind: null, label: "Play on titan servers" };
+		action = { kind: null, label: "Play on Titan servers" };
 	}
 	return contract({
 		action,

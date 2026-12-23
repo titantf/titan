@@ -8,6 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef } from "react";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { QueryError } from "@/components/site/query-state";
 import { joinPages, nextPageOf } from "@/components/updates/hub-feed";
@@ -15,7 +16,7 @@ import { hubHref } from "@/components/updates/hub-params";
 import { MajorBadge } from "@/components/updates/update-card";
 import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
-import { countLabel, formatDate } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 
 import { DateTile } from "./date-tile";
 import { EventBanner } from "./event-banner";
@@ -76,12 +77,10 @@ export function PastEventCard({ item }: { item: UpdateCard }) {
 				</EventBanner>
 			</Link>
 			<div className="flex flex-1 flex-col gap-2 p-4">
-				<time
+				<ViewerDate
+					at={item.date}
 					className="font-medium text-muted-foreground text-xs"
-					dateTime={item.date}
-				>
-					{formatDate(item.date)}
-				</time>
+				/>
 				<Link
 					className="font-semibold text-base leading-snug hover:underline"
 					href={href}

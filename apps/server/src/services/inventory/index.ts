@@ -4,13 +4,7 @@
 // owned row + pruneLoadout).
 export { listCardSeries } from "./card-list";
 export * from "./catalog";
-export {
-	ChatBubbleError,
-	claimStarterBubbles,
-	hasClaimedStarterBubbles,
-	STARTER_BUBBLES,
-	starterItemFields,
-} from "./chat-bubbles";
+export { STARTER_BUBBLES, starterItemFields } from "./chat-bubbles";
 export { listChests, nextChestIds } from "./chest-list";
 export {
 	CHEST_UPGRADE_CHANCE_PCT,

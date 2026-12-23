@@ -58,6 +58,7 @@ handoff Actions_EmitPending 3          # titan-items/actions.sp, deletes the pay
 handoff Counters_EmitRecovered 3       # titan-api/counters.sp, by-ref: deletes and nulls the list
 handoff Players_SerializeSessionPayload 1  # titan-api/sessions.sp: serializes, then deletes the payload
 handoff Players_KeepSections 2         # titan-api/snapshot_cache.sp: stores `sections` or deletes it
+handoff Notices_Dispatch 1             # titan-api/notices.sp: shows each notice, then deletes the list on its only path
 handoff Http_Defer *                   # titan-api/http.sp: Frame_HttpDeliver deletes the forward and the body
 
 # Plugin functions that return a new handle the caller owns.
@@ -70,3 +71,5 @@ creator Qc_NewMenu                     # titan-challenges/quick_types.sp
 handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
 handoff Qc_DisplayAll 1                # titan-challenges/quick_types.sp: deletes the template menu
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
+handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
+handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it

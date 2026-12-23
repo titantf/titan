@@ -18,6 +18,7 @@ import {
 	HEARTBEAT_STALE_SECONDS,
 	type HeartbeatOutbox,
 	parseEventId,
+	serverChanging,
 	serverHeartbeat,
 	serverMap,
 	serverPlayer,
@@ -27,10 +28,16 @@ import type { z } from "zod";
 
 import { cleanServerName } from "../../chat/format";
 import { type MapChangeServer, recordMapChange } from "../../chat/map-changes";
+import { announceMapChanging, announceMapStarted } from "../../chat/map-lines";
 import { CONNECT_TARGET_RE, connectTarget } from "../../servers/format";
 import { heartbeatSnapshot, recordHeartbeat } from "../../servers/game";
+import { awayMs } from "../../servers/live-state/state";
 import { applyLiveChange } from "../../servers/live-state/store";
-import type { PluginChange, Stamp } from "../../servers/live-state/types";
+import type {
+	LiveState,
+	PluginChange,
+	Stamp,
+} from "../../servers/live-state/types";
 import { LISTED_SERVERS } from "../../servers/servers-live";
 import { raiseServerStatSample } from "../../stats/server-stat";
 import { touchPresenceBySteamIds } from "../core/presence";
@@ -120,15 +127,38 @@ function mapLineServer(
 	};
 }
 
-/** Store the map start; Global's line only for a server on the public list. */
+/** `server` when it is on the public list, else null. */
+const ifListed = async (
+	ctx: EventCtx,
+	server: MapChangeServer | null
+): Promise<MapChangeServer | null> =>
+	server &&
+	(await GameServerModel.exists({ _id: ctx.server._id, ...LISTED_SERVERS }))
+		? server
+		: null;
+
+/**
+ * Store the map start (Global's line only for a server on the public list)
+ * and tell the other servers' chat (#1513). Runs after the live document took
+ * the start, which knows how long the server was away before it.
+ */
 async function recordMapStart(
 	ctx: EventCtx,
 	start: Parameters<typeof recordMapChange>[0]
 ): Promise<void> {
-	const listed =
-		start.server &&
-		(await GameServerModel.exists({ _id: ctx.server._id, ...LISTED_SERVERS }));
-	await recordMapChange({ ...start, server: listed ? start.server : null });
+	const server = await ifListed(ctx, start.server ?? null);
+	const previousMap = await recordMapChange({ ...start, server });
+	const live = await ServerLiveModel.findOne({ serverId: ctx.server._id })
+		.select({ downSince: 1, online: 1, since: 1 })
+		.lean<Pick<LiveState, "downSince" | "online" | "since"> | null>();
+	await announceMapStarted({
+		at: start.at,
+		awayMs: live ? awayMs(live, new Date()) : 0,
+		channel: start.channel,
+		map: start.map,
+		previousMap,
+		serverName: server?.name ?? null,
+	});
 }
 
 export function registerServerStatus(): void {
@@ -167,10 +197,27 @@ export function registerServerStatus(): void {
 		};
 	});
 
+	registerEvent(serverChanging, (ctx, p) => {
+		const named = mapLineServer(ctx, "");
+		ctx.afterCommit(async () => {
+			const server = await ifListed(ctx, named);
+			await announceMapChanging({
+				at: ctx.occurredAt,
+				channel: ctx.server.address,
+				humans: p.humans,
+				lateMs: ctx.receivedAt.getTime() - ctx.occurredAt.getTime(),
+				map: p.map,
+				serverName: server?.name ?? null,
+			});
+		});
+		return Promise.resolve({});
+	});
+
 	registerEvent(serverMap, (ctx, p) => {
 		applyAfterCommit(ctx, { kind: "map", ...p });
 		// The server's chat shows the map start as a marker (#802), Global a
-		// real change as a line with a Connect link (#1119).
+		// real change as a line with a Connect link (#1119), the other servers
+		// as "is now on" (#1513).
 		const start = {
 			at: ctx.occurredAt,
 			channel: ctx.server.address,

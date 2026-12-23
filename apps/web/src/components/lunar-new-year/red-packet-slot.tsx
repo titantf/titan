@@ -2,8 +2,10 @@
 
 import { lunarNewYearNow } from "@hype/contracts/lunar-new-year";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import {
 	INVENTORY_KEY,
 	toastError,
@@ -24,12 +26,35 @@ import {
 	type RedPacketBannerState,
 } from "./red-packet-banner";
 
+/* The item window is a chunk of its own, loaded on first open. */
+const InspectDialog = dynamic(
+	() =>
+		import("@/components/inventory/inspect-dialog").then(
+			(m) => m.InspectDialog
+		),
+	{ ssr: false }
+);
+
 const PATH = "/api/inventory/red-packet";
 
 interface RedPacketStatus {
 	claimed: boolean;
 	eligible: boolean;
+	/** An unopened packet the player holds, once this year's was taken. */
+	packetId: string | null;
 	year: number | null;
+}
+
+function bannerState(
+	status: RedPacketStatus | undefined
+): RedPacketBannerState {
+	if (!status) {
+		return "loading";
+	}
+	if (status.claimed) {
+		return status.packetId ? "claimed" : "taken";
+	}
+	return status.eligible ? "ready" : "need-play";
 }
 
 function readPreview(): string | null {
@@ -89,19 +114,21 @@ function ClaimBanner({ now }: { now: number }) {
 			await invalidate();
 		},
 	});
-	let state: RedPacketBannerState = "loading";
-	if (status.data?.claimed) {
-		state = "claimed";
-	} else if (status.data) {
-		state = status.data.eligible ? "ready" : "need-play";
-	}
+	const [opening, setOpening] = useState<string | null>(null);
+	const mounted = useOpenedOnce(opening !== null);
 	return (
-		<RedPacketBanner
-			now={now}
-			onClaim={() => claim.mutate()}
-			pending={claim.isPending}
-			state={state}
-		/>
+		<>
+			<RedPacketBanner
+				now={now}
+				onClaim={() => claim.mutate()}
+				onOpen={() => setOpening(status.data?.packetId ?? null)}
+				pending={claim.isPending}
+				state={bannerState(status.data)}
+			/>
+			{mounted ? (
+				<InspectDialog id={opening} onOpenChange={() => setOpening(null)} />
+			) : null}
+		</>
 	);
 }
 

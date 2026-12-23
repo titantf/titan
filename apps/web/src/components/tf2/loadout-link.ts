@@ -1,11 +1,13 @@
 // A TF2 loadout as a link: everything the builder shows, written into the
 // address so a copied link opens the same merc for anyone, signed in or not.
 // Items go by TF2 definition index, with paint (p, the can's RED colour),
-// style (s), skin (k), wear (w) and unusual effect (u, TF2's id); the team
-// the merc is shown in rides along when it is BLU.
+// style (s), skin (k), wear (w), unusual effect (u, TF2's id), killstreak
+// tier (t) and sheen (h, TF2's id); the team the merc is shown in rides along
+// when it is BLU.
 //
 //   /loadout?tab=tf2&c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
+import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
 import { WEARS } from "@hype/contracts/tf2-items/skin";
 import {
 	isTeamId,
@@ -23,6 +25,7 @@ import {
 	type Kit,
 	type KitItem,
 	SLOT_IDS,
+	type SlotId,
 	type WeaponSlot,
 } from "./loadout-kit";
 import { canColor } from "./paints";
@@ -47,7 +50,7 @@ export const MAX_LOADOUT_NAME = 60;
 export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK =
-	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?$/;
+	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = [
 	"c",
@@ -69,15 +72,32 @@ function writePick(pick: KitItem): string {
 		part("k", pick.skin),
 		part("w", pick.wear),
 		part("u", pick.unusual),
+		part("t", pick.killstreak),
+		part("h", pick.sheen),
 	].join("");
 }
 
-function readPick(text: string | null): KitItem | undefined {
+/** A pick's killstreak and sheen, as far as its slot can have them. */
+function readKillstreak(
+	slot: SlotId,
+	tier: string | undefined,
+	sheen: string | undefined
+): Pick<KitItem, "killstreak" | "sheen"> {
+	return tier && isWeaponSlot(slot)
+		? killstreakFor(slot, {
+				killstreak: Number(tier),
+				...(sheen ? { sheen: Number(sheen) } : {}),
+			})
+		: {};
+}
+
+function readPick(slot: SlotId, text: string | null): KitItem | undefined {
 	const match = text ? PICK.exec(text) : null;
 	if (!match) {
 		return;
 	}
-	const [, defindex, paint, style, skin, wearText, unusual] = match;
+	const [, defindex, paint, style, skin, wearText, unusual, tier, sheen] =
+		match;
 	const wear = WEARS.find((step) => String(step) === wearText);
 	return {
 		defindex: Number(defindex),
@@ -86,6 +106,7 @@ function readPick(text: string | null): KitItem | undefined {
 		...(skin ? { skin: Number(skin) } : {}),
 		...(wear ? { wear } : {}),
 		...(unusual ? { unusual: Number(unusual) } : {}),
+		...readKillstreak(slot, tier, sheen),
 	};
 }
 
@@ -148,7 +169,7 @@ export function readLoadout(search: string): LoadoutLink | null {
 	}
 	const kit: Kit = {};
 	for (const slot of SLOT_IDS) {
-		const pick = readPick(query.get(slot));
+		const pick = readPick(slot, query.get(slot));
 		if (pick) {
 			kit[slot] = pick;
 		}

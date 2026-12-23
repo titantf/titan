@@ -74,8 +74,8 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 								<button
 									aria-pressed={plan === p.id}
 									className={cn(
-										"rounded-lg border p-3 text-left transition-colors hover:bg-muted/40",
-										plan === p.id && "border-foreground bg-muted/50"
+										"rounded-lg bg-tint p-3 text-left transition-colors hover:bg-tint-strong",
+										plan === p.id && "ring-1 ring-foreground"
 									)}
 									key={p.id}
 									onClick={() => setPlan(p.id)}

@@ -59,7 +59,7 @@ function Contributors({
 					<li className="flex items-center gap-1.5" key={player.userId}>
 						<PlayerFace className="size-5" player={player} />
 						<span className="font-medium">{player.name}</span>
-						<PlayerLevel steamId={player.steamId} />
+						<PlayerLevel marks={false} steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}
 						</span>
@@ -148,7 +148,7 @@ export function ContractCard({
 		<article
 			aria-label={contract.title}
 			className={cn(
-				"relative flex flex-col gap-3.5 rounded-2xl border bg-card p-4",
+				"relative flex flex-col gap-3.5 rounded-2xl bg-card p-4",
 				wide &&
 					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8",
 				reached === "gold" && "ring-2 ring-[#f2c14e]/70"

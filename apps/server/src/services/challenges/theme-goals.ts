@@ -3,6 +3,7 @@
 // time limit), the texts with the new number, what it pays, and which
 // challenges cannot become a job because their goal only counts in an event
 // or in a mode Titan does not run. ./theme-jobs.ts writes the jobs.
+import { contractWords } from "@hype/contracts/law-words";
 import type { LawFilter } from "@hype/game-contract";
 
 interface ThemeGoal {
@@ -30,7 +31,7 @@ export const THEME_GOALS: Readonly<Record<string, ThemeGoal>> = {
 	collect_soul: goal(60, "soul"),
 	complete_ma_episode: goal(2, "episode"),
 	complete_mission: goal(3, "mission"),
-	complete_quest: goal(5, "quest"),
+	complete_quest: goal(5, "daily contract"),
 	damage: goal(60_000, "damage", "damage"),
 	damage_supplydrop: goal(5000, "supply drop damage", "supply drop damage"),
 	damage_tank: goal(30_000, "tank damage", "tank damage"),
@@ -211,9 +212,9 @@ export function planThemeJob(challenge: ThemeChallenge): ThemeJobPlan {
 		event: holidayOf(code, filter),
 		goal: wanted,
 		level: pay.level,
-		name,
+		name: contractWords(name),
 		rewards: { ...pay.rewards },
-		task: (kept || counted).slice(0, TASK_MAX),
+		task: contractWords(kept || counted).slice(0, TASK_MAX),
 		timeLimitSeconds: pay.level * DAY_SECONDS,
 	};
 }

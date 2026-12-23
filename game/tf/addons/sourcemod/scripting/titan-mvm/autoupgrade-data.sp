@@ -2,11 +2,12 @@
 // Used by autoupgrade.sp.
 
 #define AUTO_ATTR_LEN 64
-#define AUTO_PLANS_FILE "configs/titan-mvm-autoupgrade.txt"
 #define AUTO_STOCK_LIST "scripts/items/mvm_upgrades.txt"
 #define AUTO_SLOT_PLAYER -1
+#define AUTO_SLOT_CANTEEN 9
 #define AUTO_GROUP_ITEM 0
 #define AUTO_GROUP_PLAYER 1
+#define AUTO_GROUP_CANTEEN 2
 #define AUTO_MAX_BUYS 40
 #define AUTO_LIST_RETRY 10.0
 
@@ -21,113 +22,13 @@ enum struct AutoStep
 {
 	int slot;
 	char attr[AUTO_ATTR_LEN];
+	bool extra;   // waits for the steps before it on TF2's own list
+	bool own;     // the player picked it in !upgradeorder (autoupgrade-order.sp)
 }
 
 char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
-// Keep in step with configs/titan-mvm-autoupgrade.txt (the reasons for each plan are there). Each class:
-// the stock steps, then the Machine Attacks class-list steps (#1327), skipped where the list lacks them.
-static const char s_AutoDefaultPlans[][] =
-{
-	"scout secondary effect bar recharge rate increased",
-	"scout player health regen",
-	"scout primary faster reload rate",
-	"scout primary damage bonus",
-	"scout player dmg taken from bullets reduced",
-	"scout player dmg taken from blast reduced",
-	"scout primary bullets per shot bonus",
-	"scout primary weapon spread bonus",
-	"scout player air dash count",
-	"soldier primary faster reload rate",
-	"soldier primary heal on kill",
-	"soldier primary fire rate bonus",
-	"soldier primary clip size upgrade atomic",
-	"soldier primary rocket specialist",
-	"soldier primary damage bonus",
-	"soldier secondary increase buff duration",
-	"soldier player dmg taken from blast reduced",
-	"soldier player dmg taken from bullets reduced",
-	"soldier player health regen",
-	"soldier primary Blast radius increased",
-	"soldier player rocket jump damage reduction",
-	"pyro primary heal on kill",
-	"pyro primary damage bonus",
-	"pyro primary airblast pushback scale",
-	"pyro primary weapon burn dmg increased",
-	"pyro player dmg taken from bullets reduced",
-	"pyro player health regen",
-	"pyro player dmg taken from blast reduced",
-	"pyro primary flame life bonus",
-	"pyro primary airblast cost decreased",
-	"pyro primary mult airblast refire time",
-	"demoman secondary faster reload rate",
-	"demoman secondary damage bonus",
-	"demoman secondary heal on kill",
-	"demoman secondary fire rate bonus",
-	"demoman primary faster reload rate",
-	"demoman player dmg taken from bullets reduced",
-	"demoman player health regen",
-	"demoman player dmg taken from blast reduced",
-	"demoman secondary max pipebombs increased",
-	"demoman secondary stickybomb charge rate",
-	"demoman secondary Blast radius increased",
-	"demoman player sticky arm time bonus",
-	"heavy primary heal on kill",
-	"heavy primary projectile penetration heavy",
-	"heavy primary fire rate bonus",
-	"heavy primary damage bonus",
-	"heavy primary attack projectiles",
-	"heavy player dmg taken from bullets reduced",
-	"heavy player health regen",
-	"heavy player dmg taken from blast reduced",
-	"heavy primary minigun spinup time decreased",
-	"heavy primary bullets per shot bonus",
-	"heavy primary weapon spread bonus",
-	"heavy player spunup_damage_resistance",
-	"engineer pda engy sentry fire rate increased",
-	"engineer pda engy building health bonus",
-	"engineer player metal regen",
-	"engineer pda engy disposable sentries",
-	"engineer pda bidirectional teleport",
-	"engineer pda engy dispenser radius increased",
-	"engineer player dmg taken from blast reduced",
-	"engineer player dmg taken from bullets reduced",
-	"engineer player engy sentry damage bonus",
-	"engineer player engy sentry radius increased",
-	"engineer player build rate bonus",
-	"engineer player Repair rate increased",
-	"engineer player building cost reduction",
-	"medic secondary generate rage on heal",
-	"medic secondary healing mastery",
-	"medic secondary ubercharge rate bonus",
-	"medic secondary overheal expert",
-	"medic secondary canteen specialist",
-	"medic secondary uber duration bonus",
-	"medic player dmg taken from bullets reduced",
-	"medic player dmg taken from blast reduced",
-	"medic secondary enables aoe heal",
-	"medic player preserve ubercharge",
-	"medic primary add uber charge on hit",
-	"sniper primary explosive sniper shot",
-	"sniper primary SRifle Charge rate increased",
-	"sniper primary damage bonus",
-	"sniper primary projectile penetration",
-	"sniper secondary effect bar recharge rate increased",
-	"sniper player health regen",
-	"sniper player dmg taken from bullets reduced",
-	"sniper primary sniper full charge damage bonus",
-	"sniper primary headshot damage increase",
-	"sniper player aiming no flinch",
-	"spy melee armor piercing",
-	"spy sapper robo sapper",
-	"spy player health regen",
-	"spy player dmg taken from bullets reduced",
-	"spy secondary damage bonus",
-	"spy player dmg taken from blast reduced",
-	"spy player sapper damage bonus",
-	"spy player sapper health bonus",
-	"spy player cloak consume rate decreased"
-};
+#include "autoupgrade-plans.sp"
 
 ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order (the upgrade index)
 ArrayList g_hAutoPlans[10];     // per TFClassType: AutoStep
@@ -251,7 +152,7 @@ void AutoUpgrade_ListKind(char[] out, int size)
 /** True when the station's list has the upgrade of a plan step. */
 bool AutoUpgrade_ListHas(AutoStep step)
 {
-	int group = step.slot == AUTO_SLOT_PLAYER ? AUTO_GROUP_PLAYER : AUTO_GROUP_ITEM;
+	int group = AutoUpgrade_GroupOf(step.slot);
 	AutoEntry entry;
 	for (int i = 0; i < g_hAutoList.Length; i++)
 	{
@@ -262,6 +163,23 @@ bool AutoUpgrade_ListHas(AutoStep step)
 		}
 	}
 	return false;
+}
+
+/** The part of the station's list a slot's upgrades are in ("ui_group"). */
+int AutoUpgrade_GroupOf(int slot)
+{
+	switch (slot)
+	{
+		case AUTO_SLOT_PLAYER:
+		{
+			return AUTO_GROUP_PLAYER;
+		}
+		case AUTO_SLOT_CANTEEN:
+		{
+			return AUTO_GROUP_CANTEEN;
+		}
+	}
+	return AUTO_GROUP_ITEM;
 }
 
 /** As TF2 reads a block (and upgrade-menu.sp): an entry without all five keys ends the block. */
@@ -298,62 +216,45 @@ static void AutoUpgrade_ParseBlock(KeyValues kv, const char[] block, int group)
 	kv.GoBack();
 }
 
-/** The plans file, or the built-in plans when the server has none. */
+/**
+ * The plans are only in the plugin (autoupgrade-plans.sp). A server's configs/titan-mvm-autoupgrade.txt is
+ * not read any more: plugin releases do not update config files, so an old one kept winning over a newer
+ * plan (#1327).
+ */
 static void AutoUpgrade_LoadPlans()
 {
+	int steps = 0;
 	for (int i = 0; i < sizeof(g_hAutoPlans); i++)
 	{
 		g_hAutoPlans[i].Clear();
 	}
-	char path[PLATFORM_MAX_PATH], line[160];
-	BuildPath(Path_SM, path, sizeof(path), AUTO_PLANS_FILE);
-	int steps = 0;
-	File file = OpenFile(path, "r");
-	if (file != null)
+	for (int i = 0; i < sizeof(s_AutoDefaultPlans); i++)
 	{
-		while (!file.EndOfFile() && file.ReadLine(line, sizeof(line)))
-		{
-			steps += AutoUpgrade_AddStep(line) ? 1 : 0;
-		}
-		delete file;
+		steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
 	}
-	if (steps == 0)
-	{
-		strcopy(path, sizeof(path), "the built-in plans");
-		for (int i = 0; i < sizeof(s_AutoDefaultPlans); i++)
-		{
-			steps += AutoUpgrade_AddStep(s_AutoDefaultPlans[i]) ? 1 : 0;
-		}
-	}
-	LogMessage("autoupgrade: has %d plan steps from %s", steps, path);
+	LogMessage("autoupgrade: has %d plan steps from the built-in plans", steps);
 }
 
-/** "<class> <slot> <attribute>"; blank lines and // comments are skipped. */
+/** "<class> [extra] <slot> <attribute>". */
 static bool AutoUpgrade_AddStep(const char[] text)
 {
 	char line[160], word[16];
 	strcopy(line, sizeof(line), text);
-	int comment = StrContains(line, "//");
-	if (comment != -1)
-	{
-		line[comment] = '\0';
-	}
-	TrimString(line);
-	if (line[0] == '\0')
-	{
-		return false;
-	}
+	AutoStep step;
 	int pos = BreakString(line, word, sizeof(word));
 	int class = AutoUpgrade_ClassOf(word);
 	int next = pos == -1 ? -1 : BreakString(line[pos], word, sizeof(word));
-	int slot;
-	if (class == 0 || next == -1 || !AutoUpgrade_SlotOf(word, slot))
+	if (next != -1 && StrEqual(word, "extra", false))
 	{
-		LogError("autoupgrade: plan line skipped (want \"<class> <slot> <attribute>\"): %s", line);
+		step.extra = true;
+		pos += next;
+		next = BreakString(line[pos], word, sizeof(word));
+	}
+	if (class == 0 || next == -1 || !AutoUpgrade_SlotOf(word, step.slot))
+	{
+		LogError("autoupgrade: plan line skipped (want \"<class> [extra] <slot> <attribute>\"): %s", line);
 		return false;
 	}
-	AutoStep step;
-	step.slot = slot;
 	strcopy(step.attr, sizeof(step.attr), line[pos + next]);
 	TrimString(step.attr);
 	StripQuotes(step.attr);
@@ -373,22 +274,40 @@ static int AutoUpgrade_ClassOf(const char[] name)
 	return 0;
 }
 
+static const char s_AutoSlotNames[][] = { "primary", "secondary", "melee", "slot3", "sapper", "pda", "watch", "slot7", "slot8", "canteen" };
+
 /** The item slot of TF2's upgrade command (upgrade-menu.sp); player upgrades are -1. */
 static bool AutoUpgrade_SlotOf(const char[] name, int &slot)
 {
-	static const char names[][] = { "primary", "secondary", "melee", "", "sapper", "pda", "watch" };
 	if (StrEqual(name, "player", false))
 	{
 		slot = AUTO_SLOT_PLAYER;
 		return true;
 	}
-	for (int i = 0; i < sizeof(names); i++)
+	for (int i = 0; i < sizeof(s_AutoSlotNames); i++)
 	{
-		if (names[i][0] != '\0' && StrEqual(name, names[i], false))
+		if (StrEqual(name, s_AutoSlotNames[i], false))
 		{
 			slot = i;
 			return true;
 		}
 	}
 	return false;
+}
+
+/** The slot's name in the plans and the log. */
+void AutoUpgrade_SlotName(int slot, char[] out, int size)
+{
+	if (slot == AUTO_SLOT_PLAYER)
+	{
+		strcopy(out, size, "player");
+	}
+	else if (slot >= 0 && slot < sizeof(s_AutoSlotNames))
+	{
+		strcopy(out, size, s_AutoSlotNames[slot]);
+	}
+	else
+	{
+		strcopy(out, size, "-");
+	}
 }

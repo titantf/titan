@@ -23,16 +23,33 @@ export const cardCacheControl = (sMaxAge: number): string =>
 
 /** Shared-cache seconds per card: how fast what it shows changes. */
 export const CARD_CACHE = {
+	battlepass: 6 * 3600,
+	calendar: 3600,
+	/** A catalogue or market item: its price and how many are for sale. */
+	catalogue: 3600,
+	/** Open until it is flipped, then it shows the winner. */
+	coinflip: 120,
 	/** A banner (lib/og/cover.ts): it changes only when the post is edited. */
 	cover: 6 * 3600,
 	/** A docs page: it changes only with a deploy. */
 	docs: 24 * 3600,
+	giveaway: 600,
+	guild: 3600,
+	help: 24 * 3600,
+	inventory: 3600,
 	item: 24 * 3600,
+	map: 6 * 3600,
+	/** An activity post or a reply: its likes and replies. */
+	post: 1800,
 	profile: 6 * 3600,
 	/** A section card (lib/og/sections.ts): it changes only with a deploy. */
 	section: 24 * 3600,
 	server: 600,
 	thread: 3600,
+	/** A trade post. */
+	trade: 1800,
+	vote: 900,
+	workshop: 3600,
 } as const;
 
 /** A card that failed to draw: the default card, cached briefly so the next request tries again. */

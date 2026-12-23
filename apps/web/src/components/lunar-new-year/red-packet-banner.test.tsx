@@ -43,8 +43,12 @@ describe("red packet banner: 6 Feb 2027 00:00 UTC to 21 Feb 00:00 UTC", () => {
 		expect(banner(day, "need-play")).toContain("5 hours on Titan servers");
 		expect(banner(day, "need-play")).not.toContain("Take your red packet");
 		const claimed = banner(day, "claimed");
-		expect(claimed).toContain('href="/inventory"');
+		expect(claimed).toContain("Open your red packet");
+		expect(claimed).not.toContain('href="/inventory"');
 		expect(claimed).not.toContain("Take your red packet");
+		const taken = banner(day, "taken");
+		expect(taken).toContain("You took yours.");
+		expect(taken).not.toContain("<button");
 	});
 });
 

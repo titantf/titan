@@ -1,14 +1,12 @@
 // The server half of a hub tab of the Contracts page (Daily contracts and the
 // Contract market; Campaign has its own page): one read of
 // `GET /api/progression/hub` with the tab's view, or the player's saved view
-// when the URL holds none. The market shows the side objectives running on the
-// servers (#865) and the board's merchant; Daily keeps the area above its
-// cards free of banners for new players.
+// when the URL holds none. The market shows the board's merchant; Daily keeps
+// the area above its cards free of banners for new players.
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
-import type { RunningSideQuests } from "@hype/contracts/sidequests";
 
 import { ContractsMerchant } from "@/components/merchants/merchants";
-import { apiGet, apiGetPublic } from "@/lib/api";
+import { apiGet } from "@/lib/api";
 import type { PageSearchParams } from "@/lib/search-query";
 
 import { ContractsHubPage } from "./contracts-hub-page";
@@ -19,20 +17,6 @@ import {
 	viewFromQuery,
 	viewToQuery,
 } from "./hub-url";
-import { SideQuestsStrip } from "./side-quests-strip";
-
-/** Side objectives running on the servers; a failed read hides the strip. */
-async function runningSideObjectives(): Promise<RunningSideQuests | null> {
-	try {
-		return await apiGetPublic<RunningSideQuests>(
-			"/api/progression/sidequests",
-			{},
-			{ revalidate: 15 }
-		);
-	} catch {
-		return null;
-	}
-}
 
 const readHub = (qs: string) =>
 	apiGet<ContractsHub>(`/api/progression/hub${qs ? `?${qs}` : ""}`);
@@ -51,10 +35,9 @@ export async function HubTab({
 }) {
 	const fromUrl = asked !== "saved" && hasViewParams(params);
 	const urlView = viewFromQuery(params);
-	const [hub, sideObjectives] = await Promise.all([
-		readHub(fromUrl ? viewToQuery(savedView(urlView, asked)) : "use=saved"),
-		asked === "daily" ? null : runningSideObjectives(),
-	]);
+	const hub = await readHub(
+		fromUrl ? viewToQuery(savedView(urlView, asked)) : "use=saved"
+	);
 	const saved = fromUrl ? null : (hub.view?.filter ?? null);
 	let tab: ContractsTab;
 	if (asked === "saved") {
@@ -71,11 +54,6 @@ export async function HubTab({
 		<>
 			{tab === "bounties" ? <ContractsMerchant /> : null}
 			<ContractsHubPage
-				banner={
-					tab === "bounties" ? (
-						<SideQuestsStrip className="mb-5" data={sideObjectives} />
-					) : undefined
-				}
 				initial={hub}
 				initialView={initialView}
 				saved={saved}

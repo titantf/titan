@@ -16,6 +16,16 @@ export const RESTART_WAITS_MS: readonly number[] = [
 	250, 500, 1000, 2000, 3000, 4000,
 ];
 
+/**
+ * The waits of this process: none during `next build`, where no API runs at
+ * all, so every static page would wait the full 11 seconds for nothing.
+ */
+export function restartWaits(
+	phase: string | undefined = process.env.NEXT_PHASE
+): readonly number[] {
+	return phase === "phase-production-build" ? [] : RESTART_WAITS_MS;
+}
+
 /** Whether `fetch` failed because nothing answered (not an HTTP error). */
 export function isRestartError(error: unknown): boolean {
 	if (!(error instanceof TypeError)) {
@@ -53,7 +63,7 @@ const pause = (ms: number) =>
  */
 export async function throughRestart(
 	send: () => Promise<Response>,
-	waits: readonly number[] = RESTART_WAITS_MS,
+	waits: readonly number[] = restartWaits(),
 	sleep: (ms: number) => Promise<void> = pause,
 	busyBudget: number = BUSY_BUDGET_MS
 ): Promise<Response> {

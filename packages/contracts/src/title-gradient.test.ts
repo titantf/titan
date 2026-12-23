@@ -1,22 +1,30 @@
 import { describe, expect, test } from "bun:test";
+import { PLAYER_REGIONS } from "./player-regions";
 import { TITLE_FUNCTION_FORMAT } from "./staff-item-kind-title";
 import { composeItemFunction, parseItemFunction } from "./staff-item-kinds";
 import { contrastOnBlack, GAME_MIN_CONTRAST } from "./title-colour";
 import {
 	blendTitleGradient,
+	catalogueTitleGradient,
 	DAILY_TITLE_GRADIENTS,
 	formatTitleGradient,
 	gameTitleGradient,
 	mixTitleColours,
 	parseTitleGradient,
 	presetTitleGradient,
+	REGION_TITLE_GRADIENTS,
 	TITAN_PLUS_GRADIENT,
 	titleGradient,
 	titleGradientColourAt,
 	titleGradientOf,
 	titleGradientStyle,
 } from "./title-gradient";
-import { DAILY_TITLE_IDS } from "./titles-catalog";
+import {
+	ALL_TITLES,
+	DAILY_TITLE_IDS,
+	regionOfTitle,
+	TITLE_TONE_HEX,
+} from "./titles-catalog";
 
 describe("title gradient specs (#1343)", () => {
 	test("a spec reads back into the same gradient", () => {
@@ -75,10 +83,35 @@ describe("presets", () => {
 		expect(specs.size).toBe(DAILY_TITLE_IDS.length);
 	});
 
+	test("every region owner has its own gradient, starting on its tone (#1432)", () => {
+		const specs = new Set<string>();
+		for (const { id } of PLAYER_REGIONS) {
+			const gradient = presetTitleGradient(`leaderboard.region.${id}`);
+			expect(gradient).toBe(REGION_TITLE_GRADIENTS[id]);
+			expect(gradient?.stops[0]).toBe(TITLE_TONE_HEX[id]);
+			specs.add(formatTitleGradient(gradient as never));
+		}
+		expect(specs.size).toBe(PLAYER_REGIONS.length);
+	});
+
+	test("a catalogue id finds the same gradient as its item's key", () => {
+		for (const { id } of ALL_TITLES) {
+			const region = regionOfTitle(id);
+			const key = region
+				? `leaderboard.region.${region}`
+				: `leaderboard.daily.${id}`;
+			expect(catalogueTitleGradient(id)).not.toBeNull();
+			expect(catalogueTitleGradient(id)).toBe(presetTitleGradient(key));
+		}
+		expect(catalogueTitleGradient("nope")).toBeNull();
+		expect(catalogueTitleGradient("region-owner:nope")).toBeNull();
+	});
+
 	test("every preset stop reads on black, so the game draws them as they are", () => {
 		for (const gradient of [
 			TITAN_PLUS_GRADIENT,
 			...Object.values(DAILY_TITLE_GRADIENTS),
+			...Object.values(REGION_TITLE_GRADIENTS),
 		]) {
 			for (const stop of gradient.stops) {
 				expect(contrastOnBlack(stop) ?? 0).toBeGreaterThanOrEqual(
@@ -92,7 +125,7 @@ describe("presets", () => {
 	test("other keys have none; a title's own spec counts after the preset", () => {
 		expect(presetTitleGradient("role.admin")).toBeNull();
 		expect(presetTitleGradient("leaderboard.daily.nope")).toBeNull();
-		expect(presetTitleGradient("leaderboard.region.sea")).toBeNull();
+		expect(presetTitleGradient("leaderboard.region.nope")).toBeNull();
 		expect(presetTitleGradient(null)).toBeNull();
 		expect(titleGradientOf({ gradient: "pulse 5 FF0000 0000FF" })?.mode).toBe(
 			"pulse"

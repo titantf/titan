@@ -338,8 +338,8 @@ export function contributionAmount(amountCents: number, currency: string) {
 }
 
 /**
- * edit.php broadcast on every game server: "<name> has just contributed S$N
- * and earned M months of Titan Plus!" (chat with colour tags + center text).
+ * edit.php broadcast on every game server: "<name> has just paid S$N
+ * for M months of Titan+!" (chat with colour tags + center text).
  * Runs inside the grant's transaction, so a rolled-back grant announces nothing.
  */
 export async function broadcastPlusContribution(
@@ -353,11 +353,11 @@ export async function broadcastPlusContribution(
 ): Promise<number> {
 	const name = rconSafe(input.name).slice(0, 64) || "Someone";
 	const amount = contributionAmount(input.amountCents, input.currency);
-	const months = input.months.toLocaleString("en-US");
+	const months = `${input.months.toLocaleString("en-US")} ${input.months === 1 ? "month" : "months"}`;
 	return await queueInGameBroadcast(
 		{
-			center: `${name} has just contributed ${amount} and earned ${months} months of Titan Plus!`,
-			chat: `{titanpink}${name} {titanwhite}has just contributed {titangreen2}${amount}{titanwhite} and earned {titanblue}${months}{titanwhite} months of Titan Plus!`,
+			center: `${name} has just paid ${amount} for ${months} of Titan+!`,
+			chat: `{titanpink}${name} {titanwhite}has just paid {titangreen2}${amount}{titanwhite} for {titanblue}${months}{titanwhite} of Titan+!`,
 		},
 		session
 	);

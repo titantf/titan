@@ -8,7 +8,9 @@
 // recurse through Native_Get while offline until the plugin heap ran out
 // ("Not enough space on the heap" in the old SortCustom comparator).
 
-static char s_Body[16384];
+// A longer answer is delivered but not cached: a cut copy is not JSON, and parsing one throws, so the
+// caller never got its callback (22 Dec: an answer above the 16 KB this buffer had).
+static char s_Body[65536];
 
 /**
  * Build the cache key. False when the key would be cut (too many or too long
@@ -88,10 +90,17 @@ static JSON Http_Parse(const char[] text)
 	return null;
 }
 
+/** False for a body that fills the buffer or does not end as JSON does: it was cut (older versions cached those). */
+static bool Http_BodyWhole()
+{
+	int len = strlen(s_Body);
+	return len > 1 && len < sizeof(s_Body) - 1 && (s_Body[len - 1] == '}' || s_Body[len - 1] == ']') && len != 16383;
+}
+
 /** The cached body for `key` (younger than maxAge seconds), parsed, or null. */
 static JSON Http_Cached(const char[] key, int maxAge)
 {
-	if (key[0] != '\0' && Store_KvGet(key, s_Body, sizeof(s_Body), maxAge))
+	if (key[0] != '\0' && Store_KvGet(key, s_Body, sizeof(s_Body), maxAge) && Http_BodyWhole())
 	{
 		return Http_Parse(s_Body);
 	}
@@ -242,7 +251,7 @@ public void OnHttpGetResponse(HTTPResponse response, any value, const char[] err
 		body = response.Data;
 	}
 	if (status == 200 && body != null && cacheSeconds > 0
-		&& body.ToString(s_Body, sizeof(s_Body), JSON_COMPACT))
+		&& body.ToString(s_Body, sizeof(s_Body), JSON_COMPACT) && Http_BodyWhole())
 	{
 		Store_KvSet(cacheKey, s_Body);
 	}

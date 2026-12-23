@@ -13,6 +13,7 @@
 //
 // Pure data and functions: web, native and the server import this file.
 import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
+import { CONTRIBUTOR_LEVELS, CONTRIBUTOR_POINTS } from "./contributor-levels";
 import type { ItemQuality } from "./items";
 import { isPlayerRegion, playerRegionName } from "./player-regions";
 import { type FixedTitleKey, titleKeyFamily } from "./title-keys";
@@ -34,8 +35,11 @@ const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
 	"event.host": "Rare",
 	"event.legend-of-titan": "Legendary",
 	"event.legend-slayer": "Epic",
+	hero: "Epic",
 	plus: "Uncommon",
 	sponsor: "Epic",
+	twitch: "Rare",
+	youtube: "Rare",
 };
 
 /**
@@ -92,7 +96,7 @@ export function titleItemQuality(
 	if (family === "leaderboard") {
 		return "Epic";
 	}
-	if (family === "donor") {
+	if (family === "donor" || family === "contributor") {
 		return "Rare";
 	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
@@ -103,16 +107,16 @@ const lines = (what: string, how: string): string =>
 
 const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	"card-designer": lines(
-		"Title of titan's card designers.",
+		"Title of Titan's card designers.",
 		"have a card designer application accepted."
 	),
 	contributor: lines(
-		"Title of the players who helped build titan.",
-		"get a commit into a public titantf repository on GitHub and link your GitHub account."
+		"Title of the players who helped build Titan.",
+		"have a commit in a public titantf repository on GitHub, or an issue completed there, and link your GitHub account."
 	),
 	"event.host": lines(
 		"Title of community event hosts.",
-		"host an event staff approved on one of titan's game servers."
+		"host an event staff approved on one of Titan's game servers."
 	),
 	"event.legend-of-titan": lines(
 		"Title of Defeat the 7 Legends.",
@@ -122,21 +126,33 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 		"Title of Defeat the 7 Legends.",
 		"reach a contributor tier (Bronze or better) on a legend that falls."
 	),
+	hero: lines(
+		"Title of Titan's Heroes, who look after the community without being staff.",
+		"have a Hero application accepted, or get a Hero level from staff."
+	),
 	plus: lines(
 		"Title of Titan+ members.",
 		"it comes with an active Titan+ subscription and goes when it ends."
 	),
 	"role.admin": lines(
-		"Staff title of titan's admins.",
+		"Staff title of Titan's admins.",
 		"it comes with the Admin role and goes when the role ends."
 	),
 	"role.mod": lines(
-		"Staff title of titan's moderators.",
+		"Staff title of Titan's moderators.",
 		"it comes with the Moderator role and goes when the role ends."
 	),
 	sponsor: lines(
-		"Title of titan's server sponsors.",
+		"Title of Titan's server sponsors.",
 		"sponsor a game server; it stays while the sponsorship is live."
+	),
+	twitch: lines(
+		"Title of the players who stream Titan on Twitch.",
+		"get a Twitch creator tag, or a Twitch level from staff."
+	),
+	youtube: lines(
+		"Title of the players who make videos about Titan on YouTube.",
+		"get a YouTube creator tag or have a video about Titan approved, or get a YouTube level from staff."
 	),
 };
 
@@ -173,6 +189,38 @@ function rankDescription(rank: string): string | null {
 	);
 }
 
+function contributorDescription(level: string): string {
+	const step = CONTRIBUTOR_LEVELS.find((s) => String(s.level) === level);
+	const name = step?.name ?? `contributor level ${level}`;
+	return lines(
+		`Title of the players at contributor level ${level}, ${name}.`,
+		`reach ${step?.points ?? "more"} contributor points: a merged pull request in a public titantf repository on GitHub is ${CONTRIBUTOR_POINTS.mergedPr}, a completed issue ${CONTRIBUTOR_POINTS.completedIssue}. A level-up swaps it for the next one.`
+	);
+}
+
+/** Season-end places (#473): who the title is for, and the place to reach. */
+const SEASON_PLACES: Readonly<Record<string, { where: string; who: string }>> =
+	{
+		top1: { where: "in first place", who: "the champion" },
+		top10: { where: "in places 2 to 10", who: "the top 10" },
+		top100: { where: "in places 11 to 100", who: "the top 100" },
+	};
+
+function seasonDescription(key: string, rest: string): string {
+	const place = SEASON_PLACES[seasonPlace(key) ?? ""];
+	if (!place) {
+		return lines(
+			`Season title (${rest}).`,
+			"finish a season with this result."
+		);
+	}
+	const season = `Season ${key.split(".").slice(1, -1).join(" ")}`;
+	return lines(
+		`Title of ${place.who} of ${season}.`,
+		`finish ${season} ${place.where} by season XP; it is handed out once, when the season ends.`
+	);
+}
+
 function keyedDescription(key: string): string | null {
 	const family = titleKeyFamily(key);
 	if (family === null) {
@@ -198,11 +246,11 @@ function keyedDescription(key: string): string | null {
 	if (family === "donor") {
 		return lines(`Donor title of level ${rest}.`, `reach donor level ${rest}.`);
 	}
+	if (family === "contributor") {
+		return contributorDescription(rest);
+	}
 	if (family === "season") {
-		return lines(
-			`Season title (${rest}).`,
-			"finish a season with this result."
-		);
+		return seasonDescription(key, rest);
 	}
 	if (family === "leaderboard") {
 		return lines(`Leaderboard title (${rest}).`, "top that leaderboard.");

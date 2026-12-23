@@ -4,7 +4,8 @@
 // it as you go, and take it away as a .pop file the server runs. Missions
 // that use rafmod's keys keep them, in "Other keys" fields and on import.
 // A draft saved to the account has a share link, `?m=<slug>`, that opens it
-// as a draft for whoever follows it.
+// as a draft for whoever follows it. `?copy=<workshop id>` opens a copy of a
+// Workshop mission as a new one (./use-mission-copy).
 
 import { slugSchema } from "@hype/contracts/tf2-creations/common";
 import { Button } from "@hype/ui/components/button";
@@ -17,6 +18,7 @@ import {
 	PlusIcon,
 	Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
@@ -42,8 +44,32 @@ import {
 	saveActiveId,
 	saveDrafts,
 } from "./mission-drafts";
-import { MissionEditor } from "./mission-editor";
-import { MissionsDialog } from "./missions-dialog";
+import { PresetTargetProvider } from "./preset-source";
+import { useMissionCopy } from "./use-mission-copy";
+
+function Opening({ children }: { children: string }) {
+	return (
+		<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
+			<Loader2Icon className="size-4 animate-spin" />
+			{children}
+		</p>
+	);
+}
+
+// Drafts live in the browser, so the server never draws these: they load after
+// the page itself and stay out of its first-load budget (bundle-budget.ts).
+const MissionEditor = dynamic(
+	() => import("./mission-editor").then((m) => m.MissionEditor),
+	{ loading: () => <Opening>Opening the editor…</Opening>, ssr: false }
+);
+const MissionsDialog = dynamic(
+	() => import("./missions-dialog").then((m) => m.MissionsDialog),
+	{ ssr: false }
+);
+const NewMissionDialog = dynamic(
+	() => import("./preset-missions").then((m) => m.NewMissionDialog),
+	{ ssr: false }
+);
 
 /** Delete in two steps, so one stray click loses nothing. */
 function DeleteDraft({ onDelete }: { onDelete: () => void }) {
@@ -123,6 +149,7 @@ export function MissionMaker() {
 	const [activeId, setActiveId] = useState("");
 	const [importing, setImporting] = useState(false);
 	const [browsing, setBrowsing] = useState(false);
+	const [starting, setStarting] = useState(false);
 	const [saved, setSaved] = useState(true);
 	// The latest list and pick, for answers that arrive after a fetch.
 	const latest = useRef({ activeId: "", drafts: [] as Draft[] });
@@ -135,6 +162,16 @@ export function MissionMaker() {
 		saveActiveId(nextActive);
 		writeSlug(next.find((d) => d.id === nextActive));
 	}, []);
+
+	/** A new draft in front of the others. */
+	const add = useCallback(
+		(mission?: Mission) => {
+			const draft = newDraft(mission);
+			setImporting(false);
+			commit([draft, ...latest.current.drafts], draft.id);
+		},
+		[commit]
+	);
 
 	/** A saved mission into a draft: the one made from it before, or a new one. */
 	const openSaved = useCallback(
@@ -196,15 +233,12 @@ export function MissionMaker() {
 			live = false;
 		};
 	}, [openSaved]);
+	// After the effect above, which loads the drafts the copy joins.
+	useMissionCopy(add);
 
 	const active = drafts?.find((d) => d.id === activeId);
 	if (!(drafts && active)) {
-		return (
-			<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
-				<Loader2Icon className="size-4 animate-spin" />
-				Opening your drafts…
-			</p>
-		);
+		return <Opening>Opening your drafts…</Opening>;
 	}
 
 	const select = (id: string) => {
@@ -212,11 +246,6 @@ export function MissionMaker() {
 		setActiveId(id);
 		saveActiveId(id);
 		writeSlug(drafts.find((d) => d.id === id));
-	};
-	const add = (mission?: Mission) => {
-		const draft = newDraft(mission);
-		setImporting(false);
-		commit([draft, ...drafts], draft.id);
 	};
 	const update = (mission: Mission) =>
 		commit(
@@ -259,7 +288,7 @@ export function MissionMaker() {
 					/>
 					<Button
 						className={TOUCH_ROW}
-						onClick={() => add()}
+						onClick={() => setStarting(true)}
 						size="sm"
 						variant="outline"
 					>
@@ -311,15 +340,24 @@ export function MissionMaker() {
 					<ImportPanel map={active.mission.map} onImport={add} />
 				) : null}
 			</div>
-			<MissionEditor
-				key={active.id}
-				mission={active.mission}
-				onChange={update}
+			<PresetTargetProvider mission={active.mission} onChange={update}>
+				<MissionEditor
+					key={active.id}
+					mission={active.mission}
+					onChange={update}
+				/>
+			</PresetTargetProvider>
+			<NewMissionDialog
+				onBlank={() => add()}
+				onOpen={add}
+				onOpenChange={setStarting}
+				open={starting}
 			/>
 			<MissionsDialog
 				onDeleted={onDeleted}
 				onOpen={openSaved}
 				onOpenChange={setBrowsing}
+				onPreset={add}
 				open={browsing}
 				signedIn={Boolean(me)}
 			/>

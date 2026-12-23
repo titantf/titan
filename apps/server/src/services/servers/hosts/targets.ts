@@ -81,7 +81,7 @@ export function agentsByServer(env: Env): Map<string, AgentEntry> {
 		if (!baseUrl) {
 			problem = "The host agent's address is not https or on this machine.";
 		} else if (!token) {
-			problem = "The host agent's token is not set on the titan server.";
+			problem = "The host agent's token is not set on the Titan server.";
 		}
 		agents.set(server.toLowerCase(), {
 			key,
@@ -108,7 +108,7 @@ export interface Resolved {
 }
 
 const NOT_CONNECTED =
-	"Not connected: this server's machine has no panel set up on the titan server yet.";
+	"Not connected: this server's machine has no panel set up on the Titan server yet.";
 
 /** The panel of one registry server: the host agent first, then Alchemy. */
 export function resolveTarget(
@@ -129,7 +129,7 @@ export function resolveTarget(
 	if (!(baseUrl && token && REMOTE_ID_RE.test(alchemyId))) {
 		return {
 			kind: "alchemy",
-			problem: "The Alchemy API address or key is not set on the titan server.",
+			problem: "The Alchemy API address or key is not set on the Titan server.",
 			target: null,
 		};
 	}

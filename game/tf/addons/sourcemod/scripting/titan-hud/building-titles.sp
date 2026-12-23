@@ -62,6 +62,7 @@ void BTitle_Load(int client)
 	g_iBTitleRgb[client][0] = rgb[0];
 	g_iBTitleRgb[client][1] = rgb[1];
 	g_iBTitleRgb[client][2] = rgb[2];
+	Unusual_LoadBuilding(client);
 	BTitle_RemoveOwner(client);
 	BTitle_SyncOwner(client);
 }
@@ -71,6 +72,7 @@ void BTitle_ResetClient(int client)
 	BTitle_RemoveOwner(client);
 	g_sBTitle[client][0] = '\0';
 	g_bBTitleViewer[client] = false;
+	Unusual_ResetClient(client);
 }
 
 /** The title floats this high over a building of this class. */
@@ -96,6 +98,7 @@ void BTitle_Remove(int building)
 	{
 		return;
 	}
+	Unusual_RemoveBuilding(building);
 	int text = EntRefToEntIndex(g_iBTitleText[building]);
 	g_iBTitleText[building] = INVALID_ENT_REFERENCE;
 	g_iBTitleOwner[building] = 0;
@@ -164,6 +167,7 @@ void BTitle_Sync(int building)
 	SDKHook(text, SDKHook_SetTransmit, BTitle_Transmit);
 	g_iBTitleText[building] = EntIndexToEntRef(text);
 	g_iBTitleOwner[building] = owner;
+	Unusual_AddBuilding(building, owner, height);
 }
 
 static void BTitle_SyncOwner(int client)
@@ -238,6 +242,7 @@ public Action Timer_BuildingTitles(Handle timer)
 	{
 		g_iBTitleLogTick = 0;
 		BTitle_Log();
+		Unusual_Log();
 	}
 	return Plugin_Continue;
 }

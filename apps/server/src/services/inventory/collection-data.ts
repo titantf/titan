@@ -47,7 +47,7 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 	{
 		key: "quests",
 		set: { ids: [3671, 3647, 3678], ranges: [[3672, 3674]] },
-		subtitle: "Only in Quests, Challenges, Jobs and Missions",
+		subtitle: "Only from contracts and missions",
 		title: "Exclusive Items",
 	},
 	{

@@ -15,6 +15,8 @@ import {
 
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
+	/** The viewer blocked or unblocked someone, here or on another device. */
+	onBlocks: (data: ChatStreamEvents["blocks"]) => void;
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
 	/** A map started on the channel's server. */
 	onMap: (data: ChatStreamEvents["map"]) => void;
@@ -127,6 +129,7 @@ export function useChatStream({
 			});
 			on(es, "ping", () => undefined);
 			on(es, "reset", () => handlersRef.current.onResync());
+			on(es, "blocks", (data) => handlersRef.current.onBlocks(data));
 			on(es, "message", (data) => handlersRef.current.onMessage(data));
 			on(es, "delete", (data) => handlersRef.current.onDelete(data));
 			on(es, "map", (data) => handlersRef.current.onMap(data));

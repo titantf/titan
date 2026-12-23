@@ -69,7 +69,7 @@ export function stageAll(
 /** The publish step's manifest for desktop-v0.1.0, with a fixed clock. */
 export const manifestOf = (
 	dir: string,
-	extra: { baseUrl?: string; version?: string } = {}
+	extra: { baseUrl?: string; liveFeed?: unknown; version?: string } = {}
 ) =>
 	manifest({
 		dir,

@@ -1,7 +1,7 @@
 /**
- * Class contract ranks (S Class to 100 Year Quest): the hardest contracts,
+ * Class contract ranks (S Class to 100 Year Contract): the hardest contracts,
  * one ladder climbed in order. Each rank asks for a player level and a number
- * of finished contracts of the rank below (S Class: finished job contracts),
+ * of finished contracts of the rank below (S Class: finished market contracts),
  * and gives a long default time limit. Staff tune the numbers in the admin
  * console (`ContractRankRule`); these are the defaults. Shared by the server
  * (accept gate, offers) and the site (labels, lock reasons, admin form).
@@ -10,7 +10,7 @@ import { CLASS_TIERS, type ClassTier, DAY, SECOND } from "./contract-time";
 
 export { CLASS_TIERS, type ClassTier } from "./contract-time";
 
-/** What the rank below is called in a requirement: job contracts for S Class. */
+/** What the rank below is called in a requirement: market contracts for S. */
 export type RankPrior = ClassTier | "job";
 
 export interface RankRule {
@@ -25,12 +25,12 @@ export interface RankRule {
 export type RankRules = Record<ClassTier, RankRule>;
 
 export const RANK_NAMES: Record<ClassTier, { name: string; stamp: string }> = {
-	grand: { name: "Grand Quest", stamp: "GQ" },
+	grand: { name: "Grand Contract", stamp: "GQ" },
 	s: { name: "S Class", stamp: "S" },
 	ss: { name: "SS Class", stamp: "SS" },
 	sss: { name: "SSS Class", stamp: "SSS" },
-	year10: { name: "10 Year Quest", stamp: "10Y" },
-	year100: { name: "100 Year Quest", stamp: "100Y" },
+	year10: { name: "10 Year Contract", stamp: "10Y" },
+	year100: { name: "100 Year Contract", stamp: "100Y" },
 };
 
 /** Default ladder: each rank about twice the effort of the one below. */
@@ -52,19 +52,25 @@ export const RANK_LIMITS = {
 
 export const rankIndex = (tier: ClassTier): number => CLASS_TIERS.indexOf(tier);
 
-/** The rank a player must clear first (S Class: job contracts). */
+/** The rank a player must clear first (S Class: market contracts). */
 export function rankPrior(tier: ClassTier): RankPrior {
 	const i = rankIndex(tier);
 	return i <= 0 ? "job" : (CLASS_TIERS[i - 1] ?? "job");
 }
 
 export const priorName = (prior: RankPrior): string =>
-	prior === "job" ? "job" : RANK_NAMES[prior].name;
+	prior === "job" ? "market" : RANK_NAMES[prior].name;
+
+/** "market contract", "S Class contract", but "Grand Contract" on its own. */
+export const priorContract = (prior: RankPrior): string => {
+	const name = priorName(prior);
+	return name.endsWith("Contract") ? name : `${name} contract`;
+};
 
 export const rankTimeLimitSeconds = (rule: RankRule): number =>
 	(rule.timeLimitDays * DAY) / SECOND;
 
-/** Finished contracts of a player, per rank and for job contracts. */
+/** Finished contracts of a player, per rank and for market contracts. */
 export type RankClears = Record<RankPrior, number>;
 
 export const noClears = (): RankClears => ({
@@ -100,7 +106,7 @@ export function rankRequirement(
 	const parts = [
 		...(level > 0 ? [`Level ${level}`] : []),
 		...(rule.clears > 0
-			? [plural(rule.clears, `finished ${priorName(rankPrior(tier))} contract`)]
+			? [plural(rule.clears, `finished ${priorContract(rankPrior(tier))}`)]
 			: []),
 	];
 	return parts.length > 0 ? parts.join(" and ") : "Open to everyone";
@@ -122,7 +128,7 @@ export function rankLockReason(
 	const prior = rankPrior(tier);
 	const have = input.clears[prior] ?? 0;
 	if (have < rule.clears) {
-		return `Finish ${plural(rule.clears, `${priorName(prior)} contract`)} first. You have ${have}.`;
+		return `Finish ${plural(rule.clears, priorContract(prior))} first. You have ${have}.`;
 	}
 	return null;
 }

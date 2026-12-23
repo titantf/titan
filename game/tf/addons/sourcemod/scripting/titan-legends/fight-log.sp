@@ -1,9 +1,11 @@
-// titan-legends: the damage log of each legend life (#1155). When a legend
-// leaves its slot (killed, removed, or its bot leaving) one game log line
-// says how much damage players scored on it (fight.sp Fight_OnTakeDamage,
-// the same counts as each player's "Your damage" on the HUD): the total, how
-// many players scored, the most one player scored, and the robot's health
-// left. It also counts the hits players landed while the robot could not take
+// titan-legends: what each player did to a legend, and the damage log of each
+// legend life (#1155). Per player there are two counts (fight.sp
+// Fight_OnTakeDamage): the damage dealt, "Your damage" on the HUD, and the pool
+// points scored for it, which pay the loot (robot-loot.sp). They differ on
+// x1000, where a point is several health, and for a hit above 150 (#1464).
+// When a legend leaves its slot (killed, removed, or its bot leaving) one game
+// log line says how many points players scored on it: the total, how many
+// players scored, the most one player scored, and the robot's health left. It also counts the hits players landed while the robot could not take
 // damage (an uber from a Medic bot, a Bonk, the robots' spawn protection), so
 // a "Your damage: 0" can be told apart from damage that is not counted:
 //   titan-legends: legend damage legend="..." id=... end=killed robot=60000
@@ -11,6 +13,31 @@
 
 /** Hits players landed on the legend of each slot while it took no damage. */
 static int s_iShieldedHits[MAX_LEGENDS_ACTIVE];
+
+/** `client` hit the robot of `slot`: `points` of the pool, `dealt` health. */
+void FightLog_AddYours(int slot, int client, int points, int dealt)
+{
+	if (client > 0 && client <= MaxClients)
+	{
+		g_iBossDamage[slot][client] += points;
+		g_iBossDealt[slot][client] += dealt;
+		g_iHudSlot[client] = slot;
+	}
+}
+
+/** A player who left takes their counts with them (the client index is reused). */
+void FightLog_ClearYours(int client)
+{
+	if (client > 0 && client <= MaxClients)
+	{
+		for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+		{
+			g_iBossDamage[slot][client] = 0;
+			g_iBossDealt[slot][client] = 0;
+		}
+		g_iHudSlot[client] = -1;
+	}
+}
 
 /** The legend of `slot` is out on `client`: count from zero. */
 void FightLog_Start(int slot, int client)

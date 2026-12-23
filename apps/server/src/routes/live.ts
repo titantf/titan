@@ -19,6 +19,10 @@
 //
 // `presence=1` is the website's: its stream marks the user present on the
 // web, in place of the heartbeat the site sent before (services/live/presence.ts).
+//
+// `launcher=1` is the launcher's: it shows notifications itself while the
+// stream is open, so browsers on the same network stay quiet
+// (services/live/launcher-presence.ts).
 import { hasRole } from "@hype/auth";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -63,6 +67,8 @@ export const LIVE_CURSOR_QUERY_MAX = 64;
 export const LIVE_CACHE_CONTROL = "no-store, no-transform";
 
 const liveQuerySchema = z.object({
+	/** With `1` the client is a launcher that shows notifications itself. */
+	launcher: z.enum(["1"]).optional(),
 	/** Cursor to continue from (the last SSE id the client saw). */
 	live: z.string().max(LIVE_CURSOR_QUERY_MAX).optional(),
 	/** With `1` the stream also marks its user present on the web. */
@@ -77,10 +83,14 @@ interface StreamIdentity {
 
 /**
  * Who the stream is, from the session this request carried. `presence` is
- * what the client asked for. It only ever concerns the caller's own user,
+ * what the client asked for, like `launcher`. It only ever concerns the caller's own user,
  * who may also post the web heartbeat directly.
  */
-function identityOf(c: AppContext, presence: boolean): StreamIdentity {
+function identityOf(
+	c: AppContext,
+	presence: boolean,
+	launcher: boolean
+): StreamIdentity {
 	const user = c.get("user");
 	const session = c.get("session");
 	const ip = getClientIp(c);
@@ -91,14 +101,21 @@ function identityOf(c: AppContext, presence: boolean): StreamIdentity {
 		};
 	}
 	const scoped = (session as { scope?: string | null }).scope === MOTD_SCOPE;
-	// An in-game (scoped) session reads public pages only: it gets the
-	// public hints and nothing about its user, and is not "on the web".
-	const viewer: LiveViewer = scoped
-		? ANONYMOUS_VIEWER
-		: { admin: hasRole(user.role, "admin"), userId: user.id };
+	// An in-game (scoped) session gets the player's own hints like the pages it
+	// shows (#1561), never the staff ones, and is not "on the web".
+	const viewer: LiveViewer = {
+		admin: !scoped && hasRole(user.role, "admin"),
+		userId: user.id,
+	};
 	return {
 		expiresAt: new Date(session.expiresAt).getTime(),
-		owner: { ip, presence: presence && !scoped, sessionId: session.id, viewer },
+		owner: {
+			ip,
+			launcher: launcher && !scoped,
+			presence: presence && !scoped,
+			sessionId: session.id,
+			viewer,
+		},
 	};
 }
 
@@ -148,7 +165,7 @@ export const liveRoutes = new Hono<AppEnv>().get(
 	describe({
 		contentType: "text/event-stream",
 		description:
-			"One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. `?presence=1` (the website) also marks the user present on the web while the stream is open.",
+			"One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. `?presence=1` (the website) also marks the user present on the web while the stream is open. `?launcher=1` (the launcher) says that this client shows notifications itself: browsers on the same network stay quiet meanwhile.",
 		errors: [
 			{
 				code: "RATE_LIMITED",
@@ -190,7 +207,11 @@ export const liveRoutes = new Hono<AppEnv>().get(
 			return c.body(null, 200);
 		}
 		const query = c.req.valid("query");
-		const { expiresAt, owner } = identityOf(c, query.presence === "1");
+		const { expiresAt, owner } = identityOf(
+			c,
+			query.presence === "1",
+			query.launcher === "1"
+		);
 		const resumeFrom = c.req.header("Last-Event-ID") ?? query.live;
 		let slot: ReturnType<typeof takeLiveStream>;
 		try {

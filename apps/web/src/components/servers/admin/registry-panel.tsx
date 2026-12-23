@@ -243,7 +243,7 @@ export function RegistryPanel({ role }: { role: string }) {
 				{shown.length === 0 ? (
 					<NoListMatch noun="servers" tools={tools} />
 				) : null}
-				<div className="rounded-lg border">
+				<div className="rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>

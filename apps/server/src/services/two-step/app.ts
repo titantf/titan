@@ -8,7 +8,7 @@ import { ENV } from "../../env.server";
 import { HttpError } from "../../lib/errors";
 import { wrongCode } from "./checks";
 import { openSecret, sealSecret } from "./secrets";
-import { ensureTwoStep, loadTwoStep } from "./store";
+import { ensureTwoStep, loadTwoStep, SETUP_DONE } from "./store";
 import { matchTotp, newTotpSecret, totpKey, totpUri } from "./totp";
 
 const ISSUER = "titan.tf";
@@ -75,9 +75,9 @@ export async function finishApp(
 		{ "pendingApp.secretEnc": pending.secretEnc, userId },
 		{
 			$set: {
+				...SETUP_DONE,
 				app: { enabledAt: now, lastStep: step, secretEnc: pending.secretEnc },
 				pendingApp: null,
-				resetAt: null,
 			},
 		}
 	);
@@ -86,10 +86,18 @@ export async function finishApp(
 	}
 }
 
-export const removeApp = async (userId: string): Promise<boolean> =>
-	(
-		await TwoStepModel.updateOne(
-			{ "app.secretEnc": { $exists: true }, userId },
-			{ $set: { app: null, pendingApp: null } }
-		)
-	).modifiedCount === 1;
+/**
+ * False when there was none, or when `last` is false and the other method was
+ * removed at the same moment: only a check made for it removes the last one.
+ */
+export async function removeApp(
+	userId: string,
+	{ last }: { last: boolean }
+): Promise<boolean> {
+	const other = last ? {} : { "passkeys.0": { $exists: true } };
+	const result = await TwoStepModel.updateOne(
+		{ ...other, "app.secretEnc": { $exists: true }, userId },
+		{ $set: { app: null, pendingApp: null } }
+	);
+	return result.modifiedCount === 1;
+}

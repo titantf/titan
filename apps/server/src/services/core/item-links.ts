@@ -28,6 +28,8 @@ type Id = mongoose.Types.ObjectId;
 
 /** What an item card shows. */
 export interface LinkedItem {
+	/** Its colour or text, for the items drawn from it (a name tag); or "". */
+	fn: string;
 	/** Item definition; empty for a wrapped present, which hides it. */
 	id: string;
 	/** Site path or address of the picture. */
@@ -130,7 +132,9 @@ export async function copyStates(
 	return states;
 }
 
-const PRESENT: LinkedItem = {
+/** What anybody but its opener sees of a Gift Wrap present. */
+export const PRESENT: LinkedItem = {
+	fn: "",
 	id: "",
 	image: itemImageUrl(PRESENT_IMAGE),
 	name: PRESENT_NAME,
@@ -139,7 +143,7 @@ const PRESENT: LinkedItem = {
 };
 
 /** The definitions by id and by legacy number. */
-async function loadDefinitions(
+export async function loadDefinitions(
 	refs: ReadonlySet<string>
 ): Promise<Map<string, LinkedItem>> {
 	const found = new Map<string, LinkedItem>();
@@ -159,6 +163,7 @@ async function loadDefinitions(
 	for (const doc of await StoreItemModel.find({ $or: or }).lean()) {
 		const view = toItemDefView(doc as unknown as StoreItemLike);
 		const item: LinkedItem = {
+			fn: view.function,
 			id: view.itemId,
 			image: view.image,
 			name: plainText(view.name),
@@ -171,6 +176,18 @@ async function loadDefinitions(
 		}
 	}
 	return found;
+}
+
+/** What a page shows: its item, hidden in a present, or a private copy's. */
+function shownItem(
+	item: LinkedItem | undefined,
+	copy: CopyState | undefined
+): LinkedItem | undefined {
+	if (copy?.wrapped) {
+		return PRESENT;
+	}
+	const ownerId = copy?.privateOwner;
+	return item && ownerId ? { ...item, ownerId } : item;
 }
 
 /** Finds the items the texts name (one or two indexed queries, or none). */
@@ -207,12 +224,9 @@ export async function lookupItems(
 	const directory = new Map<string, LinkedItem>();
 	for (const [href, target] of targets) {
 		const copy = target.place === "copy" ? copies.get(target.ref) : undefined;
-		const item = definitions.get(refOf(target) ?? "");
-		if (copy?.wrapped) {
-			directory.set(href, PRESENT);
-		} else if (item) {
-			const ownerId = copy?.privateOwner;
-			directory.set(href, ownerId ? { ...item, ownerId } : item);
+		const item = shownItem(definitions.get(refOf(target) ?? ""), copy);
+		if (item) {
+			directory.set(href, item);
 		}
 	}
 	return directory;
@@ -245,7 +259,7 @@ const titleField = (value: string) =>
 const itemLink = (item: LinkedItem, href: string) =>
 	`[${mdLabel(item.name)}](${href} "${[
 		ITEM_LINK_TITLE,
-		...[item.id, item.quality, item.type, item.image].map(titleField),
+		...[item.id, item.quality, item.type, item.image, item.fn].map(titleField),
 	].join(TITLE_SEP)}")`;
 
 /** A copy in a private inventory shows only in texts of its owner. */
@@ -279,6 +293,7 @@ export function linkItems(
 
 /** The attributes an item link may carry; the sanitizers allow these. */
 export const ITEM_DATA_ATTRIBUTES = [
+	"data-fn",
 	"data-image",
 	"data-item",
 	"data-quality",
@@ -297,13 +312,14 @@ export function itemAttributes(
 		return attribs;
 	}
 	const { title: _title, ...rest } = attribs;
-	const [id = "", quality = "", type = "", image = ""] = title
+	const [id = "", quality = "", type = "", image = "", fn = ""] = title
 		.split(TITLE_SEP)
 		.slice(1)
 		.map((field) => decodeURIComponent(field));
 	return {
 		...rest,
 		class: "item-card",
+		"data-fn": fn,
 		"data-image": image,
 		"data-item": id,
 		"data-quality": quality,

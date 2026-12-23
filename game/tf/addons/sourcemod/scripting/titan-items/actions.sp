@@ -196,9 +196,10 @@ bool Actions_Sell(int client)
  * Equip the selected item into `chosen` (a slot key picked in the consumable
  * slot menu), else into the loadout slot being filled, if any. The slot is
  * written at once when it is known: one of those, or the only slot of the
- * type. Otherwise the server picks it and the result writes it.
+ * type. Otherwise the server picks it and the result writes it. `last` false:
+ * another slot follows at once, and that one shows the confirmation.
  */
-bool Actions_Equip(int client, const char[] chosen = "")
+bool Actions_Equip(int client, const char[] chosen = "", bool last = true)
 {
 	char slot[SLOT_KEY_LEN];
 	bool named = chosen[0] != '\0' || g_Menu[client].region[0] != '\0';
@@ -239,8 +240,11 @@ bool Actions_Equip(int client, const char[] chosen = "")
 
 	char text[256];
 	Actions_EquipText(g_Selected[client].type, g_Selected[client].quality, g_Selected[client].name, text, sizeof(text));
-	Actions_Flash(client, text, 2);
-	Actions_ReopenLater(client, 2.0);
+	if (last)
+	{
+		Actions_Flash(client, text, 2);
+		Actions_ReopenLater(client, 2.0);
+	}
 	TitanPerf_Log("equip", "cache", act.pressedAt);
 	return true;
 }
@@ -249,7 +253,7 @@ bool Actions_Equip(int client, const char[] chosen = "")
 #define ACTIONS_CONSUMABLE_SLOTS 8
 
 /** What a slot holds, for a menu row or a log line: its name, "Random Item" or `empty`. */
-static void Actions_SlotHolds(int client, const char[] key, const char[] empty, char[] out, int maxlen)
+void Actions_SlotHolds(int client, const char[] key, const char[] empty, char[] out, int maxlen)
 {
 	SlotContent content;
 	Slots_Read(client, key, content);
@@ -360,7 +364,8 @@ bool Actions_EquipRandom(int client)
 	return true;
 }
 
-bool Actions_Unequip(int client, const char[] slot)
+/** Empty `slot`; `last` as in Actions_Equip. */
+bool Actions_Unequip(int client, const char[] slot, bool last = true)
 {
 	PendingAction act;
 	Actions_Remember(client, act, slot);
@@ -382,8 +387,11 @@ bool Actions_Unequip(int client, const char[] slot)
 	char text[256];
 	Format(text, sizeof(text), "Unequipped %s %s.", g_Selected[client].quality, g_Selected[client].name);
 	Titan_RemoveHexColors(text, sizeof(text));
-	Actions_Flash(client, text, 1);
-	Actions_ReopenLater(client, 0.7);
+	if (last)
+	{
+		Actions_Flash(client, text, 1);
+		Actions_ReopenLater(client, 0.7);
+	}
 	TitanPerf_Log("equip", "cache", act.pressedAt);
 	return true;
 }

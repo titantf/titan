@@ -24,6 +24,7 @@ const {
 	FxRateModel,
 	mongoose,
 	NotificationModel,
+	RoleLevelModel,
 	StoreItemModel,
 	TitleGrantModel,
 	TradeBotDonationModel,
@@ -189,5 +190,27 @@ describe("donor titles", () => {
 		await DonationModel.deleteMany({ amountCents: 2400 });
 		await syncRoleTitlesOf(donor.userId);
 		expect(await keysOf(donor)).toEqual(["donor.1"]);
+	});
+
+	test("a level staff set is the least a player has (#1431)", async () => {
+		await runRoleTitleSync();
+		const donor = await makePlayer();
+		const byHand = { role: "donor" as const, userId: donor.userId };
+		await RoleLevelModel.create({
+			...byHand,
+			level: 2,
+			reason: "Hosted a server",
+			setAt: new Date(),
+			setBy: donor.userId,
+		});
+		await syncRoleTitlesOf(donor.userId);
+		expect(await keysOf(donor)).toEqual(["donor.2"]);
+		expect((await donorLevelOf(donor.id))?.name).toBe("Backer");
+
+		await pay(donor, 8000);
+		await syncRoleTitlesOf(donor.userId);
+		expect(await keysOf(donor)).toEqual(["donor.3"]);
+		await RoleLevelModel.deleteOne(byHand);
+		expect((await donorLevelOf(donor.id))?.name).toBe("Patron");
 	});
 });

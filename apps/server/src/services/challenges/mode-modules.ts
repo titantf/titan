@@ -7,7 +7,12 @@ import { ARCADE_TASK_RULES } from "@hype/contracts/arcade-tasks";
 import { GAME_MODE_OBJECTIVES } from "@hype/contracts/game-modes";
 import { LawModuleModel } from "@hype/db";
 
+/** The objective of the MvM pack steps (./mvm-packs.ts, #1482). */
+export const MVM_STEP = "mvm_step";
+
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
+	[MVM_STEP]:
+		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
 	...Object.fromEntries(
 		Object.entries(GAME_MODE_OBJECTIVES).map(([code, o]) => [
 			code,

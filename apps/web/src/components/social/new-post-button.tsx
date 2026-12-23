@@ -1,0 +1,57 @@
+"use client";
+
+import { PlusIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+import { fillsWindow } from "@/components/site/full-window";
+import { useMe } from "@/hooks/use-me";
+
+/* The composer is a chunk of its own, loaded once a player reaches for it. */
+const loadDialog = () => import("./new-post-dialog");
+const preloadDialog = () => {
+	loadDialog().catch(() => undefined);
+};
+const NewPostDialog = dynamic(() => loadDialog().then((m) => m.NewPostDialog), {
+	ssr: false,
+});
+
+/**
+ * The plus button in the bottom right corner of every page (#1552): it opens
+ * the post composer, a drawer from the bottom on phones. Mounted once, in the
+ * site shell. Signed in only, and not on a page whose own controls fill that
+ * corner (full-window.ts). Where it sits, and how the other things in the
+ * corner make room for it, is site/corner.css.
+ */
+export function NewPostButton() {
+	const me = useMe();
+	const pathname = usePathname();
+	const [open, setOpen] = useState(false);
+	const [mounted, setMounted] = useState(false);
+	if (!me.data || fillsWindow(pathname)) {
+		return null;
+	}
+	return (
+		<>
+			<button
+				aria-expanded={open}
+				aria-haspopup="dialog"
+				aria-label="Write a post"
+				className="corner-float fixed right-4 z-30 flex size-12 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] text-white shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-[background-color,scale] duration-200 hover:bg-[color-mix(in_oklch,var(--brand),black_48%)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[max(1rem,var(--rail-pad))] print:hidden"
+				data-post-button=""
+				onClick={() => {
+					setMounted(true);
+					setOpen(true);
+				}}
+				onFocus={preloadDialog}
+				onPointerEnter={preloadDialog}
+				title="Write a post"
+				type="button"
+			>
+				<PlusIcon aria-hidden="true" className="size-6" />
+			</button>
+			{mounted ? <NewPostDialog onOpenChange={setOpen} open={open} /> : null}
+		</>
+	);
+}

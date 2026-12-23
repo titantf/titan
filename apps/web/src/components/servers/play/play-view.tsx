@@ -35,6 +35,7 @@ import type { BrowserSection, ServerView } from "../types";
 import type { ListFavorites } from "../use-favorites";
 import { REGIONS, serverName } from "../utils";
 import { CostsLink } from "./costs-link";
+import { FriendsPlaying } from "./friends-playing";
 import { LauncherBanner } from "./launcher-banner";
 import { LiveNow } from "./live-now";
 import { PartiesSection } from "./parties-section";
@@ -160,11 +161,6 @@ export interface PlayViewProps {
 	live3d: boolean;
 	/** The signed-in player, null signed out. */
 	me: LobbyMe | null;
-	/**
-	 * The playlist lobby (#994): playlist tiles on the stage and the picked
-	 * playlist's card with PLAY on its best server, in place of one server.
-	 */
-	playlists?: boolean;
 	/** Legacy region page slug ("asia", "dev"), "" for all. */
 	region: string;
 	/** Every server, as rows with your ping (browser-model `toRows`). */
@@ -182,11 +178,12 @@ export interface PlayViewProps {
 
 /**
  * The Play page, one page with no tabs: one stage on top (you in the middle,
- * the people on the server beside you, one card with PLAY, Quick join and
- * Random server), the server list with your ping, the parties looking for
+ * the people on the server beside you, the playlist tiles and the picked
+ * playlist's card with PLAY on its best server for you, #994), what is live
+ * now, the server list with your ping, the parties looking for
  * players, what the servers cost this month against what supporters paid
  * (#954), the Titan Desktop banner and a quiet line of links with the hop
- * timer. Picking a server in the list puts it on the stage. Data:
+ * timer. Picking a server in the list puts it on the stage in its playlist. Data:
  * server-lobby.tsx.
  */
 export function PlayView({
@@ -198,7 +195,6 @@ export function PlayView({
 	me,
 	live,
 	live3d,
-	playlists = false,
 	statusKnown,
 	stockClass,
 	thumbnails,
@@ -215,7 +211,6 @@ export function PlayView({
 	const self = findSelf(servers, me?.steamId);
 
 	const lobby = usePlaylistLobby({
-		enabled: playlists,
 		playingOn: self?.server.serverId ?? null,
 		rows: scoped,
 		seed: live ?? null,
@@ -236,9 +231,7 @@ export function PlayView({
 
 	const pick = (next: Row) => {
 		setPickedId(next.server.serverId);
-		if (playlists) {
-			lobby.pick(playlistKey(playlistName(next)));
-		}
+		lobby.pick(playlistKey(playlistName(next)));
 		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		heroRef.current?.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
@@ -256,20 +249,8 @@ export function PlayView({
 		/>
 	);
 
-	const liveNow = (
-		<LiveNow
-			rows={scoped}
-			seed={live ?? null}
-			signedIn={me !== null}
-			thumbnails={thumbnails}
-		/>
-	);
-	// The lobby opens on PLAY: its tiles already say what is live.
-	const [above, below] = playlists ? [null, liveNow] : [liveNow, null];
-
 	return (
 		<div className="space-y-8">
-			{above}
 			<PlayHero
 				card={
 					playlist && target ? (
@@ -286,6 +267,9 @@ export function PlayView({
 					onTeam: setTeam,
 					playingOn: self ? serverName(self.server) : null,
 				}}
+				friends={
+					me ? <FriendsPlaying servers={servers} steamId={me.steamId} /> : null
+				}
 				heroRef={heroRef}
 				noneLine={none.line}
 				place={place}
@@ -309,7 +293,12 @@ export function PlayView({
 				slots={slots}
 				thumbnails={thumbnails}
 			/>
-			{below}
+			<LiveNow
+				rows={scoped}
+				seed={live ?? null}
+				signedIn={me !== null}
+				thumbnails={thumbnails}
+			/>
 			<section aria-labelledby="servers-title" className="space-y-3">
 				<h2
 					className="font-display font-extrabold text-2xl uppercase"

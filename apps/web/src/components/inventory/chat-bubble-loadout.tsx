@@ -12,7 +12,6 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { BubbleArt } from "@/components/items/bubble-art";
 import { effectItemOf } from "@/components/items/effect-art";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
 
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import type { InventoryRow, LoadoutSlotView } from "./types";
@@ -61,20 +60,6 @@ export function ChatBubbleLoadout({
 			? api.put(path(slot), { inventoryId: row.id })
 			: api.delete(path(slot));
 	};
-	const starters = useQuery({
-		queryFn: () =>
-			api.get<{ claimed: boolean }>("/api/inventory/chat-bubbles/starters"),
-		queryKey: [...INVENTORY_KEY, "chat-bubble-starters"],
-	});
-	const claim = useMutation({
-		mutationFn: () =>
-			api.post<{ granted: string[] }>("/api/inventory/chat-bubbles/starters"),
-		onError: toastError,
-		onSuccess: async ({ granted }) => {
-			toast.success(`Free chat bubbles added: ${granted.join(", ")}`);
-			await invalidate();
-		},
-	});
 
 	const change = useMutation({
 		mutationFn: async (
@@ -103,20 +88,6 @@ export function ChatBubbleLoadout({
 				In game: type <span className="font-semibold text-foreground">!cb</span>
 				, then the number.
 			</p>
-			{starters.data && !starters.data.claimed ? (
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/50 p-3">
-					<span className="text-sm">
-						Every player gets a few chat bubbles for free.
-					</span>
-					<Button
-						disabled={claim.isPending}
-						onClick={() => claim.mutate()}
-						size="sm"
-					>
-						Get free bubbles
-					</Button>
-				</div>
-			) : null}
 			<ol className="space-y-1.5">
 				{slots.map((slot, i) => {
 					const phrase = phraseOf(slot);

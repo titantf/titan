@@ -16,6 +16,7 @@ import { logEvent } from "../../lib/request-log";
 import { assertNotBlocked } from "./block-checks";
 import { SocialError } from "./errors";
 import { notify } from "./notify";
+import { countUnfollows } from "./profile-insights/unfollows";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -262,10 +263,11 @@ export async function setFollow(
 			});
 		}
 	} else {
-		await FollowModel.deleteOne({
+		const removed = await FollowModel.findOneAndDelete({
 			followeeId: target.userId,
 			followerId: viewerId,
-		});
+		}).lean();
+		await countUnfollows(removed ? [removed] : []);
 	}
 	return await followStatus(viewerId, steamId);
 }

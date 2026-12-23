@@ -11,8 +11,8 @@
  * - same key + same payload, still running → 409 `IN_PROGRESS`;
  * - same key + different payload (method, path, query or body) → 409
  *   `IDEMPOTENCY_KEY_REUSED`.
- * Failures that are safe to retry (thrown errors, 5xx, 408/409/423/425/429)
- * release the key so the client can retry with the same key. A success whose
+ * Failures that are safe to retry (thrown errors, 5xx, 408/409/423/425/429,
+ * and staff who still have to pass two-step sign-in) release the key so the client can retry with the same key. A success whose
  * body is too large to store is replayed as 409 `IDEMPOTENT_REPLAY_UNAVAILABLE`
  * (the mutation is never run twice).
  *
@@ -372,7 +372,12 @@ async function settle(
 		);
 		return;
 	}
-	if (c.error || res.status >= 500 || RETRYABLE.has(res.status)) {
+	if (
+		c.error ||
+		c.get("twoStepRefused") ||
+		res.status >= 500 ||
+		RETRYABLE.has(res.status)
+	) {
 		if (hook.committed) {
 			// Something committed before the failure: the key must never run
 			// the handler again. A retry learns it already happened.

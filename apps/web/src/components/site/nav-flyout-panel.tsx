@@ -33,6 +33,7 @@ import {
 	subFlyoutLeft,
 } from "./nav-flyout-model";
 import { useOpenQuery } from "./open-query";
+import { OutsideMark } from "./outside-mark";
 
 /** What every flyout of one sidebar row shares (nav-flyout.tsx). */
 export interface FlyoutRoot {
@@ -336,6 +337,7 @@ export function FlyoutPanel({
 								>
 									<span className="min-w-0 flex-1 truncate">{item.title}</span>
 									{aside?.(item.href)}
+									<OutsideMark href={item.href} />
 									{pages ? (
 										<ChevronRightIcon
 											aria-hidden="true"

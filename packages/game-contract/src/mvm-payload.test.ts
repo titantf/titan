@@ -92,6 +92,22 @@ describe("mvm.mission.complete payload", () => {
 		});
 		expect(p.durationSec).toBe(1);
 		expect(p.popfile).toBe("mvm_bigrock_advanced1");
+		// Plugins from before the ratings (#1483) send no credits.
+		expect(p.creditsDropped).toBeUndefined();
+	});
+
+	it("clamps the credit totals instead of refusing the mission", () => {
+		const p = mvmMissionComplete.payload.parse({
+			creditsAcquired: -5,
+			creditsDropped: 9_999_999_999,
+			durationSec: 60,
+			map: "mvm_bigrock",
+			players: [STEAM],
+			sessionKey: "0f1e2d3c4b5a4987",
+			waves: 7,
+		});
+		expect(p.creditsAcquired).toBe(0);
+		expect(p.creditsDropped).toBe(2_147_483_647);
 	});
 });
 

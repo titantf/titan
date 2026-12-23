@@ -1,6 +1,6 @@
 // Tests of the Auto mode of titan-hud's right side panel (#1419:
-// titan-hud/auto.sp): what comes first, what is left out, and that it stays
-// calm. Part of test-titan-hud.sp, which includes it.
+// titan-hud/auto.sp): what comes first, that only tracked things show, and that
+// it stays calm. Part of test-titan-hud.sp, which includes it.
 
 /** `bytes` > 0: a text of that many bytes that starts with the key and ends in a blank line. */
 static void PushAuto(ArrayList items, const char[] key, int tier, int order, int percent = 0, bool here = true, int bytes = 10, const char[] owner = "quests")
@@ -27,7 +27,7 @@ static int AssertBlocks(const char[] label, ArrayList items, ArrayList held, boo
 	char keys[256];
 	ArrayList blocks = new ArrayList(sizeof(PanelBlock));
 	Auto_Rank(items, held, resort);
-	Auto_Blocks(items, false, held, blocks);
+	Auto_Blocks(items, held, blocks);
 	PanelBlock block;
 	for (int i = 0; i < blocks.Length; i++)
 	{
@@ -66,21 +66,36 @@ void Test_AutoFromLine()
 void Test_AutoRank()
 {
 	ArrayList items = new ArrayList(sizeof(AutoItem));
-	ArrayList held = new ArrayList(sizeof(AutoHeld));
-	PushAuto(items, "low", AUTO_TIER_PROGRESS, -1, 40);
-	PushAuto(items, "far", AUTO_TIER_PROGRESS, -1, 99, false);
-	PushAuto(items, "high", AUTO_TIER_PROGRESS, -1, 90);
-	PushAuto(items, "second", AUTO_TIER_PROGRESS, 1, 80);
-	PushAuto(items, "farTracked", AUTO_TIER_PROGRESS, 2, 95, false);
-	PushAuto(items, "first", AUTO_TIER_PROGRESS, 0, 5);
+	ArrayList held = new ArrayList(ByteCountToCells(AUTO_KEY_LEN));
+	PushAuto(items, "low", AUTO_TIER_PROGRESS, 0, 40);
+	PushAuto(items, "far", AUTO_TIER_PROGRESS, 1, 99, false);
+	PushAuto(items, "tieB", AUTO_TIER_PROGRESS, 3, 60);
+	PushAuto(items, "tieA", AUTO_TIER_PROGRESS, 2, 60);
+	PushAuto(items, "high", AUTO_TIER_PROGRESS, 4, 90);
 	PushAuto(items, "watching", AUTO_TIER_SPECTATORS, 0);
 	PushAuto(items, "supply", AUTO_TIER_LIVE, 110);
 	PushAuto(items, "team", AUTO_TIER_LIVE, 20, .owner = "missions");
-	AssertBlocks("live, spectators, tracked, closest to complete", items, held, true, "team supply watching first second high low ");
-	PushAuto(items, "far", AUTO_TIER_PROGRESS, -1, 99, false);
-	PushAuto(items, "farTracked", AUTO_TIER_PROGRESS, 2, 95, false);
-	AssertBlocks("nothing can progress here: only the tracked ones", items, held, true, "farTracked ");
-	AssertEq("nothing relevant: an empty panel", AssertBlocks("nothing at all", items, held, true, ""), 0);
+	AssertBlocks("live, spectators, closest to complete, then the own order", items, held, true, "team supply watching high tieA tieB low ");
+	PushAuto(items, "far", AUTO_TIER_PROGRESS, 0, 95, false);
+	AssertEq("tracked, but not on this map: hidden", AssertBlocks("nothing can progress here", items, held, true, ""), 0);
+	AssertEq("nothing tracked: an empty panel", AssertBlocks("nothing at all", items, held, true, ""), 0);
+	delete items;
+	delete held;
+}
+
+void Test_AutoTrackedOnly()
+{
+	ArrayList items = new ArrayList(sizeof(AutoItem));
+	ArrayList held = new ArrayList(ByteCountToCells(AUTO_KEY_LEN));
+	PushAuto(items, "contracts:1", AUTO_TIER_PROGRESS, -1, 99, .owner = "contracts");
+	PushAuto(items, "quests:1", AUTO_TIER_PROGRESS, -1, 99);
+	PushAuto(items, "challenges:1", AUTO_TIER_PROGRESS, -1, 99, .owner = "challenges");
+	AssertEq("untracked: no page", AssertBlocks("untracked contract, quest and challenge", items, held, true, ""), 0);
+	PushAuto(items, "contracts:1", AUTO_TIER_PROGRESS, -1, 99, .owner = "contracts");
+	PushAuto(items, "quests:1", AUTO_TIER_PROGRESS, -1, 99);
+	PushAuto(items, "quests:2", AUTO_TIER_PROGRESS, 0, 5);
+	PushAuto(items, "supply", AUTO_TIER_LIVE, 110);
+	AssertBlocks("next to live and tracked ones", items, held, true, "supply quests:2 ");
 	delete items;
 	delete held;
 }
@@ -88,44 +103,18 @@ void Test_AutoRank()
 void Test_AutoCalm()
 {
 	ArrayList items = new ArrayList(sizeof(AutoItem));
-	ArrayList held = new ArrayList(sizeof(AutoHeld));
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 50);
-	PushAuto(items, "b", AUTO_TIER_PROGRESS, -1, 40);
+	ArrayList held = new ArrayList(ByteCountToCells(AUTO_KEY_LEN));
+	PushAuto(items, "a", AUTO_TIER_PROGRESS, 0, 50);
+	PushAuto(items, "b", AUTO_TIER_PROGRESS, 1, 40);
 	AssertBlocks("closest first", items, held, true, "a b ");
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 50);
-	PushAuto(items, "b", AUTO_TIER_PROGRESS, -1, 60);
-	PushAuto(items, "c", AUTO_TIER_PROGRESS, -1, 99);
+	PushAuto(items, "a", AUTO_TIER_PROGRESS, 0, 50);
+	PushAuto(items, "b", AUTO_TIER_PROGRESS, 1, 60);
+	PushAuto(items, "c", AUTO_TIER_PROGRESS, 2, 99);
 	AssertBlocks("places are held between two sorts", items, held, false, "a b c ");
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 50);
-	PushAuto(items, "b", AUTO_TIER_PROGRESS, -1, 60);
-	PushAuto(items, "c", AUTO_TIER_PROGRESS, -1, 99);
+	PushAuto(items, "a", AUTO_TIER_PROGRESS, 0, 50);
+	PushAuto(items, "b", AUTO_TIER_PROGRESS, 1, 60);
+	PushAuto(items, "c", AUTO_TIER_PROGRESS, 2, 99);
 	AssertBlocks("the next sort moves them", items, held, true, "c b a ");
-	delete items;
-	delete held;
-}
-
-/** Two picks of 100 bytes and a third of `bytes`, in the 254 bytes of a page. */
-static int AssertThird(const char[] label, ArrayList items, ArrayList held, int bytes, const char[] expected)
-{
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 90, true, 100);
-	PushAuto(items, "b", AUTO_TIER_PROGRESS, -1, 80, true, 100);
-	PushAuto(items, "c", AUTO_TIER_PROGRESS, -1, 70, true, bytes);
-	return AssertBlocks(label, items, held, false, expected);
-}
-
-void Test_AutoBlocks()
-{
-	ArrayList items = new ArrayList(sizeof(AutoItem));
-	ArrayList held = new ArrayList(sizeof(AutoHeld));
-	AssertEq("picks never add a page", AssertThird("no room: left out whole", items, held, 100, "a b "), 1);
-	AssertThird("fits, but without room to spare", items, held, 50, "a b ");
-	AssertThird("fits with room to spare", items, held, 40, "a b c ");
-	AssertEq("one page", AssertThird("once shown it stays while it fits", items, held, 50, "a b c "), 1);
-	AssertThird("too long again", items, held, 60, "a b ");
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 90, true, 100);
-	PushAuto(items, "long", AUTO_TIER_PROGRESS, -1, 80, true, 200);
-	PushAuto(items, "short", AUTO_TIER_PROGRESS, -1, 70, true, 50);
-	AssertBlocks("the next one gets the room", items, held, true, "a short ");
 	delete items;
 	delete held;
 }
@@ -133,16 +122,14 @@ void Test_AutoBlocks()
 void Test_AutoPages()
 {
 	ArrayList items = new ArrayList(sizeof(AutoItem));
-	ArrayList held = new ArrayList(sizeof(AutoHeld));
+	ArrayList held = new ArrayList(ByteCountToCells(AUTO_KEY_LEN));
+	PushAuto(items, "a", AUTO_TIER_PROGRESS, 0, 90, true, 100);
+	PushAuto(items, "b", AUTO_TIER_PROGRESS, 1, 80, true, 100);
+	AssertEq("one page while they fit", AssertBlocks("two short ones", items, held, true, "a b "), 1);
 	PushAuto(items, "supply", AUTO_TIER_LIVE, 110, 0, true, 200);
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 90, true, 100);
-	PushAuto(items, "b", AUTO_TIER_PROGRESS, -1, 80, true, 100);
-	AssertEq("a page for each", AssertBlocks("a full page of live things: the best pick still shows", items, held, true, "supply a "), 2);
-	PushAuto(items, "supply", AUTO_TIER_LIVE, 110, 0, true, 200);
-	PushAuto(items, "one", AUTO_TIER_PROGRESS, 0, 10, true, 100);
+	PushAuto(items, "one", AUTO_TIER_PROGRESS, 0, 20, true, 100);
 	PushAuto(items, "two", AUTO_TIER_PROGRESS, 1, 10, true, 200);
-	PushAuto(items, "a", AUTO_TIER_PROGRESS, -1, 90, true, 40);
-	AssertEq("tracked items get their pages", AssertBlocks("no picks when the tracked ones need pages", items, held, true, "supply one two "), 3);
+	AssertEq("tracked items get their pages", AssertBlocks("all of them show", items, held, true, "supply one two "), 3);
 	delete items;
 	delete held;
 }

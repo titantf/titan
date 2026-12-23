@@ -50,3 +50,11 @@ export const linkCardChoiceSchema = z.object({
 		.optional()
 		.describe("false: the author removed the link preview before posting."),
 });
+
+/** The same choice when a post is edited (PATCH /api/social/posts/:id). */
+export const linkCardEditSchema = z.object({
+	linkCard: z
+		.boolean()
+		.optional()
+		.describe("Show or hide the link preview. Left out: it stays as it is."),
+});

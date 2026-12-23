@@ -110,14 +110,13 @@ export function seedingTransitions() {
 			return false;
 		}
 		const pings = await HeartbeatPingModel.find({ _id: { $in: pingIds } })
-			.select({ bots: 1, locked: 1, map: 1, players: 1, serverId: 1, time: 1 })
+			.select({ locked: 1, map: 1, players: 1, serverId: 1, time: 1 })
 			.sort({ time: 1 })
 			.lean();
 		let fire = false;
 		for (const ping of pings) {
 			const server = String(ping.serverId);
 			const state = isSeedingAlertState({
-				bots: ping.bots ?? 0,
 				locked: ping.locked ?? false,
 				map: ping.map ?? "",
 				players: ping.players ?? 0,

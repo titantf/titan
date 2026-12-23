@@ -7,6 +7,7 @@ import { runLegendHeals } from "../../legends/heal-tick";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
+import { updateStarTimes } from "./mvm-star-times";
 
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted
@@ -90,9 +91,27 @@ export const legendsBadgesJob = defineJob({
 	schedule: "4-59/15 * * * *",
 });
 
+/**
+ * `mvm-star-times` (daily, 04:40 UTC): works out each MvM mission's star times
+ * again from its recorded ranked clears (./mvm-star-times.ts, #1483). A second
+ * run on the same UTC day changes nothing.
+ */
+export const mvmStarTimesJob = defineJob({
+	name: "mvm-star-times",
+	async run(ctx) {
+		const result = await updateStarTimes();
+		if (result.updated > 0) {
+			ctx.log("mvm star times", { ...result });
+		}
+		return result;
+	},
+	schedule: "40 4 * * *",
+});
+
 export const presentationGamemodesGameJobs: Job[] = [
 	legendsFoldJob,
 	legendsSettleJob,
 	legendsLootJob,
 	legendsBadgesJob,
+	mvmStarTimesJob,
 ];

@@ -149,7 +149,7 @@ describe("Titan+ grant broadcast (parity2-plus-grant-ingame-broadcast-missing)",
 		const center = rows.find((r) => r.command.startsWith("sm_ga_center"));
 		// First-time subscriber: 2 + 1 bonus month; the name is RCON-safe.
 		expect(center?.command).toBe(
-			"sm_ga_center Evil quit has just contributed S$12 and earned 3 months of Titan Plus!"
+			"sm_ga_center Evil quit has just paid S$12 for 3 months of Titan+!"
 		);
 		expect(chat?.command).toContain("{titanpink}Evil quit {titanwhite}");
 	});

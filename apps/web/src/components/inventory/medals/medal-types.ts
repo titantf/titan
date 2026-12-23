@@ -40,7 +40,7 @@ export type MedalArt =
 	| { kind: "rebirth"; rebirths: number }
 	| { kind: "season-end"; badge: SeasonBadgeKind; season: SeasonLook }
 	| { kind: "season-rank"; place: number; season: SeasonLook }
-	| { kind: "legacy"; generation: 1 | 2; year: number | null }
+	| { kind: "legacy"; generation: 1 | 2 | 3; year: number | null }
 	/** The families of medal-kit.ts, by key, with the number they carry. */
 	| { kind: "family"; key: string; number: number | null };
 
@@ -83,7 +83,7 @@ export interface MedalGroup {
 
 /** What the collection is built from (null: not readable, or none). */
 export interface MedalSources {
-	/** Owned flair ids and the Titan 2 join year (a profile's: the legacy medal only). */
+	/** Owned flair ids and the Titan 2 join year (a profile's: the legacy medals only). */
 	flair: { badgeYear: number | null; owned: readonly string[] } | null;
 	levels: PlayerLevelsResponse | null;
 	/**

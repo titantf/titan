@@ -1,52 +1,79 @@
 /*
- * Comment threads, Instagram style: replies sit one level deep under the
- * comment they answer; the first two show, the rest fold behind "View N
- * more replies". A reply starts
- * with an @mention of who it answers. Plain functions (unit-tested).
+ * Comment threads (#1416): a comment is a post and may be answered at any
+ * depth. A list shows each direct reply with everything below it kept
+ * together; how much of that shows is reply-preview.ts. A reply starts with an
+ * @mention of who it answers. Plain functions (unit-tested).
  */
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { isSteamId64, mentionToken } from "@hype/contracts/mentions";
 
+import { roleOf } from "@/lib/staff-role";
 import type { Me } from "@/lib/types";
 import type { AuthorSummary, FeedComment, Role } from "./types";
 
 export interface CommentThread {
 	comment: FeedComment;
-	/** Oldest first. */
+	/** Everything below it, at any depth, oldest first. */
 	replies: FeedComment[];
 }
 
 /**
- * Top-level comments in their order, each with its replies. A reply whose
- * comment is gone (deleted) shows on its own, where it was written.
+ * The comment this one answers, null for the post itself. Answers from before
+ * #1416 only name the top-level comment they are under.
+ */
+export const parentId = (c: FeedComment): string | null =>
+	c.inReplyTo ?? c.replyTo ?? null;
+
+/** The comment in the list that `c` sits right under, if any. */
+function parentIn(
+	c: FeedComment,
+	byId: ReadonlyMap<string, FeedComment>
+): FeedComment | undefined {
+	// What it answers may be gone: then under the top-level comment.
+	return byId.get(c.inReplyTo ?? "") ?? byId.get(c.replyTo ?? "");
+}
+
+/**
+ * The top of the list in its order, each with what is below it. A reply whose
+ * comments are gone (deleted), or that answers the comment whose page this is,
+ * is at the top itself.
  */
 export function groupThreads(items: FeedComment[]): CommentThread[] {
 	const byId = new Map(items.map((c) => [c.id, c]));
-	const rootOf = (c: FeedComment): string => {
-		let current = c;
-		// Replies are one level deep; the guard only stops a bad loop.
-		for (let hops = 0; hops < 4; hops += 1) {
-			const parent = current.replyTo ? byId.get(current.replyTo) : undefined;
-			if (!parent) {
-				return current.id;
-			}
-			current = parent;
-		}
-		return current.id;
-	};
 	const threads = new Map<string, CommentThread>();
-	const order: CommentThread[] = [];
+	const below: [string, FeedComment][] = [];
 	for (const c of items) {
-		const thread = threads.get(rootOf(c));
-		if (thread && thread.comment.id !== c.id) {
-			thread.replies.push(c);
-			continue;
+		let top = c;
+		// The set only stops a bad loop.
+		const seen = new Set([c.id]);
+		let above = parentIn(c, byId);
+		while (above && !seen.has(above.id)) {
+			seen.add(above.id);
+			top = above;
+			above = parentIn(above, byId);
 		}
-		const own: CommentThread = { comment: c, replies: [] };
-		threads.set(c.id, own);
-		order.push(own);
+		if (top === c) {
+			threads.set(c.id, { comment: c, replies: [] });
+		} else {
+			below.push([top.id, c]);
+		}
 	}
-	return order;
+	for (const [topId, c] of below) {
+		threads.get(topId)?.replies.push(c);
+	}
+	return [...threads.values()];
+}
+
+/** How many replies are right under each comment (held ones do not count). */
+export function countReplies(items: FeedComment[]): Map<string, number> {
+	const counts = new Map<string, number>();
+	for (const c of items) {
+		const parent = c.awaitingApproval ? null : parentId(c);
+		if (parent) {
+			counts.set(parent, (counts.get(parent) ?? 0) + 1);
+		}
+	}
+	return counts;
 }
 
 /**
@@ -118,7 +145,7 @@ export function viewerAuthor(me: Me, items: FeedComment[]): AuthorSummary {
 		nameColor: profile?.nameColor ?? "",
 		plus: me.plus,
 		rebirths: me.rebirths,
-		role: ROLES.find((r) => r === user.role) ?? "user",
+		role: ROLES.find((r) => r === roleOf(me)) ?? "user",
 		steamId: profile?.steamId ?? user.steamId ?? "",
 		username: profile?.username ?? null,
 	};
@@ -129,13 +156,17 @@ let pendingSeq = 0;
 /** The stand-in for a comment while it is being sent. */
 export function pendingComment({
 	author,
+	inReplyTo = null,
 	message,
 	postId,
 	replyTo,
 }: {
 	author: AuthorSummary;
+	/** What it answers, at any depth. */
+	inReplyTo?: string | null;
 	message: string;
 	postId: string;
+	/** The top-level comment it is under. */
 	replyTo: string | null;
 }): FeedComment {
 	pendingSeq += 1;
@@ -147,6 +178,7 @@ export function pendingComment({
 		createdAt: new Date().toISOString(),
 		html: "",
 		id: `${PENDING}${pendingSeq}`,
+		inReplyTo,
 		likeCount: 0,
 		liked: false,
 		likedByPostAuthor: false,

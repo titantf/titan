@@ -161,6 +161,7 @@ export type ServerPlaytime = InferSchemaType<typeof serverPlaytimeSchema>;
 
 // ServerStat and ServerStatDaily have one definition, in ./servers/server-stats.ts.
 export * from "./servers/map-pools";
+export * from "./servers/mission-pools";
 export * from "./servers/server-configs";
 export * from "./servers/server-stats";
 

@@ -1,43 +1,55 @@
 "use client";
 
 import { htmlToPlainText } from "@hype/contracts/html-text";
-// All insights of one post (#790), its author only: the four numbers against
-// the typical post, views over time, and the activity (who liked it).
+// All insights of one post or reply (#790): the four numbers against the
+// typical post and views over time, for its author and staff (#1528), and the
+// activity (who liked it), for its author only. A page of its own, and the
+// right side of the Insights page (#924).
 import type {
 	InsightAudience,
 	InsightRange,
 } from "@hype/contracts/social-insights";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useState } from "react";
+import { ChevronRightIcon } from "lucide-react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { FeedPost } from "@/components/social/types";
 import { usePostInsights } from "./insights-queries";
-import { PostActivitySheet } from "./post-activity";
+import { type ActivityPost, PostActivitySheet } from "./post-activity";
 import {
+	allInsightsHref,
 	InsightFilters,
 	InsightNumbers,
 	PrivateNote,
+	postLabels,
 } from "./post-insights-card";
 import { ageLabel, ViewsChart } from "./views-chart";
 
-export function PostInsightsPage({ post }: { post: FeedPost }) {
+/** One post's numbers, and for its author (`own`) who liked it. */
+export function PostInsightsPanel({
+	children,
+	header,
+	own,
+	post,
+}: {
+	/** More of the post, under the four numbers. */
+	children?: ReactNode;
+	header: ReactNode;
+	/** The viewer wrote the post (else: staff). */
+	own: boolean;
+	post: ActivityPost;
+}) {
 	const [audience, setAudience] = useState<InsightAudience>("all");
 	const [range, setRange] = useState<InsightRange>("since");
 	const [activityOpen, setActivityOpen] = useState(false);
 	const insights = usePostInsights(post.id, audience, range);
 	const { data } = insights;
-	const text = htmlToPlainText(post.html);
 	return (
 		<div className="space-y-6">
-			<header className="space-y-1.5">
-				<h1 className="font-bold text-2xl">Post insights</h1>
-				<p className="line-clamp-2 text-muted-foreground text-sm">
-					{text || "Photo post"} · <TimeAgo date={post.createdAt} />
-				</p>
-				<PrivateNote />
-			</header>
+			{header}
 			<InsightFilters
 				audience={audience}
 				onAudience={setAudience}
@@ -45,18 +57,19 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 				range={range}
 			/>
 			{data ? (
-				<InsightNumbers data={data} tiles />
+				<InsightNumbers data={data} own={own} tiles />
 			) : (
 				<Skeleton aria-label="Loading insights" className="h-24 w-full" />
 			)}
 			{insights.isError && !data ? (
 				<p className="text-muted-foreground text-sm">Couldn't load insights.</p>
 			) : null}
-			<section className="space-y-3 rounded-2xl border p-4">
+			{children}
+			<section className="space-y-3 rounded-2xl bg-tint p-4">
 				<h2 className="font-semibold">Views over time</h2>
 				{data ? (
 					<>
-						<ViewsChart series={data.series} />
+						<ViewsChart labels={postLabels(own)} series={data.series} />
 						<p className="text-muted-foreground text-xs">
 							Each point is views so far,{" "}
 							{data.bucketHours === 1
@@ -64,29 +77,68 @@ export function PostInsightsPage({ post }: { post: FeedPost }) {
 								: `every ${ageLabel(data.bucketHours)}`}
 							.{" "}
 							{data.typicalOf > 0
-								? `Your typical post is the middle of your last ${data.typicalOf} posts at the same age.`
+								? `${postLabels(own).typical} is the middle of ${own ? "your" : "their"} last ${data.typicalOf} posts at the same age.`
 								: null}
 						</p>
 					</>
 				) : null}
 			</section>
-			<section className="flex items-center justify-between gap-3 rounded-2xl border p-4">
-				<div>
-					<h2 className="font-semibold">Activity</h2>
-					<p className="text-muted-foreground text-sm">
-						<Num value={post.likeCount} />{" "}
-						{post.likeCount === 1 ? "like" : "likes"}
-					</p>
-				</div>
-				<Button onClick={() => setActivityOpen(true)} variant="outline">
-					View activity
-				</Button>
-			</section>
-			<PostActivitySheet
-				onOpenChange={setActivityOpen}
-				open={activityOpen}
-				post={post}
-			/>
+			{own ? (
+				<>
+					<section className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-4">
+						<div>
+							<h2 className="font-semibold">Activity</h2>
+							<p className="text-muted-foreground text-sm">
+								<Num value={post.likeCount} />{" "}
+								{post.likeCount === 1 ? "like" : "likes"}
+							</p>
+						</div>
+						<Button onClick={() => setActivityOpen(true)} variant="outline">
+							View activity
+						</Button>
+					</section>
+					<PostActivitySheet
+						onOpenChange={setActivityOpen}
+						open={activityOpen}
+						post={post}
+					/>
+				</>
+			) : null}
 		</div>
+	);
+}
+
+export function PostInsightsPage({
+	own,
+	post,
+}: {
+	/** The viewer wrote the post (else: staff). */
+	own: boolean;
+	post: FeedPost;
+}) {
+	const text = htmlToPlainText(post.html);
+	return (
+		<PostInsightsPanel
+			header={
+				<header className="space-y-1.5">
+					<h1 className="font-bold text-2xl">Post insights</h1>
+					<p className="line-clamp-2 text-muted-foreground text-sm">
+						{text || "Photo post"} · <TimeAgo date={post.createdAt} />
+					</p>
+					<PrivateNote own={own} />
+					{own ? (
+						<Link
+							className="flex w-fit items-center gap-0.5 font-semibold text-sm hover:underline"
+							href={allInsightsHref(post.id)}
+						>
+							Insights of all your posts
+							<ChevronRightIcon aria-hidden className="size-4" />
+						</Link>
+					) : null}
+				</header>
+			}
+			own={own}
+			post={post}
+		/>
 	);
 }

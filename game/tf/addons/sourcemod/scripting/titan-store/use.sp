@@ -9,6 +9,10 @@
 // result are there. Nothing is shown as won before `applied`.
 
 #define USE_COOLDOWN 5.0
+/** The opening animation (3-2-1); titan-api's wait line goes on after it. */
+#define USE_ANIMATION_SECONDS 3.0
+/** A result later than this opens no menu: the player may be in a fight by now (#1467). */
+#define USE_LATE_SECONDS 6.0
 #define SOUND_CRATE "ui/itemcrate_smash_ultrarare_fireworks.wav"
 #define SOUND_HOLIDAY "ui/item_open_holiday_crate.wav"
 #define SOUND_UNWRAP "ui/item_gift_wrap_unwrap.wav"
@@ -260,7 +264,7 @@ static void Use_StartAnimation(int client, UseKind kind)
 	char text[64];
 	if (kind == Use_Fragment)
 	{
-		Format(text, sizeof(text), "Opening %s..", StrContains(g_sUseFunction[client], "SupplyDrop") != -1 ? "Supply Drop Fragment" : "Supply Chest Fragment");
+		Format(text, sizeof(text), "Opening %s", StrContains(g_sUseFunction[client], "SupplyDrop") != -1 ? "Supply Drop Fragment" : "Supply Chest Fragment");
 		char sound[64];
 		strcopy(sound, sizeof(sound), GetRandomInt(1, 2) == 1 ? SOUND_UNWRAP : SOUND_WRAP);
 		EmitSoundToClient(client, sound);
@@ -268,7 +272,7 @@ static void Use_StartAnimation(int client, UseKind kind)
 	}
 	else
 	{
-		strcopy(text, sizeof(text), "Opening Chest..");
+		strcopy(text, sizeof(text), "Opening Chest");
 		bool holiday = StrContains(g_sUseFunction[client], "Winter") != -1;
 		EmitSoundToClient(client, holiday ? SOUND_HOLIDAY : SOUND_CRATE);
 		// legacy: the "Nice" winter chests were only heard by the opener
@@ -279,8 +283,12 @@ static void Use_StartAnimation(int client, UseKind kind)
 	}
 	if (!(GetClientButtons(client) & IN_SCORE))
 	{
-		SetHudTextParams(-1.0, 0.15, 3.0, 255, 255, 255, 255);
-		ShowSyncHudText(client, g_hChestHud, "%s", text);
+		SetHudTextParams(-1.0, 0.15, USE_ANIMATION_SECONDS, 255, 255, 255, 255);
+		ShowSyncHudText(client, g_hChestHud, "%s..", text);
+	}
+	if (GetFeatureStatus(FeatureType_Native, "TitanAPI_SetWaitText") == FeatureStatus_Available)
+	{
+		TitanAPI_SetWaitText(client, text, USE_ANIMATION_SECONDS);
 	}
 	g_iUseCountdown[client] = 3;
 	Use_ShowCountdown(client);
@@ -326,23 +334,24 @@ void Use_OnResult(const char[] eventId, const char[] steamId64, TitanEventStatus
                   const char[] code, JSONObject result)
 {
 	int client = Store_ClientOf(steamId64);
-	if (client == 0)
+	if (client == 0 || status == TitanEvent_Retry)
 	{
-		return;
+		return; // Retry: still queued, the wait line stays and the real result follows
 	}
+	// A duplicate is shown too: the server applied it, but its first answer never arrived.
 	bool mine = StrEqual(g_sUseEvent[client], eventId);
-	if (status == TitanEvent_Duplicate && !mine)
-	{
-		return; // already shown before a reload
-	}
+	bool late = !mine || GetEngineTime() - g_flLastUse[client] > USE_LATE_SECONDS;
 	if (mine)
 	{
 		g_sUseEvent[client][0] = '\0';
 	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
-		g_iUseCountdown[client] = 0;
-		Titan_ClearTimer(g_hUseTimer[client]);
+		if (mine)
+		{
+			g_iUseCountdown[client] = 0;
+			Titan_ClearTimer(g_hUseTimer[client]);
+		}
 		Use_ShowFailure(client, status, code);
 		return;
 	}
@@ -350,7 +359,7 @@ void Use_OnResult(const char[] eventId, const char[] steamId64, TitanEventStatus
 	{
 		return;
 	}
-	if (g_iUseCountdown[client] > 0)
+	if (mine && g_iUseCountdown[client] > 0)
 	{
 		char json[8192];
 		result.ToString(json, sizeof(json));
@@ -358,14 +367,18 @@ void Use_OnResult(const char[] eventId, const char[] steamId64, TitanEventStatus
 		g_UseResult[client] = JSONObject.FromString(json);
 		return;
 	}
-	Use_Reveal(client, result);
+	Use_Reveal(client, result, late);
 }
 
 static void Use_ShowFailure(int client, TitanEventStatus status, const char[] code)
 {
 	if (status == TitanEvent_Expired)
 	{
-		Titan_PrintToChat(client, "Using the item timed out. The item was not consumed.");
+		Titan_PrintToChat(client, "The server did not answer in time. Your item was not opened and nothing was used. You can try again.");
+	}
+	else if (status == TitanEvent_Offline || status == TitanEvent_Dropped)
+	{
+		Titan_PrintToChat(client, "Service temporarily unavailable. The item was not consumed.");
 	}
 	else if (StrEqual(code, "COOLDOWN"))
 	{

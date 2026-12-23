@@ -90,6 +90,14 @@ void State_OnUseResult(const char[] steamId64, TitanEventStatus status, JSONObje
 	{
 		State_SetPersonal(client, cheat, until);
 	}
+	else
+	{
+		return;
+	}
+	if (status == TitanEvent_Applied)
+	{
+		LogMessage("titan-cheats: %s used (%s), %d s left", key, g_bCheatShared[cheat] ? "shared" : "personal", until - Cheats_Now());
+	}
 }
 
 void State_StartTimer()

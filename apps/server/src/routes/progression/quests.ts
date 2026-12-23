@@ -57,7 +57,7 @@ export const questsRoutes = new Hono<AppEnv>()
 			);
 			const quest = await QuestModel.findById(id).lean();
 			if (!quest) {
-				throw notFound("Quest not found");
+				throw notFound("Daily contract not found");
 			}
 			const [rows, total] = await Promise.all([
 				QuestReportModel.find({ questId: quest._id })

@@ -95,3 +95,15 @@ export function tally(votes: readonly { choice: string }[]): {
 	}
 	return { lift, uphold };
 }
+
+/**
+ * What the staff who voted to lift say about the ban (#221): false only when
+ * more than half of them call it false. A tie is not false, so nobody gets a
+ * strike on a split vote.
+ */
+export function liftIsFalseBan(
+	votes: readonly { choice: string; falseBan?: boolean | null }[]
+): boolean {
+	const lift = votes.filter((v) => v.choice === "lift");
+	return lift.filter((v) => v.falseBan === true).length * 2 > lift.length;
+}

@@ -222,6 +222,18 @@
 		}
 	}
 
+	/* The closed rail keeps the open section's tree, so no row moves away from
+	   a pointer that opens the rail. A touch screen has no such pointer: there
+	   the tree is only an empty gap that pushes the last icons off an iPad.
+	   The quiet look shows words in its closed rail, so its tree stays. */
+	@media (hover: none) {
+		@container style(--rail-open: 0) {
+			.rail-tree:not([data-quiet] *) {
+				display: none;
+			}
+		}
+	}
+
 	/* The tree under a row (nav-children.tsx): one thin guide line per level,
 	   `--d` deep. The first level's runs under the section's icon, also in
 	   the closed rail; deeper ones step in beside their parent's label and

@@ -123,7 +123,7 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
-		description: "Show this week's community challenge and the top players",
+		description: "Show this week's community goal and the top players",
 		name: "challenge",
 		type: 1,
 	},

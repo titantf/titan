@@ -3,6 +3,7 @@
 // look, the last copy leaving takes it off, and an unlock bought before
 // becomes one copy at the price paid, once.
 import { describe, expect, test } from "bun:test";
+import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
@@ -36,6 +37,10 @@ setupTestDb("site-items");
 const HAT = "hat-party";
 const HAT_PRICE = 3000;
 const STANCE = "stance-1";
+/** Earned, never sold: in the catalogue, not in the shop (#1506). */
+const EARNED = new Set(
+	SEASON_FLAIR.map(({ id }) => siteItemLegacyId({ id, source: "flair" }))
+);
 
 async function player(credits = 0) {
 	const userId = await makeUser({ credits });
@@ -64,12 +69,13 @@ const copies = async (
 	}).lean();
 
 describe("the catalogue", () => {
-	test("every look has a priced definition of the shop's own type", () => {
+	test("every look has a definition of the shop's own type, priced unless earned", () => {
 		const defs = siteItemDefs();
 		expect(defs).toHaveLength(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
 		for (const def of defs) {
 			expect(def.type).toBe(SITE_ITEM_TYPE);
-			expect(def.price).toBeGreaterThan(0);
+			expect(def.price > 0).toBe(!EARNED.has(def.legacyId));
+			expect(def.locked ?? false).toBe(EARNED.has(def.legacyId));
 			expect(def.name.length).toBeGreaterThan(0);
 			expect(def.description.length).toBeGreaterThan(0);
 		}
@@ -82,14 +88,17 @@ describe("the catalogue", () => {
 		expect(await ensureSiteItems()).toBe(0);
 		const query = { limit: 100, order: 1, page: 1, search: "" };
 		const all = await listCatalog({ ...query, category: SITE_ITEM_TYPE });
-		expect(all.total).toBe(SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length);
+		expect(all.total).toBe(
+			SITE_FLAIR_IDS.length + SITE_WARDROBE_IDS.length - EARNED.size
+		);
 		const hats = await listCatalog({
 			...query,
 			category: SITE_ITEM_TYPE,
 			kind: "hat",
 		});
 		expect(hats.total).toBe(
-			SITE_FLAIR_IDS.filter((id) => id.startsWith("hat-")).length
+			SITE_FLAIR_IDS.filter((id) => id.startsWith("hat-")).length -
+				SEASON_FLAIR.filter((item) => item.kind === "hat").length
 		);
 	});
 });

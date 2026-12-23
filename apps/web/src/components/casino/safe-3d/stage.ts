@@ -162,6 +162,7 @@ export function createStage(
 		safe.paint.emissive.setRGB(1, 0.45, 0.12);
 		safe.paint.emissiveIntensity = p.flash * 1.6;
 		safe.shadow.opacity = 0.42 * p.spawn;
+		safe.glow.opacity = 0.24 * p.spawn;
 		// Cartoon puffs: they burst out, swell, then shrink to nothing.
 		for (const puff of safe.smoke) {
 			const s = p.smoke;

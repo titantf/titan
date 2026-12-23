@@ -80,7 +80,7 @@ function Play({
 			id="play"
 			lead={
 				<>
-					titan runs Team Fortress 2 servers across Asia, Europe, North and
+					Titan runs Team Fortress 2 servers across Asia, Europe, North and
 					South America and Oceania. Pick one from the live list, or type{" "}
 					<strong className="rounded-md bg-white px-1.5 py-0.5 text-[var(--tl-blu)]">
 						titan
@@ -310,7 +310,7 @@ function Belong({
 				/>
 				<Print
 					alt="Two mercenaries at a desk with a chessboard, a calculator and a megaphone."
-					caption="Meanwhile at titan HQ. SFM by Sarah."
+					caption="Meanwhile at Titan HQ. SFM by Sarah."
 					className="rotate-[-1deg]"
 					src="/landing/headquarters.webp"
 				/>

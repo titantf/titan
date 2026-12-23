@@ -23,7 +23,7 @@ const SECTIONS: LegalDocSection[] = [
 		body: (
 			<>
 				<p>
-					These rules apply on the titan website and forum, on our game servers,
+					These rules apply on the Titan website and forum, on our game servers,
 					and in our Discord servers and Steam group.
 				</p>
 				<p>
@@ -68,7 +68,7 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>Chat on titan has limits that the software applies by itself:</p>
+				<p>Chat on Titan has limits that the software applies by itself:</p>
 				<ul>
 					<li>
 						In game, if you keep sending the same line, the third repeat is
@@ -98,7 +98,7 @@ const SECTIONS: LegalDocSection[] = [
 					can have the same one.
 				</li>
 				<li>
-					Guild names cannot pretend to be staff or titan. The site refuses
+					Guild names cannot pretend to be staff or Titan. The site refuses
 					names that contain Titan, Official, Staff, Moderator, Admin or Hype.
 				</li>
 				<li>
@@ -194,7 +194,7 @@ const SECTIONS: LegalDocSection[] = [
 					Attacks upgrades are stacked, so they are banned on Machine Attacks
 					maps. Spawn with one and the server gives you the class&apos;s stock
 					weapon instead. In game, type <code>!weaponbans</code> or open{" "}
-					<code>!help</code>, More help, Banned Weapons.
+					<code>!help</code>, This server, Weapons turned off here.
 				</p>
 				<MaWeaponBansTable />
 				<p>
@@ -301,7 +301,7 @@ export default function RulesPage() {
 				current="/rules"
 				intro={
 					<p>
-						How to behave on titan, what the software enforces by itself, and
+						How to behave on Titan, what the software enforces by itself, and
 						what happens when a rule is broken.
 					</p>
 				}

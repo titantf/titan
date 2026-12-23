@@ -7,9 +7,11 @@ import { MarkShapes } from "@/components/site/logo";
 import { MARK_VIEW_BOX } from "@/lib/brand-mark";
 
 /*
- * Legacy medals: for players who were on Titan before this site (Titan 3).
+ * Legacy medals: one for each Titan a player was on.
  * The Titan sword is struck into the face of a hanging medal.
  *
+ *  - Titan 3 (this site): platinum, violet enamel, a violet ribbon with three
+ *    pale stripes, and "Titan 3" on the clasp (#1430).
  *  - Titan 2 (2nd Gen): gold, Titan navy enamel, a blue ribbon with two gold
  *    stripes (one per generation), the year they enlisted on the clasp.
  *  - Titan 1 (1st Gen): weathered bronze with verdigris enamel, a crimson
@@ -22,7 +24,7 @@ import { MARK_VIEW_BOX } from "@/lib/brand-mark";
  * in light and dark: a medal is its own object, not page chrome.
  */
 
-export type LegacyGeneration = 1 | 2;
+export type LegacyGeneration = 1 | 2 | 3;
 
 interface MedalLook {
 	enamel: [string, string];
@@ -59,6 +61,20 @@ const LOOK: Record<LegacyGeneration, MedalLook> = {
 			stripe: "oklch(0.86 0.14 84)",
 		},
 		sword: "oklch(0.93 0.1 90)",
+	},
+	3: {
+		enamel: ["oklch(0.43 0.15 300)", "oklch(0.24 0.09 295)"],
+		metal: {
+			dark: "oklch(0.52 0.03 285)",
+			light: "oklch(0.87 0.02 270)",
+			shine: "oklch(0.98 0.012 220)",
+		},
+		ribbon: {
+			base: "oklch(0.5 0.19 300)",
+			fold: "oklch(0.37 0.15 297)",
+			stripe: "oklch(0.92 0.08 185)",
+		},
+		sword: "oklch(0.96 0.02 220)",
 	},
 };
 
@@ -97,11 +113,13 @@ const RIBBON_RIGHT = "M32 0H49L45 36H32Z";
 const STRIPES: Record<LegacyGeneration, number[]> = {
 	1: [30.5],
 	2: [27, 34],
+	3: [22.5, 30.5, 38.5],
 };
 
 export function legacyLabel(generation: LegacyGeneration, at: string | null) {
 	const year = at ? new Date(at).getUTCFullYear() : null;
-	const titan = `Titan ${generation} Legacy Medal`;
+	const titan =
+		generation === 3 ? "Titan 3 medal" : `Titan ${generation} Legacy Medal`;
 	return year ? `${titan}, enlisted ${year}` : titan;
 }
 
@@ -171,7 +189,7 @@ export function LegacyMedal({
 	className,
 }: {
 	generation: LegacyGeneration;
-	/** When they enlisted (ISO), shown on the clasp; Titan 1 has none. */
+	/** When they enlisted (ISO), on the Titan 2 clasp; the others have none. */
 	at: string | null;
 	size?: number;
 	className?: string;

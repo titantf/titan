@@ -51,6 +51,12 @@ void Cash_Init()
 	LogMessage("titan-mvm: MvM cash cap lifted (CTFPlayer::AddCurrency, #1381)");
 }
 
+/** Whether TF2's 30,000 cap is lifted. */
+bool Cash_Uncapped()
+{
+	return s_cvCashUncapped.BoolValue;
+}
+
 /** The detour goes with the plugin: TF2's cap is back. */
 void Cash_OnPluginEnd()
 {

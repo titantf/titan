@@ -401,13 +401,15 @@ describe("envelopes, limits and rate windows", () => {
 	test("per-player rate windows count applied events only (duplicates never consume them)", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);
-		const r1 = sim.emit("debug.testLimited", A, { n: 1 });
+		// One minute for all three, also when the clock starts a new one meanwhile.
+		const at = { occurredAt: sim.now() };
+		const r1 = sim.emit("debug.testLimited", A, { n: 1 }, at);
 		await sim.flush();
 		// Replays of r1 must not consume the window.
 		await sim.postBatch(sim.batchBody([r1]));
 		await sim.postBatch(sim.batchBody([r1]));
-		const r2 = sim.emit("debug.testLimited", A, { n: 2 });
-		const r3 = sim.emit("debug.testLimited", A, { n: 3 });
+		const r2 = sim.emit("debug.testLimited", A, { n: 2 }, at);
+		const r3 = sim.emit("debug.testLimited", A, { n: 3 }, at);
 		const { results } = await sim.flush();
 		expect(results.get(sim.eventId(r2.seq))?.status).toBe("applied");
 		expect(results.get(sim.eventId(r3.seq))).toMatchObject({

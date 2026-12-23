@@ -1,7 +1,7 @@
 // The Staff view of a staff member's profile (#1333). Mounted at /api/admin
 // by ../admin.ts.
 //
-//   GET /staff-profile/:userId                       mod   Team level, 30-day numbers, Team XP by week, time on servers (+ follow ups for root)
+//   GET /staff-profile/:userId?timezone=             mod   Team level, 30-day numbers, Team XP by week, time on servers (+ follow ups for root)
 //   GET /staff-profile/:userId/actions?type=&cursor= mod   their staff actions, newest first, 20 a page
 //
 // Only staff see it: every viewer must be mod or up (a staff member looking at
@@ -29,6 +29,7 @@ import {
 	findStaffMember,
 	staffProfileOf,
 } from "../../services/admin-xp/staff-profile";
+import { timezoneQuery } from "../../services/core/zone-days";
 import { isRoot } from "./shared";
 
 const periodSchema = z.object({
@@ -93,6 +94,7 @@ const staffProfileSchema = z.object({
 			xp: z.object({
 				appeals: z.number().int(),
 				bans: z.number().int(),
+				events: z.number().int(),
 				other: z.number().int(),
 				tickets: z.number().int(),
 				time: z.number().int(),
@@ -144,9 +146,11 @@ export const staffProfileRoutes = new Hono<AppEnv>()
 		requireRole("mod"),
 		readLimit,
 		validate("param", z.object({ userId: objectId })),
+		validate("query", z.object({ timezone: timezoneQuery })),
 		async (c) => {
 			const body = await staffProfileOf(c.req.valid("param").userId, {
 				root: isRoot(c),
+				timezone: c.req.valid("query").timezone,
 			});
 			if (!body) {
 				throw notFound(STAFF_NOT_FOUND);

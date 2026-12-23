@@ -26,7 +26,7 @@ export function TicketFiles({ files }: { files: TicketAttachment[] }) {
 				<li className="max-w-full" key={file.id}>
 					{isPicture(file) ? (
 						<a
-							className="block overflow-hidden rounded-lg border"
+							className="block overflow-hidden rounded-lg bg-tint"
 							href={file.url}
 							rel="noopener"
 							target="_blank"
@@ -45,7 +45,7 @@ export function TicketFiles({ files }: { files: TicketAttachment[] }) {
 					) : (
 						<>
 							<a
-								className="flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+								className="flex min-h-10 items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm hover:bg-tint-strong"
 								download={file.name}
 								href={file.url}
 								onClick={fileClick(fileOf(file))}

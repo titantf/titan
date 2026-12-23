@@ -1,5 +1,6 @@
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -10,11 +11,13 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { LikeButton } from "@/components/social/like-button";
+import { POST_BLEED } from "@/components/social/post-inset";
 import type { AuthorSummary } from "@/components/social/types";
 import { kindClass, TypeChip } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
@@ -73,12 +76,19 @@ export function ContentDetail({
 				chips={<TypeChip type={kind} />}
 				meta={
 					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<time
-							className="upd-hero-date font-semibold"
-							dateTime={publishedAt}
-						>
-							{fmtDate(publishedAt)}
-						</time>
+						{kind === "blog" ? (
+							<ViewerDate
+								at={publishedAt}
+								className="upd-hero-date font-semibold"
+							/>
+						) : (
+							<time
+								className="upd-hero-date font-semibold"
+								dateTime={publishedAt}
+							>
+								{fmtDate(publishedAt)}
+							</time>
+						)}
 						{author ? (
 							<>
 								<span aria-hidden className="text-muted-foreground">
@@ -160,12 +170,14 @@ export function ContentDetail({
 			) : null}
 			{/* The comments of the feed post behind the like button (#250). */}
 			{feedPostId ? (
-				<Comments
-					closed={kind === "patch"}
-					layout="page"
-					postAuthor={author}
-					postId={feedPostId}
-				/>
+				<div className={cn(POST_BLEED, "[--post-bleed:1rem]")}>
+					<Comments
+						closed={kind === "patch"}
+						layout="page"
+						postAuthor={author}
+						postId={feedPostId}
+					/>
+				</div>
 			) : null}
 		</article>
 	);
@@ -185,7 +197,7 @@ export function RelatedCard({
 }) {
 	return (
 		<Link
-			className="flex items-center gap-3 rounded-lg border p-2 transition-colors hover:bg-muted/40"
+			className="flex items-center gap-3 rounded-lg bg-tint p-2 transition-colors hover:bg-tint-strong"
 			href={href}
 		>
 			{banner ? (

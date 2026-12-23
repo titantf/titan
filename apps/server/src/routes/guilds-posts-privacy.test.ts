@@ -37,7 +37,7 @@ registerGuildTestDb();
 
 const SECRET = "xylophonesecret";
 /** Admin XP pay notes (services/admin-xp) are logged beside a staff removal. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 type Crew = Awaited<ReturnType<typeof crew>>;
 let guild: Crew["guild"];

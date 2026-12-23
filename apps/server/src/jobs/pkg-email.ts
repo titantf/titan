@@ -59,7 +59,7 @@ export const emailTitanBirthday = defineJob({
 	async run(ctx) {
 		const stats = await sendTitanBirthdayEmails({ signal: ctx.signal });
 		if (stats.queued > 0) {
-			ctx.log("titan birthday emails queued", { ...stats });
+			ctx.log("Titan birthday emails queued", { ...stats });
 		}
 		return stats;
 	},

@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 
-from trade_goods import extract, icon_paths, main, resolve
+from trade_goods import Localizer, display_name, extract, icon_paths, main, resolve
 from vdf import decode_text, parse_vdf
 
 FIXTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fixtures")
@@ -69,6 +69,11 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual(good["5020"]["name"], "Name Tag")
         self.assertEqual((good["5046"]["name"], good["5046"]["toolType"]), ("Team Spirit", "paint_can"))
         self.assertEqual((good["725"]["name"], good["725"]["kind"]), ("Tour of Duty Ticket", "tool"))
+
+    def test_a_line_break_or_colour_code_in_a_name_becomes_one_space(self):
+        texts = Localizer({"lang": {"Tokens": {"Two": "First line\n Second line", "Coloured": "\x03Gift\x01"}}})
+        names = [display_name({"item_name": token}, texts, lambda _: "") for token in ("#Two", "#Coloured")]
+        self.assertEqual(names, ["First line Second line", "Gift"])
 
     def test_crates_carry_their_series(self):
         crate = self.goods["5068"]

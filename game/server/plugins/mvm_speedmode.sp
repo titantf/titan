@@ -1,178 +1,310 @@
-// mvm_speedmode: /ready (also !votespeed, !voteskip, !voteready), a NativeVotes yes/no vote that
-// turns automatic readying on or off: with it on, every player is readied one second after each
-// wave, so the next wave starts at once, and nobody can unready. Off again on every map.
-// The old titan MvM servers' plugin (myst, 1.0; Plugins/mvm_speedmode.sp), kept as it was: only
-// ported to the SourceMod 1.12 compiler, and the ready loop now reaches the last client slot too
-// (titantf/titan#603). Built by setup.sh with TITAN_GAMEMODES=mvm; needs nativevotes
-// (include/nativevotes.inc).
+// mvm_speedmode: /ready (also !votespeed, !voteskip, !voteready), the defenders' vote to ready
+// everyone up at once (#1439). The menu has two choices:
+//   - this wave: everyone is readied up now, and again after every lost try, until the wave is won;
+//   - every wave of this map: the same through wins and losses, until the map ends or it is voted off.
+// `/ready wave`, `/ready map` and `/ready off` skip the menu. While it is on nobody can unready, and
+// a player who joins or changes team in the setup is readied up too. TF2 clears the ready states
+// when a wave is lost and takes no ready before the new setup runs, so a timer readies everyone once
+// it does. Nothing is readied while every defender is AFK, so no empty wave starts (#1154).
+// The rules are in include/titan/readyvote.inc (tests/test-titan-readyvote.sp), the command, menu and
+// vote in mvm_speedmode/vote.sp.
+//
+// Took over the commands of the old titan MvM servers' speed vote (myst, 1.0), which readied nobody
+// when it passed and skipped lost waves. Built by setup.sh with TITAN_GAMEMODES=mvm; needs
+// nativevotes (include/nativevotes.inc).
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
 #include <titan/version>
 #include <sdktools>
 #include <nativevotes>
+#include <titan/common/tag>
+#include <titan/menu>
+#include <titan/readyvote>
+#undef REQUIRE_PLUGIN
+#include <titan/afk>
+#define REQUIRE_PLUGIN
 
-bool g_bSpeed = false;
+#define TEAM_DEFENDERS 2
+/** Seconds before a player TF2 did not ready up is tried again. */
+#define RETRY_WAIT 5.0
+
+ReadyMode g_Mode = ReadyMode_Off;
+ReadyMode g_Want = ReadyMode_Off;     // what the running vote asks for
+int g_iTarget;                        // the wave of a one-wave vote
+char g_sMission[PLATFORM_MAX_PATH];   // the mission of that wave
+static bool g_bBegan;                        // mvm_begin_wave fired
+int g_iWave;                          // the wave that runs, 0 in setup
+static int g_iLost;                          // the lost wave this setup is a retry of, or 0
+static float g_fSetupAt;                     // game time the setup was first seen, 0.0 outside it
+bool g_bAnnounced;                    // this setup's chat line was shown
+static float g_fNextTry;
+static bool g_bRefused[MAXPLAYERS + 1];      // logged this setup: TF2 did not ready them up
 
 public Plugin myinfo =
 {
 	name        = "Vote for Speed Mode",
-	author      = "myst",
-	description = "Adds a command that allows players to vote to speed through the mission.",
+	author      = "myst, Titan",
+	description = "/ready: a vote to ready everyone up for one MvM wave or for the whole map",
 	version     = TITAN_VERSION,
-	url         = "http://www.sourcemod.net"
+	url         = "https://titan.tf"
 };
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("tournament_player_readystate", Command_Block);
-	RegConsoleCmd("sm_votespeed", Command_VoteSpeed, "Vote to turn automatic readying in MvM on or off");
-	RegConsoleCmd("sm_voteskip", Command_VoteSpeed, "Vote to turn automatic readying in MvM on or off");
-	RegConsoleCmd("sm_ready", Command_VoteSpeed, "Vote to turn automatic readying in MvM on or off");
-	RegConsoleCmd("sm_voteready", Command_VoteSpeed, "Vote to turn automatic readying in MvM on or off");
-
-	HookEvent("mvm_wave_complete", Event_WaveComplete);
+	AddCommandListener(Command_ReadyState, "tournament_player_readystate");
+	RegConsoleCmd("sm_ready", Command_Ready, "Vote to ready everyone up: /ready, /ready wave, /ready map or /ready off");
+	RegConsoleCmd("sm_votespeed", Command_Ready, "Same as sm_ready");
+	RegConsoleCmd("sm_voteskip", Command_Ready, "Same as sm_ready");
+	RegConsoleCmd("sm_voteready", Command_Ready, "Same as sm_ready");
+	HookEvent("mvm_begin_wave", Event_WaveBegin, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_complete", Event_WaveWon, EventHookMode_PostNoCopy);
+	CreateTimer(1.0, Timer_Ready, _, TIMER_REPEAT);
 }
 
-// Reset speed mode on map change
 public void OnMapStart()
 {
-	g_bSpeed = false;
+	g_Mode = ReadyMode_Off;
+	g_Want = ReadyMode_Off;
+	g_bBegan = false;
+	g_iWave = 0;
+	g_iLost = 0;
+	g_fSetupAt = 0.0;
 }
 
-// Block the unready command while speed mode is on
-public Action Command_Block(int iClient, int iArgs)
+public void OnClientDisconnect(int client)
 {
-	char sArg[20];
-	GetCmdArg(1, sArg, sizeof(sArg));
+	g_bRefused[client] = false;
+}
 
-	if (StringToInt(sArg) == 0 && g_bSpeed)
+// ---------------------------------------------------------------- the game
+
+bool Game_IsMvM()
+{
+	return GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+}
+
+/** The only state in which TF2 takes a ready. */
+bool Game_InSetup()
+{
+	return Game_IsMvM() && GameRules_GetRoundState() == RoundState_BetweenRounds;
+}
+
+int Game_Wave()
+{
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	return resource == -1 ? 0 : GetEntProp(resource, Prop_Send, "m_nMannVsMachineWaveCount");
+}
+
+void Game_Mission(char[] out, int maxlen)
+{
+	out[0] = '\0';
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (resource != -1)
 	{
-		return Plugin_Handled;
+		GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", out, maxlen);
 	}
+}
 
+static bool Game_SameMission()
+{
+	char mission[PLATFORM_MAX_PATH];
+	Game_Mission(mission, sizeof(mission));
+	return StrEqual(mission, g_sMission);
+}
+
+static bool Player_OnRed(int client)
+{
+	return IsClientInGame(client) && !IsClientSourceTV(client) && !IsClientReplay(client)
+		&& GetClientTeam(client) == TEAM_DEFENDERS;
+}
+
+bool Player_IsDefender(int client)
+{
+	return Player_OnRed(client) && !IsFakeClient(client);
+}
+
+static bool Player_IsReady(int client)
+{
+	return GameRules_GetProp("m_bPlayerReady", 1, client) != 0;
+}
+
+/** Defenders who are not AFK. */
+int Defenders_Active()
+{
+	int active;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Player_IsDefender(client) && !TitanAfk_Is(client))
+		{
+			active++;
+		}
+	}
+	return active;
+}
+
+bool Defenders_AllReady()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Player_IsDefender(client) && !Player_IsReady(client))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Readies up everyone on RED who is not ready, bots too: TF2 waits for all of them. Returns how
+ * many it readied; `refused` gets how many TF2 did not take, each logged once a setup.
+ */
+int Defenders_Ready(int &refused)
+{
+	int count;
+	refused = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Player_OnRed(client) || Player_IsReady(client))
+		{
+			continue;
+		}
+		FakeClientCommand(client, "tournament_player_readystate 1");
+		if (Player_IsReady(client))
+		{
+			count++;
+			continue;
+		}
+		refused++;
+		if (!g_bRefused[client])
+		{
+			g_bRefused[client] = true;
+			LogMessage("TF2 did not take the ready of %N (class %d).", client, GetEntProp(client, Prop_Send, "m_iClass"));
+		}
+	}
+	return count;
+}
+
+// ---------------------------------------------------------------- auto ready
+
+public void Event_WaveBegin(Event event, const char[] name, bool dontBroadcast)
+{
+	g_bBegan = true;
+}
+
+public void Event_WaveWon(Event event, const char[] name, bool dontBroadcast)
+{
+	int won = g_iWave > 0 ? g_iWave : g_iTarget;
+	g_bBegan = false;
+	g_iWave = 0;
+	g_iLost = 0;
+	ReadyMode mode = ReadyVote_AfterWin(g_Mode, won, g_iTarget);
+	if (mode != g_Mode)
+	{
+		g_Mode = mode;
+		LogMessage("Wave %d was won: auto ready for it is off.", won);
+		PrintToChatAll(TITAN_TAG ... "Wave %d is won, so auto ready is off again. Type /ready for the next one.", won);
+	}
+}
+
+public Action Timer_Ready(Handle timer)
+{
+	if (!Game_InSetup())
+	{
+		g_fSetupAt = 0.0;
+		if (g_bBegan && Game_IsMvM() && GameRules_GetRoundState() == RoundState_RoundRunning)
+		{
+			g_iWave = Game_Wave();
+			g_iLost = 0;
+			Game_Mission(g_sMission, sizeof(g_sMission));
+		}
+		return Plugin_Continue;
+	}
+	float now = GetGameTime();
+	if (g_fSetupAt <= 0.0)
+	{
+		Setup_Begin(now);
+	}
+	Setup_Ready(now);
 	return Plugin_Continue;
 }
 
-public Action Command_VoteSpeed(int iClient, int iArgs)
+/** A new setup. A wave that ran and was not won was lost. */
+static void Setup_Begin(float now)
 {
-	// Check cooldown
-	if (!NativeVotes_IsNewVoteAllowed())
+	g_fSetupAt = now;
+	g_fNextTry = 0.0;
+	g_bAnnounced = false;
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		int seconds = NativeVotes_CheckVoteDelay();
-		PrintCenterText(iClient, "Vote is not allowed for %d more seconds.", seconds);
-		return Plugin_Handled;
+		g_bRefused[client] = false;
 	}
-
-	// Check if a vote is in progress
-	if (NativeVotes_IsVoteInProgress())
+	if (g_iWave > 0)
 	{
-		PrintCenterText(iClient, "A vote is already in progress.");
-		return Plugin_Handled;
+		g_iLost = Game_SameMission() ? g_iWave : 0;
+		g_iWave = 0;
 	}
+	g_bBegan = false;
+}
 
-	// Check if it is the last wave
-	if (MvM_GetCurrentWave() == MvM_GetTotalWaves())
+static void Setup_Ready(float now)
+{
+	float setupFor = now - g_fSetupAt;
+	if (g_Mode == ReadyMode_Off || now < g_fNextTry
+		|| !ReadyVote_Due(g_Mode, setupFor, g_iLost > 0, Defenders_Active()))
 	{
-		PrintCenterText(iClient, "This is already the last wave.");
-		return Plugin_Handled;
+		return;
 	}
+	int wave = Game_Wave();
+	if (ReadyVote_InSetup(g_Mode, Game_SameMission(), wave, g_iTarget) == ReadyMode_Off)
+	{
+		g_Mode = ReadyMode_Off;
+		LogMessage("Auto ready for wave %d is off: the mission or the wave changed.", g_iTarget);
+		PrintToChatAll(TITAN_TAG ... "Auto ready is off again: the mission or the wave changed.");
+		return;
+	}
+	if (ReadyVote_CountingDown(GameRules_GetPropFloat("m_flRestartRoundTime") - now))
+	{
+		return;
+	}
+	int refused;
+	int count = Defenders_Ready(refused);
+	if (refused > 0)
+	{
+		g_fNextTry = now + RETRY_WAIT;
+	}
+	if (count == 0)
+	{
+		return;
+	}
+	if (g_bAnnounced)
+	{
+		LogMessage("Auto ready readied %d more %s (wave %d).", count, count == 1 ? "defender" : "defenders", wave);
+		return;
+	}
+	g_bAnnounced = true;
+	if (g_iLost > 0)
+	{
+		LogMessage("Wave %d was lost: auto ready readied %d %s for the retry.", g_iLost, count, count == 1 ? "defender" : "defenders");
+		PrintToChatAll(TITAN_TAG ... "Wave %d was lost. Everyone is ready again, the retry is starting.", g_iLost);
+		return;
+	}
+	LogMessage("Auto ready readied %d %s for wave %d.", count, count == 1 ? "defender" : "defenders", wave);
+	PrintToChatAll(TITAN_TAG ... "Auto ready: everyone is ready, wave %d is starting.", wave);
+}
 
-	Handle hVote = NativeVotes_Create(NativeVotes_SpeedMode, NativeVotesType_Custom_YesNo);
-
-	char sFormat[64];
-	Format(sFormat, sizeof(sFormat), "%s Automatic Readying?", (g_bSpeed) ? "Disable" : "Enable");
-
-	NativeVotes_SetInitiator(hVote, iClient);
-	NativeVotes_SetDetails(hVote, sFormat);
-	PrintCenterTextAll("%N called a vote to %s automatically ready all players.", iClient, (g_bSpeed) ? "disable" : "enable");
-
-	NativeVotes_DisplayToAll(hVote, 20);
+/** Nobody can unready while auto ready is on. */
+public Action Command_ReadyState(int client, const char[] command, int argc)
+{
+	if (g_Mode == ReadyMode_Off || client < 1 || argc < 1 || GetCmdArgInt(1) != 0 || !Game_InSetup())
+	{
+		return Plugin_Continue;
+	}
+	if (IsClientInGame(client) && !IsFakeClient(client))
+	{
+		PrintCenterText(client, "Auto ready is on. Type /ready to vote it off.");
+	}
 	return Plugin_Handled;
 }
 
-public int NativeVotes_SpeedMode(Handle hVote, MenuAction action, int param1, int param2)
-{
-	switch (action)
-	{
-		case MenuAction_End:
-		{
-			delete hVote;
-		}
-		case MenuAction_VoteCancel:
-		{
-			if (param1 == VoteCancel_NoVotes)
-			{
-				NativeVotes_DisplayFail(hVote, NativeVotesFail_NotEnoughVotes);
-			}
-			else
-			{
-				NativeVotes_DisplayFail(hVote, NativeVotesFail_Generic);
-			}
-		}
-		case MenuAction_VoteEnd:
-		{
-			if (param1 == NATIVEVOTES_VOTE_YES)
-			{
-				char sFormat[64];
-				Format(sFormat, sizeof(sFormat), "%s Automatic Readying..", (g_bSpeed) ? "Disabling" : "Enabling");
-
-				NativeVotes_DisplayPass(hVote, sFormat);
-				g_bSpeed = !g_bSpeed;
-			}
-			else if (param1 == NATIVEVOTES_VOTE_NO)
-			{
-				NativeVotes_DisplayFail(hVote, NativeVotesFail_Loses);
-			}
-			else
-			{
-				NativeVotes_DisplayFail(hVote, NativeVotesFail_NotEnoughVotes);
-			}
-		}
-	}
-	return 0;
-}
-
-public void Event_WaveComplete(Event hEvent, const char[] sEventName, bool bDontBroadcast)
-{
-	if (MvM_GetCurrentWave() != MvM_GetTotalWaves() && g_bSpeed)
-	{
-		PrintCenterTextAll("Speed mode active. The next wave will begin immediately.");
-		PrintToChatAll("\x07FFFFFFSpeed mode active. The next wave will begin immediately.");
-		CreateTimer(1.0, MvM_ReadyAll); // does not work unless it is on a timer
-	}
-}
-
-int MvM_GetCurrentWave()
-{
-	int iEnt = FindEntityByClassname(-1, "tf_objective_resource");
-	return GetEntProp(iEnt, Prop_Send, "m_nMannVsMachineWaveCount");
-}
-
-int MvM_GetTotalWaves()
-{
-	int iEnt = FindEntityByClassname(-1, "tf_objective_resource");
-	return GetEntProp(iEnt, Prop_Send, "m_nMannVsMachineMaxWaveCount");
-}
-
-// Ready up all players
-public Action MvM_ReadyAll(Handle hTimer)
-{
-	for (int iClient = 1; iClient <= MaxClients; iClient++)
-	{
-		if (IsValidClient(iClient))
-		{
-			FakeClientCommand(iClient, "tournament_player_readystate 1");
-		}
-	}
-	return Plugin_Stop;
-}
-
-bool IsValidClient(int iClient, bool bReplay = true)
-{
-	if (iClient <= 0 || iClient > MaxClients || !IsClientInGame(iClient))
-		return false;
-	if (bReplay && (IsClientSourceTV(iClient) || IsClientReplay(iClient)))
-		return false;
-	return true;
-}
+#include "mvm_speedmode/vote.sp"

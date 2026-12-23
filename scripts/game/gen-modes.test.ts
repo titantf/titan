@@ -38,6 +38,25 @@ describe("mode files", () => {
 		expect(codes("tf2ware")).toContain("ware_win_minigame");
 	});
 
+	test("outlive counts only where a dead player stays dead (#1491)", () => {
+		expect(all.sets.lastlife).toEqual(["outlive"]);
+		const others = Object.entries(all.sets).filter(([k]) => k !== "lastlife");
+		expect(others.flatMap(([, codes]) => codes)).not.toContain("outlive");
+		const modes = all.modes
+			.filter((m) => m.sets.includes("lastlife"))
+			.map((m) => m.id);
+		for (const id of ["class-wars", "deathrun", "dodgeball", "freakfortress"]) {
+			expect(modes).toContain(id);
+		}
+		for (const id of ["mvm", "machine-attacks", "deathmatch", "x1000"]) {
+			expect(modes).not.toContain(id);
+		}
+		// The plugin keeps the `sets` line in 128 cells (ModeDef.sets).
+		for (const mode of all.modes) {
+			expect(mode.sets.join(" ").length).toBeLessThan(128);
+		}
+	});
+
 	test("every source names who gets the objective", () => {
 		for (const mode of all.modes) {
 			for (const o of mode.objectives) {

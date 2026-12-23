@@ -1,11 +1,16 @@
 // titan-legends: the pure part of scaling and the neutral legend (#862, #1052),
 // no game state: the mode a legend fights in, the spawn interval and health
 // rescale for the live humans (the robot health itself is in pure.sp), the
-// robots' side, and the neutral legend's rules.
+// health it fights with on x1000 and what a hit then takes from the pool
+// (#1464), the robots' side, and the neutral legend's rules.
 // Included right after pure.sp by titan-legends.sp and by
-// tests/test-titan-legends.sp. Needs <sourcemod> and pure.sp first.
+// tests/test-titan-legends.sp. Needs <sourcemod>, <titan/difficulty> and pure.sp first.
 
-/** The mode a legend fights in: the MvM difficulty, Attack on Teufort or a normal server. */
+/**
+ * The mode a legend fights in: the MvM difficulty (the first five are the
+ * TitanTier_* of <titan/difficulty>, in its order), Attack on Teufort or a
+ * normal server.
+ */
 enum
 {
 	LegendMode_Normal = 0,
@@ -40,101 +45,6 @@ void Legends_ModeDifficulty(int mode, char[] out, int maxlen)
 		mode = LegendMode_Pub;
 	}
 	strcopy(out, maxlen, g_sLegendModeDifficulty[mode]);
-}
-
-/**
- * The difficulty a word of a mission name says (titan-mvm Catalog_TierOf):
- * digits around it do not count ("adv1" is advanced); "666" only as the first
- * word. -1 when the word names no difficulty.
- */
-static int Legends_TierOfWord(const char[] word, int index)
-{
-	int len = strlen(word);
-	int first = 0, last = len - 1;
-	while (first < len && IsCharNumeric(word[first]))
-	{
-		first++;
-	}
-	while (last >= first && IsCharNumeric(word[last]))
-	{
-		last--;
-	}
-	if (first > last)
-	{
-		return index == 0 && StrEqual(word, "666") ? LegendMode_666 : -1;
-	}
-	char core[32];
-	int n = 0;
-	for (int i = first; i <= last && n < sizeof(core) - 1; i++)
-	{
-		core[n++] = word[i];
-	}
-	core[n] = '\0';
-	if (StrEqual(core, "nor", false) || StrEqual(core, "norm", false) || StrEqual(core, "normal", false) || StrEqual(core, "easy", false))
-	{
-		return LegendMode_Normal;
-	}
-	if (StrEqual(core, "int", false) || StrEqual(core, "intermediate", false))
-	{
-		return LegendMode_Intermediate;
-	}
-	if (StrEqual(core, "adv", false) || StrEqual(core, "advanced", false))
-	{
-		return LegendMode_Advanced;
-	}
-	if (StrEqual(core, "exp", false) || StrEqual(core, "expert", false))
-	{
-		return LegendMode_Expert;
-	}
-	return -1;
-}
-
-/**
- * The MvM difficulty (LegendMode_Normal … LegendMode_666) of a mission
- * (popfile name without path or extension) on `map`, the way titan-mvm's
- * catalogue reads it: the words (split on "_" and spaces, since community
- * missions write a title like "Int Anomalous Materials") after the map name
- * (else after "mvm_"), the first that names a difficulty. A mission that names
- * none is Normal.
- */
-int Legends_MissionTier(const char[] mission, const char[] map)
-{
-	int start = 0;
-	int mapLen = strlen(map);
-	if (mapLen > 0 && strncmp(mission, map, mapLen, false) == 0)
-	{
-		start = mapLen;
-	}
-	else if (strncmp(mission, "mvm_", 4, false) == 0)
-	{
-		start = 4;
-	}
-	char word[32];
-	int len = 0, index = 0;
-	int total = strlen(mission);
-	for (int i = start; i <= total; i++)
-	{
-		if (i < total && mission[i] != '_' && mission[i] != ' ')
-		{
-			if (len < sizeof(word) - 1)
-			{
-				word[len++] = mission[i];
-			}
-			continue;
-		}
-		word[len] = '\0';
-		if (len > 0)
-		{
-			int tier = Legends_TierOfWord(word, index);
-			if (tier != -1)
-			{
-				return tier;
-			}
-			index++;
-		}
-		len = 0;
-	}
-	return LegendMode_Normal;
 }
 
 /**
@@ -186,6 +96,74 @@ int Legends_RescaleHealth(int health, int oldMax, int newMax)
 		scaled = newMax;
 	}
 	return scaled < 1 ? 1 : scaled;
+}
+
+/* ------------------------------ x1000 (#1464) --------------------------------- */
+
+// With TF2x1000 the players deal many times the usual damage, so the robot
+// fights with more health than the pool loses for it. The pool loses the
+// robot's health of any other server (the pool's points); each hit takes its
+// share of them, still at most LEGENDS_HIT_CAP.
+
+/**
+ * How many times its pool points a legend robot has as health on x1000:
+ * `base` for one human plus `perExtra` for each one more, humans up to
+ * `humanCap`. Never under 1.
+ */
+float Legends_X1000Factor(int humans, float base, float perExtra, int humanCap)
+{
+	if (humanCap >= 0 && humans > humanCap)
+	{
+		humans = humanCap;
+	}
+	int extra = humans > 1 ? humans - 1 : 0;
+	float factor = base + (perExtra > 0.0 ? perExtra : 0.0) * float(extra);
+	return factor < 1.0 ? 1.0 : factor;
+}
+
+/** The health a robot worth `poolHealth` points fights with at `factor`: at least 1, at most LEGENDS_ROBOT_MAX. */
+int Legends_PlayHealth(int poolHealth, float factor)
+{
+	if (factor <= 1.0)
+	{
+		return Legends_RobotHealth(poolHealth, LEGENDS_ROBOT_MAX);
+	}
+	float health = float(poolHealth) * factor;
+	if (health >= float(LEGENDS_ROBOT_MAX))
+	{
+		return LEGENDS_ROBOT_MAX;
+	}
+	return Legends_RobotHealth(RoundToFloor(health + 0.5), LEGENDS_ROBOT_MAX);
+}
+
+/** The pool points `health` of a robot of `playMax` health and `poolMax` points stands for. */
+int Legends_PoolPoints(int health, int playMax, int poolMax)
+{
+	if (health <= 0 || playMax <= 0 || poolMax <= 0)
+	{
+		return 0;
+	}
+	if (health >= playMax)
+	{
+		return poolMax;
+	}
+	return RoundToFloor(float(health) * float(poolMax) / float(playMax) + 0.5);
+}
+
+/**
+ * The pool points of a hit that took `dealt` of a robot's `health`: the share
+ * between its points before and after, so small hits add up without a loss,
+ * at most LEGENDS_HIT_CAP.
+ */
+int Legends_PoolHit(int health, int dealt, int playMax, int poolMax)
+{
+	int points = Legends_PoolPoints(health, playMax, poolMax) - Legends_PoolPoints(health - dealt, playMax, poolMax);
+	int cap = RoundFloat(LEGENDS_HIT_CAP);
+	if (points > cap)
+	{
+		points = cap;
+	}
+	return points < 0 ? 0 : points;
 }
 
 /* ----------------------------- sides (#862) ----------------------------------- */

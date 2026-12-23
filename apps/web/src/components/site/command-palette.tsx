@@ -12,7 +12,7 @@ import {
 import { ExternalLinkIcon, SearchIcon, Settings2Icon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
 import {
@@ -31,6 +31,7 @@ import {
 	type SettingsEntry,
 } from "@/lib/settings-index";
 import { revealSetting } from "@/lib/settings-reveal";
+import { viewerOf } from "@/lib/staff-role";
 
 import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults } from "./command-results";
@@ -50,6 +51,7 @@ export function CommandPalette({
 	onOpenChange: (open: boolean) => void;
 }) {
 	const [query, setQuery] = useState("");
+	const list = useRef<HTMLDivElement>(null);
 	// The first open is also the first render (the palette is fetched on that
 	// click or shortcut), and a dialog that starts open does not animate. So
 	// it starts closed and opens one render later, like every later time.
@@ -57,7 +59,7 @@ export function CommandPalette({
 	useEffect(() => setMounted(true), []);
 	const router = useRouter();
 	const { data: me } = useMe();
-	const viewer = me?.user ?? null;
+	const viewer = viewerOf(me);
 	const flags = useFlags();
 
 	const close = () => {
@@ -83,8 +85,8 @@ export function CommandPalette({
 	};
 	const trimmed = query.trim();
 	const settings = useMemo(
-		() => (viewer && trimmed ? menuSettings(trimmed) : []),
-		[viewer, trimmed]
+		() => (me && trimmed ? menuSettings(trimmed) : []),
+		[me, trimmed]
 	);
 	const words = useDebouncedQuery(query);
 	const search = useSiteSearch(words);
@@ -103,11 +105,15 @@ export function CommandPalette({
 			<CommandInput
 				aria-label="Search"
 				maxLength={SEARCH_MAX}
-				onValueChange={setQuery}
+				onValueChange={(next) => {
+					setQuery(next);
+					// New words start at their best match, not where the last list was.
+					list.current?.scrollTo({ top: 0 });
+				}}
 				placeholder="Search players, servers, items, pages…"
 				value={query}
 			/>
-			<CommandList>
+			<CommandList ref={list}>
 				{search.total > 0 || settings.length > 0 || searching ? null : (
 					<CommandEmpty>Nothing matches.</CommandEmpty>
 				)}

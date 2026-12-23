@@ -8,6 +8,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { SERIES_4_CARDS } from "./card-series-4";
 import { SERIES_6_CARDS } from "./card-series-6";
+import { invalidateStoreCatalog } from "./catalog-cache";
 
 export interface CardDef {
 	description: string;
@@ -432,6 +433,9 @@ export async function ensureCardSeries(
 				throw err;
 			}
 		}
+	}
+	if (changed > 0) {
+		invalidateStoreCatalog();
 	}
 	return changed;
 }

@@ -74,7 +74,7 @@ function Layout({ form, content }: { form: ReactNode; content: string }) {
 	return (
 		<div className="grid gap-6 lg:grid-cols-2">
 			<div>{form}</div>
-			<div className="hidden rounded-lg border p-4 lg:block">
+			<div className="hidden rounded-lg bg-tint p-4 lg:block">
 				<p className="mb-2 font-medium text-muted-foreground text-xs uppercase">
 					Preview
 				</p>

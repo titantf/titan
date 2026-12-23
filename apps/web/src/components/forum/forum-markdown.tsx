@@ -7,6 +7,8 @@ export const forumMarkdownClassName = cn(
 	"min-w-0 break-words text-sm leading-relaxed",
 	"[&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground",
 	"[&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
+	// Who a quoted reply is by (#1233): the link back to it.
+	"[&_blockquote_a[href*='/reply/']]:font-medium [&_blockquote_a[href*='/reply/']]:text-foreground [&_blockquote_a[href*='/reply/']]:no-underline [&_blockquote_a[href*='/reply/']]:hover:underline",
 	"[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em]",
 	"[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
 	"[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:font-semibold [&_h1]:text-xl",

@@ -19,8 +19,11 @@ const machineAttacks = read("server/rotations/mvm.txt")
 	.split("\n")
 	.map((line) => line.split("//")[0].trim())
 	.filter((map) => map.startsWith("mvm_ma_"));
-// A map out of play (missions-pulled.txt, #936) keeps its file for a fixed map.
-const pulled = readPulled(read("custom/mvm/missions-pulled.txt"));
+// A map out of play (missions-pulled.txt, #936, #1453) keeps its file for a
+// fixed map: the list names its mission, mvm_<map>_<difficulty>_<mission>.
+const pulled = [...readPulled(read("custom/mvm/missions-pulled.txt"))];
+const isPulled = (map: string) =>
+	pulled.some((name) => name === map || name.startsWith(`${map}_`));
 const files = readdirSync(join(GAME, FOLDER)).filter((name) =>
 	name.endsWith(".cfg")
 );
@@ -60,7 +63,7 @@ describe("titan-matalk (#715)", () => {
 	test("every file is for a Machine Attacks map of the rotation, each edit complete", () => {
 		for (const file of files) {
 			const map = file.slice(0, -".cfg".length);
-			expect(machineAttacks.includes(map) || pulled.has(map), file).toBe(true);
+			expect(machineAttacks.includes(map) || isPulled(map), file).toBe(true);
 			const root = parseKeyValues(read(`${FOLDER}/${file}`));
 			expect(Object.keys(root)).toEqual(["ma_talk"]);
 			const edits = kvBlock(root, "ma_talk");

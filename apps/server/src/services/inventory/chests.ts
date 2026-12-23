@@ -1,7 +1,10 @@
 // use_chest.php and craft_set.php: open a chest (one random drop, 3% chance of
-// the next rarity; two rolls with a Golden Key) and craft a full trading-card series into supply crates.
+// the next rarity; two rolls with a Golden Key; a title or building title can
+// come out Unusual, ./unusual.ts) and craft a full trading-card series into
+// supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -35,6 +38,7 @@ import {
 import { copyLevelsOf } from "./levels";
 import { pruneLoadout } from "./loadout";
 import { sortSpec } from "./sort";
+import { rollUnusual } from "./unusual";
 import type { UseOrigin } from "./use";
 import { droppableFilter } from "./variants";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
@@ -82,7 +86,30 @@ export function betterDrop<T extends Pick<StoreItem, "price" | "quality">>(
 	return (b.price ?? 0) > (a.price ?? 0) ? b : a;
 }
 
-/** One roll of a chest: its own upgrade chance, then one random item. */
+/** What one roll of a chest gave. */
+export interface ChestRoll {
+	reward: Pick<StoreItem, "price" | "quality">;
+	/** Effect id of a title that came out Unusual (#1449). */
+	unusual?: number;
+}
+
+/**
+ * The roll a Golden Key keeps: the rarer item (`betterDrop`); of two items of
+ * one rarity an Unusual title goes before the higher price.
+ */
+export function betterRoll<T extends ChestRoll>(a: T, b: T): T {
+	const unusualDiffers =
+		(a.unusual === undefined) !== (b.unusual === undefined);
+	if (a.reward.quality === b.reward.quality && unusualDiffers) {
+		return b.unusual === undefined ? a : b;
+	}
+	return betterDrop(a.reward, b.reward) === a.reward ? a : b;
+}
+
+/**
+ * One roll of a chest: its own upgrade chance, one random item, and for a
+ * title or building title the chance that it is Unusual.
+ */
 async function rollChest(
 	chest: Pick<StoreItem, "function" | "quality">,
 	session: ClientSession
@@ -102,7 +129,7 @@ async function rollChest(
 			"This chest has no possible contents right now. It was not consumed."
 		);
 	}
-	return { reward, upgraded };
+	return { reward, unusual: rollUnusual(reward), upgraded };
 }
 
 /**
@@ -120,18 +147,17 @@ export function openChest(
 		const { item: chest, row } = await loadOwned(owner, inventoryId, session);
 		assertNotCollectable(chest, "chest");
 		assertNotWrapped(row, "opened");
-		let { reward, upgraded } = await rollChest(chest, session);
+		let roll = await rollChest(chest, session);
 		let goldenKey: ChestResult["goldenKey"] = null;
 		if (await takeGoldenKey(owner, session)) {
 			const second = await rollChest(chest, session);
-			const kept = betterDrop(reward, second.reward);
+			const kept = betterRoll(roll, second);
 			goldenKey = {
-				other: toItemDefView(kept === reward ? second.reward : reward),
+				other: toItemDefView((kept === roll ? second : roll).reward),
 			};
-			if (kept !== reward) {
-				({ reward, upgraded } = second);
-			}
+			roll = kept;
 		}
+		const { reward, unusual, upgraded } = roll;
 		await consumeAndRelease(owner, inventoryId, chest._id, session, {
 			event: "used",
 			via: "opened",
@@ -143,6 +169,7 @@ export function openChest(
 				server: origin.server,
 				sourceItemId: chest._id,
 			},
+			unusual,
 		});
 		// The player watches it open there, so the found-items entry is seen.
 		await recordUnboxed(
@@ -163,6 +190,7 @@ export function openChest(
 			inventoryId: String(newId),
 			item: toItemDefView(reward),
 			level: levels.get(String(newId)) ?? null,
+			unusual: unusualView(unusual),
 			upgraded,
 		};
 	});

@@ -33,7 +33,7 @@ const ITEM: InventoryRow = {
 	type: "Collectable",
 };
 
-const OWNER: InspectResult["actions"] = {
+const OWNER: NonNullable<InspectResult["actions"]> = {
 	equipSlots: [],
 	preview: false,
 	primary: null,
@@ -41,18 +41,54 @@ const OWNER: InspectResult["actions"] = {
 	sellPrice: 60,
 };
 
+const HOLDER: InspectResult["owner"] = {
+	avatar: "",
+	isOwner: true,
+	maxSlots: 0,
+	name: "Scout",
+	privateInventory: false,
+	steamId: "76561190000000000",
+};
+const MEDAL: InventoryRow = {
+	...ITEM,
+	function: "medal:career-0-1",
+	name: "Civilian I",
+	type: "Medal",
+};
+
+const render = (actions: InspectResult["actions"], item = ITEM) =>
+	renderWithSwitches(
+		<Dialog open>
+			<InspectBody
+				actions={actions}
+				item={asPresent(item)}
+				onDone={() => undefined}
+				owner={HOLDER}
+			/>
+		</Dialog>,
+		allSwitches(true)
+	);
+
 describe("the inspect window's buttons", () => {
-	test("sit in rows, never in one column", () => {
-		const html = renderWithSwitches(
-			<Dialog open>
-				<InspectBody
-					actions={OWNER}
-					item={asPresent(ITEM)}
-					onDone={() => undefined}
-				/>
-			</Dialog>,
-			allSwitches(true)
+	test("an item that stays with its owner has no market button", () => {
+		expect(render({ ...OWNER, marketLocked: true })).not.toContain(
+			"List on Market"
 		);
+	});
+
+	test("a medal has Inspect, in your own and in another inventory", () => {
+		for (const actions of [{ ...OWNER, marketLocked: true }, null]) {
+			expect(render(actions, MEDAL)).toContain("Inspect</button>");
+			expect(render(actions)).not.toContain("Inspect</button>");
+		}
+	});
+
+	test("the market form opens here, not on the Market page", () => {
+		expect(render(OWNER)).not.toContain("/market?sell=");
+	});
+
+	test("sit in rows, never in one column", () => {
+		const html = render(OWNER);
 		expect(html).toContain("List on Market");
 		const classes = html.match(FOOTER_CLASS)?.[1]?.split(" ") ?? [];
 		expect(classes).toContain("flex-row");

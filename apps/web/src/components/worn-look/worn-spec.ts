@@ -1,7 +1,8 @@
 // A stored worn look (item ids from the game server) as what the 3D stage
 // draws, and the names of what is worn. The models and names come from the
 // class's item catalog, which the Loadout's TF2 builder uses too.
-import type { WornClassLook, WornItem } from "@hype/contracts/worn-look";
+import type { HeadLook } from "@hype/contracts/bounty-head";
+import type { WornItem } from "@hype/contracts/worn-look";
 import {
 	type CatalogEntry,
 	type ClassCatalog,
@@ -42,7 +43,7 @@ function wornEntry(
 const FRONT_YAW = 0.15;
 
 /** The figure: cosmetics and worn weapons on, hands free, arms crossed. */
-export function wornSpec(catalog: ClassCatalog, look: WornClassLook): MercSpec {
+export function wornSpec(catalog: ClassCatalog, look: HeadLook): MercSpec {
 	const items = look.items.flatMap((item) => {
 		const entry = wornEntry(catalog, item);
 		if (!entry) {
@@ -68,10 +69,16 @@ export function wornSpec(catalog: ClassCatalog, look: WornClassLook): MercSpec {
 	};
 }
 
+/** The head alone, with what is worn on it: a bounty trophy (#52). */
+export const headSpec = (catalog: ClassCatalog, look: HeadLook): MercSpec => ({
+	...wornSpec(catalog, look),
+	view: "head",
+});
+
 /** Names of what is worn, as TF2 shows them; unknown items are left out. */
 export function wornNames(
 	catalog: ClassCatalog,
-	look: WornClassLook
+	look: Pick<HeadLook, "items">
 ): string[] {
 	const names = look.items.flatMap((item) => wornEntry(catalog, item)?.n ?? []);
 	return [...new Set(names)];

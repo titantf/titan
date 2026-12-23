@@ -27,7 +27,7 @@ export { ThreadCard } from "./thread-card";
 const ITEM_PANEL = 560;
 
 /** The item panel: a radial in the quality colour and a soft floor shadow. */
-function QualityFill({ color }: { color: string }) {
+export function QualityFill({ color }: { color: string }) {
 	const { edge, mid, middle } = qualityFill(color);
 	const { height } = OG_SIZE;
 	return (

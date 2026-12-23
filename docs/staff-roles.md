@@ -13,6 +13,7 @@ actions.
 | Tool | Legacy | Hype | Why |
 |---|---|---|---|
 | Users: search, detail, ban, unban (lifts website **and** in-game bans), ban history | mod | mod | unchanged; unban needs a reason |
+| Strikes (on the player's admin page, `!strike` in game) | (new) | mod | only below your own role and never the owner; needs a reason; the third (a root setting) bans for good and takes a staff member's rights; staff strikes show to higher roles only; taking back someone else's strike is admin, and staff whose role covers some servers can not decide a permanent ban |
 | Sign a user out everywhere | admin | admin | needs a reason |
 | Adjust balances, Titan+ / gem / credit grants, promo codes | master | root | money; the recipient is confirmed by name first |
 | Staff roles (`/admin/staff`) | master | root | removing a role needs a reason |
@@ -35,10 +36,11 @@ actions.
 | Maps manager (`/admin/servers/maps`): answer map requests | mod | mod | a rejection needs a note to the player |
 | Maps library: add, rename, set thumbnail, delete | master | **admin** | content, not money, and every change is logged; moderators can look |
 | Server templates (`/admin/servers/templates`): map pool, plugin pack, settings and mode packs as one, the servers that load it | (new) | **admin** | decides what game servers play and run; an edit reaches the servers at their next map change; every change is logged and can be taken back to an older version; a server is on one template at most; moderators can look |
+| Mission pools (`/admin/servers/mission-pools`): Mann vs. Machine missions on or off for all servers, a template or one server | (new) | **admin** | decides what game servers play; every save is logged and can be taken back to an older version; moderators can look |
 | Map pools (`/admin/servers/map-pools`): maps and missions per pool, servers that play it | (new) | **admin** | decides what game servers play; every save is logged and can be taken back to an older version; moderators can look |
 | Mode packs and server configs (`/admin/servers/configs`): plugins, settings and match rules for all servers, a pack, one server or one map | (new) | **admin** | decides how game servers play; every save is logged and can be taken back to an older version; secrets and console commands are refused, and nothing is sent to a game server; moderators can look |
 | Plugins (`/admin/servers/plugins`): each server's plugins as it last reported them, switched on or off per server | (new) | **admin** | decides what game servers run; a switch applies at the next map change and is logged; core plugins (titan-api, titan-server) cannot be switched off; moderators can look |
-| Game server machines (`/admin/servers/hosts`): power state, resource use, console, power, files and backups of a server, through its panel | (new) | **admin** (restore or delete a backup: **root**) | reaches the machine a game server runs on; moderators can see status only; every change is logged; stop and restart are refused while players are on unless forced with a reason; files with keys or passwords are never shown; nothing is connected, and a connected server stays read only, until the titan server is set up for it |
+| Game server machines (`/admin/servers/hosts`): power state, resource use, console, power, files and backups of a server, through its panel | (new) | **admin** (restore or delete a backup: **root**) | reaches the machine a game server runs on; moderators can see status only; every change is logged; stop and restart are refused while players are on unless forced with a reason; files with keys or passwords are never shown; nothing is connected, and a connected server stays read only, until the Titan server is set up for it |
 | Commands manager (`/admin/servers/commands`): add, edit, delete, paste many | master | **admin** | same reasoning as the maps library; moderators can look |
 | Events manager (`/admin/events`): approve, reject, restore | mod | mod | a staff rejection needs a reason (sent to the host) and is now in the audit log |
 | News manager (`/admin/news`): in-game news | mod | mod | unchanged |
@@ -47,8 +49,24 @@ actions.
 
 The player-facing comparison on `/apply` (moderator vs admin) is
 `apps/web/src/components/apply/staff-roles.ts`; change it with this table.
-Admin applications are open to current moderators only
-(`services/support/submissions/applications.ts`). `/apply` also takes Hero
+Admin comes after moderator: its application is open to current moderators only
+(`services/support/submissions/applications.ts`), and the server also asks for
+a moderator's record (`packages/contracts/src/staff-eligibility.ts`, #1509):
+
+| | Moderator | Admin |
+|---|---|---|
+| Time as a moderator | – | 90 days |
+| Reports, tickets and appeals handled in the last 30 days | – | 2 |
+| Hours on Titan servers | 100 | 300 |
+| Days played in the last 30 days | 8 | 12 |
+| Level | 10 | 50 |
+| Account age | 30 days | 90 days |
+| Discord linked | yes | yes |
+| Time without a ban | 90 days | 180 days |
+
+Time as a moderator counts from `RoleGrant.staffSince`, set when the role is
+given and cleared when it is removed; a role that ran out starts again. Handled
+work is the Team XP ledger's report and appeal rows that were not taken back. `/apply` also takes Hero
 applications (legacy apply.php Hero panel): a community title, not a staff
 role, so it grants no tool in this table and is open to any player who is not
 staff.

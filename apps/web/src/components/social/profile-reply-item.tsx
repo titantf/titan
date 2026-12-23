@@ -12,8 +12,9 @@ import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentItem } from "@/components/social/comment-item";
 import { LikeButton } from "@/components/social/like-button";
 import { BotAvatar, BotLine } from "@/components/social/news/bot-mark";
-import { postHref } from "@/components/social/post-href";
+import { commentHref } from "@/components/social/post-href";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { isRowTap } from "@/components/social/row-tap";
 import { SystemIcon } from "@/components/social/system-icon";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { FeedComment, FeedPost } from "@/components/social/types";
@@ -23,10 +24,6 @@ export interface ProfileReply {
 	post: FeedPost;
 	reply: FeedComment;
 }
-
-/** The post's page, opened at the reply (its thread unfolds, comments.tsx). */
-export const replyHref = ({ post, reply }: ProfileReply) =>
-	`${postHref(post.id)}#comment-${reply.id}` as Route;
 
 const IMG_RE = /<img\b[^>]*>/gi;
 const SRC_RE = /\bsrc="([^"]+)"/i;
@@ -53,19 +50,19 @@ function thumbOf(post: FeedPost): string | null {
 /** The parent post's picture: the player, the news bot or the system mark. */
 function ParentAvatar({ post }: { post: FeedPost }) {
 	if (post.news) {
-		return <BotAvatar bot={post.news.bot} className="size-8 rounded-lg" />;
+		return <BotAvatar bot={post.news.bot} className="size-10 rounded-lg" />;
 	}
 	if (post.author) {
 		return (
 			<PlayerLink aria-label={post.author.name} steamId={post.author.steamId}>
-				<AuthorAvatar author={post.author} />
+				<AuthorAvatar author={post.author} size="lg" />
 			</PlayerLink>
 		);
 	}
 	return (
-		<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15">
+		<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15">
 			<SystemIcon
-				className="size-4 text-brand-text"
+				className="size-5 text-brand-text"
 				name={post.event?.icon ?? "newspaper"}
 			/>
 		</span>
@@ -182,16 +179,12 @@ function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
 	);
 }
 
-/** Taps on these do their own thing, not open the thread. */
-const OWN_TAP =
-	"a,button,input,textarea,label,[role=menu],[role=menuitem],[role=dialog],[data-comment-actions]";
-
 const noop = () => undefined;
 
 /**
  * The parent post above the player's reply, joined by a thread line, like
- * X's Replies tab. A tap anywhere else on the row opens the thread at the
- * reply; links, buttons and the reply's menu keep their own.
+ * X's Replies tab. A tap anywhere else on the row opens the reply's page;
+ * links, buttons and the reply's menu keep their own.
  */
 export function ProfileReplyItem({
 	item,
@@ -203,19 +196,15 @@ export function ProfileReplyItem({
 	viewerId: string | null;
 }) {
 	const router = useRouter();
-	const href = replyHref(item);
 	const { post, reply } = item;
+	// The reply's own page: the post and what it answers are above it (#1416).
+	const href = commentHref(reply.id);
 	const open = (e: MouseEvent<HTMLElement>) => {
-		const target = e.target as Element;
-		// A menu or dialog of the row is a portal: its clicks bubble here too.
-		if (
-			!e.currentTarget.contains(target) ||
-			target.closest(OWN_TAP) ||
-			window.getSelection()?.toString()
-		) {
-			return;
+		// The reply's own row opens it by itself.
+		const onReply = (e.target as Element).closest("[data-comment]");
+		if (isRowTap(e) && !onReply) {
+			router.push(href);
 		}
-		router.push(href);
 	};
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the row's links reach the thread by keyboard

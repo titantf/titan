@@ -4,8 +4,8 @@ import type { SupplyOrder } from "@hype/contracts/supply";
 import { cn } from "@hype/ui/lib/utils";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDateTime } from "@/lib/format";
 
 import { DeliveryTrack } from "./delivery-track";
 import { linesLabel, ORDER_STATUS_LABEL } from "./format";
@@ -120,9 +120,7 @@ export function OrderRow({
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
 						<p className="text-muted-foreground">
 							<span className="sr-only">Ordered </span>
-							<time dateTime={order.orderedAt} suppressHydrationWarning>
-								{formatDateTime(order.orderedAt)}
-							</time>
+							<ViewerDate at={order.orderedAt} format="time" />
 						</p>
 						{order.status === "queued" ? (
 							<p className="text-right">

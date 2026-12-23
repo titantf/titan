@@ -26,6 +26,7 @@ import {
 	contractOverdueFeeCents,
 } from "@hype/game-contract";
 
+import { takeContract } from "../../progression/hub/hub-actions";
 import { createSimServer } from "../testing/sim";
 import {
 	A,
@@ -145,6 +146,37 @@ describe("contracts", () => {
 		expect(second.result?.code).toBe("ALREADY_ACTIVE");
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 		expect(contractId).toBeTruthy();
+	});
+
+	test("a website take reaches the game with its tasks and rules, now and at the next join (#1501)", async () => {
+		const userId = await join(A);
+		const { contractId } = await seedContract();
+		expect(await activeSection(A)).toBeNull();
+		const taken = await takeContract(String(userId), contractId);
+
+		const check = async () => {
+			// The full snapshot, as the plugin fetches it when a player joins.
+			const snap = await suite.sim.snapshot(A);
+			expect(snap.status).toBe(200);
+			const raw = sectionOf(snap, "contracts");
+			const { active } = ContractsSectionSchema.parse(raw);
+			expect(active?.runId).toBe(taken.runId);
+			expect(active?.tasks.map((t) => t.module)).toEqual(["damage", "kill"]);
+			for (const task of active?.tasks ?? []) {
+				expect(task.filter).toBeTruthy();
+			}
+			return active;
+		};
+		// Taken while the player is in game.
+		const active = await check();
+		counters(A, { [`contract:${taken.runId}:${active?.tasks[1]?.id}`]: 3 });
+		await suite.sim.flush();
+
+		// Carried over by a join, with the saved progress.
+		suite.sim.disconnect(A);
+		await suite.sim.drain();
+		await join(A);
+		expect((await check())?.tasks[1]?.progress).toBe(3);
 	});
 
 	test("a taken offer falls back to another offer of the contract", async () => {

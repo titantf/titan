@@ -205,6 +205,7 @@ void Rating_OnVoteResult(int client, bool ok, const char[] outcome, RatingStatus
 	else if (StrEqual(outcome, "rated"))
 	{
 		Rating_PrintScore(client, "Thanks. ", answer);
+		Titan_PrintToChat(client, "Tell staff more about the map with !feedback.");
 	}
 	else if (StrEqual(outcome, "too-early"))
 	{

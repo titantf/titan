@@ -21,6 +21,7 @@
 	margin-block: 1rem 2rem;
 	overflow: hidden;
 	color: var(--thx-snow);
+	color-scheme: dark;
 	background:
 		radial-gradient(55% 40% at 8% 0, rgb(242 199 107 / 0.18), transparent 70%),
 		radial-gradient(45% 35% at 96% 12%, rgb(232 56 94 / 0.22), transparent 70%),
@@ -106,12 +107,16 @@
 	color: var(--thx-snow);
 }
 
-/* ---------- The group photo ---------- */
+/* ---------- The group photo ----------
+ * Upright on phones, wide from 40rem up: the shapes the pictures are shot in
+ * (SIZES in apps/web/scripts/thanks-photo/render-thanks-photo.ts). */
 
 .thx-stage {
+	--stage-height: 125cqw;
 	position: relative;
 	aspect-ratio: 4 / 5;
 	margin-top: clamp(1.5rem, 4vw, 2.5rem);
+	container-type: inline-size;
 	overflow: hidden;
 	user-select: none;
 	background:
@@ -122,23 +127,36 @@
 
 @media (min-width: 40rem) {
 	.thx-stage {
-		aspect-ratio: 16 / 10;
+		--stage-height: 50cqw;
+		aspect-ratio: 2 / 1;
 	}
 }
 
-@media (min-width: 64rem) {
-	.thx-stage {
-		aspect-ratio: 16 / 8;
-	}
+.thx-photo,
+.thx-photo img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
 }
 
+.thx-photo img {
+	object-fit: cover;
+	-webkit-user-drag: none;
+}
+
+/* Over the picture, and clear until everyone is in. */
 .thx-canvas {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	pointer-events: none;
 	touch-action: pan-y;
 	cursor: grab;
+	background:
+		radial-gradient(70% 45% at 50% 22%, rgb(61 180 242 / 0.2), transparent 75%),
+		linear-gradient(180deg, #14304f 0%, var(--thx-night-low) 60%);
 	opacity: 0;
 	transition: opacity 400ms ease;
 }
@@ -148,6 +166,7 @@
 }
 
 .thx-canvas--live {
+	pointer-events: auto;
 	opacity: 1;
 }
 
@@ -182,30 +201,98 @@
 	opacity: 1;
 }
 
-.thx-stage-note,
-.thx-stage-count {
+/* A guest's place on the picture shown (--phone-* and --wide-*, shares of it
+ * set by group-photo.tsx). */
+.thx-spot,
+.thx-tag--photo {
+	--x: var(--phone-x);
+	--y: var(--phone-y);
+	--tall: var(--phone-tall);
+}
+
+@media (min-width: 40rem) {
+	.thx-spot,
+	.thx-tag--photo {
+		--x: var(--wide-x);
+		--y: var(--wide-y);
+		--tall: var(--wide-tall);
+	}
+}
+
+/* Over their head; it slides along itself near the sides, so it stays in. */
+.thx-tag--photo {
+	top: max(1.75rem, var(--y) * 100%);
+	left: calc(var(--x) * 100%);
+	transform: translate(calc(var(--x) * -100%), -100%);
+	animation: thx-tag-in 160ms ease;
+}
+
+@keyframes thx-tag-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* Night over everyone but the guest picked. */
+.thx-spot {
+	--reach: calc(var(--tall) * var(--stage-height));
 	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		calc(var(--reach) * 0.42) calc(var(--reach) * 0.68) at calc(var(--x) * 100%)
+			calc((var(--y) + var(--tall) * 0.52) * 100%),
+		transparent 66%,
+		rgb(7 15 27 / 0.62) 100%
+	);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.thx-spot[data-on="true"] {
+	opacity: 1;
+}
+
+/* In the sky, over nobody. */
+.thx-stage-bar {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	left: 0.75rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	justify-content: flex-end;
+	pointer-events: none;
+}
+
+.thx-stage-note,
+.thx-stage-bar .thx-stage-button {
+	height: 2.25rem;
+	padding-inline: 0.9rem;
+	font-size: 0.875rem;
 	font-weight: 700;
-	color: var(--thx-frost);
+	line-height: 2.25rem;
+	color: var(--thx-snow);
+	background: rgb(11 22 40 / 0.78);
+	border-radius: 999px;
 }
 
 .thx-stage-note {
-	inset: 0;
-	display: grid;
-	place-items: center;
-	padding: 1.5rem;
-	font-size: 1.0625rem;
-	text-align: center;
+	font-variant-numeric: tabular-nums;
 }
 
-.thx-stage-count {
-	right: 1rem;
-	bottom: 0.9rem;
-	padding: 0.3rem 0.75rem;
-	font-size: 0.8125rem;
-	font-variant-numeric: tabular-nums;
-	background: rgb(11 22 40 / 0.6);
-	border-radius: 999px;
+.thx-stage-bar .thx-stage-button {
+	pointer-events: auto;
+}
+
+.thx-stage-bar .thx-stage-button:hover {
+	background: #1d3a5c;
+}
+
+.thx-stage-bar .thx-stage-button:focus-visible {
+	outline: 2px solid var(--thx-blue);
+	outline-offset: 2px;
 }
 
 .thx-hint {
@@ -226,19 +313,23 @@
 }
 
 .thx-names {
+	--muted-foreground: rgb(207 230 245 / 0.75);
+	--tint-strong: rgb(247 251 255 / 0.12);
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
 	gap: 0.375rem;
 	margin-top: 1.25rem;
 }
 
+/* A card: the whole of it picks the guest, under what can be pressed. */
 .thx-name {
+	position: relative;
 	display: flex;
-	flex-direction: column;
-	width: 100%;
-	min-height: 3.25rem;
-	padding: 0.55rem 0.8rem;
-	text-align: left;
+	gap: 0.75rem;
+	align-items: center;
+	min-width: 0;
+	min-height: 3.75rem;
+	padding: 0.5rem 0.8rem;
 	background: rgb(247 251 255 / 0.06);
 	border-radius: 14px;
 	transition: background-color 140ms ease;
@@ -248,16 +339,58 @@
 	background: rgb(61 180 242 / 0.2);
 }
 
-.thx-name[aria-pressed="true"] {
+.thx-name[data-on="true"] {
 	background: rgb(61 180 242 / 0.32);
 }
 
-.thx-name:focus-visible {
+.thx-name-hit {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+
+.thx-name-hit:focus-visible,
+.thx-name-picture--link:focus-visible {
 	outline: 2px solid var(--thx-blue);
 	outline-offset: 2px;
 }
 
+.thx-name-picture,
+.thx-name-body {
+	position: relative;
+	pointer-events: none;
+}
+
+.thx-name-picture {
+	flex: none;
+	border-radius: 999px;
+}
+
+.thx-name-picture--link,
+.thx-name-body :is(a, button, [role="button"], [role="img"]) {
+	pointer-events: auto;
+}
+
+.thx-name-body {
+	flex: 1;
+	min-width: 0;
+}
+
+.thx-name-line {
+	display: flex;
+	gap: 0.375rem;
+	align-items: center;
+	min-width: 0;
+}
+
+.thx-name-line--low {
+	gap: 0.5rem;
+	min-height: 1.25rem;
+	margin-top: 0.125rem;
+}
+
 .thx-name-text {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-weight: 700;
@@ -265,8 +398,16 @@
 }
 
 .thx-name-meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 0.75rem;
-	color: rgb(207 230 245 / 0.7);
+	color: rgb(207 230 245 / 0.75);
+	white-space: nowrap;
+}
+
+/* Always night here: the chip's light ink would sink in the light theme. */
+:root .thx .thx-names .streak-chip {
+	--streak-ink: color-mix(in oklab, var(--streak-color) 70%, white);
 }
 
 .thx-small {
@@ -336,6 +477,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.thx-tag--photo,
 	.thx-title-year {
 		animation: none;
 	}

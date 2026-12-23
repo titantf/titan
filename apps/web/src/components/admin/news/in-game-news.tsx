@@ -178,10 +178,8 @@ export function InGameNews({
 						<TableHeader>
 							<TableRow>
 								<TableHead className="pl-3">News</TableHead>
-								<TableHead className="hidden md:table-cell">
-									From (UTC)
-								</TableHead>
-								<TableHead className="hidden md:table-cell">To (UTC)</TableHead>
+								<TableHead className="hidden md:table-cell">From</TableHead>
+								<TableHead className="hidden md:table-cell">To</TableHead>
 								<TableHead>State</TableHead>
 								<TableHead className="hidden lg:table-cell">
 									Created by

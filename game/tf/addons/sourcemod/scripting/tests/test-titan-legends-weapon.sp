@@ -1,5 +1,5 @@
 // Tests of the legend signature weapon's pure logic (titan-legends/weapon-pure.sp):
-// which weapons drop, the boosted stats, who may pick it up. Run by
+// which weapons drop, the stats of a test one, who may pick it up. Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("LegendWeapon_IsHoldable", Test_IsHoldable);
 	Tests_Run("LegendWeapon_Stats", Test_Stats);
 	Tests_Run("LegendWeapon_CanPick", Test_CanPick);
+	Tests_Run("LegendWeapon_Move", Test_Move);
 	Tests_Run("LegendWeapon_ClassName", Test_ClassName);
 	Tests_End();
 }
@@ -58,10 +59,10 @@ static float Test_StatOf(const int[] attrs, const float[] values, int count, int
 
 void Test_Stats()
 {
-	int attrs[LEGEND_WEAPON_STATS_MAX];
-	float values[LEGEND_WEAPON_STATS_MAX];
+	int attrs[TITAN_FOUND_ATTRS_MAX];
+	float values[TITAN_FOUND_ATTRS_MAX];
 	int count = LegendWeapon_Stats(false, false, attrs, values, sizeof(attrs));
-	AssertEq("weapon stats", count, 6);
+	AssertEq("weapon stats", count, 4);
 	AssertTrue("+50% damage", Test_StatOf(attrs, values, count, 2) == 1.5);
 	AssertTrue("faster fire", Test_StatOf(attrs, values, count, 6) == 0.8);
 	AssertTrue("bigger clip", Test_StatOf(attrs, values, count, 4) == 1.5);
@@ -72,7 +73,7 @@ void Test_Stats()
 	AssertTrue("the volley legend's bow fires twice as fast", Test_StatOf(attrs, values, count, 6) == 0.5);
 
 	count = LegendWeapon_Stats(false, true, attrs, values, sizeof(attrs));
-	AssertEq("medigun stats", count, 8);
+	AssertEq("medigun stats", count, 6);
 	AssertTrue("heal rate", Test_StatOf(attrs, values, count, 8) == 1.5);
 	AssertTrue("charge rate", Test_StatOf(attrs, values, count, 10) == 1.5);
 
@@ -81,14 +82,44 @@ void Test_Stats()
 
 void Test_CanPick()
 {
-	AssertTrue("soldier on soldier weapon", LegendWeapon_CanPick(3, 3, true, false, false, 40.0));
-	AssertTrue("at the edge of range", LegendWeapon_CanPick(3, 3, true, false, false, LEGEND_WEAPON_PICKUP_RANGE));
-	AssertFalse("other class", LegendWeapon_CanPick(1, 3, true, false, false, 40.0));
-	AssertFalse("dead", LegendWeapon_CanPick(3, 3, false, false, false, 40.0));
-	AssertFalse("bot", LegendWeapon_CanPick(3, 3, true, true, false, 40.0));
-	AssertFalse("already holds one", LegendWeapon_CanPick(3, 3, true, false, true, 40.0));
-	AssertFalse("too far", LegendWeapon_CanPick(3, 3, true, false, false, LEGEND_WEAPON_PICKUP_RANGE + 1.0));
-	AssertFalse("no class", LegendWeapon_CanPick(0, 0, true, false, false, 40.0));
+	AssertTrue("soldier on soldier weapon", LegendWeapon_CanPick(3, 3, true, false));
+	AssertFalse("other class", LegendWeapon_CanPick(1, 3, true, false));
+	AssertFalse("dead", LegendWeapon_CanPick(3, 3, false, false));
+	AssertFalse("bot", LegendWeapon_CanPick(3, 3, true, true));
+	AssertFalse("no class", LegendWeapon_CanPick(0, 0, true, false));
+}
+
+/** Drop and pickup (#1468): the same weapon, and only ever one of it. */
+void Test_Move()
+{
+	LegendWeaponItem hands, ground, other;
+	hands.defindex = 205;
+	hands.classType = 3;
+	hands.power = 4;
+	hands.scale = 2.0;
+	hands.attrCount = 1;
+	hands.attrs[0] = 2;
+	hands.values[0] = 2.0;
+	hands.keptBy = 4242;
+	strcopy(hands.title, sizeof(LegendWeaponItem::title), "The Larper");
+
+	AssertTrue("dropped", LegendWeapon_Move(hands, ground));
+	AssertEq("not in the hands", hands.defindex, 0);
+	AssertFalse("nothing left to drop again", LegendWeapon_Move(hands, other));
+	AssertTrue("another player takes it", LegendWeapon_Move(ground, other));
+	AssertEq("not on the ground", ground.defindex, 0);
+	AssertEq("weapon", other.defindex, 205);
+	AssertEq("class", other.classType, 3);
+	AssertEq("power", other.power, 4);
+	AssertTrue("size", other.scale == 2.0);
+	AssertEq("stat count", other.attrCount, 1);
+	AssertEq("stat", other.attrs[0], 2);
+	AssertTrue("the very value", other.values[0] == 2.0);
+	AssertEq("still in the inventory of who took it first: never saved twice", other.keptBy, 4242);
+	AssertStrEq("title", other.title, "The Larper");
+	ground.defindex = 18;
+	AssertFalse("never onto one that is there", LegendWeapon_Move(other, ground));
+	AssertEq("the one there is untouched", ground.defindex, 18);
 }
 
 void Test_ClassName()

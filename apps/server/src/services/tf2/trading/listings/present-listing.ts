@@ -5,6 +5,7 @@ import type { Listing, Want } from "@hype/contracts/tf2-trading/listing";
 import { formatPrice, type Price } from "@hype/contracts/tf2-trading/price";
 import type { Tf2ListingDoc } from "@hype/db";
 
+import type { PriceOf } from "../../prices/item-prices";
 import { presentItem, presentOwnedItem } from "../items/present-item";
 import { type PostContext, presentPost } from "../posts/present";
 
@@ -21,10 +22,10 @@ interface StoredWant {
 	text?: string | null;
 }
 
-function presentWant(stored: StoredWant): Want {
+function presentWant(stored: StoredWant, priceOf: PriceOf): Want {
 	if (stored.kind === "item" && stored.item) {
 		return {
-			item: presentItem(stored.item),
+			item: presentItem(stored.item, priceOf(stored.item.spec)),
 			kind: "item",
 			quantity: stored.quantity ?? 1,
 		};
@@ -39,10 +40,15 @@ export function presentListing(
 	listing: Tf2ListingDoc,
 	context: PostContext
 ): Listing {
+	const { priceOf } = context;
 	return {
 		...presentPost(listing, context),
-		haves: listing.haves.map(presentOwnedItem),
+		haves: listing.haves.map((item) =>
+			presentOwnedItem(item, priceOf(item.spec))
+		),
 		tradeOfferUrl: listing.tradeOfferUrl,
-		wants: (listing.wants as StoredWant[]).map(presentWant),
+		wants: (listing.wants as StoredWant[]).map((want) =>
+			presentWant(want, priceOf)
+		),
 	};
 }

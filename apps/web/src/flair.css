@@ -597,15 +597,6 @@
 		animation-play-state: running;
 	}
 
-	/* One hat per head: a worn flair hat replaces the December Santa hat. With
-	   "Show other players' flair" off the flair hat of others is not drawn, so
-	   their Santa hat stays; the viewer's own case is in viewer-style.tsx. */
-	html:not([data-flair-others="off"])
-		.flair-avatar[data-flair-hat]
-		[data-season-decor] {
-		display: none;
-	}
-
 	/* Quiet look: no flair in lists; the profile keeps it. */
 	[data-quiet] [data-flair-context="list"] [data-flair-art] {
 		display: none;

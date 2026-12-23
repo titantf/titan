@@ -5,7 +5,7 @@
 
 import type { MapCreator, MapShot } from "@hype/contracts/maps";
 import { isMapMode, type MapMode } from "@hype/contracts/maps-limits";
-import type { ServerRotation } from "@hype/contracts/server-rotation";
+import { bareMap, type ServerRotation } from "@hype/contracts/server-rotation";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
@@ -23,6 +23,11 @@ export interface LibraryMap {
 	name: string;
 	/** Picture link staff pasted; "" when none. */
 	thumbnailUrl: string;
+}
+
+/** A map with a page: `addedAt` is null when only a rotation names it. */
+export interface KnownMap extends Omit<LibraryMap, "addedAt"> {
+	addedAt: Date | null;
 }
 
 interface LibraryRow {
@@ -228,8 +233,8 @@ export function liveByMap(
 	};
 	for (const { state } of views) {
 		if (state?.map) {
-			const counts = countsOf(mapKey(state.map));
-			counts.players += Math.max(0, state.players - state.bots);
+			const counts = countsOf(mapKey(bareMap(state.map)));
+			counts.players += state.players;
 			counts.servers += 1;
 		}
 	}

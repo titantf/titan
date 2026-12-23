@@ -62,11 +62,11 @@ static void Scale_LogGoal(const char[] change, int humans)
 	int scaled = TitanMission_ScaleHumans(humans);
 	if (g_bScoring)
 	{
-		LogMessage("Team mission goal %s: playing to %d over %d objectives, for %d players on RED/BLU (scaled as %d).",
+		LogMessage("Goal contract %s: playing to %d over %d objectives, for %d players on RED/BLU (scaled as %d).",
 			change, g_iPlayingTo, g_iObjectiveCount, humans, scaled);
 		return;
 	}
-	LogMessage("Team mission goal %s: %d (pool %d) for \"%s\" (%s), for %d players on RED/BLU (scaled as %d).",
+	LogMessage("Goal contract %s: goal %d (pool %d) for \"%s\" (%s), for %d players on RED/BLU (scaled as %d).",
 		change, g_Objective[0].points, g_Objective[0].basePoints, g_Objective[0].name, g_Objective[0].key, humans, scaled);
 }
 

@@ -1,4 +1,4 @@
-// Code-quality ratchets (`bun run check:hygiene`, CI "Lint & types"). Each
+// Code-quality ratchets (`bun run check:hygiene`, CI "Lint & audit"). Each
 // test pins a fix from the r6 quality/API review:
 //  - every desktop Tauri command is in the app ACL (else Tauri rejects it);
 //  - one copy of the small server helpers (duplicate-key check, regex escape,

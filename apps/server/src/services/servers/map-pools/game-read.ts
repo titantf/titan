@@ -1,5 +1,6 @@
 // The game side of map pools: what a server reads about its own rotation.
 // The pool of the server's template wins over the server's own (#690).
+import { heldMap } from "@hype/contracts/held-maps";
 import { POOL_READ_MINUTES } from "@hype/contracts/staff-map-pools";
 import { MapPoolModel, MapPoolServerModel, type mongoose } from "@hype/db";
 import type { MapPoolResponse } from "@hype/game-contract";
@@ -33,19 +34,21 @@ export async function poolForServer(
 	if (link || doc) {
 		await noteRead(serverId, link, doc, now);
 	}
+	// A map on hold stays in the pool, but no server gets it.
+	const maps = doc?.maps.filter((entry) => !heldMap(entry.map)) ?? [];
 	return {
 		pool: doc
 			? {
-					entries: doc.maps.map((entry) => ({
+					entries: maps.map((entry) => ({
 						group: entry.group || null,
 						map: entry.map,
 						// A mission saved under its old name (#1151) is sent as it is now.
 						offMissions: missionsNow(entry.offMissions),
 					})),
 					id: String(doc._id),
-					maps: cycleMaps(doc.maps),
+					maps: cycleMaps(maps),
 					name: doc.name,
-					offMissions: doc.maps.flatMap((entry) => entry.offMissions),
+					offMissions: maps.flatMap((entry) => entry.offMissions),
 					revision: doc.revision,
 				}
 			: null,

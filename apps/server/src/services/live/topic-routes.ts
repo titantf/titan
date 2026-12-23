@@ -45,6 +45,7 @@ import {
 	RconCommandModel,
 	SafeAttemptModel,
 	SafeModel,
+	SectionSeenModel,
 	ServerLiveModel,
 	ServerLogModel,
 	TradeOfferModel,
@@ -100,6 +101,8 @@ const VIEWER_PROFILE_FIELDS = [
 	"daily",
 	"name",
 	"nameColor",
+	// The launcher and other open pages follow these switches (#1532).
+	"notificationPrefs",
 	"plusUntil",
 	"score",
 	// Set on joining a game server, cleared on leaving: `Me.playing` (#758).
@@ -206,13 +209,16 @@ const publicRoutes: LiveRoute[] = [
 	{
 		collection: nameOf(PostModel),
 		fields: ["deleted", "editedAt", "message"],
-		// A guild-only post or a reply (neither field changes on a row) tells nobody.
+		// A guild-only post, a reply or a guestbook post (none of these fields
+		// changes on a row) tells nobody.
 		hints: (doc) =>
-			idOf(doc, "guildOnly") === "true" || idOf(doc, "postId")
+			idOf(doc, "guildOnly") === "true" ||
+			idOf(doc, "postId") ||
+			idOf(doc, "guestbookOfId")
 				? []
 				: [{ topic: "social" }],
 		name: "social",
-		needs: ["guildOnly", "postId"],
+		needs: ["guestbookOfId", "guildOnly", "postId"],
 		operations: ANY_CHANGE,
 	},
 	{
@@ -277,6 +283,13 @@ const ownRoutes: LiveRoute[] = [
 		name: "me:profile",
 		needs: ["userId"],
 		operations: ["update", "replace"],
+	},
+	{
+		collection: nameOf(SectionSeenModel),
+		hints: (doc) => [{ topic: "news", users: [idOf(doc, "userId")] }],
+		name: "news",
+		needs: ["userId"],
+		operations: ANY_CHANGE,
 	},
 	{
 		collection: nameOf(TradeOfferModel),

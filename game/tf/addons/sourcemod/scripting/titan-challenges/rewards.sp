@@ -1,6 +1,9 @@
-// titan-challenges: the reward lines of completed challenges in chat. They wait
-// REWARDS_WAIT seconds, so challenges finished together share one line.
+// titan-challenges: the reward lines of completed challenges in chat, right
+// after the server confirmed them. Challenges finished together share one
+// line: REWARDS_SOON covers one answer of the server, REWARDS_WAIT the other
+// goals of this player that still wait for theirs (#1516).
 
+#define REWARDS_SOON 0.1
 #define REWARDS_WAIT 3.0
 
 static ArrayList s_hLines[MAXPLAYERS + 1];
@@ -42,9 +45,18 @@ void Rewards_Add(int client, JSONObject data, const char[] key, bool setBonus)
 		Rewards_Merge(s_hLines[client], line);
 	}
 	delete rewards;
-	if (s_hLines[client] != null && s_hTimer[client] == null)
+	if (s_hLines[client] == null)
 	{
-		s_hTimer[client] = CreateTimer(REWARDS_WAIT, Rewards_Timer, client);
+		return;
+	}
+	bool last = Titan_GoalsWaiting(client) == 0;
+	if (last)
+	{
+		delete s_hTimer[client]; // nothing more to share the line with
+	}
+	if (s_hTimer[client] == null)
+	{
+		s_hTimer[client] = CreateTimer(last ? REWARDS_SOON : REWARDS_WAIT, Rewards_Timer, client);
 	}
 }
 
@@ -63,11 +75,11 @@ void Rewards_Flush(int client)
 	for (int i = 0; i < lines.Length && IsClientInGame(client); i++)
 	{
 		lines.GetArray(i, line);
-		strcopy(method, sizeof(method), line.setBonus ? "earned from a challenge set bonus" : "earned from a challenge");
+		strcopy(method, sizeof(method), line.setBonus ? "earned from a campaign contract set bonus" : "earned from a campaign contract");
 		strcopy(text, sizeof(text), line.label);
 		if (line.payouts > 1)
 		{
-			Format(method, sizeof(method), "earned from %d %s", line.payouts, line.setBonus ? "challenge set bonuses" : "challenges");
+			Format(method, sizeof(method), "earned from %d %s", line.payouts, line.setBonus ? "campaign contract set bonuses" : "campaign contracts");
 			Objective_Number(line.quantity, number, sizeof(number));
 			Format(text, sizeof(text), "%s %s", number, line.many);
 		}

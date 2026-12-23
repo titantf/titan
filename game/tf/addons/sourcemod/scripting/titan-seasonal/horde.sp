@@ -3,7 +3,8 @@
 // ghosts (25 %), bosses (14 %) or robots (1 %) at a remembered player
 // position after a short show; they die after 60 s. (The automatic horde
 // timer was disabled in the legacy core.) Skeleton damage feeds the
-// `npc_hurt` event and a kill progresses law `kill_skeleton`. The horde point
+// `npc_hurt` event and a kill progresses law `kill_skeleton`; zombiedeath.sp
+// shows the death and zombieblood.sp the hits (#1512). The horde point
 // is a portal (#1277): a purple summoning circle on the ground under
 // MONOCULUS' vortex, stock particles precached at map start.
 
@@ -33,7 +34,7 @@ static const char g_sHordeSounds[][] =
 	"vo/halloween_merasmus/sf14_merasmus_round_start_short_10.mp3"
 };
 
-static const char g_sHordeMercs[][] =
+char g_sHordeMercs[][] =
 {
 	"models/player/scout.mdl", "models/player/sniper.mdl", "models/player/soldier.mdl", "models/player/demo.mdl",
 	"models/player/medic.mdl", "models/player/heavy.mdl", "models/player/pyro.mdl", "models/player/spy.mdl",
@@ -114,6 +115,7 @@ void Horde_Start(bool ignorePlayers)
 		return;
 	}
 	Seasonal_HudAll(173, 255, 47, "A ZOMBIE HORDE IS AWAKENING...!", false);
+	ZombieRemains_HordeAnnounced();
 	float ground[3];
 	ground = g_flHordePos;
 	ground[2] += 4.0;
@@ -144,6 +146,7 @@ public Action Timer_HordeSpawn(Handle timer)
 	{
 		Horde_SpawnZombie(type, g_flHordePos);
 	}
+	ZombieRemains_HordeSpawned(count);
 	return Plugin_Stop;
 }
 
@@ -191,33 +194,35 @@ void Horde_SpawnZombie(int type, const float base[3])
 	{
 		strcopy(model, sizeof(model), g_sHordeRobots[GetRandomInt(0, sizeof(g_sHordeRobots) - 1)]);
 	}
+	int body, flesh;
 	if (type <= 60)
 	{
 		// Spy models (index 7) use skins 22/23, the others 4/5 (zombie skins, red/blue).
 		int team = GetRandomInt(0, 1);
-		Horde_Dress(skeleton, model, (cls == 7 ? 22 : 4) + team, pos);
-		Horde_Dress(skeleton, g_sHordeMercParts[cls], team, pos);
+		body = Horde_Dress(skeleton, model, (cls == 7 ? 22 : 4) + team, pos);
+		flesh = Horde_Dress(skeleton, g_sHordeMercParts[cls], team, pos);
 	}
 	else
 	{
-		Horde_Dress(skeleton, model, 0, pos);
+		body = Horde_Dress(skeleton, model, 0, pos);
 	}
+	ZombieDeath_Track(skeleton, model, body, flesh);
 	SetEntProp(skeleton, Prop_Send, "m_fEffects", EF_NODRAW);
 	Titan_KillEntityIn(skeleton, HALLOWEEN_HORDE_MAX_LIFE);
 }
 
-/** Bonemerges `model` onto the (hidden) skeleton. */
-void Horde_Dress(int skeleton, const char[] model, int skin, const float pos[3])
+/** Bonemerges `model` onto the (hidden) skeleton; the worn prop, or 0. */
+int Horde_Dress(int skeleton, const char[] model, int skin, const float pos[3])
 {
 	if (!Titan_CanSpawnEntity())
 	{
-		return;
+		return 0;
 	}
 	PrecacheModel(model, true);
 	int prop = CreateEntityByName("prop_dynamic_override");
 	if (prop <= MaxClients)
 	{
-		return;
+		return 0;
 	}
 	DispatchKeyValue(prop, "model", model);
 	DispatchKeyValue(prop, "solid", "0");
@@ -230,6 +235,7 @@ void Horde_Dress(int skeleton, const char[] model, int skin, const float pos[3])
 	SetVariantString("head");
 	AcceptEntityInput(prop, "SetParentAttachment", skeleton, prop, 0);
 	SetEntProp(prop, Prop_Send, "m_nSkin", skin);
+	return prop;
 }
 
 void Horde_OnEntityCreated(int entity, const char[] classname)
@@ -240,21 +246,39 @@ void Horde_OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-/** Legacy Hook_Skeleton_OnTakeDamage: npc_hurt feedback and law `kill_skeleton`. */
-public Action Hook_SkeletonDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+/** Legacy Hook_Skeleton_OnTakeDamage: npc_hurt feedback and law `kill_skeleton`. A dressed zombie bleeds (zombieblood.sp) and its killing hit goes to zombiedeath.sp. */
+public Action Hook_SkeletonDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype,
+	int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
+	bool kills = health > 0 && health - RoundFloat(damage) <= 0;
+	bool dressed = ZombieDeath_IsTracked(victim);
+	ZombieBlood_OnHit(dressed);
 	if (attacker <= 0 || attacker > MaxClients || !IsClientInGame(attacker))
 	{
+		if (kills && dressed)
+		{
+			ZombieDeath_Kill(victim, 0, damage, damagetype, damagecustom, damageForce);
+			return Plugin_Handled;
+		}
 		return Plugin_Continue;
 	}
 	if (HasEntProp(victim, Prop_Send, "m_iTeamNum") && GetEntProp(victim, Prop_Send, "m_iTeamNum") == GetClientTeam(attacker))
 	{
 		return Plugin_Continue;
 	}
-	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
-	if (health > 0 && health - RoundFloat(damage) <= 0)
+	if (dressed)
+	{
+		ZombieBlood_Show(victim, attacker, damage, damagetype, damageForce, damagePosition);
+	}
+	if (kills)
 	{
 		Seasonal_Law(attacker, LAW_KILL_SKELETON);
+		if (dressed)
+		{
+			ZombieDeath_Kill(victim, attacker, damage, damagetype, damagecustom, damageForce);
+			return Plugin_Handled;
+		}
 		return Plugin_Continue;
 	}
 	Event event = CreateEvent("npc_hurt");

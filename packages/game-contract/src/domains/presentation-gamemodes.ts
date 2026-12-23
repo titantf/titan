@@ -12,7 +12,9 @@
 // - `dodgeball.kill` (server-side Elo, K=16, killer ×3, clamped 0..5000,
 //   season high) and `dodgeball.speed` (personal best `$max`, ≤ 3 000 mph);
 // - `mvm.wave` / `mvm.mission.complete` ingest Novus MvM stats
-//   (`NovusSession` / `NovusWave` / `NovusMissionCompletion`);
+//   (`NovusSession` / `NovusWave` / `NovusMissionCompletion`); a finished
+//   mission gets stars, a credit grade and bonus XP (mvm-rating.ts, #1483),
+//   and `GET /mvm/star-times` tells its star times before it starts;
 // - `seasonal.boss.defeated` (server-scoped, class value): boss XP for every
 //   present participant through the reward kernel (legacy 300 XP);
 // - Defeat the 7 Legends: counter `legend:<legendId>` (damage on a legend's
@@ -49,6 +51,8 @@ export * from "./presentation-gamemodes/lost-trail-options";
 export * from "./presentation-gamemodes/mvm";
 export * from "./presentation-gamemodes/mvm-challenges";
 export { WAVE30_ADVENTURES } from "./presentation-gamemodes/mvm-challenges-30wave";
+export * from "./presentation-gamemodes/mvm-rating";
+export * from "./presentation-gamemodes/mvm-star-times";
 export * from "./presentation-gamemodes/plus";
 export * from "./presentation-gamemodes/seasonal";
 export * from "./presentation-gamemodes/unusual-lists";

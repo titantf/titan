@@ -1,5 +1,7 @@
 "use client";
 
+import { MEDAL_RARITIES, medalRarity } from "@hype/contracts/medal-rarity";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
@@ -17,6 +19,14 @@ import {
 	medalCollection,
 } from "./medal-catalog";
 import { MedalArt3D } from "./medal-model";
+import {
+	isMedalOrder,
+	isMedalRarity,
+	MEDAL_ORDERS,
+	type MedalOrder,
+	orderMedals,
+} from "./medal-order";
+import { MedalRarityMark } from "./medal-rarity-mark";
 import { MedalViewer } from "./medal-viewer";
 
 type Show = "all" | "earned" | "locked";
@@ -30,6 +40,22 @@ const SHOWS: { label: string; value: Show }[] = [
 const isShow = (value: unknown): value is Show =>
 	value === "all" || value === "earned" || value === "locked";
 
+const RARITY_OPTIONS = [
+	{ label: "Any rarity", value: "" },
+	...MEDAL_RARITIES.map((quality) => ({
+		label: quality as string,
+		value: quality as string,
+	})),
+];
+
+/** Why the page shows no medal. */
+function emptyText(show: Show, rarity: string): string {
+	const kind = rarity ? `${rarity} medal` : "medal";
+	return show === "earned"
+		? `No ${kind}s earned yet. Play, level up and finish seasons to earn them.`
+		: `Every ${kind} is earned.`;
+}
+
 /** The tile's picture size (px). */
 const TILE = 96;
 
@@ -37,16 +63,22 @@ const TILE = 96;
  * The medal collection: every badge and medal, family by family, earned ones
  * in full colour with a tick, the rest dimmed with a lock and how to get them.
  * Tiles on screen turn their 2D badge into the 3D model; a tile opens the
- * medal big (ramka on a desktop, a half-screen sheet on a phone). The filter
- * and the open medal live in the address, so Back and a reload keep them.
+ * medal big (ramka on a desktop, a half-screen sheet on a phone). The filters,
+ * the order and the open medal live in the address, so Back and a reload keep
+ * them.
  */
 export function MedalCollection({ sources }: { sources: MedalSources }) {
-	const groups = useMemo(() => medalCollection(sources), [sources]);
+	const families = useMemo(() => medalCollection(sources), [sources]);
 	const params = useSearchParams();
 	const router = useRouter();
 	const pathname = usePathname();
 	const showParam = params.get("show");
 	const show: Show = isShow(showParam) ? showParam : "all";
+	const rarityParam = params.get("rarity");
+	const rarity = isMedalRarity(rarityParam) ? rarityParam : "";
+	const orderParam = params.get("sort");
+	const order: MedalOrder = isMedalOrder(orderParam) ? orderParam : "family";
+	const groups = useMemo(() => orderMedals(families, order), [families, order]);
 	const openId = params.get("medal");
 	// Opening a medal adds a history entry, so Back closes it; a medal that
 	// was already in the address on arrival closes without leaving the page.
@@ -75,7 +107,8 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 	);
 
 	const visible = (m: Medal) =>
-		show === "all" || (show === "earned" ? m.earned : !m.earned);
+		(show === "all" || (show === "earned" ? m.earned : !m.earned)) &&
+		(rarity === "" || medalRarity(m.id) === rarity);
 	const shown = groups
 		.map((g) => ({ ...g, medals: g.medals.filter(visible) }))
 		.filter((g) => g.medals.length > 0);
@@ -85,7 +118,7 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 	return (
 		<PageContainer>
 			<PageHeader
-				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal titan gives, in 3D.`}
+				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal Titan gives, in 3D.`}
 				title="Medals"
 			/>
 			<div className="mb-6 flex flex-wrap items-center gap-2">
@@ -110,13 +143,27 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
+				<OptionSelect
+					aria-label="Rarity"
+					className="w-36"
+					onValueChange={(value) => setParam("rarity", value || null)}
+					options={RARITY_OPTIONS}
+					value={rarity}
+				/>
+				<OptionSelect
+					aria-label="Sort medals"
+					className="w-36"
+					onValueChange={(value) =>
+						setParam("sort", value === "family" ? null : value)
+					}
+					options={MEDAL_ORDERS}
+					value={order}
+				/>
 			</div>
 
 			{shown.length === 0 ? (
-				<p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
-					{show === "earned"
-						? "No medals earned yet. Play, level up and finish seasons to earn them."
-						: "Every medal is earned."}
+				<p className="rounded-lg bg-tint p-8 text-center text-muted-foreground text-sm">
+					{emptyText(show, rarity)}
 				</p>
 			) : (
 				<div className="space-y-10">
@@ -188,11 +235,11 @@ function MedalSection({
 function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 	return (
 		<button
-			aria-label={`${medal.name}, ${medal.earned ? "earned" : `not earned. ${medal.how}`}`}
+			aria-label={`${medal.name}, ${medalRarity(medal.id)}, ${medal.earned ? "earned" : `not earned. ${medal.how}`}`}
 			className={cn(
-				"group/medal relative flex h-full w-full flex-col items-center gap-2 rounded-xl border p-2 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				"group/medal relative flex h-full w-full flex-col items-center gap-2 rounded-xl p-2 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				medal.earned
-					? "border-brand/40 bg-card hover:bg-muted/60"
+					? "bg-card hover:bg-muted/60"
 					: "bg-muted/30 hover:bg-muted/60"
 			)}
 			data-earned={medal.earned ? "" : undefined}
@@ -225,6 +272,7 @@ function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 			<span className="line-clamp-2 font-medium text-xs leading-tight">
 				{medal.name}
 			</span>
+			<MedalRarityMark className="text-[11px]" id={medal.id} />
 			{/* Earned: the tick says so. Not earned: how to earn it. */}
 			<span
 				className={cn(

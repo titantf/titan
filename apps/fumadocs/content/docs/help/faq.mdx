@@ -1,6 +1,6 @@
 ---
 title: Frequently asked questions
-description: Quick answers about accounts, bans, levels, gem drops, chests, lucky coins, trade URLs, challenge syncing, Titan+, refunds and custom item sounds.
+description: Quick answers about accounts, bans, levels, gem drops, chests, lucky coins, trade URLs, Campaign contract progress, Titan+, refunds and custom item sounds.
 ---
 
 ## General
@@ -22,6 +22,16 @@ Submit an application, or track your previous applications. See
 <Accordion title="I was banned by mistake. What do I do?">
 Only false bans can be appealed. Sign in with Steam: the refused sign-in links to your ban's
 details and an appeal form. See [Bans and appeals](/docs/help/bans).
+</Accordion>
+<Accordion title="How do I mute a player's voice?">
+Press **Esc** while you are on the server, click the mute players icon at the bottom of the main
+menu and pick the player's name.
+</Accordion>
+<Accordion title="How do I turn off voice chat?">
+Open the developer console and type `voice_enable 0`. Type `voice_enable 1` to turn it on again.
+</Accordion>
+<Accordion title="What does this word mean?">
+Look it up in the [glossary](/docs/help/glossary).
 </Accordion>
 </Accordions>
 
@@ -78,30 +88,31 @@ Yes. A trade offer still pending 14 days after it was created **expires** automa
 </Accordion>
 </Accordions>
 
-## Challenges
+## Campaign contracts
 
 <Accordions>
-<Accordion title="My challenges aren't showing any new progress!">
+<Accordion title="My Campaign contracts aren't showing any new progress!">
 Progress from the servers reaches the website within about **15 seconds**, and changes made
 on the website reach the servers within about **20 seconds**, so allow a moment for
 updated progress to show.
 </Accordion>
-<Accordion title="I activated challenges, but they aren't tracking!">
-The server may not have synced yet. Choose **Force Sync** in the `!challenges` menu in game.
-If they still don't track, [report it as a bug](/docs/help/reporting).
+<Accordion title="I activated Campaign contracts, but they aren't tracking!">
+Tracking starts on its own within about **20 seconds**. Open `!challenges` in game and look under
+**On this map**: a contract that is not there cannot progress on this map. If one that is there
+doesn't track, [report it as a bug](/docs/help/reporting).
 </Accordion>
-<Accordion title="Why is there a limit on active challenges?">
-Our servers have to track each active challenge for each player, so we can't track an
-unlimited number. You can have up to 60 challenges active; disable sets you aren't working
+<Accordion title="Why is there a limit on active goals?">
+Our servers have to track each active goal for each player, so we can't track an
+unlimited number. You can have up to 60 goals active; disable Campaign contracts you aren't working
 on to make room.
 </Accordion>
-<Accordion title="Does my progress reset if I disable a challenge set?">
+<Accordion title="Does my progress reset if I disable a Campaign contract?">
 No. The set is disabled with your progress kept. Re-activate it later and continue from where
 you left off.
 </Accordion>
 <Accordion title="What is an event code?">
-An event code unlocks a set of challenges that is not open to everyone. Enter it under
-**I have an event code!** on the <SiteLink href="/challenges">challenges</SiteLink> page.
+An event code unlocks a Campaign contract that is not open to everyone. Enter it under
+**I have an event code!** on the <SiteLink href="/challenges">Campaign</SiteLink> page.
 </Accordion>
 </Accordions>
 
@@ -125,7 +136,7 @@ Refunds in the <SiteLink href="/terms#refunds">Terms of Service</SiteLink>.
 
 <Accordions>
 <Accordion title="I can't see or hear custom items">
-Allow custom downloads in TF2 and join a titan server: the content downloads while you
+Allow custom downloads in TF2 and join a Titan server: the content downloads while you
 connect (see [Titan content](/docs/help/downloads#titan-content)). Then check that **Custom Item
 Sounds** is on under **Sounds** in your <SiteLink href="/settings/game">game settings</SiteLink>.
 </Accordion>

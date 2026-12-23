@@ -61,7 +61,7 @@ export const supplyDailyDropRoutes = new Hono<AppEnv>()
 		"/settings",
 		describe({
 			response: supplyDropAdminSchema,
-			summary: "Change the settings of the daily drop and the daily deals",
+			summary: "Change the settings of the daily drop",
 			tags: TAGS,
 		}),
 		idempotent(),

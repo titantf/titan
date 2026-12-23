@@ -23,6 +23,8 @@ import { postHref } from "@/components/social/post-href";
  * post, its replies and the reply bar scrolling inside it.
  * A page inside it that wants the desktop width of the post page (the
  * author's Insights column) marks an element with `data-post-wide`.
+ * Its side inset is `--post-inset`, for everything in it (#1519): what goes
+ * inside brings no side padding, or takes it back (post-inset.ts).
  */
 export function PostDialog({
 	children,
@@ -61,15 +63,15 @@ export function PostDialog({
 			open={open}
 		>
 			<DialogContent
-				// No side padding: the post, the reply bar and the comments bring
-				// their own, as on the post page.
-				className="block px-0 pt-0 pb-4 [--composer-bottom:0.5rem] sm:max-w-2xl lg:has-data-post-wide:max-w-5xl"
+				// The header and the body take the inset, not this box: the header
+				// covers what scrolls under it from edge to edge.
+				className="block px-0 pt-0 pb-4 [--composer-bottom:0rem] [--post-inset:1rem] sm:max-w-2xl xl:has-data-post-wide:max-w-5xl xl:has-data-post-wide:[--post-inset:1.5rem]"
 				showCloseButton={false}
 			>
 				{/* Stays on top while the replies scroll, so Close is always
 				    there (on a phone the drawer pins it under its handle). */}
 				<div
-					className="mb-1 flex items-center justify-between gap-2 bg-popover px-4 pt-3 pb-2 sm:sticky sm:top-0 sm:z-20"
+					className="mb-1 flex items-center justify-between gap-2 bg-popover px-(--post-inset) pt-3 pb-2 sm:sticky sm:top-0 sm:z-20"
 					data-slot="dialog-header"
 				>
 					<DialogTitle>Post</DialogTitle>
@@ -78,7 +80,7 @@ export function PostDialog({
 						<span className="sr-only">Close</span>
 					</DialogClose>
 				</div>
-				{children}
+				<div className="px-(--post-inset) [--post-bleed:1rem]">{children}</div>
 			</DialogContent>
 		</Dialog>
 	);

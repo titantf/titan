@@ -26,7 +26,7 @@ import { loadRotations } from "../servers/rotations";
 import { cached } from "../stats/cache";
 import { mapKey } from "./keys";
 import {
-	type LibraryMap,
+	type KnownMap,
 	type LiveCounts,
 	liveByMap,
 	loadEntryFacts,
@@ -52,8 +52,8 @@ interface Card {
 }
 
 /** The staff-pasted thumbnail as a picture of unknown size. */
-export const thumbnailShot = (map: LibraryMap): MapShot | null =>
-	map.thumbnailUrl
+export const thumbnailShot = (map: KnownMap): MapShot | null =>
+	map.thumbnailUrl && map.addedAt
 		? {
 				camera: null,
 				height: 0,
@@ -68,13 +68,13 @@ export const thumbnailShot = (map: LibraryMap): MapShot | null =>
 
 /** One card from its library row, record facts, play numbers and live counts. */
 export function toSummary(
-	map: LibraryMap,
+	map: KnownMap,
 	facts: MapEntryFacts | undefined,
 	last30: MapSummary["last30"] | undefined,
 	live: LiveCounts | undefined
 ): MapSummary {
 	return {
-		addedAt: map.addedAt.toISOString(),
+		addedAt: map.addedAt?.toISOString() ?? null,
 		cover: facts?.cover ?? thumbnailShot(map),
 		creators: facts?.creators ?? [],
 		last30: last30 ?? NO_PLAY,

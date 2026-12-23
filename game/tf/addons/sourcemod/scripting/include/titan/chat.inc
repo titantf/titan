@@ -6,6 +6,8 @@
 #endif
 #define _titan_chat_included
 
+#include <titan/common/nametext>
+
 typeset TitanChatInputCallback
 {
 	function void (int client, const char[] text, any data);
@@ -33,7 +35,8 @@ native bool TitanChat_FormatName(int client, char[] buffer, int maxlen);
 /**
  * Styled name for every chat line about a player (#747): the one shared
  * formatter, so a name looks the same in chat, notices and command lines.
- * Without titan-chat it is the plain name in `fallbackColor`, then white.
+ * Without titan-chat it is the plain name in `fallbackColor`, then white. Both
+ * ways the name has no line breaks or block filler (Titan_CleanNameText, #1537).
  */
 stock void TitanChat_StyledName(int client, char[] buffer, int maxlen, const char[] fallbackColor = "\x0799CCFF")
 {
@@ -42,7 +45,9 @@ stock void TitanChat_StyledName(int client, char[] buffer, int maxlen, const cha
 	{
 		return;
 	}
-	Format(buffer, maxlen, "%s%N\x07FFFFFF", fallbackColor, client);
+	char name[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, name, sizeof(name));
+	Format(buffer, maxlen, "%s%s\x07FFFFFF", fallbackColor, name);
 }
 
 public SharedPlugin __pl_titan_chat = { name = "titan-chat", file = "titan-chat.smx",

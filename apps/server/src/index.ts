@@ -21,6 +21,7 @@ import {
 	startRevWatcher,
 } from "./services/game/core/rev-watcher";
 import { liveSnapshot, startLive, stopLive } from "./services/live/runtime";
+import { startMedalSync } from "./services/medals/sync-soon";
 
 /**
  * Keep idle keep-alive sockets open longer than any proxy in front of us
@@ -50,6 +51,12 @@ await assertCriticalIndexes();
 // Player email: queueEmail writes to the outbox from here on (a logged
 // no-op before; it answers "disabled" when useSend is not configured).
 startEmailPipeline();
+
+// Medals arrive as they are earned (#226); before the jobs, whose change
+// stream has the medal routes.
+if (ENV.NODE_ENV !== "test") {
+	startMedalSync();
+}
 
 if (ENV.JOBS_ENABLED !== false && ENV.NODE_ENV !== "test") {
 	startScheduler();

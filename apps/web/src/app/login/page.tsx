@@ -32,7 +32,7 @@ export default async function LoginPage({
 			>
 				<Logo className="text-[4rem]" />
 			</Link>
-			<div className="w-full max-w-sm space-y-4 rounded-xl border p-6">
+			<div className="w-full max-w-sm space-y-4 rounded-xl bg-tint p-6">
 				<SignInPanel
 					params={params}
 					title={

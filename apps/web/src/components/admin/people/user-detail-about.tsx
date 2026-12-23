@@ -55,7 +55,7 @@ function PlusFact({ profile }: { profile: NonNullable<Detail["profile"]> }) {
 	}
 }
 
-/** Who the player is: profile facts, all times in UTC. */
+/** Who the player is: profile facts, all times on the viewer's clock. */
 export function AboutPanel({ data }: { data: Detail }) {
 	const { user, profile } = data;
 	return (

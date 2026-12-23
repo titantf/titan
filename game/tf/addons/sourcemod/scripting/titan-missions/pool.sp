@@ -90,7 +90,7 @@ void Pool_Fetch(bool fresh = false)
 	Pool_Clean(display, false);
 	char objective[LAW_OBJECTIVE_LEN];
 	Law_MapObjective(objective, sizeof(objective));
-	LogMessage("Mission pool for %s: %s, played for %s.", display, g_sLawMapMode[view_as<int>(Law_MapMode())],
+	LogMessage("Goal contract pool for %s: %s, played for %s.", display, g_sLawMapMode[view_as<int>(Law_MapMode())],
 		objective[0] == '\0' ? "(not known yet)" : objective);
 
 	StringMap query = new StringMap();
@@ -115,7 +115,7 @@ public void Pool_OnResponse(int status, JSON body, const char[] error, any data)
 {
 	if (status != 200 || body == null)
 	{
-		LogError("Mission pool unavailable (HTTP %d): %s", status, error);
+		LogError("Goal contract pool unavailable (HTTP %d): %s", status, error);
 		return;
 	}
 	JSONObject response = view_as<JSONObject>(body);

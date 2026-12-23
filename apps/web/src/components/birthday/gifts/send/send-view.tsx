@@ -91,7 +91,7 @@ function SentNotice({ gift }: { gift: BirthdayGift }) {
 	const name = gift.to.name || gift.to.steamId;
 	return (
 		<div
-			className="flex flex-col items-center gap-4 rounded-2xl border p-6 text-center outline-none sm:flex-row sm:text-left"
+			className="flex flex-col items-center gap-4 rounded-2xl bg-tint p-6 text-center outline-none sm:flex-row sm:text-left"
 			ref={ref}
 			role="status"
 			tabIndex={-1}

@@ -34,7 +34,10 @@ describe("zod-free contract entry points", () => {
 		"collector-levels.ts",
 		"colour-codes.ts",
 		"contract-time.ts",
+		"contributor-levels.ts",
 		"creator-limits.ts",
+		"donor-levels.ts",
+		"feed-settings.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
 		"link-cards.ts",
@@ -42,6 +45,7 @@ describe("zod-free contract entry points", () => {
 		"money.ts",
 		"news-limits.ts",
 		"news-text.ts",
+		"held-maps.ts",
 		"player-setting-types.ts",
 		"rebirth.ts",
 		"request-id.ts",
@@ -66,23 +70,78 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("player-settings.ts imports only ./player-setting-types (itself import free)", () => {
+	test("player-settings.ts imports only ./feed-settings and ./player-setting-types (both import free)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
 		);
 		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
-		expect([...sources]).toEqual(["./player-setting-types"]);
+		expect([...sources]).toEqual(["./feed-settings", "./player-setting-types"]);
 	});
 
-	test("staff-map-pools.ts imports only ./staff-server-place and ./umc-cycle (both import free)", () => {
+	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {
+		const source = readFileSync(
+			new URL("role-levels.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./contributor-levels",
+			"./donor-levels",
+		]);
+	});
+
+	test("staff-map-pools.ts imports only ./held-maps, ./staff-server-place and ./umc-cycle (all import free)", () => {
 		const source = readFileSync(
 			new URL("staff-map-pools.ts", import.meta.url),
 			"utf8"
 		);
 		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./held-maps",
 			"./staff-server-place",
 			"./umc-cycle",
+		]);
+	});
+
+	for (const file of [
+		"keyvalues.ts",
+		"mission-attributes.ts",
+		"mission-checks.ts",
+		"mission-rules.ts",
+		"mission-safety.ts",
+		"mission.ts",
+		"pop-export.ts",
+		"pop-import.ts",
+	]) {
+		test(`mvm/${file} imports only its siblings`, () => {
+			const source = readFileSync(
+				new URL(`mvm/${file}`, import.meta.url),
+				"utf8"
+			);
+			for (const match of source.matchAll(IMPORT_RE)) {
+				expect(match[1]).toStartWith("./");
+			}
+		});
+	}
+
+	test("mission-submissions.ts imports types only", () => {
+		const source = readFileSync(
+			new URL("mission-submissions.ts", import.meta.url),
+			"utf8"
+		);
+		for (const match of source.matchAll(IMPORT_RE)) {
+			expect(match[0]).toStartWith("import type ");
+		}
+	});
+
+	test("staff-map-adds.ts imports only ./held-maps, ./staff-map-pools and ./staff-mission-pools", () => {
+		const source = readFileSync(
+			new URL("staff-map-adds.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./held-maps",
+			"./staff-map-pools",
+			"./staff-mission-pools",
 		]);
 	});
 

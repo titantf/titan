@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { EFFECT_KINDS, type EffectKind } from "../tf2-items/skin";
 import { objectIdSchema, steamId64Schema } from "../tf2-shared/ids";
+import { itemPriceSchema } from "./item-price";
 import {
 	defindexSchema,
 	itemSpecSchema,
@@ -20,6 +21,8 @@ export const describedItemSchema = z.object({
 	classes: z.array(tf2ClassSchema),
 	iconUrl: z.string(),
 	name: z.string(),
+	/** What it usually trades for; left out when nobody knows (#1375). */
+	price: itemPriceSchema.optional(),
 	spec: itemSpecSchema,
 });
 export type DescribedItem = z.infer<typeof describedItemSchema>;

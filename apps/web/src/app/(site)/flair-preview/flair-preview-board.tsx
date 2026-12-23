@@ -138,7 +138,7 @@ function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 		);
 	}
 	return (
-		<li className="min-w-0 space-y-2 rounded-xl border bg-card p-3">
+		<li className="min-w-0 space-y-2 rounded-xl bg-card p-3">
 			{body}
 			<div className="flex items-center gap-1.5 text-xs">
 				<span
@@ -178,7 +178,7 @@ function Catalogue() {
 function ListRows() {
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-			<div className="overflow-hidden rounded-xl border bg-card">
+			<div className="overflow-hidden rounded-xl bg-card">
 				<p className="border-b px-3 py-2 font-medium text-sm">Leaderboard</p>
 				<table className="w-full text-sm">
 					<tbody>
@@ -201,7 +201,7 @@ function ListRows() {
 					</tbody>
 				</table>
 			</div>
-			<div className="overflow-hidden rounded-xl border bg-card">
+			<div className="overflow-hidden rounded-xl bg-card">
 				<p className="border-b px-3 py-2 font-medium text-sm">Chat</p>
 				<ul className="divide-y">
 					{PLAYERS.map((p, i) => {
@@ -223,7 +223,7 @@ function ListRows() {
 					})}
 				</ul>
 			</div>
-			<div className="overflow-hidden rounded-xl border bg-card">
+			<div className="overflow-hidden rounded-xl bg-card">
 				<p className="border-b px-3 py-2 font-medium text-sm">Forum</p>
 				<ul className="divide-y">
 					{PLAYERS.map((p, i) => (
@@ -246,7 +246,7 @@ function ListRows() {
 				</ul>
 			</div>
 			<div className="space-y-4">
-				<div className="rounded-xl border bg-card p-3">
+				<div className="rounded-xl bg-card p-3">
 					<p className="mb-3 font-medium text-sm">Who is online</p>
 					<div className="flex flex-wrap gap-x-4 gap-y-3">
 						{PLAYERS.map((p, i) => (
@@ -254,7 +254,7 @@ function ListRows() {
 						))}
 					</div>
 				</div>
-				<div className="overflow-hidden rounded-xl border bg-card">
+				<div className="overflow-hidden rounded-xl bg-card">
 					<p className="border-b px-3 py-2 font-medium text-sm">Feed</p>
 					<ul className="divide-y">
 						{PLAYERS.slice(0, 4).map((p, i) => {
@@ -298,7 +298,7 @@ function Backdrops() {
 		<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
 			{rows.map((row, i) => (
 				<li
-					className="space-y-3 rounded-xl border bg-card p-3"
+					className="space-y-3 rounded-xl bg-card p-3"
 					data-backdrop-row={i}
 					key={row.name}
 				>
@@ -336,7 +336,7 @@ function ProfileHeaderSample({
 }) {
 	const author = asAuthor({ ...owner, flair }, 57);
 	return (
-		<header className="overflow-hidden rounded-xl border">
+		<header className="overflow-hidden rounded-xl bg-tint">
 			<ProfileBanner flair={flair} steamId={owner.steamId} />
 			<div className="relative -mt-7 flex flex-wrap items-end justify-between gap-3 px-4 pb-4">
 				<div className="flex items-end gap-3">

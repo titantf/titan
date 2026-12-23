@@ -26,6 +26,7 @@ export interface LiveServer {
 	hostname: string;
 	ip: string;
 	map: string;
+	/** People only, as in the live document. */
 	players: number;
 	serverId: string;
 }
@@ -36,6 +37,14 @@ export interface ServerStatResult {
 	servers: number;
 	slot: Date;
 }
+
+/**
+ * The `players` of a sample row counts everyone, bots included, as the legacy
+ * rows do: every reader takes `bots` off it. The live document and the
+ * plugin's snapshot count people only.
+ */
+const everyone = (count: { bots: number; players: number }): number =>
+	count.players + count.bots;
 
 /** Every registered game server that is up, from its live document. */
 export async function liveServers(now = new Date()): Promise<LiveServer[]> {
@@ -83,7 +92,13 @@ export async function saveServerStats(
 	) => ({
 		updateOne: {
 			filter: { date: slot, ip },
-			update: { $set: { ...set, ...(serverId ? { serverId } : {}) } },
+			update: {
+				$set: {
+					...set,
+					players: everyone(set),
+					...(serverId ? { serverId } : {}),
+				},
+			},
 			upsert: true,
 		},
 	});
@@ -136,7 +151,7 @@ export async function raiseServerStatSample(
 	await ServerStatModel.updateOne(
 		{ date: slotOf(at), ip: node.address },
 		{
-			$max: { bots: sample.bots, players: sample.players },
+			$max: { bots: sample.bots, players: everyone(sample) },
 			$setOnInsert: {
 				map: sample.map,
 				name: `${node.countryId ?? ""} - ${cleanHostname(sample.hostname)}`,

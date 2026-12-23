@@ -7,7 +7,7 @@ import {
 	dayLabel,
 	daysFrom,
 	longDayLabel,
-	pinShelf,
+	pinBlock,
 	planOf,
 	soldLabel,
 } from "./rotation-format";
@@ -46,35 +46,23 @@ describe("rotation days", () => {
 });
 
 describe("pins", () => {
-	const on = { deals: { enabled: true }, enabled: true };
+	const on = { enabled: true };
 	const shop = { blocked: "Players can buy it in the shop", inPool: false };
-	test("a pool item pins to the drop, a shop item to the deals", () => {
-		expect(
-			pinShelf({ blocked: null, dealBlock: "x", inPool: true }, on)
-		).toEqual({ shelf: "drop" });
-		expect(pinShelf({ ...shop, dealBlock: null }, on)).toEqual({
-			shelf: "deal",
-		});
+	const pool = { blocked: null, dealBlock: "Not in the shop", inPool: true };
+	test("a pool item pins to the drop", () => {
+		expect(pinBlock(pool, on)).toBeNull();
 	});
 
 	test("why an item cannot be pinned", () => {
-		expect(
-			pinShelf({ blocked: null, dealBlock: "x", inPool: false }, on)
-		).toEqual({ block: "Add it to the drop pool first" });
-		expect(
-			pinShelf(
-				{ blocked: null, dealBlock: "x", inPool: true },
-				{ ...on, enabled: false }
-			)
-		).toEqual({ block: "The daily drop is off" });
-		expect(
-			pinShelf(
-				{ ...shop, dealBlock: null },
-				{ deals: { enabled: false }, enabled: true }
-			)
-		).toEqual({ block: "The daily deals are off" });
-		expect(pinShelf({ ...shop, dealBlock: "It is on sale" }, on)).toEqual({
-			block: "It is on sale",
-		});
+		expect(pinBlock({ ...pool, inPool: false }, on)).toBe(
+			"Add it to the drop pool first"
+		);
+		expect(pinBlock(pool, { enabled: false })).toBe("The daily drop is off");
+		expect(pinBlock({ ...shop, dealBlock: null }, on)).toBe(
+			"Plan it with the shop's daily deals"
+		);
+		expect(pinBlock({ ...shop, dealBlock: "It is on sale" }, on)).toBe(
+			"It is on sale"
+		);
 	});
 });

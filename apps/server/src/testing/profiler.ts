@@ -3,6 +3,12 @@
 // blocking sort, bounded docsExamined). Profile only a suite's own database.
 import { mongoose } from "@hype/db";
 
+/**
+ * Room for every operation of one call. The profiler's own collection is
+ * 1 MB: when it is full the oldest entries go, and a check then counts too few.
+ */
+const PROFILE_BYTES = 32 * 1024 * 1024;
+
 /** One `system.profile` entry (the fields the plan checks read). */
 export type ProfiledOp = mongoose.mongo.Document & {
 	command?: mongoose.mongo.Document;
@@ -31,6 +37,10 @@ export async function profileOps<T>(
 		.collection("system.profile")
 		.drop()
 		.catch(() => undefined);
+	await db.createCollection("system.profile", {
+		capped: true,
+		size: PROFILE_BYTES,
+	});
 	await db.command({ profile: 2 });
 	let result: T;
 	try {

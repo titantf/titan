@@ -31,8 +31,8 @@ const isFiltered = (tab: FeedTab) =>
 	tab !== "recent" && filtersFor(true).includes(tab);
 
 /**
- * Line tabs, the same as the profile's: the chosen one is underlined. Too
- * many to fit a phone: they scroll sideways.
+ * Line tabs, the same as the profile's: the chosen one is underlined. Closer
+ * together on a phone, so all four fit; a narrower one scrolls sideways.
  */
 function FeedTabs({
 	onTab,
@@ -59,7 +59,7 @@ function FeedTabs({
 				>
 					{tabs.map((value) => (
 						<TabsTrigger
-							className="px-2.5 text-[15px] data-active:font-bold"
+							className="px-1.5 text-sm data-active:font-bold md:px-2.5 md:text-[15px]"
 							key={value}
 							// Already underlined: a press shows all of Recent again.
 							onClick={

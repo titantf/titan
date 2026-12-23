@@ -41,7 +41,7 @@ export function StaffFlagPicker({
 		onChange(FLAG_ORDER.filter((l) => next.has(l)).join(""));
 	};
 	return (
-		<fieldset className="grid gap-0.5 rounded-xl border p-2 sm:grid-cols-2">
+		<fieldset className="grid gap-0.5 rounded-xl bg-tint p-2 sm:grid-cols-2">
 			<legend className="sr-only">Game server flags</legend>
 			{FLAG_ORDER.map((letter) => {
 				const state = roleFlagState(role, letter);

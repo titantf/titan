@@ -273,18 +273,31 @@ export function PostOptionsDialog({
 	post,
 	open,
 	onOpenChange,
+	onSaved,
 }: {
 	post: FeedPost;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onSaved?: (options: PostOptionsResponse["options"]) => void;
 }) {
 	const mobile = useIsMobile();
 	const queryClient = useQueryClient();
+	const approveReplies = post.approveReplies ?? false;
+	const replyAudience = post.replyAudience ?? "anyone";
+	const only = post.guild?.only ?? null;
 	const [value, setValue] = useState<ReplySettings>({
-		approveReplies: post.approveReplies ?? false,
-		replyAudience: post.replyAudience ?? "anyone",
+		approveReplies,
+		replyAudience,
 	});
-	const [guildOnly, setGuildOnly] = useState(post.guild?.only ?? null);
+	const [guildOnly, setGuildOnly] = useState(only);
+	// Changed in the edit dialog meanwhile (#1574): start from there.
+	const sent = `${approveReplies} ${replyAudience} ${only}`;
+	const [seen, setSeen] = useState(sent);
+	if (seen !== sent) {
+		setSeen(sent);
+		setValue({ approveReplies, replyAudience });
+		setGuildOnly(only);
+	}
 	const save = useMutation({
 		mutationFn: (body: Partial<ReplySettings> & { guildOnly?: boolean }) =>
 			api.patch<PostOptionsResponse>(
@@ -305,6 +318,7 @@ export function PostOptionsDialog({
 				replyAudience: options.replyAudience,
 			});
 			setGuildOnly(options.guildOnly);
+			onSaved?.(options);
 			toast.success("Post options saved");
 			// The thread's reply rules (comments.tsx `commentsKey`).
 			queryClient.invalidateQueries({

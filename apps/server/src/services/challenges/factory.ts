@@ -55,7 +55,7 @@ const actorOf = (staff: Staff) => ({
 	steamId: staff.steamId,
 });
 
-async function eventCategoryId(): Promise<Id | null> {
+export async function eventCategoryId(): Promise<Id | null> {
 	const category = await ChallengeCategoryModel.findOne(
 		{ legacyId: COMMUNITY_EVENT_CATEGORY_LEGACY_ID },
 		{ _id: 1 }
@@ -186,7 +186,8 @@ async function assertNonRootPack(code: string, input: CreateSetInput) {
 	const eventCategory = await eventCategoryId();
 	if (!eventCategory || String(eventCategory) !== input.categoryId) {
 		throw new ChallengeError("FORBIDDEN", {
-			message: "You can only create packs in the community events group.",
+			message:
+				"You can only create campaign contracts in the community events group.",
 		});
 	}
 	if (input.requirementSetIds.length > 0) {
@@ -215,7 +216,7 @@ export async function createChallengeSet(
 	});
 	if (!category) {
 		throw new ChallengeError("INVALID_INPUT", {
-			message: "Unknown challenge group.",
+			message: "Unknown campaign group.",
 		});
 	}
 	const unlockAt =
@@ -324,7 +325,7 @@ export async function createChallenge(
 	}).lean();
 	if (!set) {
 		throw new ChallengeError("INVALID_INPUT", {
-			message: "Unknown challenge pack.",
+			message: "Unknown campaign contract.",
 		});
 	}
 	if (
@@ -334,13 +335,13 @@ export async function createChallenge(
 		)
 	) {
 		throw new ChallengeError("FORBIDDEN", {
-			message: "You can only add challenges to packs you created.",
+			message: "You can only add goals to campaign contracts you created.",
 		});
 	}
 	const module = await LawModuleModel.exists({ _id: input.lawModuleId });
 	if (!module) {
 		throw new ChallengeError("INVALID_INPUT", {
-			message: "Unknown challenge module.",
+			message: "Unknown goal module.",
 		});
 	}
 	const rewardLines = await assertRewardItems(input.rewards, {
@@ -405,7 +406,7 @@ export async function setChallengeSetEnabled(
 		).lean();
 		if (!set) {
 			throw new ChallengeError("NOT_FOUND", {
-				message: "Challenge pack not found.",
+				message: "Campaign contract not found.",
 			});
 		}
 		if (staff) {

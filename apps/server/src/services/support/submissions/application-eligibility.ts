@@ -32,6 +32,8 @@ export const NO_FACTS: ApplicantFacts = {
 		hours: 0,
 		known: { email: null, nickname: null, steamProfile: null },
 		level: 1,
+		staffCases: 0,
+		staffDays: null,
 	},
 };
 

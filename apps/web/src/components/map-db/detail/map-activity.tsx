@@ -1,6 +1,10 @@
+"use client";
+
 import type { MapDetail } from "@hype/contracts/maps";
 import { Num } from "@/components/core/num";
 import { BarChart } from "@/components/stats/charts";
+import { useShownZone } from "@/hooks/use-viewer-zone";
+import { zonePlace } from "@/lib/zone";
 
 import { Panel, PanelEmpty } from "./panel";
 import { busiestHour, dailySeries, hourSeries } from "./view-model";
@@ -12,7 +16,8 @@ export function MapActivity({
 	byHour,
 	daily,
 }: Pick<MapDetail, "byHour" | "daily">) {
-	const busiest = busiestHour(byHour);
+	const zone = useShownZone();
+	const busiest = busiestHour(byHour, zone);
 	const days = dailySeries(daily);
 	const withHours = daily.some((d) => d.secondsPlayed > 0);
 	const peak = daily.reduce((max, d) => Math.max(max, d.peakPlayers), 0);
@@ -25,17 +30,17 @@ export function MapActivity({
 						<p className="text-muted-foreground text-xs">
 							{busiest
 								? `Busiest at ${busiest.hour}, ${fmt1.format(busiest.players)} players on average`
-								: "Mean players, last 30 days, UTC"}
+								: "Mean players, last 30 days"}
 						</p>
 					</div>
 					{busiest ? (
 						<BarChart
-							data={hourSeries(byHour)}
+							data={hourSeries(byHour, zone)}
 							height={120}
 							series={[
 								{ decimals: true, key: "players", label: "Mean players" },
 							]}
-							title="Mean players by hour of day (UTC), last 30 days"
+							title={`Mean players by hour of day (${zonePlace(zone)}), last 30 days`}
 						/>
 					) : (
 						<PanelEmpty>No play recorded by hour yet.</PanelEmpty>

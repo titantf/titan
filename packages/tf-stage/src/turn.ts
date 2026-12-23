@@ -1,5 +1,6 @@
 // Turning a merc by hand: drag to turn it, let go and it coasts; a click
-// (a press that barely moved) spins it once around.
+// (a press that barely moved) spins it once around, or does what the stage
+// asks for.
 
 const DRAG_SPEED = 0.012;
 const COAST = 0.92;
@@ -19,7 +20,9 @@ export function createTurner(
 	canvas: HTMLCanvasElement,
 	startYaw: number,
 	interactive: boolean,
-	reducedMotion: boolean
+	reducedMotion: boolean,
+	/** What a click does; a spin by default. */
+	onClick?: () => void
 ): Turner {
 	let yaw = startYaw;
 	let velocity = 0;
@@ -53,7 +56,7 @@ export function createTurner(
 	};
 	const onUp = () => {
 		if (dragging && moved < CLICK_SLOP) {
-			spin();
+			(onClick ?? spin)();
 		}
 		dragging = false;
 	};

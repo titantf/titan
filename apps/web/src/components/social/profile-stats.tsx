@@ -8,7 +8,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Credits, Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
 import type { StatGlyphName } from "@/components/stats/stat-glyphs";
@@ -173,16 +172,7 @@ export function ProfileStats({
 	return (
 		<div className="space-y-3">
 			<Section title="General" tone="yellow">
-				<Stat
-					icon="chevrons"
-					label="Level"
-					value={
-						<span className="inline-flex items-center gap-1.5">
-							<RebirthMark count={stats.rebirths} size="md" />
-							{n(stats.level)}
-						</span>
-					}
-				/>
+				<Stat icon="chevrons" label="Level" value={n(stats.level)} />
 				{stats.rebirths ? (
 					<Stat
 						icon="crown"

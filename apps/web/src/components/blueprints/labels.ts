@@ -3,7 +3,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { countLabel } from "@/lib/format";
 
 import type { InputNeed } from "./fill";
-import type { Slot, SlotIssue } from "./rules";
+import type { FreeableLock, Slot, SlotIssue } from "./rules";
 import type {
 	BlueprintCategory,
 	BlueprintInput,
@@ -27,35 +27,43 @@ export const CATEGORY_LABEL: Record<BlueprintCategory, string> = {
 	upgrade: "Upgrade",
 };
 
-/** `short` is the chip, `why` the sentence, `fix` what frees the item. */
-export const LOCK_TEXT: Record<
-	CraftLock,
-	{ fix: string; short: string; why: string }
-> = {
-	equipped: {
-		fix: "Unequip it in your loadout first.",
-		short: "Worn",
-		why: "Worn in a loadout",
-	},
-	favourite: {
-		fix: "Remove the heart first.",
-		short: "Favourite",
-		why: "Marked as a favourite",
-	},
+/** `short` is the chip, `why` the sentence. */
+export const LOCK_TEXT: Record<CraftLock, { short: string; why: string }> = {
+	equipped: { short: "Worn", why: "Worn in a loadout" },
+	favourite: { short: "Favourite", why: "Marked as a favourite" },
+	listed: { short: "Listed", why: "Listed on the market" },
+	trade: { short: "In a trade", why: "Part of an open trade offer" },
+	uncraftable: { short: "Uncraftable", why: "Not usable in crafting" },
+};
+
+interface FreeText {
+	/** The question before what can't be undone. */
+	ask?: { description: string; title: (name: string) => string };
+	/** The toast after it. */
+	done: string;
+	/** The button. */
+	label: string;
+}
+
+/** What frees a locked item, in the words the rest of the site uses. */
+export const FREE_TEXT: Record<FreeableLock, FreeText> = {
+	equipped: { done: "Unequipped", label: "Unequip" },
+	favourite: { done: "Unfavourited", label: "Remove heart" },
 	listed: {
-		fix: "Cancel the listing first.",
-		short: "Listed",
-		why: "Listed on the market",
+		ask: {
+			description: "The item goes back to your inventory. Nothing is charged.",
+			title: (name) => `Remove your listing of ${name}?`,
+		},
+		done: "Listing removed",
+		label: "Remove listing",
 	},
 	trade: {
-		fix: "Cancel the trade offer first.",
-		short: "In a trade",
-		why: "Part of an open trade offer",
-	},
-	uncraftable: {
-		fix: "This cannot be changed.",
-		short: "Uncraftable",
-		why: "Not usable in crafting",
+		ask: {
+			description: "The whole offer is cancelled, not only this item.",
+			title: (name) => `Cancel the trade offer that includes ${name}?`,
+		},
+		done: "The trade offer was cancelled.",
+		label: "Cancel trade",
 	},
 };
 

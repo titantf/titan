@@ -1,8 +1,9 @@
 "use client";
 
-// The TF2 builder: pick a class, dress it from every TF2 item, give each its
-// skin, wear and unusual effect, paint the cosmetics, pick a taunt, save it
-// to the account and share the link. Works signed out:
+// The TF2 builder: pick a class, dress it from every TF2 item or fetch what
+// the player has equipped in TF2, give each item its skin, wear and unusual
+// effect, paint the cosmetics, pick a taunt, save it to the account and share
+// the link. Works signed out:
 // the loadout lives in the address, and only saving needs an account. The
 // merc stays in view on wide screens while the backpack scrolls beside it,
 // in RED or BLU: the team paints leave their own colour on each side.
@@ -22,6 +23,7 @@ import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
 import { ClassPicker } from "./class-picker";
 import { ItemLookFields } from "./item-look/item-look";
+import { KillstreakLine } from "./killstreak-line";
 import {
 	isCosmeticSlot,
 	isWeaponSlot,
@@ -38,11 +40,13 @@ import {
 } from "./loadout-kit";
 import { filmHref, type LoadoutLink, MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutSlots } from "./loadout-slots";
-import { OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
+import { loadoutHref, OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
 import { MercPoster } from "./merc-poster";
 import { PaintRow } from "./paint-row";
 import { rememberLoadout } from "./recent-loadouts";
+import { FetchLoadout } from "./steam-loadout/fetch-loadout";
+import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
 import { useKitCatalog } from "./use-catalog";
 import { useTf2Loadout } from "./use-tf2-loadout";
 
@@ -65,6 +69,7 @@ export function Tf2Builder() {
 		useTf2Loadout();
 	const team = loadout.team ?? "red";
 	const opened = useOpenedLoadout(open);
+	const steam = useSteamLoadout({ loadout, open, setClass });
 	const { catalog, state, taunts } = useKitCatalog(loadout.cls);
 	const [opening, setAt] = useState<SlotId>("primary");
 	const nameField = useRef<HTMLInputElement>(null);
@@ -89,7 +94,7 @@ export function Tf2Builder() {
 
 	return (
 		<div className="space-y-5">
-			<ClassPicker at={loadout.cls} onPick={setClass} />
+			<ClassPicker at={loadout.cls} onPick={steam.pickClass} />
 			<div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<div className="space-y-2 self-start lg:sticky lg:top-6">
 					<MercPoster name={loadout.name} spec={spec} />
@@ -101,6 +106,11 @@ export function Tf2Builder() {
 					<NotDrawn catalog={catalog} kit={kit} />
 				</div>
 				<div className="min-w-0 space-y-5">
+					<FetchLoadout
+						backTo={loadoutHref(loadout, opened.detail?.slug)}
+						cls={loadout.cls}
+						steam={steam}
+					/>
 					<div className="flex flex-wrap items-center gap-2">
 						<Input
 							aria-describedby={nameMissing ? NAME_ERROR_ID : undefined}
@@ -160,7 +170,10 @@ export function Tf2Builder() {
 						<Button
 							className="flex-1 sm:flex-none"
 							disabled={!loadout.kit}
-							onClick={reset}
+							onClick={() => {
+								steam.forget();
+								reset();
+							}}
 							variant="secondary"
 						>
 							<RotateCcwIcon aria-hidden />
@@ -215,8 +228,8 @@ export function Tf2Builder() {
 	);
 }
 
-/** What the open slot's item can have: its skin, wear and effect, and the
- * paint of a cosmetic. */
+/** What the open slot's item can have: its skin, wear and effect, the
+ * killstreak it was fetched with, and the paint of a cosmetic. */
 function PickDetails({
 	onChange,
 	pick,
@@ -241,6 +254,7 @@ function PickDetails({
 				onChange={(look) => onChange(withLook(pick, look))}
 				value={lookOf(pick)}
 			/>
+			<KillstreakLine onChange={onChange} pick={pick} />
 			{isCosmeticSlot(slot) ? (
 				<PaintRow
 					onPaint={(paint) => onChange({ ...pick, paint })}

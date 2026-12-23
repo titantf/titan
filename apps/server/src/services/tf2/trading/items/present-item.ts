@@ -2,6 +2,7 @@
 // that carries just the attributes it sets (an attribute left out means
 // "any" in a requirement, so a stored null must not leave as a value).
 
+import type { ItemPrice } from "@hype/contracts/tf2-trading/item-price";
 import {
 	type ItemSpec,
 	SPEC_ATTRIBUTES,
@@ -22,18 +23,26 @@ export function presentSpec(spec: ItemSpec): ItemSpec {
 	return clean as ItemSpec;
 }
 
-export function presentItem(item: DescribedItem): DescribedItem {
+/** The item, with its price where one is known (#1375). */
+export function presentItem(
+	item: DescribedItem,
+	price?: ItemPrice
+): DescribedItem {
 	return {
 		classes: [...item.classes],
 		iconUrl: item.iconUrl,
 		name: item.name,
+		...(price ? { price } : {}),
 		spec: presentSpec(item.spec),
 	};
 }
 
-export function presentOwnedItem(item: OwnedItem): OwnedItem {
+export function presentOwnedItem(
+	item: OwnedItem,
+	price?: ItemPrice
+): OwnedItem {
 	return {
-		...presentItem(item),
+		...presentItem(item, price),
 		assetId: item.assetId,
 		tradable: item.tradable,
 	};

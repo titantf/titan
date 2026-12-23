@@ -1,7 +1,8 @@
 // titan-legends: robot loot (#863). Right after `legend.killed` (fight.sp),
 // a killed legend robot is reported as `legend.loot` {legendId, life,
 // hitters}: the scored damage each human still on the server dealt to that
-// robot (fight.sp's per-player count, the HUD's "Your damage"). The API rolls
+// robot in pool points (fight.sp's per-player count, at most 150 per hit; on
+// x1000 fewer than the HUD's "Your damage", #1464). The API rolls
 // the legend's loot for each hitter over its floor, grants it and answers
 // each player's drops; each player gets their own line in chat. `life` names
 // the robot on this server (kill time and the bot's user id), so a repeat
@@ -43,7 +44,7 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 		return Plugin_Continue;
 	}
 	int q = s_iLootQueued;
-	int robotHealth = g_iBossRobotHealth[slot];
+	int most = SpawnOpts_PoolMax(g_iBoss[slot]); // points, not the x1000 health
 	int count = 0;
 	for (int client = 1; client <= MaxClients && count < ROBOTLOOT_HITTERS_MAX; client++)
 	{
@@ -51,7 +52,7 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 		if (damage > 0 && Legends_IsHuman(client))
 		{
 			s_iLootUserId[q][count] = GetClientUserId(client);
-			s_iLootDamage[q][count] = robotHealth > 0 && damage > robotHealth ? robotHealth : damage;
+			s_iLootDamage[q][count] = most > 0 && damage > most ? most : damage;
 			count++;
 		}
 	}

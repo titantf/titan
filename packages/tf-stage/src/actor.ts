@@ -13,6 +13,7 @@ import { type ClassCatalog, fetchCatalog, outfitFor } from "./catalog";
 import { type ClipHold, clipHold, weaponShownAt } from "./clip-weapons";
 import type { ClipLibrary, LoadedClip } from "./clips";
 import { HELD_MARK, type StageItem } from "./dress";
+import { trackFeet } from "./feet";
 import { headAim } from "./gaze";
 import { HEAD_SAMPLES, toStage, trackHead } from "./head-track";
 import { createHeadTurn } from "./head-turn";
@@ -40,6 +41,10 @@ export interface Actor {
 	 * by his gaze (`eyesOf` answers where another merc's eyes are) and
 	 * faces his effect to `camera`. */
 	face: (camera: Three.Camera, eyesOf: (id: string) => Vec3 | null) => void;
+	/** Lays his shadow under his feet as he is posed now. `update` does it
+	 * for a scene; a stage that poses him itself calls it after each pose.
+	 * `strength` is how much of the shadow may show, 1 when left out. */
+	ground: (strength?: number) => void;
 	/** His mark, turned to face his way; the merc is inside. */
 	group: Three.Group;
 	/** Where his head goes through his clip (crown and chin points, stage
@@ -153,6 +158,23 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 	shadow.mesh.scale.set(built.foot * 1.1, built.foot * 0.7, 1);
 	shadow.mesh.position.y = 0.002;
 	group.add(shadow.mesh);
+	const feet = trackFeet(THREE, {
+		height: built.height,
+		root: built.root,
+		space: group,
+	});
+
+	function ground(strength = 1) {
+		const spot = feet();
+		if (spot) {
+			shadow.mesh.position.x = spot.x;
+			shadow.mesh.position.z = spot.z;
+			shadow.mesh.scale.set(spot.across, spot.deep, 1);
+		}
+		const shown = strength * (spot?.strength ?? 1);
+		shadow.mesh.material.opacity = shown;
+		shadow.mesh.visible = shown > 0;
+	}
 
 	// The first effect drawn here; his items may have others that aren't.
 	const effectId = unusualId(
@@ -204,6 +226,7 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 				mesh.visible = shown;
 			}
 		}
+		ground();
 	}
 
 	/** His head through his clip, in his group's space: measured once, the
@@ -259,6 +282,7 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 			}
 			halo?.update(posed, camera);
 		},
+		ground,
 		group,
 		headPoints,
 		look: mark.look,

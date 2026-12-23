@@ -129,10 +129,14 @@ export interface BuiltTask {
 	lawModuleId: Id;
 }
 
-/** Validate the designer's tasks against the allowlist, goal ranges and catalogs. */
+/**
+ * Validate the designer's tasks against the allowlist, goal ranges and
+ * catalogs. `word` names one of them in the errors ("Contract 2: ...").
+ */
 export async function buildTasks(
 	tasks: PlayerContractTaskInput[],
-	runLimitHours: number
+	runLimitHours: number,
+	word = "Task"
 ): Promise<BuiltTask[]> {
 	const [options, maps, gamemodes, servers] = await Promise.all([
 		lawOptions(),
@@ -144,7 +148,7 @@ export async function buildTasks(
 	const mapSet = new Map(maps.map((m) => [m.toLowerCase(), m]));
 	const modeSet = new Map(gamemodes.map((g) => [g.toLowerCase(), g]));
 	return tasks.map((input, i) => {
-		const n = `Task ${i + 1}`;
+		const n = `${word} ${i + 1}`;
 		const option = byCode.get(input.code);
 		if (!(option && isTracked(option.code, gamemodes))) {
 			throw contractInvalid(`${n}: this objective is not available.`, "code");

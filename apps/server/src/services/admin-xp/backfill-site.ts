@@ -285,8 +285,8 @@ const REMOVED_CONTENT: readonly {
 }[] = [
 	{
 		collection: () => PostModel.collection,
-		// Replies are rows of the same collection (#1416).
-		filter: { postId: null },
+		// Replies (#1416) and guestbook posts (#1552) are rows of the same collection.
+		filter: { guestbookOfId: null, postId: null },
 		kind: "post",
 		steamField: "authorSteamId",
 	},

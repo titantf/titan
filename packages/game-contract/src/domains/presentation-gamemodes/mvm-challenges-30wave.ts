@@ -63,6 +63,7 @@ export const WAVE30_MISSIONS = {
 		},
 		maps: ["mvm_adventure_of_30wave_", "mvm_on_titan"],
 		name: "Milestones",
+		popfile: "30wave",
 	},
 	// mvm_on_titan with its 30-wave popfile only (mvm_on_titan_30wave).
 	on_titan: {
@@ -75,5 +76,6 @@ export const WAVE30_MISSIONS = {
 		},
 		maps: ["mvm_on_titan"],
 		name: "On Titan",
+		popfile: "30wave",
 	},
 } satisfies Record<string, MvmChallengeMission>;

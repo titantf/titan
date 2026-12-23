@@ -72,7 +72,7 @@ export interface GameEventDefInput<P extends z.ZodType, R extends z.ZodType> {
 	limits?: EventLimits;
 	/** Unexpected errors are retried this many times, then `rejected INTERNAL`. */
 	maxAttempts?: number;
-	/** Deadline for immediate types (default 60 s). */
+	/** Deadline for immediate types (default 20 s for a player's action, 60 s server scoped). */
 	maxLatencyMs?: number;
 	/** Oldest payload version still accepted (default = `v`). */
 	minV?: number;
@@ -227,6 +227,9 @@ export function defineEvent<P extends z.ZodType, R extends z.ZodType>(
 	}
 	const v = input.v ?? 1;
 	const immediate = input.immediate ?? false;
+	const defaultLatencyMs = input.serverScoped
+		? LIMITS.defaultMaxLatencyMs
+		: LIMITS.playerMaxLatencyMs;
 	const def: GameEventDef<P, R> = {
 		class: input.class,
 		description: input.description,
@@ -235,9 +238,7 @@ export function defineEvent<P extends z.ZodType, R extends z.ZodType>(
 		immediate,
 		limits: input.limits ?? {},
 		maxAttempts: input.maxAttempts ?? LIMITS.defaultMaxAttempts,
-		maxLatencyMs: immediate
-			? (input.maxLatencyMs ?? LIMITS.defaultMaxLatencyMs)
-			: null,
+		maxLatencyMs: immediate ? (input.maxLatencyMs ?? defaultLatencyMs) : null,
 		minV: input.minV ?? v,
 		payload: input.payload,
 		referencedPlayers: input.referencedPlayers ?? null,

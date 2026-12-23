@@ -23,6 +23,8 @@ pub enum Format {
     Rar { strip: &'static str },
     /// The spray's texture itself; its two small material files are ours.
     Spray,
+    /// No archive: the launcher makes the files ([`super::payload_bar`]).
+    Built,
 }
 
 const GAME_FILES: [&str; 15] = [
@@ -254,6 +256,7 @@ pub fn unpack(
                 out.write(path, &mut Cursor::new(text))?;
             }
         }
+        Format::Built => return Err(damaged("this one has no archive")),
     }
     let mut files = out.files;
     if files.is_empty() {

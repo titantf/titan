@@ -1,10 +1,10 @@
 // Blocking another player (#216), end to end as the seeded `user`: Block from
 // the player's profile "…" menu (with the confirmation), the blocked player in
 // Settings > Privacy > Blocked players with Unblock, and their posts gone from
-// the activity feed until the unblock. The target is a seeded player no other
-// flow signs in as, and the test unblocks again, so parallel flows and re-runs
-// see the same data. On a hand-started (workflow_dispatch) CI run it also
-// attaches 1440 and 390 shots, light and dark, as close proof.
+// the activity feed and their profile until the unblock. The target is a seeded
+// player no other flow signs in as, and the test unblocks again, so parallel
+// flows and re-runs see the same data. On a hand-started (workflow_dispatch)
+// CI run it also attaches 1440 and 390 shots, light and dark, as close proof.
 import { createHash } from "node:crypto";
 
 import {
@@ -157,6 +157,19 @@ test("block from a profile, list in Settings > Privacy, posts hidden from the fe
 
 		// 3. Their posts leave the feed.
 		expect(await postsBy(api, target)).toBe(0);
+
+		// Their profile says so instead of their posts, with Unblock (#1313).
+		for (const view of VIEWS) {
+			const { context, page } = await viewSession(browser, view);
+			await page.goto(`/u/${target.steamId}`);
+			await settle(page);
+			await expect(page.getByText(`You blocked ${target.name}.`)).toBeVisible();
+			await expect(
+				page.getByRole("button", { name: `Unblock ${target.name}` }).last()
+			).toBeVisible();
+			await shoot(page, info, "profile-blocked", view);
+			await context.close();
+		}
 
 		// 4. Settings > Privacy > Blocked players lists them with Unblock.
 		for (const view of VIEWS) {

@@ -4,6 +4,7 @@ import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, GuildMemberModel, mongoose, WITH_GUILD_ONLY } from "@hype/db";
 import { blockedIdsOf } from "./block-checks";
 import { followingFeedAuthors } from "./follow-lists";
+import { GUILD_NEWS_KINDS } from "./moment-posts";
 import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter } from "./post-visibility";
 import type { Viewer } from "./viewer";
@@ -37,7 +38,7 @@ export async function guildsOf(viewer: Viewer | null): Promise<ObjectIdT[]> {
  * Guild posts in the feed (#741). A guild-only post shows to the members its
  * guild has right now and to nobody else, staff included (they read them on
  * the guild page). The Guild scope is the viewer's guild alone: its posts and
- * the post about its founding.
+ * the posts about its founding, who joined and who leads it.
  */
 function guildClauses(
 	scope: FeedScope,
@@ -48,11 +49,11 @@ function guildClauses(
 		{ $or: [{ guildOnly: { $ne: true } }, mine] },
 	];
 	if (scope === "guild") {
-		const founded = {
-			kind: "guild_founded",
+		const news = {
+			kind: { $in: [...GUILD_NEWS_KINDS] },
 			refId: { $in: guilds.map(String) },
 		};
-		clauses.push({ $or: [mine, founded] });
+		clauses.push({ $or: [mine, news] });
 	}
 	return clauses;
 }
@@ -72,8 +73,9 @@ export async function feedFilter(
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
 		guildsOf(viewer),
-		// A profile timeline the viewer opened shows even a blocked author.
-		q.authorId ? [] : blockedIdsOf(viewer?.id),
+		// Also on a profile timeline: a blocked player's posts are hidden there
+		// until the viewer unblocks them (#1313).
+		blockedIdsOf(viewer?.id),
 	]);
 	if (scope === "guild" && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };

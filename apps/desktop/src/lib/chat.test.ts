@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type {
 	ChatAuthor,
+	ChatMapChange,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
@@ -15,6 +16,7 @@ import {
 	messageParts,
 	originText,
 	unseen,
+	unseenMaps,
 	uuidV4,
 } from "./chat";
 
@@ -37,6 +39,81 @@ const msg = (
 		web: false,
 		...extra,
 	}) as ChatMessage;
+
+const mapChange = (
+	id: string,
+	at: string,
+	extra: Partial<ChatMapChange> = {}
+): ChatMapChange => ({
+	at,
+	id,
+	map: "pl_upward",
+	mode: "Payload",
+	thumbnail: null,
+	...extra,
+});
+
+describe("map changes", () => {
+	test("a map change sits between the lines in time order and splits a run", () => {
+		const change = mapChange("m1", "2026-12-12T10:01:30Z");
+		const rows = chatRows(
+			[
+				msg("a", "1", "2026-12-12T10:01:00Z"),
+				msg("b", "1", "2026-12-12T10:02:00Z"),
+			],
+			[],
+			null,
+			[change]
+		);
+		expect(rows.map((r) => r.kind)).toEqual(["group", "map", "group"]);
+		expect(rows[1]).toEqual({ change, kind: "map" });
+		// The run starts again below it, with its name line.
+		const last = rows.at(-1);
+		expect(last?.kind === "group" && last.group.sameAuthorAbove).toBe(false);
+	});
+
+	test("in Global the line keeps its server", () => {
+		const server = {
+			connectUrl: "steam://connect/203.0.113.5:27015",
+			name: "HK x1000",
+		};
+		const change = mapChange("m1", "2026-12-12T10:01:30Z", { server });
+		expect(chatRows([], [], null, [change])).toEqual([{ change, kind: "map" }]);
+	});
+
+	test("changes of an older page go above, whatever order they came in", () => {
+		const newer = mapChange("m2", "2026-12-12T10:05:00Z");
+		const older = mapChange("m1", "2026-12-12T09:05:00Z");
+		const rows = chatRows(
+			[
+				msg("a", "1", "2026-12-12T09:00:00Z"),
+				msg("b", "1", "2026-12-12T10:00:00Z"),
+			],
+			[],
+			null,
+			[newer, older]
+		);
+		expect(
+			rows.map((r) => {
+				if (r.kind === "map") {
+					return r.change.id;
+				}
+				return r.kind === "group" ? r.group.id : r.kind;
+			})
+		).toEqual(["a", "m1", "b", "m2"]);
+	});
+
+	test("a reconnect or an overlapping page never repeats a change", () => {
+		const seen = new Set<string>();
+		const first = mapChange("m1", "2026-12-12T10:00:00Z");
+		const second = mapChange("m2", "2026-12-12T10:30:00Z");
+		expect(unseenMaps([first], seen)).toEqual([first]);
+		expect(unseenMaps([first, second], seen)).toEqual([second]);
+		expect(unseenMaps([second], seen)).toEqual([]);
+		// Reads by an older API have no list at all.
+		expect(unseenMaps(undefined, seen)).toEqual([]);
+	});
+});
 
 describe("who is in the channel", () => {
 	const a = { name: "A", steamId: "1" } as ChatAuthor;

@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ZoneText } from "@/components/core/zone-text";
 import type { BrowserResponse } from "@/components/servers/types";
 import { serverHref, serverName } from "@/components/servers/utils";
 import { api } from "@/lib/api-client";
@@ -50,12 +51,11 @@ const iconTile = (icon: ReactNode) => (
 
 /** The day and the hours, in the viewer's zone. */
 export function WhenRow({ event }: { event: EventItem }) {
-	const { day, hours } = whenLines(event);
 	return (
 		<Row
-			detail={<span suppressHydrationWarning>{hours}</span>}
+			detail={<ZoneText>{() => whenLines(event).hours}</ZoneText>}
 			tile={<DateTile at={event.startAt} />}
-			title={<span suppressHydrationWarning>{day}</span>}
+			title={<ZoneText>{() => whenLines(event).day}</ZoneText>}
 		/>
 	);
 }

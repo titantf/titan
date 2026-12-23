@@ -443,7 +443,7 @@ function authEndpoints() {
 }
 
 describe("MOTD scope on Better Auth", () => {
-	test("a scoped session reaches only get-session and sign-out", async () => {
+	test("a scoped session reaches only get-session, sign-out and the Steam sign-in", async () => {
 		const leaks: string[] = [];
 		for (const ep of authEndpoints()) {
 			if (ep.path.endsWith("/sign-out")) {
@@ -480,13 +480,7 @@ describe("MOTD scope on Better Auth", () => {
 			user?: { role?: string };
 		};
 		expect(body.session?.scope).toBe("game-motd");
-		// The MOTD persona is an admin underneath. Known: authz-motd-get-session-role.
-		expect(body.user?.role).toBe(MOTD_GET_SESSION_ROLE);
+		// The MOTD persona is an admin underneath (#1507).
+		expect(body.user?.role).toBe("user");
 	});
 });
-
-/**
- * authz-motd-get-session-role: /api/auth/get-session returns the raw user row
- * (the staff role of the account) for a scoped session. "user" once fixed.
- */
-const MOTD_GET_SESSION_ROLE: string = "admin";

@@ -65,7 +65,7 @@ async function challengeItems(
 			href: "/contracts?kind=challenge",
 			id: String(row._id),
 			kind: "challenge",
-			name: c?.name ?? "Challenge",
+			name: c?.name ?? "Campaign goal",
 			progress: Math.max(0, Math.floor(row.progress ?? 0)),
 			rewards: [],
 		});

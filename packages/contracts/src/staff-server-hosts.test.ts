@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { HELD_MAPS } from "./held-maps";
 import {
 	baseName,
 	cleanHostPath,
@@ -73,6 +74,18 @@ describe("hostCommandProblem", () => {
 		expect(hostCommandProblem("status")).toBeNull();
 		expect(hostCommandProblem("sm plugins list")).toBeNull();
 		expect(hostCommandProblem("changelevel cp_badlands")).toBeNull();
+	});
+
+	test("refuses a map on hold, with the reason", () => {
+		const held = { map: "mvm_test_held", reason: "it crashes the server" };
+		HELD_MAPS.push(held);
+		try {
+			expect(hostCommandProblem("changelevel mvm_test_held")).toBe(
+				"This map is on hold because it crashes the server"
+			);
+		} finally {
+			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
+		}
 	});
 
 	test("refuses empty, long, multi line, secret and power commands", () => {

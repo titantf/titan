@@ -45,6 +45,7 @@ import { queuePlayerPush } from "../game/core/player-push";
 import { profileLevelHot, rebirthBoostPct } from "../game/core/profile-level";
 import type { EventCtx } from "../game/core/registry";
 import { runSiteAction } from "../game/core/site-ctx";
+import { shareRebirth } from "../social/moment-events";
 import { nextRebirth, planRebirth, rebirthBadges } from "./plan";
 
 const toRecord = (row: RebirthDoc): RebirthRecord => ({
@@ -207,6 +208,21 @@ async function applyRebirth(
 	);
 	const record = toRecord(row);
 	await announce(ctx, record);
+	await shareRebirth(
+		userId,
+		{
+			boost: record.boost,
+			chests: record.chests,
+			from: record.from,
+			to: record.to,
+		},
+		{
+			now: ctx.occurredAt,
+			refId: String(rowId),
+			refType: "Rebirth",
+			session,
+		}
+	);
 	await tellGame(ctx, record, { rebirth, score: profile.score ?? 0 });
 	return record;
 }

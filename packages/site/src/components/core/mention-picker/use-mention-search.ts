@@ -3,6 +3,7 @@
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { mentionSearchTerm } from "@hype/contracts/mentions";
 import type { NameTags } from "@hype/contracts/name-tags";
+import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -25,7 +26,7 @@ export interface MentionCandidate {
 	steamId: string;
 	tags?: NameTags | null;
 	/** The title they wear now: who they are at a glance. */
-	title?: { color?: string; id: string; name?: string } | null;
+	title?: TitleRef | null;
 	username?: string | null;
 }
 

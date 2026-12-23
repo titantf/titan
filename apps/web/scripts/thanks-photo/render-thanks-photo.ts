@@ -3,9 +3,15 @@
 // opening the page needs no 3D. Writes, under --out <dir>:
 //
 //   group-<size>.png              for review
-//   group-<size>[-small].webp     for apps/web/public/art/thanks
-//   photo.json                    who stands where and as which class, for
-//                                 apps/web/src/components/thanks/photo.json
+//   group-<size>[-small].avif     for apps/web/public/art/thanks, and the
+//   group-<size>[-small].webp     same as .webp
+//   photo.json                    who stands where and as which class
+//   looks.json                    what everyone wears, for the 3D view; both
+//                                 for apps/web/src/components/thanks, laid
+//                                 out by Biome
+//
+// After a new shoot, raise SHOT in group-photo.tsx: browsers keep the
+// pictures.
 //
 // Shoot again when the guest list or the scene changes. The models and what
 // each guest wore come from titan.tf, so this runs on GitHub Actions:
@@ -22,7 +28,7 @@ const SITE = "https://titan.tf";
 /** What the page may read through this server: the models and the looks. */
 const REMOTE = ["/assets/tf/", "/api/worn-look/players/"];
 const LOAD_MS = 15 * 60_000;
-/** Drawn at 2x. Shapes: `.thx-photo` in thanks.css. */
+/** Drawn at 2x. Shapes: `.thx-stage` in thanks.css. */
 const SIZES = {
 	desktop: { height: 640, small: 1280, width: 1280 },
 	phone: { height: 750, small: 780, width: 600 },
@@ -99,7 +105,19 @@ try {
 	if (failed || !gathered || gathered.missing.length > 0) {
 		throw new Error(failed ?? `not in: ${gathered?.missing.join(", ")}`);
 	}
-	console.log(`${gathered.guests} guests are in`);
+	console.log(`${gathered.looks.length} guests are in`);
+	const worn = {
+		// Three numbers an item, as group-scene.tsx reads them.
+		cosmetics: gathered.looks.map(({ cosmetics }) =>
+			cosmetics.flatMap(({ defindex, paint = -1, style = -1 }) => [
+				defindex,
+				paint,
+				style,
+			])
+		),
+		teams: gathered.looks.map(({ team }) => team),
+	};
+	writeFileSync(join(out, "looks.json"), JSON.stringify(worn));
 	await page.evaluate("window.cheer()");
 
 	const photo: Record<string, unknown> = {};
@@ -118,12 +136,20 @@ try {
 					["", width * 2],
 					["-small", small],
 				] as const
-			).map(([suffix, to]) =>
-				sharp(png)
-					.resize({ width: to })
-					.webp({ effort: 6, quality: 80 })
-					.toFile(join(out, `group-${size}${suffix}.webp`))
-			)
+			).flatMap(([suffix, to]) => {
+				const file = join(out, `group-${size}${suffix}`);
+				const picture = sharp(png).resize({ width: to });
+				return [
+					picture
+						.clone()
+						.avif({ effort: 6, quality: 60 })
+						.toFile(`${file}.avif`),
+					picture
+						.clone()
+						.webp({ effort: 6, quality: 80 })
+						.toFile(`${file}.webp`),
+				];
+			})
 		);
 		photo.classes = still.guests.map((guest) => guest.cls);
 		photo[size] = still.guests.map(({ tall, x, y }) => [x, y, tall]);

@@ -145,12 +145,11 @@ export const seedingMinimum = (map: string): number =>
 
 /** Server state worth an alert: live, unlocked, someone on it, still seeding. */
 export function isSeedingAlertState(ping: {
-	bots: number;
 	locked: boolean;
 	map: string;
 	players: number;
 }): boolean {
-	const humans = Math.max(0, ping.players - ping.bots);
+	const humans = ping.players;
 	return (
 		!ping.locked &&
 		humans >= seedingMinimum(ping.map) &&
@@ -228,7 +227,7 @@ export async function runSeedingAlerts({
 			continue;
 		}
 		stats.servers += 1;
-		const humans = Math.max(0, ping.players - ping.bots);
+		const humans = ping.players;
 		const name = cleanHostname(ping.hostname) || "A favourite server";
 		const map = prettyMapName(ping.map) || ping.map;
 		const recipients = await withTransaction(async (session) => {

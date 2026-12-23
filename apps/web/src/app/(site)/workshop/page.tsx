@@ -40,6 +40,10 @@ const QUERY_KEYS = [
 	"scope",
 	"items",
 	"maps",
+	"missionMaps",
+	"tiers",
+	"waves",
+	"rafmod",
 	"sort",
 ] as const;
 

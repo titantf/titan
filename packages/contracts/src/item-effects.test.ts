@@ -17,6 +17,7 @@ import {
 	itemEffectByKey,
 	itemEffectBySlot,
 	itemEffectOf,
+	starTag,
 } from "./item-effects";
 import { ITEM_TYPE_EXPLANATIONS, itemTypeExplanation } from "./item-schema";
 import {
@@ -30,6 +31,16 @@ import {
 
 const KEY_RE = /^[a-z0-9]+$/;
 const LOWER_RE = /^[a-z]+$/;
+
+test("a drawn tag sits between one pair of stars", () => {
+	expect(starTag("GHOST", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("*GHOST*", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("**GHOST", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("A*B", "*DEAD*")).toBe("*A*B*");
+	expect(starTag("", "*SPEC*")).toBe("*SPEC*");
+	expect(starTag("***", "*DEAD*")).toBe("*DEAD*");
+	expect(starTag(null, "*DEAD*")).toBe("*DEAD*");
+});
 
 const spec = (type: string): ItemEffectSpec => {
 	const s = itemEffectOf(type);

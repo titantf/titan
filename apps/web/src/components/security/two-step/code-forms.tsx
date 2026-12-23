@@ -109,19 +109,36 @@ export function AppCodeForm({
 	);
 }
 
-/** One recovery code: a plain field that puts the dash in, and a button. */
+/**
+ * One code of ten letters and digits, a recovery code or the one by email: a
+ * plain field that puts the dash in, and a button.
+ */
 export function RecoveryCodeForm({
+	action = "Use this recovery code",
+	hint = "Each recovery code works once. Capital or small letters both work.",
 	id,
+	initial = "",
+	label = "One of your recovery codes",
+	missing = "Enter one full recovery code: 10 letters and digits.",
 	onSubmit,
 	pending,
 	error,
 }: {
+	/** The button. */
+	action?: string;
+	hint?: string;
 	id: string;
+	/** Filled in already, from the link in the email. */
+	initial?: string;
+	label?: string;
+	/** Said when the code is not complete. */
+	missing?: string;
 	onSubmit: (code: string) => void;
 	pending: boolean;
 	error: string | null;
 }) {
-	const [value, setValue] = useState("");
+	const [value, setValue] = useState(initial);
+	const buttonText = pending ? "Checking…" : action;
 	const form = useFormErrors();
 	const local = form.error(id);
 	return (
@@ -131,14 +148,12 @@ export function RecoveryCodeForm({
 			onSubmit={form.onSubmit(
 				() => onSubmit(value),
 				() => ({
-					[id]: isRecoveryCode(value)
-						? null
-						: "Enter one full recovery code: 10 letters and digits.",
+					[id]: isRecoveryCode(value) ? null : missing,
 				})
 			)}
 		>
 			<label className="block font-medium text-sm" htmlFor={id}>
-				One of your recovery codes
+				{label}
 			</label>
 			<Input
 				autoCapitalize="characters"
@@ -164,11 +179,9 @@ export function RecoveryCodeForm({
 			{error && !local && !pending ? (
 				<FieldError id={`${id}-server`}>{error}</FieldError>
 			) : null}
-			<p className="text-muted-foreground text-xs">
-				Each recovery code works once. Capital or small letters both work.
-			</p>
+			<p className="text-muted-foreground text-xs">{hint}</p>
 			<Button className="w-full" disabled={pending} type="submit">
-				{pending ? "Checking…" : "Use this recovery code"}
+				{buttonText}
 			</Button>
 		</form>
 	);

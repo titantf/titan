@@ -303,6 +303,9 @@ VIAddVersionKey "CompanyName" "titan.tf"
     !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.old"
     RMDir "$INSTDIR"
   ${EndIf}
+  ; The name and icon the launcher gave Windows for its notifications
+  ; (src/notices/toast.rs). An update brings them back at the next start.
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\tf.titan.desktop"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL

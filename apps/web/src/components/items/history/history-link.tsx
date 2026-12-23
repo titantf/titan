@@ -7,7 +7,8 @@ import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { countLabel, formatDate } from "@/lib/format";
+import { ViewerDate } from "@/components/core/viewer-date";
+import { countLabel } from "@/lib/format";
 
 import { itemHref } from "./item-href";
 
@@ -63,9 +64,7 @@ export function HistoryBriefLine({
 					{": "}
 					{countLabel(brief.owners, "owner")},{" "}
 					{brief.complete ? "found" : "first seen"}{" "}
-					<time dateTime={brief.foundAt} suppressHydrationWarning>
-						{formatDate(brief.foundAt)}
-					</time>
+					<ViewerDate at={brief.foundAt} />
 				</span>
 			) : null}
 		</>

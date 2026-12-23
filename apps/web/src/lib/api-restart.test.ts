@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { isRepeatable, isRestartError, throughRestart } from "./api-restart";
+import {
+	isRepeatable,
+	isRestartError,
+	RESTART_WAITS_MS,
+	restartWaits,
+	throughRestart,
+} from "./api-restart";
 
 const refused = (code: string) =>
 	new TypeError("fetch failed", { cause: { code } });
@@ -106,6 +112,14 @@ describe("throughRestart", () => {
 		);
 		expect(res.status).toBe(503);
 		expect(calls).toBe(2);
+	});
+});
+
+describe("restartWaits", () => {
+	test("waits on a running site, never while next build renders pages", () => {
+		expect(restartWaits("phase-production-server")).toEqual(RESTART_WAITS_MS);
+		expect(restartWaits(undefined)).toEqual(RESTART_WAITS_MS);
+		expect(restartWaits("phase-production-build")).toEqual([]);
 	});
 });
 

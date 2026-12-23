@@ -92,10 +92,10 @@ export const partnerRoutes = new Hono<AppEnv>()
 		"/staff",
 		describe({
 			description:
-				"Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers titan's staff with the SourceMod flags they hold on titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
+				"Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers Titan's staff with the SourceMod flags they hold on Titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until Titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
 			errors: [{ code: "UNAUTHORIZED", status: 401 }],
 			response: partnerStaffSchema,
-			summary: "titan staff for a partner server",
+			summary: "Titan staff for a partner server",
 			tags: ["partner"],
 		}),
 		documentAuth({ role: "partner-server", schemes: [] }),

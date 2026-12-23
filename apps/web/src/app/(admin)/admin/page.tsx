@@ -41,6 +41,8 @@ export default async function AdminHomePage({
 }) {
 	const me = await requireAdminRole("mod");
 	const range = rangeOf((await searchParams).range);
+	// The charts count days on the viewer's clock.
+	const timezone = me.timezone ?? undefined;
 	const isRoot = hasRole(me.user.role, "root");
 	// The server registry is admin only; mods get the public list.
 	const serversHref: Route = hasRole(me.user.role, "admin")
@@ -67,12 +69,17 @@ export default async function AdminHomePage({
 					</Link>
 				</>
 			}
-			description="What needs staff now, and how titan is doing. Times in UTC."
+			description="What needs staff now, and how Titan is doing."
 			title="Overview"
 		>
 			<div className="space-y-4">
 				<Suspense fallback={<OverviewSkeleton />} key={range}>
-					<Overview isRoot={isRoot} range={range} serversHref={serversHref} />
+					<Overview
+						isRoot={isRoot}
+						range={range}
+						serversHref={serversHref}
+						timezone={timezone}
+					/>
 				</Suspense>
 				<section className="scroll-mt-20 space-y-3" id="activity">
 					<PanelTitle
@@ -94,15 +101,18 @@ async function Overview({
 	isRoot,
 	range,
 	serversHref,
+	timezone,
 }: {
 	isRoot: boolean;
 	range: AdminOverviewRange;
 	serversHref: Route;
+	timezone?: string;
 }) {
 	const [overview, series] = await Promise.all([
 		apiGetForPage<AdminOverview>("/api/admin/overview"),
 		apiGetForPage<AdminOverviewSeries>("/api/admin/overview/series", {
 			range,
+			timezone,
 		}),
 	]);
 	return (

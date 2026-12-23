@@ -12,10 +12,13 @@
 //   GET /leaderboards/nations
 //   GET /couples/top                 ?page&size: the `!couples` menu (#764, board order)
 //   GET /players/:id/couple          the player's couple and open proposals (#764)
+//   GET /players/:id/launcher        has a live Titan launcher sign-in (#45), and the names of
+//                                    their outdated content packs (#1442; private read)
 //   GET /events/upcoming
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   GET /players/random-names        ?count
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
+//   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read)
 //   GET /stats/online
 import {
 	ChatMessagesQuery,
@@ -25,6 +28,8 @@ import {
 	LeaderboardPlaytimeQuery,
 	LeaderboardPlaytimeResponse,
 	PlayerCoupleResponse,
+	PlayerLauncherResponse,
+	PlayerSponsorLineResponse,
 	RandomNamesQuery,
 	SteamId64,
 	TradePostBroadcastResponse,
@@ -35,6 +40,7 @@ import { z } from "zod";
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { SITE_ORIGIN } from "../../../lib/site";
+import { gameSponsorLine } from "../../../services/chat/sponsor-lines";
 import {
 	mintMotdLink,
 	serverKeyHashOf,
@@ -44,6 +50,7 @@ import {
 	playerCouple,
 	topCouples,
 } from "../../../services/game/players-chat/couples";
+import { playerLauncher } from "../../../services/game/players-chat/launcher";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
@@ -63,6 +70,7 @@ import {
 	perServerLimit,
 	requireCapability,
 } from "../auth";
+import { assertPrivateRead } from "../private-reads";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
 const CHAT_LONG_POLLS_PER_SERVER = 4;
@@ -150,6 +158,47 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			const body: PlayerCoupleResponse = await playerCouple(
 				c.req.valid("param").steamId64
 			);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/launcher",
+		describe({
+			response: PlayerLauncherResponse,
+			summary:
+				"Whether a player has a live Titan launcher sign-in, and their outdated content packs",
+		}),
+		perServerLimit("game.launcher", 240),
+		playerParam,
+		async (c) => {
+			const { steamId64 } = c.req.valid("param");
+			await assertPrivateRead(c, steamId64);
+			c.header("cache-control", "no-store");
+			const body: PlayerLauncherResponse = await playerLauncher(steamId64);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/sponsor-line",
+		describe({
+			response: PlayerSponsorLineResponse,
+			summary: "The labelled sponsor line for this player's chat, or null",
+		}),
+		perServerLimit("game.sponsorLine", 240),
+		playerParam,
+		async (c) => {
+			const { steamId64 } = c.req.valid("param");
+			await assertPrivateRead(c, steamId64);
+			c.header("cache-control", "no-store");
+			const found = await gameSponsorLine(steamId64);
+			const body: PlayerSponsorLineResponse = {
+				line: found && {
+					id: found.id,
+					link: found.href.replace(SCHEME, ""),
+					sponsor: found.sponsor,
+					text: found.text,
+				},
+			};
 			return c.json(body);
 		}
 	)

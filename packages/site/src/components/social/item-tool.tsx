@@ -1,7 +1,8 @@
 "use client";
 
+import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
-import { type ReactNode, Suspense, useState } from "react";
+import { type ComponentProps, type ReactNode, Suspense, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
@@ -78,4 +79,34 @@ export function ItemTool({
 			{items.picker}
 		</>
 	);
+}
+
+/** The item tool of a toolbar row, in texts that show items as cards. */
+export function RowItemTool({
+	show,
+	...tool
+}: ComponentProps<typeof ItemTool> & { show: boolean }) {
+	return show ? <ItemTool {...tool} /> : null;
+}
+
+/** The same in a chat composer: a round button beside the text. */
+export function ChatItemTool({
+	editor,
+	second,
+	show,
+}: Pick<ComponentProps<typeof ItemTool>, "editor"> & {
+	/** It stands after the picture button. */
+	second: boolean;
+	show: boolean;
+}) {
+	return show ? (
+		<ItemTool
+			className={cn(
+				"relative mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10",
+				second ? "-ml-2" : "-ml-2.5"
+			)}
+			editor={editor}
+			iconClassName="size-5"
+		/>
+	) : null;
 }

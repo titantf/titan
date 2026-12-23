@@ -84,8 +84,6 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
 	"/leaderboards": ["/leaderboards/bounties"],
-	// The MvM challenge pages (#435, components/mvm-challenges/packs.ts).
-	"/servers": ["/challenges/machine-attacks", "/challenges/30-waves"],
 };
 
 /**

@@ -1,54 +1,83 @@
 ---
-title: Team missions
-description: Team missions (team contracts) that start on the servers, how a team wins and what the winners get.
+title: Team Contracts
+description: Team Contracts that start on the servers, how a team wins and what the winners get.
 ---
 
-Team missions, also called **team contracts**, are short contests between RED and BLU that
-start by themselves on the servers. The first team to finish the mission wins, and every player
-on that team gets a reward.
+**Team Contracts** are short jobs for a whole team that start by themselves during a match. One
+runs at a time on a server. Win it and everyone who helped is paid. Losing one costs nothing:
+it never changes the round or the match.
 
-## When a mission starts
+See what runs right now, and on which server, on the [Team tab](/contracts/team) of the
+contracts page.
 
-- By default the server tries every **40 minutes**, with a **40%** chance, when at least
-  **6 players** are on. Server staff can change these values.
-- Missions do not start on Idle or Sandbox servers.
-- You see **M I S S I O N   T I M E** in the centre of your screen, and the objectives a few
-  seconds later.
-- A mission lasts at most **25 minutes**. If no team finishes in time, it expires.
+## When one starts
 
-## How a team wins
+- About every **10 minutes** the server may start one, with a **50%** chance, when at least
+  **2 players** are on RED or BLU. Server staff can change these values.
+- Chat, the centre of your screen and the right panel show the contract, its goal, the clock and
+  the reward.
+- Short contracts take from half a minute to 5 minutes. They do not start on fun modes such as
+  Deathrun, Versus Saxton Hale or Prop Hunt.
 
-The objectives are drawn at random from the mission pool. A mission is one of two kinds:
+## Goal contracts
 
-| Kind | How to win |
+A goal contract is the big one: a race between RED and BLU to an objective, for example
+"Capture points". It needs at least **6 players** and lasts at most **25 minutes**.
+
+| Goal | How to win |
 | --- | --- |
-| Single | One objective. The first team to reach its goal wins. |
-| Scoring | 2 or 3 objectives (1 mission in 10). Every time a player does one of them, their team scores that objective's points. The first team to reach the target wins. The target is 10 points per player on the server when the mission starts. |
+| One objective | The first team to reach its goal wins. |
+| First to a score | 2 or 3 objectives (1 goal contract in 10). Every time a player does one of them, their team scores that objective's points. The first team to reach the target wins. The target is 10 points per player on the server when the contract starts. |
 
-On MvM, boss and Slender servers, and on `bowl_` maps, a single-objective mission asks you to
-complete the objective before the time runs out.
+On MvM, boss and Slender servers, and on `bowl_` maps, a goal contract with one objective asks
+you to complete it before the time runs out.
 
-When a team wins, its players see **C O N T R A C T   C O M P L E T E** and the other team
-sees **M I S S I O N   F A I L E D**.
+The goal follows the number of players, see
+[how the goal scales](/docs/progression/quests#team-contracts).
+
+## Short contracts
+
+There are about 30 of them. A few examples:
+
+| Contract | What to do |
+| --- | --- |
+| Escort | Walk the Civilian to the marker and keep it alive. |
+| Capture | Capture the marked control point. |
+| Hot zone | Hold the zone longer than the other team. |
+| Defuse | Stand in the bomb's zone until it is defused. |
+| Last stand | Keep the marked teammate alive. |
+| Giant hunt (MvM) | Kill the marked giant robot before it reaches the hatch. |
+
+When both teams have players, most of them are a race: the first team to finish wins.
 
 ## Rewards
 
-Every player on the winning team receives **3,500 XP** (before XP boosts) and one random item.
-The rewards are announced in chat.
+The reward follows how hard the contract is. XP is before your XP boosts.
 
-The random item is, one time in five, an item of a random rarity, and otherwise a consumable or
-a trading card.
+| Difficulty | XP | Random item |
+| --- | --- | --- |
+| Easy | 500 | 10% chance |
+| Normal | 1,000 | 25% chance |
+| Hard | 2,000 | 50% chance |
+| Goal contract | 3,500 | Always |
 
-A server pays out at most one mission every **30 minutes**, and only if at least 6 players were
-on when the mission started.
+- In a short contract, everyone on the winning team who **helped** is paid: by standing in the
+  zone, guarding, carrying or getting the kills. You are paid for at most **4** of them an hour.
+- In a goal contract, **every player** of the winning team is paid. A server pays at most one
+  every **30 minutes**, and only if at least 6 players were on when it started.
+- The random item is, one time in five, an item of a random rarity, and otherwise a consumable or
+  a trading card.
+
+A contract you were paid for shows in your contract history with a **Team** badge.
 
 ## Settings
 
 In [in-game settings](/docs/getting-started/in-game-settings):
 
-- **Mission Status** (Notifications) turns the mission announcements and sounds on or off.
-- **Mission Progress** in the centre panel shows a message each time you move an objective
+- **Team Contracts** (Notifications) turns the announcements and sounds on or off.
+- **Team Contract Progress** in the centre panel shows a message each time you move an objective
   forward.
-- **Mission Progress** in the right panel shows the running mission on the side panel.
-- **Side Panel** in the right panel: **Auto** shows the running mission by itself, **Manual** only
-  when you track it.
+- **Team Contract Progress** in the right panel shows the running contract on the side panel while
+  you track the Team Contract.
+- **Side Panel** in the right panel: **Auto** puts the running contract first, **Manual** at its
+  place in your tracked list.

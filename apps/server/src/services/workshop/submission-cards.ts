@@ -22,6 +22,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { missionOf, missionSubtitle } from "./mission-rules";
 import { voteOfResponse, WORKSHOP_FAVOURITES_MAX } from "./social-rules";
 import { ratingSummary } from "./submission-rules";
 
@@ -116,6 +117,17 @@ export function socialOf(
 	};
 }
 
+/** The line under the title: a mission says map, waves and difficulty. */
+function subtitleOf(doc: SubmissionDoc): string {
+	const mission = missionOf(doc);
+	if (mission) {
+		return missionSubtitle(mission);
+	}
+	return doc.type === "Map" || doc.type === "Mission"
+		? [...(doc.mapTypes ?? []), ...(doc.missionTypes ?? [])].join(", ")
+		: doc.itemType || doc.weaponSlot || "";
+}
+
 export function toSubmissionCard(
 	doc: SubmissionDoc,
 	authors: Map<string, AuthorView>,
@@ -128,10 +140,7 @@ export function toSubmissionCard(
 		id: String(doc._id),
 		rating: ratingSummary(doc.ratingYes ?? 0, doc.ratingNo ?? 0),
 		result: (doc.result ?? "pending") as ReviewResult,
-		subtitle:
-			doc.type === "Map" || doc.type === "Mission"
-				? [...(doc.mapTypes ?? []), ...(doc.missionTypes ?? [])].join(", ")
-				: doc.itemType || doc.weaponSlot || "",
+		subtitle: subtitleOf(doc),
 		thumbnail: doc.thumbnail ?? "",
 		title: doc.title,
 		type: doc.type,

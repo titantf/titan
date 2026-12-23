@@ -85,7 +85,7 @@ function SendSteps({ order, paused }: { order: KeyOrder; paused: boolean }) {
 		<>
 			<div>
 				<p className="mb-1 text-muted-foreground text-xs">Your order code</p>
-				<div className="flex items-center gap-2 rounded-lg border bg-tint px-3 py-2">
+				<div className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2">
 					<span className="flex-1 font-mono font-semibold text-lg tracking-wider">
 						{order.code}
 					</span>

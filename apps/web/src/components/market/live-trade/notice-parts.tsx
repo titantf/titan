@@ -12,9 +12,9 @@ import type { Swap } from "./trade-safety";
 import type { LiveTradeSession, TradeItem } from "./types";
 
 const TONE = {
-	danger: "border-destructive/50 bg-destructive/10",
-	info: "border-border bg-card",
-	warn: "border-warning/50 bg-warning/10",
+	danger: "bg-destructive/10",
+	info: "bg-card",
+	warn: "bg-warning/10",
 } as const;
 const ICON_TONE = {
 	danger: "text-destructive",
@@ -39,7 +39,7 @@ export function Notice({
 	return (
 		<div
 			className={cn(
-				"flex gap-3 rounded-xl border px-3 py-2.5 text-sm",
+				"flex gap-3 rounded-xl px-3 py-2.5 text-sm",
 				TONE[tone],
 				live && "trade-notice-in"
 			)}

@@ -12,6 +12,7 @@ import { clearCache } from "./cache";
 import { casinoLeaderboard } from "./casino-leaderboard";
 import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
 import { standingRanks } from "./player-standing";
+import { loadRankTable, placeIn } from "./rank-table";
 import { type Scope, scopeCountryValues } from "./scope";
 
 const DB_URL = testDatabaseUrl("region_boards_plans");
@@ -197,5 +198,18 @@ describe("scoped boards read from an index in sort order", () => {
 			expect(ranks.region).toMatchObject({ id: "sea", rank: 2 });
 		});
 		expectIndexed(scoped(ops), 0);
+	});
+
+	test("the shared rank table is one covered read of {country, score} (#1481)", async () => {
+		const ops = await profiled(async () => {
+			const table = await loadRankTable();
+			expect(placeIn(table.everyone, N - 9)).toEqual({ rank: 9, total: N });
+			expect(placeIn(table.countries.get("SG"), N - 9)).toEqual({
+				rank: 1,
+				total: (N / COUNTRIES.length) * 2,
+			});
+		});
+		expect(ops).toHaveLength(1);
+		expectIndexed(ops, 0);
 	});
 });

@@ -27,7 +27,7 @@ import { percentOf, shownPercent } from "./logic";
 import { useNow } from "./use-now";
 
 /** The page that shows the community contract in full. */
-const COMMUNITY_HREF = "/contracts/campaign";
+const COMMUNITY_HREF = "/contracts/community";
 /** Grey bars while it loads: about as tall as the card (widget-registry). */
 const LOADING_ROWS = 4;
 

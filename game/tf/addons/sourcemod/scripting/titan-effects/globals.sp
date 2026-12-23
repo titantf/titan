@@ -72,11 +72,6 @@ stock bool Effects_IsHuman(int client)
 	return Titan_IsValidClient(client, false);
 }
 
-stock bool Effects_IsCloakCondition(TFCond condition)
-{
-	return condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed;
-}
-
 /** Legacy g_bIsSF2ClientGhost: ghosts get no emote/trail. */
 stock bool Effects_IsGhost(int client)
 {

@@ -14,7 +14,7 @@ import { useBlockStatus, useSetBlock } from "./block-queries";
 
 /** What a block does, said once for every confirmation. */
 const BLOCK_EFFECT =
-	"You stop seeing their posts, comments and chat messages. They can no longer follow you, reply to you, mention you, send you gifts or trade offers. Follows between you are removed. You can unblock them any time in Settings → Privacy.";
+	"You stop seeing their posts, comments, forum threads and chat messages. They can no longer follow you, reply to you, mention you, send you gifts or trade offers. Follows between you are removed. You can unblock them any time in Settings → Privacy.";
 
 /** The confirmation before a block; `open` is set by the menu's row. */
 export function BlockConfirmDialog({

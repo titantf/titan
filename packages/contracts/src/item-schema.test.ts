@@ -20,8 +20,14 @@ function entry(key: string): string {
 }
 
 describe("isKeepsakeItemType", () => {
-	test("badges and medals, new kinds of them too", () => {
-		for (const type of ["Badge", "Medal", " Medal ", "Limited Badge"]) {
+	test("badges, medals and bounty heads, new kinds of them too", () => {
+		for (const type of [
+			"Badge",
+			"Bounty Head",
+			"Medal",
+			" Medal ",
+			"Limited Badge",
+		]) {
 			expect(isKeepsakeItemType(type)).toBe(true);
 		}
 	});

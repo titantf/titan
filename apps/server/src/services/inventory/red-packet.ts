@@ -23,7 +23,7 @@ import {
 	redPacketClaimSet,
 	redPacketPrize,
 } from "@hype/contracts/lunar-new-year";
-import { ItemClaimModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, ItemClaimModel, StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -33,6 +33,7 @@ import { getActiveBan } from "../core/bans";
 import { InventoryError } from "./errors";
 import { grantItems, type Owner } from "./items";
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
+import { NOT_WRAPPED } from "./wrapped";
 
 /** The red packet's catalogue row. Price 0: never sold, only given. */
 export const RED_PACKET_ITEM: CatalogItemDef = {
@@ -46,19 +47,49 @@ export const RED_PACKET_ITEM: CatalogItemDef = {
 	type: "Miscellaneous",
 };
 
-/** Adds the red packet to the catalogue when it is missing (1 or 0). */
-export const ensureRedPacketItem = (): Promise<number> =>
-	ensureReleasedItems([RED_PACKET_ITEM]);
+/**
+ * Adds the red packet to the catalogue when it is missing (1 or 0). A row from
+ * before its 3D picture (#1428) gets the new one; a picture staff set stays.
+ */
+export async function ensureRedPacketItem(): Promise<number> {
+	await StoreItemModel.updateOne(
+		{ image: "art/items/red-packet.svg", legacyId: RED_PACKET_LEGACY_ID },
+		{ $set: { image: RED_PACKET_IMAGE } }
+	);
+	return ensureReleasedItems([RED_PACKET_ITEM]);
+}
 
 /** One fair draw: credits in cents, from the published odds. */
 export const drawRedPacket = (): number =>
 	redPacketPrize(randomInt(0, RED_PACKET_WEIGHT_TOTAL));
+
+/** The catalogue row, or null before the job wrote it. */
+const redPacketDef = () =>
+	StoreItemModel.findOne(
+		{ function: RED_PACKET_FUNCTION, legacyId: RED_PACKET_LEGACY_ID },
+		{ _id: 1 }
+	).lean();
+
+/** An unopened red packet `owner` holds and can open, or null. */
+async function heldPacketId(owner: Owner): Promise<string | null> {
+	const def = await redPacketDef();
+	if (!def) {
+		return null;
+	}
+	const copy = await InventoryItemModel.findOne(
+		{ ...NOT_WRAPPED, itemId: def._id, userId: owner.userId },
+		{ _id: 1 }
+	).lean();
+	return copy ? String(copy._id) : null;
+}
 
 export interface RedPacketState {
 	/** The viewer took this year's red packet. */
 	claimed: boolean;
 	/** The viewer has the play time a claim needs. */
 	eligible: boolean;
+	/** Once claimed: an unopened packet the viewer holds, or null. */
+	packetId: string | null;
 	/** The festival running now, or null. */
 	year: number | null;
 }
@@ -70,7 +101,7 @@ export async function redPacketState(
 ): Promise<RedPacketState> {
 	const festival = lunarNewYearNow(now.getTime());
 	if (!festival) {
-		return { claimed: false, eligible: false, year: null };
+		return { claimed: false, eligible: false, packetId: null, year: null };
 	}
 	const [claim, played] = await Promise.all([
 		ItemClaimModel.exists({
@@ -82,6 +113,7 @@ export async function redPacketState(
 	return {
 		claimed: Boolean(claim),
 		eligible: played >= RED_PACKET_PLAY_SECONDS,
+		packetId: claim ? await heldPacketId(owner) : null,
 		year: festival.year,
 	};
 }
@@ -117,10 +149,7 @@ export async function claimRedPacket(
 			`Play ${RED_PACKET_PLAY_SECONDS / 3600} hours on Titan servers to get a red packet.`
 		);
 	}
-	const def = await StoreItemModel.findOne(
-		{ function: RED_PACKET_FUNCTION, legacyId: RED_PACKET_LEGACY_ID },
-		{ _id: 1 }
-	).lean();
+	const def = await redPacketDef();
 	if (!def) {
 		throw new InventoryError(
 			404,

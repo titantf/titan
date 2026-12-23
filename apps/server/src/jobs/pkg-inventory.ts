@@ -1,4 +1,6 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
+import { ensureBountyHeadItem } from "../services/bounty-heads/item";
+import { giveMissedSeasonRewards } from "../services/flair/season";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
@@ -15,6 +17,7 @@ import { backfillItemOrigins } from "../services/inventory/item-origin-backfill"
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
+import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { ensureSiteItems } from "../services/inventory/site-items";
@@ -22,7 +25,10 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
-import { ensureTextItemStock } from "../services/inventory/text-item-stock";
+import {
+	ensureTextItemStock,
+	fixSpectatorTagText,
+} from "../services/inventory/text-item-stock";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { defineJob, type Job } from "./types";
 
@@ -76,8 +82,9 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
- * Messages (#255) and the Paint Cans (#1357) are added at once, and so are
- * the website looks (#933), the text items and the shop titles (#932).
+ * Messages (#255), the Death Ragdolls (#1485) and the Paint Cans (#1357) are
+ * added at once, and so are the website looks (#933), the text items and the
+ * shop titles (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -87,8 +94,10 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMemeSoundItems()) +
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
+			(await ensureBountyHeadItem()) +
 			(await ensureBuildingTitleItems()) +
 			(await ensureGravestoneItems()) +
+			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +
 			(await ensureSiteItems()) +
 			(await ensureTextItemStock()) +
@@ -104,6 +113,10 @@ export const ensureReleasedItemsJob = defineJob({
 		if (cashPacks > 0) {
 			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
 		}
+		const spectatorTags = await fixSpectatorTagText();
+		if (spectatorTags > 0) {
+			ctx.log("set the Spectator Tag texts to say *SPEC*", { spectatorTags });
+		}
 		const renamed = await renameOldTypePrefixes();
 		if (renamed > 0) {
 			ctx.log("renamed old type names in item names", { renamed });
@@ -112,7 +125,7 @@ export const ensureReleasedItemsJob = defineJob({
 		if (dated > 0) {
 			ctx.log("added the year to the Titan Christmas items", { dated });
 		}
-		return { added, cashPacks, dated, durations, renamed };
+		return { added, cashPacks, dated, durations, renamed, spectatorTags };
 	},
 	schedule: "*/10 * * * *",
 });
@@ -177,17 +190,19 @@ export const backfillBasketGiftsJob = defineJob({
 /**
  * Looks bought before they were items (#933) become inventory items, up to
  * 500 of each kind per run, each once. Nothing is left to do after that but
- * the odd purchase whose own conversion failed.
+ * the odd purchase whose own conversion failed. Season items (#1506) go the
+ * same way, first unlocked for players who earned one and were missed.
  */
 export const itemiseSiteUnlocksJob = defineJob({
 	name: "itemise-site-unlocks",
 	async run(ctx) {
+		const missed = await giveMissedSeasonRewards();
 		const flair = await itemiseFlairUnlocks();
 		const wardrobe = await itemiseWardrobeUnlocks();
-		if (flair + wardrobe > 0) {
-			ctx.log("turned bought looks into inventory items", { flair, wardrobe });
+		if (missed + flair + wardrobe > 0) {
+			ctx.log("turned looks into inventory items", { flair, missed, wardrobe });
 		}
-		return { flair, wardrobe };
+		return { flair, missed, wardrobe };
 	},
 	schedule: "*/5 * * * *",
 });

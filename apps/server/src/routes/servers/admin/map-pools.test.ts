@@ -9,6 +9,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { HELD_MAPS } from "@hype/contracts/held-maps";
 import {
 	type MapPool,
 	type MapPoolCatalog,
@@ -122,6 +123,39 @@ describe("create and edit", () => {
 			name: "Quotes",
 		});
 		expect(badGroup.status).toBe(400);
+	});
+
+	test("a map on hold cannot be added, and an old version comes back without it", async () => {
+		const pool = await createPool("MvM", [
+			entry("mvm_alps"),
+			entry("mvm_test_held"),
+		]);
+		const held = { map: "mvm_test_held", reason: "it crashes the server" };
+		HELD_MAPS.push(held);
+		try {
+			const message = "This map is on hold because it crashes the server";
+			const add = await send(admin, "POST", BASE, {
+				maps: [entry("mvm_test_held")],
+				name: "Held",
+			});
+			expect(add.status).toBe(400);
+			expect(await add.text()).toContain(message);
+			const patch = (maps: unknown[]) =>
+				send(admin, "PATCH", `${BASE}/${pool.id}`, { maps, revision: 1 });
+			const edit = await patch(pool.maps);
+			expect(edit.status).toBe(400);
+			expect(await edit.text()).toContain(message);
+			expect((await patch([entry("mvm_alps")])).status).toBe(200);
+
+			const restored = await send(admin, "POST", `${BASE}/${pool.id}/restore`, {
+				revision: 2,
+				version: 1,
+			});
+			expect(restored.status).toBe(200);
+			expect((await read(pool.id)).maps).toEqual([entry("mvm_alps")]);
+		} finally {
+			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
+		}
 	});
 
 	test("create, read back, and the staff log row", async () => {

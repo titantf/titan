@@ -30,6 +30,8 @@
 #include <titan/common/entity>
 #include <titan/common/string>
 #include <titan/common/tf2>
+#include <titan/hidden>
+#include <titan/overhead>
 #include <titan/effects>
 
 #undef REQUIRE_PLUGIN
@@ -46,6 +48,7 @@
 #include "titan-effects/emote_pure.sp"
 #include "titan-effects/afk_sprite.sp"
 #include "titan-effects/emote.sp"
+#include "titan-effects/emote_layout.sp"
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
 #include "titan-effects/mediccry.sp"
@@ -159,6 +162,11 @@ public void OnMapStart()
 	Voice_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	BattleCall_OnMapEnd();
+}
+
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	SpawnMusic_OnEntityCreated(entity, classname);
@@ -221,7 +229,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	{
 		Emote_OnAction(client, true);
 	}
-	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
+	if (Titan_HidesCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{
 		Trail_Remove(client);
 		Emote_Hide(client);
@@ -230,10 +238,9 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
+	if (Titan_HidesCondition(condition) && Effects_IsHuman(client))
 	{
-		Trail_Schedule(client);
-		Emote_Show(client);
+		RequestFrame(Frame_EffectsUnhide, GetClientUserId(client));
 	}
 }
 

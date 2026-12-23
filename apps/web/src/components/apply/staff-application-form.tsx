@@ -33,7 +33,6 @@ import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
@@ -109,7 +108,6 @@ export function StaffApplicationForm({
 		position,
 		knownAnswers(position, eligibility?.known)
 	);
-	const [reqs, setReqs] = useState<Record<string, boolean>>({});
 	const english = Number(values.english ?? 50);
 	const setEnglish = (n: number) =>
 		setValues((s) => ({ ...s, english: String(n) }));
@@ -120,7 +118,9 @@ export function StaffApplicationForm({
 	const setPitch = (v: string) => setValues((s) => ({ ...s, pitch: v }));
 	const requirements = APPLICATION_REQUIREMENTS[position];
 	const set = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
-	const allReqs = requirements.every(([k]) => reqs[k]);
+	/** Ticks are kept in the draft too; `answers` never sends them. */
+	const ticked = (k: string) => values[`req:${k}`] === "yes";
+	const allReqs = requirements.every(([k]) => ticked(k));
 	/** Unknown (checklist failed to load) counts as eligible: the server decides. */
 	const eligible = eligibility?.eligible ?? true;
 	const availability = asksAvailability(position);
@@ -262,10 +262,10 @@ export function StaffApplicationForm({
 						{requirements.map(([key, label]) => (
 							<Field key={key} orientation="horizontal">
 								<Checkbox
-									checked={reqs[key] ?? false}
+									checked={ticked(key)}
 									id={`req-${key}`}
 									onCheckedChange={(v) =>
-										setReqs((r) => ({ ...r, [key]: v === true }))
+										set(`req:${key}`, v === true ? "yes" : "no")
 									}
 								/>
 								<FieldLabel className="font-normal" htmlFor={`req-${key}`}>

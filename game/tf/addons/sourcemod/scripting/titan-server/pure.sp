@@ -1,5 +1,5 @@
 // titan-server: pure decisions with no game state. Included by titan-server.sp
-// before join.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
+// before join.sp, packwarn.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
 // functions inside SourceMod (`bun run game:test:sm`). Needs <sourcemod> first.
 
 #define JOIN_TEAM_RED  2   // TFTeam_Red
@@ -58,4 +58,51 @@ bool TeamGuard_NeedsRestore(int number, int list)
 bool TeamGuard_OnNumberList(int claims, int listed)
 {
 	return listed >= claims;
+}
+
+/** What the outdated content line names (packwarn.sp, #1442): the first pack, and how many more there are. */
+void PackWarn_Names(const char[] first, int count, char[] buffer, int maxlen)
+{
+	if (count > 1)
+	{
+		FormatEx(buffer, maxlen, "%s and %d more", first, count - 1);
+		return;
+	}
+	strcopy(buffer, maxlen, first);
+}
+
+/** What a plugin update on disk may do now (staged.sp, #1527). */
+enum StagedStep
+{
+	StagedStep_Wait,      // long maps stay
+	StagedStep_RoundEnd,  // the map changes when a round ends
+	StagedStep_Now        // no round ended in twice the time: the map changes
+};
+
+StagedStep Staged_StepAt(int waited, int limit)
+{
+	if (waited < limit)
+	{
+		return StagedStep_Wait;
+	}
+	return waited < 2 * limit ? StagedStep_RoundEnd : StagedStep_Now;
+}
+
+/**
+ * The minute mark (10, 5 or 1) to announce before the change without a round
+ * end, 0 for none. `warned` is the lowest mark already announced (0 = none).
+ * Marks come in order, so a late check still warns before the change.
+ */
+int Staged_WarnMark(int waited, int limit, int warned)
+{
+	int left = 2 * limit - waited;
+	if (warned == 0)
+	{
+		return left <= 600 ? 10 : 0;
+	}
+	if (warned == 10)
+	{
+		return left <= 300 ? 5 : 0;
+	}
+	return warned == 5 && left <= 60 ? 1 : 0;
 }

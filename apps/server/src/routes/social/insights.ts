@@ -1,5 +1,6 @@
 // Post insights (#790): counting views and profile visits of activity posts,
-// and the author's insights and activity list.
+// and the author's insights and activity list. The whole profile's numbers are
+// in ./profile-insights.
 
 import {
 	postActivityQuerySchema,
@@ -12,33 +13,26 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import {
-	type AppContext,
 	type AppEnv,
 	objectId,
 	rateLimit,
 	requireUser,
 	validate,
 } from "../../lib/http";
-import { getClientIp } from "../../lib/rate-limit";
 import { describe } from "../../lib/route-meta";
 import {
 	postActivity,
 	postInsights,
 } from "../../services/social/post-insights";
 import {
-	type Reader,
 	recordPostViews,
 	recordProfileVisit,
+	recordShare,
 } from "../../services/social/post-views";
 import { viewerOf } from "./context";
+import { readerOf } from "./profile-insights";
 
 const idParam = z.object({ id: objectId });
-
-const readerOf = (c: AppContext): Reader => ({
-	agent: c.req.header("user-agent") ?? null,
-	ip: getClientIp(c),
-	viewer: viewerOf(c),
-});
 
 /** Feeds send a batch every few seconds while someone scrolls. */
 const viewLimit = () =>
@@ -54,10 +48,12 @@ export const insightRoutes = new Hono<AppEnv>()
 		}),
 		viewLimit(),
 		validate("json", postViewsBodySchema),
-		async (c) =>
-			c.json({
-				counted: await recordPostViews(c.req.valid("json").ids, readerOf(c)),
-			})
+		async (c) => {
+			const { from, ids } = c.req.valid("json");
+			return c.json({
+				counted: await recordPostViews(ids, readerOf(c), new Date(), from),
+			});
+		}
 	)
 	/** POST /posts/:id/profile-visit — the reader opened the author's profile from the post. */
 	.post(
@@ -73,13 +69,27 @@ export const insightRoutes = new Hono<AppEnv>()
 				counted: await recordProfileVisit(c.req.valid("param").id, readerOf(c)),
 			})
 	)
-	/** GET /posts/:id/insights?audience&range — the author's insights. */
+	/** POST /posts/:id/share — the reader copied the post's link. */
+	.post(
+		"/posts/:id/share",
+		describe({
+			response: postViewsResponseSchema,
+			summary: "Count a share of a post",
+		}),
+		viewLimit(),
+		validate("param", idParam),
+		async (c) =>
+			c.json({
+				counted: await recordShare(c.req.valid("param").id, readerOf(c)),
+			})
+	)
+	/** GET /posts/:id/insights?audience&range — for its author and staff. */
 	.get(
 		"/posts/:id/insights",
 		describe({
 			errors: [{ code: "FORBIDDEN", status: 403 }],
 			response: postInsightsSchema,
-			summary: "Insights of your own post",
+			summary: "Insights of a post, for its author and staff",
 		}),
 		requireUser,
 		validate("param", idParam),

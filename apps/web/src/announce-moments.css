@@ -1,0 +1,91 @@
+/*
+ * Announcement banners: the themes of a player's big moments (#755), after
+ * the older ones in announce-themes.css (imported in order by announce.css).
+ */
+@layer components {
+	.ann[data-theme="rebirth"] {
+		--ann-bg: oklch(0.3 0.11 300);
+		--ann-ink: oklch(0.98 0.02 300);
+		--ann-soft: oklch(0.98 0.02 300 / 0.8);
+		--ann-accent: oklch(0.82 0.15 75);
+		--ann-on-accent: oklch(0.25 0.08 300);
+		--ann-pattern: radial-gradient(
+			80% 120% at 90% 100%,
+			oklch(0.62 0.2 340 / 0.45),
+			transparent 70%
+		);
+		--art-1: oklch(0.82 0.15 75);
+		--art-2: oklch(0.66 0.22 350);
+		--art-3: oklch(0.95 0.06 90);
+	}
+	.ann[data-theme="big-win"] {
+		--ann-bg: oklch(0.36 0.08 165);
+		--ann-ink: oklch(0.98 0.03 120);
+		--ann-soft: oklch(0.98 0.03 120 / 0.8);
+		--ann-accent: oklch(0.86 0.16 92);
+		--ann-on-accent: oklch(0.26 0.06 165);
+		--ann-pattern: repeating-radial-gradient(
+			circle at 88% 50%,
+			oklch(1 0 0 / 0.05) 0 12px,
+			transparent 12px 26px
+		);
+		--art-1: oklch(0.86 0.16 92);
+		--art-2: oklch(0.62 0.14 70);
+		--art-3: oklch(0.93 0.12 95);
+	}
+	.ann[data-theme="battlepass"] {
+		--ann-bg: oklch(0.34 0.09 262);
+		--ann-ink: oklch(0.98 0.02 250);
+		--ann-soft: oklch(0.98 0.02 250 / 0.8);
+		--ann-accent: oklch(0.85 0.15 88);
+		--ann-on-accent: oklch(0.25 0.07 262);
+		--ann-pattern: repeating-linear-gradient(
+			-45deg,
+			oklch(1 0 0 / 0.045) 0 14px,
+			transparent 14px 28px
+		);
+		--art-1: oklch(0.55 0.17 262);
+		--art-2: oklch(0.85 0.15 88);
+		--art-3: oklch(0.96 0.05 95);
+	}
+	.ann[data-theme="level"] {
+		--ann-bg: oklch(0.36 0.08 230);
+		--ann-ink: oklch(0.98 0.02 220);
+		--ann-soft: oklch(0.98 0.02 220 / 0.8);
+		--ann-accent: oklch(0.85 0.13 200);
+		--ann-on-accent: oklch(0.24 0.06 230);
+		--art-1: oklch(0.85 0.13 200);
+		--art-2: oklch(0.55 0.1 230);
+		--art-3: oklch(0.96 0.05 110);
+	}
+	.ann[data-theme="achievement"] {
+		--ann-bg: oklch(0.36 0.1 30);
+		--ann-ink: oklch(0.98 0.02 60);
+		--ann-soft: oklch(0.98 0.02 60 / 0.8);
+		--ann-accent: oklch(0.86 0.13 75);
+		--ann-on-accent: oklch(0.26 0.07 30);
+		--art-1: oklch(0.86 0.13 75);
+		--art-2: oklch(0.62 0.17 32);
+		--art-3: oklch(0.96 0.04 80);
+	}
+	.ann[data-theme="title"] {
+		--ann-bg: oklch(0.32 0.06 85);
+		--ann-ink: oklch(0.98 0.03 95);
+		--ann-soft: oklch(0.98 0.03 95 / 0.8);
+		--ann-accent: oklch(0.86 0.15 92);
+		--ann-on-accent: oklch(0.25 0.05 85);
+		--art-1: oklch(0.8 0.15 85);
+		--art-2: oklch(0.56 0.17 27);
+		--art-3: oklch(0.97 0.05 95);
+	}
+	.ann[data-theme="rare-find"] {
+		--ann-bg: oklch(0.33 0.1 325);
+		--ann-ink: oklch(0.98 0.02 320);
+		--ann-soft: oklch(0.98 0.02 320 / 0.8);
+		--ann-accent: oklch(0.85 0.12 330);
+		--ann-on-accent: oklch(0.25 0.08 325);
+		--art-1: oklch(0.7 0.2 330);
+		--art-2: oklch(0.55 0.19 320);
+		--art-3: oklch(0.94 0.07 335);
+	}
+}

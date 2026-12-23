@@ -69,7 +69,7 @@ export function Distribution({
 export function VoteCard({ vote }: { vote: VoteCardData }) {
 	return (
 		<Link
-			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
+			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"
 			href={`/votes/${vote.id}`}
 		>
 			{vote.banner ? (

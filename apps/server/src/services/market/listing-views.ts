@@ -25,6 +25,7 @@ import { cached } from "../stats/cache";
 import { HAS_PRICE } from "./browse-index";
 import { topOrderByItem } from "./buy-order-views";
 import {
+	asCopy,
 	cursorFilterEffect,
 	type Id,
 	type ItemView,
@@ -126,7 +127,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 			forItems: Boolean(d.forItems),
 			history: briefs.get(serialOf(d) ?? 0) ?? null,
 			id: String(d._id),
-			item: items.get(String(d.itemId)) ?? null,
+			item: asCopy(items.get(String(d.itemId)), d.snapshot?.unusual),
 			legacyId: d.legacyId ?? null,
 			price: d.price,
 			seller: users.get(String(d.sellerId)) ?? unknownUser(d.sellerId),

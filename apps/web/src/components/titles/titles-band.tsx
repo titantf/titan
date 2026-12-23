@@ -66,7 +66,7 @@ export function TitlesBand({
 									<span className="max-w-36 truncate font-medium text-[13px] leading-none">
 										{holder.player.name}
 									</span>
-									<PlayerLevel steamId={holder.player.steamId} />
+									<PlayerLevel marks="icon" steamId={holder.player.steamId} />
 								</span>
 							</span>
 						</PlayerLink>

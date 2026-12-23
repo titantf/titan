@@ -18,6 +18,20 @@
 export const AGE_BRACKETS = ["under16", "16plus", "under18", "18plus"] as const;
 export type AgeBracket = (typeof AGE_BRACKETS)[number];
 
+/**
+ * Stored like a bracket, never sent to clients (they get `null`): said "I'm
+ * under 18" in the game's 18+ question (#1447) before answering the 16+
+ * question. It does not say 16 or older, so the site still asks that first;
+ * "16 or older" then makes it `under18`, and 18 or older stays closed.
+ */
+export const MINOR_IN_GAME = "minor";
+/** What `user.ageBracket` can hold. */
+export type StoredAgeBracket = AgeBracket | typeof MINOR_IN_GAME;
+
+/** The answers of the in-game 18+ question (game event `casino.age.answer`). */
+export const IN_GAME_AGE_ANSWERS = ["18plus", "under18"] as const;
+export type InGameAgeAnswer = (typeof IN_GAME_AGE_ANSWERS)[number];
+
 /** What `POST /api/core/age` accepts: one answer to one question. */
 export const AGE_ANSWERS = ["16plus", "under16", "18plus", "under18"] as const;
 export type AgeAnswer = (typeof AGE_ANSWERS)[number];
@@ -35,6 +49,10 @@ export const isAgeBracket = (value: unknown): value is AgeBracket =>
 	typeof value === "string" &&
 	(AGE_BRACKETS as readonly string[]).includes(value);
 
+/** The stored answer of a user row (`null`: none yet, or not a known value). */
+export const storedAgeBracket = (value: unknown): StoredAgeBracket | null =>
+	isAgeBracket(value) || value === MINOR_IN_GAME ? value : null;
+
 /** True once the player confirmed 16 or older (the site is usable). */
 export const isAgeConfirmed = (bracket: unknown): boolean =>
 	bracket === "16plus" || bracket === "under18" || bracket === "18plus";
@@ -44,7 +62,7 @@ export const isAdult = (bracket: unknown): boolean => bracket === "18plus";
 
 /** True for a player who said they are under 18 (or under 16): 18+ features are hidden. */
 export const isMinor = (bracket: unknown): boolean =>
-	bracket === "under16" || bracket === "under18";
+	bracket === "under16" || bracket === "under18" || bracket === MINOR_IN_GAME;
 
 /**
  * The bracket an answer moves a player to from `current`, or null when the
@@ -52,7 +70,7 @@ export const isMinor = (bracket: unknown): boolean =>
  * stay (staff can clear them), and an answer already given is a no-op.
  */
 export function nextAgeBracket(
-	current: AgeBracket | null,
+	current: StoredAgeBracket | null,
 	answer: AgeAnswer
 ): AgeBracket | null {
 	if (current === answer) {
@@ -63,10 +81,13 @@ export function nextAgeBracket(
 			if (current === null) {
 				return "16plus";
 			}
+			if (current === MINOR_IN_GAME) {
+				return "under18";
+			}
 			// Already past the 16+ question: keep what they have.
-			return isAgeConfirmed(current) ? current : null;
+			return current === "under16" ? null : current;
 		case "under16":
-			return current === null ? "under16" : null;
+			return current === null || current === MINOR_IN_GAME ? "under16" : null;
 		case "18plus":
 			return current === null || current === "16plus" ? "18plus" : null;
 		case "under18":
@@ -74,6 +95,27 @@ export function nextAgeBracket(
 		default:
 			return null;
 	}
+}
+
+/**
+ * What an answer to the in-game 18+ question stores, or null when it is not
+ * allowed (an answer already given is final, as on the website). Unlike the
+ * website, the game asks it without the 16+ question first: "under 18" is then
+ * kept as `MINOR_IN_GAME`.
+ */
+export function nextInGameAgeBracket(
+	current: StoredAgeBracket | null,
+	answer: InGameAgeAnswer
+): StoredAgeBracket | null {
+	if (answer === "under18") {
+		if (current === null) {
+			return MINOR_IN_GAME;
+		}
+		if (isMinor(current)) {
+			return current;
+		}
+	}
+	return nextAgeBracket(current, answer);
 }
 
 /** The error code when a signed-in player has not confirmed 16 or older. */

@@ -3,6 +3,8 @@
 // API (which documents its routes with these schemas), web and native.
 import { z } from "zod";
 
+const WORKSHOP_ID_RE = /\.ugc\d+$/i;
+
 /** A run of maps of one group, in play order. */
 export const rotationGroupSchema = z.object({
 	maps: z.array(z.string()),
@@ -37,11 +39,22 @@ export const serverPlaylistSchema = z.object({
 });
 export type ServerPlaylist = z.infer<typeof serverPlaylistSchema>;
 
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/**
+ * A map's own name: a server names a Workshop map with its folder and id
+ * ("workshop/pl_x.ugc123" is "pl_x").
+ */
+export const bareMap = (map: string): string =>
+	(map.split("/").pop() ?? map).replace(WORKSHOP_ID_RE, "");
+
+/** Whether two names are the same map, whatever the case or folder. */
+export const sameMap = (a: string, b: string): boolean =>
+	bareMap(a).toLowerCase() === bareMap(b).toLowerCase();
 
 /** Whether the rotation has `map`, whatever the case. */
 export const rotationHas = (rotation: ServerRotation, map: string): boolean =>
-	rotation.groups.some((group) => group.maps.some((name) => same(name, map)));
+	rotation.groups.some((group) =>
+		group.maps.some((name) => sameMap(name, map))
+	);
 
 /** Different maps of a rotation. */
 export const rotationMapCount = (rotation: ServerRotation): number =>
@@ -56,7 +69,7 @@ export function playlistOf(
 ): ServerPlaylist {
 	const group = map
 		? rotation.groups.find(
-				(g) => g.name !== null && g.maps.some((name) => same(name, map))
+				(g) => g.name !== null && g.maps.some((name) => sameMap(name, map))
 			)
 		: undefined;
 	return {
@@ -66,18 +79,25 @@ export function playlistOf(
 	};
 }
 
-/** Pool entries (map + group, "" for none) as groups: a new run at each change. */
+/**
+ * Pool entries (map + group, "" for none) as groups: a new run at each change,
+ * each map once per run.
+ */
 export function groupEntries(
 	entries: readonly { group: string; map: string }[]
 ): RotationGroup[] {
 	const out: RotationGroup[] = [];
+	let seen = new Set<string>();
 	for (const { group, map } of entries) {
 		const name = group || null;
+		const key = map.toLowerCase();
 		const last = out.at(-1);
-		if (last && last.name === name) {
-			last.maps.push(map);
-		} else {
+		if (!last || last.name !== name) {
 			out.push({ maps: [map], name });
+			seen = new Set([key]);
+		} else if (!seen.has(key)) {
+			last.maps.push(map);
+			seen.add(key);
 		}
 	}
 	return out;

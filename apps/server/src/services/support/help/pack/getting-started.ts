@@ -19,7 +19,8 @@ For example, \`!settings\` and \`/settings\` both open your settings menu, but o
 
 ## Commands worth knowing first
 
-- \`!help\` (or \`!menu\`) opens the help menu.
+- \`!help\` opens the help menu. Pick **Start here** if you are new, or **Something's wrong** if you are stuck.
+- \`!menu\` opens the welcome panel: contracts, today, rules and help.
 - \`!settings\` opens your game settings. \`!set\`, \`!setting\`, \`!hud\` and \`!titan\` do the same.
 - \`!inbox\` opens your website notifications.
 - \`!hidechat\` hides or shows other players' chat for you.
@@ -36,7 +37,7 @@ Related: [In-game settings](https://titan.tf/docs/getting-started/in-game-settin
 		featured: false,
 		legacy: true,
 		number: 22,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T04:50:00.000Z",
 		slug: "getting-started-commands",
 		title: "Where can I find all the commands?",
 	},
@@ -90,8 +91,9 @@ Related: [Chat docs](https://titan.tf/docs/community/chat) · [Commands](/comman
 
 Until you finish setup, you see a **Welcome to the new site** screen at [/setup](/setup) and a matching card on the home page with a **Get started** button.
 
-- **Go to Settings** takes you straight to your profile settings.
-- **Skip** takes you to the home page. You can still change everything in [Settings](/settings).
+- Set your avatar, username, status and biography right there, then press **Save profile**.
+- **Go to the site** takes you to the home page. You can still change everything in [Settings](/settings).
+- **All settings** opens the rest of your settings.
 
 ## A good first checklist
 
@@ -104,6 +106,7 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 
 ## Then explore
 
+- Join a game server. **Start here** opens by itself the first time you play and gives you three things to do. Type \`!help\` in chat to see it again.
 - Say hello on the [feed](/) and follow players you know.
 - Read the [Rules](/rules).
 - Press **Ctrl K** to search for players, servers, items and pages.
@@ -113,7 +116,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 		featured: false,
 		legacy: false,
 		number: 101,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-23T04:50:00.000Z",
 		slug: "getting-started-first-steps",
 		title: "What should I do after signing in for the first time?",
 	},
@@ -136,7 +139,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 | **General** | Third person, Pyrovision, particle effects, seasonal snow and fog |
 | **Hud** | Target HUD, level HUD style and animation |
 | **Center Panel** | How XP, gems and lucky coins you earn are shown: Off, All, Summary or Total |
-| **Right Panel** | Side panel (Auto shows what matters most right now, Manual only what you track), its pages (rotate or show all at once) and how often it rotates, spectators, supply faucets, reanimators, mission and ConTracker progress |
+| **Right Panel** | Side panel (it shows only what you track: Auto puts the closest to complete first, Manual keeps your order), its pages (rotate or show all at once) and how often it rotates, spectators, supply faucets, reanimators, mission and ConTracker progress |
 | **Chat** | Global chat, server chat, chat bubbles, tips, your chat prefix and short prefixes |
 | **Notifications** | Items, players connecting, unread inbox, level ups, tank health |
 | **Items** | Loadout preset, auto convert gems |

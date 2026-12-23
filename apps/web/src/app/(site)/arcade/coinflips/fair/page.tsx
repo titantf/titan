@@ -9,10 +9,10 @@ import type { Metadata } from "next";
 import { CasinoSubNav } from "@/components/casino/casino-nav";
 import { Mono, PlayerChip } from "@/components/coinflip/bits";
 import { FairRow, Glossary, VerifyHashForm } from "@/components/coinflip/fair";
-import { formatDateTime } from "@/components/coinflip/lib";
 import { COINFLIP_LINKS } from "@/components/coinflip/nav";
 import type { CoinflipVerification } from "@/components/coinflip/types";
 import { Credits } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
@@ -98,8 +98,8 @@ export default async function CoinflipFairPage({
 							<dl className="divide-y">
 								<FairRow label="Round">#{result.number}</FairRow>
 								<FairRow label="Date">
-									{formatDateTime(result.createdAt)} to{" "}
-									{formatDateTime(result.endedAt)}
+									<ViewerDate at={result.createdAt} format="time" /> to{" "}
+									<ViewerDate at={result.endedAt} format="time" />
 								</FairRow>
 								<FairRow label="Server seed">
 									<Mono>{result.serverSeed}</Mono>

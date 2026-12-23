@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
 import { useMyFlair } from "@/components/flair/use-my-flair";
+import { PlayerRole } from "@/components/player/player-level";
 import { LevelBadge } from "@/components/progression/level-badge";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -12,7 +13,6 @@ import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { CLASS_NAME, TeamToggle } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
-import { PlusBadge } from "../player-faces";
 import { ClassPortrait } from "./class-portrait";
 import {
 	type LobbyLook,
@@ -33,7 +33,7 @@ export interface LobbyMe {
 
 const TEAM_LABEL: Record<LobbyTeam, string> = { blu: "BLU", red: "RED" };
 
-/** Name, level, Titan+ and the equipped nameplate and name style. */
+/** Name, level, role symbol and the equipped nameplate and name style. */
 function Nameplate({ me }: { me: LobbyMe }) {
 	const { mine } = useMyFlair();
 	return (
@@ -48,7 +48,7 @@ function Nameplate({ me }: { me: LobbyMe }) {
 			>
 				{me.name}
 			</PlayerName>
-			{me.plus ? <PlusBadge /> : null}
+			<PlayerRole steamId={me.steamId} />
 		</p>
 	);
 }

@@ -40,7 +40,7 @@ export function RenownPromoForm({ initial }: { initial: SitePromo }) {
 			description="Card for Renown, Titan's sister community for PvE (MvM). Shown after the alerts on every page while on. The wording is fixed in the site code."
 			title="Renown promo"
 		>
-			<div className="space-y-4 rounded-lg border p-4">
+			<div className="space-y-4 rounded-lg bg-tint p-4">
 				<div className="flex items-center justify-between gap-4">
 					<div className="space-y-0.5">
 						<label className="font-medium text-sm" htmlFor={switchId}>

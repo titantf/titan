@@ -4,6 +4,11 @@
 // transaction that creates its copy, so it gives one copy however often or
 // from how many places this runs. Rows whose store item is not in the
 // catalogue yet wait, and still count as owned meanwhile.
+//
+// A season item (#1506) goes the same way: ../flair/season.ts writes the row
+// when the player earns it, and the copy comes with a notification.
+import { plainText } from "@hype/contracts/colour-codes";
+import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import {
 	FlairUnlockModel,
 	type mongoose,
@@ -12,6 +17,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { notify } from "../core/notifications";
 import { type ClientSession, grantItems, type Owner } from "./items";
 import { siteStoreItems } from "./site-items";
 
@@ -23,10 +29,45 @@ const BATCH = 500;
 /** Bought long ago, so it is no news for the drops feed. */
 const CAUSE = { feed: false, origin: "shop" } as const;
 
+const SEASON_CAUSE = { activity: "season", origin: "reward" } as const;
+
 interface UnlockRow {
 	_id: ObjectId;
 	itemId: string;
 	priceCents?: number | null;
+}
+
+type Claim = (session: ClientSession) => Promise<{ modifiedCount: number }>;
+
+const claimFlair =
+	({ _id }: UnlockRow): Claim =>
+	(session) =>
+		FlairUnlockModel.updateOne(
+			{ _id, itemisedAt: null },
+			{ $set: { itemisedAt: new Date() } },
+			{ session }
+		);
+
+/** A season item into the inventory, and the news of it. */
+async function giveSeasonItem(
+	owner: Owner,
+	storeItemId: ObjectId,
+	{ name, season }: FlairItem,
+	session: ClientSession
+): Promise<void> {
+	await grantItems(owner, storeItemId, 1, session, { cause: SEASON_CAUSE });
+	const title = plainText(name);
+	await notify(
+		{
+			category: "activity",
+			href: "/loadout?tab=site#look",
+			message: `You turned in ${season?.contracts} ${season?.contractsName} and earned ${title}. It is in your inventory: put it on in your Loadout.`,
+			recipientId: owner.userId,
+			title: `${title} is yours`,
+			type: "flair.season-reward",
+		},
+		session
+	);
 }
 
 /** One unlock into one copy; false when another run was first. */
@@ -34,20 +75,52 @@ const itemise = (
 	owner: Owner,
 	storeItemId: ObjectId,
 	row: UnlockRow,
-	claim: (session: ClientSession) => Promise<{ modifiedCount: number }>
+	claim: Claim,
+	session?: ClientSession
 ): Promise<boolean> =>
-	withTransaction(async (session) => {
-		if ((await claim(session)).modifiedCount === 0) {
-			return false;
-		}
-		await grantItems(owner, storeItemId, 1, session, {
-			cause: CAUSE,
-			paidPrice: row.priceCents ?? 0,
-		});
-		return true;
-	});
+	withTransaction(
+		async (tx) => {
+			if ((await claim(tx)).modifiedCount === 0) {
+				return false;
+			}
+			const item = findFlairItem(row.itemId);
+			if (item?.season) {
+				await giveSeasonItem(owner, storeItemId, item, tx);
+				return true;
+			}
+			await grantItems(owner, storeItemId, 1, tx, {
+				cause: CAUSE,
+				paidPrice: row.priceCents ?? 0,
+			});
+			return true;
+		},
+		{ session }
+	);
 
-/** Bought Flair into inventory items: one player's, or everyone's. */
+/**
+ * The season item a player earned just now, into their inventory in the
+ * caller's transaction. False when the catalogue does not have the item yet:
+ * the job turns the row into a copy later.
+ */
+export async function itemiseEarnedFlair(
+	owner: Owner,
+	itemId: string,
+	session?: ClientSession
+): Promise<boolean> {
+	const items = await siteStoreItems("flair", [itemId], session);
+	const storeItemId = items.get(itemId);
+	const row = await FlairUnlockModel.findOne(
+		{ itemId, itemisedAt: null, steamId: owner.steamId },
+		null,
+		{ session }
+	).lean<UnlockRow>();
+	if (!(storeItemId && row)) {
+		return false;
+	}
+	return await itemise(owner, storeItemId, row, claimFlair(row), session);
+}
+
+/** Bought and season Flair into inventory items: one player's, or everyone's. */
 export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
 	const items = await siteStoreItems("flair");
 	const rows = await FlairUnlockModel.find({
@@ -75,12 +148,7 @@ export async function itemiseFlairUnlocks(steamId?: string): Promise<number> {
 			{ steamId: row.steamId, userId },
 			storeItemId,
 			row,
-			(session) =>
-				FlairUnlockModel.updateOne(
-					{ _id: row._id, itemisedAt: null },
-					{ $set: { itemisedAt: new Date() } },
-					{ session }
-				)
+			claimFlair(row)
 		);
 		done += made ? 1 : 0;
 	}

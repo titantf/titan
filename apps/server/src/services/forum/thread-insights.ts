@@ -30,9 +30,10 @@ import {
 	median,
 	TYPICAL_POSTS,
 } from "../social/post-insights";
+import { insightsRole } from "../social/viewer";
 import { ForumError } from "./errors";
 import type { ObjectId } from "./mongo";
-import { findThread, isMod, type ThreadDoc, type Viewer } from "./shared";
+import { findThread, type Viewer } from "./shared";
 
 const HOUR_MS = 3_600_000;
 /** Points of a line over time (about). */
@@ -48,17 +49,6 @@ type Kind = (typeof KINDS)[number];
 const USER_KINDS = ["reach", "reply", "reaction", "follow"] as const;
 /** What the Engagement line adds up. */
 const ENGAGEMENT: readonly Kind[] = ["reply", "reaction", "follow"];
-
-/** The thread's author, or staff (mods and up). */
-export const canSeeThreadInsights = (
-	thread: Pick<ThreadDoc, "authorId">,
-	viewer: Viewer | null
-) =>
-	Boolean(
-		viewer &&
-			((thread.authorId && String(thread.authorId) === viewer.id) ||
-				isMod(viewer))
-	);
 
 /** Rows of one kind: per thread, the count at each hour of age. */
 type Hours = Map<string, Map<number, number>>;
@@ -292,7 +282,7 @@ export async function threadInsights(
 	now = new Date()
 ): Promise<ThreadInsights> {
 	const thread = await findThread(param);
-	if (!(thread.authorId && canSeeThreadInsights(thread, viewer))) {
+	if (!insightsRole(thread.authorId, viewer)) {
 		throw new ForumError(
 			403,
 			"FORBIDDEN",

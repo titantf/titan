@@ -5,6 +5,7 @@ import type {
 	PlayerSettingsPatch,
 	PlayerSettingsResponse,
 } from "@hype/contracts/player-settings";
+import { cn } from "@hype/ui/lib/utils";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { SettingsCard } from "@/components/core/setting-controls";
@@ -35,18 +36,27 @@ function InGameCard({
 	children,
 	data,
 	description,
+	stacked = false,
 	values,
 }: {
 	children: ReactNode;
 	data: SettingsResponse;
 	description: string;
+	/** In a dialog: always the screen over the settings, never beside them. */
+	stacked?: boolean;
 	values: PlayerSettingsResponse["values"];
 }) {
 	const { data: me } = useMe();
 	return (
 		<SettingsCard description={description} id="plus-in-game" title="In-game">
-			<div className="grid gap-x-6 pt-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-				<div className="xl:sticky xl:top-20">
+			<div
+				className={cn(
+					"grid gap-x-6 pt-3",
+					!stacked &&
+						"xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start"
+				)}
+			>
+				<div className={cn("min-w-0", !stacked && "xl:sticky xl:top-20")}>
 					<InGamePreview
 						player={{
 							level: data.identity.level,
@@ -86,13 +96,23 @@ export function PlusInGameTry({ data, settings }: CardProps) {
 	);
 }
 
-/** With Titan+: the chat title, trail and HUD colours, saved for the servers. */
-export function PlusInGameForm({ data, settings }: CardProps) {
+/**
+ * With Titan+: the chat title, trail and HUD colours, saved for the servers.
+ * `only` keeps to some of them, for one perk's dialog in the shop.
+ */
+export function PlusInGameForm({
+	data,
+	only,
+	settings,
+}: CardProps & { only?: readonly PlayerSettingKey[] }) {
+	const fields = only
+		? IN_GAME.filter(({ key }) => only.includes(key))
+		: IN_GAME;
 	const [draft, setDraft] = useState<PlayerSettingsPatch>({});
 	const [problem, setProblem] = useState<string | null>(null);
 	const save = useSavePlayerSettings();
 	const values = { ...settings.values, ...draft };
-	const changed = changedIn(IN_GAME, values, settings.values);
+	const changed = changedIn(fields, values, settings.values);
 
 	const submit = async (event: FormEvent) => {
 		event.preventDefault();
@@ -114,6 +134,7 @@ export function PlusInGameForm({ data, settings }: CardProps) {
 			<InGameCard
 				data={data}
 				description="Shown on the game servers."
+				stacked={only !== undefined}
 				values={values}
 			>
 				<PlusFields
@@ -121,11 +142,11 @@ export function PlusInGameForm({ data, settings }: CardProps) {
 					onChange={(key: PlayerSettingKey, value: SettingValue) =>
 						setDraft((now) => ({ ...now, ...patchOf(key, value) }))
 					}
-					settings={IN_GAME}
+					settings={fields}
 					values={values}
 				/>
 				<PlusSaveBar
-					disabled={!(coloursOk(IN_GAME, values) && changed.length > 0)}
+					disabled={!(coloursOk(fields, values) && changed.length > 0)}
 					label="Save in-game look"
 					problem={problem}
 					saving={save.isPending}

@@ -21,7 +21,7 @@ const line = {
 };
 
 const draft = (fields: Partial<OfferDraft> = {}): OfferDraft => ({
-	...draftOf(null),
+	...draftOf(null, "UTC"),
 	lines: [line],
 	price: "4.50",
 	title: " Wonder Trail drop ",
@@ -47,24 +47,27 @@ describe("offer draft", () => {
 		});
 	});
 
-	test("gems are whole, dates are read as UTC", () => {
-		const body = offerBody(
-			draft({
-				currency: "gems",
-				endsAt: "2027-03-05T12:00",
-				limit: "2",
-				price: "250",
-				startsAt: "2027-03-04T12:00",
-				stock: "100",
-			}),
-			false
-		);
-		expect(body).toMatchObject({
-			endsAt: "2027-03-05T12:00:00Z",
+	test("gems are whole, dates are read in the form's zone", () => {
+		const typed = draft({
+			currency: "gems",
+			endsAt: "2027-03-05T12:00",
+			limit: "2",
+			price: "250",
+			startsAt: "2027-03-04T12:00",
+			stock: "100",
+		});
+		expect(offerBody(typed, false)).toMatchObject({
+			endsAt: "2027-03-05T12:00:00.000Z",
 			perPlayerLimit: 2,
 			price: 250,
-			startsAt: "2027-03-04T12:00:00Z",
+			startsAt: "2027-03-04T12:00:00.000Z",
 			stockTotal: 100,
+		});
+		expect(
+			offerBody({ ...typed, zone: "Asia/Singapore" }, false)
+		).toMatchObject({
+			endsAt: "2027-03-05T04:00:00.000Z",
+			startsAt: "2027-03-04T04:00:00.000Z",
 		});
 	});
 
@@ -76,7 +79,7 @@ describe("offer draft", () => {
 		expect(body).not.toHaveProperty("startsAt");
 		expect(
 			offerBody(draft({ startsAt: "2027-03-04T12:00" }), true)
-		).toHaveProperty("startsAt", "2027-03-04T12:00:00Z");
+		).toHaveProperty("startsAt", "2027-03-04T12:00:00.000Z");
 	});
 
 	test("the limit counts the whole sale or one day, only when there is one", () => {
@@ -136,7 +139,7 @@ describe("offer draft", () => {
 		const offer = {
 			currency: "credits",
 			deliveryHours: 96,
-			endsAt: "2027-03-05T12:00:00.000Z",
+			endsAt: "2027-03-05T12:00:30.000Z",
 			exclusive: false,
 			limitPeriod: "day",
 			perPlayerLimit: 3,
@@ -146,7 +149,7 @@ describe("offer draft", () => {
 			startsAt: "2027-03-04T12:00:00.000Z",
 			title: "Crate",
 		} as SupplyAdminOffer;
-		expect(draftOf(offer)).toMatchObject({
+		expect(draftOf(offer, "UTC")).toMatchObject({
 			endsAt: "2027-03-05T12:00",
 			exclusive: false,
 			hours: "96",
@@ -156,6 +159,16 @@ describe("offer draft", () => {
 			sort: "4",
 			startsAt: "2027-03-04T12:00",
 			title: "Crate",
+		});
+		const evening = draftOf(offer, "Asia/Singapore");
+		expect(evening).toMatchObject({
+			endsAt: "2027-03-05T20:00",
+			startsAt: "2027-03-04T20:00",
+		});
+		// Dates nobody touched go back as they were, seconds included.
+		expect(offerBody(evening, true, offer)).toMatchObject({
+			endsAt: offer.endsAt,
+			startsAt: offer.startsAt,
 		});
 	});
 });

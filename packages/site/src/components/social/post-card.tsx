@@ -1,40 +1,40 @@
 "use client";
 
-import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { lazy, type RefObject, useRef, useState } from "react";
 import {
-	hasFloatingComposer,
-	requestComposerReply,
-} from "@/components/composer/composer-events";
+	lazy,
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SkeletonList } from "@/components/site/query-state";
-import { PlayerLink } from "@/components/social/profile-hover";
-import { scrollBehavior } from "@/lib/a11y";
 import { AnnouncementBanner } from "./announcement";
 import {
 	type AnnouncementStyle,
 	announcementStyle,
 } from "./announcement-kinds";
-import { AuthorAvatar, AuthorLine } from "./author";
+import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
-import { EditedLabel } from "./edit-history";
+import { HomePinnedLine, useShownPin } from "./home-pin";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
-import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
+import { goToPageComments } from "./page-comments";
 import { PostBody } from "./photo-stack/post-body";
 import { PostActionRow } from "./post-action-row";
-import { POST_COMMENTS_ID, postHref } from "./post-href";
+import { useShownEdit } from "./post-edits";
+import { PostAvatar, PostHeading, PostWhen } from "./post-head";
+import { PostItems } from "./post-items";
 import { FeedPostBody } from "./post-photos";
-import { SystemIcon } from "./system-icon";
-import { TimeAgo } from "./time-ago";
+import { PostRow } from "./post-row";
 import type { FeedPost } from "./types";
 
 export { postHref } from "./post-href";
@@ -69,6 +69,12 @@ const CommentsSheet = dynamic(() => loadSheet().then((m) => m.CommentsSheet), {
 });
 const preloadSheet = preloadChunk(loadSheet);
 
+/* Only a guild post gets the guild's line (#741). */
+const GuildPostStrip = dynamic(
+	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
+	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
+);
+
 /**
  * Phones and tablets (below `lg`) read comments in a bottom sheet, as the
  * Instagram and Threads apps do; desktops keep them open under the post.
@@ -76,92 +82,10 @@ const preloadSheet = preloadChunk(loadSheet);
 const PHONE = "(max-width: 1023.98px)";
 const onPhone = () => window.matchMedia(PHONE).matches;
 
-function PostAvatar({ post }: { post: FeedPost }) {
-	const { event, author } = post;
-	if (post.news) {
-		return <BotAvatarLink bot={post.news.bot} />;
-	}
-	// System events without a person (or announcements) show an icon.
-	if (event && !(author && event.icon !== "newspaper")) {
-		return (
-			<div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15">
-				<SystemIcon className="size-5 text-brand-text" name={event.icon} />
-			</div>
-		);
-	}
-	if (!author) {
-		return null;
-	}
-	return (
-		<PlayerLink
-			aria-label={plainPlayerName(author.name)}
-			steamId={author.steamId}
-		>
-			<AuthorAvatar author={author} size="lg" />
-		</PlayerLink>
-	);
-}
-
-function PostHeading({ post }: { post: FeedPost }) {
-	const { event, author } = post;
-	if (post.news) {
-		return <BotLine bot={post.news.bot} />;
-	}
-	if (event) {
-		return (
-			<Link
-				className="block font-bold text-[15px] leading-5 hover:underline"
-				href={event.href as Route}
-			>
-				{event.title}
-			</Link>
-		);
-	}
-	// On a phone the level sits on the line under the name (see PostCard).
-	return author ? (
-		<AuthorLine author={author} levelClassName="max-sm:hidden" />
-	) : null;
-}
-
-/** When the post was made, linking to it, and whether it was edited. */
-function PostWhen({ post }: { post: FeedPost }) {
-	return (
-		<>
-			<Link className="hover:underline" href={postHref(post.id)}>
-				<TimeAgo date={post.createdAt} />
-			</Link>
-			{post.editedAt && post.deleted === 0 ? (
-				<span>
-					· <EditedLabel date={post.editedAt} id={post.id} type="post" />
-				</span>
-			) : null}
-		</>
-	);
-}
-
 const DELETED_TEXT: Record<number, string> = {
 	1: "The author has deleted this post.",
 	2: "This post was deleted by an administrator.",
 };
-
-/**
- * Moves to the comments section of a post's own page and into its composer
- * (the floating one at the bottom of the page, when the page has it).
- */
-function goToPageComments() {
-	const section = document.querySelector<HTMLElement>(`#${POST_COMMENTS_ID}`);
-	if (!section) {
-		return;
-	}
-	section.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
-	if (hasFloatingComposer()) {
-		requestComposerReply();
-		return;
-	}
-	section
-		.querySelector<HTMLElement>("[data-comment-composer] [contenteditable]")
-		?.focus({ preventScroll: true });
-}
 
 /** The shared action row (#800) under a post or an announcement. */
 function PostActions({
@@ -215,27 +139,25 @@ function InlineComments({
 	);
 }
 
-/** The post's time (a link to it) and its menu, top right of a card. */
-function PostCorner({
+function PostCardMenu({
 	post,
 	onDeleted,
-	timeClassName,
-}: {
-	post: FeedPost;
-	onDeleted?: (id: string) => void;
-	timeClassName?: string;
-}) {
+	onEdited,
+	onPinned,
+}: Pick<CardProps, "onDeleted" | "onEdited" | "onPinned" | "post">) {
 	return (
-		<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
-			<span className={cn("contents", timeClassName)}>
-				<PostWhen post={post} />
-			</span>
-			<LazyMenu
-				popup={<PostMenu onDeleted={onDeleted} post={post} />}
-				preload={preloadMenu}
-				trigger={<ActionsButton label={POST_ACTIONS} />}
-			/>
-		</div>
+		<LazyMenu
+			popup={
+				<PostMenu
+					onDeleted={onDeleted}
+					onEdited={onEdited}
+					onPinned={onPinned}
+					post={post}
+				/>
+			}
+			preload={preloadMenu}
+			trigger={<ActionsButton label={POST_ACTIONS} />}
+		/>
 	);
 }
 
@@ -246,18 +168,37 @@ interface PostCardProps {
 	/**
 	 * On the post's own page the comments are a section under the card: the
 	 * button jumps there instead of opening them in the card. `count` is the
-	 * section's live comment count.
+	 * section's live comment count. On the page of one of its comments
+	 * (#1416) the section is that comment's: `onOpen` goes to the post's.
 	 */
-	pageComments?: { count: number };
+	pageComments?: { count: number; onOpen?: () => void };
 	post: FeedPost;
+	/** A list's own line over the card, under "Pinned" (a guild's tools). */
+	strip?: ReactNode;
+	/** An answer to it is right below: a thread line runs down to it. */
+	threaded?: boolean;
 }
+
+/** What both card layouts get: these hear of an edit or a pin from the menu. */
+type CardProps = Omit<PostCardProps, "strip"> & {
+	onEdited: (post: FeedPost) => void;
+	onPinned: (pinned: boolean) => void;
+};
+
+/** What the card's menu needs of its props. */
+const menuOf = ({ onDeleted, onEdited, onPinned, post }: CardProps) => ({
+	onDeleted,
+	onEdited,
+	onPinned,
+	post,
+});
 
 /** Open state and count of a card's comments, shared by both card layouts. */
 function usePostComments({
 	post,
 	defaultCommentsOpen = false,
 	pageComments,
-}: PostCardProps) {
+}: CardProps) {
 	const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [inlineCount, setCommentCount] = useState(post.commentCount);
@@ -268,21 +209,42 @@ function usePostComments({
 		setCommentCount(post.commentCount);
 	}
 	const commentButton = useRef<HTMLButtonElement>(null);
+	const onPage = Boolean(pageComments);
+	// Back from the page of a comment that was open here: open again (#1416).
+	useEffect(() => {
+		if (onPage || placeUnder(post.id) === null) {
+			return;
+		}
+		if (onPhone()) {
+			setSheetOpen(true);
+		} else {
+			setCommentsOpen(true);
+		}
+	}, [onPage, post.id]);
+	const openSheet = (open: boolean) => {
+		setSheetOpen(open);
+		if (!open) {
+			dropPlace(post.id);
+		}
+	};
 	const toggleComments = () => {
 		if (pageComments) {
-			goToPageComments();
+			(pageComments.onOpen ?? goToPageComments)();
 		} else if (onPhone() && !commentsOpen) {
 			setSheetOpen(true);
 		} else {
-			setCommentsOpen((o) => !o);
+			setCommentsOpen(!commentsOpen);
+			if (commentsOpen) {
+				dropPlace(post.id);
+			}
 		}
 	};
 	return {
 		commentButton,
 		commentCount: pageComments?.count ?? inlineCount,
 		commentsOpen,
+		openSheet,
 		setCommentCount,
-		setSheetOpen,
 		sheetOpen,
 		toggleComments,
 	};
@@ -306,7 +268,7 @@ function PostCommentsSheet({
 		<CommentsSheet
 			count={comments.commentCount}
 			onCountChange={(d) => comments.setCommentCount((n) => Math.max(0, n + d))}
-			onOpenChange={comments.setSheetOpen}
+			onOpenChange={comments.openSheet}
 			open={comments.sheetOpen}
 			post={post}
 			returnFocus={comments.commentButton}
@@ -316,10 +278,11 @@ function PostCommentsSheet({
 
 /**
  * A system post (safe, lottery, raid, patch...) as an announcement: its
- * themed banner, then the same likes, replies, time and menu as a post.
+ * themed banner, the items it is about, then the same likes, replies, time and
+ * menu as a post.
  */
-function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
-	const { post, style, onDeleted, pageComments, className } = props;
+function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
+	const { post, style, pageComments, className } = props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
@@ -330,6 +293,7 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 			id={`post-${post.id}`}
 		>
 			<AnnouncementBanner post={post} style={style} />
+			{post.event ? <PostItems event={post.event} /> : null}
 			{post.html ? (
 				<PostBody
 					className="mt-2 px-1"
@@ -346,7 +310,10 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 					pageComments={Boolean(pageComments)}
 					post={post}
 				/>
-				<PostCorner onDeleted={onDeleted} post={post} />
+				<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+					<PostWhen post={post} />
+					<PostCardMenu {...menuOf(props)} />
+				</div>
 			</div>
 			{commentsOpen && !pageComments ? (
 				<InlineComments onCountChange={setCommentCount} post={post} />
@@ -356,28 +323,63 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 	);
 }
 
-/** One activity-feed card: user post or system event. */
-export function PostCard(props: PostCardProps) {
-	const { post } = props;
+/**
+ * The lines over a card: "Pinned" for a staff pin, then the list's own strip.
+ * On the post's own page and in its dialog no list brings one, so a post
+ * pinned in its guild gets the guild's line here (#1575).
+ */
+function CardLines({
+	onPage,
+	post,
+	strip,
+}: {
+	onPage: boolean;
+	post: FeedPost;
+	strip: ReactNode;
+}) {
+	const visible = post.deleted === 0;
+	return (
+		<>
+			{visible && post.homePinned ? <HomePinnedLine /> : null}
+			{strip}
+			{visible && onPage && post.guild?.pinned ? (
+				<GuildPostStrip post={post} />
+			) : null}
+		</>
+	);
+}
+
+/** One activity-feed card: user post or system event, and the lines over it. */
+export function PostCard({ strip, ...props }: PostCardProps) {
+	const edit = useShownEdit(props.post);
+	const { onPinned, post } = useShownPin(edit.post);
 	const style = post.news ? null : announcementStyle(post);
-	if (style && post.deleted === 0) {
-		return <AnnouncementCard {...props} style={style} />;
-	}
-	return <PlainPostCard {...props} />;
+	const card = { ...props, onEdited: edit.onEdited, onPinned, post };
+	return (
+		<>
+			<CardLines
+				onPage={Boolean(props.pageComments)}
+				post={post}
+				strip={strip}
+			/>
+			{style && post.deleted === 0 ? (
+				<AnnouncementCard {...card} style={style} />
+			) : (
+				<PlainPostCard {...card} />
+			)}
+		</>
+	);
 }
 
 /** A player's post, a news bot clipping or a deleted system post. */
-function PlainPostCard(props: PostCardProps) {
-	const { post, onDeleted, pageComments, className } = props;
+function PlainPostCard(props: CardProps) {
+	const { post, pageComments, className, threaded } = props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
 	const likeControl = useRef<LikeControl | null>(null);
 	const { author, event, deleted } = post;
 	const visible = deleted === 0;
-	// A player's post on a phone: the name and its tags get the whole first
-	// line, level and time go under it. Events keep their one line.
-	const stacked = Boolean(author && !event);
 	return (
 		<article
 			className={cn(
@@ -386,92 +388,75 @@ function PlainPostCard(props: PostCardProps) {
 			)}
 			id={`post-${post.id}`}
 		>
-			<div className="flex gap-3 px-4 py-4">
-				<PostAvatar post={post} />
-				<div className="min-w-0 flex-1">
-					<div className="flex items-start justify-between gap-2">
-						<div className="min-w-0">
-							<PostHeading post={post} />
-							{stacked && author ? (
-								<p className="flex items-center gap-1 text-muted-foreground text-xs sm:hidden">
-									<CareerLevelChip
-										level={author.level}
-										name={author.name}
-										rebirths={author.rebirths}
-										steamId={author.steamId}
-									/>
-									<span aria-hidden>·</span>
-									<PostWhen post={post} />
-								</p>
-							) : null}
-						</div>
-						<PostCorner
-							onDeleted={onDeleted}
-							post={post}
-							timeClassName={stacked ? "max-sm:hidden" : undefined}
+			<PostRow
+				avatar={<PostAvatar post={post} />}
+				className="px-4 py-4"
+				heading={<PostHeading post={post} />}
+				// Across the gap to a comment under it (ROW_LOOK.page).
+				lineClassName={threaded ? "-mb-5.5" : undefined}
+				menu={<PostCardMenu {...menuOf(props)} />}
+				// Events keep their one line.
+				stacked={event ? null : author}
+				when={<PostWhen post={post} />}
+			>
+				{event?.subtitle ? (
+					<p className="mt-0.5 text-[15px] text-muted-foreground leading-snug">
+						{event.subtitle}
+					</p>
+				) : null}
+				{DELETED_TEXT[deleted] ? (
+					<p className="mt-1 text-muted-foreground text-sm italic">
+						{DELETED_TEXT[deleted]}
+					</p>
+				) : null}
+				{visible ? (
+					<DoubleTapLike onLike={() => likeControl.current?.like()}>
+						<FeedPostBody photos post={post} />
+					</DoubleTapLike>
+				) : (
+					<FeedPostBody photos={false} post={post} />
+				)}
+				{visible && post.linkCard ? (
+					<LinkCard className="mt-2" url={post.linkCard} />
+				) : null}
+				{post.news && visible ? (
+					<NewsClipping
+						className="mt-2"
+						id={`post-${post.id}`}
+						item={post.news}
+					/>
+				) : null}
+				{event?.banner ? (
+					<Link
+						aria-hidden="true"
+						className="mt-3 block overflow-hidden rounded-2xl"
+						href={event.href as Route}
+						tabIndex={-1}
+					>
+						<div
+							className="aspect-[16/7] bg-center bg-cover"
+							style={{
+								backgroundImage: `url(${JSON.stringify(event.banner)})`,
+							}}
 						/>
-					</div>
-					{event?.subtitle ? (
-						<p className="mt-0.5 text-[15px] text-muted-foreground leading-snug">
-							{event.subtitle}
-						</p>
-					) : null}
-					{DELETED_TEXT[deleted] ? (
-						<p className="mt-1 text-muted-foreground text-sm italic">
-							{DELETED_TEXT[deleted]}
-						</p>
-					) : null}
-					{visible ? (
-						<DoubleTapLike onLike={() => likeControl.current?.like()}>
-							<FeedPostBody photos post={post} />
-						</DoubleTapLike>
-					) : (
-						<FeedPostBody photos={false} post={post} />
-					)}
-					{visible && post.linkCard ? (
-						<LinkCard className="mt-2" url={post.linkCard} />
-					) : null}
-					{post.news && visible ? (
-						<NewsClipping
-							className="mt-2"
-							id={`post-${post.id}`}
-							item={post.news}
-						/>
-					) : null}
-					{event?.banner ? (
-						<Link
-							aria-hidden="true"
-							className="mt-3 block overflow-hidden rounded-2xl"
-							href={event.href as Route}
-							tabIndex={-1}
-						>
-							<div
-								className="aspect-[16/7] bg-center bg-cover"
-								style={{
-									backgroundImage: `url(${JSON.stringify(event.banner)})`,
-								}}
-							/>
-						</Link>
-					) : null}
-					{visible ? (
-						<PostActions
-							commentButton={comments.commentButton}
-							commentCount={commentCount}
-							commentsOpen={commentsOpen || comments.sheetOpen}
-							likeControl={likeControl}
-							onToggleComments={toggleComments}
-							pageComments={Boolean(pageComments)}
-							post={post}
-						/>
-					) : null}
-					{commentsOpen && visible && !pageComments ? (
-						<InlineComments onCountChange={setCommentCount} post={post} />
-					) : null}
-					{visible ? (
-						<PostCommentsSheet comments={comments} post={post} />
-					) : null}
-				</div>
-			</div>
+					</Link>
+				) : null}
+				{visible ? (
+					<PostActions
+						commentButton={comments.commentButton}
+						commentCount={commentCount}
+						commentsOpen={commentsOpen || comments.sheetOpen}
+						likeControl={likeControl}
+						onToggleComments={toggleComments}
+						pageComments={Boolean(pageComments)}
+						post={post}
+					/>
+				) : null}
+				{commentsOpen && visible && !pageComments ? (
+					<InlineComments onCountChange={setCommentCount} post={post} />
+				) : null}
+				{visible ? <PostCommentsSheet comments={comments} post={post} /> : null}
+			</PostRow>
 		</article>
 	);
 }

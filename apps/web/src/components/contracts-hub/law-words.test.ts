@@ -68,6 +68,17 @@ describe("describeRule", () => {
 		);
 	});
 
+	test("outlive names the modes it counts in, unless the rule does (#1491)", () => {
+		const open = describeRule(rule("outlive"), 20);
+		expect(open.sentence).toBe("Outlive 20 enemies");
+		expect(open.notes).toHaveLength(1);
+		expect(open.notes[0]).toStartWith("Modes without respawns: ");
+		expect(open.notes[0]).toContain("Deathrun");
+		expect(open.notes[0]).not.toContain("MvM");
+		const named = rule("outlive", { gamemodes: { any: ["Deathrun"] } });
+		expect(describeRule(named, 1).notes).toEqual(ruleNotes(named.filter));
+	});
+
 	test("an unknown module falls back to its public description", () => {
 		const words = describeRule(
 			rule("collect_soul", null, {
@@ -110,6 +121,19 @@ describe("ruleNotes", () => {
 		expect(ruleNotes({ timer: { count: 1, seconds: 10 } })).toEqual([
 			"Counts once for every 2 within 10 s",
 		]);
+	});
+
+	test("a mission time limit in minutes, or seconds when uneven", () => {
+		expect(ruleNotes({ maxDuration: 1200 })).toEqual([
+			"Within 20 min of the first wave starting",
+		]);
+		expect(ruleNotes({ maxDuration: 90 })).toEqual([
+			"Within 90 s of the first wave starting",
+		]);
+	});
+
+	test("critical hits only", () => {
+		expect(ruleNotes({ crit: true })).toEqual(["Critical hits only"]);
 	});
 
 	test("player counts, kill types and conditions", () => {

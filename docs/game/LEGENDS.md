@@ -199,7 +199,7 @@ and the roll's seed, so an audit can replay it. Only damage counts, never the te
   | Legendary crate | 10 |
 
   Each later legend raises the rarer tiers by 5% per tier step and currency by 25% (legend VII
-  pays 2.5× currency). Items are a random droppable titan item of that rarity. Crates are the
+  pays 2.5× currency). Items are a random droppable Titan item of that rarity. Crates are the
   Stack of Chests chests. An empty pool pays 2.50 × (tier + 1) credits instead.
 
 | Route | Who | What |
@@ -246,20 +246,30 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
 - Health and cadence scale with the humans and the mode (#1052, `titan-legends/scale.sp`, one
   pure function each in `pure.sp` and `pure-scale.sp`): robot health is the roster's robot health times
   (1 + `titan_legends_scale_per_human` x humans) times the mode's multiplier, never more than
-  the pool left or 200,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
+  the pool left or 10,000,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
   Intermediate 1.15, Advanced 1.3, Expert 1.5, Wave 666 2.0, Attack on Teufort 1.0, normal
-  servers 1.0; humans count up to `titan_legends_scale_humans_cap`). The MvM difficulty is read
-  from the mission's popfile name like titan-mvm's catalogue (a community title such as "Int
+  servers 1.0; humans count up to `titan_legends_scale_humans_cap`). The MvM factors are
+  titan-mvm's `titan_mvm_difficulty_*`, which its robots use too on x1000. The difficulty is read
+  from the mission's popfile name (`include/titan/difficulty.inc`; a community title such as "Int
   ..." too). When a human joins or leaves, the legend's robot health is rescaled and it keeps
   the same share of it. The pool and the credited damage per hit do not change. The seconds
   between legends (#910's one-wave interval, a normal server's cadence) are divided by
   (1 + `titan_legends_interval_per_human` x the humans past the first), never under
   `titan_legends_interval_min` (120 s). Every spawn writes one line to the server log:
   `titan-legends: legend spawn legend="Legend IV · <name>" id=<id> mode=mvm difficulty=advanced
-  humans=6 multiplier=1.30 health=91000 next_interval=0` (`mode` mvm, aot or normal;
-  `difficulty` normal, intermediate, advanced, expert, 666 or none; `next_interval` the
-  seconds to the next legend after this one leaves, 0 when it is one per wave). A rescale logs
+  humans=6 multiplier=1.30 health=832000 next_interval=0 x1000=8.00 pool_units=104000`
+  (`mode` mvm, aot or normal; `difficulty` normal, intermediate, advanced, expert, 666 or none;
+  `next_interval` the seconds to the next legend after this one leaves, 0 when it is one per
+  wave; `x1000` the x1000 factor below, `pool_units` the robot health without it). A rescale logs
   `Legend <legend id> rescaled for <n> humans: <health> / <max> health`.
+- x1000 (#1464, #1466): while TF2x1000 is on (`tf2x1000_enabled 1`) in MvM or Attack on Teufort,
+  the players hit many times harder, so the legend fights with its robot health times
+  `titan_legends_scale_x1000` (5) plus `titan_legends_scale_x1000_team` (0.6) for each human past
+  the first: 5x alone, 8x with 6 players, 10.4x with 10 (set for the MvM weapon list, #1517). The pool does not see it: a hit takes the
+  share of the robot health without x1000 it stands for, still at most 150, and a kill takes no
+  more from the pool than on another server. Machine Attacks maps and normal servers have x1000
+  off and get none of it. The factors are estimates to be tuned with the spawn and kill lines
+  of the server log.
 - Giant robot strength (#1083, `titan-legends/stats.sp`), on top of health and size: body
   knockback and airblast 0.1 (MvM giants 0.4), blast, bullet and fire damage taken 0.75, move
   speed 0.6; stuns and scares (TFCond_Dazed) are taken off at once; under half its max health it
@@ -286,7 +296,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   the humans defend on Attack on Teufort, RED while they play BLU there. So every human can hurt
   it and it fights every human. The roster team only colours the name. On Attack on Teufort a
   round won by the legend's side counts as a lost wave. With humans on both sides (AOT's mixed
-  mode, off on titan) it stays BLU.
+  mode, off on Titan) it stays BLU.
 - Neutral legend on normal servers (#862, `titan-legends/neutral.sp`, `neutral-fight.sp`; server side only, no
   client files): on CTF, CP, KOTH and payload maps with a nav mesh, while a round runs, with at
   least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`
@@ -327,7 +337,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   a time; admin spawns and eggs may add more up to the cap. Legends never hurt, heal or share
   the pool with each other; two on different sides fight like players. The boss bar follows the
   legend with the lowest share of its health.
-- Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 200,000) and `size`
+- Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 10,000,000) and `size`
   (model scale through `SetModelScale`, so the hull grows too; clamped to 0.5 to 3.0) of
   `sm_spawnlegend` change only that spawn; 0 or `-` keeps the default. The robot gets that
   health (HUD, boss bar, loot cap) and is not rescaled for the humans, but the pool still loses
@@ -440,15 +450,19 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
   the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The
   Larper drops the launcher it fought with. The stock world model turns and glows, with a
-  marker and a chat line. The first human of the legend's class (either team) who walks over
-  it gets it in place of their own, active, with normal item attributes: +50% damage, 20%
-  faster fire (50% for an `arrowVolley` legend), +50% clip, 30% faster reload, a medigun +50%
-  heal and uber rate, plus a killstreak sheen. They keep it until they die, change class or
+  marker and a chat line. The first human of the legend's class (either team) who presses
+  TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of their own, active,
+  with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in
+  their titan inventory (`items.weapon.keep`). They keep it until they die, change class or
   the round or wave ends; a resupply gives it back. TF2's own dropped copies are removed, so
   the stats never pass on. A drop nobody takes vanishes after 60 s. It keeps the size it had
   on the legend (#1422, `include/titan/giant-hands.inc`): on the ground, and while it is out
   the holder's hands grow with it (`m_flHandScale`, looks only) and then go back to their
-  own size. First person stays normal: TF2 sends no size for view models. Root-only
+  own size. First person stays normal: TF2 sends no size for view models. It keeps the
+  sounds it had on the legend too (#1520, `include/titan/giant-sounds.inc`, shared with
+  `titan-robotweapons`): TF2 has giant sounds for the stock minigun and the stock rocket
+  launcher and picks them by the weapon's team number, so a held one shows number 4. The
+  minigun loop is TF2's own and ends as on any minigun. Root-only
   `sm_legendweapon <legend number 1-7> <player>` makes the same drop in front of a player for
   a test (no fight, kill or reward).
 - Robot loot (#863, `titan-legends/robot-loot.sp`): right after `legend.killed` the plugin

@@ -9,6 +9,20 @@ export const CHIPS_FOLDED = 10;
 /** Folding hides at least this many chips, or the row shows them all. */
 const MIN_HIDDEN = 2;
 
+/**
+ * How many chips the folded row shows: the ones with items in them, about a
+ * row of them at most when `fold` is on. Without counts every chip counts.
+ */
+export function foldAt(
+	categories: readonly string[],
+	counts: Readonly<Record<string, number>> | undefined,
+	fold: boolean
+): number {
+	// "Any" always shows, also with nothing to list.
+	const filled = categories.filter((c, at) => at === 0 || counts?.[c] !== 0);
+	return fold ? Math.min(CHIPS_FOLDED, filled.length) : filled.length;
+}
+
 /** True when the row has enough chips to fold behind "Show all". */
 export const chipsFold = (count: number, folded = CHIPS_FOLDED): boolean =>
 	count >= folded + MIN_HIDDEN;

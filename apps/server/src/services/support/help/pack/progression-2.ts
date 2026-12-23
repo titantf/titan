@@ -12,15 +12,15 @@ Each daily title goes to the player who did the most of something the day before
 
 | Title | How to win | Minimum |
 | --- | --- | --- |
-| Gift Giver | Gift Titan+, gift cards, a shopping cart, a supply order, or items from your Basket of Eggs or Stack of Chests to the most different players (staff grants do not count) | 3 players |
-| Fast Learner | Earn the most XP in game (XP packs and the collection book do not count) | 5,000 XP |
-| Clock Puncher | Play the longest on a team (AFK counts, spectating does not) | 2 hours |
-| Contract Killer | Complete the most contracts | 3 contracts |
-| Task Master | Complete the most challenges | 3 challenges |
-| Arms Dealer | Sell on the market to the most different buyers | 3 buyers |
-| Coin Shark | Win coinflips against the most different players | 3 players |
-| Crowd Pleaser | Get likes on your posts from the most different players | 5 players |
-| Helping Hand | Get likes on your forum replies from the most different players | 3 players |
+| Secret Saxton | Gift Titan+, gift cards, a shopping cart, a supply order, or items from your Basket of Eggs or Stack of Chests to the most different players (staff grants do not count) | 3 players |
+| Tryhard Hat | Earn the most XP in game (XP packs and the collection book do not count) | 5,000 XP |
+| Lives in Spawn | Play the longest on a team (AFK counts, spectating does not) | 2 hours |
+| Mann for Hire | Complete the most contracts | 3 contracts |
+| Cart Pusher | Complete the most Campaign contract goals | 3 goals |
+| Hat Dealer | Sell on the market to the most different buyers | 3 buyers |
+| Random Crit | Win coinflips against the most different players | 3 players |
+| Conga Leader | Get likes on your posts from the most different players | 5 players |
+| Pocket Medic | Get likes on your forum replies from the most different players | 3 players |
 
 ## Region owner
 
@@ -30,14 +30,14 @@ The regions are SEA, EU, NA, SA, OCE, Asia and MEA. The region owner is the only
 
 ## Where to see titles
 
-The [Titles](/titles) page shows who holds each title right now. If you hold several, the highest one shows beside your name and the rest are in its tooltip.
+The [Titles](/titles) page shows who holds each title right now, who has held it the most and who is leading for the next one, with a tab for the daily titles and one for the weekly ones. If you hold several, the highest one shows beside your name and the rest are in its tooltip.
 
 Related: [Titles docs](https://titan.tf/docs/community/titles), [Leaderboards](/leaderboards). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 130,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-22T09:00:00.000Z",
 		slug: "progression-what-are-titles",
 		title: "What are titles and how do I win one?",
 	},
@@ -94,9 +94,9 @@ Related: [Levels and XP table](/help/article/31), [What is the progression syste
 
 | Feature | What it is | Where |
 | --- | --- | --- |
-| Quests | Up to 5 in-game tasks at a time | [Contracts](/contracts), \`!quests\` |
-| Contracts | Job, side and ranked class contracts | [Contracts](/contracts), \`!contracts\` |
-| Challenges | Goal sets, plus a weekly community challenge | [Challenges](/challenges) |
+| Daily contracts | Up to 5 in-game tasks at a time | [Contracts](/contracts), \`!quests\` |
+| Contracts | Market, side and ranked class contracts | [Contracts](/contracts), \`!contracts\` |
+| Campaign contracts | Goal sets, plus a weekly community goal | [Campaign](/contracts/campaign), [Community](/contracts/community) |
 | Dailies | Small website tasks that pay gems | [Dailies](/dailies) |
 | Missions | Team goals during a match | In game |
 | Battle pass | A free reward track for each campaign | [Battle pass](/battlepass) |

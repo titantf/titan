@@ -22,7 +22,12 @@ setting is changed both on the website and in-game, the newest change wins.
 | Snow/fog (seasonal) | Show snow and fog during the Christmas seasonal event. |
 | Bunny hop | Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. Type `!bhop` in game to switch it. |
 | Respawn effect until death | Keep your respawn effect on until you die instead of the first 7 seconds. It also goes when you change team and comes back after you uncloak. Pick the effect with `!re`. |
-| MvM auto-upgrade | On unless you turn it off. In Mann vs. Machine your cash buys your class's upgrades in a set order, between waves, at wave start, when you spawn and in an upgrade station, from TF2's stock upgrades or the Machine Attacks upgrade lists. Type `!autoupgrade` in game to switch it. |
+| MvM auto-upgrade | On unless you turn it off. Auto-upgrade spends your MvM cash on your class's upgrades for you, in a set order: between waves, at wave start, when you spawn and in an upgrade station, from TF2's stock upgrades or the Machine Attacks upgrade lists, and it fills an empty canteen. Type `!autoupgrade` in game to turn it on or off. |
+| MvM upgrade order | What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades (up to 10). It waits for the money for what you put first. Without an order it is Titan's. Type `!upgradeorder` in game to change it. |
+| Building hats | Hats on your own Engineer buildings, on servers that have them. `!buildinghats` changes the same setting. |
+
+Your pet is saved to your account too, with its breed, dye and name. Pick it in game
+with `!pets` on any server and it follows you to the others.
 
 ## HUD
 
@@ -46,8 +51,7 @@ Notifications that appear in the middle of your screen.
 | XP earned | Off · All · Summary · Total |
 | Gems earned | Off · All · Summary · Total |
 | Lucky coins earned | Off · All · Summary · Total |
-| Syncs | When your quests and challenges are synced. |
-| Contract / challenge / mission / ConTracker progress | When each of these makes progress. |
+| Contract / Campaign contract / Team Contract / ConTracker progress | When each of these makes progress. |
 
 ## Right panel
 
@@ -56,13 +60,13 @@ turns through pages, with a small page count such as `1/3`.
 
 | Panel | Description |
 | --- | --- |
-| Side panel | Auto · Manual. Auto shows what matters most right now: live events with a timer first, then who is watching you, then the contracts, quests and challenges you can progress here, closest to complete first. What you track comes before automatic picks. Manual shows only what you track, in your order. |
+| Side panel | Auto · Manual. Both show only the contracts and goals you track. Auto puts live events with a timer first, then who is watching you, then what you track, closest to complete first. Manual keeps your own order. What cannot progress on this map stays tracked but hidden, and comes back by itself on a map where it can. With nothing tracked there are no contract lines. |
 | Side panel pages | Rotate · Show all at once. Rotate shows one page at a time. Show all at once shows everything that fits and ends with a line such as "+2 more" when something is left out. |
 | Rotate every | 5, 8, 10, 15 or 30 seconds per page. Only shown when side panel pages is set to Rotate. |
 | Spectators | Who is spectating you (off · list · count). |
 | Supply faucets | Time left on a live supply faucet and the players looting it. |
 | Reanimators | Reanimators in Freak Fortress 2 and Versus Saxton Hale rounds (off · count · list). |
-| Mission progress | Status of the current team mission. |
+| Team Contract progress | Status of the Team Contract that runs now. |
 | ConTracker progress | Status of your active ConTracker contract. |
 
 ## Chat
@@ -83,7 +87,7 @@ role.
 
 Choose whether to see notifications for: items, players connecting, unread inbox
 messages, round and wave end summaries, the current wave, level ups (off, HUD and menu,
-menu, HUD), tank health in Mann vs. Machine and team missions.
+menu, HUD), tank health in Mann vs. Machine and Team Contracts.
 
 ## Items
 
@@ -92,6 +96,11 @@ menu, HUD), tank health in Mann vs. Machine and team missions.
 | Loadout preset | Your active [loadout preset](/docs/economy/inventory) (A to H). |
 | Auto convert gems | Gems you earn on the servers are turned into credits at once, **$0.30** per gem. |
 | Reload consumable | When you use a consumable and own more, the next one stays in your slot. |
+| Footprints | The Halloween footprints you leave behind: a colour, a spell effect, or Random for another one at each spawn. `!footprints` opens the same list. |
+| Killstreak on spawn | The killstreak you spawn with, 0 to 100. 0 is off. `!ks` switches it, and `!ks 25` sets a number. |
+| Killstreak sheen | The sheen on your weapons. `!sheen` opens the same list. |
+| Killstreaker | The eye effect while you are on a killstreak. `!sheen` opens the same list. |
+| Skin covers weapons | The Golden and Ice skins cover your weapons too. On by default. `!skins` has the same switch. |
 
 ## Sounds
 
@@ -100,3 +109,5 @@ menu, HUD), tank health in Mann vs. Machine and team missions.
 | Custom item sounds | Hear custom item sounds. The sounds download in game when you allow custom downloads, or with Titan Launcher (see [Titan content](/docs/help/downloads#titan-content)). This switch is on the website only. |
 | Volume | Loudness of custom item sounds, 0 to 100% in steps of 10%. |
 | Radio volume | How loud `!radio` plays, 10 to 100% in steps of 10%. |
+| Say sounds | Hear the sounds players start from chat, on servers that have them. |
+| Say sound messages | See the chat line that says who started a sound. |

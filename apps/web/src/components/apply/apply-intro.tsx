@@ -11,6 +11,7 @@ import Link from "next/link";
 import { CardArt } from "@/components/site/card-art";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
+import { AdminAfterModerator } from "./admin-after-moderator";
 import { ROLES, type RoleInfo } from "./staff-roles";
 
 type PositionState = Record<
@@ -67,14 +68,19 @@ function PreviewLink({ role }: { role: RoleInfo }) {
 
 /** Apply button, the reason the viewer can't apply, or sign in. */
 function ApplyAction({
+	moderatorOpen,
 	role,
 	staff,
 	state,
 }: {
+	moderatorOpen: boolean;
 	role: RoleInfo;
 	staff: boolean;
 	state: RoleState;
 }) {
+	if (state && role.position === "admin" && !(staff || state.canApply)) {
+		return <AdminAfterModerator canApply={moderatorOpen} />;
+	}
 	if (!state) {
 		return (
 			<SteamSignInButton
@@ -115,11 +121,14 @@ function ApplyAction({
  * `wide` lays the card out in two halves (Hero, under the two staff roles).
  */
 function RoleCard({
+	moderatorOpen,
 	role: r,
 	staff,
 	state,
 	wide = false,
 }: {
+	/** The viewer can apply for moderator (the admin card links there). */
+	moderatorOpen: boolean;
 	role: RoleInfo;
 	staff: boolean;
 	state: RoleState;
@@ -177,7 +186,12 @@ function RoleCard({
 					</ul>
 				</div>
 				<div className="mt-auto">
-					<ApplyAction role={r} staff={staff} state={state} />
+					<ApplyAction
+						moderatorOpen={moderatorOpen}
+						role={r}
+						staff={staff}
+						state={state}
+					/>
 				</div>
 			</div>
 		</section>
@@ -206,6 +220,7 @@ export function RoleCards({
 			{SHOWN_ROLES.map((r) => (
 				<RoleCard
 					key={r.position}
+					moderatorOpen={positions?.moderator.canApply ?? false}
 					role={r}
 					staff={staff}
 					state={positions?.[r.position]}
@@ -264,7 +279,7 @@ export function SupportRulesNote() {
 		<p className="text-muted-foreground text-xs">
 			To back a candidate your account must be at least{" "}
 			{SUPPORT_RULES.minAccountDays} days old with {SUPPORT_RULES.minHours}{" "}
-			hours on titan servers. You can back up to{" "}
+			hours on Titan servers. You can back up to{" "}
 			{SUPPORT_RULES.maxActiveSupports} candidates at a time. Staff can't back
 			anyone, because they make the decision.
 		</p>

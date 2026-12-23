@@ -1,7 +1,7 @@
 // titan-cosmetics: particle visibility and the "hide effects" toggle (legacy
 // titan/effect.sp: Command_ToggleEffects, Hook_Effects). Respawn effects are
 // hidden from viewers with `hideEffects`, from their owner in first person,
-// and while the owner is dead or invisible. Settings are cached per client
+// and while the owner is dead or hidden (titan/hidden.inc). Settings are cached per client
 // (no getter on the SetTransmit hot path). titan/spray.sp is not ported: its
 // Steam-group gate was always open (titan/external/steamworks.sp:16), so the
 // "Player Decal" hook never blocked anything.
@@ -66,7 +66,7 @@ public Action Hook_EffectTransmit(int entity, int viewer)
 	}
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
 	if (owner <= 0 || owner > MaxClients || !IsClientInGame(owner) || IsFakeClient(owner) || !IsPlayerAlive(owner)
-		|| TF2_IsPlayerInCondition(owner, TFCond_Cloaked) || TF2_IsPlayerInCondition(owner, TFCond_Stealthed))
+		|| Titan_IsHidden(owner))
 	{
 		return Plugin_Handled;
 	}

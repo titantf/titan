@@ -10,9 +10,10 @@
 // sm_spawnlegend. The fight:
 // - counter `legend:<legendId>`: damage a player dealt to the legend robot,
 //   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp; on
-//   a robot server the hit still deals all its damage, mvm-boss.sp #1294);
+//   a robot server the hit still deals all its damage, mvm-boss.sp #1294; on
+//   x1000 in pool points, a part of the damage, spawn-options.sp #1464);
 // - `legend.killed` {killer, legendId, remaining}: the robot died; `remaining`
-//   is the robot health no scored hit took (0 for a player kill);
+//   is the pool points no scored hit took (0 when every hit scored whole);
 // - `legend.wave.lost` {legendId}: the robots won a wave with the legend
 //   alive (the legend heals 2% of its pool), once per wave.
 // On every server, while a legend is awake, what players do hits the legend
@@ -56,7 +57,7 @@
 //
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
-// weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
+// weapon-hold, weapon-drop, weapon-pickup, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
@@ -80,11 +81,15 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/tf2>
+#include <titan/hidden>
+#include <titan/overhead>
 #include <titan/spots>
+#include <titan/difficulty>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
+#include <titan/found-weapon>
 #include <titan/law>
 #include <titan/modes>
 #define REQUIRE_PLUGIN
@@ -109,6 +114,8 @@
 #include "titan-legends/weapon-pure.sp"
 #include "titan-legends/weapon-hold.sp"
 #include "titan-legends/weapon-drop.sp"
+#include "titan-legends/weapon-pickup.sp"
+#include "titan-legends/weapon-letgo.sp"
 #include "titan-legends/robot-loot.sp"
 #include "titan-legends/target-pure.sp"
 #include "titan-legends/target.sp"
@@ -142,6 +149,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Spawn_MarkOptional();
 	Signature_MarkOptional();
 	WeaponDrop_MarkOptional();
+	WeaponPickup_RegisterNatives();
+	WeaponLetGo_RegisterNatives();
 	Egg_RegisterNatives();
 	NeutralLog_RegisterNatives();
 	return APLRes_Success;

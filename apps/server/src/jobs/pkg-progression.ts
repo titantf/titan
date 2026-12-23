@@ -14,6 +14,7 @@ import {
 	restockContracts,
 } from "../services/progression/contracts";
 import { runSeasonRollover } from "../services/progression/seasons/freeze";
+import { grantSeasonTitles } from "../services/progression/seasons/titles";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -218,7 +219,8 @@ export const seedHalloweenJobsJob = defineJob({
  * Seasons (UTC calendar months): opens the current month's season (Season
  * 1 at once when none exists) and freezes every season that ended 10 minutes
  * ago: final standings, the season badges, then the top 100 rewards (paid
- * once). Idempotent; a run that stopped halfway is finished by the next one.
+ * once), then the season-end titles of those places (#473). Idempotent; a run
+ * that stopped halfway is finished by the next one.
  */
 export const seasonRolloverJob = defineJob({
 	name: "season-rollover",
@@ -226,12 +228,14 @@ export const seasonRolloverJob = defineJob({
 		const result = await runSeasonRollover(ctx.startedAt, {
 			signal: ctx.signal,
 		});
+		const titles = await grantSeasonTitles({ signal: ctx.signal });
 		ctx.log("seasons rolled over", {
 			current: result.current,
 			frozen: result.frozen.map((f) => f.season),
 			paid: result.paid,
+			titles,
 		});
-		return result;
+		return { ...result, titles };
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 30 * 60_000,

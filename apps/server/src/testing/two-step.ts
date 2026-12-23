@@ -22,17 +22,13 @@ const DAY_MS = 86_400_000;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const API = "/api/core/two-step";
 
-/** Switch the rule on: by default in force, with nobody on the notice list. */
-export async function switchRuleOn({
-	enforceAt = new Date(Date.now() - DAY_MS),
-	noticeSteamIds = [],
-}: {
-	enforceAt?: Date;
-	noticeSteamIds?: string[];
-} = {}): Promise<void> {
+/** Switch the rule on, since yesterday. */
+export async function switchRuleOn(
+	enforceAt = new Date(Date.now() - DAY_MS)
+): Promise<void> {
 	await TwoStepPolicyModel.updateOne(
 		{ _id: TWO_STEP_POLICY_ID },
-		{ $set: { enforceAt, noticeSteamIds, startedAt: new Date() } },
+		{ $set: { enforceAt } },
 		{ upsert: true }
 	);
 	forgetStaffPolicy();

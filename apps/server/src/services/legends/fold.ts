@@ -374,19 +374,15 @@ export function requestLegendFold(bossId: string): Promise<void> {
 	return s.queued;
 }
 
-/** Wait for `requestLegendFold`, but at most `ms` (the job is the backstop). */
-export async function legendFoldSoon(bossId: string, ms = 2000): Promise<void> {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	try {
-		await Promise.race([
-			requestLegendFold(bossId),
-			new Promise<void>((resolve) => {
-				timer = setTimeout(resolve, ms);
-			}),
-		]);
-	} finally {
-		clearTimeout(timer);
-	}
+/**
+ * Fold soon, without making the caller wait: a game server's next event of the
+ * same player waited here, up to 2 s per event (titan#1459). Page reads add the
+ * pending rows themselves, and the job is the backstop.
+ */
+export function foldLegendLater(bossId: string): void {
+	requestLegendFold(bossId).catch((error: unknown) => {
+		logGameError("[legends] fold after an event failed", error);
+	});
 }
 
 /** Pending (not yet folded) pool change per boss. */

@@ -1,5 +1,6 @@
 // The offer form's state and its translation to the API body. Pure, so the
-// conversions (dollars to cents, UTC date fields, empty = none) are testable.
+// conversions (dollars to cents, dates on the staff clock, empty = none) are
+// testable.
 import { dollarsToCents } from "@hype/contracts/money";
 import {
 	SUPPLY_MIN_DELIVERY_HOURS,
@@ -7,7 +8,9 @@ import {
 	type SupplyLimitPeriod,
 } from "@hype/contracts/supply";
 
-import { fromUtcInput, toUtcInput } from "../format";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
+import { typedInstant } from "@/lib/zoned-input";
 
 export interface OfferLine {
 	id: string;
@@ -19,6 +22,7 @@ export interface OfferLine {
 
 export interface OfferDraft {
 	currency: "credits" | "gems";
+	/** `datetime-local` value, in `zone`. */
 	endsAt: string;
 	exclusive: boolean;
 	hours: string;
@@ -29,9 +33,12 @@ export interface OfferDraft {
 	pitch: string;
 	price: string;
 	sort: string;
+	/** `datetime-local` value, in `zone`. */
 	startsAt: string;
 	stock: string;
 	title: string;
+	/** The zone both dates are typed in, fixed while the form is open. */
+	zone: string;
 }
 
 const WHOLE = /^\d+$/;
@@ -50,9 +57,12 @@ function priceInput(offer: SupplyAdminOffer | null): string {
 }
 
 /** The form as it opens: empty for a new offer, filled from `offer` to edit. */
-export const draftOf = (offer: SupplyAdminOffer | null): OfferDraft => ({
+export const draftOf = (
+	offer: SupplyAdminOffer | null,
+	zone: string = viewerZone()
+): OfferDraft => ({
 	currency: offer?.currency ?? "credits",
-	endsAt: toUtcInput(offer?.endsAt),
+	endsAt: toViewerInput(offer?.endsAt, zone),
 	exclusive: offer?.exclusive ?? true,
 	// An offer saved before the 1 day floor opens at the floor.
 	hours: String(Math.max(SUPPLY_MIN_DELIVERY_HOURS, offer?.deliveryHours ?? 0)),
@@ -62,9 +72,10 @@ export const draftOf = (offer: SupplyAdminOffer | null): OfferDraft => ({
 	pitch: offer?.pitch ?? "",
 	price: priceInput(offer),
 	sort: String(offer?.sort ?? 0),
-	startsAt: toUtcInput(offer?.startsAt),
+	startsAt: toViewerInput(offer?.startsAt, zone),
 	stock: "",
 	title: offer?.title ?? "",
+	zone,
 });
 
 /** The price as the API wants it (cents, or whole gems); null when invalid. */
@@ -73,12 +84,19 @@ export const priceOf = (draft: OfferDraft): number | null =>
 		? whole(draft.price) || null
 		: dollarsToCents(draft.price);
 
-/** Body of PATCH /offers/:id (`editing`) or POST /offers. */
-export function offerBody(draft: OfferDraft, editing: boolean) {
+/**
+ * Body of PATCH /offers/:id (`editing`) or POST /offers. `stored` is the offer
+ * being edited: a date staff did not touch is sent back as it was.
+ */
+export function offerBody(
+	draft: OfferDraft,
+	editing: boolean,
+	stored?: Pick<SupplyAdminOffer, "endsAt" | "startsAt">
+) {
 	const perPlayerLimit = whole(draft.limit);
 	const terms = {
 		deliveryHours: whole(draft.hours) ?? SUPPLY_MIN_DELIVERY_HOURS,
-		endsAt: fromUtcInput(draft.endsAt),
+		endsAt: typedInstant(draft.endsAt, draft.zone, stored?.endsAt),
 		exclusive: draft.exclusive,
 		// Without a limit there is nothing to count per day.
 		limitPeriod: perPlayerLimit ? draft.limitPeriod : ("offer" as const),
@@ -88,7 +106,7 @@ export function offerBody(draft: OfferDraft, editing: boolean) {
 		sort: Number(draft.sort) || 0,
 		title: draft.title.trim(),
 	};
-	const startsAt = fromUtcInput(draft.startsAt);
+	const startsAt = typedInstant(draft.startsAt, draft.zone, stored?.startsAt);
 	if (editing) {
 		return startsAt ? { ...terms, startsAt } : terms;
 	}
@@ -107,8 +125,8 @@ export function draftErrors(
 	editing: boolean,
 	now: number
 ): { ends: string | null; items: string | null; price: string | null } {
-	const starts = fromUtcInput(draft.startsAt);
-	const ends = fromUtcInput(draft.endsAt);
+	const starts = fromViewerInput(draft.startsAt, draft.zone);
+	const ends = fromViewerInput(draft.endsAt, draft.zone);
 	const from = starts ? Date.parse(starts) : now;
 	return {
 		ends:

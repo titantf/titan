@@ -7,8 +7,10 @@ import {
 	type TwoStepChanged,
 	type TwoStepStatus,
 } from "@hype/contracts/two-step";
+import { log } from "evlog";
 
-import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
+import { errorMessage, notFound } from "../../lib/errors";
+import { isFreshSignIn, reauthRequired } from "../../lib/fresh-sign-in";
 import {
 	type AppContext,
 	currentUser,
@@ -19,13 +21,16 @@ import { staffActorOf } from "../../lib/staff-audit";
 import {
 	confirmAlways,
 	confirmRequired,
+	emailNeeded,
 	recentlyConfirmed,
 } from "../../lib/staff-gate";
+import { activeStaff } from "../../services/admin/ban-review-notify";
 import { logStaffAction } from "../../services/admin/logs";
 import { notify } from "../../services/core/notifications";
 import { LOCK_MINUTES, WrongTwoStepCode } from "../../services/two-step/checks";
 import { type StaffGate, staffGateFor } from "../../services/two-step/policy";
 import { loadProof, recordProof } from "../../services/two-step/proofs";
+import { setupEmailOf } from "../../services/two-step/setup-email";
 import {
 	clearIfNoMethod,
 	confirmMethodsOf,
@@ -64,13 +69,27 @@ export const accountName = (c: AppContext): string =>
 async function gateNow(c: AppContext): Promise<StaffGate> {
 	const before = c.get("staffGate") as StaffGate;
 	const { sessionId, userId } = whoOf(c);
-	const user = currentUser(c);
-	const steamId = (user.steamId as string | null | undefined) ?? null;
-	const now = await staffGateFor(
-		{ id: userId, role: before.role, steamId },
-		sessionId
-	);
+	const now = await staffGateFor({ id: userId, role: before.role }, sessionId);
 	return now ?? before;
+}
+
+/**
+ * Signed in with Steam in the last 10 minutes, and after the account became
+ * staff: a player's session may have started with a sign-in link by email.
+ */
+function isNewSignIn(c: AppContext, row: StoredTwoStep | null): boolean {
+	const session = c.get("session");
+	const after = row?.setupSignInAfter;
+	return (
+		isFreshSignIn(session) &&
+		!(session && after && new Date(session.createdAt) <= after)
+	);
+}
+
+export function requireNewSignIn(c: AppContext, row: StoredTwoStep | null) {
+	if (!isNewSignIn(c, row)) {
+		throw reauthRequired();
+	}
 }
 
 export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
@@ -80,12 +99,14 @@ export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
 		loadTwoStep(userId),
 		loadProof(sessionId, userId),
 	]);
+	const email = await setupEmailOf({ sessionId, userId }, row);
 	const until = proof ? quietUntil(proof.confirmedAt) : null;
 	return {
 		app: row?.app ? { enabledAt: row.app.enabledAt.toISOString() } : null,
 		confirmedUntil: until && until > new Date() ? until.toISOString() : null,
+		email,
 		enforceAt: gate.enforceAt?.toISOString() ?? null,
-		freshSignIn: isFreshSignIn(c.get("session")),
+		freshSignIn: isNewSignIn(c, row),
 		passkeys: (row?.passkeys ?? []).map((key) => ({
 			createdAt: key.createdAt.toISOString(),
 			id: String(key._id),
@@ -118,13 +139,25 @@ async function ownGate(
 	};
 }
 
-/** Before a change: a check when a method exists, else a fresh Steam sign-in. */
+/**
+ * Before a change: a check when a method exists. Else a new Steam sign-in and,
+ * with a confirmed email, the code sent there. After that code the session may
+ * finish the setup even when the Steam sign-in gets older than 10 minutes.
+ */
 export async function allowChange(
 	c: AppContext
 ): Promise<StoredTwoStep | null> {
-	const row = await loadTwoStep(whoOf(c).userId);
+	const who = whoOf(c);
+	const row = await loadTwoStep(who.userId);
 	if (!hasMethod(row)) {
-		await requireFreshSignIn(c, () => Promise.resolve());
+		const email = await setupEmailOf(who, row);
+		if (email?.state === "done") {
+			return row;
+		}
+		requireNewSignIn(c, row);
+		if (email) {
+			throw emailNeeded();
+		}
 		return row;
 	}
 	const gate = await ownGate(c, row);
@@ -134,16 +167,59 @@ export async function allowChange(
 	return row;
 }
 
+/**
+ * The change is made already, and its answer may hold recovery codes that are
+ * shown once: a message that fails must not take the answer away.
+ */
+async function quietly(work: () => Promise<unknown>): Promise<void> {
+	try {
+		await work();
+	} catch (error) {
+		log.error({
+			action: "two_step.message_failed",
+			error: errorMessage(error),
+		});
+	}
+}
+
 /** Staff log entry and a message to the person, who may not have done this. */
 export async function tell(c: AppContext, action: string, message: string) {
-	await logStaffAction(staffActorOf(c), action);
-	await notify({
-		href: "/settings/security",
-		message: `${message} If this was not you, tell an owner now.`,
-		recipientId: currentUser(c).id,
-		title: "Two-step sign-in changed",
-		type: "security.two_step",
-	});
+	await quietly(() => logStaffAction(staffActorOf(c), action));
+	await quietly(() =>
+		notify({
+			href: "/settings/security",
+			message: `${message} If this was not you, tell an owner now.`,
+			recipientId: currentUser(c).id,
+			title: "Two-step sign-in changed",
+			type: "security.two_step",
+		})
+	);
+}
+
+/**
+ * The first second step of a staff account rests on the Steam sign-in and the
+ * account's email, so every other owner hears about it and can reset it. When
+ * there is no other owner, the rest of the staff does.
+ */
+async function tellOwners(c: AppContext, what: string) {
+	const { userId } = whoOf(c);
+	const others = (await activeStaff()).filter((member) => member.id !== userId);
+	const owners = others.filter((member) => member.root);
+	const next =
+		owners.length > 0
+			? "reset it on the Team page and check their Steam account"
+			: "tell them outside the site now: someone may be in their Steam account";
+	await Promise.all(
+		(owners.length > 0 ? owners : others).map((member) =>
+			notify({
+				href: "/admin/staff",
+				message: `${accountName(c)} set up two-step sign-in with ${what}. If they did not do this, ${next}.`,
+				recipientId: member.id,
+				title: "A staff member set up two-step sign-in",
+				type: "security.two_step",
+			})
+		)
+	);
 }
 
 /**
@@ -160,6 +236,7 @@ export async function added(
 	if (!hasMethod(before)) {
 		recoveryCodes = await makeRecoveryCodes(who.userId, { onlyFirst: true });
 		await recordProof(who, null);
+		await quietly(() => tellOwners(c, what));
 	}
 	await tell(
 		c,
@@ -169,36 +246,56 @@ export async function added(
 	return { recoveryCodes, status: await statusOf(c) };
 }
 
-/** Removing the last method always asks; the rest needs a recent check. */
+/**
+ * Removing the last method always asks; the rest needs a recent check. The
+ * answer goes to the removal, so two at the same time cannot take both.
+ */
 export async function allowRemoval(
 	c: AppContext,
-	removes: boolean
-): Promise<void> {
+	has: (row: StoredTwoStep) => boolean
+): Promise<{ found: boolean; last: boolean }> {
 	const row = await loadTwoStep(whoOf(c).userId);
-	if (!removes) {
-		return;
+	if (!(row && has(row))) {
+		return { found: false, last: false };
 	}
 	const gate = await ownGate(c, row);
-	if (methodCount(row) <= 1) {
+	const last = methodCount(row) <= 1;
+	if (last) {
 		await confirmAlways(c, gate);
 	} else if (!recentlyConfirmed(gate)) {
 		throw confirmRequired(gate, "critical");
 	}
+	return { found: true, last };
 }
+
+/** Why a removal changed nothing. */
+export const notRemoved = (found: boolean, missing: string): HttpError =>
+	found
+		? new HttpError(
+				409,
+				"TWO_STEP_CHANGED",
+				"Your two-step sign-in changed at the same time. Try again."
+			)
+		: notFound(missing);
 
 export async function removed(
 	c: AppContext,
 	what: string
 ): Promise<TwoStepChanged> {
 	const last = await clearIfNoMethod(whoOf(c).userId);
+	const status = await statusOf(c);
+	const next =
+		status.state === "setup"
+			? "Staff tools stay closed until you add one again: open any staff page to do it."
+			: "Add one again to keep your account safe.";
 	await tell(
 		c,
 		`removed ${what} from their two-step sign-in${last ? " (their last method)" : ""}`,
 		last
-			? `You removed ${what}, your last second step. Staff tools stay closed until you add one again.`
+			? `You removed ${what}, your last second step. ${next}`
 			: `You removed ${what} from your account.`
 	);
-	return { recoveryCodes: null, status: await statusOf(c) };
+	return { recoveryCodes: null, status };
 }
 
 /** A failed check goes to the staff log; a pause also to the person. */

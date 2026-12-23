@@ -111,7 +111,7 @@ static void Stall_Check(float now)
 		}
 		return;
 	}
-	if (Mvm_CurrentWave() == 0 && !Run_Quiet())
+	if (Mvm_CurrentWave() == 0)
 	{
 		if (g_fStallZeroSince < 0.0)
 		{

@@ -5,8 +5,12 @@ import {
 	cartCheckoutRequestSchema,
 	giftRequestSchema,
 	itemRefSchema,
+	ownedItemsSchema,
 	purchaseResultSchema,
+	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
+import { dailySalesSchema } from "@hype/contracts/daily-sales";
+import { shopFrontSchema } from "@hype/contracts/shop-front";
 import { SITE_ITEM_KINDS } from "@hype/contracts/site-items";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -20,7 +24,8 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import { describe } from "../../lib/route-meta";
+import { needsSteamSignIn } from "../../lib/in-game/session";
+import { describe, type RouteError } from "../../lib/route-meta";
 import {
 	addToCart,
 	checkoutCart,
@@ -36,6 +41,8 @@ import {
 } from "../../services/commerce/catalog";
 import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
+import { getDailySales } from "../../services/commerce/daily-sales";
+import { dayBounds, dayKey } from "../../services/commerce/daily-sales-pick";
 import {
 	rankRecipients,
 	suggestRecipients,
@@ -47,7 +54,9 @@ import {
 	buyItem,
 	buyPlusGift,
 } from "../../services/commerce/shop";
+import { getShopFront } from "../../services/commerce/shop-front";
 import { searchRecipients } from "../../services/commerce/users";
+import { myOwnedItems } from "../../services/inventory/owned-items";
 import { purchaseLimit, requestKey } from "./common";
 
 const cartLimit = rateLimit({
@@ -56,8 +65,15 @@ const cartLimit = rateLimit({
 	windowMs: 60_000,
 });
 const itemParam = z.object({ id: itemRefSchema });
-const purchased = (summary: string) =>
-	describe({ response: purchaseResultSchema, summary, tags: ["commerce"] });
+const purchased = (summary: string, errors?: RouteError[]) =>
+	describe({
+		errors,
+		response: purchaseResultSchema,
+		summary,
+		tags: ["commerce"],
+	});
+/** The price went up since the buyer saw it; nothing was charged. */
+const PRICE_CHANGED: RouteError[] = [{ code: "PRICE_CHANGED", status: 409 }];
 
 export const shopRoutes = new Hono<AppEnv>()
 	/** GET /shop/items?category&kind&search&order=1..8&page&limit (load_shop_items.php). */
@@ -84,22 +100,70 @@ export const shopRoutes = new Hono<AppEnv>()
 		cacheFor(c, 30);
 		return c.json(await getItemDetail(c.req.valid("param").id));
 	})
-	/** POST /shop/buy { itemId } (buy_item.php). */
+	/** GET /shop/front: today's deals, new and popular items. */
+	.get(
+		"/shop/front",
+		describe({
+			response: shopFrontSchema,
+			summary: "The shop front page: today's deals, new and popular items",
+			tags: ["commerce"],
+		}),
+		async (c) => {
+			const front = await getShopFront();
+			const now = new Date(front.now);
+			// Never kept past the end of the day the deals are of.
+			const { endsAt } = dayBounds(dayKey(now));
+			const left = (endsAt.getTime() - now.getTime()) / 1000;
+			cacheFor(c, Math.min(30, left), { staleWhileRevalidate: 0 });
+			return c.json(front);
+		}
+	)
+	/** GET /owned: my own counts for "You own 3". It takes no player. */
+	.get(
+		"/owned",
+		describe({
+			response: ownedItemsSchema,
+			summary: "How many of each item I own",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		async (c) => c.json(await myOwnedItems(currentUser(c).id))
+	)
+	/** GET /shop/daily-sales: today's deals, with the time they end. */
+	.get(
+		"/shop/daily-sales",
+		describe({
+			response: dailySalesSchema,
+			summary: "Today's shop deals and when they end",
+			tags: ["commerce"],
+		}),
+		async (c) => {
+			const deals = await getDailySales();
+			// Never kept past the end of the day the answer is about.
+			const left = (Date.parse(deals.endsAt) - Date.parse(deals.now)) / 1000;
+			cacheFor(c, Math.min(30, left), { staleWhileRevalidate: 0 });
+			return c.json(deals);
+		}
+	)
+	/** POST /shop/buy { expectedPrice?, itemId } (buy_item.php). */
 	.post(
 		"/shop/buy",
-		purchased("Buy one shop item with credits"),
+		purchased("Buy one shop item with credits", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
-		validate("json", buyItemRequestSchema),
-		async (c) =>
-			c.json(
+		validate("json", shopBuyRequestSchema),
+		async (c) => {
+			const b = c.req.valid("json");
+			return c.json(
 				await buyItem(
 					currentUser(c).id,
-					c.req.valid("json").itemId,
-					requestKey(c)
+					b.itemId,
+					requestKey(c),
+					b.expectedPrice
 				)
-			)
+			);
+		}
 	)
 	/* ------------------------------- cart ------------------------------- */
 	/** GET /cart → { lines, total, count } (load_user_cart.php + update_cart.php). */
@@ -150,22 +214,28 @@ export const shopRoutes = new Hono<AppEnv>()
 			return c.json({ ...res, cart: await getCart(user.id) });
 		}
 	)
-	/** POST /cart/checkout { recipientId? } (checkout_cart.php). */
+	/** POST /cart/checkout { expectedTotal?, recipientId? } (checkout_cart.php). */
 	.post(
 		"/cart/checkout",
-		purchased("Pay the whole cart with credits (optionally as a gift)"),
+		purchased(
+			"Pay the whole cart with credits (optionally as a gift)",
+			PRICE_CHANGED
+		),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
 		validate("json", cartCheckoutRequestSchema),
 		async (c) => {
 			const b = c.req.valid("json");
+			// A gift needs the normal Steam sign-in; your own cart does not (#1561).
+			needsSteamSignIn(c, Boolean(b.recipientId));
 			return c.json(
 				await checkoutCart(
 					currentUser(c).id,
 					requestKey(c),
 					b.recipientId,
-					b.offFeed
+					b.offFeed,
+					b.expectedTotal
 				)
 			);
 		}

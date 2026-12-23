@@ -31,7 +31,7 @@ function nextStep(count: number): string {
 /** The two growing perks: what the player has, and what the next adds. */
 function YourPerks({ count }: { count: number }) {
 	const perks = rebirthPerks(count);
-	const credits = `+${perks.creditPct}% credits from level-ups and challenges`;
+	const credits = `+${perks.creditPct}% credits from level-ups and campaign contracts`;
 	const luck = `${perks.chestLuckPct}% chance a level-up chest comes one rarity higher`;
 	return (
 		<div className="space-y-1 rounded-xl bg-tint-strong p-3 text-sm">

@@ -48,7 +48,7 @@ const REFRESH_MS = 30_000;
 /** The viewer's own damage and points: once a minute. */
 const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
-const GOAL_HREF = "/contracts/campaign";
+const GOAL_HREF = "/contracts/community";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
 const title =
@@ -177,7 +177,8 @@ function LegendCard({
 						src={art}
 						width={320}
 					/>
-					<span className="absolute inset-0 bg-linear-to-r from-transparent to-card" />
+					{/* Only the edge beside the words fades, never the legend. */}
+					<span className="absolute inset-y-0 right-0 w-1/5 bg-linear-to-r from-transparent to-card" />
 				</div>
 			) : null}
 			<div className="flex gap-3">
@@ -365,7 +366,6 @@ function GoalCard({
 							{faces.map((user) => (
 								<PlayerPicture
 									className="-ml-1.5 size-5 bg-foreground/10 ring-2 ring-card first:ml-0"
-									hat={false}
 									key={user.steamId}
 									player={user}
 								/>

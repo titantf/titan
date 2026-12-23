@@ -23,7 +23,7 @@ import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { hexColor } from "@/components/forum/author-chip";
 import { countLabel } from "@/lib/format";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { RemovalState } from "../content/parts";
 import { Person } from "../kit/person";
@@ -206,7 +206,7 @@ export function ThreadRow({
 				</button>
 				{/* Phone: the author and the last activity have no column of their own. */}
 				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
-					{row.author.name}, active {formatUtcDateTime(row.lastActivityAt)}
+					{row.author.name}, active {formatViewerDateTime(row.lastActivityAt)}
 				</span>
 				<span className="mt-1 block empty:hidden">
 					<CategoryChips categories={row.categories} />

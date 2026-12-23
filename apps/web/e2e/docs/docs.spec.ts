@@ -16,6 +16,24 @@ const SITE_URL = (
 	process.env.DOCS_E2E_SITE_URL ?? "https://titan.example"
 ).replace(/\/+$/, "");
 
+/** The sponsored server prices, which the docs read from the site's API. */
+const STARTUP_META = {
+	hosting: {
+		id: "test",
+		memoryMb: 4096,
+		monthlyCents: 1000,
+		name: "Test plan",
+		vcpu: 2,
+	},
+	keyCents: 200,
+	plans: [
+		{ cents: 1000, id: "Monthly", itemId: "test", keys: 5, months: 1 },
+		{ cents: 6000, id: "Biannually", itemId: "test", keys: 30, months: 6 },
+	],
+	regions: [],
+	suggestions: [],
+};
+
 const COMPONENT_TAG =
 	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/;
 const FENCE = /^\s*(```|~~~)/;
@@ -86,6 +104,13 @@ test.describe("docs site", () => {
 			);
 			const problems: string[] = [];
 			let current = "";
+			// The main site does not run in this job.
+			await page.route(`${SITE_URL}/api/support/startups/meta`, (route) =>
+				route.fulfill({
+					headers: { "access-control-allow-origin": "*" },
+					json: STARTUP_META,
+				})
+			);
 			page.on("console", (msg) => {
 				if (msg.type() === "error") {
 					problems.push(`${current}: console error: ${msg.text()}`);

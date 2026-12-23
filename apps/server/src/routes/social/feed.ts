@@ -1,7 +1,10 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
-import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
+import {
+	linkCardChoiceSchema,
+	linkCardEditSchema,
+} from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	approvedReplySchema,
@@ -69,6 +72,7 @@ import {
 	setPostOptions,
 } from "../../services/social/posts";
 import { resolveProfile } from "../../services/social/profiles";
+import { insightsRole } from "../../services/social/viewer";
 import { actorOf, viewerOf } from "./context";
 
 const idParam = z.object({ id: objectId });
@@ -157,7 +161,10 @@ export const feedRoutes = new Hono<AppEnv>()
 			return c.json({ post, reward: result.reward }, 201);
 		}
 	)
-	/** GET /posts/:id → { post }; who liked it is the likes dialog's own call. */
+	/**
+	 * GET /posts/:id → { post, insights }: as whom the viewer reads its Insights;
+	 * who liked it is the likes dialog's own call.
+	 */
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
@@ -175,20 +182,27 @@ export const feedRoutes = new Hono<AppEnv>()
 			throw notFound("Post not found");
 		}
 		const [post] = await serializePosts([doc], viewer);
-		return c.json({ post });
+		return c.json({
+			insights: post?.deleted === 0 ? insightsRole(doc.authorId, viewer) : null,
+			post,
+		});
 	})
-	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
+	/** PATCH /posts/:id { content, linkCard? } — owner edit (posts.php submit_edits). */
 	.patch(
 		"/posts/:id",
 		requireUser,
 		rateLimit({ key: "social.post.edit", max: 20, windowMs: 60_000 }),
 		idempotent({ required: false }),
 		validate("param", idParam),
-		validate("json", contentBody(POST_MAX_LENGTH)),
+		validate(
+			"json",
+			contentBody(POST_MAX_LENGTH).extend(linkCardEditSchema.shape)
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const viewer = actorOf(c);
-			await editPost(viewer, id, c.req.valid("json").content);
+			const { content, linkCard } = c.req.valid("json");
+			await editPost(viewer, id, content, { linkCard });
 			const [post] = await serializePosts(
 				[await getVisiblePost(id, viewer)],
 				viewer

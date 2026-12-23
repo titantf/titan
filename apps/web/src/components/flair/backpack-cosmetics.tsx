@@ -23,35 +23,35 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { ItemGridSkeleton } from "@/components/inventory/item-tile";
 import { itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { Swatch } from "./flair-preview";
+import { ProfileLook } from "./profile-look";
 import { useMyFlair } from "./use-my-flair";
 
-/**
- * The backpack's "Cosmetics" category: every profile cosmetic the player
- * owns, as item tiles. A click wears it, or takes it off when worn. The
- * Loadout's profile look shows the same items by slot.
- */
-export function BackpackCosmeticsView({
-	owner,
-	owned,
-	equipped,
-	search = "",
-	pending = false,
-	onWear,
-}: {
+interface CosmeticItemsProps {
+	equipped: FlairLoadout;
+	onWear: (kind: FlairKind, itemId: string | null) => void;
+	owned: ReadonlySet<string>;
 	/** The viewer's SteamID64 (draws their own flair even with others off). */
 	owner: string;
-	owned: ReadonlySet<string>;
-	equipped: FlairLoadout;
-	search?: string;
 	pending?: boolean;
-	onWear: (kind: FlairKind, itemId: string | null) => void;
-}) {
+	search?: string;
+}
+
+/** Every profile cosmetic the player owns; a click wears it or takes it off. */
+function CosmeticItems({
+	equipped,
+	onWear,
+	owned,
+	owner,
+	pending = false,
+	search = "",
+}: CosmeticItemsProps) {
 	const needle = search.trim().toLowerCase();
 	const items = FLAIR.filter(
 		(i) => owned.has(i.id) && (!needle || i.name.toLowerCase().includes(needle))
@@ -89,7 +89,7 @@ export function BackpackCosmeticsView({
 					className="font-medium text-foreground underline-offset-4 hover:underline"
 					href="/loadout?tab=site#look"
 				>
-					See your look in Loadout
+					Open the Loadout
 				</Link>
 			</div>
 			{items.length === 0 ? (
@@ -154,6 +154,27 @@ export function BackpackCosmeticsView({
 	);
 }
 
+/**
+ * The backpack's "Cosmetics" category: the player's items, and beside them
+ * `look`, the player as others see them with the slots to change (#1525). On
+ * phones the look comes first.
+ */
+export function BackpackCosmeticsView({
+	look,
+	...items
+}: CosmeticItemsProps & { look: ReactNode }) {
+	return (
+		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<aside className="lg:sticky lg:top-20 lg:order-last lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+				{look}
+			</aside>
+			<div className="min-w-0">
+				<CosmeticItems {...items} />
+			</div>
+		</div>
+	);
+}
+
 /** The backpack's Cosmetics category for the signed-in player. */
 export function BackpackCosmetics({
 	owner,
@@ -176,6 +197,7 @@ export function BackpackCosmetics({
 	return (
 		<BackpackCosmeticsView
 			equipped={mine.data.equipped}
+			look={<ProfileLook panel />}
 			onWear={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
 			owner={owner}

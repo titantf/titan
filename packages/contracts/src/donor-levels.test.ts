@@ -6,9 +6,23 @@ import {
 	donorLevelFor,
 	donorLevelLabel,
 	donorStep,
+	raiseDonorLevel,
 } from "./donor-levels";
 
 describe("donor levels (#676)", () => {
+	test("a level staff set raises the counted one and never lowers it (#1431)", () => {
+		const supporter = donorLevelFor(100);
+		expect(raiseDonorLevel(supporter, 3)).toEqual({
+			level: 3,
+			name: "Patron",
+			next: { cents: 20_000, name: "Benefactor" },
+		});
+		expect(raiseDonorLevel(supporter, 1)).toBe(supporter);
+		expect(raiseDonorLevel(supporter, 0)).toBe(supporter);
+		expect(raiseDonorLevel(null, 0)).toBeNull();
+		expect(raiseDonorLevel(null, 5)?.name).toBe("Titan");
+	});
+
 	test("five levels, each starting above the last", () => {
 		expect(DONOR_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5]);
 		for (const [i, step] of DONOR_LEVELS.entries()) {

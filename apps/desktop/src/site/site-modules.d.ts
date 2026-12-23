@@ -39,10 +39,46 @@ declare module "@hype/site/components/site/nav-row" {
 		active: boolean;
 		badge?: number;
 		bell?: boolean;
+		claim?: boolean;
 		icon: LucideIcon;
 		mark?: ReactNode;
 		small?: boolean;
 	}>;
+}
+
+declare module "@hype/site/components/site/place-list" {
+	import type { ArrangedSection } from "@hype/contracts/nav-layout-merge";
+	import type { ComponentType } from "react";
+
+	export interface PlaceItem {
+		group?: string;
+		icon?: ComponentType<{ className?: string }>;
+		title: string;
+	}
+
+	export interface PlaceHeading {
+		id: string;
+		title: string;
+	}
+
+	export interface PlaceMove {
+		after: string | null;
+		place: string;
+	}
+
+	export interface PlaceListProps {
+		fits: (id: string, place: string) => boolean;
+		headings: readonly PlaceHeading[];
+		here?: string | null;
+		itemOf: (id: string) => PlaceItem | undefined;
+		locked: ReadonlySet<string>;
+		onHide: (id: string, hidden: boolean) => void;
+		onMove: (id: string, to: PlaceMove) => void;
+		places: Readonly<Record<string, ArrangedSection>>;
+		roomy?: boolean;
+	}
+
+	export const PlaceList: ComponentType<PlaceListProps>;
 }
 
 declare module "@hype/site/lib/platform" {

@@ -56,7 +56,7 @@ async function refreshes() {
 }
 
 /** Admin XP pay notes (services/admin-xp) are logged after the action itself. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 const lastAudit = async () =>
 	(

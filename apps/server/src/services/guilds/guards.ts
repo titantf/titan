@@ -35,6 +35,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { shareGuildMoment } from "../social/moment-events";
 import type { GuildLean, MemberLean } from "./dto";
 import {
 	alreadyInGuild,
@@ -314,6 +315,10 @@ export async function addMember(
 			: { byId: joined.byId, userId: player.id, via: joined.via },
 		session
 	);
+	// A founder has their own post (./founding-post.ts).
+	if (rank !== "owner") {
+		await shareGuildMoment("guild_joined", player.id, guild, session);
+	}
 }
 
 /** Remove a member row (guarded on its rank) and give the seat back. */

@@ -10,11 +10,8 @@ import { outcomeUncertain } from "@/lib/api-client";
 import { withPictures } from "@/lib/picture-attachments";
 
 import { CommentBox, CommentBoxActions } from "./comment-box";
-import {
-	COMMENT_MAX_LENGTH,
-	canSendDraft,
-	pictureProps,
-} from "./comment-composer-parts";
+import { canSendDraft, pictureProps } from "./comment-composer-parts";
+import { COMMENT_MAX_LENGTH } from "./comment-source";
 import { MarkdownEditor } from "./markdown-editor";
 
 /**

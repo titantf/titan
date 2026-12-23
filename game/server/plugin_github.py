@@ -34,6 +34,10 @@ MAX_ZIP = 64 * 1024 * 1024
 # titan's gamedata and translations go in with its plugins (#828: a plugin newer than the server's gamedata fails).
 # Gamedata is replaced, as setup.sh does; a translation only added when the server has none (setup.sh: cp -n).
 EXTRA_RE = re.compile(r"^addons/sourcemod/((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt)$")
+# The goal files of titan-mvm-challenges (#1551): replaced and added, only on a server that has the folder (setup.sh with
+# TITAN_GAMEMODES=mvm makes it). A plugin newer than its goal files counts the wrong goals.
+GOALS = "configs/mvm-challenges"
+GOALS_RE = re.compile(rf"^addons/sourcemod/({GOALS}/[A-Za-z0-9][A-Za-z0-9._-]{{0,91}}\.cfg)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
@@ -43,8 +47,8 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
-    "titan": {"Amplifier", "addcond", "buildinghats", "cash", "default-dance", "gamevoting", "map-downloads", "mvm_headshots",
-              "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "rockthevote", "sandbox-noupdater", "smugdance", "specialragdolls",
+    "titan": {"Amplifier", "addcond", "brofist", "buildinghats", "cash", "default-dance", "gamevoting", "map-downloads", "mvm_headshots",
+              "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "rockthevote", "sandbox-noupdater", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "translationhook", "unrestricted_fov",
               "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
@@ -177,14 +181,15 @@ def load(source, sources, plugins_dir, timeout):
                 for rel in (name, f"disabled/{name}"):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
-        elif re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path:
+        elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)
+                or (repo == "titan" and GOALS_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", GOALS)))):
             rel = path[len("addons/sourcemod/"):]
             local = os.path.join(plugins_dir, "..", rel)
             there = os.path.isfile(local)
             if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
                 continue
-            if (repo == "titan" and EXTRA_RE.match(path) and 0 < size <= MAX_FILE and rel not in seen
-                    and (rel.startswith("gamedata/") or not there)):
+            if (repo == "titan" and (EXTRA_RE.match(path) or GOALS_RE.match(path)) and 0 < size <= MAX_FILE
+                    and rel not in seen and (not rel.startswith("translations/") or not there)):
                 seen.add(rel)
                 files.append({"name": rel, "size": size, "sha256": digest, "member": path})
             else:

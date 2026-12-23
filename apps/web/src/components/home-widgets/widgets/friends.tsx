@@ -50,7 +50,7 @@ export interface FriendPlaying {
  */
 export function friendsPlaying(
 	following: Iterable<string>,
-	browser: BrowserResponse | null | undefined
+	browser: { servers: readonly ServerView[] } | null | undefined
 ): FriendPlaying[] {
 	const wanted = new Set(following);
 	const seen = new Set<string>();
@@ -76,7 +76,7 @@ export function friendsPlaying(
  * followKeys.list(steamId, "following"); this read sits under that key with
  * "all" added, so a follow or unfollow marks it old too.
  */
-function useFollowingIds(steamId: string | null) {
+export function useFollowingIds(steamId: string | null) {
 	return useQuery({
 		enabled: steamId !== null,
 		queryFn: async () => {
@@ -125,6 +125,7 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 					)}
 					<PlayerLevel
 						level={player.level}
+						marks="icon"
 						rebirths={player.rebirths}
 						steamId={player.steamId}
 					/>

@@ -65,7 +65,7 @@ in `game/plugins.txt` requires an extension outside the SourceMod build above
 plus `ripext`, or a library plugin that is not listed. It reads the enabled
 vendored `.smx` too: their `__ext_*` / `__pl_*` public variables (with the
 `required` flag SourceMod checks) come straight from the bytecode
-(`scripts/game/smx.ts`), and libraries resolve by name against the titan
+(`scripts/game/smx.ts`), and libraries resolve by name against the Titan
 plugins, the `libraries` of enabled `plugins.json` entries and the stock
 `adminmenu`. That is why `auto_steam_update`, `discord`,
 `workshopbrowserstrip` (SteamWorks) live in `plugins/disabled/`, because
@@ -140,7 +140,7 @@ step for the active ones (start with `tf2attributes`, `tf_econ_data`,
 `scripting/include/` holds ~470 files, most of them used only by
 `scripting/legacy/` or by nothing. `compile.sh` searches SourceMod's own
 include dir first, so the SM 1.10 copies of stock includes in the repo are
-never compiled. What the titan plugins actually reach outside
+never compiled. What the Titan plugins actually reach outside
 `include/titan/` is 8 third-party files: `SteamWorks.inc`, `idlesystem.inc`,
 `ripext.inc` + `ripext/{http,json}.inc` (byte-identical to the pinned ripext
 1.3.2 artifact), `sourcebanspp.inc`, `tf2attributes.inc` and `tf2items.inc`.

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
@@ -304,6 +305,19 @@ function KindInputs({
 							value === "Chest" ? "Plain chest" : value.replace("Chest_", ""),
 						value,
 					}))}
+					value={name}
+				/>
+			);
+		case "ragdoll":
+			return (
+				<ListInput
+					help="Only looks the game plugin knows. Random shows another one for every body."
+					id="item-fn-list"
+					label="Look of the body"
+					onChange={(next) => onParts({ name: next })}
+					options={Object.entries(DEATH_RAGDOLL_LOOKS).map(
+						([value, label]) => ({ label, value })
+					)}
 					value={name}
 				/>
 			);

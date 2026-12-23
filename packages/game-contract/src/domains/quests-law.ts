@@ -4,7 +4,9 @@
 // missions (§6, §12, §13 "quests-law"):
 // - events `quests.pin`, `quests.replace` (imm), `quests.report` and the
 //   server-scoped `missions.complete` [value], `sidequests.start` and
-//   `sidequests.complete` [value] (side quests: ./quests-law-sidequests.ts);
+//   `sidequests.complete` [value] (side quests: ./quests-law-sidequests.ts),
+//   replaced by `teamcontracts.start` and `teamcontracts.complete` [value],
+//   the one team contract system (./quests-law-team-contracts.ts);
 // - counters `quest:<playerQuestId>` (progress, completion + rewards server-side;
 //   `quest:drop` is the periodic drop-check tick) and `mission:<missionKey>:<team>`
 //   (team mission tally, audit only);
@@ -30,6 +32,7 @@ import {
 
 export * from "./quests-law-scale";
 export * from "./quests-law-sidequests";
+export * from "./quests-law-team-contracts";
 
 /** Domain key. */
 export const questsLawDomain = "quests-law" as const;

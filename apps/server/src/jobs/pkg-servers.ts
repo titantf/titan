@@ -82,7 +82,8 @@ const fxRates = defineJob({
  * The published build (Admin → Servers → Builds, the `version` the game
  * servers compare with) is the plugins-stable release the servers install,
  * read from its manifest on GitHub every 5 minutes and at each API start
- * (titantf/titan#952, #1044). Nothing else sets it.
+ * (titantf/titan#952, #1044). A server that reports a newer build makes the
+ * API read it sooner (followReportedBuild, #1072). Nothing else sets it.
  */
 const publishedBuildSync = defineJob({
 	name: "published-build-sync",

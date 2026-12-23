@@ -21,9 +21,19 @@ export interface ChestContentsPool {
 	total: number;
 }
 
+/** The odds of an Unusual title or building title (#1449). */
+export interface ChestUnusualOdds {
+	/** Chance in percent that a title from the chest comes out Unusual. */
+	chancePct: number;
+	/** How many effects it can come with, each equally likely. */
+	effects: number;
+}
+
 export interface ChestContents {
 	chest: ItemDef;
 	pools: ChestContentsPool[];
+	/** Null when the chest holds no title and no building title. */
+	unusual: ChestUnusualOdds | null;
 }
 
 export const chestContentsSchema = z.object({
@@ -36,6 +46,7 @@ export const chestContentsSchema = z.object({
 			total: z.number(),
 		})
 	),
+	unusual: z.object({ chancePct: z.number(), effects: z.number() }).nullable(),
 });
 
 // Compile-time check: the schema describes exactly the exported type.

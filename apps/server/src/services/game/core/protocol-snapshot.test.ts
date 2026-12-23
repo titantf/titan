@@ -339,13 +339,13 @@ describe("MOTD single sign-on", () => {
 		).toBe(0);
 	});
 
-	test("never for staff accounts", async () => {
+	test("staff get a link too (player rights only: motd-signin.test.ts)", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);
 		await sim.flush();
 		await UserModel.updateOne({ steamId: A }, { $set: { role: "mod" } });
 		const res = await sim.request("POST", `/players/${A}/motd-token`, {});
-		expect(res.status).toBe(403);
+		expect(res.status).toBe(200);
 	});
 });
 

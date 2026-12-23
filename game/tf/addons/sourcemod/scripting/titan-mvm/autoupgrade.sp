@@ -1,6 +1,7 @@
 // titan-mvm: optional auto-upgrade (titantf/titan#817, #1327).
 //
-//   sm_autoupgrade   players: turns auto-upgrade on or off (the same switch as !settings > General)
+//   sm_autoupgrade    players: turns auto-upgrade on or off (the same switch as !settings > General)
+//   sm_upgradeorder   players: what it buys first, per class (autoupgrade-order.sp)
 //
 // The choice is the account setting mvmAutoUpgrade (packages/contracts/src/player-settings.ts,
 // !settings > General and the website), read through titan-api. It is on for everyone: only an
@@ -26,30 +27,40 @@
 // map switches the station to another list, and the next second after a batch that hit its limit. Each
 // of these also retries what TF2 turned down. While the no upgrades side quest runs, nothing is bought.
 //
+// The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
+// until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
+// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp).
+//
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
 // is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
 // upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
-// keeps the prices, the caps, the checkpoint of a lost wave and its own full refund on a class
-// change. Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
+// keeps the prices, the caps and the checkpoint of a lost wave. A class change in the class menu gives
+// nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
+// Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
-// Plans: configs/titan-mvm-autoupgrade.txt (setup.sh installs it), one step per line,
-// "<class> <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch or
-// player. A server without that file uses the same plans built into autoupgrade-data.sp.
+// Plans: autoupgrade-plans.sp, built into the plugin. A player can change the order of a plan.
 // Log lines (grep "autoupgrade:"); each buy or skip: autoupgrade-spend.sp.
 //   autoupgrade: loaded titan-mvm <version>, mode=opt-out (default on, only an explicit off keeps it off), stored in setting mvmAutoUpgrade, else cookie titan_mvm_autoupgrade
 //   autoupgrade: <steamid> turned it on|off with !autoupgrade (kept in setting|cookie|session)
 //   autoupgrade: <player> had it off|on in game: turned off|on in !settings too
 //
-// Each player who has it on gets one chat line about it when a mission starts (their first spawn on
-// RED with that mission). Who turned it off is left alone.
+// What was bought shows in a centre hint (autoupgrade-hint.sp), with one upgrade sound per batch.
+// When a mission starts (a player's first spawn on RED with it), chat says once whether it is on or
+// off and which command changes that (#1550).
 
 #undef REQUIRE_EXTENSIONS
 #include <clientprefs>
 #define REQUIRE_EXTENSIONS
 
+#include "autoupgrade-say.sp"
 #include "autoupgrade-data.sp"
+#include "autoupgrade-items.sp"
+#include "autoupgrade-hint.sp"
+#include "autoupgrade-order.sp"
 #include "autoupgrade-spend.sp"
+#include "autoupgrade-refund.sp"
+#include "autoupgrade-order-menu.sp"
 
 #define AUTO_SETTING "mvmAutoUpgrade"
 #define AUTO_LOAD_WAIT 20.0
@@ -84,6 +95,7 @@ static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
 void AutoUpgrade_MarkOptional()
 {
 	MarkNativeAsOptional("TitanMissions_NoUpgradesRunning");
+	AutoRefund_CreateNative();
 }
 
 /** From UpgradeFiles_OnMapStart: registers once, reloads the plans, forgets the last map's list. */
@@ -97,7 +109,8 @@ void AutoUpgrade_OnMapStart()
 			// The choice while titan-api lacks the setting.
 			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade while the setting mvmAutoUpgrade is not stored (1 on, 0 off)", CookieAccess_Private);
 		}
-		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan");
+		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you");
+		RegConsoleCmd("sm_upgradeorder", Command_UpgradeOrder, "Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnWaveStart, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("upgrades_file_changed", AutoUpgrade_OnRetry);
@@ -108,9 +121,12 @@ void AutoUpgrade_OnMapStart()
 			TITAN_VERSION, commit[0] != '\0' ? " " : "", commit, AUTO_SETTING, s_hAutoCookie == null ? " (no clientprefs: this session)" : "");
 	}
 	AutoUpgrade_DataOnMapStart();
-	AutoUpgrade_Retry();
+	PrecacheScriptSound(AUTO_SOUND);
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		s_iAutoCash[client] = -1;
+		AutoUpgrade_ForgetAll(client);
+		AutoHint_Forget(client);
 		s_fAutoSeen[client] = 0.0;
 		s_fAutoOpen[client] = 0.0;
 		s_sAutoMissionHint[client][0] = '\0';
@@ -149,10 +165,14 @@ Action AutoUpgrade_MissionHint(Handle timer, int user)
 	{
 		return Plugin_Stop;
 	}
-	if (AutoUpgrade_Choice(client) == AutoChoice_On)
+	AutoChoice choice = AutoUpgrade_Choice(client);
+	if (choice == AutoChoice_Loading)
 	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades. Type !autoupgrade to turn it off.");
+		// A stored off may still be on its way: AUTO_LOAD_WAIT seconds at most.
+		CreateTimer(3.0, AutoUpgrade_MissionHint, user, TIMER_FLAG_NO_MAPCHANGE);
+		return Plugin_Stop;
 	}
+	AutoSay_MissionStart(client, choice == AutoChoice_On);
 	return Plugin_Stop;
 }
 
@@ -170,6 +190,11 @@ void AutoUpgrade_OnWaveStart(Event event, const char[] name, bool dontBroadcast)
 void AutoUpgrade_OnRetry(Event event, const char[] name, bool dontBroadcast)
 {
 	AutoUpgrade_Retry();
+	// The caps that were reached may be open again: a lost wave takes back what was bought in it.
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		AutoUpgrade_ForgetAll(client);
+	}
 }
 
 /** Every player is tried again, upgrades TF2 turned down included. */
@@ -178,7 +203,7 @@ static void AutoUpgrade_Retry()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iAutoCash[client] = -1;
-		AutoUpgrade_Forget(client);
+		AutoUpgrade_ForgetRefused(client);
 	}
 }
 
@@ -201,9 +226,25 @@ public Action Command_AutoUpgrade(int client, int args)
 	return Plugin_Handled;
 }
 
+public Action Command_UpgradeOrder(int client, int args)
+{
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[titan-mvm] Players choose their upgrade order in game.");
+		return Plugin_Handled;
+	}
+	AutoUpgrade_Own(client);
+	if (AutoUpgrade_Choice(client) == AutoChoice_Off)
+	{
+		Titan_PrintToChat(client, AUTO_TEXT_ORDER_WAITS);
+	}
+	AutoOrder_Open(client);
+	return Plugin_Handled;
+}
+
 /**
  * Saves the choice where it lasts (the setting, else the cookie, else this session) and always
- * answers with the new state: a short line, so chat never drops or cuts it (#1327).
+ * answers with the new state: short lines, so chat never drops or cuts them (#1327, #1550).
  */
 static void AutoUpgrade_Set(int client, bool on)
 {
@@ -231,19 +272,9 @@ static void AutoUpgrade_Set(int client, bool on)
 	s_iAutoCash[client] = -1;
 	AutoUpgrade_Forget(client);
 	char steamid[32];
-	if (!GetClientAuthId(client, AuthId_Steam3, steamid, sizeof(steamid)))
-	{
-		strcopy(steamid, sizeof(steamid), "[U:1:?]");
-	}
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s turned it %s with !autoupgrade (kept in %s)", steamid, on ? "on" : "off", kept);
-	if (on)
-	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: your cash buys your class's upgrades for you. Type !autoupgrade again to turn it off.");
-	}
-	else
-	{
-		Titan_PrintToChat(client, "Auto-upgrade is off: you buy your own upgrades. Type !autoupgrade to turn it on again.");
-	}
+	AutoSay_Switched(client, on);
 }
 
 /** Resets a client's state when the slot changed hands. */
@@ -263,7 +294,9 @@ static void AutoUpgrade_Own(int client)
 	s_iAutoCash[client] = -1;
 	s_iAutoClass[client] = 0;
 	s_sAutoMissionHint[client][0] = '\0';
-	AutoUpgrade_Forget(client);
+	AutoUpgrade_ForgetAll(client);
+	AutoHint_Forget(client);
+	AutoOrder_Forget(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
@@ -364,6 +397,16 @@ static bool AutoUpgrade_QuestBlocks()
 
 Action AutoUpgrade_Tick(Handle timer)
 {
+	bool carrying[MAXPLAYERS + 1];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			AutoUpgrade_Own(client);
+			AutoHint_Tick(client);
+			carrying[client] = CashCarry_Tick(client); // before anything is bought (#1539)
+		}
+	}
 	bool checked = false, between = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -371,14 +414,13 @@ Action AutoUpgrade_Tick(Handle timer)
 		{
 			continue;
 		}
-		AutoUpgrade_Own(client);
 		if (AutoUpgrade_Choice(client) != AutoChoice_On)
 		{
 			// Turned on again later (!settings, the website): try at once, not at the next cash change.
 			s_iAutoCash[client] = -1;
 			continue;
 		}
-		if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+		if (carrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
 		{
 			continue;
 		}
@@ -411,6 +453,12 @@ Action AutoUpgrade_Tick(Handle timer)
 			s_iAutoCash[client] = -1;
 			AutoUpgrade_Forget(client);
 		}
+		// Changed in !upgradeorder or on the website: the new order is tried at once.
+		if (AutoOrder_Changed(client, class))
+		{
+			s_iAutoCash[client] = -1;
+			AutoUpgrade_Forget(client);
+		}
 		int cash = AutoUpgrade_Cash(client);
 		if (cash == s_iAutoCash[client])
 		{
@@ -428,6 +476,11 @@ Action AutoUpgrade_Tick(Handle timer)
 		bool more = AutoUpgrade_Spend(client, class);
 		// A batch that hit its limit goes on next second, not only at the next cash change.
 		s_iAutoCash[client] = more ? -1 : AutoUpgrade_Cash(client);
+		if (more)
+		{
+			// Also when the wave has started: a lot of cash takes more than AUTO_OPEN seconds to spend.
+			s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
+		}
 	}
 	return Plugin_Continue;
 }

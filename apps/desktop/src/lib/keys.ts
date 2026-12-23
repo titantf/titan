@@ -15,6 +15,8 @@ export const keys = {
 	info: ["info"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],
+	/** Refreshed with the notifications. */
+	noticeSettings: ["notifications", "settings"],
 	notifications: ["notifications"],
 	pings: ["pings"],
 	servers: ["servers"],

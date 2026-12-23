@@ -23,6 +23,8 @@ import { STEAM_RETRY_MS, type SteamWebApi } from "./web-api";
 export const STEAM_READ_TTL_MS = 10 * 60_000;
 /** A forced refresh still reuses a read younger than this. */
 export const MIN_REFRESH_MS = 60_000;
+/** The same for a private backpack: its owner opens it and asks right away. */
+export const MIN_PRIVATE_REFRESH_MS = 10_000;
 /** How long a read is kept as a fallback for when Steam cannot be asked. */
 export const STALE_LIMIT_MS = 60 * 60_000;
 
@@ -51,7 +53,8 @@ export interface PlayerItemsRead {
 }
 
 export interface ReadPlayerItemsOptions {
-	/** Ask Steam again unless the last read is under a minute old. */
+	/** Ask Steam again unless the last read is under a minute old (ten seconds
+	 * for a private backpack). */
 	refresh?: boolean;
 	scope?: PlayerItemsScope;
 }
@@ -91,6 +94,14 @@ interface Pending {
 
 const covers = (have: PlayerItemsScope, want: PlayerItemsScope): boolean =>
 	have === "all" || want === "equipped";
+
+/** How old a kept read may be and still answer. */
+function maxAgeOf({ outcome }: StoredPlayer, refresh: boolean): number {
+	if (!refresh) {
+		return STEAM_READ_TTL_MS;
+	}
+	return outcome === "private" ? MIN_PRIVATE_REFRESH_MS : MIN_REFRESH_MS;
+}
 
 function toRead(
 	{ storedAt, value }: Snapshot<StoredPlayer>,
@@ -197,8 +208,7 @@ export function createSteamReader({
 	): Promise<PlayerItemsRead> {
 		const kept = players.get(steamId);
 		const cached = kept && covers(kept.value.scope, scope) ? kept : undefined;
-		const maxAge = refresh ? MIN_REFRESH_MS : STEAM_READ_TTL_MS;
-		if (cached && now() - cached.storedAt < maxAge) {
+		if (cached && now() - cached.storedAt < maxAgeOf(cached.value, refresh)) {
 			return toRead(cached, false);
 		}
 		try {

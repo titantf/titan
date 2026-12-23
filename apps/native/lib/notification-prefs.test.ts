@@ -17,8 +17,11 @@ const prefs: NotificationPreferences = {
 		PUSH_CATEGORIES.map((c) => [c, true])
 	) as NotificationPreferences["categories"],
 	eventReminders: true,
+	launcher: true,
+	launcherQuietInGame: true,
 	push: true,
 	quietHours: { enabled: false, end: 420, start: 1320, timezone: "" },
+	showPrivateText: false,
 };
 
 describe("mergePreferences", () => {

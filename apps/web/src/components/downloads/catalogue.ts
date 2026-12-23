@@ -57,11 +57,11 @@ export const SECTIONS: DownloadSection[] = [
 					pic("titan-content", "village", "A wave in a village square"),
 				],
 				description:
-					"Titan's custom item sounds, models, particles and maps. They download by themselves when you join a titan server and update the same way. Titan Launcher installs them ahead of time, so joining is quick.",
+					"Titan's custom item sounds, models, particles and maps. They download by themselves when you join a Titan server and update the same way. Titan Launcher installs them ahead of time, so joining is quick.",
 				icon: "core",
 				install: [
 					"In TF2, open Options, then Multiplayer, and set custom downloads to Allow all custom files from server.",
-					"Join any titan server. The content downloads while you connect.",
+					"Join any Titan server. The content downloads while you connect.",
 					"Or install Titan Launcher for Windows or Mac from the top of this page to get it all before you join. It also keeps it up to date.",
 				],
 				links: [["Find a server", "/servers"]],
@@ -239,7 +239,7 @@ export const SECTIONS: DownloadSection[] = [
 					pic("image-pack", "snow", "A frying pan swing on a snowy map"),
 				],
 				description:
-					"Every picture from the We Are Titan site: about 3,600 screenshots of titan players, maps and moments.",
+					"Every picture from the We Are Titan site: about 3,600 screenshots of Titan players, maps and moments.",
 				links: [
 					[
 						"Download",

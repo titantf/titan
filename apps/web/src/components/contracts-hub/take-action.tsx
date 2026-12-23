@@ -42,7 +42,8 @@ export function TakeAction({
 			<a
 				className={cn(
 					buttonVariants({ size: "lg", variant: "outline" }),
-					"w-full"
+					// A narrow card wraps the words instead of running over the edge.
+					"h-auto min-h-9 w-full whitespace-normal py-2 text-center"
 				)}
 				href={steamSignInUrl("/contracts")}
 			>

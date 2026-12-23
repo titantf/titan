@@ -10,13 +10,14 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
-import { TitleGlyph, titleToneClass } from "./title-chip";
+import { TitleGlyph, titleFillStyle, titleToneClass } from "./title-chip";
 
-/** The full list of every title held now. */
-export const TITLE_HOLDERS_HREF = "/titles/holders" as Route;
+/** Every title held now: the titles page. */
+export const TITLE_HOLDERS_HREF = "/titles" as Route;
 
 const DAY = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",
@@ -40,11 +41,14 @@ export function sinceDay(iso: string): string {
 
 /**
  * The title's own page: a title of the day or a region owner is a plaque on
- * /titles, an earned title is its store item. Null when it has none.
+ * its tab of /titles, an earned title is its store item. Null when it has none.
  */
 export function titleHref(row: TitleHoldersRow): Route | null {
-	if (row.kind === "region" || row.kind === "daily") {
+	if (row.kind === "daily") {
 		return `/titles#${row.id}` as Route;
+	}
+	if (row.kind === "region") {
+		return `/titles?tab=weekly#${row.id}` as Route;
 	}
 	if (!row.itemId) {
 		return null;
@@ -53,7 +57,7 @@ export function titleHref(row: TitleHoldersRow): Route | null {
 	return href as Route;
 }
 
-/** The title's picture: its tone and drawing, or an earned title's colour. */
+/** The title's picture: its colours and drawing, or an earned title's colour. */
 export function TitleMark({
 	className,
 	row,
@@ -70,6 +74,7 @@ export function TitleMark({
 					titleToneClass(row.tone),
 					className
 				)}
+				style={titleFillStyle(row.id)}
 			>
 				<TitleGlyph className="size-5" icon={row.icon} />
 			</span>
@@ -145,6 +150,7 @@ export function Holder({
 			>
 				{player.name}
 			</PlayerName>
+			<PlayerRole steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

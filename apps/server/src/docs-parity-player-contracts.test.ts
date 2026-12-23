@@ -1,4 +1,4 @@
-// The player jobs page (apps/fumadocs/content/docs/progression/player-contracts.mdx)
+// The Workshop contracts page (apps/fumadocs/content/docs/progression/player-contracts.mdx)
 // quotes every limit the server enforces; each number is compared with the
 // shared rules (packages/contracts player-contract-rules) and the contract fee
 // constants, so the page cannot drift. Pure: no database. (docs-parity.test.ts
@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { ITEM_REWARD_LIMITS as I } from "@hype/contracts/item-reward-limits";
 import {
 	PLAYER_CONTRACT_GOALS as G,
 	PLAYER_CONTRACT_LIMITS as L,
@@ -24,13 +25,13 @@ const page = readFileSync(
 const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US")}`;
 const days = (n: number) => `${n} days`;
 
-describe("player jobs docs quote the server's limits", () => {
+describe("Workshop contract docs quote the server's limits", () => {
 	test("gates", () => {
 		expect(page).toContain(
-			`| Post a job | **level ${L.authorMinLevel}** or higher | at least **${days(L.authorMinAccountDays)}** |`
+			`| Post a contract | **level ${L.authorMinLevel}** or higher | at least **${days(L.authorMinAccountDays)}** |`
 		);
 		expect(page).toContain(
-			`| Take a job | **level ${L.completerMinLevel}** or higher | at least **${days(L.completerMinAccountDays)}** |`
+			`| Take a contract | **level ${L.completerMinLevel}** or higher | at least **${days(L.completerMinAccountDays)}** |`
 		);
 	});
 
@@ -43,10 +44,16 @@ describe("player jobs docs quote the server's limits", () => {
 		expect(page).toContain(
 			`**${L.feePercent}% of the pool, at least ${usd(L.feeMinCents)}**`
 		);
-		expect(page).toContain(`at most **${L.maxOpenPerAuthor} open jobs**`);
+		expect(page).toContain(`at most **${L.maxOpenPerAuthor} open contracts**`);
 		expect(page).toContain(
-			`fund at most **${usd(L.dailyFundedMaxCents)}** of jobs per day (UTC)`
+			`fund at most **${usd(L.dailyFundedMaxCents)}** of contracts per day (UTC)`
 		);
+	});
+
+	test("item rewards", () => {
+		expect(page).toContain(`up to **${I.kindsMax} different items**`);
+		expect(page).toContain(`up to **${I.quantityMax} of one item** per player`);
+		expect(page).toContain(`At most **${I.heldMax} items** can be held`);
 	});
 
 	test("objectives", () => {
@@ -70,7 +77,7 @@ describe("player jobs docs quote the server's limits", () => {
 		expect(page).toContain("still open 2 days after its deadline");
 		expect(page).toContain(`within **${L.reviewTimeoutHours} hours**`);
 		expect(page).toContain(
-			`Once **${L.trustedApprovedCount}** of your jobs went live and none was`
+			`Once **${L.trustedApprovedCount}** of your contracts went live and none was`
 		);
 		expect(page).toContain(`in the last **${L.trustedTakedownFreeDays} days**`);
 	});
@@ -79,6 +86,6 @@ describe("player jobs docs quote the server's limits", () => {
 		expect(page).toContain(
 			`at most **${L.payoutsPerCompleterPerAuthor} times per author** in any **${days(L.payoutWindowDays)}**`
 		);
-		expect(page).toContain("**one run per job**");
+		expect(page).toContain("**one run per contract**");
 	});
 });

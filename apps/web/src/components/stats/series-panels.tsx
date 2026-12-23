@@ -79,7 +79,7 @@ export function RangePanels({
 				{Object.entries(panels).map(([bucket, points]) => {
 					const title = `${RANGE_LABELS[range]}, ${BUCKET_TITLES[bucket] ?? bucket}`;
 					return (
-						<div className="rounded-lg border p-3" key={bucket}>
+						<div className="rounded-lg bg-tint p-3" key={bucket}>
 							<div className="mb-2 font-medium text-xs">{title}</div>
 							<BarChart
 								data={points}

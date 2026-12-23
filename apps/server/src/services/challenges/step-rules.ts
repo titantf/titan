@@ -15,7 +15,9 @@ export function stepRules(source: LawSource): HubStepRules | undefined {
 	}
 	const fromStart = (filter.startTimer?.seconds ?? 0) > 0;
 	const seconds =
-		(fromStart ? filter.startTimer?.seconds : filter.timer?.seconds) ?? 0;
+		(fromStart ? filter.startTimer?.seconds : filter.timer?.seconds) ??
+		filter.maxDuration ??
+		0;
 	const rules: HubStepRules = {
 		classes: [...(filter.self?.classes ?? [])],
 		maps: (filter.maps?.any ?? []).map((m) =>

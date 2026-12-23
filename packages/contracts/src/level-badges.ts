@@ -1,6 +1,7 @@
 /*
  * Level badges (#1240): one badge per admin rank (#1164), per contributor
- * level and per donor level (#676), and their small in-game chat icons (#1241).
+ * level, per donor level (#676) and per Hero, YouTube and Twitch level (#1431),
+ * and their small in-game chat icons (#1241).
  *
  * Badges are static 64 x 64 SVGs in apps/web/public/level-badges (no text, so
  * no fonts), the same in light and dark. Prestige climbs as on the medals
@@ -13,6 +14,9 @@
  *   rivets, Architect gems.
  *   Donor: a heart on emerald enamel in a scalloped rim, the same metals as
  *   the contributor levels; Benefactor adds rivets, Titan gems.
+ *   Hero: a star on amber enamel in a sunburst rim. YouTube: a play button on
+ *   red enamel in a screen. Twitch: a broadcast on purple enamel in a hexagon.
+ *   All three climb in the same metals, with rivets at 4 and gems at 5.
  *
  * Chat icons are coloured glyphs that titan's plugins already print in TF2
  * chat (★ ☆ ✦ ✧), as `\x07RRGGBB` + glyph per part: the star in the role's
@@ -24,6 +28,7 @@
  */
 
 import type { AdminRank } from "./admin-xp";
+import type { LevelRole } from "./role-levels";
 
 export const LEVEL_BADGE_DIR = "/level-badges";
 
@@ -137,6 +142,58 @@ export const DONOR_LEVEL_BADGES: readonly LevelBadgeArt[] = [
 		src: `${LEVEL_BADGE_DIR}/donor-5.svg`,
 	},
 ];
+
+/** Levels 1 to 5 of a role: its star in `color`, sparkles in the rim's metal. */
+const levelArt = (role: LevelRole, color: string): readonly LevelBadgeArt[] => {
+	const chats: readonly ChatIcon[] = [
+		[["☆", color]],
+		[
+			["★", color],
+			["✧", "CACED3"],
+		],
+		[
+			["★", color],
+			["✧", "EFCA61"],
+		],
+		[
+			["✧", "C2DEE1"],
+			["★", color],
+			["✧", "C2DEE1"],
+		],
+		[
+			["✦", "AFE0F7"],
+			["★", color],
+			["✦", "AFE0F7"],
+		],
+	];
+	return chats.map((chat, i) => ({
+		chat,
+		src: `${LEVEL_BADGE_DIR}/${role}-${i + 1}.svg`,
+	}));
+};
+
+/** Enamel colours of the Hero, Twitch and YouTube badges, also of their titles. */
+export const ROLE_LEVEL_BADGE_COLORS = {
+	hero: "E07A12",
+	twitch: "7A45E6",
+	youtube: "D8202B",
+} as const;
+
+/** The badges of every role with levels (ROLE_LEVELS), index 0 is level 1. */
+export const ROLE_LEVEL_BADGES: Record<LevelRole, readonly LevelBadgeArt[]> = {
+	contributor: CONTRIBUTOR_LEVEL_BADGES,
+	donor: DONOR_LEVEL_BADGES,
+	hero: levelArt("hero", ROLE_LEVEL_BADGE_COLORS.hero),
+	twitch: levelArt("twitch", ROLE_LEVEL_BADGE_COLORS.twitch),
+	youtube: levelArt("youtube", ROLE_LEVEL_BADGE_COLORS.youtube),
+};
+
+/** The badge of a role's level (clamped to 1-5). */
+export function roleLevelBadge(role: LevelRole, level: number): LevelBadgeArt {
+	const badges = ROLE_LEVEL_BADGES[role];
+	const i = Math.min(badges.length - 1, Math.max(0, Math.floor(level) - 1));
+	return badges[i] as LevelBadgeArt;
+}
 
 /** The badge of a contributor level (clamped to 1-5). */
 export function contributorLevelBadge(level: number): LevelBadgeArt {

@@ -97,7 +97,7 @@ export const discordGameRoutes = (authNote: string, idNote: string) =>
 		.get(
 			"/contracts",
 			describe({
-				description: `${authNote} ${idNote} The running contracts, quests and challenge packs of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the quest and side contract slots. status "not_linked": no linked account. private true means the profile is private: the bot answers the asker only.`,
+				description: `${authNote} ${idNote} The running daily, market and campaign contracts of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the daily contract and side contract slots. status "not_linked": no linked account. private true means the profile is private: the bot answers the asker only.`,
 				response: contractsViewSchema,
 				summary: "The asker's contracts for the Discord bot",
 				tags: ["discord"],
@@ -109,9 +109,9 @@ export const discordGameRoutes = (authNote: string, idNote: string) =>
 		.get(
 			"/challenge",
 			describe({
-				description: `${authNote} ${idNote} This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs.`,
+				description: `${authNote} ${idNote} This week's community goal (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no goal runs.`,
 				response: challengeViewSchema,
-				summary: "The community challenge for the Discord bot",
+				summary: "The community goal for the Discord bot",
 				tags: ["discord"],
 			}),
 			validate("header", askerHeader),

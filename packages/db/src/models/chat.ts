@@ -76,6 +76,12 @@ export const CHAT_SIGNAL_TTL_SECONDS = 60;
  */
 export const QUIET_DELETES_SIGNAL = "quietDeletes";
 
+/**
+ * Kind of the signal written when a player blocks or unblocks someone (#1313):
+ * `userId` is the blocker, whose open chat streams read their blocks again.
+ */
+export const BLOCKS_SIGNAL = "blocks";
+
 const isTyping = function (this: { kind?: string }) {
 	return this.kind === "typing";
 };
@@ -86,7 +92,7 @@ const chatSignalSchema = new Schema(
 		channel: { required: isTyping, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date },
 		kind: {
-			enum: ["typing", QUIET_DELETES_SIGNAL],
+			enum: ["typing", QUIET_DELETES_SIGNAL, BLOCKS_SIGNAL],
 			required: true,
 			type: String,
 		},
@@ -140,6 +146,43 @@ export const ChatMapChangeModel = defineModel(
 	chatMapChangeSchema
 );
 export type ChatMapChange = InferSchemaType<typeof chatMapChangeSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* ChatMapLine: "is changing to" / "is now on" of a server, printed in the     */
+/* chat of the other game servers (titantf/titan#1513). Hidden rows are kept   */
+/* so the start of a map finds the change it belongs to. Not a chat message;   */
+/* rows delete themselves (TTL). New; no legacy table.                         */
+/* -------------------------------------------------------------------------- */
+/** Seconds a map line lives before MongoDB's TTL monitor removes it. */
+export const CHAT_MAP_LINE_TTL_SECONDS = 30 * 60;
+
+const chatMapLineSchema = new Schema(
+	{
+		/** When it happened on the server (the event's occurrence time). */
+		at: { required: true, type: Date },
+		/** Server "ip:port" (same ids as `ChatMessage.channel`). */
+		channel: { required: true, trim: true, type: String },
+		/** Nobody was playing when the change began. */
+		empty: { default: false, type: Boolean },
+		map: { required: true, trim: true, type: String },
+		/** The second line of a change that was shown: free of the limits. */
+		paired: { default: false, type: Boolean },
+		phase: { enum: ["changing", "started"], required: true, type: String },
+		/** Display name of the server at the time ("" when not public). */
+		serverName: { default: "", type: String },
+		/** Whether the other servers print it. */
+		shown: { default: false, type: Boolean },
+	},
+	{ collection: "chat_map_lines", versionKey: false }
+);
+chatMapLineSchema.index({ channel: 1, at: -1 });
+chatMapLineSchema.index(
+	{ at: 1 },
+	{ expireAfterSeconds: CHAT_MAP_LINE_TTL_SECONDS }
+);
+
+export const ChatMapLineModel = defineModel("ChatMapLine", chatMapLineSchema);
+export type ChatMapLine = InferSchemaType<typeof chatMapLineSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* ChatQuotaLock — per-user lock document used to serialise quota-limited      */

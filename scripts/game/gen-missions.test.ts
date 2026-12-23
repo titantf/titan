@@ -10,6 +10,11 @@ import {
 	POOL_OFF_MISSIONS_MAX,
 } from "../../packages/contracts/src/staff-map-pools";
 import {
+	ARCHIVE_JSON_PATH,
+	ARCHIVE_PATH,
+	buildArchive,
+} from "./archive-missions";
+import {
 	buildMissions,
 	countWaves,
 	describePopfile,
@@ -84,6 +89,24 @@ test("pulled missions: a name per line, comments and case ignored", () => {
 	).toEqual(new Set(["mvm_alps_adv", "mvm_alps_exp"]));
 });
 
+test("server-only missions: not a pulled one, nor one the repo has", () => {
+	const mission = { label: "A", tier: "advanced", waves: 3 } as const;
+	const repo = new Map([["mvm_a", [{ ...mission, name: "mvm_a_adv_one" }]]]);
+	const text =
+		"// why\nMVM_A_adv_one mvm_a 3\nmvm_a_exp_two mvm_a 5\nmvm_a_adv_off mvm_a 1\n";
+	expect(buildArchive(text, repo, new Set(["mvm_a_adv_off"]))).toEqual(
+		new Map([
+			[
+				"mvm_a",
+				[{ label: "Two", name: "mvm_a_exp_two", tier: "expert", waves: 5 }],
+			],
+		])
+	);
+	expect(() => buildArchive("mvm_b_adv mvm_a 1", repo, new Set())).toThrow(
+		"not a mission of mvm_a"
+	);
+});
+
 describe("the committed list", () => {
 	const missions = buildMissions();
 	const root = join(import.meta.dir, "..", "..");
@@ -93,6 +116,22 @@ describe("the committed list", () => {
 		expect(readFileSync(path, "utf8").replaceAll("\r\n", "\n")).toBe(
 			renderMissions(missions)
 		);
+	});
+
+	test("so is the list of missions only the servers have", () => {
+		const archive = buildArchive(
+			readFileSync(join(root, ARCHIVE_PATH), "utf8"),
+			missions,
+			readPulled(readFileSync(join(root, PULLED_PATH), "utf8"))
+		);
+		const path = join(root, ARCHIVE_JSON_PATH);
+		expect(readFileSync(path, "utf8").replaceAll("\r\n", "\n")).toBe(
+			renderMissions(archive)
+		);
+		for (const { label, name } of [...archive.values()].flat()) {
+			expect({ name, ok: isPoolMission(name) }).toEqual({ name, ok: true });
+			expect(label).not.toMatch(SEPARATOR);
+		}
 	});
 
 	test("leaves out the pulled missions (titantf/titan#708)", () => {

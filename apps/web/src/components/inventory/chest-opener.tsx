@@ -98,7 +98,7 @@ export function ChestOpener({
 				}
 			/>
 
-			<ChestKindsBar chests={items} />
+			<ChestKindsBar kinds={kinds} />
 
 			<QueryState
 				empty={

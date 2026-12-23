@@ -37,6 +37,9 @@ pub async fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: 
     if next.link_handler != settings.link_handler {
         crate::portable::sync_link(&app, next.link_handler);
     }
+    if next.windows_notifications != settings.windows_notifications {
+        crate::notices::wake(&app);
+    }
     *settings = next.clone();
     Ok(next)
 }

@@ -65,17 +65,21 @@ export const isChildOpen = (
 			isChildOpen(page, pathname, viewer, flags)
 		));
 
-/** True on the entry's own pages, its visible sub-pages included. */
+/**
+ * True on the entry's own pages, its visible sub-pages included, but not on
+ * a page below its address that is a row of its own (`apart`).
+ */
 export const isInSection = (
 	item: NavItem,
 	pathname: string,
 	viewer: { role?: string | null } | null | undefined,
 	flags?: NavFlags
 ): boolean =>
-	isActivePath(pathname, item.href) ||
-	(item.children ?? []).some((child) =>
-		isChildOpen(child, pathname, viewer, flags)
-	);
+	!(item.apart ?? []).some((href) => isActivePath(pathname, href)) &&
+	(isActivePath(pathname, item.href) ||
+		(item.children ?? []).some((child) =>
+			isChildOpen(child, pathname, viewer, flags)
+		));
 
 /** Entries that are app routes (no external links). */
 export const internalItems = (items: NavEntry[]): NavItem[] =>

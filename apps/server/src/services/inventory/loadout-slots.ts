@@ -4,6 +4,13 @@ import {
 	BUILDING_TITLE_ITEM_TYPE,
 	BUILDING_TITLE_SLOT_ID,
 } from "@hype/contracts/building-titles";
+import {
+	DEATH_RAGDOLL_ITEM_TYPE,
+	DEATH_RAGDOLL_SLOT_ID,
+	DEATH_RAGDOLL_SLOT_LABEL,
+	KILL_RAGDOLL_SLOT_ID,
+	KILL_RAGDOLL_SLOT_LABEL,
+} from "@hype/contracts/death-ragdolls";
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import {
 	TITLE_ITEM_TYPE,
@@ -76,6 +83,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		group: "Cosmetics",
 		label: "Upgrade Station Music",
 		slot: 81,
+	},
+	// How a body looks (#1485): the owner's own, and of the players they kill.
+	{
+		category: DEATH_RAGDOLL_ITEM_TYPE,
+		group: "Cosmetics",
+		label: DEATH_RAGDOLL_SLOT_LABEL,
+		slot: DEATH_RAGDOLL_SLOT_ID,
+	},
+	{
+		category: DEATH_RAGDOLL_ITEM_TYPE,
+		group: "Cosmetics",
+		label: KILL_RAGDOLL_SLOT_LABEL,
+		slot: KILL_RAGDOLL_SLOT_ID,
 	},
 	{
 		category: "Taunt Reaction",
@@ -173,6 +193,7 @@ const EQUIPPABLE_TYPES = new Set([
 	"Badge",
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
+	DEATH_RAGDOLL_ITEM_TYPE,
 ]);
 
 /**

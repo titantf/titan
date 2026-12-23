@@ -67,7 +67,7 @@ export type KeptWeapon = z.infer<typeof KeptWeapon>;
 export const itemsWeaponKeep = defineEvent({
 	class: "value",
 	description:
-		"A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.",
+		"A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.",
 	domain: "items",
 	emitters: ["titan-robotweapons", "titan-legends"],
 	limits: { perPlayerPerMinute: 6 },

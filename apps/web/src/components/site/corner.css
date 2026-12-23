@@ -1,0 +1,66 @@
+/*
+ * The bottom right corner of the page (#1552). Two round buttons may hold it:
+ * the plus button (social/new-post-button.tsx), on nearly every page, and left
+ * of it the side panel's (side-panel-drawer.tsx). Everything else that floats
+ * there makes room, so nothing covers a button:
+ * `--corner-shift` is the width both take (the announcement pill and the
+ * popped-out chat stand left of them), `--corner-lift` the height (back to top
+ * stands above them). Both are unset where no button shows.
+ *
+ * `.corner-float` is the bottom offset all of them share: above the phone's
+ * bar, and above a bar the page keeps at the end of its column (the reply bar
+ * of posts and threads, or a page's own marked `data-bottom-bar`) on windows
+ * too narrow to have room beside it. An open reply bar hides them there.
+ */
+:root {
+	--above-bar: calc(6.5rem + env(safe-area-inset-bottom));
+	--corner-shift: calc(var(--post-room, 0rem) + var(--panel-room, 0rem));
+}
+:root:has([data-post-button]) {
+	--post-room: 3.75rem;
+	--corner-lift: 3.75rem;
+}
+/* The panel has a column from `xl`; the quiet look has none, on any width. */
+@media (width < 80rem) {
+	:root:has([data-panel-button]) {
+		--panel-room: 3.75rem;
+		--corner-lift: 3.75rem;
+	}
+}
+html[data-quiet]:has([data-panel-button]) {
+	--panel-room: 3.75rem;
+	--corner-lift: 3.75rem;
+}
+
+.corner-float {
+	bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+@media (width >= 48rem) {
+	.corner-float {
+		bottom: 1rem;
+	}
+}
+/* The pill is lower than the buttons: this centres it beside them. */
+:root:has([data-post-button], [data-panel-button]) .corner-pill {
+	margin-bottom: 0.25rem;
+}
+
+@media (width < 48rem) {
+	/* Alone in the corner, a wide pill also clears the raised Play button. */
+	:root:not(:has([data-post-button], [data-panel-button])) .corner-pill {
+		margin-bottom: 1rem;
+	}
+	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
+		bottom: calc(var(--composer-bottom, var(--above-bar)) + 4rem);
+	}
+}
+@media (48rem <= width < 80rem) {
+	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
+		bottom: 5.5rem;
+	}
+}
+@media (width < 80rem) {
+	:root:has([data-floating-composer][data-open]) .corner-float {
+		display: none;
+	}
+}

@@ -15,6 +15,7 @@ import {
 } from "@hype/ui/components/tabs";
 import type { StatGlyphName } from "@/components/stats/stat-glyphs";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 import { AreaChart } from "./charts";
 import { fmt, fmt2, formatDateTime } from "./format";
 import { MassDisconnects } from "./mass-disconnects";
@@ -212,11 +213,11 @@ function Players({ p }: { p: StatisticsData["players"] }) {
 	return (
 		<div className="space-y-6">
 			<div className="grid gap-4 lg:grid-cols-2">
-				<div className="rounded-lg border p-3">
+				<div className="rounded-lg bg-tint p-3">
 					<div className="mb-2 font-medium text-xs">Daily peak, all time</div>
 					<AreaChart data={p.daily} series={both} title="Daily peak" />
 				</div>
-				<div className="rounded-lg border p-3">
+				<div className="rounded-lg bg-tint p-3">
 					<div className="mb-2 font-medium text-xs">Last 24 hours</div>
 					<AreaChart
 						data={p.last24h}
@@ -236,7 +237,7 @@ function Players({ p }: { p: StatisticsData["players"] }) {
 /** Tabbed statistics dashboard (legacy load_statistics.php). */
 export function StatisticsDashboard({ data }: { data: StatisticsData }) {
 	const { data: me } = useMe();
-	const isMod = me ? hasRole(me.user.role, "mod") : false;
+	const isMod = me ? hasRole(roleOf(me), "mod") : false;
 	return (
 		<Tabs defaultValue="overview">
 			<TabsScroller className="mb-2">

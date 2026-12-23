@@ -1,10 +1,12 @@
 // One open chat channel, the way the website's use-channel-feed.ts runs it:
 // the first read, then the live stream (chat-stream.ts) for new messages,
-// deletions, joins/leaves and who is in the channel; polling (every 3 s,
-// every minute while hidden or behind a running TF2) only while the stream
-// is down; paging back through history. Mount it keyed by the channel id.
+// deletions, joins/leaves, map changes (#802) and who is in the channel;
+// polling (every 3 s, every minute while hidden or behind a running TF2) only
+// while the stream is down; paging back through history. Mount it keyed by
+// the channel id.
 import type {
 	ChatAuthor,
+	ChatMapChange,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
@@ -13,7 +15,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useActivity } from "./activity";
-import { HIDDEN_POLL_MS, laterId, membersAfter, POLL_MS, unseen } from "./chat";
+import {
+	HIDDEN_POLL_MS,
+	laterId,
+	membersAfter,
+	POLL_MS,
+	unseen,
+	unseenMaps,
+} from "./chat";
 import type { StreamStatus } from "./chat-stream";
 import { listenToChannel } from "./chat-transport";
 import { call } from "./tauri";
@@ -33,6 +42,8 @@ const byId = (a: ChatMessage, b: ChatMessage) => (a.id < b.id ? -1 : 1);
 export function useChatFeed(channel: string) {
 	const [items, setItems] = useState<ChatMessage[]>([]);
 	const [events, setEvents] = useState<ChatPresence[]>([]);
+	/** Map starts of the channel's server (in Global: the servers' map changes). */
+	const [maps, setMaps] = useState<ChatMapChange[]>([]);
 	const [players, setPlayers] = useState<ChatAuthor[]>([]);
 	const [emotes, setEmotes] = useState<Record<string, string>>({});
 	const [hasMore, setHasMore] = useState(false);
@@ -46,6 +57,7 @@ export function useChatFeed(channel: string) {
 	const [markerBefore, setMarkerBefore] = useState<string | null>(null);
 	const seen = useRef(new Set<string>());
 	const seenEvents = useRef(new Set<string>());
+	const seenMaps = useRef(new Set<string>());
 	const cursor = useRef<Cursor>({
 		after: null,
 		before: null,
@@ -66,12 +78,14 @@ export function useChatFeed(channel: string) {
 			return;
 		}
 		seen.current = new Set(openData.items.map((m) => m.id));
+		seenMaps.current = new Set();
 		cursor.current = {
 			after: openData.cursor.after,
 			before: openData.cursor.before,
 			eventsAfter: openData.cursor.eventsAfter,
 		};
 		setItems(openData.items);
+		setMaps(unseenMaps(openData.maps, seenMaps.current));
 		setEmotes(openData.emotes);
 		setHasMore(openData.hasMore);
 		setPlayers(openData.players);
@@ -115,6 +129,14 @@ export function useChatFeed(channel: string) {
 		[channel]
 	);
 
+	/** Map changes from the stream, a poll or an older page, each shown once. */
+	const addMaps = useCallback((list: ChatMapChange[] | undefined) => {
+		const fresh = unseenMaps(list, seenMaps.current);
+		if (fresh.length > 0) {
+			setMaps((prev) => [...prev, ...fresh]);
+		}
+	}, []);
+
 	const activity = useActivity();
 	const poll = useQuery({
 		enabled: ready && status === "fallback",
@@ -143,7 +165,8 @@ export function useChatFeed(channel: string) {
 			pollData.cursor.eventsAfter ?? cursor.current.eventsAfter;
 		addFresh(pollData.items, pollData.emotes);
 		addEvents(pollData.events, pollData.players);
-	}, [pollData, addFresh, addEvents]);
+		addMaps(pollData.maps);
+	}, [pollData, addFresh, addEvents, addMaps]);
 
 	/** Drops a deleted line (a staff delete here, or one the stream reports). */
 	const remove = useCallback((id: string) => {
@@ -157,6 +180,7 @@ export function useChatFeed(channel: string) {
 		}
 		return listenToChannel(channel, live, {
 			onDelete: ({ id }) => remove(id),
+			onMap: ({ item }) => addMaps([item]),
 			// Players who crash or time out have no leave line, and web visitors
 			// none at all: this list is what takes them out.
 			onMembers: ({ players: members }) => setPlayers(members),
@@ -174,12 +198,13 @@ export function useChatFeed(channel: string) {
 							data.cursor.eventsAfter ?? cursor.current.eventsAfter;
 						addFresh(data.items, data.emotes);
 						addEvents(data.events, data.players);
+						addMaps(data.maps);
 					})
 					.catch(() => refetchPoll());
 			},
 			onStatus: setStatus,
 		});
-	}, [channel, live, ready, addFresh, addEvents, refetchPoll, remove]);
+	}, [channel, live, ready, addFresh, addEvents, addMaps, refetchPoll, remove]);
 
 	const loadOlder = useCallback(async () => {
 		const { before } = cursor.current;
@@ -194,13 +219,14 @@ export function useChatFeed(channel: string) {
 			const older = unseen(data.items, seen.current);
 			setEmotes((prev) => ({ ...prev, ...data.emotes }));
 			setItems((prev) => [...older, ...prev]);
+			addMaps(data.maps);
 			setHasMore(data.hasMore);
 		} catch (error) {
 			setOlderError(error);
 		} finally {
 			setLoadingOlder(false);
 		}
-	}, [channel, loadingOlder]);
+	}, [addMaps, channel, loadingOlder]);
 
 	/**
 	 * Adds the player's own message (from the send response) once. The poll
@@ -229,6 +255,7 @@ export function useChatFeed(channel: string) {
 		items,
 		loadingOlder,
 		loadOlder,
+		maps,
 		markerBefore,
 		olderError,
 		open,

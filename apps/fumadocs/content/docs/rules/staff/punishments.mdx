@@ -1,36 +1,44 @@
 ---
 title: Punishments
-description: Warn first, then punish by how often a player has broken the rules before. The ban ladder, offences that go straight to permanent, ban history and where to ban.
+description: The strike system for players and staff. Two warnings, then a permanent ban, offences that go straight to permanent, false bans, and where to give and take back a strike.
 ---
 
-We punish players by how often they repeat an offence. Every punishment follows the
-player's record of earlier offences.
+A player who breaks the [rules](/docs/rules) gets a **strike**. The first two are warnings.
+The third is a permanent ban.
 
-<Callout type="warn" title="Always warn first">
-  Warn the player before you punish them, and always give the reason for the punishment.
+<Callout type="warn" title="Always give the reason">
+  Every strike needs a reason, and the player reads it. For something small or clearly not
+  intended, telling the player to stop is enough: that is not a strike.
 </Callout>
 
-## The ladder
+## Strikes
 
-| Offence on record | Ban length |
+| Strike | What happens |
 | --- | --- |
-| 1st | 30 minutes |
-| 2nd | 1 hour |
-| 3rd | 3 hours |
-| 4th | 12 hours |
-| 5th | 1 day |
-| 6th | 2 days |
-| 7th | 4 days |
-| 8th | 1 week |
-| 9th | 3 weeks |
-| 10th | Permanent |
+| 1st | A warning. You can add a timed ban or a mute. |
+| 2nd | The last warning. You can add a timed ban or a mute. |
+| 3rd | A permanent ban on the website and every Titan server. |
 
-Bans and communication punishments (mute, gag, silence) are separate records: one doesn't
-raise the step of the other.
+- **The player is told at once:** a message in game, a notification on the website, and the
+  count, such as "Strike 2 of 3".
+- **One incident is one strike.** Don't give two strikes for the same thing. In game, the same
+  player can't get a second strike within 10 minutes.
+- **Strikes don't expire.** They count until staff take them back.
+- **Everyone started at 0.** Bans and warnings from before the strike system are not strikes.
+- You can't give a strike to yourself, or to staff of your rank or higher.
+
+The permanent ban is an ordinary ban. It is on the ban board, the player can appeal it, and it
+goes to a [staff vote](/docs/help/bans#how-staff-decide) like every permanent ban.
+
+<Callout type="info" title="Staff rights on some servers only">
+  Your strikes count like any other. When yours is the third, the player is banned for 7 days
+  on your servers, and the permanent ban waits until staff with rights on every server confirm
+  or decline it on the player's page.
+</Callout>
 
 ## Straight to permanent
 
-Some offences skip the ladder:
+Some offences are a permanent ban at once, whatever the count:
 
 - **Cheating:** aimbots, wallhacks, spinbots and similar. See
   [dealing with cheaters](/docs/rules/staff/in-game#cheaters).
@@ -41,18 +49,51 @@ Some offences skip the ladder:
 ## Finding a player's record
 
 Search the player on <SiteLink href="/admin/users">Users</SiteLink> in the staff panel. Their
-page shows the **ban history**: every website and in-game ban, newest first, with its reason
-and how long it runs. Count the earlier offences there before you choose the step.
+page shows their **Strikes**: how many count, and for each one who gave it, the reason, the
+server, the time and the evidence. Strikes that were taken back stay in the list, but don't
+count. Below it, the **ban history** shows every website and in-game ban, newest first, with its
+reason and how long it runs.
 
 A ban you give in game with `!ban` is recorded on the website too, so it shows up in the same
 history. Mutes, gags and silences are not recorded there.
 
-## Where to give the ban
+## Where to give a strike
+
+- **In game:** `!strike <player> <reason>`, for example `!strike #23 Mic spam`. Or type `!admin`
+  and choose **Player Commands**, then **Give a strike**. To add a ban or a mute, use `!ban`
+  or `!mute` as well.
+- **On the website:** **Give a strike** on the player's page in
+  <SiteLink href="/admin/users">Users</SiteLink>. You can add evidence and a timed ban of up to
+  30 days there. Use it when the player has already left the server.
+
+If the server says the strike is queued, the website is slow to answer. It is sent by itself, so
+don't give it again.
+
+## Taking a strike back
+
+If a strike was wrong, take it back with **Take back** on the player's page, with a reason. If
+that brings the count below the limit, the automatic permanent ban that came from it is lifted
+too. You can't take back your own strikes, or those of staff of your rank or higher.
+
+## Strikes for staff
+
+Staff get strikes too, with the same count and the same result. The third one takes away your
+staff rights and bans you for good.
+
+- **False bans:** when staff decide that a ban you gave was a **false ban**, you get a strike by
+  itself. If the ban is **lifted for another reason**, such as a second chance, you don't. You
+  can't vote on your own ban.
+- **Other abuse** of staff rights: staff of a higher rank give the strike.
+
+Only you and staff of a higher rank can see your strikes. If one is wrong, open a
+[support ticket](/docs/help/tickets).
+
+## Where to give a ban
 
 - **In game:** `!ban <player> <minutes> <reason>`, for example `!ban #23 180 "Mic spam"` for
   3 hours. Use `0` minutes for a permanent ban. See [in game](/docs/rules/staff/in-game).
 - **On the website:** **Ban** on the player's page in <SiteLink href="/admin/users">Users</SiteLink>.
   The website offers 1 day up to 1 year, or permanent, and always needs a reason.
 
-Either way the ban covers the website and every titan server together. Long bans and appeals
+Either way the ban covers the website and every Titan server together. Long bans and appeals
 go to a staff vote: see [how staff decide](/docs/help/bans#how-staff-decide).

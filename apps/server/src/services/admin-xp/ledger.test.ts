@@ -81,7 +81,7 @@ describe("grantAdminXp", () => {
 		expect(await grantAdminXp(input)).toEqual({ status: "duplicate", xp: 0 });
 		expect(await total(mod)).toBe(15);
 		const log = await ServerLogModel.findOne({ actorId: mod.userId }).lean();
-		expect(log?.message).toContain('earned 15 admin XP: banned "x"');
+		expect(log?.message).toContain('earned 15 team XP: banned "x"');
 	});
 
 	test("players, yourself, bots and other staff earn nothing", async () => {
@@ -165,7 +165,7 @@ describe("takeBackAdminXp", () => {
 		expect(grant?.revokedAt).toBeInstanceOf(Date);
 		const lines = await ServerLogModel.find({ actorId: mod.userId }).lean();
 		expect(lines.map((l) => l.message).join("\n")).toContain(
-			"lost 15 admin XP: ban lifted on appeal"
+			"lost 15 team XP: ban lifted on appeal"
 		);
 	});
 

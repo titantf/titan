@@ -56,11 +56,12 @@ describe("/api/worn-look", () => {
 		expect(body.looks[1]?.items[0]?.paint).toBeNull();
 	});
 
-	test("a player nobody saw in game has no looks; an unknown one is a 404", async () => {
+	test("a player nobody saw in game has no looks, nor has one without an account", async () => {
 		const player = await signIn();
 		expect(await read(player.steamId)).toEqual(NONE);
 		const res = await call("GET", "/api/worn-look/players/76561198999999999");
-		expect(res.status).toBe(404);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual(NONE);
 	});
 
 	test("a hidden card is empty for everyone but its owner", async () => {

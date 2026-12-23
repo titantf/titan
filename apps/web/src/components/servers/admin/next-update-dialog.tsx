@@ -16,38 +16,28 @@ import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { UtcDateTimeField } from "@/components/admin/news/utc-field";
+import { ZonedDateTimeField } from "@/components/admin/news/utc-field";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone, zonePlace } from "@/lib/zone";
+import { shiftInput } from "@/lib/zoned-input";
 
 const NEXT_UPDATE_KEY = ["maps", "next-update"] as const;
 const DAY_MS = 86_400_000;
 
-/** In `days` days at 18:00 UTC, the usual evening slot. */
-function daysAhead(days: number): string {
-	const at = new Date(Date.now() + days * DAY_MS);
-	at.setUTCHours(18, 0, 0, 0);
-	return toUtcInputValue(at);
+/** In `days` days at 18:00 in `zone`, the usual evening slot. */
+function daysAhead(days: number, zone: string): string {
+	const day = shiftInput(toViewerInput(new Date(), zone), days * DAY_MS);
+	return `${day.slice(0, 10)}T18:00`;
 }
 
 const QUICK = [
-	{
-		hint: "Set the update to tomorrow at 18:00 UTC",
-		label: "Tomorrow",
-		value: () => daysAhead(1),
-	},
-	{
-		hint: "Set the update to one week from now at 18:00 UTC",
-		label: "In a week",
-		value: () => daysAhead(7),
-	},
-	{
-		hint: "Set the update to two weeks from now at 18:00 UTC",
-		label: "In two weeks",
-		value: () => daysAhead(14),
-	},
+	{ days: 1, hint: "tomorrow", label: "Tomorrow, 18:00" },
+	{ days: 7, hint: "one week from now", label: "In a week, 18:00" },
+	{ days: 14, hint: "two weeks from now", label: "In two weeks, 18:00" },
 ];
 
 export function NextUpdateDialog({
@@ -99,9 +89,10 @@ function NextUpdateForm({
 	current: MapNextUpdate;
 	onDone: (next: MapNextUpdate) => void;
 }) {
-	const [at, setAt] = useState(
-		current.at ? toUtcInputValue(current.at) : daysAhead(7)
+	const [opensAt] = useState(
+		() => current.at ?? fromViewerInput(daysAhead(7, viewerZone()))
 	);
+	const { iso, onChange, value: at, zone } = useZonedInput(opensAt);
 	const [note, setNote] = useState(current.note);
 	const form = useFormErrors();
 	const save = useMutation({
@@ -116,7 +107,6 @@ function NextUpdateForm({
 			onDone(next);
 		},
 	});
-	const iso = fromUtcInputValue(at);
 	return (
 		<form
 			className="space-y-4"
@@ -138,17 +128,22 @@ function NextUpdateForm({
 					passes.
 				</DialogDescription>
 			</DialogHeader>
-			<UtcDateTimeField
+			<ZonedDateTimeField
 				error={form.error("next-update-at")}
 				id="next-update-at"
 				invalid={form.invalid("next-update-at")}
 				label="Update time"
 				onChange={(value) => {
-					setAt(value);
+					onChange(value);
 					form.clear("next-update-at");
 				}}
-				quick={QUICK}
+				quick={QUICK.map(({ days, hint, label }) => ({
+					hint: `Set the update to ${hint} at 18:00 (${zonePlace(zone)})`,
+					label,
+					value: () => daysAhead(days, zone),
+				}))}
 				value={at}
+				zone={zone}
 			/>
 			<Field>
 				<FieldLabel htmlFor="next-update-note">Note (optional)</FieldLabel>

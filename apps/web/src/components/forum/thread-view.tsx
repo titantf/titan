@@ -1,5 +1,6 @@
 "use client";
 
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -19,6 +20,7 @@ import {
 	BellIcon,
 	BellOffIcon,
 	BookmarkIcon,
+	CircleCheckIcon,
 	LockIcon,
 	PencilIcon,
 	ShieldIcon,
@@ -38,14 +40,17 @@ import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorChip } from "./author-chip";
-import { type CommentsData, ThreadComments } from "./comments";
+import { ThreadComments } from "./comments";
+import type { CommentsData } from "./comments-query";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
+import { ThreadAnswer } from "./thread-answer";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
+import { useReplyMarks } from "./use-reply-marks";
 import {
 	type ThreadActions,
 	threadKey,
@@ -110,8 +115,8 @@ function ThreadHeaderRow({
 					</>
 				) : null}
 			</span>
-			{/* Phones: 12px apart, so the 40px tap areas do not overlap. */}
-			<div className="ml-auto flex items-center gap-0.5 max-md:gap-3">
+			{/* Phones: 16px apart, so the 40px tap areas do not overlap. */}
+			<div className="ml-auto flex items-center gap-0.5 max-md:gap-[16px]">
 				<LazyMenu
 					popup={
 						<ThreadMenu
@@ -222,10 +227,13 @@ export function ThreadView({
 	initial,
 	initialComments,
 	initialSource = false,
+	replySort,
 }: {
 	initial: ThreadDetail;
 	initialComments: CommentsData;
 	initialSource?: boolean;
+	/** The order `initialComments` is in (`?sort=`, #1237). */
+	replySort: ForumReplySort;
 }) {
 	const { id } = initial.thread;
 	const { data: detail } = useQuery({
@@ -236,6 +244,7 @@ export function ThreadView({
 	});
 	const [source, setSource] = useState(initialSource);
 	const actions = useThreadActions(detail);
+	const marks = useReplyMarks(detail);
 	const viewed = useRef<boolean>(false);
 	const { thread, viewer } = detail;
 
@@ -292,6 +301,12 @@ export function ThreadView({
 							className="mt-1 size-6 shrink-0"
 						/>
 					) : null}
+					{detail.answer ? (
+						<CircleCheckIcon
+							aria-label="Solved"
+							className="mt-1 size-6 shrink-0 text-success"
+						/>
+					) : null}
 					<span className="min-w-0 [overflow-wrap:anywhere]">
 						{thread.title}
 					</span>
@@ -320,6 +335,14 @@ export function ThreadView({
 				/>
 			</article>
 
+			{detail.answer ? (
+				<ThreadAnswer
+					answer={detail.answer}
+					key={detail.answer.id}
+					threadId={id}
+				/>
+			) : null}
+
 			{detail.poll ? (
 				<PollCard
 					onVoted={(poll) => actions.setDetail((d) => ({ ...d, poll }))}
@@ -337,9 +360,10 @@ export function ThreadView({
 				canComment={viewer.canComment}
 				initial={initialComments}
 				locked={thread.locked}
-				marks={{ author: thread.author, viewerIsAuthor: viewer.isAuthor }}
+				marks={marks}
 				onChanged={actions.refresh}
 				signedIn={viewer.signedIn}
+				sort={replySort}
 				threadId={id}
 			/>
 		</div>

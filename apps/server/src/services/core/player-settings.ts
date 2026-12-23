@@ -8,6 +8,7 @@
 // `plusUpdatedAt` are the game's maps, `settingsUpdatedAt` holds the rest.
 import { hasRole } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
+import { FEED_SETTING_KEYS } from "@hype/contracts/feed-settings";
 import {
 	PLAYER_SETTING_DEFAULTS,
 	PLAYER_SETTINGS,
@@ -19,6 +20,8 @@ import {
 	type SettingAccess,
 } from "@hype/contracts/player-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
+
+import { switchedOff, withdrawMoments } from "../social/moment-posts";
 
 /** The fields of a lean Profile this module reads. */
 export type SettingsProfile = object;
@@ -105,6 +108,12 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 	walletLeather: at(
 		"settings.walletLeather",
 		"settingsUpdatedAt.walletLeather"
+	),
+	...Object.fromEntries(
+		FEED_SETTING_KEYS.map((key) => [
+			key,
+			at(`settings.${key}`, `settingsUpdatedAt.${key}`),
+		])
 	),
 };
 
@@ -381,17 +390,24 @@ function updateOf(
 	return $set;
 }
 
-/** Writes checked values (`assertMayChange` first); the lean Profile after it, null when it is gone. */
-export function savePlayerSettings(
+/**
+ * Writes checked values (`assertMayChange` first); the lean Profile after it,
+ * null when it is gone. Feed posts the player turned off go too (#755).
+ */
+export async function savePlayerSettings(
 	profileId: mongoose.Types.ObjectId,
 	patch: PlayerSettingsPatch,
 	now = new Date()
 ) {
-	return ProfileModel.findOneAndUpdate(
+	const profile = await ProfileModel.findOneAndUpdate(
 		{ _id: profileId },
 		{ $set: updateOf(patch, now) },
 		{ returnDocument: "after" }
 	).lean();
+	if (profile) {
+		await withdrawMoments(profile.userId, switchedOff(patch), now);
+	}
+	return profile;
 }
 
 /**

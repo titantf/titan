@@ -5,7 +5,10 @@
 //                                  `?targets=tf,pictures` picks install
 //                                  targets — default `tf` only, so launchers
 //                                  that predate targets never see a
-//                                  `pictures` pack (they'd put it in TF2)
+//                                  `pictures` pack (they'd put it in TF2);
+//                                  `collections` groups the listed packs of
+//                                  one game mode (services/content/
+//                                  collections.ts)
 //   GET    /packs/:key/manifest    full manifest {files: [{path,size,sha256,url}]}
 //                                  — strong ETag (hash of the exact body),
 //                                  honours If-None-Match (304) before loading
@@ -28,6 +31,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { collectionsFor } from "../services/content/collections";
 import {
 	etagMatches,
 	packKeySchema,
@@ -52,7 +56,7 @@ export const contentRoutes = new Hono<AppEnv>()
 	.get("/packs", validate("query", packListQuery), async (c) => {
 		const packs = await listPacks(c.req.valid("query").targets);
 		c.header("Cache-Control", LIST_CACHE);
-		return c.json({ packs });
+		return c.json({ collections: collectionsFor(packs), packs });
 	})
 	.get(
 		"/packs/:key/manifest",

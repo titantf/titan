@@ -94,6 +94,7 @@ describe("on a casino server (official)", () => {
 		await join(sim, [ADULT]);
 		expect(await arcadeOnConnect(sim, ADULT)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -107,8 +108,8 @@ describe("on a casino server (official)", () => {
 			[MINOR, NO_ANSWER].map((id) => arcadeOnConnect(sim, id))
 		);
 		expect(bodies).toEqual([
-			{ adult: false, enabled: true },
-			{ adult: false, enabled: true },
+			{ adult: false, answer: "under18", enabled: true },
+			{ adult: false, answer: "none", enabled: true },
 		]);
 	});
 
@@ -119,10 +120,12 @@ describe("on a casino server (official)", () => {
 		await join(sim, [STAFF, NO_ANSWER]);
 		expect(await arcadeOnConnect(sim, STAFF)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 	});
@@ -132,6 +135,7 @@ describe("on a casino server (official)", () => {
 		await join(sim, [NO_ANSWER]);
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 		const profile = await ProfileModel.findOne({ steamId: NO_ANSWER }).lean();
@@ -141,6 +145,7 @@ describe("on a casino server (official)", () => {
 		);
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -179,6 +184,7 @@ describe("on a server that runs no casino", () => {
 		expect(res.status).toBe(200);
 		expect(arcadeOf(res)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: false,
 		});
 	});
@@ -195,6 +201,7 @@ describe("on a dev server (private address)", () => {
 		await join(sim, [STAFF]);
 		expect(await arcadeOnConnect(sim, STAFF)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 		const other = await sim.snapshot(ADULT, { sections: ["arcade"] });

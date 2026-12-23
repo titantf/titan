@@ -33,14 +33,18 @@
 #include <titan/version>
 // Individual common headers (see titan-challenges.sp: handle.inc trips -E when unused).
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/chat>
+#include <titan/common/complete>
 #include <titan/common/loading>
 #include <titan/common/zone>
 #include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/events/foundation>
 #include <titan/tracking>
 
 #undef REQUIRE_PLUGIN
@@ -55,6 +59,7 @@
 #include "titan-contracts/offers.sp"
 #include "titan-contracts/offers_list.sp"
 #include "titan-contracts/actions.sp"
+#include "titan-contracts/actions_turnin.sp"
 #include "titan-contracts/panel.sp"
 
 public Plugin myinfo =
@@ -138,6 +143,7 @@ public void OnClientDisconnect(int client)
 {
 	Cache_Clear(client);
 	Globals_ResetClient(client);
+	Titan_GoalReset(client);
 }
 
 /* ------------------------------- titan-api -------------------------------- */
@@ -150,7 +156,7 @@ public void TitanAPI_OnBootstrap()
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
-	Cache_Load(client);
+	Cache_OnPlayerLoaded(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -158,6 +164,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "contracts"))
 	{
 		Cache_OnSectionUpdated(client);
+		Progress_CheckGoalSoon(client);
 	}
 	else if (StrEqual(section, "tracking"))
 	{
@@ -196,6 +203,12 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_TRACKING_SET))
 	{
 		ConTracker_OnTrackResult(steamId64, status, code);
+	}
+	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry
+		&& status != TitanEvent_Applied && status != TitanEvent_Duplicate)
+	{
+		// Points that did count come as a new `contracts` section.
+		Progress_CheckGoalSoon(TitanAPI_FindClientBySteamId64(steamId64));
 	}
 }
 

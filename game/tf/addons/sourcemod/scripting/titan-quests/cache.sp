@@ -7,12 +7,12 @@ void Cache_Reset(int client)
 {
 	g_bLoaded[client] = false;
 	g_iQuestCount[client] = 0;
+	g_iQuestLimit[client] = QUESTS_LIMIT_DEFAULT;
 	g_iNextDropAt[client] = 0;
 	g_iReplaceAvailableAt[client] = 0;
 	g_iCompleted[client] = 0;
 	g_iMilestone[client] = 0;
 	g_bNotify[client] = true;
-	g_bSyncNotify[client] = true;
 	g_sReportQuest[client][0] = '\0';
 	g_fReplaceAt[client] = 0.0;
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
@@ -92,6 +92,32 @@ static void Cache_CompileFilter(int client, int slot)
 	delete filter;
 }
 
+/**
+ * On the player's tracked list (#748), so ★ is exactly what the side panel
+ * shows (#1269); the `pinned` field before the `tracking` section is there.
+ */
+static bool Cache_Tracked(int client, int slot, const char[] id)
+{
+	if (TitanTracking_Count(client) >= 0)
+	{
+		return TitanTracking_Is(client, "quest", id);
+	}
+	return Cache_GetBool(client, slot, "pinned");
+}
+
+/** The tracked list changed (the site or another menu): the stars follow it. */
+void Cache_OnTrackingUpdated(int client)
+{
+	for (int slot = 0; g_bLoaded[client] && slot < QUESTS_MAX; slot++)
+	{
+		int index = Quest_Index(client, slot);
+		if (g_Quest[index].used)
+		{
+			g_Quest[index].pinned = Cache_Tracked(client, slot, g_Quest[index].id);
+		}
+	}
+}
+
 void Cache_Load(int client)
 {
 	if (!QL_IsHuman(client) || !TitanAPI_IsPlayerLoaded(client))
@@ -144,7 +170,7 @@ void Cache_Load(int client)
 		int progress = Cache_GetInt(client, "quests.items.%d.%s", slot, "progress") + TitanAPI_GetPendingCounter(client, key);
 		g_Quest[index].progress = progress > g_Quest[index].goal ? g_Quest[index].goal : progress;
 		g_Quest[index].completedLocal = g_Quest[index].progress >= g_Quest[index].goal;
-		g_Quest[index].pinned = Cache_GetBool(client, slot, "pinned");
+		g_Quest[index].pinned = Cache_Tracked(client, slot, id);
 		g_Quest[index].hard = Cache_GetBool(client, slot, "hard");
 		g_Quest[index].rewardXp = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "xp");
 		g_Quest[index].rewardGems = Cache_GetInt(client, "quests.items.%d.reward.%s", slot, "gems");
@@ -153,6 +179,7 @@ void Cache_Load(int client)
 	g_iQuestCount[client] = count;
 
 	int value;
+	g_iQuestLimit[client] = TitanAPI_GetInt(client, "quests.max", value) && value > 0 ? value : QUESTS_LIMIT_DEFAULT;
 	g_iNextDropAt[client] = TitanAPI_GetInt(client, "quests.nextDropAt", value) ? value : 0;
 	g_iReplaceAvailableAt[client] = TitanAPI_GetInt(client, "quests.replaceAvailableAt", value) ? value : 0;
 	g_iMilestone[client] = TitanAPI_GetInt(client, "quests.milestone", value) ? value : 0;
@@ -177,5 +204,4 @@ void Cache_LoadStats(int client)
 void Cache_LoadSettings(int client)
 {
 	g_bNotify[client] = QL_SettingEnabled(client, "questNotifications");
-	g_bSyncNotify[client] = QL_SettingEnabled(client, "syncNotifications");
 }

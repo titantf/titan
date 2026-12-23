@@ -10,12 +10,11 @@ import type { ComposerContextValue } from "@/components/composer/composer-contex
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 
 import { CommentBox, CommentSendArrow } from "./comment-box";
-import type { CommentsLayout } from "./comment-item";
+import type { CommentsLayout } from "./comment-layout";
+import { COMMENT_MAX_LENGTH } from "./comment-source";
 import { replyLabel } from "./comment-threads";
 import { MarkdownEditor } from "./markdown-editor";
 import type { AuthorSummary, FeedComment } from "./types";
-
-export const COMMENT_MAX_LENGTH = 2000;
 
 /* Shown once a picture is picked. */
 const PictureStrip = dynamic(

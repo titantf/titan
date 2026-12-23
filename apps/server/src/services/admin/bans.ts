@@ -24,6 +24,8 @@
 // online servers it covers (./staff-sync.ts through `resyncBans`).
 // Staff whose own grant is limited to some servers can only ban inside it,
 // and a scope must name servers and modes that exist (./ban-scope.ts).
+// A ban without an issuer (`actor.id` null) is the site's own: the strike
+// limit reached by a false ban (./strike-ban.ts). It has no grant to check.
 import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -40,7 +42,7 @@ import { liftActiveBanRows, mirrorActiveBan, resyncBans } from "./ban-lift";
 import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
 import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
 import { AdminError } from "./errors";
-import { logStaffAction, type StaffActor } from "./logs";
+import { type LogActor, logStaffAction, type StaffActor } from "./logs";
 import { scopeLabel } from "./server-choices";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -86,7 +88,7 @@ export const banLengthSeconds = (
 		: (input.expiresInDays ?? 0) * 86_400;
 
 interface BanWrite {
-	actor: StaffActor;
+	actor: LogActor;
 	expiresAt: Date | null;
 	lengthSeconds: number;
 	now: Date;
@@ -118,7 +120,7 @@ async function writeBan(w: BanWrite, session: mongoose.ClientSession) {
 	const [ban] = await BanModel.create(
 		[
 			{
-				bannedById: w.actor.id,
+				bannedById: w.actor.id ?? undefined,
 				createdAt: w.now,
 				expiresAt: w.expiresAt ?? undefined,
 				lengthSeconds: w.lengthSeconds,
@@ -160,7 +162,7 @@ async function endWebsiteAccess(
  * revoked, audited. A ban limited to some servers writes the Ban row only.
  */
 export async function banFromWebsite(
-	actor: StaffActor,
+	actor: LogActor,
 	input: WebBanInput,
 	now = new Date()
 ): Promise<{ banId: string; refreshed: number; reviewId: string | null }> {
@@ -170,7 +172,12 @@ export async function banFromWebsite(
 	if (!(siteWide || target.steamId)) {
 		throw new AdminError(400, "NO_STEAM_ID", "This user has no SteamID");
 	}
-	await assertBanWithinScope(actor, servers);
+	if (actor.id) {
+		await assertBanWithinScope(
+			{ id: actor.id, steamId: actor.steamId },
+			servers
+		);
+	}
 	await assertScopeExists(servers);
 	const lengthSeconds = banLengthSeconds(input);
 	const expiresAt = lengthSeconds
@@ -208,13 +215,15 @@ export async function banFromWebsite(
 	if (closed) {
 		afterBanCleanup(closed);
 	}
-	await adminXpForBan({
-		actorId: actor.id,
-		at: now,
-		banId,
-		label: target.label,
-		target: { steamId: target.steamId, userId: target.id },
-	});
+	if (actor.id) {
+		await adminXpForBan({
+			actorId: actor.id,
+			at: now,
+			banId,
+			label: target.label,
+			target: { steamId: target.steamId, userId: target.id },
+		});
+	}
 	const refreshed = await resyncBans(target.steamId, now, [servers]);
 	if (siteWide) {
 		emailBanNotice({ banId, expiresAt, reason, userId: target.id });

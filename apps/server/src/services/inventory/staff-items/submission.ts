@@ -38,6 +38,7 @@ import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
+import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
 import {
 	placeItem,
@@ -317,6 +318,7 @@ export async function createItemFromSubmission(
 		}
 		if (accepted) {
 			await requestItemPublish(session, submissionId, hold);
+			await giveCreatorCopy(session, submissionId);
 		}
 	};
 	const saved = await createStaffItem(
@@ -331,6 +333,7 @@ export async function createItemFromSubmission(
 const NEEDS_FUNCTION = new Set([
 	"color",
 	"material",
+	"ragdoll",
 	"sound",
 	"soundSeconds",
 	"sprite",

@@ -88,12 +88,36 @@ export function contributorLevelFor(
 	};
 }
 
+/**
+ * `level` raised to at least `least`, the level staff set by hand (#1431): the
+ * counts and points stay what they are. Unchanged when it is already as high.
+ */
+export function raiseContributorLevel(
+	level: ContributorLevel | null,
+	least: number
+): ContributorLevel | null {
+	const step = CONTRIBUTOR_LEVELS.find((s) => s.level === least);
+	if (!step || (level && level.level >= step.level)) {
+		return level;
+	}
+	const next = CONTRIBUTOR_LEVELS.find((s) => s.level === least + 1);
+	return {
+		completedIssues: level?.completedIssues ?? 0,
+		level: step.level,
+		mergedPrs: level?.mergedPrs ?? 0,
+		name: step.name,
+		next: next ? { name: next.name, points: next.points } : null,
+		points: level?.points ?? 0,
+	};
+}
+
 const plural = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
 
 /**
  * "Builder, contributor level 3: 4 merged pull requests and 3 completed
- * issues (15 points)".
+ * issues (15 points)". A level staff set without any counted work is its name
+ * and number only.
  */
 export function contributorLevelLabel(level: ContributorLevel): string {
 	const parts = [
@@ -104,5 +128,9 @@ export function contributorLevelLabel(level: ContributorLevel): string {
 			? plural(level.completedIssues, "completed issue", "completed issues")
 			: "",
 	].filter(Boolean);
-	return `${level.name}, contributor level ${level.level}: ${parts.join(" and ")} (${plural(level.points, "point", "points")})`;
+	const head = `${level.name}, contributor level ${level.level}`;
+	if (parts.length === 0) {
+		return head;
+	}
+	return `${head}: ${parts.join(" and ")} (${plural(level.points, "point", "points")})`;
 }

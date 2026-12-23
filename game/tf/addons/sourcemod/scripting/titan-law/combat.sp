@@ -122,14 +122,34 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		Weapon_EndEvent();
 	}
 
+	bool lastLife = Combat_LastLife();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (QL_IsHuman(client) && IsPlayerAlive(client))
 		{
-			Law_Fire(client, victim, LAW_OUTLIVE);
+			if (lastLife)
+			{
+				Law_Fire(client, victim, LAW_OUTLIVE);
+			}
 			Law_Fire(client, victim, LAW_KILL_ALL);
 		}
 	}
+}
+
+/**
+ * Does a dead player stay dead for the round here? Outliving somebody who
+ * respawns means nothing (titantf/titan#1491). The game mode's file says so
+ * (set `lastlife`); a map without a known mode does when it plays Arena rules.
+ */
+static bool Combat_LastLife()
+{
+	char mode[32];
+	if (GetFeatureStatus(FeatureType_Native, "TitanMode_HasSet") == FeatureStatus_Available
+		&& TitanMode_GetId(mode, sizeof(mode)))
+	{
+		return TitanMode_HasSet("lastlife");
+	}
+	return Law_MapMode() == LawMapMode_Arena;
 }
 
 /** Every human sees a (human) player die: law `boss_death` (target = the victim). */
@@ -175,7 +195,8 @@ public void Combat_PlayerRevived(Event event, const char[] name, bool dontBroadc
 
 public void Combat_PlayerStunned(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_Fire(event.GetInt("stunner"), event.GetInt("victim"), LAW_STUN);
+	// The game sends userids here, unlike player_ignited and player_extinguished.
+	Law_Fire(GetClientOfUserId(event.GetInt("stunner")), GetClientOfUserId(event.GetInt("victim")), LAW_STUN);
 }
 
 public void Combat_PlayerTeleported(Event event, const char[] name, bool dontBroadcast)
@@ -235,7 +256,8 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		return Plugin_Continue;
 	}
-	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom);
+	// DMG_CRIT is set before the game multiplies the damage: `damage` is the base amount.
+	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom, (damagetype & DMG_CRIT) != 0);
 	int amount = RoundFloat(damage);
 	if (amount <= 0)
 	{

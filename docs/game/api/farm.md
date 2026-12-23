@@ -13,7 +13,7 @@ Collect the player's ripe crop (same rules as POST /api/farm/harvest): credits u
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
+| `value` | yes | 20 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
 
 Payload:
 
@@ -195,7 +195,7 @@ Plant a seed from the player's bag in their empty field (same rules as POST /api
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
+| `value` | yes | 20 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
 
 Payload:
 
@@ -355,7 +355,7 @@ Water the player's crop with 1, 10 or all the drips it still needs, as far as th
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
+| `value` | yes | 20 s | player | 1 | 30/min per player, 600/min per server | 400 d | titan-farm |
 
 Payload:
 

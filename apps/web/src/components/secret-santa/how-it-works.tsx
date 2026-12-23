@@ -8,9 +8,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { formatCredits } from "@/lib/format";
 
-import { utcStamp } from "./format";
+import { stampText } from "./format";
 
 /** Small drawn marks, one per part (ink on the page, no icon set). */
 const GLYPHS = {
@@ -65,9 +66,11 @@ function Part({
 
 /**
  * The page explains itself in four parts: what it is, the gift rules,
- * matching and secrecy, opening day. Times are the real ones, in UTC.
+ * matching and secrecy, opening day. Times are the real ones, on the
+ * viewer's clock.
  */
 export function HowItWorks({ event }: { event: SantaEventView }) {
+	const zone = useShownZone();
 	const s = event.schedule;
 	const minimum = formatCredits(event.minItemValueCents);
 	return (
@@ -93,7 +96,9 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 						inventory. Any signed-in player can join: put a gift in and you are
 						in. No trade offers, nothing on Steam.
 					</p>
-					<p>You can join any time until {utcStamp(s.signupClosesAt)}.</p>
+					<p>
+						You can join any time until {stampText(s.signupClosesAt, zone)}.
+					</p>
 				</Part>
 				<Part glyph="tag" title="The gift">
 					<p>
@@ -123,8 +128,8 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 				<Part glyph="time" title="Opening day">
 					<p>
 						Who you give to and who gives to you stay secret until{" "}
-						{utcStamp(s.opensAt)}. Then you open your parcel and see who sent
-						it.
+						{stampText(s.opensAt, zone)}. Then you open your parcel and see who
+						sent it.
 					</p>
 					<p>
 						A parcel nobody opens is delivered to its recipient after{" "}

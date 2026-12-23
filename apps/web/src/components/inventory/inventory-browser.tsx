@@ -9,15 +9,12 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Input } from "@hype/ui/components/input";
-import { OptionSelect } from "@hype/ui/components/option-select";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import { LockIcon, PackageIcon, SearchIcon } from "lucide-react";
+import { LockIcon, PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -26,14 +23,12 @@ import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
-import { CategoryChips } from "@/components/site/category-chips";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
-import { CategorySheetButton } from "./category-filter";
 import {
 	CHESTS,
 	COSMETICS,
@@ -44,10 +39,11 @@ import {
 	withCategory,
 	withFilters,
 } from "./category-url";
-import { INVENTORY_ORDERS } from "./constants";
+import { InventoryFilters } from "./grid-filters";
 import {
 	type GridView,
 	isFirstView,
+	isNarrowed,
 	nextPageOf,
 	pageParams,
 } from "./grid-view";
@@ -70,66 +66,61 @@ const ChestOpener = dynamic(
 	{ loading: () => <ItemGridSkeleton /> }
 );
 
-/** Search and sort are the grid's; the Chests view has neither. */
-function SearchAndSort({
-	hidden,
-	onOrder,
-	onSearch,
-	order,
-	search,
-}: {
-	hidden: boolean;
-	onOrder: (order: number) => void;
-	onSearch: (search: string) => void;
-	order: number;
-	search: string;
-}) {
-	return (
-		<>
-			<div className={cn("relative min-w-56 flex-1", hidden && "hidden")}>
-				<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-				<Input
-					aria-label="Search items"
-					className="pl-8"
-					onChange={(e) => onSearch(e.target.value)}
-					placeholder="Search items…"
-					value={search}
-				/>
-			</div>
-			<OptionSelect
-				aria-label="Sort items"
-				className={cn("w-48", hidden && "hidden")}
-				onValueChange={(v) => onOrder(Number(v))}
-				options={INVENTORY_ORDERS.map(([value, label]) => ({
-					label,
-					value: String(value),
-				}))}
-				placeholder="Sort"
-				value={String(order)}
-			/>
-		</>
-	);
-}
-
 /**
- * Writes the search, the sort and "new only" into the address, so Back from an
- * item's history page (or a reload) shows the same items again (#1473).
+ * Writes the search, the sort and the filters into the address, so Back from
+ * an item's history page (or a reload) shows the same items again (#1473).
  */
-function useFiltersInAddress({ fresh, order, search }: GridFilters) {
+function useFiltersInAddress({
+	fresh,
+	order,
+	quality,
+	search,
+	tradable,
+}: GridFilters) {
 	const pathname = usePathname();
 	// Following a link to another mode drops them from the address: put back.
 	const params = useSearchParams().toString();
 	useEffect(() => {
 		const written = filtersFromParams(new URLSearchParams(params));
-		const query = withFilters(params, { fresh, order, search });
+		const query = withFilters(params, {
+			fresh,
+			order,
+			quality,
+			search,
+			tradable,
+		});
 		if (
 			window.location.pathname === pathname &&
 			query !== withFilters(params, written)
 		) {
 			window.history.replaceState(null, "", `${pathname}${query}`);
 		}
-	}, [fresh, order, params, pathname, search]);
+	}, [fresh, order, params, pathname, quality, search, tradable]);
 }
+
+/** The grid's items, page by page; the server page's first page to start with. */
+const useItemPages = (
+	user: string,
+	view: GridView,
+	enabled: boolean,
+	initialPage: InventoryPage | undefined
+) =>
+	useInfiniteQuery({
+		enabled,
+		getNextPageParam: nextPageOf,
+		initialData:
+			initialPage && isFirstView(view)
+				? { pageParams: [1], pages: [initialPage] }
+				: undefined,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
+			api.get<InventoryPage>(
+				`/api/inventory/users/${encodeURIComponent(user)}/items`,
+				pageParams(view, pageParam)
+			),
+		queryKey: [...INVENTORY_KEY, "items", user, view],
+		// `initialData` is optional: the result can still be pending.
+	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
 
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
@@ -158,8 +149,12 @@ export function InventoryBrowser({
 	const pathname = usePathname();
 	const params = useSearchParams();
 	const [asked] = useState(() => filtersFromParams(params));
-	const [search, setSearch] = useState(asked.search);
-	const category = categoryFromParam(params.get("category"), isMine);
+	const [filters, setFilters] = useState(asked);
+	// What each filter would list. Kept while the next view loads, so the
+	// counts and the chips stay put.
+	const [facets, setFacets] = useState(initialPage?.facets);
+	const owned = facets?.types.map(({ value }) => value);
+	const category = categoryFromParam(params.get("category"), isMine, owned);
 	const setCategory = (name: string) =>
 		window.history.replaceState(
 			null,
@@ -169,47 +164,32 @@ export function InventoryBrowser({
 	const cosmetics = category === COSMETICS;
 	// Your own chests open right here (18+).
 	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
-	const categories = inventoryCategories(isMine);
-	const [order, setOrder] = useState(asked.order);
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
-	const debouncedSearch = useDebounced(search, 400);
+	const debouncedSearch = useDebounced(filters.search, 400);
 	// Items that arrived since you last looked (#226).
 	const fresh = useNewItems(
 		isMine && mode === "inspect",
 		setInspecting,
 		asked.fresh
 	);
-	useFiltersInAddress({ fresh: fresh.only, order, search: debouncedSearch });
-
 	const view: GridView = {
+		...filters,
 		category,
 		fresh: fresh.only,
 		mode,
-		order,
 		search: debouncedSearch,
 	};
-	const query = useInfiniteQuery({
-		// Cosmetics come from the Flair API, chests from their own list.
-		enabled: !(cosmetics || chests),
-		getNextPageParam: nextPageOf,
-		initialData:
-			initialPage && isFirstView(view)
-				? { pageParams: [1], pages: [initialPage] }
-				: undefined,
-		initialPageParam: 1,
-		queryFn: ({ pageParam }) =>
-			api.get<InventoryPage>(
-				`/api/inventory/users/${encodeURIComponent(user)}/items`,
-				pageParams(view, pageParam)
-			),
-		queryKey: [...INVENTORY_KEY, "items", user, view],
-		// `initialData` is optional: the result can still be pending.
-	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
+	useFiltersInAddress(view);
+	// Cosmetics come from the Flair API, chests from their own list.
+	const query = useItemPages(user, view, !(cosmetics || chests), initialPage);
+	const first = query.data?.pages[0];
+	if (first?.facets && first.facets !== facets) {
+		setFacets(first.facets);
+	}
 
 	const quick = useQuickAction(mode);
 
-	const first = query.data?.pages[0];
 	// The views without this query still know whose inventory it is.
 	const head = first ?? initialPage;
 	const owner = head?.owner;
@@ -235,26 +215,15 @@ export function InventoryBrowser({
 
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
-			<div className="mb-3 flex flex-wrap items-center gap-2">
-				<SearchAndSort
-					hidden={chests}
-					onOrder={setOrder}
-					onSearch={setSearch}
-					order={order}
-					search={search}
-				/>
-				<CategorySheetButton
-					categories={categories}
-					category={category}
-					onChange={setCategory}
-				/>
-			</div>
-
-			<CategoryChips
-				categories={categories}
+			<InventoryFilters
+				categories={inventoryCategories(isMine, owned)}
 				category={category}
-				className="mb-5 hidden md:flex"
-				onChange={setCategory}
+				facets={facets}
+				filters={filters}
+				found={first?.total}
+				onCategory={setCategory}
+				onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
+				view={gridKind(chests, cosmetics)}
 			/>
 
 			{cosmetics ? (
@@ -275,13 +244,7 @@ export function InventoryBrowser({
 						<NewItemsBar items={fresh} />
 					</div>
 					<QueryState
-						empty={
-							<Empty className="border border-dashed">
-								<EmptyHeader>
-									<EmptyTitle>No items found of this item type.</EmptyTitle>
-								</EmptyHeader>
-							</Empty>
-						}
+						empty={<NoItems narrowed={isNarrowed(view)} />}
 						error={query.error}
 						errorTitle="Couldn't load this inventory"
 						isEmpty={items.length === 0}
@@ -320,6 +283,14 @@ export function InventoryBrowser({
 	);
 }
 
+/** Chests and Cosmetics are lists of their own; the rest is the grid. */
+function gridKind(chests: boolean, cosmetics: boolean) {
+	if (chests) {
+		return "chests";
+	}
+	return cosmetics ? "cosmetics" : "grid";
+}
+
 /** "120 items · 3 in games" under the title. */
 function inventoryCount(head: InventoryPage | undefined): string {
 	if (!head) {
@@ -348,6 +319,20 @@ function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 		return "Inventory";
 	}
 	return owner.isOwner ? "My Inventory" : `${owner.name}'s Inventory`;
+}
+
+function NoItems({ narrowed }: { narrowed: boolean }) {
+	return (
+		<Empty className="border border-dashed">
+			<EmptyHeader>
+				<EmptyTitle>
+					{narrowed
+						? "No items match these filters."
+						: "No items found of this item type."}
+				</EmptyTitle>
+			</EmptyHeader>
+		</Empty>
+	);
 }
 
 function InventoryUnavailable({ error }: { error: ApiError }) {

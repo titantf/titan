@@ -156,7 +156,7 @@ void Cache_Load(int client)
 	NameTags_Load(client, c);
 	if (TitanAPI_GetString(client, "plus.customTitle", c.customTag, sizeof(c.customTag)))
 	{
-		Chat_StripColorBytes(c.customTag);
+		Titan_CleanNameText(c.customTag);
 		char color[16];
 		if (TitanAPI_GetString(client, "plus.customTitleColor", color, sizeof(color))
 			&& (strlen(color) == 6 || strlen(color) == 8) && Titan_IsValidHex(color))

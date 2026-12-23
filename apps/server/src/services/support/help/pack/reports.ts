@@ -99,7 +99,7 @@ Related: [What happens after I report?](/help) · [Reporting docs](https://titan
 - Posts and comments on the [feed](/activity)
 - Comments on player profiles
 - [Forum](/forum) threads and forum comments
-- Trade posts and player jobs
+- Trade posts and Workshop contracts
 
 ## How to report
 

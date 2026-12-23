@@ -20,6 +20,9 @@ import {
 } from "./layout";
 import { parseData, type Template } from "./registry";
 
+/** The player's own appeal, open to a banned account (#1474). */
+const APPEAL_PATH = "/banned#appeal";
+
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), {
 	message: "expected an ISO date",
 });
@@ -149,6 +152,10 @@ export const banNotice: Template = (data, ctx) => {
 	});
 };
 
+/** A mail opens in a browser that may hold no session. */
+const APPEAL_SIGN_IN =
+	"If the page asks for it, sign in with Steam first: it then shows your ban and your appeal.";
+
 /* appeal-result (required) ------------------------------------------------- */
 
 export const appealResultData = z.object({
@@ -164,9 +171,10 @@ export const appealResult: Template = (data, ctx) => {
 				`ban appeal #${d.ticketNumber}`
 			),
 			paragraph(
-				"The decision and the staff reply are waiting on the appeal page."
+				"The decision and the staff replies are waiting on the appeal page."
 			),
-			button("Read the decision", "/banned"),
+			button("Read the decision", APPEAL_PATH),
+			note(APPEAL_SIGN_IN),
 		],
 		ctx,
 		kicker: { label: "Appeal", tone: "blue" },
@@ -181,7 +189,7 @@ export const appealResult: Template = (data, ctx) => {
 /* ticket-reply (account) --------------------------------------------------- */
 
 export const ticketReplyData = z.object({
-	/** A ban appeal: the player can not sign in, so the link goes to /banned. */
+	/** A ban appeal: tickets are locked during a ban, so the link goes to /banned. */
 	appeal: z.boolean().default(false),
 	closed: z.boolean().default(false),
 	/** The start of the staff reply (plain text, up to 300 characters). */
@@ -191,6 +199,18 @@ export const ticketReplyData = z.object({
 	subject: z.string().trim().max(200).default(""),
 	ticketNumber: z.number().int().min(1),
 });
+
+/** What the player can do next: an appeal takes replies while it is open. */
+function replyNote({ appeal, closed }: { appeal: boolean; closed: boolean }) {
+	if (appeal) {
+		return closed
+			? APPEAL_SIGN_IN
+			: `You can answer on the same page while the appeal is open. ${APPEAL_SIGN_IN}`;
+	}
+	return closed
+		? "Still stuck? Reply on the ticket and it opens again."
+		: "If the ticket gets closed and you're still stuck, reply on it and it opens again.";
+}
 
 export const ticketReply: Template = (data, ctx) => {
 	const d = parse("ticket-reply", ticketReplyData, data);
@@ -205,13 +225,9 @@ export const ticketReply: Template = (data, ctx) => {
 			...(d.excerpt ? [quote(d.excerpt, d.staffName || "Titan support")] : []),
 			button(
 				"Read the reply",
-				d.appeal ? "/banned" : `/tickets/${d.ticketNumber}`
+				d.appeal ? APPEAL_PATH : `/tickets/${d.ticketNumber}`
 			),
-			note(
-				d.closed
-					? "Still stuck? Reply on the ticket and it opens again."
-					: "If the ticket gets closed and you're still stuck, reply on it and it opens again."
-			),
+			note(replyNote(d)),
 		],
 		ctx,
 		kicker: { label: "Support", tone: "blue" },

@@ -332,7 +332,7 @@ export async function grantAdminXp(
 	if (pay.xp > 0 && !input.backfill) {
 		await logStaffAction(
 			staffActor(staff),
-			`earned ${pay.xp} admin XP: ${reason}`,
+			`earned ${pay.xp} team XP: ${reason}`,
 			{ hostname: where, session }
 		);
 		await syncRankTitleIfMoved(staff._id, pay.xp, session, staff.steamId);
@@ -405,7 +405,7 @@ export async function takeBackAdminXp(
 		if (staff) {
 			await logStaffAction(
 				staffActor(staff),
-				`lost ${grant.xp} admin XP: ${reason} (${source} ${sourceId})`,
+				`lost ${grant.xp} team XP: ${reason} (${source} ${sourceId})`,
 				{ session }
 			);
 		}

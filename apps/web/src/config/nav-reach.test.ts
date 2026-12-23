@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { EVENTS_NAV } from "@/components/events/events-nav-items";
+import { LEADERBOARD_NAV } from "@/components/stats/leaderboard-nav";
+
 import {
 	ACCOUNT_MENU_HREFS,
 	ACCOUNT_MENU_ROWS,
@@ -8,6 +11,7 @@ import {
 import { MAIN_TAB_HREFS, MAIN_TABS } from "./main-tabs";
 import { MARKET_PAGES } from "./market-pages";
 import {
+	isInSection,
 	isNavVisible,
 	moreNavGroups,
 	navGroups,
@@ -44,6 +48,7 @@ describe("site navigation", () => {
 		expect(primaryNav.map((item) => item.title)).toEqual([
 			"Guilds",
 			"Arcade",
+			"Giveaways",
 			"Contracts",
 			"Battle Passes",
 			"Inventory",
@@ -79,15 +84,35 @@ describe("site navigation", () => {
 		const bank = shop?.children?.find((c) => c.href === "/bank");
 		expect(bank?.title).toBe("Bank");
 		expect(findNavLink("/gems")).toBeUndefined();
-		// Cart and LAW modules are in the command palette only (#1334).
+		// Cart is in the command palette only (#1334).
 		const paletteOnly = primaryNav
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
-		expect(paletteOnly).toEqual(["/contracts/campaign/law-modules", "/cart"]);
+		expect(paletteOnly).toEqual(["/cart"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
+	});
+
+	test("Giveaways is one row of its own, not a page of Arcade (#1523)", () => {
+		const listed = navGroups
+			.flatMap((group) => group.items)
+			.flatMap((item) => [
+				item.href as string,
+				...deep(item.children).map((child): string => child.href),
+			])
+			.filter((href) => href === "/arcade/giveaways");
+		expect(listed).toEqual(["/arcade/giveaways"]);
+		// Its address is below /arcade, but only one of the two rows lights up.
+		const lit = (pathname: string) =>
+			[...MAIN_TABS, ...primaryNav]
+				.filter((item) => isInSection(item, pathname, null))
+				.map((item) => item.title);
+		expect(lit("/arcade/giveaways")).toEqual(["Giveaways"]);
+		expect(lit("/arcade/giveaways/abc123")).toEqual(["Giveaways"]);
+		expect(lit("/arcade")).toEqual(["Arcade"]);
+		expect(lit("/arcade/lottery/history")).toEqual(["Arcade"]);
 	});
 
 	test("Guilds shows in the rail before any switch has answered", () => {
@@ -130,13 +155,49 @@ describe("site navigation", () => {
 		}
 	});
 
+	test("the sidebar lists the boards and the events pages as their tabs do (#1334)", () => {
+		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
+		const under = (href: string) =>
+			(community?.children?.find((c) => c.href === href)?.pages ?? []).map(
+				(page): [string, string] => [page.title, page.href]
+			);
+		// Overall is the Stats row itself; Guilds has a row of its own.
+		const boards = LEADERBOARD_NAV.filter(
+			(tab) => tab.href !== "/leaderboards" && tab.href !== "/guilds"
+		).map((tab) => [tab.title, tab.href]);
+		expect(under("/leaderboards").slice(0, boards.length)).toEqual(
+			boards as [string, string][]
+		);
+		const events = EVENTS_NAV.filter(
+			(tab) => tab.href !== "/events" && !tab.staff
+		).map((tab): [string, string] => [tab.label, tab.href]);
+		expect(under("/events").slice(0, events.length)).toEqual(events);
+	});
+
+	test("Advent Calendar and Secret Santa are not under Events, search still finds them (#1334)", () => {
+		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
+		const events = community?.children?.find((c) => c.href === "/events");
+		const shown = (events?.pages ?? [])
+			.filter((page) => !page.paletteOnly)
+			.map((page) => page.href);
+		expect(shown).toContain("/events/seasonal");
+		// The command palette lists every child of the catalog.
+		const catalog = navGroups
+			.flatMap((group) => group.items)
+			.find((item) => item.href === "/events");
+		for (const href of ["/advent", "/secret-santa"]) {
+			expect(shown).not.toContain(href);
+			const page = catalog?.children?.find((c) => c.href === href);
+			expect(page?.keywords).toContain("christmas");
+		}
+	});
+
 	test("More from Titan keeps what is left; the HUD builder is a tab of Studio", () => {
 		const titan = ACCOUNT_MENU_HREFS.find((menu) => menu.id === "titan");
 		expect(titan?.hrefs).toEqual([
 			"/about",
 			"/history",
 			"https://github.com/titantf/titan/releases",
-			"https://universe.titan.tf",
 			"https://discord.gg/VxPwYfXduh",
 			"https://steamcommunity.com/groups/titantf",
 			"/apply",
@@ -145,9 +206,8 @@ describe("site navigation", () => {
 		// The landing for signed-in players (#452); signed out, `/` is the landing.
 		const about = findNavLink("/about");
 		expect([about?.title, about?.auth]).toEqual(["About Titan", true]);
-		// Universe (#479) is our own host: it loads in this tab.
-		const universe = findNavLink("https://universe.titan.tf");
-		expect([universe?.title, universe?.external]).toEqual(["Universe", true]);
+		// The old Universe guide is part of the docs (#1508): no row, no search.
+		expect(findNavLink("https://universe.titan.tf")).toBeUndefined();
 		// GitHub (#1421), Discord and the Steam group (#1054) are third
 		// parties: a new tab.
 		for (const [href, title] of [

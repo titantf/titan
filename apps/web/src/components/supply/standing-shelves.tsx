@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExpPackGrid } from "@/components/commerce/exp-pack-grid";
 import { ItemCard } from "@/components/commerce/item-card";
+import { ITEM_TILES } from "@/components/commerce/item-tiles";
 import type { GiftShop } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
@@ -82,7 +83,7 @@ export function GiftsShelf() {
 		);
 	} else if (data) {
 		body = (
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+			<div className={ITEM_TILES}>
 				{goods.map(({ currency, item }) => (
 					<ItemCard
 						footer={

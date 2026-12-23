@@ -1,7 +1,8 @@
 // What a chest can give, before it is opened (#125). Read-only and public:
 // a chest definition's pools are the same for every player. Every pool comes
 // from `chestDropFilter` + `dropCandidates`, the exact filter `openChest`
-// draws from, so the list and the opening can never disagree.
+// draws from, so the list and the opening can never disagree. The odds of an
+// Unusual title (#1449) come from ./unusual.ts, which rolls them too.
 import type {
 	ChestContents,
 	ChestContentsPool,
@@ -14,6 +15,7 @@ import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
 import { chestDropFilter } from "./chests";
 import { InventoryError } from "./errors";
 import { dropCandidates, type Id, type StoreItemDoc } from "./items";
+import { unusualOdds } from "./unusual";
 
 /** Items listed per pool at most; `total` still counts the whole pool. */
 export const CHEST_CONTENTS_LIMIT = 300;
@@ -68,9 +70,16 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 	}
 	const upgrade =
 		chest.function === "Chest" ? chestDropFilter(chest, true) : null;
-	const pools = await Promise.all([
-		pool("base", base, upgrade ? 100 - CHEST_UPGRADE_CHANCE_PCT : 100),
-		...(upgrade ? [pool("upgrade", upgrade, CHEST_UPGRADE_CHANCE_PCT)] : []),
+	const [pools, unusual] = await Promise.all([
+		Promise.all([
+			pool("base", base, upgrade ? 100 - CHEST_UPGRADE_CHANCE_PCT : 100),
+			...(upgrade ? [pool("upgrade", upgrade, CHEST_UPGRADE_CHANCE_PCT)] : []),
+		]),
+		unusualOdds(
+			[base, ...(upgrade ? [upgrade] : [])].map((filter) =>
+				dropCandidates(filter)
+			)
+		),
 	]);
-	return { chest: toItemDefView(chest), pools };
+	return { chest: toItemDefView(chest), pools, unusual };
 }

@@ -14,8 +14,10 @@ import { Effect } from "effect";
 
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import { staysWithOwner } from "../medals/locked";
 
 import {
+	asCopy,
 	type Id,
 	isObjectIdString,
 	loadItemViewsEffect,
@@ -229,7 +231,7 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
 				{ userId: toObjectId(userId) },
-				{ favourite: 1, itemId: 1, wrap: 1 }
+				{ favourite: 1, itemId: 1, unusual: 1, wrap: 1 }
 			)
 				.sort({ _id: -1 })
 				.lean()
@@ -238,8 +240,15 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 		const found = rows
 			.flatMap((r): TradeInventoryItem[] => {
 				const view = items.get(String(r.itemId));
+				// Medals and earned looks can never be traded, listed or sent.
+				if (view && staysWithOwner(view)) {
+					return [];
+				}
 				// Gift Wrap (#1351): a present unless the viewer wrapped it.
-				const item = view && hidesFrom(r.wrap, viewerId) ? PRESENT_ITEM : view;
+				const item =
+					view && hidesFrom(r.wrap, viewerId)
+						? PRESENT_ITEM
+						: asCopy(view, r.unusual);
 				return item
 					? [
 							{

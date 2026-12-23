@@ -2,7 +2,7 @@
 
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -14,19 +14,18 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { ChatBubbleLoadout } from "./chat-bubble-loadout";
 import { PRESETS } from "./constants";
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { toastError, useInvalidateInventory } from "./hooks";
 
 import { ItemGridSkeleton } from "./item-tile";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
-import type { LoadoutResponse, LoadoutSlotView } from "./types";
+import type { LoadoutSlotView } from "./types";
+import { useLoadout } from "./use-loadout";
 
 /* The item picker is a dialog: a chunk of its own, loaded on first open. */
 const SlotPicker = dynamic(
 	() => import("./slot-picker").then((m) => m.SlotPicker),
 	{ ssr: false }
 );
-
-export const LOADOUT_KEY = [...INVENTORY_KEY, "loadout"] as const;
 
 /** The loadout group drawn as a numbered list (the !cb keys in game). */
 const CHAT_BUBBLE_GROUP = "Chat Bubbles";
@@ -44,10 +43,7 @@ export function LoadoutManager() {
 	} | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
 
-	const query = useQuery({
-		queryFn: () => api.get<LoadoutResponse>("/api/inventory/loadout"),
-		queryKey: LOADOUT_KEY,
-	});
+	const query = useLoadout();
 	const active = query.data?.activePreset ?? 0;
 	const preset = tab ?? active;
 

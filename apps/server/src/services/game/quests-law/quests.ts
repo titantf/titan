@@ -35,6 +35,7 @@ import type {
 } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
+import { doableQuest, neverCounts } from "./outlive-quests";
 import { completeQuest, settleFull } from "./quest-complete";
 import {
 	type ActiveQuest,
@@ -132,11 +133,13 @@ async function pickQuest(
 	}
 	const defs = await GameQuestDefModel.find(
 		defFilter,
-		{ questId: 1 },
+		{ code: 1, questId: 1 },
 		{ session }
 	)
 		.limit(5000)
-		.lean<{ questId: ObjectId }[]>();
+		.lean<{ code: string; questId: ObjectId }[]>();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	const codeOf = (id: ObjectId) => codes.get(String(id)) ?? "";
 	const excluded = new Set(exclude.map(String));
 	const ids = defs
 		.map((d) => d.questId)
@@ -144,9 +147,9 @@ async function pickQuest(
 	if (ids.length === 0) {
 		return null;
 	}
-	const candidates = await QuestModel.find(
+	const enabled = await QuestModel.find(
 		{ _id: { $in: ids }, enabled: true, points: { $gt: 0 } },
-		{ description: 1, points: 1, reward: 1 },
+		{ description: 1, filter: 1, points: 1, reward: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -154,14 +157,19 @@ async function pickQuest(
 			{
 				_id: ObjectId;
 				description?: string;
+				filter?: unknown;
 				points?: number;
 				reward?: number;
 			}[]
 		>();
+	const candidates = enabled.filter(
+		(row) => !neverCounts(codeOf(row._id), row.filter)
+	);
 	if (candidates.length === 0) {
 		return null;
 	}
-	const q = pick(candidates);
+	const picked = pick(candidates);
+	const q = doableQuest(codeOf(picked._id), picked);
 	return {
 		_id: q._id,
 		description: q.description ?? "",
@@ -415,7 +423,7 @@ export async function replaceQuest(
 		{ session }
 	).lean<{ _id: ObjectId; questId: ObjectId }>();
 	if (!current) {
-		return ctx.reject("NOT_FOUND", "Not one of your active quests");
+		return ctx.reject("NOT_FOUND", "Not one of your active daily contracts");
 	}
 	const state = await GameQuestStateModel.findOne(
 		{ userId: owner.userId },
@@ -428,7 +436,10 @@ export async function replaceQuest(
 		ctx.occurredAt.getTime() - last.getTime() <
 			QUESTS.replaceCooldownSeconds * MS
 	) {
-		return ctx.reject("COOLDOWN", "You can replace one quest every 6 hours");
+		return ctx.reject(
+			"COOLDOWN",
+			"You can replace one daily contract every 6 hours"
+		);
 	}
 	const def = await GameQuestDefModel.findOne(
 		{ questId: current.questId },
@@ -447,7 +458,10 @@ export async function replaceQuest(
 		session
 	);
 	if (!next) {
-		return ctx.reject("NO_QUEST_AVAILABLE", "No quest fits this replacement");
+		return ctx.reject(
+			"NO_QUEST_AVAILABLE",
+			"No daily contract fits this replacement"
+		);
 	}
 	// A quest at its goal completes and pays; only an unfinished one is dropped.
 	const settled = await settleFull(ctx, owner);
@@ -493,7 +507,7 @@ export async function reportQuest(
 		ctx.session
 	);
 	if (!quest) {
-		return ctx.reject("NOT_FOUND", "Unknown quest");
+		return ctx.reject("NOT_FOUND", "Unknown daily contract");
 	}
 	const [report] = await QuestReportModel.create(
 		[

@@ -7,6 +7,50 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `casino.age.answer`
+
+The player's answer to the in-game 18+ question, stored once on their own account like the website's. Both answers are final (staff can clear them): AGE_ANSWER_FINAL when it conflicts with the stored one; the same answer again changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty, titan-casino, titan-farm, titan-items, titan-store |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "enum": [
+        "18plus",
+        "under18"
+      ]
+    }
+  },
+  "required": [
+    "answer"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "adult": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "adult"
+  ]
+}
+```
+
 ### `casino.bounty.claim`
 
 The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin) and, when the plugin sends the victim's class and team, takes the victim's head as a trophy: that class's head in the cosmetics of the victim's last `players.look` for it, stored on the claimed bounties (`head`). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.
@@ -102,7 +146,7 @@ Place a credit bounty on a player present on this server (legacy bounty/function
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty |
 
 Payload:
 
@@ -171,7 +215,7 @@ The opponent accepts with a choice: the server escrows the opponent's stake and 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 20/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 20/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -418,7 +462,7 @@ Challenge a player on this server to a coinflip or betrayal rock-paper-scissors 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -538,7 +582,7 @@ Deposit credits into this server's jackpot round (legacy casino/jackpot.sp, row 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -922,7 +966,7 @@ Bail out with the current winnings: stake × the multiplier of the rows cleared 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 20/min per player, 300/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -1023,7 +1067,7 @@ Start a towers run (legacy casino/tower.sp, rows 161–162): debits the stake an
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -1133,7 +1177,7 @@ Climb one row by picking a staircase. Easy/medium: the bomb column loses; hard: 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `casino` | yes | 60 s | player | 1 | 60/min per player, 600/min per server | 400 d | titan-casino |
+| `casino` | yes | 20 s | player | 1 | 60/min per player, 600/min per server | 400 d | titan-casino |
 
 Payload:
 
@@ -1359,7 +1403,7 @@ _None declared yet._
 
 ### Section `arcade` (private)
 
-The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty, farm and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. Refetched for every player in game when the flag is switched and for the player when the answer changes.
+The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty, farm and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. `answer` is the stored 18+ answer; only a player with `none` is asked in game. Refetched for every player in game when the flag is switched and for the player when the answer changes.
 
 Hot paths: none
 
@@ -1370,12 +1414,21 @@ Hot paths: none
     "adult": {
       "type": "boolean"
     },
+    "answer": {
+      "type": "string",
+      "enum": [
+        "none",
+        "under18",
+        "18plus"
+      ]
+    },
     "enabled": {
       "type": "boolean"
     }
   },
   "required": [
     "adult",
+    "answer",
     "enabled"
   ]
 }

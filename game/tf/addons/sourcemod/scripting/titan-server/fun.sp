@@ -198,7 +198,7 @@ static void Fun_Affection(int client, int args, bool hug, const char[] verb, con
 		return;
 	}
 	char name[MAX_NAME_LENGTH];
-	GetClientName(target, name, sizeof(name));
+	Titan_CleanClientName(target, name, sizeof(name));
 	int theirs = hug ? g_iHugTarget[target] : g_iKissTarget[target];
 	bool back = theirs != 0 && theirs == GetClientUserId(client);
 	FakeClientCommand(client, "say *%s %s%s*", hug ? "hugs" : "kisses", name, back ? " back" : "");

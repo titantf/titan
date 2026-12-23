@@ -5,13 +5,14 @@
 import { DEMOMAN_JOBS, ENGINEER_JOBS, HEAVY_JOBS } from "./class-jobs-defense";
 import { PYRO_JOBS, SCOUT_JOBS, SOLDIER_JOBS } from "./class-jobs-offense";
 import { MEDIC_JOBS, SNIPER_JOBS, SPY_JOBS } from "./class-jobs-support";
+import { MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import {
 	ALL_ROUND_JOBS,
 	OBJECTIVE_JOBS,
 	ORANGE_JOBS,
 	SUPPORT_JOBS,
 } from "./mode-jobs";
-import { MACHINE_ATTACKS_JOBS, MVM_JOBS } from "./mvm-jobs";
+import { MVM_JOBS } from "./mvm-jobs";
 import type { JobSeed } from "./seed-kit";
 
 export const POOL_JOBS: readonly JobSeed[] = [

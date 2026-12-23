@@ -202,7 +202,7 @@ Replace one active quest with a random quest of the same or of a different gamem
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `progress` | yes | 60 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-quests |
+| `progress` | yes | 20 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-quests |
 
 Payload:
 
@@ -571,6 +571,304 @@ Result:
 }
 ```
 
+### `teamcontracts.complete`
+
+A team contract ended. Server-scoped. On `won` every contributor with a profile gets the reward of the entry's difficulty (`TEAM_CONTRACT_REWARDS`: base XP, boosted server-side, and the chance of one random item) through the reward kernel, one entry in their contract history and the notice `teamcontracts.rewarded`; `failed` only closes the run. One completion per `runKey` (`DUPLICATE`). A former side quest must last 3 to 1800 seconds (`EXPIRED`) and pays a player at most 4 times an hour (later wins are recorded without a reward). A won `goal` contract is checked exactly like `missions.complete` (`EXPIRED`, `NOT_ENOUGH_PLAYERS`, `TOO_SOON`, `UNKNOWN_OBJECTIVE`, `GOAL_TOO_LOW`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | server | 1 | 6/min per server | 400 d | titan-missions |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "contributors": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "entry": {
+      "type": "string",
+      "enum": [
+        "goal",
+        "escort",
+        "protect",
+        "defend",
+        "destroy",
+        "capture",
+        "extract",
+        "line",
+        "crits",
+        "noupgrades",
+        "giant",
+        "money",
+        "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand",
+        "fort"
+      ]
+    },
+    "objectives": {
+      "type": "object",
+      "properties": {
+        "goals": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "single",
+            "scoring"
+          ]
+        },
+        "objectives": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        "peakHumans": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 101
+        }
+      },
+      "required": [
+        "goals",
+        "mode",
+        "objectives",
+        "peakHumans"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "won",
+        "failed"
+      ]
+    },
+    "runKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blue",
+        "both"
+      ]
+    }
+  },
+  "required": [
+    "contributors",
+    "entry",
+    "outcome",
+    "runKey",
+    "startedAt",
+    "team"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "itemQuality": {
+            "type": "string"
+          },
+          "steamId": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "itemId",
+          "itemName",
+          "itemQuality",
+          "steamId",
+          "xp"
+        ]
+      }
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "rewards",
+    "runId"
+  ]
+}
+```
+
+### `teamcontracts.start`
+
+A team contract started on this server, drawn by the timed system or by staff (`sm_forcecontract`). Server-scoped. `entry` is its place in the one pool: `goal` (law objectives) or a former side quest kind. Recorded as a `GameSideQuestRun` until its `teamcontracts.complete` or `endsAt`. A repeated `runKey` is accepted and changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | server | 1 | 6/min per server | 30 d, payload 24 h | titan-missions |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endsAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "entry": {
+      "type": "string",
+      "enum": [
+        "goal",
+        "escort",
+        "protect",
+        "defend",
+        "destroy",
+        "capture",
+        "extract",
+        "line",
+        "crits",
+        "noupgrades",
+        "giant",
+        "money",
+        "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand",
+        "fort"
+      ]
+    },
+    "goal": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "runKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blue",
+        "both"
+      ]
+    }
+  },
+  "required": [
+    "endsAt",
+    "entry",
+    "goal",
+    "runKey",
+    "startedAt",
+    "team"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "runId"
+  ]
+}
+```
+
 ## Counter prefixes
 
 | prefix | examples | owned id | cap | description |
@@ -901,6 +1199,10 @@ Hot paths: `quests.items.*.progress`
                     },
                     "additionalProperties": false
                   },
+                  "crit": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "damageTypes": {
                     "type": "object",
                     "properties": {
@@ -1048,6 +1350,11 @@ Hot paths: `quests.items.*.progress`
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "maxDuration": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   },
                   "placement": {
                     "type": "object",
@@ -1653,3 +1960,18 @@ Team mission goals scale with the humans on RED/BLU (clamped to `minHumans`..`ma
 | `referenceHumans` | 12 | `TITAN_MISSION_SCALE_REFERENCE_HUMANS` |
 | `scorePerHuman` | 10 | `TITAN_MISSION_SCALE_SCORE_PER_HUMAN` |
 | `sessionSlack` | 2 | `TITAN_MISSION_SCALE_SESSION_SLACK` |
+
+### `TEAM_CONTRACT_REWARDS`
+
+The one reward rule of Team Contracts (#1251): base XP (boosted server-side) and the percent chance of one random item for every contributor of a won team contract, by its difficulty. `TitanTeamContract_Difficulty`, `_Xp` and `_ItemPercent` give them for a pool entry.
+
+| key | value | SourcePawn |
+|---|---|---|
+| `easyItemPercent` | 10 | `TITAN_TEAM_CONTRACT_REWARDS_EASY_ITEM_PERCENT` |
+| `easyXp` | 500 | `TITAN_TEAM_CONTRACT_REWARDS_EASY_XP` |
+| `epicItemPercent` | 100 | `TITAN_TEAM_CONTRACT_REWARDS_EPIC_ITEM_PERCENT` |
+| `epicXp` | 3500 | `TITAN_TEAM_CONTRACT_REWARDS_EPIC_XP` |
+| `hardItemPercent` | 50 | `TITAN_TEAM_CONTRACT_REWARDS_HARD_ITEM_PERCENT` |
+| `hardXp` | 2000 | `TITAN_TEAM_CONTRACT_REWARDS_HARD_XP` |
+| `normalItemPercent` | 25 | `TITAN_TEAM_CONTRACT_REWARDS_NORMAL_ITEM_PERCENT` |
+| `normalXp` | 1000 | `TITAN_TEAM_CONTRACT_REWARDS_NORMAL_XP` |

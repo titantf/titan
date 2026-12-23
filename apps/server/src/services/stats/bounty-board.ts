@@ -12,6 +12,11 @@ import type {
 import { GameBountyModel, ProfileModel } from "@hype/db";
 
 import {
+	headLook,
+	headVictims,
+	type StoredHeadLook,
+} from "../bounty-heads/view";
+import {
 	addNameTags,
 	PLAYER_PROJECTION,
 	type ProfileLean,
@@ -85,6 +90,7 @@ export async function bountyBoard(
 		GameBountyModel.aggregate<{
 			_id: string;
 			bounties: number;
+			heads: number;
 			kills: number;
 			total: number;
 		}>([
@@ -97,6 +103,8 @@ export async function bountyBoard(
 						t: "$targetSteamId",
 					},
 					bounties: { $sum: 1 },
+					// Every bounty of one kill holds the same head.
+					head: { $max: { $cond: [{ $ifNull: ["$head", false] }, 1, 0] } },
 					total: { $sum: "$amountCents" },
 				},
 			},
@@ -104,6 +112,7 @@ export async function bountyBoard(
 				$group: {
 					_id: "$_id.h",
 					bounties: { $sum: "$bounties" },
+					heads: { $sum: "$head" },
 					kills: { $sum: 1 },
 					total: { $sum: "$total" },
 				},
@@ -114,6 +123,7 @@ export async function bountyBoard(
 		GameBountyModel.aggregate<{
 			_id: { at: Date; h: string; t: string };
 			bounties: number;
+			head?: StoredHeadLook | null;
 			total: number;
 		}>([
 			{ $match: { ...CLAIMED, claimedAt: { $type: "date" } } },
@@ -125,6 +135,7 @@ export async function bountyBoard(
 						t: "$targetSteamId",
 					},
 					bounties: { $sum: 1 },
+					head: { $first: "$head" },
 					total: { $sum: "$amountCents" },
 				},
 			},
@@ -169,10 +180,13 @@ export async function bountyBoard(
 		]),
 	]);
 
-	const card = await cardsOf([
-		...wanted.map((r) => r._id),
-		...hunters.map((r) => r._id),
-		...recent.flatMap((r) => [r._id.h, r._id.t]),
+	const [card, victims] = await Promise.all([
+		cardsOf([
+			...wanted.map((r) => r._id),
+			...hunters.map((r) => r._id),
+			...recent.flatMap((r) => [r._id.h, r._id.t]),
+		]),
+		headVictims(recent.flatMap((r) => (r.head ? [r._id.t] : []))),
 	]);
 	const open = totals?.open[0];
 	const claimed = totals?.claimed[0];
@@ -181,6 +195,7 @@ export async function bountyBoard(
 			(r, i): BountyHunterRow => ({
 				bounties: r.bounties,
 				collectedCents: Math.round(r.total),
+				heads: r.heads,
 				kills: r.kills,
 				player: card(r._id),
 				rank: i + 1,
@@ -191,6 +206,7 @@ export async function bountyBoard(
 				bounties: r.bounties,
 				cents: Math.round(r.total),
 				claimedAt: iso(r._id.at),
+				head: r.head ? headLook(r.head, victims.hidden(r._id.t)) : null,
 				hunter: card(r._id.h),
 				target: card(r._id.t),
 			})

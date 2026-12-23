@@ -13,10 +13,12 @@ import {
 	putOn,
 	type StageItem,
 } from "./dress";
+import { footBones } from "./feet";
+import { dropFlyaways } from "./flyaways";
 import { type GazeRig, measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
-import { soleReach } from "./merc-frame";
+import { type FloorSpot, floorSpot, soleReach } from "./merc-frame";
 import {
 	applyStance,
 	type Breath,
@@ -34,18 +36,32 @@ export type MercPose = "idle" | "proud" | (string & {});
 
 const CLIPS = new Set(["idle", "proud"]);
 
+/** A clip he plays instead of standing in a pose. */
+export interface MercAct {
+	/** Whether TF2 shows the weapon in his hands in it. */
+	armed: boolean;
+	clip: Three.AnimationClip;
+	/** Holds this moment of it, 0 to 1 of its length; plays it when left
+	 * out. */
+	hold?: number;
+}
+
 export interface BuiltMerc {
 	/** Steps the clip or the breathing; seconds since the stage started. */
 	animate: (delta: number, seconds: number) => void;
-	/** How far apart the feet stand, in model units, for the shadow. */
+	/** Where his feet stand, in model units from under his hips, for the
+	 * shadow (floorSpot); null when the model has no foot bones. */
+	floor: FloorSpot | null;
+	/** How far apart the feet stand, in model units: the shadow's size when
+	 * there is no floor spot, and his size on the floor for picking. */
 	foot: number;
 	/** The bones that turn his head to look somewhere; null without a head. */
 	gaze: GazeRig | null;
 	head: Three.Object3D | null;
 	/** Body bounds in model units, items left out: for scale and framing. */
 	height: number;
-	/** Poses again, then stands the feet back on the floor. */
-	pose: (pose: MercPose) => void;
+	/** Poses again, or plays `act`, then stands the feet back on the floor. */
+	pose: (pose: MercPose, act?: MercAct | null) => void;
 	release: () => void;
 	/** The class model, feet at its parent's origin. */
 	root: Three.Object3D;
@@ -57,6 +73,8 @@ export interface BuiltMerc {
 }
 
 interface BuildInput {
+	/** Plays this in place of the pose. */
+	act?: MercAct | null;
 	base: string;
 	gltf: GLTF;
 	items: readonly StageItem[];
@@ -132,21 +150,15 @@ function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 	};
 }
 
-const FOOT_BONE = /^bip_(foot|toe)_[lr]$/i;
-
 /** Where his foot and toe bones are, in root's own space (root has no
  * parent while he is measured). */
-function footBones(THREE: typeof Three, root: Three.Object3D): Vec3[] {
+function footSpots(THREE: typeof Three, root: Three.Object3D): Vec3[] {
 	root.updateMatrixWorld(true);
-	const feet: Vec3[] = [];
 	const at = new THREE.Vector3();
-	eachBone(root, (bone) => {
-		if (FOOT_BONE.test(bone.name)) {
-			bone.getWorldPosition(at);
-			feet.push([at.x, at.y, at.z]);
-		}
+	return footBones(root).map((bone): Vec3 => {
+		bone.getWorldPosition(at);
+		return [at.x, at.y, at.z];
 	});
-	return feet;
 }
 
 export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
@@ -181,16 +193,24 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			mixer?.update(delta);
 			breath?.step(seconds);
 		},
+		floor: null,
 		foot: 0,
 		gaze,
 		head: root.getObjectByName("bip_head") ?? null,
 		height: 0,
 		soles: null,
-		pose(pose) {
+		pose(pose, act) {
 			mixer?.stopAllAction();
 			mixer = null;
 			breath = null;
 			restore();
+			if (act) {
+				const { armed, clip, hold } = act;
+				showHeld(root, armed);
+				play(clip, (hold ?? 0) * clip.duration, hold !== undefined);
+				stand(true);
+				return;
+			}
 			const clipPose = CLIPS.has(pose);
 			const stance =
 				clipPose || !stances ? undefined : stanceFor(stances, pose);
@@ -207,10 +227,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 					gltf.animations.find((entry) => entry.name === "idle") ??
 					gltf.animations[0];
 				if (clip) {
-					mixer = new THREE.AnimationMixer(root);
-					const action = mixer.clipAction(clip).play();
-					action.time = reducedMotion ? 0 : Math.random() * clip.duration;
-					mixer.update(0);
+					play(clip, reducedMotion ? 0 : Math.random() * clip.duration);
 				}
 			}
 			stand();
@@ -224,9 +241,19 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		width: 0,
 	};
 
+	/** Starts a clip at a second of it; `still` keeps it there. */
+	function play(clip: Three.AnimationClip, at: number, still = false) {
+		mixer = new THREE.AnimationMixer(root);
+		const action = mixer.clipAction(dropFlyaways(clip, root)).play();
+		action.time = at;
+		action.paused = still;
+		mixer.update(0);
+	}
+
 	/** Feet on the floor, stood by the hips: a Heavy's arms reach out to
-	 * the gun, but his feet stay under him. */
-	function stand() {
+	 * the gun, but his feet stay under him. In an act a leg can kick far out
+	 * to one side, so `wide` takes the far side for both. */
+	function stand(wide = false) {
 		// Measured on its own, so the stage's turn and scale stay out of it.
 		const { parent } = root;
 		parent?.remove(root);
@@ -243,15 +270,22 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		}
 		root.position.set(-center.x, -feet, -center.z);
 		const height = body.max.y - feet;
-		merc.soles = soleReach(footBones(THREE, root), height);
+		const bones = footSpots(THREE, root);
+		merc.floor = floorSpot(bones, height);
+		merc.soles = soleReach(bones, height);
 		parent?.add(root);
 		const size = body.getSize(new THREE.Vector3());
 		const reach = all.getSize(new THREE.Vector3());
 		merc.height = height;
 		merc.width = Math.hypot(reach.x, reach.z);
+		if (wide) {
+			const x = Math.max(center.x - all.min.x, all.max.x - center.x);
+			const z = Math.max(center.z - all.min.z, all.max.z - center.z);
+			merc.width = 2 * Math.hypot(x, z);
+		}
 		merc.foot = Math.max(size.x, size.z, size.y * 0.32);
 	}
 
-	merc.pose(input.pose);
+	merc.pose(input.pose, input.act);
 	return merc;
 }

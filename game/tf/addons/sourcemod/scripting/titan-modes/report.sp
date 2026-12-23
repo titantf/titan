@@ -5,6 +5,7 @@ void Report_Register()
 {
 	CreateNative("TitanMode_GetId", Native_GetId);
 	CreateNative("TitanMode_Is", Native_Is);
+	CreateNative("TitanMode_HasSet", Native_HasSet);
 	CreateNative("TitanMode_GetGamemode", Native_GetGamemode);
 	CreateNative("TitanMode_Report", Native_Report);
 }
@@ -20,6 +21,21 @@ public any Native_Is(Handle plugin, int numParams)
 	char id[MODE_ID_LEN];
 	GetNativeString(1, id, sizeof(id));
 	return id[0] != '\0' && StrEqual(id, g_Mode.id, false);
+}
+
+public any Native_HasSet(Handle plugin, int numParams)
+{
+	char wanted[MODE_ID_LEN], set[MODE_ID_LEN];
+	GetNativeString(1, wanted, sizeof(wanted));
+	int pos = 0;
+	while (List_Next(g_Mode.sets, " ", pos, set, sizeof(set)))
+	{
+		if (StrEqual(set, wanted, false))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 public any Native_GetGamemode(Handle plugin, int numParams)

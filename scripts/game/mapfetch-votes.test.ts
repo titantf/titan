@@ -26,7 +26,7 @@ const fn = (src: string, head: string) => {
 
 describe("titan-mapfetch and UMC votes", () => {
 	test("its parts are included from the plugin's own folder (setup.sh compiles only the .sp)", () => {
-		for (const part of ["state", "queue", "nextmap", "change"]) {
+		for (const part of ["state", "held", "queue", "nextmap", "change"]) {
 			expect(PLUGIN).toContain(`#include "titan-mapfetch/${part}.sp"`);
 			expect(
 				existsSync(join(GAME, `server/plugins/titan-mapfetch/${part}.sp`))

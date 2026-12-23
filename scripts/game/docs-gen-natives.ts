@@ -267,7 +267,7 @@ function summary(doc: IncludeDoc): string {
 function indexPage(includes: Include[]): Page {
 	return {
 		body: [
-			"Natives and forwards that the titan plugins share with other SourceMod plugins, one page per include under `scripting/include/titan`. Every page is generated from the include's declarations and doc comments, and CI fails when one goes stale, so they always match the code. Examples appear where the doc comment gives every argument.",
+			"Natives and forwards that the Titan plugins share with other SourceMod plugins, one page per include under `scripting/include/titan`. Every page is generated from the include's declarations and doc comments, and CI fails when one goes stale, so they always match the code. Examples appear where the doc comment gives every argument.",
 			table(
 				"includes",
 				["Include", "Library", "Natives", "Forwards", "Stocks", "About"],
@@ -282,7 +282,7 @@ function indexPage(includes: Include[]): Page {
 			),
 		],
 		description:
-			"Natives and forwards of the titan plugins for other SourceMod plugins, one page per include.",
+			"Natives and forwards of the Titan plugins for other SourceMod plugins, one page per include.",
 		slug: "index",
 		title: "Plugin natives",
 	};

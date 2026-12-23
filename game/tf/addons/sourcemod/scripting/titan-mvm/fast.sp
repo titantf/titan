@@ -41,6 +41,19 @@ bool Fast_On()
 	return g_cvFast != null && g_cvFast.BoolValue && Mvm_Playing();
 }
 
+/** The Fast mode bonus that is in the player's cash now (0 none): TF2's own cash count does not have it. */
+int Fast_BonusIn(int client)
+{
+	if (!Fast_On() || !g_bFastPaid[client])
+	{
+		return 0;
+	}
+	char key[16];
+	IntToString(GetSteamAccountID(client), key, sizeof(key));
+	int bonus;
+	return g_FastBonus.GetValue(key, bonus) ? bonus : 0;
+}
+
 void Fast_OnMapEnd()
 {
 	if (g_bFastVoted)

@@ -170,7 +170,7 @@ static void SideQuestBar_Warn(int health, int most, const char[] name)
 			EmitSoundToClient(client, SQ_SOUND_LOW);
 		}
 	}
-	LogMessage("Side quest %s: objective low (%d/%d)", g_sSqKindIds[g_iSqKind], health, most);
+	LogMessage("Team contract %s: objective low (%d/%d)", g_sSqKindIds[g_iSqKind], health, most);
 }
 
 /** Every tick: the bar follows the objective's health while the quest may drive it. */

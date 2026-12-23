@@ -24,9 +24,9 @@ export interface OverviewKpi {
 	value: number;
 }
 
-/** One UTC day of the network: busiest moment, player hours, new players. */
+/** One day of the network (in the `timezone` asked for, else UTC): busiest moment, player hours, new players. */
 export interface OverviewPlayersDay {
-	/** "2026-12-22" (UTC). */
+	/** "2026-12-22" */
 	day: string;
 	/** Hours played by people (bots left out). */
 	hours: number;
@@ -35,7 +35,7 @@ export interface OverviewPlayersDay {
 	peakPlayers: number;
 }
 
-/** Staff actions of one UTC day, by kind. */
+/** Staff actions of one day, by kind. */
 export interface OverviewActionsDay {
 	/** Ban appeals decided. */
 	appeal: number;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { HomeResponse, UserHit } from "@/components/core/types";
+import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -89,12 +90,15 @@ function CakeArt({ className }: { className?: string }) {
 
 function NameLink({ user }: { user: UserHit }) {
 	return (
-		<PlayerLink
-			className="font-bold underline-offset-2 hover:underline"
-			steamId={user.steamId}
-		>
-			{user.name || user.steamId}
-		</PlayerLink>
+		<>
+			<PlayerLink
+				className="font-bold underline-offset-2 hover:underline"
+				steamId={user.steamId}
+			>
+				{user.name || user.steamId}
+			</PlayerLink>
+			<PlayerRole className="ms-1 align-[-0.125em]" steamId={user.steamId} />
+		</>
 	);
 }
 

@@ -18,8 +18,13 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { DailyTitleModel, InventoryItemModel, NotificationModel, ProfileModel } =
-	await import("@hype/db");
+const {
+	DailyTitleModel,
+	InventoryItemModel,
+	NotificationModel,
+	PostModel,
+	ProfileModel,
+} = await import("@hype/db");
 const { DAILY_TITLE_IDS } = await import("@hype/contracts/titles-catalog");
 const { TITLE_SLOT_ID } = await import("@hype/contracts/player-titles");
 const { liftForGame } = await import("@hype/contracts/title-colour");
@@ -112,6 +117,24 @@ describe("awardDay", () => {
 		expect(resting?.value).toBe(0);
 	});
 
+	test("a player's titles of one day are one feed post, also after a second run (#755)", async () => {
+		const { giver, runner } = await seedYesterday();
+		await awardDay(TODAY, NOW);
+		await awardDay(TODAY, NOW);
+		const posts = await PostModel.find({ kind: "title_won" }).lean();
+		const wonBy = new Map(
+			posts.map(({ authorId, payload }) => [
+				String(authorId),
+				(payload as { titles: { id: string }[] }).titles
+					.map(({ id }) => id)
+					.sort(),
+			])
+		);
+		expect(posts).toHaveLength(2);
+		expect(wonBy.get(giver.id)).toEqual(["clock-puncher", "gift-giver"]);
+		expect(wonBy.get(runner.id)).toEqual(["fast-learner"]);
+	});
+
 	test("the winner is told once, with the number in plain words", async () => {
 		const { giver, runner } = await seedYesterday();
 		await awardDay(TODAY, NOW);
@@ -124,17 +147,17 @@ describe("awardDay", () => {
 			[
 				giver.id,
 				"Title of the day",
-				"You hold Clock Puncher today. You played 3 h yesterday.",
-			],
-			[
-				runner.id,
-				"Title of the day",
-				"You hold Fast Learner today. You earned 9,000 XP in game yesterday.",
+				"You hold Lives in Spawn today. You played 3 h yesterday.",
 			],
 			[
 				giver.id,
 				"Title of the day",
-				"You hold Gift Giver today. You gifted 3 players yesterday.",
+				"You hold Secret Saxton today. You gifted 3 players yesterday.",
+			],
+			[
+				runner.id,
+				"Title of the day",
+				"You hold Tryhard Hat today. You earned 9,000 XP in game yesterday.",
 			],
 		]);
 		expect(notes[0]?.payload?.href).toBe("/titles");

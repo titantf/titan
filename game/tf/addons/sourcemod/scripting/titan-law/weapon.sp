@@ -1,4 +1,5 @@
-// Which weapon did the damage (native Law_GetEventWeapon, titantf/titan#776).
+// Which weapon did the damage (native Law_GetEventWeapon, titantf/titan#776) and
+// whether the hit was critical (native Law_GetEventCrit, titantf/titan#360).
 // A weapon rule is about the weapon that hit, not the one in the player's hands
 // when the hit lands: a rocket in the air, afterburn and a sentry gun all do
 // damage while their owner holds something else. The damage hook knows it; a
@@ -14,6 +15,7 @@ enum struct DamageSource
 	int attacker;      // 0 = nothing recorded
 	int tick;
 	int custom;        // TF_CUSTOM id, SENTRY_CUSTOM for every sentry hit
+	bool crit;         // a critical hit
 	bool known;        // false: use the held weapon
 	int index;
 	char classname[64];
@@ -65,12 +67,13 @@ static bool Weapon_Read(int weapon, DamageSource source)
 }
 
 /** Remember what hit `victim`. Returns the damage type rules compare with. */
-int Weapon_OnDamage(int victim, int attacker, int inflictor, int weapon, int custom)
+int Weapon_OnDamage(int victim, int attacker, int inflictor, int weapon, int custom, bool crit)
 {
 	DamageSource source;
 	source.attacker = attacker;
 	source.tick = GetGameTickCount();
 	source.custom = custom;
+	source.crit = crit;
 	source.index = -1;
 	if (Weapon_IsSentryOf(inflictor, attacker))
 	{
@@ -102,6 +105,13 @@ void Weapon_BeginEvent(int victim, int attacker)
 void Weapon_EndEvent()
 {
 	s_Event.attacker = 0;
+}
+
+/** native bool Law_GetEventCrit(int client); */
+public any Native_GetEventCrit(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return client > 0 && s_Event.attacker == client && s_Event.crit;
 }
 
 /** native bool Law_GetEventWeapon(int client, int &index, char[] classname, int maxlen); */

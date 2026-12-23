@@ -176,11 +176,11 @@ void SideQuestPumpkin_OnEntityDestroyed(int entity)
 	if (hitter > 0)
 	{
 		SideQuestKills_Credit(hitter);
-		LogMessage("Side quest pumpkin: %L harvested a pumpkin for %s, %s", hitter, team == SQ_TEAM_RED ? "RED" : "BLU", score);
+		LogMessage("Team contract pumpkin: %L harvested a pumpkin for %s, %s", hitter, team == SQ_TEAM_RED ? "RED" : "BLU", score);
 	}
 	else
 	{
-		LogMessage("Side quest pumpkin: a pumpkin was harvested for %s, %s", team == SQ_TEAM_RED ? "RED" : "BLU", score);
+		LogMessage("Team contract pumpkin: a pumpkin was harvested for %s, %s", team == SQ_TEAM_RED ? "RED" : "BLU", score);
 	}
 	RequestFrame(SideQuestPumpkin_Redraw); // the HUD shows the new score now, not at the next tick
 }

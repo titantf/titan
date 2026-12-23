@@ -1,7 +1,10 @@
-// The three tabs of the one Contracts page (titantf/titan#62): Daily contracts
-// (the ones that drop while you play), Campaign contracts (long-running sets,
-// the community goal) and the Contract market (board, side and class
-// contracts; it keeps its first address, /contracts/bounties). Each tab is
+// The tabs of the one Contracts page (titantf/titan#62): Daily contracts (the
+// ones that drop while you play), Campaign contracts (long-running sets), the
+// community contract (one goal for everyone, #1504), the team contracts the
+// servers run (#1251) and the Contract market
+// (board, side and class contracts; it keeps its first address,
+// /contracts/bounties). The community and team tabs list no contracts of the
+// player's own, so they are header tabs only and have no contract kinds. Each tab is
 // its own address under /contracts. The hub API answers with every
 // contract at once; a tab shows only its kinds, so its filters, counts and
 // empty states are about that tab alone. The enum values ("quest",
@@ -19,12 +22,24 @@ import type { ContractKind, ContractsHub } from "./types";
 export const CONTRACTS_TABS = ["daily", "campaign", "bounties"] as const;
 export type ContractsTab = (typeof CONTRACTS_TABS)[number];
 
+/** Every tab of the page's tab bar, in its order. */
+export const HEADER_TABS = [
+	"daily",
+	"campaign",
+	"community",
+	"team",
+	"bounties",
+] as const;
+export type HeaderTab = (typeof HEADER_TABS)[number];
+
 /** Where each tab lives. Bare /contracts opens Daily (or the saved tab). */
 export const TAB_HREF = {
 	bounties: "/contracts/bounties",
 	campaign: "/contracts/campaign",
+	community: "/contracts/community",
 	daily: "/contracts/daily",
-} as const satisfies Record<ContractsTab, string>;
+	team: "/contracts/team",
+} as const satisfies Record<HeaderTab, string>;
 
 /**
  * The old public daily pool (`?view=pool`). The pool is staff only now
@@ -36,24 +51,27 @@ export function isPoolView(params: QueryInput): boolean {
 	return (Array.isArray(raw) ? raw[0] : raw) === "pool";
 }
 
-export const LAW_MODULES_HREF = "/contracts/campaign/law-modules";
-
 /**
  * The tabs' names, short because the page is already called Contracts; the
  * sidebar and the phone menu use the same ones (config/nav-groups.ts, #1329).
  */
-export const TAB_TITLE: Record<ContractsTab, string> = {
+export const TAB_TITLE: Record<HeaderTab, string> = {
 	bounties: "Market",
 	campaign: "Campaign",
+	community: "Community",
 	daily: "Daily",
+	team: "Team",
 };
 
 /** The one plain line under the tab bar: what the tab is, for a new player. */
-export const TAB_LINE: Record<ContractsTab, string> = {
+export const TAB_LINE: Record<HeaderTab, string> = {
 	bounties:
 		"Take a contract from the Contract market, finish it in time, get paid.",
 	campaign: "Long-running sets that count on their own.",
+	community:
+		"One goal for everyone on our servers, new every week. Help and get paid.",
 	daily: "Drops while you play. Finish them for credits and XP.",
+	team: "Team Contracts start on a server during the match. Help your team win one and get paid.",
 };
 
 /** The contract kinds each tab shows (the API's enum values). */

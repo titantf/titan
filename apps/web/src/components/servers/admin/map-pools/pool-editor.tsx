@@ -118,7 +118,7 @@ function SaveBar({ edit }: { edit: PoolDraftState }) {
 		: edit.problem;
 	return (
 		<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
-			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg ring-1 ring-foreground/10 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
 				<p
 					aria-live="polite"
 					className={

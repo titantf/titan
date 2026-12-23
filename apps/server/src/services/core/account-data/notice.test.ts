@@ -83,7 +83,7 @@ async function makeUser({
 type User = Awaited<ReturnType<typeof makeUser>>;
 
 const request = (user: User, at: Date) =>
-	requestDeletion({ role: "user", steamId: user.steamId, userId: user.id }, at);
+	requestDeletion({ steamId: user.steamId, userId: user.id }, at);
 
 const runCtx = (now: Date) => ({
 	alert: () => Promise.resolve(),

@@ -498,6 +498,12 @@
 		"description": "Pick the title you show, or None"
 	},
 	{
+		"alias": "!ragdolls",
+		"category": "Backpack and loadout",
+		"command": "!ragdoll",
+		"description": "Pick how your body looks when you die, and those of your kills"
+	},
+	{
 		"alias": "!preview",
 		"category": "Backpack and loadout",
 		"command": "!pre <item id>",
@@ -663,7 +669,7 @@
 		"alias": "!q, !quest, !quests",
 		"category": "Your contracts (pool)",
 		"command": "!mycontracts",
-		"description": "Show your contracts."
+		"description": "Open your daily contracts."
 	},
 	{
 		"alias": "!battlepasses",
@@ -675,19 +681,19 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_startmission",
-		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag i)."
+		"description": "Start a goal team contract (any argument forces the scoring mode). Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_setmission <key>",
-		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
+		"description": "Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
 	},
 	{
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/goal/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",
@@ -699,7 +705,7 @@
 		"alias": "!cha, !challenge",
 		"category": "Challenges",
 		"command": "!challenges",
-		"description": "Open the challenges menu."
+		"description": "Open your campaign contracts."
 	},
 	{
 		"alias": "",
@@ -711,7 +717,7 @@
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
 		"category": "Contracts",
 		"command": "!contracker",
-		"description": "Open the ConTracker: take contracts for rewards."
+		"description": "Open the contracts menu."
 	},
 	{
 		"alias": "!mg, !mini, !minigame, !minigames, !game, !games, !arcade",
@@ -828,7 +834,7 @@
 		"description": "Join our Discord."
 	},
 	{
-		"alias": "!premium, !dl, !download, !downloads",
+		"alias": "!premium, !dl, !download, !downloads, !launcher",
 		"category": "Server, links and fun",
 		"command": "!pu",
 		"description": "Open the downloads page."
@@ -1110,6 +1116,18 @@
 		"description": "sm_warn <target> <reason> - warn a player. Staff only (admin flag b)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_strike <target> <reason>",
+		"description": "sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban). Staff only (admin flag c)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_extendvote [minutes]",
+		"description": "sm_extendvote [minutes] - start a vote to extend the current map. Staff only (admin flag b)."
+	},
+	{
 		"alias": "!tag",
 		"category": "Titan+",
 		"command": "!t",
@@ -1224,6 +1242,24 @@
 		"description": "Set the radio volume: <percent 10-100>"
 	},
 	{
+		"alias": "!footsteps",
+		"category": "Cosmetics",
+		"command": "!footprints",
+		"description": "Pick the footprints you leave behind"
+	},
+	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!ks <number 0-100>",
+		"description": "Set the killstreak you spawn with: <number 0-100>"
+	},
+	{
+		"alias": "!sheens",
+		"category": "Cosmetics",
+		"command": "!sheen",
+		"description": "Pick your killstreak sheen and killstreaker"
+	},
+	{
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!mission [popfile]",
@@ -1245,7 +1281,13 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!autoupgrade",
-		"description": "Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan"
+		"description": "Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!upgradeorder",
+		"description": "Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades"
 	},
 	{
 		"alias": "",
@@ -1284,10 +1326,16 @@
 		"description": "MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)"
 	},
 	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!times",
+		"description": "The times of this MvM run's waves, the best ones, and the run timer on your screen"
+	},
+	{
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",
-		"description": "This map's MvM challenges and how far the team is"
+		"description": "This map's bonus goals and how far the team is"
 	},
 	{
 		"alias": "",
@@ -1365,7 +1413,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_fireworks_test",
-		"description": "Play the capped MvM victory fireworks around the RED team now. Staff only (admin flag n)."
+		"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1387,9 +1435,21 @@
 	},
 	{
 		"alias": "",
+		"category": "Maps",
+		"command": "!feedback <text>",
+		"description": "Tell staff what you think of the current map: !feedback <text>"
+	},
+	{
+		"alias": "",
 		"category": "Staff",
 		"command": "sm_legendweapon <legend number 1-7> <player>",
 		"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward). Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
+		"category": "Defeat the 7 Legends",
+		"command": "!dropweapon",
+		"description": "Drop the robot or Legend weapon in your hands and get your own weapon back"
 	},
 	{
 		"alias": "",
@@ -1444,12 +1504,6 @@
 		"category": "More server plugins",
 		"command": "!smug",
 		"description": "Does the Smug Dance."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_ragdoll",
-		"description": "Pick how the players you kill fall. Staff only (admin flag t)."
 	},
 	{
 		"alias": "",
@@ -1522,18 +1576,6 @@
 		"category": "Staff",
 		"command": "sm_resize",
 		"description": "Resize another player. Staff only (admin flag b)."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_footprints",
-		"description": "Footprints menu. Staff only (admin flag a)."
-	},
-	{
-		"alias": "sm_sheen",
-		"category": "Staff",
-		"command": "sm_sheens",
-		"description": "Sheens and killstreak effects. Staff only (admin flag k)."
 	},
 	{
 		"alias": "",

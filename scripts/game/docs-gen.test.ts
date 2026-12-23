@@ -50,6 +50,7 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	rainbow: "old outline command, documented as gone",
 	voteban: "GameVoting (game/vendor/plugins.json)",
 	votekick: "GameVoting (game/vendor/plugins.json)",
+	votemute: "GameVoting (game/server/plugins/gamevoting.sp)",
 };
 
 const SHARED_SM_X = /sm_x \(titan-a\/x\.sp:1, titan-b\/x\.sp:1\)/u;
@@ -87,7 +88,8 @@ describe("generated references", () => {
 	});
 
 	test("every command name has one owner (sm_bp, sm_nt, sm_mc regressions)", () => {
-		expect([...sharedNames(commands).keys()]).toEqual([]);
+		// Two plugins answer !dropweapon, each for its own weapons (collisions.allow.json).
+		expect([...sharedNames(commands).keys()]).toEqual(["sm_dropweapon"]);
 		// The aliases that used to open two menus keep exactly one owner.
 		const owner = (name: string) =>
 			commands.filter((c) => c.names.includes(name)).map((c) => c.plugin);

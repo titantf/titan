@@ -19,6 +19,7 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/orders",
 	"/cart",
 	"/notifications",
+	"/insights",
 	"/login",
 	"/two-step",
 	// Private pages behind sign-in: sponsored-server invoices (and their print

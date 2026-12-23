@@ -1,0 +1,319 @@
+// A banned player's own appeal on the ban page (#1474): the latest appeal
+// opens as a conversation and takes answers, from a session the ban locked
+// out or with the ban token of a refused sign-in. Every other ticket, a bad
+// token and a decided appeal are refused, and the staff vote never shows.
+import { afterEach, describe, expect, test } from "bun:test";
+import type {
+	BanAppealResponse,
+	BanAppealThread,
+} from "@hype/contracts/ban-appeal";
+import {
+	BanModel,
+	BanReviewModel,
+	SupportReplyModel,
+	SupportTicketModel,
+	TICKET_STATUS,
+} from "@hype/db";
+
+import type { SessionUser } from "../../testing/session-users";
+import { errorCode } from "../../testing/test-client";
+import { loadParityAdminSuite } from "../admin/parity-admin.fixtures";
+
+const { call, ENV, makeUser, staff } = await loadParityAdminSuite();
+const { signBanToken } = await import("@hype/auth/lib/ban-token");
+const { forgetBanLockouts } = await import("../../lib/ban-gate");
+const { SITE_AUTHOR_ID } = await import("../../services/support/people");
+const { createBanAppeal, createUserTicket } = await import(
+	"../../services/support/tickets"
+);
+
+const APPEAL = "/api/core/bans/appeal";
+const REPLIES = `${APPEAL}/replies`;
+const MESSAGE = "I was spectating the whole round, please check the demo.";
+const TWO_HOURS = 2 * 3_600_000;
+
+const actorOf = (user: SessionUser) => ({
+	name: user.name,
+	role: "user",
+	steamId: user.steamId,
+	userId: user.id,
+});
+
+async function banned(name?: string): Promise<SessionUser> {
+	const player = await makeUser("user", name);
+	await BanModel.create({
+		permanent: true,
+		reason: "Aimbot",
+		steamId: player.steamId,
+		userId: player.id,
+	});
+	forgetBanLockouts(player.steamId);
+	return player;
+}
+
+/** A banned player with an open appeal. */
+async function appellant(name?: string) {
+	const player = await banned(name);
+	const { number } = await createBanAppeal(actorOf(player), MESSAGE);
+	return { number, player };
+}
+
+const tokenOf = (user: SessionUser, at?: Date) =>
+	signBanToken(ENV.BETTER_AUTH_SECRET, user.steamId, at);
+
+const readRes = (user?: SessionUser, token?: string) =>
+	call("GET", token ? `${APPEAL}?${new URLSearchParams({ token })}` : APPEAL, {
+		user,
+	});
+
+async function read(
+	user?: SessionUser,
+	token?: string
+): Promise<BanAppealThread | null> {
+	const res = await readRes(user, token);
+	expect(res.status).toBe(200);
+	return ((await res.json()) as BanAppealResponse).appeal;
+}
+
+const answer = (
+	body: { message: string; number: number; token?: string },
+	user?: SessionUser
+) => call("POST", REPLIES, { body, user });
+
+const staffReply = async (number: number, message: string) => {
+	const res = await call(
+		"POST",
+		`/api/support/admin/tickets/${number}/replies`,
+		{ body: { message }, user: staff.mod }
+	);
+	expect(res.status).toBeLessThan(300);
+};
+
+const repliesOn = async (number: number) => {
+	const ticket = await SupportTicketModel.findOne({ number }).lean();
+	return await SupportReplyModel.countDocuments({ ticketId: ticket?._id });
+};
+
+async function refused(res: Response, status: number, code: string) {
+	expect(`${res.status} ${await errorCode(res)}`).toBe(`${status} ${code}`);
+}
+
+afterEach(() => forgetBanLockouts());
+
+describe("their own appeal", () => {
+	test("a locked session reads the staff reply and answers it", async () => {
+		const { number, player } = await appellant("Locked Player");
+		await staffReply(number, "Which round was it?");
+
+		const res = await readRes(player);
+		expect(res.headers.get("cache-control")).toBe("private, no-store");
+		const { appeal } = (await res.json()) as {
+			appeal: BanAppealThread;
+		};
+		expect(Object.keys(appeal).sort()).toEqual([
+			"canReply",
+			"createdAt",
+			"messages",
+			"number",
+			"status",
+			"statusLabel",
+		]);
+		expect(appeal).toMatchObject({
+			canReply: true,
+			number,
+			status: TICKET_STATUS.supportReply,
+		});
+		expect(appeal.messages.map((m) => [m.author, m.staff])).toEqual([
+			["Locked Player", false],
+			[staff.mod.name, true],
+		]);
+		for (const message of appeal.messages) {
+			expect(Object.keys(message).sort()).toEqual([
+				"author",
+				"createdAt",
+				"html",
+				"id",
+				"staff",
+			]);
+		}
+		expect(appeal.messages[0]?.html).toContain("spectating the whole round");
+		expect(appeal.messages[1]?.html).toContain("Which round was it?");
+
+		const sent = await answer({ message: "Round three.", number }, player);
+		expect(sent.status).toBe(201);
+		expect(await sent.json()).toMatchObject({
+			number,
+			status: TICKET_STATUS.open,
+		});
+		const after = await read(player);
+		expect(after?.messages).toHaveLength(3);
+		expect(after?.messages[2]).toMatchObject({
+			author: "Locked Player",
+			staff: false,
+		});
+		expect(after?.messages[2]?.html).toContain("Round three.");
+		// Staff read the answer on the same ticket.
+		expect(await repliesOn(number)).toBe(2);
+	});
+
+	test("the ban token of a refused sign-in reads and answers without a session", async () => {
+		const { number, player } = await appellant();
+		const token = tokenOf(player);
+		expect(await read(undefined, token)).toMatchObject({
+			canReply: true,
+			number,
+		});
+		const sent = await answer({
+			message: "It was cp_dustbowl.",
+			number,
+			token,
+		});
+		expect(sent.status).toBe(201);
+		expect((await read(undefined, token))?.messages).toHaveLength(2);
+	});
+
+	test("without an appeal there is nothing to read or answer", async () => {
+		const player = await banned();
+		expect(await read(player)).toBeNull();
+		await refused(
+			await answer({ message: "Hello?", number: 1 }, player),
+			404,
+			"NOT_FOUND"
+		);
+	});
+});
+
+describe("refused", () => {
+	test("an expired, a forged and a missing token", async () => {
+		const { number, player } = await appellant();
+		const { player: other } = await appellant();
+		const expired = tokenOf(player, new Date(Date.now() - TWO_HOURS));
+		// Another player's signature on this player's SteamID.
+		const forged = [
+			...tokenOf(player).split(".").slice(0, 2),
+			tokenOf(other).split(".")[2],
+		].join(".");
+		for (const token of [expired, forged, undefined]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			await refused(await readRes(undefined, token), 401, "BAN_TOKEN_INVALID");
+			await refused(
+				await answer({ message: "Let me in.", number, token }),
+				401,
+				"BAN_TOKEN_INVALID"
+			);
+		}
+		expect(await repliesOn(number)).toBe(0);
+	});
+
+	test("another player's appeal", async () => {
+		const { player } = await appellant();
+		const { number: theirs, player: other } = await appellant();
+		for (const [user, token] of [
+			[player, undefined],
+			[undefined, tokenOf(player)],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const res = await answer(
+				{ message: "Not my appeal.", number: theirs, token },
+				user
+			);
+			await refused(res, 404, "NOT_FOUND");
+			expect((await read(user, token))?.number).not.toBe(theirs);
+		}
+		expect(await repliesOn(theirs)).toBe(0);
+		expect((await read(other))?.messages).toHaveLength(1);
+	});
+
+	test("a normal ticket of their own, and the ticket pages", async () => {
+		const { number: appeal, player } = await appellant();
+		const { number } = await createUserTicket(actorOf(player), {
+			category: "Other",
+			message: "My trade is stuck since yesterday.",
+			subject: "Trade",
+		});
+		await refused(
+			await answer({ message: "Any news?", number }, player),
+			404,
+			"NOT_FOUND"
+		);
+		expect(await repliesOn(number)).toBe(0);
+		// The newer normal ticket does not take the appeal's place.
+		expect((await read(player))?.number).toBe(appeal);
+		for (const path of [
+			"/api/support/tickets",
+			`/api/support/tickets/${number}`,
+			`/api/support/tickets/${appeal}`,
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			await refused(await call("GET", path, { user: player }), 403, "BANNED");
+		}
+	});
+});
+
+describe("after the decision", () => {
+	test("the result shows without the vote or the staff note, and is final", async () => {
+		const { number, player } = await appellant();
+		const open = await BanReviewModel.findOne({ ticketNumber: number }).lean();
+		const decided = await call(
+			"POST",
+			`/api/admin/ban-reviews/${open?._id}/decide`,
+			{
+				body: { outcome: "upheld", reason: "the demo shows a secret tell" },
+				user: staff.root,
+			}
+		);
+		expect(decided.status).toBe(200);
+
+		const appeal = await read(player);
+		expect(appeal).toMatchObject({
+			canReply: false,
+			status: TICKET_STATUS.closed,
+		});
+		expect(appeal?.messages).toHaveLength(2);
+		expect(appeal?.messages[1]?.html).toContain("kept your ban.");
+		const sent = JSON.stringify(appeal);
+		expect(sent).not.toContain("secret tell");
+		expect(sent).not.toContain("Root decided");
+		expect(sent).not.toContain(staff.root.name);
+
+		await refused(
+			await answer({ message: "Please look again.", number }, player),
+			409,
+			"APPEAL_CLOSED"
+		);
+		const ticket = await SupportTicketModel.findOne({ number }).lean();
+		expect(ticket?.status).toBe(TICKET_STATUS.closed);
+		expect(await repliesOn(number)).toBe(1);
+	});
+
+	test("a result posted before the change loses its vote count", async () => {
+		const { number, player } = await appellant();
+		const ticket = await SupportTicketModel.findOne({ number }).lean();
+		await SupportReplyModel.create({
+			message:
+				"Staff reviewed your appeal and kept your ban. Staff voted 1 to lift, 3 to uphold.",
+			staff: true,
+			ticketId: ticket?._id,
+			userId: SITE_AUTHOR_ID,
+		});
+		const html = (await read(player))?.messages[1]?.html ?? "";
+		expect(html).toContain("kept your ban.");
+		expect(html).not.toContain("voted");
+		expect(html).not.toContain("uphold");
+	});
+
+	test("once the ban is lifted the appeal can be read but not answered", async () => {
+		const { number, player } = await appellant();
+		await BanModel.updateOne(
+			{ steamId: player.steamId },
+			{ $set: { revokedAt: new Date() } }
+		);
+		forgetBanLockouts(player.steamId);
+		expect(await read(player)).toMatchObject({ canReply: false, number });
+		await refused(
+			await answer({ message: "Thanks!", number }, player),
+			409,
+			"NOT_BANNED"
+		);
+	});
+});

@@ -189,6 +189,37 @@ describe("setEventDate", () => {
 		expect(await ServerLogModel.countDocuments()).toBe(0);
 	});
 
+	test("the campaign of an event moves with its event only", async () => {
+		const { event, set } = await seed();
+		const rootId = event.parentId as mongoose.Types.ObjectId;
+		await EventModel.create({
+			_id: rootId,
+			challengeSetId: set._id,
+			endAt: new Date("2026-10-02T00:00:00Z"),
+			startAt: new Date("2026-10-01T00:00:00Z"),
+			title: "Christmas",
+		});
+		await ChallengeSetModel.updateOne(
+			{ _id: set._id },
+			{ $set: { eventId: rootId } }
+		);
+		const key = `challenge-set:${set._id.toString()}`;
+		expect((await listEventDates(NOW)).map((i) => i.key)).not.toContain(key);
+		await expect(
+			setEventDate(actor, key, { endsAt: FEB_28, reason: "longer" }, NOW)
+		).rejects.toThrow();
+		await setEventDate(
+			actor,
+			`event:${event._id.toString()}`,
+			{ endsAt: FEB_28, reason: "longer" },
+			NOW
+		);
+		expect(await ChallengeSetModel.findById(set._id).lean()).toMatchObject({
+			expiresAt: new Date(FEB_28),
+			unlockAt: event.startAt,
+		});
+	});
+
 	test("a settled hunt cannot move", async () => {
 		const { hunt } = await seed();
 		await LegendHuntModel.updateOne(

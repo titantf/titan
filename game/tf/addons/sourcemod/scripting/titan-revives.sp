@@ -25,13 +25,15 @@
 // Tick_Markers both check IsPlayerAlive).
 //
 // Net load (#900): one marker and at most one beam per dead player, no temp
-// entities, one HUD line per helper each 0.25 s tick; markers stop when the
-// server is short of edicts (Titan_EntityRoom).
+// entities, at most two HUD box messages a second per helper (box.sp) and one
+// HUD line for the dead player each 0.25 s tick; markers stop when the server is
+// short of edicts (Titan_EntityRoom).
 //
 // Modules (titan-revives/*.sp): gate (where), native (TF2's heal), markers
-// (making, finding, beams), hud (progress line), tick (the revive itself),
-// api (natives for other plugins, include/titan/revives.inc: the side quest's
-// downed Medic, #1184).
+// (making, finding, beams), box and box_pure (the helper's HUD box, #1438), hud
+// (the dead player's line, the prompt), tick (the revive itself), api (natives
+// for other plugins, include/titan/revives.inc: the side quest's downed Medic,
+// #1184).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -48,6 +50,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
 #include <titan/economy>
 #include <titan/modes>
@@ -85,7 +88,9 @@ bool g_bPrompted[MAXPLAYERS + 1];
 #include "titan-revives/gate.sp"
 #include "titan-revives/native.sp"
 #include "titan-revives/markers.sp"
+#include "titan-revives/box_pure.sp"
 #include "titan-revives/hud.sp"
+#include "titan-revives/box.sp"
 #include "titan-revives/tick.sp"
 #include "titan-revives/api.sp"
 
@@ -143,6 +148,7 @@ public void OnMapStart()
 	{
 		g_bPrompted[client] = false;
 		g_bHudOn[client] = false;
+		Box_Reset(client);
 	}
 	CreateTimer(REVIVE_TICK, Timer_ReviveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -168,6 +174,7 @@ public void OnClientDisconnect(int client)
 	Markers_RemoveOwned(client);
 	g_bPrompted[client] = false;
 	g_bHudOn[client] = false;
+	Box_Reset(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

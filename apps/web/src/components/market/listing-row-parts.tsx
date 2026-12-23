@@ -1,5 +1,6 @@
 "use client";
 
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon, PencilIcon, XIcon } from "lucide-react";
@@ -10,6 +11,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
+import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -89,17 +91,21 @@ export function RowItem({
 export function RowAttributes({
 	stack,
 	serial,
+	unusual,
 }: {
 	/** "Stack of 3". */
 	stack: string | null;
 	/** Copy number from the old site. */
 	serial: string | null | undefined;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 }) {
-	if (!(stack || serial)) {
+	if (!(stack || serial || unusual)) {
 		return null;
 	}
 	return (
 		<p className="flex flex-wrap gap-1.5 text-xs">
+			{unusual ? <UnusualPill unusual={unusual} /> : null}
 			{stack ? (
 				<span className="rounded-md bg-tint-strong px-1.5 py-0.5 font-medium">
 					{stack}

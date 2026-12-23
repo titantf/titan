@@ -4,6 +4,7 @@
 // staff roles live in RoleGrant (see services/admin/staff.ts), so there is a
 // single expiry job.
 import { sweepBanReviews } from "../services/admin/ban-review-sweep";
+import { sweepStrikeBans } from "../services/admin/strike-ban";
 import { sweepDiscordModXp } from "../services/admin-xp/sweep-discord-mod";
 import { sweepEventHostXp } from "../services/admin-xp/sweep-events";
 import { sweepServerIssueXp } from "../services/admin-xp/sweep-server-issues";
@@ -23,6 +24,23 @@ export const banReviewSweep = defineJob({
 		return result;
 	},
 	schedule: "23 * * * *", // hourly
+});
+
+/**
+ * Bans a strike ordered (#221) that the request itself did not get to write,
+ * for example because the API restarted right after the strike
+ * (services/admin/strike-ban.ts). Finds nothing most of the time.
+ */
+export const strikeBanSweep = defineJob({
+	name: "admin-strike-bans",
+	async run(ctx) {
+		const written = await sweepStrikeBans();
+		if (written > 0) {
+			ctx.log("wrote bans of strikes", { written });
+		}
+		return { written };
+	},
+	schedule: "*/5 * * * *",
 });
 
 /**
@@ -96,6 +114,7 @@ export const discordBanSync = defineJob({
 
 export const adminJobs: Job[] = [
 	banReviewSweep,
+	strikeBanSweep,
 	adminXpEventSweep,
 	adminXpServerIssueSweep,
 	adminXpDiscordModSweep,

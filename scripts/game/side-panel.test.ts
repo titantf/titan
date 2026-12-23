@@ -86,9 +86,81 @@ describe("side panel pages (#1413)", () => {
 	});
 });
 
+describe("only what can progress on this map (#1419)", () => {
+	test("contracts, challenges and quests", () => {
+		expect(panel).toContain('"jobStats") && Panel_FitsMap(client);');
+		expect(panel).toContain("if (automatic || !shown)");
+		expect(challenges).toContain("!= -1 && slot.local && Panel_Block(");
+		expect(quests).toContain("s_bLocal[index] && StrEqual(");
+		expect(quests).toContain("|| !s_bLocal[index] || g_Quest");
+	});
+
+	test("the panel has no line for what is elsewhere", () => {
+		for (const owner of [panel, challenges, quests]) {
+			expect(owner).not.toContain("Not on this map");
+			expect(owner).not.toContain("Not here");
+		}
+	});
+
+	test("the Track message says when it shows on other maps", () => {
+		expect(read("include/titan/tracking.inc")).toContain(
+			"It shows on maps where it can progress."
+		);
+		for (const file of [
+			"titan-challenges/menus.sp",
+			"titan-contracts/contracker.sp",
+			"titan-quests/actions.sp",
+		]) {
+			expect(read(file)).toContain("TitanTracking_Hint(client, ");
+		}
+	});
+});
+
+describe("only what the player tracks, on Auto and on Manual (#1419)", () => {
+	const offers = (source: string) =>
+		source.match(/(?:TitanHud_OfferPanelLine|Panel_OfferSlot)\(client,.*/gu);
+
+	test("a contract needs its place in the tracked list", () => {
+		// -1 also while that list is not known yet.
+		expect(panel).toContain(
+			'TitanTracking_Rank(client, "contract", g_Contract[client].runId, -1)'
+		);
+		expect(panel).toContain("bool shown = rank >= 0 && ");
+		expect(panel).toContain("if (automatic && shown)");
+	});
+
+	test("a quest that is not tracked is skipped", () => {
+		expect(quests).toContain("if (ranks[slot] < 0 || ");
+		expect(offers(quests)?.length).toBe(1);
+	});
+
+	test("only tracked challenges are offered", () => {
+		expect(challenges).toContain("Panel_OfferSlot(client, slot, i);");
+		expect(offers(challenges)?.length).toBe(2);
+		expect(challenges).not.toContain("PICKS");
+	});
+
+	test("old pins never stand in for the tracked list", () => {
+		for (const owner of [panel, challenges, quests]) {
+			expect(owner).not.toContain(".pinned");
+		}
+	});
+
+	test("the Team Contract is never added by Auto", () => {
+		expect(missions).toContain('(client, "team", "team", -1) : -1;');
+		expect(missions).not.toContain("TitanHud_IsPanelAuto");
+	});
+
+	test("titan-hud drops an offer that is not tracked", () => {
+		expect(read("titan-hud/auto.sp")).toContain(
+			"AUTO_TIER_PROGRESS && (item.order < 0 || !item.here)"
+		);
+	});
+});
+
 describe("side panel Auto mode (#1419)", () => {
 	test("works next to a titan-hud built before Auto", () => {
-		for (const owner of [panel, missions, challenges, quests]) {
+		for (const owner of [panel, challenges, quests]) {
 			expect(owner).toContain(
 				'GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto")'
 			);

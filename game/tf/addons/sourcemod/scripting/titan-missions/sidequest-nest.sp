@@ -37,7 +37,6 @@ static float s_flSqNestSpot[3];
 void SideQuestNest_Init()
 {
 	g_cvSqKindSeconds[SQ_KIND_NEST] = CreateConVar("titan_sidequests_nest_seconds", "90", "Seconds to destroy the nest's teleporter before a giant comes out (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindXp[SQ_KIND_NEST] = CreateConVar("titan_sidequests_nest_xp", "0", "Base XP a contributor gets for a won destroy the nest side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	HookEvent("object_destroyed", SideQuestNest_OnObjectDestroyed);
 }
 
@@ -446,7 +445,7 @@ void SideQuestNest_End()
 	int bot = s_iSqNestEngineer != 0 ? GetClientOfUserId(s_iSqNestEngineer) : 0;
 	if (bot > 0 && IsClientInGame(bot) && IsFakeClient(bot))
 	{
-		KickClient(bot, "Side quest over");
+		KickClient(bot, "Team contract over");
 	}
 	s_iSqNestEngineer = 0;
 	s_iSqNestMost = 0;

@@ -2,7 +2,11 @@
 // name styles and the legacy medals, in catalogue order. Art is drawn by the
 // web app.
 import { type FlairItem, flairItem } from "./flair-item";
-import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import {
+	LEGACY_BADGE_TITAN1,
+	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
+} from "./flair-legacy";
 import {
 	LEGEND_BANNER_IDS,
 	LEGEND_CREST_BANNER_ID,
@@ -222,7 +226,8 @@ export const PROFILE_FLAIR: readonly FlairItem[] = [
 	),
 
 	// Medals: legacy medals worn next to the name (./flair-legacy). Never
-	// sold: the server reads who holds one from the Titan 2 roster.
+	// sold: the server reads who holds one from the Titan 2 roster, or from the
+	// Titan 3 number.
 	flairItem(
 		"badge",
 		LEGACY_BADGE_TITAN1,
@@ -236,5 +241,12 @@ export const PROFILE_FLAIR: readonly FlairItem[] = [
 		"Titan 2 Legacy",
 		"Gold on a blue ribbon with the year you joined Titan 2 on its clasp.",
 		{ animated: true, quality: "Legendary" }
+	),
+	flairItem(
+		"badge",
+		LEGACY_BADGE_TITAN3,
+		"Titan 3 medal",
+		"Platinum and violet on a ribbon with three stripes, for every player of Titan 3.",
+		{ animated: true, quality: "Uncommon" }
 	),
 ];

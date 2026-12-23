@@ -23,6 +23,7 @@ function readSlot(link: HTMLElement, key: number): ItemSlot {
 	link.replaceWith(slot);
 	return {
 		item: {
+			fn: link.dataset.fn ?? "",
 			href: link.getAttribute("href") ?? "",
 			id: link.dataset.item ?? "",
 			image: link.dataset.image ?? "",

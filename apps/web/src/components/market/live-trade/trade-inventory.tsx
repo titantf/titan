@@ -85,7 +85,7 @@ export function TradeInventory({
 	return (
 		<section
 			aria-labelledby="trade-inventory-title"
-			className="overflow-hidden rounded-2xl border bg-card"
+			className="overflow-hidden rounded-2xl bg-card"
 			data-team={session.you}
 		>
 			<div className="flex min-w-0 items-baseline gap-2 border-b px-3 py-2 sm:px-4">

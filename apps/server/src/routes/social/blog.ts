@@ -24,7 +24,7 @@ import {
 	listPatches,
 	recordPatchView,
 } from "../../services/social/patches";
-import { actorOf, isEditor, trackedViewerOf } from "./context";
+import { actorOf, isEditor, showsEditor, trackedViewerOf } from "./context";
 import { describeArchived, refusePatchWrite } from "./patch-archive";
 
 const LEGACY_ID_RE = /^\d{1,9}$/;
@@ -69,7 +69,7 @@ export const blogRoutes = new Hono<AppEnv>()
 	.get("/blog", validate("query", listQuery), async (c) => {
 		const editor = isEditor(c);
 		const { q } = c.req.valid("query");
-		return c.json({ ...(await listBlogs(editor, q)), canEdit: editor });
+		return c.json({ ...(await listBlogs(editor, q)), canEdit: showsEditor(c) });
 	})
 	/** GET /blog/:id → detail (pure read; views are counted by POST /blog/:id/view). */
 	.get("/blog/:id", validate("param", blogIdParam), async (c) => {
@@ -79,7 +79,7 @@ export const blogRoutes = new Hono<AppEnv>()
 			trackedViewerOf(c),
 			editor
 		);
-		return c.json({ blog, canEdit: editor });
+		return c.json({ blog, canEdit: showsEditor(c) });
 	})
 	/** POST /blog/:id/view → { viewCount }; counts one unique view per signed-in reader. */
 	.post(
@@ -124,7 +124,10 @@ export const blogRoutes = new Hono<AppEnv>()
 	.get("/patches", validate("query", listQuery), async (c) => {
 		const editor = isEditor(c);
 		const { q } = c.req.valid("query");
-		return c.json({ ...(await listPatches(editor, q)), canEdit: editor });
+		return c.json({
+			...(await listPatches(editor, q)),
+			canEdit: showsEditor(c),
+		});
 	})
 	/** GET /patches/:number → detail (prev/next, linked blog, likes, views; pure read). */
 	.get("/patches/:number", validate("param", patchNumberParam), async (c) => {
@@ -134,7 +137,7 @@ export const blogRoutes = new Hono<AppEnv>()
 			trackedViewerOf(c),
 			editor
 		);
-		return c.json({ canEdit: editor, patch });
+		return c.json({ canEdit: showsEditor(c), patch });
 	})
 	/** POST /patches/:number/view → { viewCount }. */
 	.post(

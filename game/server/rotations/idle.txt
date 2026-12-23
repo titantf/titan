@@ -1,0 +1,3 @@
+// titan idle rotation (game/server/IDLE-SERVER.md, titantf/titan#1530): copy to /etc/titan/mapcycle.txt
+// on an idle server. One map, so the server never changes to another one.
+achievement_engineer

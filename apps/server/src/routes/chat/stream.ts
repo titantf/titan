@@ -1,7 +1,7 @@
 // Live chat: the push side of the chat package.
 //
 //   GET  /stream?channel&live    Server-Sent Events: ready, message, delete,
-//                                typing, presence, members, reset
+//                                typing, presence, members, blocks, reset
 //                                (contracts/chat.ts)
 //   POST /typing {channel}       "I am typing" signal
 //
@@ -27,7 +27,9 @@ import {
 	chatHub,
 } from "../../services/chat/live/hub";
 import {
+	blocksOf,
 	type ChatStreamViewer,
+	followBlocks,
 	frameOf,
 	sendTyping,
 } from "../../services/chat/live/web";
@@ -184,8 +186,15 @@ async function runStream(
 			});
 	};
 	const view = memberView(isGlobal(viewer.channel));
+	// No `id:`: like `members`, it is not a place to resume from.
+	const sendBlocks = () =>
+		stream.writeSSE({
+			data: JSON.stringify(blocksOf(viewer)),
+			event: "blocks",
+		});
 	const deliver = (entry: ChatLiveEntry) =>
 		enqueue(async () => {
+			const blocksRead = await followBlocks(entry, viewer);
 			const frame = await frameOf(hub, entry, viewer);
 			if (frame) {
 				await stream.writeSSE({
@@ -197,6 +206,9 @@ async function runStream(
 					const { author, kind } = frame.data.item;
 					view.line(kind, author.steamId, Date.now());
 				}
+			}
+			if (blocksRead) {
+				await sendBlocks();
 			}
 		});
 
@@ -215,6 +227,10 @@ async function runStream(
 			retry: RECONNECT_MS,
 		})
 	);
+	if (missed === null) {
+		// A block made in the gap cannot be replayed either.
+		enqueue(sendBlocks);
+	}
 	for (const entry of missed ?? []) {
 		deliver(entry);
 	}
@@ -266,7 +282,12 @@ export const streamRoutes = new Hono<AppEnv>()
 				hub: chatHub(),
 				resumeFrom: c.req.header("Last-Event-ID") ?? live,
 				slot,
-				viewer: { channel, hidden, steamId: actor.steamId },
+				viewer: {
+					channel,
+					hidden,
+					steamId: actor.steamId,
+					userId: actor.userId,
+				},
 			};
 			const response = streamSSE(
 				c,

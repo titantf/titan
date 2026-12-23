@@ -50,7 +50,7 @@ export function Tile({
 	title: string;
 }) {
 	return (
-		<section className="flex h-full flex-col rounded-2xl border bg-card p-4">
+		<section className="flex h-full flex-col rounded-2xl bg-card p-4">
 			<h2 className="mb-3 font-display font-extrabold text-lg uppercase leading-none">
 				{title}
 			</h2>
@@ -192,7 +192,7 @@ export function BestMemberTile({
 					<p className="flex items-center gap-1.5 font-semibold">
 						{best.player.name}
 						{best.player.userId === viewerId ? " (you)" : ""}
-						<PlayerLevel steamId={best.player.steamId} />
+						<PlayerLevel marks={false} steamId={best.player.steamId} />
 					</p>
 					<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
 						<Num value={best.points} />

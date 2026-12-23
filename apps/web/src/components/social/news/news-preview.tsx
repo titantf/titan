@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useMemo, useState } from "react";
 
 import type { SampleFeedsState } from "@/components/admin/feeds/sample-feeds-source";
+import { SettingsCard } from "@/components/core/setting-controls";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ActivityFeed } from "@/components/social/feed";
 import { firstTab, TAB_SCOPE } from "@/components/social/feed-tabs";
@@ -32,7 +33,7 @@ const BotProfilePage = dynamic(() =>
 	import("./bot-profile-page").then((m) => m.BotProfilePage)
 );
 const NewsSettings = dynamic(() =>
-	import("./news-settings").then((m) => m.NewsSettings)
+	import("@/components/social/news/news-settings").then((m) => m.NewsSettings)
 );
 const FeedsPreviewPage = dynamic(() =>
 	import("@/components/admin/feeds/feeds-preview-page").then(
@@ -174,7 +175,6 @@ export function NewsPreview({
 		() => ({
 			admin: previewHref({ state: "busy", view: "admin" }),
 			bot: (slug) => previewHref({ bot: slug, state, view: "profile" }),
-			settings: previewHref({ state, view: "settings" }),
 		}),
 		[state]
 	);
@@ -200,10 +200,16 @@ export function NewsPreview({
 		body = (
 			<PageContainer className="max-w-3xl">
 				<PageHeader
-					description="The news card as it would sit on the General settings page."
-					title="Settings"
+					description="What News settings in a news post's menu opens."
+					title="News settings"
 				/>
-				<NewsSettings />
+				<SettingsCard
+					description="News bots post headlines from outside sites to the feed. They are marked News bot."
+					id="news"
+					title="News in the feed"
+				>
+					<NewsSettings />
+				</SettingsCard>
 			</PageContainer>
 		);
 	} else {

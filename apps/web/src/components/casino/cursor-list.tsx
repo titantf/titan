@@ -100,7 +100,7 @@ export function CursorList<T>({
 			data={items}
 			empty={
 				emptyState ?? (
-					<Empty className="rounded-lg border py-10">
+					<Empty className="rounded-lg bg-tint py-10">
 						<EmptyHeader>
 							<EmptyTitle>{emptyTitle}</EmptyTitle>
 							<EmptyDescription>{emptyDescription}</EmptyDescription>

@@ -121,7 +121,7 @@ export function FlairPreview({
 	return (
 		<div
 			aria-label="Preview of your profile card"
-			className="overflow-hidden rounded-2xl border bg-background"
+			className="overflow-hidden rounded-2xl bg-card"
 			role="img"
 		>
 			<ProfileBanner

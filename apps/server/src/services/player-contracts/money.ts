@@ -6,9 +6,12 @@
 //   player_contract.payout  escrow -> completer, at turn-in
 //   player_contract.refund  escrow (and on rejection the fee) -> author
 // No credits are minted: every payout or refund was paid in by the author.
+// The author's reward items (#1496) follow the same steps: held at create and
+// paid at turn-in (./items.ts), and what is left goes back when it settles.
 import { type mongoose, PlayerContractModel } from "@hype/db";
 import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { returnPot } from "../item-rewards/pot";
 import { PlayerContractError } from "./errors";
 
 type Id = mongoose.Types.ObjectId;
@@ -26,6 +29,12 @@ const ref = (playerContractId: Id) => ({
 	type: "PlayerContract",
 });
 
+/** What holds the author's reward items of a contract. */
+export const potOf = (playerContractId: Id) => ({
+	refId: playerContractId,
+	refType: "PlayerContract",
+});
+
 const usd = (cents: number) =>
 	`$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
@@ -37,11 +46,14 @@ export async function fundContract(
 	session: Session
 ): Promise<number> {
 	try {
-		await applyDeltas(
-			authorId,
-			{ credits: -amounts.poolCents },
-			{ reason: LEDGER_REASONS.fund, ref: ref(playerContractId), session }
-		);
+		// Items only: there is no pool to pay in.
+		if (amounts.poolCents > 0) {
+			await applyDeltas(
+				authorId,
+				{ credits: -amounts.poolCents },
+				{ reason: LEDGER_REASONS.fund, ref: ref(playerContractId), session }
+			);
+		}
 		const after = await applyDeltas(
 			authorId,
 			{ credits: -amounts.feeCents },
@@ -54,7 +66,7 @@ export async function fundContract(
 			throw new PlayerContractError(
 				402,
 				"INSUFFICIENT_FUNDS",
-				`This job costs ${usd(amounts.poolCents + amounts.feeCents)} and you do not have enough credits.`,
+				`This contract costs ${usd(amounts.poolCents + amounts.feeCents)} and you do not have enough credits.`,
 				undefined,
 				{ cause: error }
 			);
@@ -64,38 +76,43 @@ export async function fundContract(
 }
 
 /**
- * Take `cents` out of the escrow (conditional: never below zero). Returns
- * false when the escrow does not hold that much.
+ * Take `cents` out of the escrow (conditional: never below zero, never after
+ * the contract was settled) and count `inc` with it. 0 cents (a reward of
+ * items only) is written too, so it counts and conflicts like any payout.
+ * Returns false when the escrow does not hold that much.
  */
 export async function takeFromEscrow(
 	playerContractId: Id,
 	cents: number,
 	inc: Record<string, number>,
-	session: Session,
-	set: Record<string, unknown> = {}
+	session: Session
 ): Promise<boolean> {
-	if (cents <= 0) {
-		return true;
+	if (cents < 0) {
+		return false;
 	}
 	const res = await PlayerContractModel.updateOne(
-		{ _id: playerContractId, escrowCents: { $gte: cents } },
 		{
-			$inc: { escrowCents: -cents, rev: 1, ...inc },
-			...(Object.keys(set).length > 0 ? { $set: set } : {}),
+			_id: playerContractId,
+			escrowCents: { $gte: cents },
+			settledAt: null,
 		},
+		{ $inc: { escrowCents: -cents, rev: 1, ...inc } },
 		{ session }
 	);
 	return res.modifiedCount === 1;
 }
 
-/** Pay a completer from the escrow. Returns the completer's balance, or null when the escrow is short. */
+/**
+ * Pay a completer from the escrow. Returns the completer's balance after it
+ * (`credits` null: nothing to pay in credits), or null when the escrow is short.
+ */
 export async function payFromEscrow(
 	playerContractId: Id,
 	completerId: Id,
 	cents: number,
 	meta: Record<string, unknown>,
 	session: Session
-): Promise<number | null> {
+): Promise<{ credits: number | null } | null> {
 	const taken = await takeFromEscrow(
 		playerContractId,
 		cents,
@@ -105,34 +122,51 @@ export async function payFromEscrow(
 	if (!taken) {
 		return null;
 	}
+	if (cents === 0) {
+		return { credits: null };
+	}
 	const after = await applyDeltas(
 		completerId,
 		{ credits: cents },
 		{ meta, reason: LEDGER_REASONS.payout, ref: ref(playerContractId), session }
 	);
-	return after.credits;
+	return { credits: after.credits };
+}
+
+/** What a settlement gave back to the author. */
+export interface Settled {
+	cents: number;
+	/** Held copies that are in the author's inventory again. */
+	items: number;
 }
 
 /**
  * Settle a contract: give the whole unpaid escrow (and, for a rejection, the
- * fee) back to the author and mark it settled. Exactly once: the flip is
- * conditional on `settledAt` being unset and the escrow still holding the
- * amount read in this transaction. Returns the cents refunded.
+ * fee) and every item still held back to the author and mark it settled.
+ * Exactly once: the flip is conditional on `settledAt` being unset and the
+ * escrow still holding the amount read in this transaction.
  */
 export async function settleContract(
 	playerContractId: Id,
 	now: Date,
 	opts: { refundFee: boolean },
 	session: Session
-): Promise<number> {
+): Promise<Settled> {
 	const pc = await PlayerContractModel.findOne(
 		{ _id: playerContractId, settledAt: null },
-		{ authorId: 1, escrowCents: 1, feeCents: 1, feeRefundedCents: 1 },
+		{
+			authorId: 1,
+			escrowCents: 1,
+			feeCents: 1,
+			feeRefundedCents: 1,
+			itemsHeld: 1,
+		},
 		{ session }
 	).lean();
 	if (!pc) {
-		return 0;
+		return { cents: 0, items: 0 };
 	}
+	const items = pc.itemsHeld ? await returnPot(potOf(pc._id), session) : 0;
 	const escrow = pc.escrowCents;
 	const fee = opts.refundFee ? pc.feeCents - (pc.feeRefundedCents ?? 0) : 0;
 	const flipped = await PlayerContractModel.updateOne(
@@ -141,6 +175,7 @@ export async function settleContract(
 			$inc: {
 				escrowCents: -escrow,
 				feeRefundedCents: fee,
+				itemsReturned: items,
 				refundedCents: escrow,
 				rev: 1,
 			},
@@ -152,7 +187,7 @@ export async function settleContract(
 		throw new PlayerContractError(
 			409,
 			"PLAYER_CONTRACT_WRONG_STATE",
-			"This job changed while it was being settled. Try again."
+			"This contract changed while it was being settled. Try again."
 		);
 	}
 	const total = escrow + fee;
@@ -168,7 +203,7 @@ export async function settleContract(
 			}
 		);
 	}
-	return total;
+	return { cents: total, items };
 }
 
 export { usd };

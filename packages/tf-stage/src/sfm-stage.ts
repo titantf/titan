@@ -109,6 +109,13 @@ export async function createSfmStage(
 		},
 	});
 
+	/** Scrolled away the film's clock runs on, but nothing is drawn. */
+	let visible = true;
+	const intersection = new IntersectionObserver((entries) => {
+		visible = entries.at(-1)?.isIntersecting ?? true;
+	});
+	intersection.observe(canvas);
+
 	/** The animation loop's last timestamp in ms, or null after a pause. */
 	let last: number | null = null;
 	renderer.setAnimationLoop((now) => {
@@ -128,7 +135,7 @@ export async function createSfmStage(
 				listener(moved as Shot);
 			}
 		}
-		if (view.dirty) {
+		if (visible && view.dirty) {
 			view.draw(clock);
 		}
 	});
@@ -310,6 +317,7 @@ export async function createSfmStage(
 				cast.dispose();
 				cast = null;
 			}
+			intersection.disconnect();
 			view.dispose();
 			mapSet.dispose();
 			look.dispose();

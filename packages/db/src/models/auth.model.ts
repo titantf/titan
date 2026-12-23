@@ -16,7 +16,11 @@ const userSchema = new Schema(
 		_id: { auto: true, type: ObjectId },
 		/** When the player confirmed 18 or older (contracts/age.ts). */
 		adultConfirmedAt: { type: Date },
-		/** `under16 | 16plus | under18 | 18plus`; unset until the first answer. */
+		/**
+		 * `under16 | 16plus | under18 | 18plus`, or `minor` (under 18, said in game
+		 * before the 16+ question); unset until the first answer. Unset it to let
+		 * the player answer again.
+		 */
 		ageBracket: { type: String },
 		/** When the player confirmed 16 or older. */
 		ageConfirmedAt: { type: Date },

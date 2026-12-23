@@ -106,7 +106,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 				sample={SAMPLE_VOTES}
 			>
 				{(rows) => (
-					<div className="rounded-lg border">
+					<div className="rounded-lg bg-tint">
 						<Table>
 							<TableHeader>
 								<TableRow>

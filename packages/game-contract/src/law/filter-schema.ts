@@ -112,12 +112,23 @@ export type MapRule = z.infer<typeof MapRuleSchema>;
 export const LawFilterSchema = z
 	.object({
 		counts: LawCountsSchema.optional(),
+		/**
+		 * Critical hits only: the hit of a damage or kill event was critical. An
+		 * event of another kind never matches (titantf/titan#360).
+		 */
+		crit: z.literal(true).optional(),
 		/** Custom damage type (`additional` of the law call). */
 		damageTypes: IdSet.optional(),
 		gamemodes: NameSet.optional(),
 		/** Custom kill type (`additional` of the law call). */
 		killTypes: IdSet.optional(),
 		maps: anyNone(z.array(MapRuleSchema).max(64)).optional(),
+		/**
+		 * `complete_mission` only: the MvM mission was won within this many
+		 * seconds of wave 1 starting. An event without a known duration, or of
+		 * another code, never matches (titantf/titan#357).
+		 */
+		maxDuration: z.number().int().min(1).optional(),
 		placement: z
 			.object({
 				alive: z.number().int().min(0),

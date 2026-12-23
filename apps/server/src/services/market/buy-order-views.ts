@@ -16,6 +16,7 @@ import { InventoryItemModel, MarketBuyOrderModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { staysWithOwner } from "../medals/locked";
 import { cached } from "../stats/cache";
 import {
 	type Id,
@@ -197,9 +198,11 @@ export async function itemViewerState(
 		bestOrderFor(itemId, owner, new Date()),
 	]);
 	// An unequipped copy goes first, so selling does not change the loadout.
+	// A medal or an earned look has no copy to sell: it stays with its owner.
+	const mine = staysWithOwner(item) ? [] : copies;
 	const pick =
-		copies.find((c) => c.loadoutSlot === null || c.loadoutSlot === undefined) ??
-		copies[0];
+		mine.find((c) => c.loadoutSlot === null || c.loadoutSlot === undefined) ??
+		mine[0];
 	return {
 		myOrder: order ? toOrderView(order, item) : null,
 		owned: copies.length,

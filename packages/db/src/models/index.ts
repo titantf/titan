@@ -57,6 +57,8 @@ export * from "./item-history";
 export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).
 export * from "./jobs";
+// The content packs a launcher reported (#1442), one row per player.
+export * from "./launcher-packs";
 // Legend badges (#870), granted when a legend falls.
 export * from "./legend-badges";
 export * from "./legends";
@@ -82,20 +84,30 @@ export * from "./platform";
 export * from "./player-contracts";
 // What each player tracks on the in-game side panel, in order (#748).
 export * from "./player-tracking";
+// Who saw a player's posts and profile, and the daily totals (#924).
+export * from "./profile-insights";
 export * from "./progression";
 // Quests, quest drops and quest reports.
 export * from "./quests";
 export * from "./rebirths";
 export * from "./revisions";
 export * from "./reward-tickets";
+// Role levels staff set by hand (#1431).
+export * from "./role-levels";
 // The big official events of the year on /events/seasonal (#144).
 export * from "./seasonal-events";
 export * from "./seasons";
 export * from "./secret-santa";
+// When a player last looked at each part of the site (#1559).
+export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
 export * from "./server-live";
 export * from "./servers";
+// Maps staff add from the portal (#1489).
+export * from "./servers/map-adds";
+// What each server said about its MvM missions (#1488).
+export * from "./servers/mission-loads";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";
@@ -106,8 +118,11 @@ export * from "./social-blocks";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";
+export * from "./social-news";
 export * from "./social-pending-replies";
 export * from "./social-post-visibility";
+// The labelled sponsor line in the game chat and on the chat page (#99).
+export * from "./sponsor-lines";
 // Sponsored game servers by GameServer id (#672).
 export * from "./sponsored-servers";
 export * from "./staff-email";
@@ -116,11 +131,14 @@ export * from "./stats/legacy-table-map";
 export * from "./stats/mvm-codes";
 export * from "./stats/mvm-datasets";
 export * from "./stats/novus-mvm";
+export * from "./stats/novus-star-times";
 export * from "./stats/server-stat-hours";
 export * from "./stats/statistics-snapshot";
 export * from "./stats/summer-challenge";
 // Regional leaderboards: indexes on Profile (core.ts is at its line budget).
 export * from "./stats-boards";
+// Strikes on players and staff (#221).
+export * from "./strikes";
 export * from "./supply";
 // Supply Store daily rotation: settings, drop pool, plans, day records.
 export * from "./supply-drop";
@@ -128,6 +146,9 @@ export * from "./support";
 export * from "./support-help";
 export * from "./support-submissions";
 export * from "./tf2-creations";
+// The item data read out of the game (/api/tf2-data).
+export * from "./tf2-data";
+export * from "./tf2-item-prices";
 export * from "./tf2-trading";
 export * from "./title-grants";
 export * from "./titles";
@@ -136,8 +157,10 @@ export * from "./tradebot";
 export * from "./two-step";
 export * from "./unreleased";
 export * from "./updates";
+export * from "./votes";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-missions";
 export * from "./workshop-placements";
 export * from "./workshop-publishes";
 export * from "./workshop-social";

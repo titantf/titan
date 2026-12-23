@@ -3,8 +3,8 @@
 //
 // Website pages open signed in through a ONE-TIME link: GET
 // /players/:id/motd-link?redirect=<path> (the foundation's motd-token rules:
-// official servers only, fresh presence, never for staff, one per 30 s, 60 s
-// TTL, scoped read-only session). When no link can be minted the page opens
+// official servers only, fresh presence, one per 30 s, 60 s TTL, scoped
+// session with player rights, for staff too). When no link can be minted it opens
 // signed out. The tokenised URL is never printed; chat shows the public URL.
 // Legacy appended a long-lived session key to every URL (and leaked it to
 // third-party sites) and wrote/deleted website `session` rows: both dropped.
@@ -12,13 +12,13 @@
 // #41: the link is a one-time secret, so a signed-in page still waits on the
 // mint (~300 ms; the public URL in chat is the instant answer). When the
 // server would refuse anyway (a link minted < 30 s ago → 429, no account or
-// sign-in off → 404, staff → 403), the public page opens at once instead.
+// sign-in off → 404, banned → 403), the public page opens at once instead.
 
 #include <titan/perf>
-
+#define MOTD_PATH_MAX 201          // longest path the server takes as a redirect
 #define MOTD_LINK_EVERY 30.0       // the server mints one link per player per 30 s
 #define MOTD_NO_LINK_404 120.0     // no account / sign-in off: ask again after this
-#define MOTD_NO_LINK_403 600.0     // staff or a refused server: ask again after this
+#define MOTD_NO_LINK_403 600.0     // banned or a refused server: ask again after this
 
 static float g_fLastRefresh[MAXPLAYERS + 1];
 static int g_iNoLinkUser[MAXPLAYERS + 1];      // userid the hold below belongs to
@@ -63,18 +63,70 @@ static void Motd_HoldLink(int client, float seconds)
 	g_fNoLinkUntil[client] = GetEngineTime() + seconds;
 }
 
-/** Open a website page, signed in when the server may mint a one-time link. */
+/** Titan_OpenSite for the other plugins (include/titan/site.inc). */
+void Motd_CreateNatives()
+{
+	CreateNative("Titan_OpenSite", Native_OpenSite);
+	RegPluginLibrary("titan-site");
+}
+
+/** Pure: a path the server takes as `redirect` (its rule: safeRedirect in services/game/core/motd.ts). */
+static bool Motd_IsSitePath(const char[] path)
+{
+	int len = strlen(path);
+	if (path[0] != '/' || path[1] == '/' || len > MOTD_PATH_MAX || StrContains(path, "..") != -1)
+	{
+		return false;
+	}
+	for (int i = 0; i < len; i++)
+	{
+		if (!IsCharAlpha(path[i]) && !IsCharNumeric(path[i]) && FindCharInString("/_-.?=&%", path[i]) == -1)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** native bool Titan_OpenSite(int client, const char[] title, const char[] url); */
+public any Native_OpenSite(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	char title[64];
+	char url[512];
+	char origin[128];
+	GetNativeString(2, title, sizeof(title));
+	GetNativeString(3, url, sizeof(url));
+	g_cvSiteUrl.GetString(origin, sizeof(origin));
+	int len = strlen(origin);
+	if (client < 1 || client > MaxClients || !Players_IsHuman(client) || len == 0 || strncmp(url, origin, len) != 0
+		|| !Motd_IsSitePath(url[len]))
+	{
+		return false;
+	}
+	Motd_ShowSite(client, title, url[len]);
+	return true;
+}
+
+/** Open a website page, signed in when the server may mint a one-time link, and say its address in chat. */
 void Motd_OpenSite(int client, const char[] path)
 {
-	float startedAt = GetEngineTime();
 	char publicUrl[256];
 	Motd_SiteUrl(path, publicUrl, sizeof(publicUrl));
 	PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, publicUrl);
+	Motd_ShowSite(client, "", path);
+}
+
+static void Motd_ShowSite(int client, const char[] title, const char[] path)
+{
+	float startedAt = GetEngineTime();
+	char publicUrl[384];
+	Motd_SiteUrl(path, publicUrl, sizeof(publicUrl));
 	char steamId[24];
 	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
 		|| Motd_LinkHeld(client, startedAt))
 	{
-		Titan_ShowMOTD(client, "", publicUrl, true);
+		Titan_ShowMOTD(client, title, publicUrl, true);
 		TitanPerf_Log("motd", "cache", startedAt);
 		return;
 	}
@@ -86,6 +138,7 @@ void Motd_OpenSite(int client, const char[] path)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteFloat(startedAt);
 	pack.WriteString(publicUrl);
+	pack.WriteString(title);
 	TitanAPI_Get(route, query, OnMotdLink, pack);
 	delete query;
 }
@@ -96,8 +149,10 @@ public void OnMotdLink(int status, JSON body, const char[] error, any data)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	float startedAt = pack.ReadFloat();
-	char publicUrl[256];
+	char publicUrl[384];
+	char title[64];
 	pack.ReadString(publicUrl, sizeof(publicUrl));
+	pack.ReadString(title, sizeof(title));
 	delete pack;
 	TitanPerf_Log("motd", "api", startedAt);
 	if (client == 0)
@@ -121,10 +176,10 @@ public void OnMotdLink(int status, JSON body, const char[] error, any data)
 	if (status == 200 && body != null && view_as<JSONObject>(body).GetString("url", url, sizeof(url))
 		&& (StrContains(url, "https://") == 0 || StrContains(url, "http://") == 0))
 	{
-		Titan_ShowMOTD(client, "", url, true);
+		Titan_ShowMOTD(client, title, url, true);
 		return;
 	}
-	Titan_ShowMOTD(client, "", publicUrl, true);
+	Titan_ShowMOTD(client, title, publicUrl, true);
 }
 
 public Action Command_Inbox(int client, int args)

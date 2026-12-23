@@ -58,6 +58,45 @@ export function soleReach(
 	return far + height * SOLE_TIP;
 }
 
+/** Where his feet stand on the floor, for the shadow under them. */
+export interface FloorSpot {
+	/** The shadow's size, left to right and back to front. */
+	across: number;
+	deep: number;
+	/** Its middle, from the point under his hips. */
+	x: number;
+	z: number;
+}
+
+/** How far the shadow goes past his feet in all, over his height: it fades
+ * out toward its edge, so it has to be wider than the soles. */
+const SHADOW_ROOM = 0.36;
+
+/**
+ * The spot under both his feet, in the space they are given in. A merc who
+ * steps forward stands with one foot well in front of his hips; a shadow
+ * under the hips leaves that foot in the air. Null without foot bones.
+ */
+export function floorSpot(
+	feet: readonly Vec3[],
+	height: number
+): FloorSpot | null {
+	if (feet.length === 0) {
+		return null;
+	}
+	const xs = feet.map(([x]) => x);
+	const zs = feet.map(([, , z]) => z);
+	const [left, right] = [Math.min(...xs), Math.max(...xs)];
+	const [back, front] = [Math.min(...zs), Math.max(...zs)];
+	const room = height * SHADOW_ROOM;
+	return {
+		across: right - left + room,
+		deep: front - back + room,
+		x: (left + right) / 2,
+		z: (back + front) / 2,
+	};
+}
+
 export function mercFrame({
 	aspect,
 	fov,

@@ -105,7 +105,10 @@ async function historyStart(
 	return at;
 }
 
-/** Whole number read from a profile field (missing or bad: 0). */
+/**
+ * The balance in a profile field as it is stored (missing or bad: 0). A score
+ * from the old site can hold a fraction of an XP: round it to show it.
+ */
 export const balanceOf = (
 	profile: Record<string, unknown> | null | undefined,
 	currency: LedgerCurrency
@@ -136,9 +139,9 @@ export async function ledgerOpenings(
 	const openings = await Promise.all(
 		currencies.map(async (currency, index): Promise<LedgerOpening | null> => {
 			const first = firsts[index];
-			const amount = first
-				? first.balanceAfter - first.delta
-				: balanceOf(profile, currency);
+			const amount = Math.round(
+				first ? first.balanceAfter - first.delta : balanceOf(profile, currency)
+			);
 			if (!amount) {
 				return null;
 			}

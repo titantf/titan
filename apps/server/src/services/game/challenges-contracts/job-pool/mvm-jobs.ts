@@ -1,12 +1,11 @@
-// Job pool: Mann vs. Machine and Machine Attacks jobs (#853). Machine Attacks
-// is Titan's own MvM story; its maps are named mvm_ma_ep*.
+// Job pool: Mann vs. Machine jobs (#853). Machine Attacks has its own list
+// (./machine-attacks-jobs.ts).
 import {
 	as,
 	GIANTS,
 	HEADSHOT,
 	type JobSeed,
 	job,
-	MACHINE_ATTACKS,
 	MVM,
 	ROBOTS,
 	task,
@@ -15,8 +14,6 @@ import {
 const mvm = { map: MVM };
 const mvmRobots = { map: MVM, parameters: ROBOTS };
 const mvmGiants = { map: MVM, parameters: GIANTS };
-const episodes = { map: MACHINE_ATTACKS };
-const episodeRobots = { map: MACHINE_ATTACKS, parameters: ROBOTS };
 
 export const MVM_JOBS: readonly JobSeed[] = [
 	job(
@@ -165,53 +162,5 @@ export const MVM_JOBS: readonly JobSeed[] = [
 		"The robots never sleep, so neither do you.",
 		task("heal", 20_000, "Heal # health in Mann vs. Machine", mvm),
 		task("deploy_ubercharge", 5, "Deploy # ÜberCharges", mvm)
-	),
-];
-
-export const MACHINE_ATTACKS_JOBS: readonly JobSeed[] = [
-	job(
-		"First Responder",
-		1,
-		"The alarm is ringing in Machine Attacks. Answer it.",
-		task("kill", 100, "Destroy # robots in Machine Attacks", episodeRobots)
-	),
-	job(
-		"Episode Guide",
-		2,
-		"Start one, see how it ends.",
-		task("play_wave", 8, "Finish # waves in Machine Attacks", episodes),
-		task("kill", 200, "Destroy # robots in Machine Attacks", episodeRobots)
-	),
-	job(
-		"Season Finale",
-		3,
-		"Every loose end, tied up with explosives.",
-		task("play_wave", 25, "Finish # waves in Machine Attacks", episodes),
-		task("kill", 800, "Destroy # robots in Machine Attacks", episodeRobots)
-	),
-	job(
-		"Big Iron",
-		2,
-		"Some of them need more than one of you.",
-		task("damage", 60_000, "Deal # damage to giants in Machine Attacks", {
-			map: MACHINE_ATTACKS,
-			parameters: GIANTS,
-		})
-	),
-	job(
-		"Front Line",
-		1,
-		"Hold the door while the others reload.",
-		task("damage", 20_000, "Deal # damage to robots in Machine Attacks", {
-			map: MACHINE_ATTACKS,
-			parameters: ROBOTS,
-		})
-	),
-	job(
-		"No One Left Behind",
-		1,
-		"Count heads before you count kills.",
-		task("revive_player", 5, "Revive # teammates in Machine Attacks", episodes),
-		task("assist", 20, "Get # assists in Machine Attacks", episodes)
 	),
 ];

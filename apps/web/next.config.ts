@@ -41,6 +41,12 @@ const nextConfig: NextConfig = {
 				headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
 				source: "/fonts/email/:path*",
 			},
+			// The service worker of browser notifications (#1532): a new version
+			// must reach browsers at once.
+			{
+				headers: [{ key: "Cache-Control", value: "no-cache" }],
+				source: "/sw.js",
+			},
 			// The 3D badge models (titan#450): a versioned folder whose files never
 			// change (a new model goes in a new folder), so browsers and Cloudflare
 			// keep them for a year.
@@ -53,18 +59,20 @@ const nextConfig: NextConfig = {
 				],
 				source: "/badges-3d/:path*",
 			},
-			// Country flags and the landing art (the join MOTD's hero, #1262): kept
-			// a day, then refreshed in the background, instead of a revalidation on
-			// every page load and every join.
-			...["/flags/:path*", "/landing/:path*"].map((source) => ({
-				headers: [
-					{
-						key: "Cache-Control",
-						value: "public, max-age=86400, stale-while-revalidate=604800",
-					},
-				],
-				source,
-			})),
+			// Country flags, the landing art (the join MOTD's hero, #1262) and the
+			// group photo (#1471): kept a day, then refreshed in the background,
+			// instead of a revalidation on every page load and every join.
+			...["/art/thanks/:path*", "/flags/:path*", "/landing/:path*"].map(
+				(source) => ({
+					headers: [
+						{
+							key: "Cache-Control",
+							value: "public, max-age=86400, stale-while-revalidate=604800",
+						},
+					],
+					source,
+				})
+			),
 		]);
 	},
 	...(standalone
@@ -87,6 +95,9 @@ const nextConfig: NextConfig = {
 		unoptimized: true,
 	},
 	experimental: {
+		// An image build starts from nothing and throws its build cache away, so
+		// writing one (10 to 15 s) is lost time. CI keeps and reuses its own.
+		turbopackFileSystemCacheForBuild: !standalone,
 		// Keep fetch data cache entries (apiGetPublic) in Next's bounded
 		// in-memory LRU. On disk it writes one file per distinct query string
 		// (shop ?q= and ?page=) and never deletes them. No page uses ISR.

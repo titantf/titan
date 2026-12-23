@@ -5,6 +5,10 @@
  */
 
 import type { RewardView } from "./challenges";
+import type {
+	EventCampaignForEdit,
+	EventCampaignInput,
+} from "./event-campaign";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage, PageResult } from "./pagination";
@@ -12,6 +16,8 @@ import type { PlayerContractSummary } from "./player-contracts";
 
 /** Most Workshop contracts one event links. */
 export const EVENT_CONTRACTS_MAX = 5;
+/** Most co-hosts of one event, besides its main host. */
+export const EVENT_CO_HOSTS_MAX = 4;
 
 export type RsvpResponse = "yes" | "maybe" | "no";
 export type RepeatInterval = "none" | "day" | "week" | "month" | "year";
@@ -84,22 +90,45 @@ export interface ServerStatus {
 /** One task of the event's challenge pack, as listed on the event page. */
 export interface EventChallengeTask {
 	description: string;
+	/** The viewer finished it. Absent from an older server. */
+	done?: boolean;
 	goal: number;
 	id: string;
 	name: string;
+	/** How far the viewer is. Absent from an older server. */
+	progress?: number;
 	rewards: RewardView[];
+	/** Absent: every player who finishes gets the rewards. */
+	rewardsLeft?: EventRewardsLeft;
+}
+
+/** Items the host gives (#1496): the first `players` who finish get them. */
+export interface EventRewardsLeft {
+	/** Players who can still earn them. */
+	left: number;
+	players: number;
 }
 
 /** The challenge pack linked to an event, shown on the event page. */
 export interface EventChallenge {
+	/**
+	 * The event's own campaign (#1495): it counts on the event's server only,
+	 * and `joined` says that the viewer has it. null or absent: a pack staff
+	 * linked to the event.
+	 */
+	campaign?: { joined: boolean } | null;
 	code: string | null;
 	description: string;
 	expiresAt: string | null;
 	id: string;
+	/** Its own picture. "" or absent: none. */
+	image?: string;
 	name: string;
 	/** Tasks needed for the pack reward: 0 means all of them. */
 	required: number;
 	rewards: RewardView[];
+	/** Absent: every player who finishes gets the rewards. */
+	rewardsLeft?: EventRewardsLeft;
 	tasks: EventChallengeTask[];
 	unlockAt: string | null;
 }
@@ -115,6 +144,8 @@ export interface EventRecap {
 export interface EventDetail {
 	boosts: EventBoostItem[];
 	challenge: EventChallenge | null;
+	/** The players who host it with the main host. Absent from an older server. */
+	coHosts?: PublicProfile[];
 	/**
 	 * The Workshop contracts linked to the event that the viewer may see
 	 * (#1148). Absent from an older server.
@@ -130,6 +161,7 @@ export interface EventDetail {
 	};
 	/** The newest players who answered Going (the first few, for the avatar stack). */
 	going?: PublicProfile[];
+	/** `isHost`: the main host only, not a co-host. */
 	permissions: { canEdit: boolean; canModerate: boolean; isHost: boolean };
 	/** Once the event has ended and it has a challenge pack, else null. */
 	recap?: EventRecap | null;
@@ -146,8 +178,15 @@ export interface EventDetail {
 export interface EventFormValues {
 	banner: string;
 	boosts: { icon: string; iconBg: string; text: string }[];
+	/**
+	 * The event's own contracts (#1495). null: none, and an edit takes them
+	 * off. Left out: an edit keeps what the event has.
+	 */
+	campaign?: EventCampaignInput | null;
 	canRegister: boolean;
 	challengeSetId: string | null;
+	/** User ids of the co-hosts: players who may edit the event too. */
+	coHostIds: string[];
 	/** Workshop contracts of the event: the host's own, or any for staff. */
 	contractIds: string[];
 	description: string;
@@ -167,7 +206,11 @@ export interface EventFormValues {
 	title: string;
 }
 
-export interface EventForEdit extends EventFormValues {
+export interface EventForEdit extends Omit<EventFormValues, "campaign"> {
+	/** Absent from an older server. */
+	campaign?: EventCampaignForEdit | null;
+	/** The co-hosts, without those whose account is gone. */
+	coHosts: PublicProfile[];
 	/** Those of `contractIds` the editor may see. */
 	contracts: PlayerContractSummary[];
 	/** The current host (null when the event is hosted by Titan). */
@@ -191,6 +234,36 @@ export type EventCommentsPage = CursorPage<EventComment>;
 
 /** `GET /api/events/mine|participated` (numbered pager). */
 export type EventPage = PageResult<EventItem>;
+
+/** A past event of the player, with those of its contracts they may see. */
+export interface PastEventContracts {
+	/** The event's own contracts (#1495). Absent from an older server. */
+	campaign?: EventCampaignForEdit | null;
+	contracts: PlayerContractSummary[];
+	id: string;
+	startAt: string;
+	title: string;
+}
+
+/** `GET /api/events/mine/contracts`: contracts to copy, newest event first. */
+export interface PastEventContractsResult {
+	items: PastEventContracts[];
+}
+
+/** `GET /api/events/discord?link=`: a Discord event as values of the event form. */
+export interface DiscordEventValues {
+	/** "" when the Discord event has no picture. */
+	banner: string;
+	description: string;
+	/** null when Discord has no end time (voice and stage events). */
+	endAt: string | null;
+	/** Where the event is held when that is a page, else the Discord event. */
+	link: string;
+	/** "host:port" when the event is held on a game server, else "". */
+	serverIp: string;
+	startAt: string;
+	title: string;
+}
 
 // `GET /api/events/admin` (the staff list): `StaffEventList` in
 // `./staff-events-news`.

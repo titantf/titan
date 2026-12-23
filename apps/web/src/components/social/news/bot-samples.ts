@@ -5,7 +5,6 @@ import type {
 	BotProfile,
 	NewsBotSummary,
 	NewsPost,
-	NewsPrefs,
 } from "@/components/social/news/types";
 
 const bot = (slug: string, name: string): NewsBotSummary => ({
@@ -76,13 +75,4 @@ export const SAMPLE_BOT_PROFILE: BotProfile = {
 	postCount: 212,
 	siteUrl: "https://news.example.com",
 	status: "active",
-};
-
-/** A player's news choices with two muted bots. */
-export const SAMPLE_NEWS_PREFS: NewsPrefs = {
-	hideAll: false,
-	muted: [
-		bot("sample-status", "Server status"),
-		bot("sample-maps", "Map makers"),
-	],
 };

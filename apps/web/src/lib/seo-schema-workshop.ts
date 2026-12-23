@@ -3,6 +3,7 @@ import type { CoinflipDetail } from "@hype/contracts/coinflip";
 import { plainText } from "@hype/contracts/colour-codes";
 import type { MapDetail } from "@hype/contracts/maps";
 import { fullCents } from "@hype/contracts/number-format";
+import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import type { TradePost, TradePostWant } from "@hype/contracts/trade-posts";
 import type { ReviewResult, WorkshopDetail } from "@hype/contracts/workshop";
 import type { CollectionDetail } from "@hype/contracts/workshop-social";
@@ -102,6 +103,7 @@ export interface CreativeWorkInput {
 	genre?: string | null;
 	images?: string[];
 	interactions?: InteractionCounts;
+	keywords?: string[];
 	name: string;
 	path: string;
 	/** Mean of 1-5 star ratings and how many there are (omitted when none). */
@@ -134,6 +136,7 @@ export function creativeWorkNode(work: CreativeWorkInput): SchemaNode {
 		image: images.length > 1 ? images : images[0],
 		interactionStatistic: interactionCounters(work.interactions ?? {}),
 		isPartOf: { "@type": "VideoGame", name: "Team Fortress 2" },
+		keywords: work.keywords?.join(", "),
 		name: work.name,
 		url,
 	});
@@ -161,19 +164,41 @@ export function mapNode(map: MapDetail, modeLabel: string): SchemaNode {
 
 const RESULT_LABEL: Record<ReviewResult, string> = {
 	accepted: "accepted",
+	changes: "waiting for changes",
 	closed: "closed",
 	closed_mod: "closed by a moderator",
 	pending: "waiting for review",
 };
 
+/** What people search a mission by; nothing for any other submission. */
+function missionKeywords(
+	mission: WorkshopDetail["mission"]
+): string[] | undefined {
+	if (!mission) {
+		return;
+	}
+	const difficulty = `${MISSION_TIER_LABELS[mission.tier]} difficulty`;
+	return ["Mann vs. Machine", mission.map, difficulty];
+}
+
+/** "7 waves on mvm_decoy, Advanced difficulty." for a mission, else null. */
+function missionFacts({
+	mission,
+}: Pick<WorkshopDetail, "mission">): string | null {
+	return mission
+		? `${plural(mission.waveList.length, "wave")} on ${mission.map}, ${MISSION_TIER_LABELS[mission.tier]} difficulty${mission.needsRafmod ? ", needs rafmod" : ""}.`
+		: null;
+}
+
 /** "Map by Heavy in the titan.tf workshop, accepted." then the author's text. */
 export function workshopDescription(
-	{ rating, submission, favouriteCount, upvotes }: WorkshopDetail,
+	{ favouriteCount, mission, rating, submission, upvotes }: WorkshopDetail,
 	text: string
 ): string {
 	const kind = submission.type === "Other" ? "Submission" : submission.type;
 	return sentences(
 		`${kind} by ${submission.author.name} in the titan.tf workshop, ${RESULT_LABEL[submission.result] ?? "waiting for review"}.`,
+		missionFacts({ mission }),
 		text ||
 			`${plural(upvotes, "upvote")}, ${plural(favouriteCount, "favourite")}${rating.total > 0 ? ` and ${plural(rating.total, "rating")}` : ""}.`
 	);
@@ -188,7 +213,7 @@ export function submissionNode(
 	detail: WorkshopDetail,
 	text: string
 ): SchemaNode {
-	const { submission } = detail;
+	const { mission, submission } = detail;
 	return creativeWorkNode({
 		authors: [submission.author],
 		dateCreated: submission.createdAt,
@@ -204,6 +229,7 @@ export function submissionNode(
 			LikeAction: detail.upvotes,
 			ViewAction: submission.views,
 		},
+		keywords: missionKeywords(mission),
 		name: submission.title,
 		path: `/workshop/${submission.id}`,
 	});

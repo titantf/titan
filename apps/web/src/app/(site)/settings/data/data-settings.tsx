@@ -106,7 +106,7 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 	const download = useDownload(file?.href ?? "");
 	return (
 		<SettingsCard
-			description="Download a JSON file of the data titan holds about your account: your profile, settings, inventory, trades, posts and the rest. Secrets such as keys and tokens are left out."
+			description="Download a JSON file of the data Titan holds about your account: your profile, settings, inventory, trades, posts and the rest. Secrets such as keys and tokens are left out."
 			title="Export my data"
 		>
 			{status.freshSignIn ? (
@@ -211,7 +211,7 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 			</label>
 			<ConfirmDialog
 				confirmLabel="Delete my account"
-				description={`Your account will be deleted in ${waitDays} days. Until then you can keep using titan and cancel here at any time.`}
+				description={`Your account will be deleted in ${waitDays} days. Until then you can keep using Titan and cancel here at any time.`}
 				destructive
 				hold
 				onConfirm={() => request.mutate()}

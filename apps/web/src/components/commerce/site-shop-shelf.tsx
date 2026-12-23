@@ -3,10 +3,10 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SparklesIcon } from "lucide-react";
-
 import { itemFrame } from "@/components/items/item-image";
 import { CardArt } from "@/components/site/card-art";
 import { useMe } from "@/hooks/use-me";
+import { ITEM_TILES } from "./item-tiles";
 
 import type { SitePerkItem, SiteShopGroup } from "./site-shop";
 
@@ -118,7 +118,7 @@ export function SiteShopShelf({
 			<h2 className="font-medium text-muted-foreground text-xs">
 				Comes with Titan+
 			</h2>
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+			<div className={ITEM_TILES}>
 				{items.map((item) => (
 					<PerkCard
 						item={item}

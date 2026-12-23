@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { LEGEND_ROBOT_HEALTH_MAX } from "../../packages/contracts/src/legends-hunt";
+import { LEGEND_ROBOT_MAX } from "../../packages/game-contract/src/domains/presentation-gamemodes/legends";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const SCRIPTING = join(GAME, "tf", "addons", "sourcemod", "scripting");
@@ -13,6 +15,14 @@ const main = read("titan-mvm.sp");
 const scale = read("titan-mvm/scale.sp");
 const wave = read("titan-mvm/scale-wave.sp");
 const pure = read("titan-mvm/scale-pure.sp");
+const x1000 = read("titan-mvm/scale-x1000.sp");
+const difficulty = read("include/titan/difficulty.inc");
+/** A factor that is 1.0 while g_bScaleX1000 is false. */
+const X1000_OR_ONE = /return g_bScaleX1000 \? .+ : 1\.0;/u;
+/** A CheckHealthCaps call right inside an if that starts with IsValidClient. */
+const CAP_GUARDED =
+	/if\(IsValidClient\(\w+\)[^\n]*\n\t\{\n\t\tCheckHealthCaps\(/gu;
+const LEGENDS_MAX = /#define LEGENDS_ROBOT_MAX (\d+)/u;
 const sm = read("tests/test-titan-mvm.sp");
 const COUNT_CVAR =
 	/CreateConVar\("titan_mvm_scale_count", "10", "[^"]+", _, true, 0\.0, true, 15\.0\)/u;
@@ -167,5 +177,122 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 		expect(wave).toContain(
 			'LogMessage("MvM scale wave %d end (%s): %d robots cut at spawn'
 		);
+	});
+});
+
+describe("robots, tanks and Legends with TF2x1000 (#1464, #1466)", () => {
+	const DEFAULTS: [string, string][] = [
+		["titan_mvm_scale_x1000_health", "20"],
+		["titan_mvm_scale_x1000_cut", "14"],
+		["titan_mvm_scale_x1000_damage", "1.75"],
+		["titan_mvm_scale_extra_damage", "5"],
+		["titan_mvm_scale_x1000_tank", "1.5"],
+		["titan_mvm_scale_progress_x1000", "1"],
+		["titan_mvm_scale_progress_x1000_cap", "1.3"],
+		["titan_mvm_difficulty_normal", "1.0"],
+		["titan_mvm_difficulty_intermediate", "1.15"],
+		["titan_mvm_difficulty_advanced", "1.3"],
+		["titan_mvm_difficulty_expert", "1.5"],
+		["titan_mvm_difficulty_666", "2.0"],
+	];
+
+	test("scale-x1000.sp comes between scale.sp and scale-wave.sp and holds the convars", () => {
+		const at = main.indexOf('#include "titan-mvm/scale-x1000.sp"');
+		expect(at).toBeGreaterThan(main.indexOf('#include "titan-mvm/scale.sp"'));
+		expect(at).toBeLessThan(main.indexOf('#include "titan-mvm/scale-wave.sp"'));
+		expect(body(scale, "void Scale_Init()")).toContain("ScaleX1000_Init();");
+		for (const [name, value] of DEFAULTS) {
+			expect(x1000).toContain(`CreateConVar("${name}", "${value}", `);
+		}
+	});
+
+	test("a small team's own cut counts with x1000 only, the other maps keep theirs", () => {
+		expect(x1000).toContain(
+			"return g_bScaleX1000 ? s_cvCut.FloatValue : normal;"
+		);
+		expect(body(scale, "float Scale_Health(int defenders)")).toContain(
+			"Scale_Cut(defenders, ScaleX1000_Cut(g_cvScaleHealth.FloatValue))"
+		);
+	});
+
+	test("difficulty.inc has the convars' defaults, for servers without titan-mvm", () => {
+		expect(difficulty).toContain("{ 1.0, 1.15, 1.3, 1.5, 2.0 }");
+		for (const tier of [
+			"normal",
+			"intermediate",
+			"advanced",
+			"expert",
+			"666",
+		]) {
+			expect(difficulty).toContain(`"titan_mvm_difficulty_${tier}"`);
+		}
+	});
+
+	test("titan-mvm and titan-legends read a mission's difficulty in one place", () => {
+		expect(
+			body(
+				read("titan-mvm/catalog.sp"),
+				"int Catalog_TierOf(const char[] word)"
+			)
+		).toContain("Titan_TierOfWord(word, 0)");
+		expect(read("titan-legends/scale.sp")).toContain("Titan_CurrentTier()");
+		expect(body(scale, "void Scale_Update()")).toContain("Titan_CurrentTier()");
+	});
+
+	test("every x1000 factor is 1 while TF2x1000 is off (normal MvM, Machine Attacks)", () => {
+		for (const head of [
+			"float Scale_X1000Health()",
+			"float Scale_X1000Damage()",
+			"float ScaleX1000_ExtraDamage(int defenders)",
+		]) {
+			expect(body(x1000, head)).toMatch(X1000_OR_ONE);
+		}
+		for (const head of [
+			"void ScaleX1000_OnTank(int tank)",
+			"void ScaleX1000_UpdateTanks()",
+		]) {
+			expect(body(x1000, head)).toContain(
+				"if (!g_bScaleX1000 || g_iScaleDefenders <= 0)"
+			);
+		}
+		expect(body(x1000, "bool ScaleX1000_Progress()")).toContain(
+			"Scale_X1000()"
+		);
+	});
+
+	test("tanks get their factor at the spawn and follow a change of the scaling", () => {
+		expect(
+			body(
+				read("titan-mvm/entities.sp"),
+				"public void Hook_TankSpawn(int entity)"
+			)
+		).toContain("ScaleX1000_OnTank(entity);");
+		expect(body(scale, "void Scale_Update()")).toContain(
+			"ScaleX1000_UpdateTanks();"
+		);
+		expect(body(main, "public void OnEntityDestroyed(int entity)")).toContain(
+			"ScaleX1000_OnDestroyed(entity);"
+		);
+	});
+
+	test("the most robot health of a Legend is the same in the plugin, the API and the game contract", () => {
+		const most = Number(LEGENDS_MAX.exec(read("titan-legends/pure.sp"))?.[1]);
+		expect(most).toBe(10_000_000);
+		expect(LEGEND_ROBOT_HEALTH_MAX).toBe(most);
+		expect(LEGEND_ROBOT_MAX).toBe(most);
+	});
+
+	test("tf2x1000's health cap is for humans: robots and Legends keep more than 210,000", () => {
+		const plugin = readFileSync(
+			join(GAME, "server", "plugins", "tf2x1000.sp"),
+			"utf8"
+		).replaceAll("\r\n", "\n");
+		expect(body(plugin, "bool IsValidClient(int client)")).toContain(
+			"!IsFakeClient(client)"
+		);
+		const calls = plugin.split("\tCheckHealthCaps(").length - 1;
+		const guarded = plugin.match(CAP_GUARDED) ?? [];
+		expect(calls).toBeGreaterThan(0);
+		expect(guarded).toHaveLength(calls);
 	});
 });

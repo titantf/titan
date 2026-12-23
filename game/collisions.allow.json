@@ -1,6 +1,7 @@
 {
   "$comment": "Intentional name overlaps between game plugins, as \"<kind>:<name>\": reason. scripts/game/collisions.ts (bun run game:collisions) and scripts/game/docs-gen.ts fail on any other command, convar, native, library or AutoExecConfig name registered by two plugins. Keep it empty unless two handlers really must share a name.",
   "allow": {
+    "command:sm_dropweapon": "titan-robotweapons and titan-legends each drop their own kind of weapon; titan-robotweapons alone answers when there is nothing to drop (#1468)",
     "command:sm_slay": "spec.smx (old bytecode, string scan) only names sm_slay; stock playercommands registers it",
     "convar:titan_loading_braille": "shared include titan/common/loading.inc; every plugin with it asks for the same cvar, the first one makes it"
   }

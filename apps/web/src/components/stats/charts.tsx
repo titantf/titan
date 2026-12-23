@@ -119,7 +119,7 @@ export function BarChart({
 		return (
 			<div
 				className={cn(
-					"flex items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs",
+					"flex items-center justify-center rounded-lg bg-tint text-muted-foreground text-xs",
 					className
 				)}
 				style={{ height }}
@@ -196,7 +196,7 @@ export function AreaChart({
 	if (data.length < 2) {
 		return (
 			<div
-				className="flex items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs"
+				className="flex items-center justify-center rounded-lg bg-tint text-muted-foreground text-xs"
 				style={{ height }}
 			>
 				No data

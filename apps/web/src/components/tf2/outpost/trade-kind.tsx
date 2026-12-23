@@ -8,12 +8,12 @@ export type TradeKind = "titan" | "tf2";
 
 export const KIND_NAMES: Readonly<Record<TradeKind, string>> = {
 	tf2: "TF2 items",
-	titan: "titan items",
+	titan: "Titan items",
 };
 
 const SHORT: Readonly<Record<TradeKind, string>> = {
 	tf2: "TF2",
-	titan: "titan",
+	titan: "Titan",
 };
 
 /** titan in the brand colour, TF2 in the amber of its Unique items. */

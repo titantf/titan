@@ -69,6 +69,7 @@ const LOCKED = [
 	["POST", "/api/core/sessions/revoke-others"],
 	["GET", "/api/inventory/chests"],
 	["GET", "/api/core/notifications"],
+	["GET", "/api/support/tickets"],
 ] as const;
 
 async function lockedRoutes(cookie: string) {
@@ -196,7 +197,11 @@ describe("ban lockout", () => {
 		expect(isBanOpenPath("HEAD", "/api/core/me")).toBe(true);
 		expect(isBanOpenPath("POST", "/api/core/bans/appeal")).toBe(true);
 		expect(isBanOpenPath("POST", "/api/core/me")).toBe(false);
-		expect(isBanOpenPath("GET", "/api/core/bans/appeal")).toBe(false);
+		// Their own appeal, read and answered on the ban page (#1474).
+		expect(isBanOpenPath("GET", "/api/core/bans/appeal")).toBe(true);
+		expect(isBanOpenPath("POST", "/api/core/bans/appeal/replies")).toBe(true);
+		expect(isBanOpenPath("GET", "/api/core/bans/appeal/replies")).toBe(false);
+		expect(isBanOpenPath("GET", "/api/support/tickets")).toBe(false);
 		expect(isBanOpenPath("GET", "/api/core/me/settings")).toBe(false);
 	});
 });

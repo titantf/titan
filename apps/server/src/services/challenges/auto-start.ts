@@ -19,7 +19,8 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
-import { startsOnItsOwn } from "./rules";
+import { syncRunningCampaigns } from "../events/campaign-dates";
+import { isLive, startsOnItsOwn } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -29,6 +30,8 @@ export interface StartableSet {
 	id: string;
 	/** Sets to finish first (challenge_requirements). */
 	requiredSetIds: string[];
+	/** The campaign of an event: only for players on this server (#1495). */
+	serverId?: string | null;
 }
 
 export interface PlayerRow {
@@ -91,6 +94,13 @@ export interface AutoStartResult {
 /** Writes per bulk call. */
 const CHUNK = 1000;
 
+/** The sets that can start for a player on these servers. */
+export const setsFor = (
+	sets: readonly StartableSet[],
+	serverIds: ReadonlySet<string>
+): StartableSet[] =>
+	sets.filter((s) => !s.serverId || serverIds.has(s.serverId));
+
 interface LiveSets {
 	challengesBySet: Map<string, string[]>;
 	names: Map<string, string>;
@@ -99,7 +109,10 @@ interface LiveSets {
 	watchedSetIds: string[];
 }
 
-/** The sets that start on their own now, with their challenges. */
+/**
+ * The sets that start on their own now, with their challenges, and the
+ * campaigns of the events that run now.
+ */
 async function liveSets(now: Date): Promise<LiveSets | null> {
 	const categories = await ChallengeCategoryModel.find(
 		{ enabled: true },
@@ -112,9 +125,19 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 			enabled: true,
 			unlockAt: { $lte: now },
 		},
-		{ code: 1, enabled: 1, expiresAt: 1, name: 1, unlockAt: 1 }
+		{
+			code: 1,
+			enabled: 1,
+			eventId: 1,
+			expiresAt: 1,
+			name: 1,
+			serverId: 1,
+			unlockAt: 1,
+		}
 	).lean();
-	const live = docs.filter((s) => startsOnItsOwn(s, now));
+	const live = docs.filter(
+		(s) => startsOnItsOwn(s, now) || (s.eventId && s.serverId && isLive(s, now))
+	);
 	if (live.length === 0) {
 		return null;
 	}
@@ -151,6 +174,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 						requiredSetIds: requirements
 							.filter((r) => String(r.setId) === String(s._id))
 							.map((r) => String(r.requiredSetId)),
+						serverId: s.eventId ? String(s.serverId) : null,
 					},
 				]
 			: [];
@@ -163,17 +187,31 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 	};
 }
 
+interface OnlinePlayer {
+	/** The servers of the player's open sessions. */
+	serverIds: Set<string>;
+	steamId: string;
+	userId: Id;
+}
+
 /** Players with an open game session, one per account. */
-async function playersOnline(): Promise<{ steamId: string; userId: Id }[]> {
+async function playersOnline(): Promise<OnlinePlayer[]> {
 	const open = await GamePresenceModel.find(
 		{ endedAt: null, userId: { $ne: null } },
-		{ steamId: 1, userId: 1 }
+		{ serverId: 1, steamId: 1, userId: 1 }
 	).lean();
-	const byUser = new Map<string, { steamId: string; userId: Id }>();
+	const byUser = new Map<string, OnlinePlayer>();
 	for (const p of open) {
-		if (p.userId) {
-			byUser.set(String(p.userId), { steamId: p.steamId, userId: p.userId });
+		if (!p.userId) {
+			continue;
 		}
+		const player = byUser.get(String(p.userId)) ?? {
+			serverIds: new Set<string>(),
+			steamId: p.steamId,
+			userId: p.userId,
+		};
+		player.serverIds.add(String(p.serverId));
+		byUser.set(String(p.userId), player);
 	}
 	return [...byUser.values()];
 }
@@ -204,13 +242,15 @@ async function write(ops: Write[], signal?: AbortSignal): Promise<void> {
 /**
  * Start every live set for the players on a game server (job
  * `challenges-auto-start`). Players who join later get theirs on the next
- * run; a set that unlocks reaches the players online within one run.
+ * run; a set that unlocks reaches the players online within one run. The
+ * campaign of an event starts for the players on the event's server only.
  */
 export async function startLiveSets(
 	now = new Date(),
 	signal?: AbortSignal
 ): Promise<AutoStartResult> {
 	const result: AutoStartResult = { reenabled: 0, rows: 0, started: [] };
+	await syncRunningCampaigns(now);
 	const live = await liveSets(now);
 	if (!live || live.sets.length === 0) {
 		return result;
@@ -240,7 +280,7 @@ export async function startLiveSets(
 	const playersBySet = new Map<string, number>();
 	for (const player of players) {
 		const plan = planPlayerStart(
-			live.sets,
+			setsFor(live.sets, player.serverIds),
 			live.challengesBySet,
 			rowsByUser.get(String(player.userId)) ?? []
 		);

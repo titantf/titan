@@ -11,6 +11,7 @@ import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useReducedMotion } from "@/components/core/step-player/use-carousel";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
@@ -96,7 +97,9 @@ export function EasySfm() {
 	const [progress, setProgress] = useState<number | undefined>();
 	const [problem, setProblem] = useState("");
 	const clock = useRef<TimeListener | null>(null);
-	const started = useRef<boolean>(false);
+	// With reduced motion the film waits for Play instead of starting itself.
+	const reducedMotion = useReducedMotion();
+	const started = useRef<boolean>(reducedMotion);
 	const { catalog, state: catalogState } = useCatalog(cls);
 	const { clips, state: scriptState } = useClips(stage, cls);
 	const maps = useMaps(stage);
@@ -337,7 +340,12 @@ export function EasySfm() {
 					shot={film.shot}
 					standId={stand.id}
 				/>
-				<SfmTransport listener={clock} seconds={seconds} stage={stage} />
+				<SfmTransport
+					autoPlay={!reducedMotion}
+					listener={clock}
+					seconds={seconds}
+					stage={stage}
+				/>
 				{problem ? (
 					<p className="text-muted-foreground text-sm" role="status">
 						{problem}

@@ -2,6 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	ArchiveIcon,
 	BellIcon,
+	CircleCheckIcon,
 	ClockIcon,
 	FlameIcon,
 	HashIcon,
@@ -32,6 +33,7 @@ export const FEED_ITEMS: {
 	{ feed: "top", icon: TrophyIcon },
 	{ feed: "subscribed", icon: BellIcon },
 	{ feed: "search", icon: SearchIcon },
+	{ feed: "solved", icon: CircleCheckIcon },
 	{ feed: "archive", icon: ArchiveIcon },
 ];
 

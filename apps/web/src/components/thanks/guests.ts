@@ -4,10 +4,13 @@
 // x1000 server during it, then the Discord event's interested list. A Discord
 // name counts once when its titan account links to a player here (or the
 // names match). Colour tags are taken out of names; the titan bot is left out.
-// Two crude or political Steam names read "Guest" (their merc still stands).
+// Two crude or political Steam names read "Guest" (`renamed`: their merc still
+// stands, without their name, picture or profile link).
 // Pulled on 21 Dec by Engineer 10 (challenge leaderboard, Discord event:
 // Shared/design/titan-1354-attendees-discord.json) and Infra 3 (prod sessions
 // and account links: Shared/design/titan-1354-prod.json).
+
+import type { PlayerCard, PlayerCards } from "@hype/contracts/social";
 
 export interface GatheringGuest {
 	/** In the Discord event too. */
@@ -16,6 +19,8 @@ export interface GatheringGuest {
 	finished?: true;
 	host?: true;
 	name: string;
+	/** Shown as `name` only, never by their Steam name or picture. */
+	renamed?: true;
 	/** Played on our servers: their worn look dresses their merc. */
 	steamId?: string;
 }
@@ -96,7 +101,7 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ discord: true, name: "Cat drugs", steamId: "76561199177318547" },
 	{ discord: true, name: "SFD... ⇄ Assists", steamId: "76561199484813677" },
 	{ name: "Jun", steamId: "76561198150168925" },
-	{ name: "Guest", steamId: "76561199120169067" },
+	{ name: "Guest", renamed: true, steamId: "76561199120169067" },
 	{ discord: true, name: "Taxi Driver", steamId: "76561198118055592" },
 	{ name: "супер солдат", steamId: "76561199643182749" },
 	{ name: "noki", steamId: "76561198988076380" },
@@ -125,7 +130,7 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ name: "claira 🔪", steamId: "76561198241032966" },
 	{ name: "Sib3lius", steamId: "76561198987746141" },
 	{ name: "filippchik1002001", steamId: "76561198699738991" },
-	{ name: "Guest", steamId: "76561199040348289" },
+	{ name: "Guest", renamed: true, steamId: "76561199040348289" },
 	{ name: "jycjyc0519", steamId: "76561198739651243" },
 	{ name: "unknown", steamId: "76561199780785340" },
 	{ name: "Toaster man", steamId: "76561199183229667" },
@@ -153,3 +158,37 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ discord: true, name: "Aperture Science Robot(TM)" },
 	{ discord: true, name: "Alepheia" },
 ];
+
+/** The SteamID64s of everyone who played, for one read of their cards. */
+export const GUEST_STEAM_IDS: readonly string[] = GUESTS.flatMap(
+	(guest) => guest.steamId ?? []
+);
+
+/**
+ * The live player cards as this page shows them: a renamed guest keeps their
+ * level and nothing that says who they are.
+ */
+export function guestPlayers(
+	cards: PlayerCards | null
+): Record<string, PlayerCard> {
+	const players = { ...cards?.players };
+	for (const { name, renamed, steamId } of GUESTS) {
+		const card = steamId ? players[steamId] : undefined;
+		if (renamed && steamId && card) {
+			players[steamId] = {
+				avatar: "",
+				badge: null,
+				birthday: false,
+				flair: null,
+				level: card.level,
+				name,
+				nameColor: "",
+				plus: false,
+				rebirths: card.rebirths,
+				steamId,
+				tags: null,
+			};
+		}
+	}
+	return players;
+}

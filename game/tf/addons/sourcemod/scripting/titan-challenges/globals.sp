@@ -30,6 +30,7 @@ enum struct ChallengeSlot
 	int expiresAt;         // unix seconds, 0 = never
 	bool pinned;
 	bool local;            // can progress on this map / gamemode (legacy bLocal)
+	bool ruled;            // built with its rule (false: none in the live section yet, #1501)
 	bool completing;       // goal reached locally: waiting for the server
 	int filter;            // index into g_hFilters[client], -1 = none compiled
 	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any
@@ -54,7 +55,6 @@ float g_fRoundStart;
 int g_iView[MAXPLAYERS + 1];
 char g_sViewCategory[MAXPLAYERS + 1][32];
 char g_sViewSet[MAXPLAYERS + 1][32];
-bool g_bSyncRequested[MAXPLAYERS + 1];
 
 /** Challenge id (or the community key) -> engine time its next progress hint may show. */
 StringMap g_hHintNext[MAXPLAYERS + 1];
@@ -133,7 +133,6 @@ void Globals_ResetClient(int client)
 	g_iView[client] = 0;
 	g_sViewCategory[client][0] = '\0';
 	g_sViewSet[client][0] = '\0';
-	g_bSyncRequested[client] = false;
 	delete g_hHintNext[client];
 }
 
@@ -161,30 +160,17 @@ int Challenges_Current(int client, ChallengeSlot slot)
 	return current > slot.goal ? slot.goal : current;
 }
 
-/** "★ (1d 2h) Name [3/10]" style menu line (legacy menu.sp / local.sp / pin.sp). */
-void Challenges_FormatLine(int client, ChallengeSlot slot, bool withSet, char[] out, int maxlen)
+/**
+ * "★ Payload Pro 3/10": one menu line of TITAN_MENU_WIDTH (#1269). The pack
+ * and the time left are on the contract's own page (Menus_Actions).
+ */
+void Challenges_FormatLine(int client, ChallengeSlot slot, char[] out, int maxlen)
 {
-	char progress[16], goal[16];
+	char progress[16], goal[16], count[40], name[64];
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
-	char prefix[96];
-	prefix[0] = '\0';
-	if (slot.pinned)
-	{
-		strcopy(prefix, sizeof(prefix), "★ ");
-	}
-	if (slot.expiresAt > 0)
-	{
-		char left[32];
-		Objective_TimeToString(slot.expiresAt - TitanAPI_Now(), left, sizeof(left));
-		Format(prefix, sizeof(prefix), "%s(%s) ", prefix, left);
-	}
-	if (withSet)
-	{
-		Format(out, maxlen, "%s%s / %s [%s/%s]", prefix, slot.setName, slot.name, progress, goal);
-	}
-	else
-	{
-		Format(out, maxlen, "%s%s [%s/%s]", prefix, slot.name, progress, goal);
-	}
+	FormatEx(count, sizeof(count), "%s/%s", progress, goal);
+	int width = TITAN_MENU_WIDTH - strlen(count) - (slot.pinned ? 3 : 1);
+	TitanMenu_Fit(name, sizeof(name), slot.name, width < 12 ? 12 : width);
+	FormatEx(out, maxlen, "%s%s %s", slot.pinned ? "★ " : "", name, count);
 }

@@ -32,17 +32,14 @@ import {
 } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel, type mongoose, ProfileModel } from "@hype/db";
 
-import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
-import {
-	activeLoadoutPreset,
-	loadNameTags,
-	NAME_TAG_PROFILE_FIELD,
-} from "../inventory/name-tags";
+import { shownRole } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
 import { countryCode } from "../stats/countries";
 
 import { currentRows, type TitleRow, toTitleRow } from "./holders";
+import { type MostHeld, mostHeldByTitle } from "./most-held";
 import { DAY_MS, dayStart, utcDayKey, WEEK_MS, weekStartKey } from "./periods";
+import { addNameTags, holderPlayers, viewerPlayer } from "./players";
 import { dailyRace, RACE_TTL_MS, regionRaces, TITLES_CACHE } from "./race";
 import type { Scored } from "./scores";
 
@@ -50,49 +47,6 @@ import type { Scored } from "./scores";
 export const RACE_SHOWN = 3;
 /** Rows read for a profile's history line. */
 const HISTORY_LIMIT = 500;
-
-const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
-
-interface HolderProfile {
-	avatar?: string;
-	flair?: unknown;
-	name?: string;
-	nameColor?: string;
-	settings?: { privateProfile?: boolean | null } | null;
-	steamId: string;
-	userId: unknown;
-}
-
-/** Holder profiles by user id; a private one maps to null. */
-export async function holderPlayers(
-	rows: readonly { userId: string | null }[]
-): Promise<Map<string, TitlePlayer | null>> {
-	const ids = [...new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])))];
-	if (ids.length === 0) {
-		return new Map();
-	}
-	const profiles = await ProfileModel.find({ userId: { $in: ids } })
-		.select(
-			`userId steamId name avatar nameColor settings.privateProfile ${FLAIR_PROFILE_FIELD}`
-		)
-		.lean<HolderProfile[]>();
-	return new Map(
-		profiles.map((p) => [
-			String(p.userId),
-			p.settings?.privateProfile === true
-				? null
-				: {
-						avatar: p.avatar ?? "",
-						flair: flairRefOf(p),
-						name: p.name || p.steamId,
-						nameColor: HEX_COLOR.test(p.nameColor ?? "")
-							? (p.nameColor ?? "")
-							: "",
-						steamId: p.steamId,
-					},
-		])
-	);
-}
 
 const toRaceRows = (titleId: string, rows: Scored[]): TitleRaceRow[] =>
 	rows.slice(0, RACE_SHOWN).map((row, i) => ({
@@ -126,13 +80,21 @@ interface PublicCard {
 	ranked: Scored[];
 }
 
+/** What every card is made from: the rows held now, the records, the names. */
+interface CardData {
+	most: Map<string, MostHeld>;
+	players: Map<string, TitlePlayer | null>;
+	rows: TitleRow[];
+}
+
 function toCard(
 	def: TitleDef,
-	row: TitleRow | undefined,
-	players: Map<string, TitlePlayer | null>,
+	{ most, players, rows }: CardData,
 	ranked: Scored[],
 	region: PlayerRegion | null
 ): PublicCard {
+	const row = rows.find((r) => r.titleId === def.id);
+	const record = most.get(def.id);
 	let state: TitleCard["state"] = "pending";
 	let holder: TitleHolder | null = null;
 	if (row?.revokedAt) {
@@ -158,9 +120,13 @@ function toCard(
 			id: def.id,
 			label: def.label,
 			minimumText: def.minimumText,
+			mostHeld: record
+				? { player: players.get(record.userId) ?? null, times: record.times }
+				: null,
 			name: def.name,
 			race: toRaceRows(def.id, ranked),
 			region,
+			start: def.start,
 			state,
 			tone: def.tone,
 		},
@@ -168,11 +134,8 @@ function toCard(
 	};
 }
 
-/**
- * Name tags on every named player of the page (holders and race leaders),
- * one batched read. The page still shows without tags when the read fails.
- */
-async function addTitleTags(
+/** Name tags on every named player of the page (holders and race leaders). */
+function addTitleTags(
 	cards: PublicCard[],
 	holders: Map<string, TitlePlayer | null>
 ): Promise<void> {
@@ -193,30 +156,7 @@ async function addTitleTags(
 			}
 		}
 	}
-	if (byUser.size === 0) {
-		return;
-	}
-	try {
-		const profiles = await ProfileModel.find({
-			userId: { $in: [...byUser.keys()] },
-		})
-			.select(`userId ${NAME_TAG_PROFILE_FIELD}`)
-			.lean<{ gameSettings?: unknown; userId: mongoose.Types.ObjectId }[]>();
-		const tags = await loadNameTags(
-			profiles.map((p) => ({
-				preset: activeLoadoutPreset(p.gameSettings),
-				userId: p.userId,
-			}))
-		);
-		for (const [userId, players] of byUser) {
-			const worn = tags.get(userId);
-			for (const player of worn ? players : []) {
-				player.tags = worn;
-			}
-		}
-	} catch {
-		// Tags are decoration: the page stands without them.
-	}
+	return addNameTags(byUser);
 }
 
 interface PublicPage {
@@ -232,31 +172,26 @@ function publicPage(now: Date): Promise<PublicPage> {
 		`${TITLES_CACHE}page:${today}:${monday}`,
 		RACE_TTL_MS,
 		async () => {
-			const rows = await currentRows(now);
-			const players = await holderPlayers(rows);
-			const rowOf = (id: string) => rows.find((row) => row.titleId === id);
-			const races = await regionRaces(now);
+			const [rows, most, races] = await Promise.all([
+				currentRows(now),
+				mostHeldByTitle(now),
+				regionRaces(now),
+			]);
+			const players = await holderPlayers([...rows, ...most.values()]);
+			const data: CardData = { most, players, rows };
 			const daily: PublicCard[] = [];
 			for (const id of DAILY_TITLE_IDS) {
 				const def = titleDef(id);
 				if (def) {
 					// biome-ignore lint/performance/noAwaitInLoops: one aggregation at a time, each cached for a minute
 					const ranked = await dailyRace(id as DailyTitleId, now);
-					daily.push(toCard(def, rowOf(id), players, ranked, null));
+					daily.push(toCard(def, data, ranked, null));
 				}
 			}
 			const regions = PLAYER_REGIONS.flatMap((region) => {
 				const def = titleDef(regionOwnerId(region.id));
 				return def
-					? [
-							toCard(
-								def,
-								rowOf(def.id),
-								players,
-								races.get(region.id) ?? [],
-								region.id
-							),
-						]
+					? [toCard(def, data, races.get(region.id) ?? [], region.id)]
 					: [];
 			});
 			await addTitleTags([...daily, ...regions], players);
@@ -278,7 +213,10 @@ export async function titlesPage(
 ): Promise<TitlesPage> {
 	const today = utcDayKey(now);
 	const monday = weekStartKey(now);
-	const page = await publicPage(now);
+	const [page, me] = await Promise.all([
+		publicPage(now),
+		viewer ? viewerPlayer(viewer.userId) : null,
+	]);
 	const myRegion = viewer ? regionOfCountry(countryCode(viewer.country)) : null;
 	return {
 		daily: page.daily.map(({ card, ranked }) => ({
@@ -296,7 +234,11 @@ export async function titlesPage(
 					: null,
 		})),
 		viewer: viewer
-			? { region: myRegion, staff: hasRole(viewer.role, "admin") }
+			? {
+					player: me,
+					region: myRegion,
+					staff: hasRole(shownRole(viewer.role), "admin"),
+				}
 			: null,
 		week: monday,
 		weekMovesAt: new Date(dayStart(monday).getTime() + WEEK_MS).toISOString(),

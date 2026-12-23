@@ -2,6 +2,7 @@ import type { AdminXpSource } from "@hype/contracts/admin-xp";
 import {
 	STAFF_XP_SERIES,
 	STAFF_XP_SERIES_LABELS,
+	type StaffXpSeries,
 } from "@hype/contracts/staff-profile";
 import type { ChartConfig } from "@hype/ui/components/chart";
 import {
@@ -59,18 +60,20 @@ export const SOURCE_STYLE: Record<AdminXpSource, SourceStyle> = {
 	warn: { color: 5, icon: TriangleAlertIcon, label: "Warning" },
 };
 
-const SERIES_COLOR = {
-	appeals: 4,
-	bans: 2,
-	other: 5,
-	tickets: 1,
-	time: 3,
-} as const satisfies Record<(typeof STAFF_XP_SERIES)[number], ChartColor>;
+/** Events keep their grey; the rest is ink, so the two greys never meet in a bar (#1500). */
+const SERIES_COLOR: Record<StaffXpSeries, string> = {
+	appeals: chartVar(4),
+	bans: chartVar(2),
+	events: chartVar(5),
+	other: "var(--foreground)",
+	tickets: chartVar(1),
+	time: chartVar(3),
+};
 
-/** "Team XP by week": one stack per series in its chart colour. */
+/** "Team XP by week": one stack per series in its colour. */
 export const WEEKLY_CONFIG: ChartConfig = Object.fromEntries(
 	STAFF_XP_SERIES.map((s) => [
 		s,
-		{ color: chartVar(SERIES_COLOR[s]), label: STAFF_XP_SERIES_LABELS[s] },
+		{ color: SERIES_COLOR[s], label: STAFF_XP_SERIES_LABELS[s] },
 	])
 );

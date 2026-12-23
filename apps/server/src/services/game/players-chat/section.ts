@@ -13,6 +13,7 @@ import {
 	countryName,
 	countryStoredValues,
 } from "../../stats/countries";
+import { countryKey, placeIn, rankTable } from "../../stats/rank-table";
 import {
 	registerRevWatch,
 	registerSnapshotSection,
@@ -39,7 +40,8 @@ export function countryAliases(country: string): string[] {
 
 /**
  * Legacy rank: `COUNT(*) WHERE score >= mine` (ties rank together, and the
- * player counts themself), national rank the same within the same country.
+ * player counts themself), national rank the same within the same country. A
+ * large site answers from the shared table (stats/rank-table), no counting.
  */
 export async function computeRank(steamId: string): Promise<Rank> {
 	const me = await ProfileModel.findOne(
@@ -47,6 +49,20 @@ export async function computeRank(steamId: string): Promise<Rank> {
 		{ country: 1, score: 1 }
 	).lean<{ country?: string; score?: number }>();
 	const score = me?.score ?? 0;
+	const table = await rankTable();
+	if (table && me) {
+		const code = countryCode(me.country);
+		const key = countryKey(me.country);
+		const everyone = placeIn(table.everyone, score);
+		const own = key ? placeIn(table.countries.get(key), score) : null;
+		return {
+			country: code ? countryName(code) : (me.country ?? ""),
+			global: everyone.rank,
+			globalTotal: everyone.total,
+			national: own?.rank ?? 0,
+			nationalTotal: own?.total ?? 0,
+		};
+	}
 	const aliases = countryAliases(me?.country ?? "");
 	const [global, globalTotal, national, nationalTotal] = await Promise.all([
 		me ? ProfileModel.countDocuments({ score: { $gte: score } }) : 0,

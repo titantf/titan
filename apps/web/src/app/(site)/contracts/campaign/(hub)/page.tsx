@@ -1,6 +1,6 @@
 // The Campaign tab: the long-running contract sets that count on their own
-// (the old challenges hub, `GET /api/challenges/hub`), the community goal
-// and the legend hunt while one is open.
+// (the old challenges hub, `GET /api/challenges/hub`) and the legend hunt
+// while one is open. The community contract is its own tab (../../community).
 import {
 	frontLegend,
 	type LegendsHunt,
@@ -9,15 +9,14 @@ import {
 import type { Metadata } from "next";
 
 import { ChallengesHub } from "@/components/challenges/challenges-hub";
-import { CommunityCard } from "@/components/challenges/community-card";
-import type { CommunityOverview, Hub } from "@/components/challenges/types";
+import type { Hub } from "@/components/challenges/types";
 import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
 import { TAB_HREF, TAB_LINE } from "@/components/contracts-hub/hub-tabs";
 import { LegendsContractCard } from "@/components/contracts-hub/legends-contract-card";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { apiGetForPage } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
@@ -55,16 +54,12 @@ export default async function CampaignPage({
 		? `${TAB_HREF.campaign}?code=${encodeURIComponent(code)}`
 		: TAB_HREF.campaign;
 	const me = await getMe();
-	const [hub, community, hunt] = await Promise.all([
+	const [hub, hunt] = await Promise.all([
 		me
 			? apiGetForPage<Hub>("/api/challenges/hub", undefined, {
 					callbackURL: back,
 				})
 			: null,
-		// The community goal is optional: hide it when it can't load.
-		apiGetOrNull<CommunityOverview>("/api/challenges/community").catch(
-			() => null
-		),
 		getLegendsHunt(),
 	]);
 
@@ -72,7 +67,6 @@ export default async function CampaignPage({
 		<PageContainer className="space-y-6">
 			<ContractsHeader tab="campaign" />
 			<HuntBanner hunt={hunt} />
-			{community ? <CommunityCard data={community} /> : null}
 			{hub ? (
 				<ChallengesHub
 					initial={hub}

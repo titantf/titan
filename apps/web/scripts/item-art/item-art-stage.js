@@ -3,6 +3,7 @@
 // items, so they all share one look: a single object seen three-quarters on,
 // matte paint, one soft warm light from the upper left and a clear
 // background. No glow behind it, no sparkles, no confetti or drawn effects.
+// Only the Legend Eggs keep an older look (legend-egg-stage.js, titan#1492).
 //
 // Each item is a small scene file that hands renderItem() a model and a pose.
 // Items that are real game models (titan#1130) fetch them in load() first and
@@ -123,7 +124,7 @@ export function trimmed(image) {
 }
 
 /** Halves a canvas down to `px` square with high quality smoothing. */
-function shrink(src, px) {
+export function shrink(src, px) {
 	let out = src;
 	let size = src.width;
 	while (size > px) {

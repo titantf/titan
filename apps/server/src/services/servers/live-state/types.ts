@@ -66,6 +66,8 @@ export interface LiveState {
 	bots: number;
 	connecting: number;
 	currentWave: number;
+	/** Last sign of life before the last outage; null when none was seen. */
+	downSince: Date | null;
 	gameVersion: string;
 	hostname: string;
 	lastSeenAt: Date | null;
@@ -80,6 +82,7 @@ export interface LiveState {
 	nextMap: string | null;
 	online: boolean;
 	playerList: LivePlayerRow[];
+	/** People only: bots and clients still connecting are not in it. */
 	players: number;
 	plugin: {
 		at: Date | null;
@@ -90,6 +93,8 @@ export interface LiveState {
 		type: string;
 	};
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); absent in old documents. */
+	reserved?: number;
 	revision: number;
 	serverId: ObjectId;
 	since: Date | null;
@@ -126,6 +131,8 @@ export interface SnapshotInput {
 	}[];
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+	reserved?: number;
 	slots: number;
 	smVersion: string;
 	status: string;
@@ -144,6 +151,7 @@ export type PluginChange =
 			map: string;
 			mission: string;
 			pluginVersion: string;
+			reserved?: number;
 			slots: number;
 			smVersion: string;
 			totalWaves: number;

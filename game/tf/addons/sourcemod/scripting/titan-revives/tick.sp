@@ -152,7 +152,7 @@ static bool Tick_Native(int record, int markerRef, int marker, int owner, const 
 	}
 	if (g_iNativeStalls < REVIVE_NATIVE_STALL_TICKS)
 	{
-		Hud_Show(owner, helpers, helperCount, health, markerMax);
+		Hud_Show(owner, marker, helpers, helperCount, health, markerMax);
 		return true;
 	}
 	Native_Disable("CTFReviveMarker::AddMarkerHealth did not raise the marker health");
@@ -180,7 +180,7 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 	{
 		g_Markers.Set(record, progress, Rec_Progress);
 		Markers_SetHealth(marker, RoundToFloor(progress));
-		Hud_Show(owner, helpers, helperCount, RoundToFloor(progress), markerMax);
+		Hud_Show(owner, marker, helpers, helperCount, RoundToFloor(progress), markerMax);
 		return;
 	}
 

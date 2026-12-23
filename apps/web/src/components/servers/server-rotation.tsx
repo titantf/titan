@@ -4,6 +4,7 @@ import {
 	rotationMapCount,
 	type ServerRotation,
 	type ServerRotations,
+	sameMap,
 } from "@hype/contracts/server-rotation";
 import {
 	Dialog,
@@ -16,7 +17,6 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { RepeatIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -28,6 +28,7 @@ import { MODES, modeCover, modeOf } from "./modes";
 import {
 	filterRotation,
 	groupHas,
+	mapHref,
 	mapTimeLabel,
 	prettyMap,
 } from "./rotation-model";
@@ -37,8 +38,6 @@ import { serverName } from "./utils";
 
 /** A search box once a rotation has more maps than this. */
 const SEARCH_FROM = 24;
-
-const mapHref = (map: string) => `/maps/${encodeURIComponent(map)}` as Route;
 
 /**
  * What every listed server plays (`GET /api/servers/rotations`), by server
@@ -174,12 +173,10 @@ export function RotationGrid({
 		);
 	};
 	const markOf = (map: string) => {
-		if (now && map.toLowerCase() === now.toLowerCase()) {
+		if (now && sameMap(map, now)) {
 			return "Now" as const;
 		}
-		return next && map.toLowerCase() === next.toLowerCase()
-			? ("Next" as const)
-			: null;
+		return next && sameMap(map, next) ? ("Next" as const) : null;
 	};
 	const titled = rotation.groups.length > 1 || rotation.groups[0]?.name;
 	return (

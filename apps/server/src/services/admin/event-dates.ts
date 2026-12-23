@@ -24,6 +24,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
+import { syncEventPack } from "../events/campaign-dates";
 import { setHuntEnd } from "../legends/roster";
 import { setSeasonEnd } from "../progression/seasons/end";
 import { seasonAtTime } from "../progression/seasons/seasons";
@@ -131,7 +132,13 @@ async function eventRows(now: Date): Promise<EventDate[]> {
 
 async function challengeSetRows(now: Date): Promise<EventDate[]> {
 	const sets = await ChallengeSetModel.find(
-		{ enabled: true, expiresAt: { $gt: now }, unlockAt: { $lte: now } },
+		{
+			enabled: true,
+			// The campaign of an event has the event's dates: move the event.
+			eventId: null,
+			expiresAt: { $gt: now },
+			unlockAt: { $lte: now },
+		},
 		{ expiresAt: 1, name: 1, unlockAt: 1 }
 	)
 		.sort({ expiresAt: 1 })
@@ -142,9 +149,9 @@ async function challengeSetRows(now: Date): Promise<EventDate[]> {
 		href: "/admin/challenges",
 		key: `challenge-set:${s._id.toString()}`,
 		kind: "challengeSet",
-		label: `${s.name} (challenge pack)`,
+		label: `${s.name} (campaign contract)`,
 		locked: null,
-		note: "Its challenges close at the end.",
+		note: "Its goals close at the end.",
 		startsAt: s.unlockAt.toISOString(),
 	}));
 }
@@ -242,10 +249,16 @@ export async function setEventDate(
 		if (kind === "event") {
 			const event = await EventModel.findOne(
 				{ _id: idOf(rest), deleted: false },
-				{ endAt: 1, startAt: 1, title: 1 }
+				{ endAt: 1, parentId: 1, startAt: 1, title: 1 }
 			)
 				.session(session)
-				.lean<{ endAt?: Date | null; startAt: Date; title: string }>();
+				.lean<{
+					_id: Id;
+					endAt?: Date | null;
+					parentId?: Id | null;
+					startAt: Date;
+					title: string;
+				}>();
 			if (!event?.endAt || event.endAt <= now) {
 				throw notFound();
 			}
@@ -255,6 +268,7 @@ export async function setEventDate(
 				{ $set: { endAt: endsAt } },
 				{ session }
 			);
+			await syncEventPack(event.parentId ?? event._id, { now, session });
 			await logStaffAction(
 				actor,
 				`moved the end of the event "${event.title}" from ${event.endAt.toISOString()} to ${endsAt.toISOString()}. Reason: ${why}`,
@@ -264,7 +278,7 @@ export async function setEventDate(
 		}
 		if (kind === "challenge-set") {
 			const set = await ChallengeSetModel.findOne(
-				{ _id: idOf(rest) },
+				{ _id: idOf(rest), eventId: null },
 				{ expiresAt: 1, name: 1, unlockAt: 1 }
 			)
 				.session(session)

@@ -75,7 +75,10 @@ export function minimumMissionGoals(
  */
 export async function checkMissionGoals(
 	ctx: EventCtx,
-	p: MissionCompletePayload,
+	p: Pick<
+		MissionCompletePayload,
+		"goals" | "mode" | "objectives" | "peakHumans" | "startedAt"
+	>,
 	defs: MissionGoalDef[]
 ): Promise<void> {
 	const { goals, peakHumans } = p;

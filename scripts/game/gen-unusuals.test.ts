@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { UNUSUAL_EFFECTS } from "../../packages/contracts/src/unusual-effect-list";
 import {
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_SPECIAL,
@@ -20,6 +21,7 @@ import {
 	LOST_EXTRAS,
 	RESPAWN_DATA_PATH,
 	RESPAWN_EXTRAS,
+	renderEffectRows,
 	renderLostData,
 	renderUnusualLists,
 } from "./gen-unusuals";
@@ -77,7 +79,7 @@ function fixture() {
 }
 
 describe("collectEffects", () => {
-	test("takes hat and taunt effects only, newest first in each", () => {
+	test("takes hat, taunt and weapon effects only, newest first in each", () => {
 		const { effects } = fixture();
 		expect(effects.map((effect) => `${effect.kind} ${effect.id}`)).toEqual([
 			"hat 439",
@@ -87,6 +89,7 @@ describe("collectEffects", () => {
 			"taunt 3253",
 			"taunt 3002",
 			"taunt 3001",
+			"weapon 701",
 		]);
 	});
 
@@ -154,6 +157,37 @@ describe("buildLists", () => {
 		expect(renderUnusualLists(lists)).toContain(
 			'export const LOST_TRAIL_SPECIAL = [\n\t"3253",\n\t"3001",\n] as const;'
 		);
+	});
+});
+
+describe("renderEffectRows", () => {
+	test("one row per effect; a team-coloured one once, by its red id", () => {
+		const rows = renderEffectRows(fixture().effects)
+			.flatMap(([, text]) => text.split("\n"))
+			.filter((line) => line.startsWith("\t"))
+			.map((line) => JSON.parse(line.trim().replace(TRAILING_COMMA, "")));
+		expect(rows).toEqual([
+			"439|hat|unusual_gildedsnowflakes_teamcolor_red|Gilded Snowflakes",
+			"54|hat|unusual_orbit_cards_teamcolor_red|Orbiting Cards",
+			"13|hat|superrare_burning1|Burning Flames",
+			"3253|taunt|utaunt_winterwisp_green_parent|Mystic Snow Festival",
+			"3001|taunt|utaunt_firework_teamcolor_red|Showstopper",
+			"701|weapon|weapon_unusual_hot|Hot",
+		]);
+	});
+
+	test("the committed rows hold every effect of the plugin tables", () => {
+		const systems = new Set(UNUSUAL_EFFECTS.map((effect) => effect.system));
+		const extras = new Set(LOST_EXTRAS.map(([value]) => value));
+		const missing = LOST_TRAIL_PARTICLES.filter(
+			(value) =>
+				!(
+					systems.has(value) ||
+					systems.has(value.replace("teamcolor_blue", "teamcolor_red")) ||
+					extras.has(value)
+				)
+		);
+		expect(missing).toEqual([]);
 	});
 });
 

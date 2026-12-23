@@ -39,8 +39,8 @@ float Format_FractionDone(int client)
 // Class contract ranks, lowest first (as CLASS_TIERS and RANK_NAMES in
 // packages/contracts: contract-time.ts, contract-ranks.ts).
 static const char RANK_TIERS[][] = { "s", "ss", "sss", "grand", "year10", "year100" };
-static const char RANK_LABELS[][] = { "S Class", "SS Class", "SSS Class", "Grand Quest", "10 Year Quest", "100 Year Quest" };
-static const char RANK_STAMPS[][] = { "S", "SS", "SSS", "GQ", "10Y", "100Y" };
+static const char RANK_LABELS[][] = { "S Class", "SS Class", "SSS Class", "Grand Contract", "10 Year Contract", "100 Year Contract" };
+static const char RANK_STAMPS[][] = { "S", "SS", "SSS", "GC", "10Y", "100Y" };
 
 /** A class contract's rank from an offer row's `tier`. False for job and side contracts. */
 bool Format_Rank(JSONObject row, char[] name, int nameLen, char[] stamp, int stampLen)

@@ -3,6 +3,8 @@ import { type AgeBracket, isAdult, isMinor } from "@hype/contracts/age";
 /**
  * What the arcade age gate shows (arcade-age-gate.tsx):
  * - `page`: the page itself;
+ * - `page-confirmed`: the Arcade landing for a confirmed player, with a line
+ *   above it that says so (the game sends players here to confirm);
  * - `page-with-sign-in`: the Arcade landing for a signed-out visitor, with the
  *   "Sign in with Steam to confirm you're 18+" card above it (the in-game
  *   message sends players to titan.tf/arcade to confirm);
@@ -12,6 +14,7 @@ import { type AgeBracket, isAdult, isMinor } from "@hype/contracts/age";
 export type ArcadeGateView =
 	| "nothing"
 	| "page"
+	| "page-confirmed"
 	| "page-with-sign-in"
 	| "question";
 
@@ -31,7 +34,7 @@ export function arcadeGateView(
 	}
 	const bracket = me.age?.bracket ?? null;
 	if (isAdult(bracket)) {
-		return "page";
+		return pathname === "/arcade" ? "page-confirmed" : "page";
 	}
 	return isMinor(bracket) ? "nothing" : "question";
 }

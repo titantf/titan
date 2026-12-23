@@ -2,9 +2,9 @@
 // before the accept listed them (#646), or with no price before an accept
 // priced them (#1330). Each accepted item submission with no store item made
 // from it is listed the way an accept lists it now (`listingOf`), recorded
-// on the item's history with the submission. Safe to run again: a listed
-// submission is skipped, and the unique index on item_changes.submissionId
-// refuses a second item. A store item with the same name, made by hand, is
+// on the item's history with the submission, and its creator gets a copy
+// (#473). Safe to run again: a listed submission is skipped, and the unique
+// index on item_changes.submissionId refuses a second item. A store item with the same name, made by hand, is
 // left to staff (counted, never touched). Counts only unless `apply`. The
 // `workshop-shop-listing` job (jobs/pkg-workshop.ts) runs it on each deploy
 // and hourly.
@@ -20,6 +20,7 @@ import {
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { listingOf, WORKSHOP_LISTING_REASON } from "./submission";
+import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
 
 export interface WorkshopBackfillCounts {
@@ -144,7 +145,10 @@ async function listInTurn(
 				actor,
 				{ ...values, price: hold.price, reason: WORKSHOP_LISTING_REASON },
 				{
-					inTransaction: (session) => requestItemPublish(session, id, hold),
+					inTransaction: async (session) => {
+						await requestItemPublish(session, id, hold);
+						await giveCreatorCopy(session, id);
+					},
 					submissionId: id,
 				}
 			);

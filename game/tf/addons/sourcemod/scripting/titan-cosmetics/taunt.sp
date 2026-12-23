@@ -17,6 +17,10 @@ ConVar g_cvActionTauntDelay;
 
 int g_iLastTauntTime[MAXPLAYERS + 1][2];
 
+/** !taunt taunts on this map: started, and refused by the game (one log line at map end). */
+static int g_iTauntsPlayed;
+static int g_iTauntsRefused;
+
 void Taunt_Init()
 {
 	g_cvTauntFlags = CreateConVar("sm_taunt_flags", "0", "Filter flags: 1 RED primary, 2 BLU primary, 4 RED action, 8 BLU action", _, true, 0.0);
@@ -31,6 +35,16 @@ void Taunt_Init()
 	AddCommandListener(Command_InterceptTaunt, "+taunt");
 	AddCommandListener(Command_InterceptTaunt, "taunt");
 	AddCommandListener(Command_InterceptTaunt, "taunt_by_name");
+}
+
+void Taunt_OnMapEnd()
+{
+	if (g_iTauntsPlayed > 0 || g_iTauntsRefused > 0)
+	{
+		LogMessage("titan-cosmetics: %d menu taunts played on this map, %d refused by the game", g_iTauntsPlayed, g_iTauntsRefused);
+	}
+	g_iTauntsPlayed = 0;
+	g_iTauntsRefused = 0;
 }
 
 public Action Command_InterceptTaunt(int client, const char[] command, int args)
@@ -186,6 +200,13 @@ void Taunt_Execute(int client, int itemIndex)
 	SetEntProp(entity, Prop_Send, "m_iEntityLevel", 1);
 	DispatchSpawn(entity);
 	Address econItemView = GetEntityAddress(entity) + view_as<Address>(FindSendPropInfo("CTFWearable", "m_Item"));
-	SDKCall(g_hSDKPlayTauntSceneFromItem, client, econItemView);
+	if (SDKCall(g_hSDKPlayTauntSceneFromItem, client, econItemView))
+	{
+		g_iTauntsPlayed++;
+	}
+	else
+	{
+		g_iTauntsRefused++;
+	}
 	RemoveEntity(entity);
 }

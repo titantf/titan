@@ -20,6 +20,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SEARCH_MAX, SEARCH_MIN } from "@/components/core/site-search";
+import { RecentPlayersCard } from "./recent-players";
 import { SearchResultBody } from "./search-result";
 import { useDebouncedQuery, useSiteSearch } from "./use-site-search";
 
@@ -55,6 +56,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 					Type at least {SEARCH_MIN} characters.
 				</p>
 			)}
+			{value.trim() ? null : <RecentPlayersCard />}
 			{search.isPending ? (
 				<div className="grid gap-3 md:grid-cols-2">
 					<Skeleton className="h-40" />

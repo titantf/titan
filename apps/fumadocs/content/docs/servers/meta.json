@@ -1,5 +1,12 @@
 {
   "title": "Servers",
   "icon": "Server",
-  "pages": ["index", "supplies", "in-game-events", "sponsored", "partners"]
+  "pages": [
+    "index",
+    "game-modes",
+    "supplies",
+    "in-game-events",
+    "sponsored",
+    "partners"
+  ]
 }

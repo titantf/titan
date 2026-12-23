@@ -7,10 +7,12 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
 import { formatDayUtc } from "@/lib/format";
 
 import { CoverImage } from "./cover-image";
+import { DateStub } from "./date-stub";
 
 /** The class that gives an element its kind's colour (updates.css). */
 export const kindClass = (type: UpdateType) => `upd-k-${type}`;
@@ -35,39 +37,13 @@ export function MajorBadge({ className }: { className?: string }) {
 	return <span className={cn("upd-major", className)}>Major</span>;
 }
 
-// Same clock as `formatDayUtc` (UTC, as on the server), split for the stub.
-const DAY = new Intl.DateTimeFormat("en-US", {
-	day: "numeric",
-	timeZone: "UTC",
-});
-const MONTH = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	timeZone: "UTC",
-});
-const YEAR = new Intl.DateTimeFormat("en-US", {
-	timeZone: "UTC",
-	year: "numeric",
-});
-
-/** Day, month and year of an entry, large day first. */
-function DateStub({ date, showYear }: { date: string; showYear: boolean }) {
-	const d = new Date(date);
-	return (
-		<div aria-hidden className="upd-stub">
-			<span className="upd-stub-day">{DAY.format(d)}</span>
-			<span className="upd-stub-month">{MONTH.format(d)}</span>
-			{showYear ? (
-				<span className="upd-stub-year">{YEAR.format(d)}</span>
-			) : null}
-		</div>
-	);
-}
-
 /**
  * One entry on the timeline: a date stub in the kind's colour, the type tag,
  * the title, the one-line summary and, when the entry has one, its cover.
  * Most of the Steam history has no picture, so this card is built to be
- * complete without one. A Major entry is the larger, coloured card.
+ * complete without one. A Major entry is the larger, coloured card. The day
+ * is the hub's (UTC, as its years); a blog post has the viewer's, as on its
+ * own page.
  */
 export function UpdateCard({
 	item,
@@ -84,13 +60,14 @@ export function UpdateCard({
 	showYear?: boolean;
 }) {
 	const { major } = item;
+	const post = item.href.startsWith("/blog/");
 	return (
 		<Link
 			className={cn("upd-card group", kindClass(item.type))}
 			data-major={major ? "" : undefined}
 			href={item.href as Route}
 		>
-			<DateStub date={item.date} showYear={showYear} />
+			<DateStub date={item.date} local={post} showYear={showYear} />
 			<div
 				className={cn(
 					"min-w-0 space-y-1.5 p-3.5 sm:p-4",
@@ -100,9 +77,19 @@ export function UpdateCard({
 				<div className="flex flex-wrap items-center gap-1.5">
 					{major ? <MajorBadge /> : null}
 					<TypeChip type={item.type} />
-					<time className="text-muted-foreground text-xs" dateTime={item.date}>
-						{formatDayUtc(item.date)}
-					</time>
+					{post ? (
+						<ViewerDate
+							at={item.date}
+							className="text-muted-foreground text-xs"
+						/>
+					) : (
+						<time
+							className="text-muted-foreground text-xs"
+							dateTime={item.date}
+						>
+							{formatDayUtc(item.date)}
+						</time>
+					)}
 				</div>
 				<h3
 					className={cn(

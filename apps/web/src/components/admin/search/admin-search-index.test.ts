@@ -43,5 +43,6 @@ describe("settingEntries", () => {
 		expect(best("titan+ price")[0]).toBe(
 			"/admin/commerce/tickets#tickets-redeemCost"
 		);
+		expect(best("strikes limit")[0]).toBe("/admin/ban-reviews#strikes-limit");
 	});
 });

@@ -9,6 +9,7 @@ import {
 	type LiveConnectionOptions,
 	openLiveConnection,
 } from "./connection";
+import { beginLauncherPresence } from "./launcher-presence";
 import { beatLivePresence } from "./presence";
 import { type OpenLiveStream, releaseLiveStream } from "./streams";
 
@@ -27,6 +28,8 @@ export async function serveLiveStream(
 	options: Omit<LiveConnectionOptions, "sink" | "viewer">,
 	beat: (userId: string) => Promise<unknown> = beatLivePresence
 ): Promise<LiveCloseReason> {
+	let endLauncher: ReturnType<typeof beginLauncherPresence> | null = null;
+	let ended: LiveCloseReason | null = null;
 	try {
 		const connection = openLiveConnection({
 			...options,
@@ -38,7 +41,11 @@ export async function serveLiveStream(
 		if (slot.presence && slot.viewer.userId !== null) {
 			beat(slot.viewer.userId).catch(() => undefined);
 		}
+		if (slot.launcher) {
+			endLauncher = beginLauncherPresence(slot);
+		}
 		const reason = await connection.closed;
+		ended = reason;
 		if (reason === "stalled") {
 			// The write the client never took would hold the end of the
 			// response as well. Dropping it leaves nothing of this stream
@@ -48,5 +55,7 @@ export async function serveLiveStream(
 		return reason;
 	} finally {
 		releaseLiveStream(slot);
+		// Not awaited: the end of the response never waits for the database.
+		endLauncher?.(ended).catch(() => undefined);
 	}
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { medalRarity } from "@hype/contracts/medal-rarity";
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
@@ -12,15 +13,21 @@ import { StageViewer } from "@/components/media-viewer/stage-viewer";
 import { MedalArt2D } from "./medal-art";
 import type { Medal } from "./medal-catalog";
 import { MedalArt3D } from "./medal-model";
+import { MedalRarityMark } from "./medal-rarity-mark";
 
 /** The big view's square, in CSS px before ramka fits it to the screen. */
 const STAGE = 720;
 
-/** "Earned · Season 3 and Season 5" or "Not earned · Reach level 101." */
+/** "Epic · Earned · Season 3 and Season 5" or "Epic · Not earned · Reach level 101." */
 export function medalCaption(medal: Medal): string {
-	return medal.earned
-		? [medal.name, "Earned", medal.detail].filter(Boolean).join(" · ")
-		: `${medal.name} · Not earned · ${medal.how}`;
+	return [
+		medal.name,
+		medalRarity(medal.id),
+		medal.earned ? "Earned" : "Not earned",
+		medal.earned ? medal.detail : medal.how,
+	]
+		.filter(Boolean)
+		.join(" · ");
 }
 
 /**
@@ -120,7 +127,10 @@ function MedalSheetBody({
 					size={160}
 				/>
 			</div>
-			<MedalStatus medal={medal} />
+			<div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+				<MedalRarityMark className="text-sm" id={medal.id} />
+				<MedalStatus medal={medal} />
+			</div>
 			{medal.detail ? <p className="text-sm">{medal.detail}</p> : null}
 			<p className="text-muted-foreground text-sm">{medal.how}</p>
 			<Button onClick={onFull} size="sm" variant="outline">

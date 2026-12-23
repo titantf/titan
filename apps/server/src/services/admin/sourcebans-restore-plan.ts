@@ -85,7 +85,7 @@ export interface PlanRow {
 }
 
 /** Unix seconds (number or text) or a Date; null when missing or unreadable. */
-function toDate(value: unknown): Date | null {
+export function toDate(value: unknown): Date | null {
 	if (value instanceof Date) {
 		return Number.isNaN(value.getTime()) ? null : value;
 	}
@@ -93,7 +93,7 @@ function toDate(value: unknown): Date | null {
 	return seconds !== null && seconds > 0 ? new Date(seconds * 1000) : null;
 }
 
-function toNumber(value: unknown): number | null {
+export function toNumber(value: unknown): number | null {
 	if (typeof value !== "number" && typeof value !== "string") {
 		return null;
 	}

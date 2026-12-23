@@ -45,7 +45,7 @@ describe("/profile", () => {
 		expect(text).toContain("11,790 XP to go");
 		expect(text).toContain("Fixture event badge");
 		expect(res.buttons.map((b) => b.url)).toEqual([
-			`${SITE}/u/76561198300000001`,
+			`${SITE}/u/76561198300000001?from=discord`,
 			`${SITE}/guilds/FIX`,
 		]);
 	});

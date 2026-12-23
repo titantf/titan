@@ -141,10 +141,11 @@ export type ItemText = InferSchemaType<typeof itemTextSchema>;
 /* -------------------------------------------------------------------------- */
 /* ItemClaim: a one-time free item set a player has taken (new).              */
 /* -------------------------------------------------------------------------- */
-// One row per player per set (`set`: "chat-bubble-starters"), written in the
-// same transaction as the grant: the unique index makes every claim happen
-// exactly once, also under concurrent requests. Written only by
-// apps/server services/inventory/chat-bubbles.ts.
+// One row per player per set (`set`: "red-packet-2027"), written in the same
+// transaction as the grant: the unique index makes every claim happen exactly
+// once, also under concurrent requests. Written only by apps/server
+// services/inventory/red-packet.ts. Old "chat-bubble-starters" rows (#1498)
+// stay as a record.
 const itemClaimSchema = new Schema(
 	{
 		set: { required: true, type: String },

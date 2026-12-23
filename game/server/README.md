@@ -1,6 +1,6 @@
-# titan game servers: install and update
+# Titan game servers: install and update
 
-One script sets up a titan TF2 server from a bare Ubuntu 22.04 machine, and the same script
+One script sets up a Titan TF2 server from a bare Ubuntu 22.04 machine, and the same script
 updates it in place. Nothing is copied by hand.
 
 ```bash
@@ -62,11 +62,11 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_MAP_MAX_BSP_MB` | `2048` | biggest single map after decompressing; bigger is refused while decompressing |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
-| `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
+| `TITAN_MODE` | empty | (an idle server keeps it empty and sets `TITAN_IDLE=1`: [IDLE-SERVER.md](IDLE-SERVER.md)) `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). Every server runs the 32-bit `srcds_run`: tf2attributes, the anti-cheat and the crash dumps have no 64-bit build. It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
-| `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The US servers use `0`, the EU servers `3` |
+| `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The EU servers use `3` |
 | `TITAN_PLACE` | empty | where the machine runs (`US`, `DE`, `HK`: 2 or 3 capital letters, always the country), shown instead of the region in the server name (`titan.tf US \| x1000`, the Machine Attacks name too) and written to `server.cfg` as titan-server's `titan_place`. Empty: `setup.sh` asks Azure's instance metadata for the VM's location and looks it up in `places.tsv` (generated from `packages/game-contract/src/server-places.ts` by `gen-sp.ts`, do not edit), and leaves it empty off Azure. `sv_region` and the website's region (HK/US/EU) do not change |
 
 ### Lock-down
@@ -85,7 +85,7 @@ Rewards, level-ups, drops, unboxes and game events had none, so they have none (
 `titan-chattag` (`plugins/titan-chattag.sp`, always loaded) changes the tag on the way to the players.
 Server log, error log and console keep `[SM]`, scripts read it there.
 
-titan's own words for votes, nominate, rtv and menus are in `tf/addons/sourcemod/translations/`:
+Titan's own words for votes, nominate, rtv and menus are in `tf/addons/sourcemod/translations/`:
 setup.sh installs them over the stock files on every run, so edit them here, not on the server. The
 colour names in them (`{titanblue}`...) work in chat only. A player with another game language reads
 SourceMod's own translation, with the same tag.
@@ -132,7 +132,7 @@ downloads the map from the Steam Workshop before it loads (`[TF Workshop] ... do
 name loads from disk. `sm_workshopmaps` (change-map flag) lists every Workshop name the plugin knows
 with its id; it rereads the map cycle and the Workshop folder at most every 10 seconds. A name that
 is not on disk, not on FastDL and not in the Workshop list gets "no map has that name on this
-server, the titan FastDL or the Workshop map list".
+server, the Titan FastDL or the Workshop map list".
 
 Players without the change-map admin flag can only make the server fetch a map of the mapcycle,
 through `sm_nominate`, once per `titan_mapfetch_player_cooldown` seconds (default 60); any other
@@ -151,7 +151,7 @@ After a won MvM mission TF2 asks for `mvm_decoy` on every tick, and SourceMod pu
 only once. The plugin sends every ask to the chosen map and drops the ones that are left over on the
 new map. At the end of a game the change waits for a stock map vote that still runs (a vote without a
 winner goes on to the next map), for a download and for an admin's `sm_map`. A change to any other map
-than the next one or the game's own pick is never stopped.
+than the next one or the game's own pick is never stopped, unless the map is [on hold](MAPS-ON-HOLD.md).
 
 The plugin keeps the running map and the chosen next map in
 `tf/addons/sourcemod/data/titan-map.txt`. After a crash, a restart or an update `titan-tf2.service` asks
@@ -256,19 +256,19 @@ there once setup writes them.
 
 - x1000 stays on for the stock and community MvM maps: `unload_gamemodes.cfg` loads `tf2x1000` and
   sets `tf2x1000_enabled 1` on every map.
-- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 12`
+- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 20`
   and `titan_mvm_scale_x1000_damage 1.75`, factors on top of the defender scaling while x1000 is on
-  (docs/game/CONVARS.md). The wave-start line shows the final numbers and the x1000 factors.
+  (docs/game/CONVARS.md; one defender gets x6 of the x20, `titan_mvm_scale_x1000_cut`; difficulty, upgrades and a tank factor count too, #1464). The wave-start line shows the final numbers and the x1000 factors. `tf2x1000`'s 210,000 health cap is for humans only. Weapons (titantf/titan#1517): the same file sets `tf2x1000_list mvm`, so `configs/x1000.mvm.txt` goes on top of the default list, on these servers only. A weapon in it replaces its whole default block. Each map logs `x1000 list "mvm" loaded: <n> weapons on top of the default, map <map>`; `sm_tf2x1000_getmod` names the list. `setup.sh` installs the file (`weapon-config-pull` only updates the default). Change its damage and the robot scaling below together.
 - Machine Attacks maps (`mvm_ma_*`, also `mvm_machine_attacks_*` and `ma_*`) run with stock weapon
   stats: their configs set `tf2x1000_enabled 0` and unload `tf2x1000`.
-- Cash regen, as on the old titan MvM servers: `cash` (`sm_addcash`) and `comcycle` from
+- Cash regen, as on the old Titan MvM servers: `cash` (`sm_addcash`) and `comcycle` from
   `plugins/disabled/hub/` (server archive) in `TITAN_HUB_PLUGINS`; setup installs
   `game/custom/mvm/cfg/comcycle.cfg` (`sm_addcash @humans 500`), which `comcycle` runs every
   10 seconds (`sm_comcycle_time`).
-- The old titan MvM votes (titantf/titan#603), built from `plugins/` with the old sources ported to
+- The old Titan MvM votes (titantf/titan#603), built from `plugins/` with the old sources ported to
   SourceMod 1.12: `mvm_restart_wave` (`/voterestart`, during a wave), `mvm_jumptowave` (`/wave <n>`)
-  and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: every player is readied
-  after each wave). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
+  and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: a passed vote readies everyone up
+  at once, until that wave is won or, with `/ready map`, for the whole map). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
   without it being in `TITAN_HUB_PLUGINS`, only when its sha256 matches `game/vendor/plugins.json`.
   `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0); two `return`s
   of void calls are dropped for the 1.12 compiler. A hub plugin of the same name as one built here
@@ -284,7 +284,7 @@ there once setup writes them.
 - rafmod refuses every `tf_mvm_popfile` in the first ten seconds of a map on a fresh server. titan-mvm
   holds such a command back until those seconds are over, else the map's default mission runs.
 - `mvm_headshots` (titantf/titan#593): a player's hitscan bullet to a robot's head is a critical hit,
-  as on the old titan MvM servers. Not for robots, sentries or melee.
+  as on the old Titan MvM servers. Not for robots, sentries or melee.
 - `translationhook` (titantf/titan#593): English story subtitles on the Machine Attacks maps, on
   screen and in chat, from `game/custom/mvm/maps_translation/<map>.cfg` (installed into
   `configs/maps_translation/`). The AcceptInput offset is SourceMod's own, so the old
@@ -317,7 +317,7 @@ there once setup writes them.
 
 ## Game modes (old Hub)
 
-The old titan Hub ran every game mode on one server: on each map, a loader ran the configs in
+The old Titan Hub ran every game mode on one server: on each map, a loader ran the configs in
 `cfg/sourcemod/map-cfg/` whose file name starts the map name (`dodgeball/tfdb_.cfg` for `tfdb_*`,
 `classwars/arena_.cfg` for `arena_*`, and so on), and those configs loaded that mode's plugins from
 `plugins/disabled/<mode>/`. `TITAN_GAMEMODES=1` brings that back:
@@ -363,9 +363,9 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
   `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
-  `data/freak_fortress_2/characters.cfg` and titan's boss balance `configs/freak_fortress_2/*.cfg`,
-  both from this repo (the release's configs with titan's values, marked `// titan`). The three packs
-  get titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
+  `data/freak_fortress_2/characters.cfg` and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
+  both from this repo (the release's configs with Titan's values, marked `// titan`). The three packs
+  get Titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
   stays a five-life boss and Gray Mann keeps his cash-menu rage. Titan Launcher's Freak Fortress pack
   (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
   the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
@@ -413,14 +413,14 @@ plus the set of the old Multi-Mod server (titantf/titan#593):
 ```
 tf_tauntem default-dance smugdance idlesystem gamevoting nativevotes supersprayhandler preventnsfwsprays
 trailgun GiveBotsMoreWeapons TF2_DrivableVehicles tfforceholidays destroybuildings necromash balls
-BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker specialragdolls buildinghats
+BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker buildinghats
 win-panel tradechat bot_crash_fix csrd_bot_swap SendFileExploitFixV2 tf2-comp-fixes voiceannounce_ex
-voice_amount downloadtable_statistics listcmd nuke addcond tf2_modelmanager
+voice_amount downloadtable_statistics listcmd nuke addcond
 ```
 
 and `clientprefs adminhelp` in `TITAN_SM_STOCK`. setup.sh looks for a name in `plugins/disabled/hub/`,
-then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/` and
-`archive/freak-fortress/` (`tf2_modelmanager`, `!mm`, reads `configs/tf2modelmanager/`), `archive/hub-aot/`, `archive/hub-dev/`. `trailgun` needs
+then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/`,
+`archive/hub-aot/` and `archive/hub-dev/`. `!mm` and `!skin` belong to titan-cosmetics (#1486). `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
 list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
 
@@ -430,7 +430,7 @@ The engine has 2048 edicts and hands a freed one out again only about a second l
 rockets, pipes, syringes, ragdolls and drops can free several hundred a second, so a full server can
 crash with `ED_Alloc: no free edicts` while far fewer are in use (a 32-player bot test did, titantf/titan#730).
 `titan-server` counts the edicts freed in the last 1.3 s and publishes the number as
-`titan_edicts_locked`: `Titan_EntityRoom()` counts them as used, so titan's cosmetic and loot spawns
+`titan_edicts_locked`: `Titan_EntityRoom()` counts them as used, so Titan's cosmetic and loot spawns
 stop early. While fewer than 256 edicts are really free it refuses new projectiles, drops, ragdolls
 and effects (a DHooks detour of `CEntityFactoryDictionary::Create`, in the `tf2.titan` gamedata), and
 it clears dropped weapons and ammo packs while fewer than 640 are free. Other classes are never
@@ -451,7 +451,7 @@ fc customvotes gamevoting overflow mvm_norefunds dynamictargeting default-dance 
 tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 ```
 
-`fc` is the bunny hop. The old `gravestones` plugin is off on every server: `titan-hud` has its own Gravestone Messages (titantf/titan#255). Its file stays in `plugins/disabled/`; never load both, or players see two gravestones. titan-players keeps the AFK state (`idlesystem` plus `!afk`) that the other titan plugins read;
+`fc` is the bunny hop. The old `gravestones` plugin is off on every server: `titan-hud` has its own Gravestone Messages (titantf/titan#255). Its file stays in `plugins/disabled/`; never load both, or players see two gravestones. titan-players keeps the AFK state (`idlesystem` plus `!afk`) that the other Titan plugins read;
 without `idlesystem` only `!afk` makes a player AFK. The Machine Attacks map configs load `ma-weapon-bans` (titantf/Machine-Attacks) from `plugins/disabled/`. `default-dance`
 and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
@@ -463,7 +463,7 @@ copied from the archive: the old build threw "Tracker stack is out of bounds" (t
 With titan-api loaded it saves the account's `fov` setting, which titan-players applies on every Titan
 server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
-And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123), ported from the recovered titan source: the old build
+And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123; copy `configs/pets.cfg` to the server by hand, no script does it), ported from the recovered Titan source: the old build
 kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
 And the dances (titantf/titan#916): `default-dance` (`!defaultdance`, `!dd`, `plugins/default-dance.sp`, from the
 AlliedModders thread's source) and `smugdance` (`!smug`, `plugins/smugdance.sp`, from moonlydays/TF2_SmugDance, MIT).
@@ -471,11 +471,11 @@ They need neither tf2attributes (the old Default Dance could not load on the 64-
 `plugins/dance/look.sp` puts the player's look back after the dance: an `!mm` skin shows the dance model while
 dancing and comes back after. Their files are in the Titan Core pack and on the FastDL, each plugin adds its own
 to the downloads list, and setup-addons.sh installs them into `tf/` from `dances.sha256`.
-And `specialragdolls` (`!ragdoll`, titantf/titan#50): the old build set `m_iPlayerIndex`, `m_hPlayer` in TF2 now.
+`specialragdolls` (`!ragdoll`, titantf/titan#50) is gone: Death Ragdolls are shop items now (titan-cosmetics, #1485). And, on every server, `brofist` (#917): a high five plays the BROFIST sound, shakes the screen and explodes (`sm_brofist`, docs/game/CONVARS.md); its text sprite is off by default.
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
 and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook
-secrets; titan has `!report`), plugins that titan plugins replace (`serverhop`: its list points to
+secrets; Titan has `!report`), plugins that Titan plugins replace (`serverhop`: its list points to
 retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-processor), `mapconfigs`,
 `mostactive`, `core`, `base`, `role`), plugins that a game mode config loads itself (`rtd`: on x1000 see
 `TITAN_MODE`; `tf_econ_data`, `tf2items_giveweapon`), and ones that do not work here: `ioncannon_alt`

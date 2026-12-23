@@ -103,6 +103,70 @@ pushTokenSchema.index({ userId: 1, lastUsedAt: -1 });
 export const PushTokenModel = defineModel("PushToken", pushTokenSchema);
 export type PushToken = InferSchemaType<typeof pushTokenSchema>;
 
+/** Notification ids a browser subscription remembers as shown. */
+export const WEB_PUSH_SHOWN_MAX = 50;
+
+/**
+ * WebPushSubscription: one browser that turned notifications on (#1532). Like
+ * a PushToken it belongs to the session that registered it and stops with
+ * that session. `network` is a keyed hash of the address the browser last
+ * registered from: a desktop browser stays quiet while the launcher runs on
+ * the same network. Removed when the push service answers 404 or 410.
+ */
+const webPushSubscriptionSchema = new Schema(
+	{
+		/** The browser's own encryption keys (RFC 8291), base64url. */
+		auth: { required: true, type: String },
+		createdAt: { default: Date.now, type: Date },
+		endpoint: { maxlength: 1024, required: true, type: String },
+		lastUsedAt: { default: Date.now, type: Date },
+		network: { default: "", type: String },
+		p256dh: { required: true, type: String },
+		phone: { default: false, type: Boolean },
+		sessionId: {
+			ref: "Session",
+			required: true,
+			type: Schema.Types.ObjectId,
+		},
+		/** The last notifications sent here, until they are read. */
+		shown: { default: () => [], type: [Schema.Types.ObjectId] },
+		userId: { ref: "User", required: true, type: Schema.Types.ObjectId },
+	},
+	{ collection: "web_push_subscriptions", versionKey: false }
+);
+webPushSubscriptionSchema.index({ endpoint: 1 }, { unique: true });
+webPushSubscriptionSchema.index({ userId: 1, lastUsedAt: -1 });
+
+export const WebPushSubscriptionModel = defineModel(
+	"WebPushSubscription",
+	webPushSubscriptionSchema
+);
+export type WebPushSubscription = InferSchemaType<
+	typeof webPushSubscriptionSchema
+>;
+
+/**
+ * LauncherPresence: one open live stream of a launcher that shows
+ * notifications itself (`GET /api/live?launcher=1`). Kept fresh by the API
+ * process that holds the stream; the push dispatcher (any process) reads it.
+ */
+const launcherPresenceSchema = new Schema(
+	{
+		expiresAt: { required: true, type: Date },
+		network: { required: true, type: String },
+		userId: { ref: "User", required: true, type: Schema.Types.ObjectId },
+	},
+	{ collection: "launcher_presence", versionKey: false }
+);
+launcherPresenceSchema.index({ userId: 1 });
+launcherPresenceSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const LauncherPresenceModel = defineModel(
+	"LauncherPresence",
+	launcherPresenceSchema
+);
+export type LauncherPresence = InferSchemaType<typeof launcherPresenceSchema>;
+
 /** Expo keeps receipts ~24 h; unchecked tickets are dropped after that. */
 export const PUSH_TICKET_TTL_SECONDS = 24 * 3600;
 

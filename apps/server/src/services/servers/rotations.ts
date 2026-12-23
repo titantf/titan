@@ -3,6 +3,7 @@
 // once the server has read it, and not while it is empty (the server then
 // keeps its own file), so the site never shows a rotation the server does
 // not play.
+import { heldMap } from "@hype/contracts/held-maps";
 import {
 	groupEntries,
 	type ServerRotation,
@@ -15,6 +16,7 @@ import {
 } from "@hype/db";
 
 import { cached } from "../stats/cache";
+import { workshopMapName } from "./map-pools/workshop-names";
 import { LISTED_SERVERS } from "./servers-live";
 
 type Id = mongoose.Types.ObjectId;
@@ -51,11 +53,16 @@ async function readRotations(): Promise<Map<string, ServerRotation>> {
 	const out = new Map<string, ServerRotation>();
 	for (const link of playing) {
 		const pool = poolById.get(String(link.readPoolId));
-		if (pool && pool.maps.length > 0) {
+		// Maps on hold stay in the pool, but no server gets them (game-read.ts).
+		const maps = pool?.maps.filter((m) => !heldMap(m.map)) ?? [];
+		if (pool && maps.length > 0) {
 			const serverId = String(link.serverId);
 			out.set(serverId, {
 				groups: groupEntries(
-					pool.maps.map((m) => ({ group: m.group ?? "", map: m.map }))
+					maps.map((m) => ({
+						group: m.group ?? "",
+						map: workshopMapName(m.map),
+					}))
 				),
 				name: pool.name,
 				serverId,

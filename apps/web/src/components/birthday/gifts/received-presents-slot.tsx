@@ -125,7 +125,7 @@ function PresentsPlaceholder({
 		<section
 			aria-busy="true"
 			aria-label={PRESENTS_TITLE}
-			className="space-y-3 rounded-xl border p-4"
+			className="space-y-3 rounded-xl bg-tint p-4"
 		>
 			<h2 className="font-semibold">{PRESENTS_TITLE}</h2>
 			{list}

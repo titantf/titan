@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	extractAssetRefs,
+	extractListRefs,
 	extractPluginRefs,
 	materialPath,
 	parseMapConfigPlugins,
@@ -89,6 +90,31 @@ describe("extractAssetRefs", () => {
 			)
 		).toEqual(["models/b/two.mdl", "sound/a/one.wav"]);
 	});
+});
+
+test("extractListRefs takes the file of each row of a file list", () => {
+	expect(
+		extractListRefs(
+			[
+				"# materials/hud/comment.vmt\tcore",
+				"materials/hud/icon.vmt\tmode-mvm",
+				"materials/hud/packed.vmt\tmap",
+				"sound/mvm/gone.wav\tmissing: no known source",
+				// The path at the source comes first, the FastDL copy's hash last.
+				"0a1b\t12\towner/repo@c0de\tmaterials/old name.vtf\tmaterials/hud/new.vtf\t2c3d",
+				"mvm_x\t0a1b\t12\towner/repo@c0de\tmodels/bot.mdl\r",
+				"mvm_x\t0a1b\t12\towner/repo@c0de\tmaps/mvm_x.bsp",
+				"mvm_x\t0a1b\t12\ttitan\tscripts/items/mvm_x.txt",
+				"mvm_x\t0a1b\t12\ttitan\tmaterials/../secret.vmt",
+				"mvm_y\t0a1b\t12\towner/repo@c0de\tmodels/bot.mdl",
+				"",
+			].join("\n")
+		)
+	).toEqual([
+		"materials/hud/icon.vmt",
+		"materials/hud/new.vtf",
+		"models/bot.mdl",
+	]);
 });
 
 test("extractPluginRefs keeps the asset paths among a plugin's strings", () => {

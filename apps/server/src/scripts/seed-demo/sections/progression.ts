@@ -56,7 +56,7 @@ const CONTRACT_TASKS: Record<string, [string, string, number, string][]> = {
 };
 
 const CHALLENGE_CATEGORIES: [string, string, number | null][] = [
-	["Seasonal", "Limited-time challenges for the current season.", null],
+	["Seasonal", "Limited-time goals for the current season.", null],
 	["Mann vs Machine", "Prove yourself against the robot army.", null],
 	// COMMUNITY_EVENT_CATEGORY_LEGACY_ID: the group non-root staff publish to.
 	["Community Events", "Event packs run by the staff team.", 11],
@@ -267,7 +267,7 @@ export async function seedProgression(s: Seeder): Promise<void> {
 			{
 				categoryId,
 				code: code ?? undefined,
-				description: `Complete every challenge in ${name} to earn the set reward.`,
+				description: `Complete every goal in ${name} to earn the set reward.`,
 				expiresAt: daysFromNow(30 + i * 10).toISOString(),
 				name,
 				rewardRequirement: -1,

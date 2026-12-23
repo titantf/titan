@@ -1,18 +1,25 @@
 "use client";
 
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaint } from "@hype/contracts/item-paint";
+import {
+	type UnusualEffectView,
+	unusualLine,
+} from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { GiftBadge } from "@/components/items/gift-badge";
 import { giftLabel } from "@/components/items/gift-line";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { asPresent } from "@/components/items/present";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
+import { UnusualMark } from "@/components/items/unusual-mark";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 export interface TileItem {
@@ -21,6 +28,8 @@ export interface TileItem {
 	function?: string | null;
 	/** How this copy was given (#1053): draws the gift badge. */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52): drawn as the head itself. */
+	head?: BountyHead | null;
 	image: string;
 	/** Item definition id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
@@ -37,6 +46,8 @@ export interface TileItem {
 	typeExplanation?: string | null;
 	/** Arrived since you last looked (#226): draws the "New" mark. */
 	unseen?: boolean;
+	/** The effect of an Unusual title (#1449): draws the Unusual mark. */
+	unusual?: UnusualEffectView | null;
 	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
 	wrap?: ItemWrapView | null;
 }
@@ -59,11 +70,14 @@ export function ItemImage({
 	preview?: PreviewItem | false | null;
 	/**
 	 * Type and function: text items draw their own text (effect-art.tsx), a
-	 * painted name tag or title its paint (#1357).
+	 * painted name tag or title its paint (#1357), a Bounty Head the head.
 	 */
 	item?: {
 		function?: string | null;
+		head?: BountyHead | null;
 		paint?: ItemPaint | null;
+		/** The rarity: a Gravestone Message has a stone for each (#1497). */
+		quality?: string | null;
 		type?: string | null;
 	} | null;
 }) {
@@ -73,12 +87,17 @@ export function ItemImage({
 			className={className}
 			effect={
 				item
-					? { fn: item.paint?.spec ?? item.function, type: item.type }
+					? {
+							fn: item.paint?.spec ?? item.function,
+							head: item.head,
+							type: item.type,
+						}
 					: undefined
 			}
 			image={src}
 			preview={preview}
 			priority={priority}
+			quality={item?.quality}
 		/>
 	);
 }
@@ -89,6 +108,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	description: item.description ?? null,
 	function: item.function ?? null,
 	gift: item.gift ?? null,
+	head: item.head ?? null,
 	image: item.image,
 	itemId: item.itemId ?? null,
 	level: item.level ?? null,
@@ -100,27 +120,32 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	serial: item.serial ?? null,
 	type: item.type ?? null,
 	typeExplanation: item.typeExplanation ?? null,
+	unusual: item.unusual ?? null,
 });
 
 /** What a screen reader says for a tile. */
 const tileLabel = (item: TileItem, unseen: boolean): string =>
 	[
 		`${item.quality} ${plainText(item.name)}`,
+		item.head ? headLabel(item.head) : null,
+		item.unusual ? unusualLine(item.unusual) : null,
 		item.gift ? giftLabel(item.gift) : null,
 		unseen ? "new" : null,
 	]
 		.filter(Boolean)
 		.join(", ");
 
-/** The words in a tile's top left corner: "New" until it was opened, "Ltd". */
+/** A tile's top left corner: "New" until it was opened, "Ltd", the Unusual mark. */
 function CornerWords({
 	limited,
 	unseen,
+	unusual,
 }: {
 	limited: boolean;
 	unseen: boolean;
+	unusual?: UnusualEffectView | null;
 }) {
-	if (!(limited || unseen)) {
+	if (!(limited || unseen || unusual)) {
 		return null;
 	}
 	return (
@@ -135,6 +160,7 @@ function CornerWords({
 					Ltd
 				</span>
 			) : null}
+			{unusual ? <UnusualMark unusual={unusual} /> : null}
 		</span>
 	);
 }
@@ -208,7 +234,11 @@ export function ItemTile({
 				priority={priority}
 				src={item.image}
 			/>
-			<CornerWords limited={Boolean(item.limited)} unseen={unseen} />
+			<CornerWords
+				limited={Boolean(item.limited)}
+				unseen={unseen}
+				unusual={item.unusual}
+			/>
 			{/* Pops in when favourited from the grid (quick favourite). */}
 			<PopIcon
 				className="absolute right-1 bottom-1 size-3.5 text-[rgb(235_75_75)]"

@@ -39,7 +39,7 @@ function StreakPearls({ state }: { state: DailiesState }) {
 			{state.streak.pearls.map((p, i) => (
 				<div
 					className={cn(
-						"flex flex-col items-center gap-1 rounded-lg border px-2 py-3",
+						"flex flex-col items-center gap-1 rounded-lg bg-tint px-2 py-3",
 						p.done && "bg-muted"
 					)}
 					// biome-ignore lint/suspicious/noArrayIndexKey: day numbers repeat (7 → 1); position is the identity

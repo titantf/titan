@@ -5,6 +5,7 @@ import { NewspaperIcon, ScrollTextIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import type { HomePanel } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -27,7 +28,8 @@ const UPDATES_HREF = "/updates";
 /** How many posts the widget lists (#997: the latest few, not one). */
 const NEWS_ROWS = 5;
 
-const DAY = new Intl.DateTimeFormat("en-US", {
+/** The day of a patch note: the same for everybody, so UTC. */
+const PATCH_DAY = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",
 	month: "short",
 	timeZone: "UTC",
@@ -92,7 +94,12 @@ function NewsRow({ line }: { line: NewsLine }) {
 					</span>
 					<span className="mt-0.5 block text-muted-foreground text-xs">
 						{line.kind}
-						{date ? ` · ${DAY.format(date)}` : ""}
+						{date ? " · " : ""}
+						{line.kind === "News" ? (
+							<ViewerDate at={date} format="day" />
+						) : (
+							date && PATCH_DAY.format(date)
+						)}
 					</span>
 				</span>
 			</Link>

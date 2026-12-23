@@ -34,10 +34,10 @@ const HOUR = 3_600_000;
 const BROWSER =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
-const viewer = async (name: string) => ({
+const viewer = async (name: string, role = "user") => ({
 	...(await player()),
 	name,
-	role: "user",
+	role,
 });
 
 const signedIn = (v: { id: string; role: string }): Reader => ({
@@ -127,7 +127,22 @@ describe("counting", () => {
 });
 
 describe("what the author sees", () => {
-	test("only the author", async () => {
+	test("staff read the numbers, not who did what (#1528)", async () => {
+		const author = await viewer("staff-op");
+		const reader = await viewer("staff-reader");
+		const mod = await viewer("staff-mod", "mod");
+		const postId = await postAt(author, "for staff too", 1);
+		await recordPostViews([postId], signedIn(reader));
+		const own = await postInsights(postId, author, ALL);
+		expect(own.metrics.views.value).toBe(1);
+		const seen = await postInsights(postId, mod, ALL);
+		expect(seen.metrics).toEqual(own.metrics);
+		await expect(
+			postActivity(postId, mod, { sort: "newest" })
+		).rejects.toMatchObject({ status: 403 });
+	});
+
+	test("no other player", async () => {
 		const author = await viewer("own-op");
 		const reader = await viewer("own-reader");
 		const postId = await postAt(author, "mine", 1);

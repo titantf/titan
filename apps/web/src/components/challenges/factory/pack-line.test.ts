@@ -2,6 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { formatViewerDateTime } from "@/lib/utc";
+
 import { packLine } from "./pack-line";
 
 const UNLOCK = "2026-12-01T03:41:00.000Z";
@@ -15,6 +17,12 @@ describe("packLine", () => {
 			"Unlocks 1 Dec 2026, 03:41 UTC · expires 8 Dec 2026, 00:00 UTC · 3/10 uses left"
 		);
 		expect(packLine(pack)).toBe("Unlocks 1 Dec 2026, 03:41 UTC");
+	});
+
+	test("dates on the viewer's clock", () => {
+		expect(packLine({ ...pack, expiresAt: EXPIRY }, formatViewerDateTime)).toBe(
+			`Unlocks ${formatViewerDateTime(UNLOCK)} · expires ${formatViewerDateTime(EXPIRY)}`
+		);
 	});
 
 	test("an imported pack without an unlock date shows no unlock date", () => {

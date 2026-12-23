@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { wikiContents, workshopScreenshots } from "./sources";
+import { gamebananaMod, wikiContents, workshopScreenshots } from "./sources";
 
 const realFetch = globalThis.fetch;
 let asked: string[] = [];
@@ -53,6 +53,27 @@ describe("wikiContents", () => {
 			Response.json({ query: { pages: [{ revisions: [{}], title: "2Fort" }] } })
 		);
 		await expect(wikiContents(["2Fort"])).rejects.toThrow("no text");
+	});
+});
+
+describe("gamebananaMod", () => {
+	test("reads the author and the screenshots", async () => {
+		answer(() =>
+			Response.json({
+				_aPreviewMedia: { _aImages: [{ _sFile: "a1.jpg" }, {}] },
+				_aSubmitter: { _sName: "hamn" },
+			})
+		);
+		expect(await gamebananaMod("347594")).toEqual({
+			author: "hamn",
+			files: ["a1.jpg"],
+		});
+		expect(asked[0]).toContain("/Mod/347594?");
+	});
+
+	test("throws when there is nobody to credit", async () => {
+		answer(() => Response.json({}));
+		await expect(gamebananaMod("1")).rejects.toThrow("no author");
 	});
 });
 

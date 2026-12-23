@@ -31,9 +31,25 @@ const EVENT: StaffSeasonalEvent = {
 describe("seasonal event form", () => {
 	test("an event saved without changes stays the same", () => {
 		const { id: _id, status: _status, ...body } = EVENT;
-		const input = seasonalInputOf(seasonalDraftOf(EVENT));
-		expect(input).toEqual(body);
-		expect(seasonalEventInputSchema.safeParse(input).success).toBe(true);
+		for (const zone of ["UTC", "Asia/Singapore", "America/New_York"]) {
+			const input = seasonalInputOf(seasonalDraftOf(EVENT, zone), EVENT);
+			expect(input).toEqual(body);
+			expect(seasonalEventInputSchema.safeParse(input).success).toBe(true);
+		}
+	});
+
+	test("dates are typed in the form's zone and sent as UTC instants", () => {
+		const draft = seasonalDraftOf(EVENT, "Asia/Singapore");
+		expect(draft).toMatchObject({
+			endsAt: "2027-02-28T23:59",
+			startsAt: "2026-12-01T08:00",
+			zone: "Asia/Singapore",
+		});
+		const moved = { ...draft, endsAt: "2027-03-01T08:00" };
+		expect(seasonalInputOf(moved, EVENT)).toMatchObject({
+			endsAt: "2027-03-01T00:00:00.000Z",
+			startsAt: EVENT.startsAt,
+		});
 	});
 
 	test("blank lines and untouched link rows are left out", () => {
@@ -80,5 +96,13 @@ describe("seasonal event form", () => {
 	test("the end can be set from the start", () => {
 		expect(daysAfter("2027-02-06T00:00", 15)).toBe("2027-02-21T00:00");
 		expect(daysAfter("", 7)).toBe("");
+		// Summer time starts in New York in this week: midnight stays midnight.
+		const startsAt = "2027-03-10T00:00";
+		const week = { endsAt: daysAfter(startsAt, 7), startsAt };
+		const draft = seasonalDraftOf(EVENT, "America/New_York");
+		expect(seasonalInputOf({ ...draft, ...week })).toMatchObject({
+			endsAt: "2027-03-17T04:00:00.000Z",
+			startsAt: "2027-03-10T05:00:00.000Z",
+		});
 	});
 });

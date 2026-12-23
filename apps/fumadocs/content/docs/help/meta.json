@@ -4,11 +4,13 @@
   "pages": [
     "index",
     "faq",
+    "glossary",
     "tickets",
     "reporting",
     "bans",
     "downloads",
     "applications",
-    "creator-sponsorship"
+    "creator-sponsorship",
+    "sponsor-lines"
   ]
 }

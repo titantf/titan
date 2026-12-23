@@ -4,10 +4,13 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2Icon } from "lucide-react";
 
+import {
+	useLinkAccount,
+	useLinkErrorToast,
+} from "@/components/core/link-account";
 import { errorMessage } from "@/components/core/use-settings";
 import { DiscordIcon } from "@/components/site/brand-icons";
 import { api } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
@@ -19,7 +22,8 @@ const KEY = ["commerce", "plus", "discord"] as const;
 /**
  * The Titan+ Discord row (#964): sign in, link Discord, or the linked name and
  * whether the bot gave the Titan+ role. Read fresh on every visit (also after
- * Back/Forward), never assumed. `returnTo` is where linking comes back to.
+ * Back/Forward), never assumed. `returnTo` is where linking comes back to,
+ * also when it failed.
  */
 export function PlusDiscordRow({
 	className,
@@ -37,20 +41,8 @@ export function PlusDiscordRow({
 		queryKey: KEY,
 		refetchOnMount: "always",
 	});
-	const link = useMutation({
-		mutationFn: async () => {
-			const result = await authClient.linkSocial({
-				callbackURL: returnTo,
-				// Its page explains a failed link (settings/connections/link-errors).
-				errorCallbackURL: "/settings/connections",
-				provider: "discord",
-			});
-			if (result.error) {
-				throw new Error(result.error.message ?? "Could not link Discord");
-			}
-		},
-		onError: (failure) => toast.error(errorMessage(failure)),
-	});
+	const link = useLinkAccount("discord", returnTo);
+	useLinkErrorToast();
 	const check = useMutation({
 		mutationFn: () => api.post("/api/commerce/plus/discord/check"),
 		onError: (failure) => toast.error(errorMessage(failure)),
@@ -65,7 +57,7 @@ export function PlusDiscordRow({
 	}
 	return (
 		<div
-			className={`flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm ${className ?? ""}`}
+			className={`flex flex-wrap items-center gap-3 rounded-lg bg-tint p-4 text-sm ${className ?? ""}`}
 			data-testid="plus-discord"
 		>
 			<DiscordIcon className="size-5 shrink-0" />

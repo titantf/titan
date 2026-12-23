@@ -1,6 +1,7 @@
 // GET /api/game/v1/maps/pool: a server reads its own pool with its own key,
 // and the admin panel sees when it did.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { HELD_MAPS } from "@hype/contracts/held-maps";
 import {
 	GameServerModel,
 	MapPoolModel,
@@ -107,6 +108,28 @@ describe("GET /maps/pool", () => {
 			pool: null,
 			template: null,
 		});
+	});
+
+	test("a map on hold stays in the pool, but no server gets it", async () => {
+		const server = await GameServerModel.create({
+			address: "203.0.113.8:27015",
+			region: "SEA",
+		});
+		const pool = await createPool("MvM");
+		await MapPoolServerModel.create({ poolId: pool._id, serverId: server._id });
+		const held = { map: "mvm_alps", reason: "it crashes the server" };
+		HELD_MAPS.push(held);
+		try {
+			expect((await poolForServer(server._id)).pool).toMatchObject({
+				entries: [{ group: null, map: "cp_dustbowl", offMissions: [] }],
+				maps: ["cp_dustbowl"],
+				offMissions: [],
+			});
+		} finally {
+			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
+		}
+		const lifted = await poolForServer(server._id);
+		expect(lifted.pool?.maps).toEqual(["mvm_alps", "cp_dustbowl"]);
 	});
 
 	test("the admin panel sees which version a server got, and when", async () => {

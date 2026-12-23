@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ExchangeView } from "@/components/commerce/exchange-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
+import { BankMerchant } from "@/components/merchants/merchants";
 import { listHref, type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
@@ -21,15 +22,18 @@ export default async function BankPage({
 }) {
 	const params = await searchParams;
 	return (
-		<RequireSignIn
-			callbackURL={listHref("/bank", {
-				tab: paramOf(params, "tab"),
-				want: paramOf(params, "want"),
-			})}
-			preview={<CurrencyWallet className="mb-6 max-w-md" />}
-			title="Bank"
-		>
-			<ExchangeView />
-		</RequireSignIn>
+		<>
+			<BankMerchant />
+			<RequireSignIn
+				callbackURL={listHref("/bank", {
+					tab: paramOf(params, "tab"),
+					want: paramOf(params, "want"),
+				})}
+				preview={<CurrencyWallet className="mb-6 max-w-md" />}
+				title="Bank"
+			>
+				<ExchangeView />
+			</RequireSignIn>
+		</>
 	);
 }

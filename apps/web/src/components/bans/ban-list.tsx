@@ -25,7 +25,7 @@ interface ListProps {
 /** Computers: the SourceBans style table. */
 function BanTable({ bans, now, words }: ListProps) {
 	return (
-		<div className="hidden overflow-x-auto rounded-lg border md:block">
+		<div className="hidden overflow-x-auto rounded-lg bg-tint md:block">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -83,7 +83,7 @@ function BanCards({ bans, now, words }: ListProps) {
 	return (
 		<ul className="space-y-2 md:hidden">
 			{bans.map((ban) => (
-				<li className="space-y-2 rounded-lg border p-3" key={ban.id}>
+				<li className="space-y-2 rounded-lg bg-tint p-3" key={ban.id}>
 					<div className="flex items-center justify-between gap-2">
 						<BanPlayer ban={ban} words={words} />
 						<BanStatusBadge status={ban.status} />

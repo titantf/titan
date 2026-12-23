@@ -117,6 +117,20 @@ export function itemToken(name: string, target: ItemTarget): string {
 	return `#[${label.replace(LABEL_ESCAPE_RE, "\\$&")}](${itemTargetHref(target)})`;
 }
 
+/** The item a stored `#[Name](<its page>)` names, or null. */
+function storedItem(label: string, href: string): ItemMention | null {
+	const target = itemTargetOf(href);
+	return target
+		? { ...target, name: label.replace(LABEL_UNESCAPE_RE, "$1") }
+		: null;
+}
+
+/** The item an old `!item <id>` names, or null. */
+const oldItem = (id: string | undefined): ItemMention | null =>
+	id && isItemRef(id)
+		? { name: "", place: "catalog", ref: id.toLowerCase() }
+		: null;
+
 /**
  * Rewrites every item outside code. `replace` returns the new text of the
  * item, or null to keep it as written.
@@ -140,20 +154,11 @@ export function mapItemMentions(
 							old: string | undefined
 						) => {
 							if (label !== undefined && href) {
-								const target = itemTargetOf(href);
-								if (!target) {
-									return all;
-								}
-								const name = label.replace(LABEL_UNESCAPE_RE, "$1");
-								return replace({ ...target, name }, all) ?? all;
+								const item = storedItem(label, href);
+								return (item && replace(item, all)) ?? all;
 							}
-							if (!(old && isItemRef(old))) {
-								return all;
-							}
-							const next = replace(
-								{ name: "", place: "catalog", ref: old.toLowerCase() },
-								`!item ${old}`
-							);
+							const item = oldItem(old);
+							const next = item && replace(item, `!item ${old}`);
 							return next === null ? all : `${lead ?? ""}${next}`;
 						}
 					)

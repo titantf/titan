@@ -18,6 +18,12 @@ describe("modeOf", () => {
 		expect(modeOf(server(1, { map: "slender_forest" })).key).toBe("slender");
 		expect(modeOf(server(1, { map: "zf_farm" })).key).toBe("zombie");
 		expect(modeOf(server(1, { map: "trade_plaza" })).key).toBe("chill");
+		expect(modeOf(server(1, { map: "idle_ytpmv" })).key).toBe("idle");
+	});
+
+	test("the idle server is Idle on any map", () => {
+		const idle = server(1, { map: "achievement_engineer", tags: ["idle"] });
+		expect(modeOf(idle).label).toBe("Idle");
 	});
 
 	test("anything else is Classic", () => {

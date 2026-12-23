@@ -57,7 +57,7 @@ export function NewsManager({ role }: { role: string }) {
 	return (
 		<StaffPage
 			actions={action}
-			description="Everything Titan announces: the news players read in game, the blog and the old patch notes. All times are UTC."
+			description="Everything Titan announces: the news players read in game, the blog and the old patch notes."
 			title="News"
 		>
 			<FilterChips

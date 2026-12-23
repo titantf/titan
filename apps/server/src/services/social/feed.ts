@@ -90,7 +90,7 @@ async function listFeedPage(
 		serializePosts(page.items, viewer).then((posts) =>
 			withFeedGuildRights(page.items, posts, viewer)
 		),
-		withThreads ? threadsInWindow(oldest, newest) : Promise.resolve([]),
+		withThreads ? threadsInWindow(oldest, newest, viewer) : Promise.resolve([]),
 	]);
 	return { items, nextCursor: page.nextCursor, threads };
 }

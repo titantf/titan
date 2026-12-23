@@ -64,7 +64,8 @@ function RandomHint({ slot }: { slot: LoadoutSlotView }) {
 	);
 }
 
-function SlotBody({
+/** What a slot shows: its item, its random roll, or the empty mark. */
+export function SlotBody({
 	slot,
 	preview,
 }: {

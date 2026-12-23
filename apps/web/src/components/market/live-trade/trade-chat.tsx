@@ -95,7 +95,7 @@ export function TradeChat({
 		<section
 			aria-labelledby="trade-chat-title"
 			className={cn(
-				"flex flex-col overflow-hidden rounded-2xl border bg-card",
+				"flex flex-col overflow-hidden rounded-2xl bg-card",
 				className
 			)}
 		>

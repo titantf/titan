@@ -1,7 +1,7 @@
 // The one Contracts page (titantf/titan#62). A bare /contracts opens the tab
 // of the player's saved view (Daily for visitors and players who saved
-// none); each tab has its own address: /contracts/daily, /contracts/campaign
-// and /contracts/bounties (the Contract market). Old `/contracts?kind=...`
+// none); each tab has its own address: /contracts/daily, /contracts/campaign,
+// /contracts/community and /contracts/bounties (the Contract market). Old `/contracts?kind=...`
 // links are sent to their tab by next.config.ts; the few it cannot match (a
 // mix of kinds, only a sort) are sent on here.
 import type { Metadata, Route } from "next";

@@ -3,7 +3,8 @@
 // (@hype/contracts/wardrobe-catalog). Each is an ordinary shop item of the
 // type "Site Look" since #1335 (@hype/contracts/site-items): the catalogue
 // API lists and sells them. This list gives the category its kind chips and
-// the Loadout's locked tiles their links (siteShopHref in ./shop-filters).
+// the Loadout's locked tiles the shop item they open (lookItemId in
+// ./shop-filters).
 //
 // Only items with a price are here. Earned Flair (play time, battle pass,
 // achievements, contracts), season rewards, event rewards, birthday hats and

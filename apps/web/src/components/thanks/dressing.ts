@@ -1,6 +1,6 @@
 // Who stands as what in the group photo (#1354): every guest's class, team
-// and cosmetics, for the 3D view (group-scene.tsx) and for the ready-made
-// picture (apps/web/scripts/thanks-photo). No three.js.
+// and cosmetics, for the ready-made picture and what comes with it for the
+// 3D view (apps/web/scripts/thanks-photo). No three.js.
 
 import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
 import type { ClassCatalog, ItemPick, TfClass } from "@hype/tf-stage";

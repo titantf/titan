@@ -1,143 +1,237 @@
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@hype/ui/components/popover";
 import { cn } from "cn";
-import { PlayIcon, SquareIcon } from "lucide-react";
+import { ChevronUpIcon, SquareIcon, ZapIcon } from "lucide-react";
+import { useState } from "react";
 
 import { usePlay } from "../lib/game-run";
+import { useIdleServerName } from "../lib/use-idle-mode";
+import { Dot } from "./page";
+import { PlayMenu } from "./play-menu";
 
-const TITLE =
-	"block whitespace-nowrap font-display font-extrabold @max-[14.5rem]:text-base text-lg uppercase leading-none tracking-tight";
-const BLOCK =
-	"flex w-full items-center @max-[14.5rem]:gap-2.5 gap-3 rounded-2xl @max-[14.5rem]:px-3 px-4 py-3.5 text-left";
+const GAME = "Team Fortress 2";
 
-/** The rail's round PLAY, and PLAYING as a dot over Stop (#736). */
-function RailPlay({ play }: { play: ReturnType<typeof usePlay> }) {
-	const { canStop, launch, launching, running, status, stop, stopping } = play;
-	if (!running) {
-		return (
-			<button
-				className="ln-play flex size-12 items-center justify-center rounded-2xl"
-				data-hold-tip=""
-				data-tip-side="right"
-				disabled={launching}
-				onClick={launch}
-				title={status}
-				type="button"
-			>
-				<span className="flex size-8 items-center justify-center rounded-full bg-brand-foreground text-brand">
-					<PlayIcon className="size-4 translate-x-px fill-current" />
-				</span>
-				<span className="sr-only">Play Team Fortress 2</span>
-			</button>
-		);
+/** The two lines on the button, and its tooltip. */
+function words(play: ReturnType<typeof usePlay>, server: string | null) {
+	const { idle, running, status, stopping } = play;
+	if (idle === "starting") {
+		return {
+			line: "Starting…",
+			tip: "Idle mode is starting",
+			title: "Idle mode",
+		};
 	}
+	if (idle) {
+		return {
+			line: server ?? "Running",
+			tip: server ? `Idle mode runs on ${server}` : "Idle mode runs",
+			title: stopping ? "Closing" : "Idle mode",
+		};
+	}
+	const now = stopping ? "Closing" : "Playing";
+	return { line: GAME, tip: status, title: running ? now : "Play" };
+}
+
+/**
+ * Closes TF2, beside the words; in the rail a square under the lightning. In
+ * Idle mode it is its square alone, so the server's name has room.
+ */
+function StopButton({
+	play,
+	rail,
+}: {
+	play: ReturnType<typeof usePlay>;
+	rail: boolean;
+}) {
+	const square = rail || play.idle !== null;
 	return (
-		<div className="ln-playing flex w-12 flex-col items-center gap-2 rounded-2xl py-2.5">
-			<span
-				className="flex size-5 items-center justify-center"
-				data-hold-tip=""
-				data-tip-side="right"
-				title={status}
-			>
+		<button
+			className={cn(
+				"ln-stop flex shrink-0 items-center justify-center rounded-full",
+				square
+					? "size-9"
+					: "h-9 @max-[14.5rem]:w-9 gap-1.5 @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]",
+				!rail && "@max-[14.5rem]:mr-3 mr-4"
+			)}
+			data-hold-tip=""
+			data-tip-side={rail ? "right" : undefined}
+			disabled={play.stopping}
+			onClick={play.stop}
+			title={play.idle ? "Stops Idle mode" : "Closes TF2, like its X"}
+			type="button"
+		>
+			<SquareIcon aria-hidden="true" className="size-3 fill-current" />
+			{/* At the narrow end Stop is its square alone, so PLAYING still fits. */}
+			<span className={square ? "sr-only" : "@max-[14.5rem]:sr-only"}>
+				Stop
+			</span>
+		</button>
+	);
+}
+
+/** The lightning, with a dot on it while TF2 runs. */
+function Lightning({
+	play,
+	quiet,
+	rail,
+}: {
+	play: ReturnType<typeof usePlay>;
+	quiet: boolean;
+	rail: boolean;
+}) {
+	return (
+		<span
+			className={cn(
+				"relative flex shrink-0 items-center justify-center rounded-full",
+				rail ? "size-8" : "@max-[14.5rem]:size-8 size-9",
+				!quiet && "bg-brand-foreground text-brand"
+			)}
+		>
+			<ZapIcon
+				aria-hidden="true"
+				className={cn("fill-current", quiet ? "size-5" : "size-4")}
+			/>
+			{quiet ? (
 				<span
 					aria-hidden="true"
 					className={cn(
-						"size-2.5 rounded-full bg-brand",
-						!stopping && "motion-safe:animate-pulse"
+						"absolute top-0 right-0 size-2.5 rounded-full",
+						play.idle ? "bg-success" : "bg-brand",
+						!play.stopping && "motion-safe:animate-pulse"
 					)}
 				/>
-				<span className="sr-only" role="status">
-					{stopping ? "Closing" : "Playing"}
+			) : null}
+		</span>
+	);
+}
+
+/** The wide button's two lines, and its arrow while no Stop takes the room. */
+function Words({
+	arrow,
+	idle,
+	line,
+	quiet,
+	title,
+}: {
+	arrow: boolean;
+	idle: ReturnType<typeof usePlay>["idle"];
+	line: string;
+	quiet: boolean;
+	title: string;
+}) {
+	return (
+		<>
+			<span className="min-w-0 flex-1">
+				<span className="block whitespace-nowrap font-display font-extrabold @max-[14.5rem]:text-base text-lg uppercase leading-none tracking-tight">
+					{title}
+				</span>
+				<span
+					className={cn(
+						"mt-1 flex items-center gap-1.5 text-[12px]",
+						quiet ? "text-muted-foreground" : "opacity-80"
+					)}
+				>
+					{idle ? <Dot tone={idle === "running" ? "ok" : "warn"} /> : null}
+					<span className="truncate">{line}</span>
 				</span>
 			</span>
-			{canStop ? (
-				<button
-					className="ln-stop flex size-9 items-center justify-center rounded-full"
-					data-hold-tip=""
-					data-tip-side="right"
-					disabled={stopping}
-					onClick={stop}
-					title="Closes TF2, like its X"
-					type="button"
-				>
-					<SquareIcon aria-hidden="true" className="size-3 fill-current" />
-					<span className="sr-only">Stop</span>
-				</button>
+			{arrow ? (
+				<ChevronUpIcon
+					aria-hidden="true"
+					className="@max-[14.5rem]:hidden size-4 shrink-0 opacity-70"
+				/>
 			) : null}
-		</div>
+		</>
 	);
 }
 
 /**
- * The game's name, short until the sidebar is wide enough for all of it.
- * Screen readers always get the full name, so it matches the button's label.
+ * The sidebar's one big button (#1505), the lightning titan.tf has on its own
+ * Play button. It opens a menu with Play, Servers and Idle mode
+ * (play-menu.tsx). While TF2 runs it reads PLAYING, or IDLE MODE with the
+ * server, with Stop beside it. The tooltip says which TF2 this is; on touch,
+ * a press and hold shows it. In the narrow window's rail (#736) it is a
+ * square, with a dot while TF2 runs.
  */
-const GameName = () => (
-	<>
-		<span className="@max-[19rem]:sr-only">Team Fortress 2</span>
-		<span aria-hidden="true" className="@max-[19rem]:inline hidden">
-			TF2
-		</span>
-	</>
-);
-
-/**
- * The sidebar's one big button: PLAY starts TF2. While TF2 runs it is
- * PLAYING, with Stop beside the word, which closes the game like its X. The
- * tooltip says which TF2 this is; on touch, a press and hold shows it.
- */
-export function PlayButton({ rail = false }: { rail?: boolean }) {
+export function PlayButton({
+	onServers,
+	rail = false,
+	serversOpen,
+}: {
+	onServers: () => void;
+	rail?: boolean;
+	/** The server list is the open page. */
+	serversOpen: boolean;
+}) {
+	const [open, setOpen] = useState(false);
 	const play = usePlay();
-	if (rail) {
-		return <RailPlay play={play} />;
-	}
-	const { canStop, launch, launching, running, status, stop, stopping } = play;
-	if (!running) {
-		return (
-			<button
-				aria-label="Play Team Fortress 2"
-				className={`ln-play ${BLOCK}`}
-				data-hold-tip=""
-				disabled={launching}
-				onClick={launch}
-				title={status}
-				type="button"
-			>
-				<span className="flex @max-[14.5rem]:size-8 size-9 shrink-0 items-center justify-center rounded-full bg-brand-foreground text-brand">
-					<PlayIcon className="size-4 translate-x-px fill-current" />
-				</span>
-				<span className="min-w-0">
-					<span className={TITLE}>Play</span>
-					<span className="mt-1 block truncate text-[12px] opacity-80">
-						<GameName />
-					</span>
-				</span>
-			</button>
-		);
-	}
+	const { idle, launching, running } = play;
+	const { line, tip, title } = words(play, useIdleServerName(idle));
+	// TF2 runs or Idle mode starts: the same block, quiet.
+	const quiet = running || idle !== null;
+	const stoppable = running && play.canStop;
+
 	return (
-		<div className={`ln-playing ${BLOCK}`}>
-			<div className="min-w-0 flex-1" data-hold-tip="" title={status}>
-				<span className={TITLE} role="status">
-					{stopping ? "Closing" : "Playing"}
-				</span>
-				<span className="mt-1 block truncate text-[12px] text-muted-foreground">
-					<GameName />
-				</span>
-			</div>
-			{canStop ? (
-				<button
-					className="ln-stop flex h-9 @max-[14.5rem]:w-9 shrink-0 items-center @max-[14.5rem]:justify-center gap-1.5 rounded-full @max-[14.5rem]:px-0 px-3 font-semibold text-[13px]"
+		<div
+			className={cn(
+				"flex items-center rounded-2xl",
+				quiet ? "ln-playing" : "ln-play",
+				rail && "mx-auto w-12 flex-col",
+				rail && quiet && "pb-2"
+			)}
+			data-busy={launching || undefined}
+		>
+			<Popover onOpenChange={setOpen} open={open}>
+				<PopoverTrigger
+					className={cn(
+						"ln-play-open flex items-center rounded-2xl",
+						rail
+							? "size-12 shrink-0 justify-center"
+							: "min-w-0 flex-1 @max-[14.5rem]:gap-2.5 gap-3 @max-[14.5rem]:px-3 px-4 py-3.5 text-left"
+					)}
 					data-hold-tip=""
-					disabled={stopping}
-					onClick={stop}
-					title="Closes TF2, like its X"
-					type="button"
+					data-tip-side={rail ? "right" : undefined}
+					title={tip}
 				>
-					<SquareIcon aria-hidden="true" className="size-3 fill-current" />
-					{/* Servers sits beside this block (#1266): at the narrow end
-					    Stop is its square alone, so PLAYING still fits. */}
-					<span className="@max-[14.5rem]:sr-only">Stop</span>
-				</button>
-			) : null}
+					{rail || !quiet ? (
+						<Lightning play={play} quiet={quiet} rail={rail} />
+					) : null}
+					{rail ? (
+						<span className="sr-only">
+							{title} {line}
+						</span>
+					) : (
+						<Words
+							arrow={!stoppable}
+							idle={idle}
+							line={line}
+							quiet={quiet}
+							title={title}
+						/>
+					)}
+				</PopoverTrigger>
+				<PopoverContent
+					align={rail ? "end" : "start"}
+					className="max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto rounded-2xl p-0"
+					collisionPadding={12}
+					side={rail ? "right" : "top"}
+					sideOffset={rail ? 14 : 8}
+				>
+					<PlayMenu
+						onDone={() => setOpen(false)}
+						onServers={onServers}
+						play={play}
+						serversOpen={serversOpen}
+					/>
+				</PopoverContent>
+			</Popover>
+			{stoppable ? <StopButton play={play} rail={rail} /> : null}
+			<span className="sr-only" role="status">
+				{quiet ? title : ""}
+			</span>
 		</div>
 	);
 }

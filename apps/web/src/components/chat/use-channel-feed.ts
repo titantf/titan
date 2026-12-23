@@ -21,6 +21,7 @@ import {
 	liveTypists,
 	type Typist,
 } from "./chat-stream";
+import { withoutAuthors } from "./message-groups";
 import {
 	byTime,
 	type Entry,
@@ -82,6 +83,8 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	const [ready, setReady] = useState(false);
 	const [players, setPlayers] = useState<ChatAuthor[]>([]);
 	const [typists, setTypists] = useState<Typist[]>([]);
+	/** Players blocked while the channel is open: their lines leave it. */
+	const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
 	const unread = useUnread(channelId, atBottom);
 	const { arrived, back, dismiss, leave, opened } = unread;
 
@@ -225,6 +228,28 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		return running;
 	}, [applyRead, read]);
 
+	/**
+	 * Read the loaded span again after a block or unblock: lines by a player
+	 * who is no longer blocked were never sent. They are old, so they do not
+	 * count as unread.
+	 */
+	const readSpan = useCallback(async (): Promise<void> => {
+		let from = cursor.current.before;
+		for (let page = 0; from && page < CATCH_UP_MAX_PAGES; page += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each page starts where the last ended
+			const data = await api.get<MessagesResponse>("/api/chat/messages", {
+				after: from,
+				channel: channelId,
+			});
+			const lines = unseenMessages(data.items, seen.current);
+			if (lines.length > 0) {
+				setEmotes((prev) => ({ ...prev, ...data.emotes }));
+				setEntries((prev) => mergeLines(prev, lines));
+			}
+			from = data.hasMore ? data.cursor.after : null;
+		}
+	}, [channelId]);
+
 	// Away and back: hidden or unfocused marks the user away; shown and
 	// focused again reads the gap (its lines count as unread).
 	useEffect(() => {
@@ -247,6 +272,13 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 
 	const handlers = useMemo<ChatStreamHandlers>(
 		() => ({
+			onBlocks: ({ hidden: blocked }) => {
+				const gone = new Set(blocked);
+				setHidden(gone);
+				setTypists((list) => list.filter((t) => !gone.has(t.steamId)));
+				// Offline: the lines are there the next time the channel opens.
+				readSpan().catch(() => undefined);
+			},
 			onDelete: ({ id }) =>
 				setEntries((prev) => prev.filter((e) => e.id !== id)),
 			onMessage: ({ emotes: newEmotes, item }) => {
@@ -267,7 +299,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 			onTyping: (data) =>
 				setTypists((list) => addTypist(list, data, Date.now(), selfSteamId)),
 		}),
-		[appendFresh, applyRead, catchUp, selfSteamId]
+		[appendFresh, applyRead, catchUp, readSpan, selfSteamId]
 	);
 
 	const status = useChatStream({
@@ -353,10 +385,15 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		[]
 	);
 
+	const shown = useMemo(
+		() => withoutAuthors(entries, hidden),
+		[entries, hidden]
+	);
+
 	return {
 		appendOwn,
 		emotes,
-		entries,
+		entries: shown,
 		hasMore,
 		loadingOlder,
 		loadOlder,

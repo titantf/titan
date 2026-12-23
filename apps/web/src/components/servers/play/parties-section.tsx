@@ -4,10 +4,11 @@ import type { LfgPartiesResponse, LfgParty } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { MicIcon, PlusIcon, UserPlusIcon } from "lucide-react";
+import { MicIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import { AuthorAvatar, LevelPill } from "@/components/chat/author";
+import { PartyJoin } from "@/components/chat/party-join";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -31,22 +32,16 @@ function PartyRow({ party }: { party: LfgParty }) {
 					) : null}
 				</p>
 			</div>
-			<a
-				aria-label={`Join ${party.title}: add ${party.leader.name} as a friend on Steam`}
-				className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-foreground/8 px-2.5 font-medium text-xs hover:bg-foreground/14"
-				href={`steam://friends/add/${party.leader.steamId}`}
-			>
-				<UserPlusIcon aria-hidden="true" className="size-3.5" />
-				Join
-			</a>
+			<PartyJoin party={party} />
 		</li>
 	);
 }
 
 /**
  * Parties on the Play page, under the server list: the newest groups looking
- * for players (join one by adding its leader on Steam) and a button to start
- * one. The full board, with search and filters, is /servers/parties.
+ * for players (join one by adding its leader on Steam, invite players to your
+ * own) and a button to start one. The full board, with search and
+ * filters, is /servers/parties.
  */
 export function PartiesSection() {
 	const { data, isPending, isError } = useQuery({

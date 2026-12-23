@@ -76,7 +76,7 @@ bool ok = TitanChat_FormatName(client, buffer, sizeof(buffer));
 
 ### `TitanChat_StyledName`
 
-Styled name for every chat line about a player (#747): the one shared formatter, so a name looks the same in chat, notices and command lines. Without titan-chat it is the plain name in `fallbackColor`, then white.
+Styled name for every chat line about a player (#747): the one shared formatter, so a name looks the same in chat, notices and command lines. Without titan-chat it is the plain name in `fallbackColor`, then white. Both ways the name has no line breaks or block filler (Titan\_CleanNameText, #1537).
 
 ```c
 stock void TitanChat_StyledName(

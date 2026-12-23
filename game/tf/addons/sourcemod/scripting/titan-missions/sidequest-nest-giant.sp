@@ -81,6 +81,6 @@ bool SideQuestNest_Giant(int teleporter, const float spot[3])
 	AcceptEntityInput(robot, "RunScriptCode");
 	SetEntityHealth(robot, health);
 	EmitGameSoundToAll(SQ_NEST_SOUND, robot);
-	LogMessage("Side quest nest: client %d came out of the nest as a giant (class %d, %d HP)", robot, cls, health);
+	LogMessage("Team contract nest: client %d came out of the nest as a giant (class %d, %d HP)", robot, cls, health);
 	return true;
 }

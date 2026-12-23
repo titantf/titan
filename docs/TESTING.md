@@ -93,7 +93,8 @@ endpoint** — only this script (and the e2e global setup, which calls it).
 Implementation: `apps/server/src/scripts/lib/test-session.ts`.
 
 Demo accounts used by the e2e suite: `u06` **Pyrolysis** (user), `u07` **Sir
-Sandvich** (second player), `u01` **Vexillum** (admin), `root` **Titan**.
+Sandvich** (second player), `u04` **Brickwall** and `u05` **Nightjar**
+(moderators), `u01` **Vexillum** (admin), `root` **Titan**.
 
 ## 3. Playwright — `bun run test:e2e`
 
@@ -120,11 +121,13 @@ Chromium: `/opt/pw-browsers/chromium` when present (or `E2E_CHROMIUM`),
 otherwise Playwright's own (`bunx playwright install chromium` in CI).
 After a run: `rm -rf apps/web/.next apps/server/dist` to reclaim disk.
 
-CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script with
-`--project flows --project crawl-signed-out-light-1440 --project
-crawl-user-dark-390 --project crawl-admin-light-1440` (every page for three
-role/theme/viewport combinations plus the journeys) and uploads the HTML
-report and `crawl-results.json`. It has no legacy `assets/` folder: item
+CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script in four
+parallel parts: `journeys` (projects `flows`, `a11y` and `webperf`) and one
+part per crawl (`crawl-signed-out-light-1440`, `crawl-user-dark-390`,
+`crawl-admin-light-1440`: every page for three role/theme/viewport
+combinations). Each part uploads its HTML report and `crawl-results.json`, and
+a crawl prints its findings by cause (`e2e/findings.ts`) in the log and on the
+run's page, also when the time limit stops it. CI has no legacy `assets/` folder: item
 art falls back to placeholders and the crawl records those `/assets/*` 404s as
 expected (`no-legacy-assets`) only when neither `ASSETS_DIR` nor
 `ASSET_ORIGIN` is set. Run the full 12-project crawl locally before changing
@@ -138,8 +141,8 @@ CI job `native-e2e`.
 
 Layout (`apps/web/e2e`):
 
-- `global-setup.ts` — mints `user` / `user2` / `admin` storage states via
-  `test:session`; signed-out uses an empty state.
+- `global-setup.ts` — mints `user` / `user2` / `mod` / `modNew` / `admin`
+  storage states via `test:session`; signed-out uses an empty state.
 - `routes.ts` — the **route manifest**: every `src/app/**/page.tsx` (route
   groups stripped), dynamic segments resolved from the seed's ids
   (`.auth/seed-ids.json`), and an access level per page (`public`, `user`,
@@ -177,6 +180,21 @@ Layout (`apps/web/e2e`):
 - `flows/game-api.spec.ts` — the seeded Game API servers on
   `/admin/servers/game-api` (trust tiers, installs, applied `session.start`
   events, no hydration/console errors); a user gets 404 / 403.
+- `flows/apply-admin.spec.ts` — `/apply` at 1440 and 390 px as a player (admin
+  comes after moderator, no form), a moderator who is 30 days short on the team
+  (the failed line, Submit stays off) and a moderator who meets every line (the
+  form opens). `apps/server/src/scripts/test-staff-record.ts` (dev/test only)
+  gives the two moderators their record. No application is sent.
+- `two-step/two-step.spec.ts` (`E2E_TWO_STEP=1 bun run test:e2e -- --project
+  two-step`; CI: `e2e-one.yml` with suite `two-step`): staff two-step sign-in
+  with the real server script, from an owner with nothing set up to a lost
+  phone, with the code by email and a moderation button on a post, and its
+  screenshots. It switches the rule on for the whole site, so it
+  runs alone and is no part of a full run.
+- `in-game/in-game.spec.ts` (project and `e2e-one.yml` suite `in-game`): a player
+  signed in from the game opens every menu page, takes an everyday action, and
+  gets "Continue with Steam" where it is needed, with screenshots. A new page
+  that needs the normal Steam sign-in goes in the spec's `NEEDS_STEAM`.
 - `flows/ux.spec.ts` — UX regressions: the ⌘K / Ctrl K palette opens by click
   and keyboard without the error boundary, one `<main>` + a "Skip to content"
   link (site and admin shells), labelled balances (account menu at phone

@@ -1,5 +1,7 @@
 // slot_item.php: move an owned item into the collection book (+XP by rarity).
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import type { SlotResult } from "@hype/contracts/inventory";
+import { isMedalItemType } from "@hype/contracts/medal-items";
 import { CollectionSlotModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -16,7 +18,8 @@ import { isManagedTitle } from "./staff-items/title-guard";
 /**
  * slot_item.php: permanently move an item into the collection book (+XP by
  * rarity). A title the site hands out is refused (#1427): its holder can lose
- * it again, so it is no part of a permanent record.
+ * it again, so it is no part of a permanent record. So is a medal (#1478):
+ * slotting uses the copy up, and a medal never leaves its owner.
  */
 export function slotIntoCollection(
 	owner: Owner,
@@ -29,6 +32,20 @@ export function slotIntoCollection(
 				409,
 				"TITLE_NOT_COLLECTABLE",
 				"You hold this title for a role, a rank or a result, so it can't go in the collection book."
+			);
+		}
+		if (isMedalItemType(item.type)) {
+			throw new InventoryError(
+				409,
+				"MEDAL_NOT_COLLECTABLE",
+				"Medals stay in your medal collection, so they can't go in the collection book."
+			);
+		}
+		if (isBountyHeadType(item.type)) {
+			throw new InventoryError(
+				409,
+				"HEAD_NOT_COLLECTABLE",
+				"Bounty heads stay on your trophy shelf, so they can't go in the collection book."
 			);
 		}
 		const already = await CollectionSlotModel.exists({

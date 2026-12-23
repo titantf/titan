@@ -1,14 +1,15 @@
 // Staff console home (#1333): the network and staff numbers of a 7, 30 or 90
 // day range, each with the same length of time before it, plus the servers
 // now, Team levels this week and the two ticket queues the staff queue counts
-// do not split out. All days are UTC.
+// do not split out. A day is a day in the zone the caller asks for
+// (../core/zone-days.ts), UTC without one.
 //
 // Sources: players and hours from the network-wide "all" player-count
 // samples (raw and hourly rollups, ../stats/samples.ts); new players from
 // profile join dates; staff actions from the Team levels ledger (one row per
 // ban, mute, gag, kick and decided appeal, paid or not) and staff ticket
-// replies. The range numbers are kept CACHE_MS per range; the servers and the
-// queues are read on every call.
+// replies. The range numbers are kept CACHE_MS per range and zone; the servers
+// and the queues are read on every call.
 import { staffRoleQuery } from "@hype/auth";
 import {
 	ADMIN_OVERVIEW_RANGE_DAYS,
@@ -31,6 +32,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { getServerViews } from "../servers/live";
 import { aggregateSamples, DAY_MS, HOUR_MS, hourStart } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
@@ -44,9 +46,6 @@ const TEAM_WEEK_SIZE = 5;
 
 /** The network-wide sample rows (legacy wrote 'All' and 'ALL' too). */
 const ALL_IPS = { $in: [SERVER_STAT_ALL, "All", "ALL"] };
-const UTC_DAY = (field: string) => ({
-	$dateToString: { date: field, format: "%Y-%m-%d" },
-});
 
 type ActionKind = Exclude<keyof OverviewActionsDay, "day">;
 /** Ledger source (or "ticket") → chart series; a gag counts with the mutes. */
@@ -61,32 +60,42 @@ const ACTION_OF: Record<string, ActionKind> = {
 const LEDGER_SOURCES = ["appeal", "ban", "gag", "kick", "mute"];
 
 interface Windows {
-	/** First UTC day of the charts (the range's days end today). */
+	/** When the first day of the charts begins (the range's days end today). */
 	dayFrom: Date;
 	days: number;
+	/** The first day of the charts, as ../core/zone-days.ts writes days. */
+	firstDay: number;
 	/** Start of the range: `days` × 24 h before now. */
 	from: Date;
 	now: Date;
 	/** Start of the time before the range, as long as the range. */
 	prevFrom: Date;
+	/** The zone the days are cut in. */
+	zone: string;
 }
 
-function windowsOf(range: AdminOverviewRange, now: Date): Windows {
+function windowsOf(
+	range: AdminOverviewRange,
+	now: Date,
+	zone: string
+): Windows {
 	const days = ADMIN_OVERVIEW_RANGE_DAYS[range];
-	const today = Math.floor(now.getTime() / DAY_MS) * DAY_MS;
+	const firstDay = dayIn(now.getTime(), zone) - (days - 1) * DAY_MS;
 	return {
-		dayFrom: new Date(today - (days - 1) * DAY_MS),
+		dayFrom: new Date(dayStart(firstDay, zone)),
 		days,
+		firstDay,
 		from: new Date(now.getTime() - days * DAY_MS),
 		now,
 		prevFrom: new Date(now.getTime() - 2 * days * DAY_MS),
+		zone,
 	};
 }
 
 /** "YYYY-MM-DD" of every day of the charts, oldest first. */
 function dayKeys(w: Windows): string[] {
 	return Array.from({ length: w.days }, (_, i) =>
-		new Date(w.dayFrom.getTime() + i * DAY_MS).toISOString().slice(0, 10)
+		dayKey(w.firstDay + i * DAY_MS)
 	);
 }
 
@@ -128,7 +137,7 @@ async function readPlayers(w: Windows) {
 						{ $match: { date: { $gte: w.dayFrom } } },
 						{
 							$group: {
-								_id: UTC_DAY("$date"),
+								_id: dayOf("$date", w.zone),
 								peak: { $max: "$humansMax" },
 								pos: { $sum: "$humansPosSum" },
 							},
@@ -174,7 +183,7 @@ interface CountFacets<K> {
 	totals: Halves[];
 }
 
-/** Rows per UTC day (keyed by `key`) since the first chart day, and per half. */
+/** Rows per day (keyed by `key`) since the first chart day, and per half. */
 const facetsOf = (w: Windows, date: string, key: unknown) => ({
 	$facet: {
 		daily: [
@@ -188,7 +197,7 @@ const facetsOf = (w: Windows, date: string, key: unknown) => ({
 async function readNewPlayers(w: Windows) {
 	const [facets] = await ProfileModel.aggregate<CountFacets<string>>([
 		{ $match: { joinedAt: { $gte: w.prevFrom, $lt: w.now } } },
-		facetsOf(w, "joinedAt", UTC_DAY("$joinedAt")),
+		facetsOf(w, "joinedAt", dayOf("$joinedAt", w.zone)),
 	]);
 	return {
 		daily: new Map((facets?.daily ?? []).map((d) => [d._id, d.n])),
@@ -211,14 +220,14 @@ async function readActions(w: Windows) {
 				},
 			},
 			facetsOf(w, "createdAt", {
-				day: UTC_DAY("$createdAt"),
+				day: dayOf("$createdAt", w.zone),
 				source: "$source",
 			}),
 		]),
 		SupportReplyModel.aggregate<ActionFacets>([
 			{ $match: { createdAt: span, staff: true } },
 			facetsOf(w, "createdAt", {
-				day: UTC_DAY("$createdAt"),
+				day: dayOf("$createdAt", w.zone),
 				source: { $literal: "ticket" },
 			}),
 		]),
@@ -309,9 +318,10 @@ type RangeNumbers = Omit<
 
 async function rangeNumbers(
 	range: AdminOverviewRange,
-	now: Date
+	now: Date,
+	zone: string
 ): Promise<RangeNumbers> {
-	const w = windowsOf(range, now);
+	const w = windowsOf(range, now, zone);
 	const [players, newPlayers, actions, onlinePrevious, teamWeek] =
 		await Promise.all([
 			readPlayers(w),
@@ -351,23 +361,31 @@ async function rangeNumbers(
 	};
 }
 
-const cache = new Map<
-	AdminOverviewRange,
-	{ at: number; data: Promise<RangeNumbers> }
->();
+/** By range and zone; old ones go when a new one comes in. */
+const cache = new Map<string, { at: number; data: Promise<RangeNumbers> }>();
 
-/** The range numbers, worked out at most once per CACHE_MS per range. */
-function cachedRangeNumbers(range: AdminOverviewRange, now: Date) {
-	const hit = cache.get(range);
+/** The range numbers, worked out at most once per CACHE_MS per range and zone. */
+function cachedRangeNumbers(
+	range: AdminOverviewRange,
+	now: Date,
+	zone: string
+) {
+	const key = `${range} ${zone}`;
+	const hit = cache.get(key);
 	if (hit && now.getTime() - hit.at < CACHE_MS) {
 		return hit.data;
 	}
-	const data = rangeNumbers(range, now);
-	cache.set(range, { at: now.getTime(), data });
+	for (const [old, { at }] of cache) {
+		if (now.getTime() - at >= CACHE_MS) {
+			cache.delete(old);
+		}
+	}
+	const data = rangeNumbers(range, now, zone);
+	cache.set(key, { at: now.getTime(), data });
 	// A failed read is not kept: the next call tries again.
 	data.catch(() => {
-		if (cache.get(range)?.data === data) {
-			cache.delete(range);
+		if (cache.get(key)?.data === data) {
+			cache.delete(key);
 		}
 	});
 	return data;
@@ -403,7 +421,7 @@ async function readServers(now: Date): Promise<OverviewServer[]> {
 			map: s ? s.mapName || s.map : "",
 			maxPlayers: s?.slots ?? 0,
 			name: s?.hostname || v.alias || v.address,
-			players: s ? Math.max(0, s.players - s.bots) : 0,
+			players: s?.players ?? 0,
 		};
 	});
 	return rows.sort(
@@ -432,10 +450,10 @@ const needsReply = async (group: "bans" | "reports") => {
 
 export async function adminOverviewSeries(
 	range: AdminOverviewRange,
-	now = new Date()
+	{ now = new Date(), timezone }: { now?: Date; timezone?: string } = {}
 ): Promise<AdminOverviewSeries> {
 	const [numbers, servers, reports, banAppeals] = await Promise.all([
-		cachedRangeNumbers(range, now),
+		cachedRangeNumbers(range, now, chartZone(timezone)),
 		readServers(now),
 		needsReply("reports"),
 		needsReply("bans"),

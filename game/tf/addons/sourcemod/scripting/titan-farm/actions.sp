@@ -138,7 +138,9 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	{
 		return;
 	}
-	if (g_Pending[client])
+	bool waiting = g_Pending[client];
+	bool late = waiting && GetEngineTime() - g_PendingAt[client] > 5.0;
+	if (waiting)
 	{
 		TitanPerf_Log("farm-action", "api", g_PendingAt[client]);
 	}
@@ -159,7 +161,8 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	}
 	char type[32];
 	Actions_TypeOf(result, type, sizeof(type));
-	if (status == TitanEvent_Applied)
+	// A duplicate still waited for: its first answer never arrived (#1467).
+	if (status == TitanEvent_Applied || waiting)
 	{
 		Actions_Announce(client, type, result);
 	}
@@ -173,7 +176,10 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	g_Epoch[client]++;
 	Farm_StoreState(client, state);
 	delete state;
-	Menu_Show(client);
+	if (!late) // a late answer says it in chat, no menu over a fight
+	{
+		Menu_Show(client);
+	}
 }
 
 /** Which event a result answers, from its shape (the callback has no type). */

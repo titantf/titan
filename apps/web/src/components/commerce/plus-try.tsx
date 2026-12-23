@@ -3,8 +3,8 @@
 // The /plus "Try it" stage: pick a perk and see it the way the game draws it,
 // before you buy. Chat and HUD perks show on Scene A (the TF2 screen, with the
 // text the Titan plugins print), Trails+ on Scene B (your merc running), lost
-// trails and player skins on your class in 3D, the name colour as the
-// website shows it. Signed out, the name is "You" on RED.
+// trails and player skins on your class in 3D, the website perks on the
+// website's own parts (plus-try-website.tsx). Signed out, the name is "You" on RED.
 // For a Titan+ member the custom tag is their saved one and can be saved here
 // (plus-try-tag.tsx, #1166); every other perk is a preview.
 import { cn } from "@hype/ui/lib/utils";
@@ -50,6 +50,11 @@ import {
 	skinHasTeams,
 } from "./plus-try-skins";
 import { PlusTagSave, type TagLook } from "./plus-try-tag";
+import {
+	WEBSITE_CAPTIONS,
+	WEBSITE_START,
+	type WebsiteLook,
+} from "./plus-website";
 
 // Lost trails bring three.js and their list of effects: loaded when picked.
 const LostStage = dynamic(
@@ -58,6 +63,19 @@ const LostStage = dynamic(
 );
 const LostOptions = dynamic(
 	() => import("./plus-try-lost").then((module) => module.LostOptions),
+	{ ssr: false }
+);
+
+// The website perks bring the emotes and the profile's parts.
+const WebsiteStage = dynamic(
+	() => import("./plus-try-website").then((module) => module.WebsiteStage),
+	{
+		loading: () => <div className="min-h-64 rounded-xl bg-muted" />,
+		ssr: false,
+	}
+);
+const WebsiteOptions = dynamic(
+	() => import("./plus-try-website").then((module) => module.WebsiteOptions),
 	{ ssr: false }
 );
 
@@ -72,7 +90,16 @@ export const TRY_GROUPS = [
 		perks: ["Trails+", "Lost trails", "Player skins"],
 		title: "On your merc",
 	},
-	{ perks: ["Name color"], title: "Website" },
+	{
+		perks: [
+			"100 emote slots",
+			"Name color",
+			"Custom banner",
+			"Custom URL",
+			"Titan+ badge",
+		],
+		title: "Website",
+	},
 ] as const;
 
 export type TryPerk = (typeof TRY_GROUPS)[number]["perks"][number];
@@ -99,6 +126,7 @@ interface Look {
 	tagColor: string;
 	trailColor: string;
 	trailType: TrailType;
+	website: WebsiteLook;
 }
 
 /** trail.sp's types without "Disable": the ones that draw a trail. */
@@ -122,6 +150,7 @@ const START: Look = {
 	tagColor: "E7B53B",
 	trailColor: "E7B53B",
 	trailType: 1,
+	website: WEBSITE_START,
 };
 
 function PerkList({
@@ -346,7 +375,7 @@ export function PlusTry({
 				/>
 			);
 			caption =
-				"Drag to turn. Each point carries its effect as everyone on the server sees it.";
+				"Each point carries its effect as everyone on the server sees it.";
 			break;
 		case "Player skins":
 			scene = (
@@ -369,7 +398,24 @@ export function PlusTry({
 				</>
 			);
 			caption =
-				"Drag to turn. Your class turns into this model and keeps its own moves. Pick one per class.";
+				"Your class turns into this model and keeps its own moves. Pick one per class.";
+			break;
+		case "Custom banner":
+		case "Custom URL":
+			scene = <WebsiteStage look={look.website} perk={perk} />;
+			options = (
+				<WebsiteOptions
+					look={look.website}
+					onLook={(website) => setLook((now) => ({ ...now, website }))}
+					perk={perk}
+				/>
+			);
+			caption = WEBSITE_CAPTIONS[perk];
+			break;
+		case "100 emote slots":
+		case "Titan+ badge":
+			scene = <WebsiteStage look={look.website} perk={perk} />;
+			caption = WEBSITE_CAPTIONS[perk];
 			break;
 		default:
 			scene = (
@@ -406,7 +452,7 @@ export function PlusTry({
 				Try it
 			</h2>
 			<p className="text-muted-foreground text-sm">
-				Each perk as the game shows it. Pick one and change it.
+				Each perk as the game or the website shows it. Pick one and change it.
 			</p>
 			<div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
 				<div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-1">

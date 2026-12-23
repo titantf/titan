@@ -3,6 +3,7 @@
 // titan/precache.sp `SELECT path, type, download, precache FROM file`), plus
 // the server sections built from the same data. Every page stays well below
 // the plugin's 16 KB read cache so it is served while the API is degraded.
+import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import {
 	GAME_WELCOME_DEFAULT,
@@ -228,6 +229,11 @@ export async function serverSectionBody(server: GameServerCtx) {
 export async function versionSectionBody() {
 	const { updatedAt: _updatedAt, ...version } = await getGameVersion();
 	return version;
+}
+
+/** Positions that take applications now: the chat tips that call for them. */
+export function applicationsSectionBody() {
+	return { cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN };
 }
 
 /** The active sponsor of this server (legacy matched `startup_order.ip` to the public IP). */

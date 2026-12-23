@@ -37,6 +37,7 @@ function counter() {
 			dispose: () => freed.push(merc.id),
 			eyes: () => null,
 			face: () => undefined,
+			ground: () => undefined,
 			group,
 			headPoints: () => [],
 			look: mark.look,

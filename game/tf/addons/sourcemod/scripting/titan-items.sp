@@ -30,7 +30,8 @@
 #include <titan/common/string>
 #include <titan/common/number>
 #include <titan/common/format>
-#include <titan/common/motd>
+#include <titan/common/chat-state>
+#include <titan/site>
 #include <titan/common/wrap>
 #include <titan/common/loading>
 #include <titan/perf>
@@ -56,6 +57,7 @@
 #include "titan-items/chestcontents.sp"
 #include "titan-items/sell.sp"
 #include "titan-items/loadout.sp"
+#include "titan-items/ragdolls.sp"
 #include "titan-items/preview.sp"
 #include "titan-items/store.sp"
 #include "titan-items/trade.sp"

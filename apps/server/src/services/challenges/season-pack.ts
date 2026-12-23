@@ -11,6 +11,7 @@ import {
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
 	LawModuleModel,
+	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -108,7 +109,7 @@ export const SMISSMAS_2026: SeasonPack = {
 		},
 	],
 	description:
-		"Finish all five challenges before the Smissmas season ends to get 1 year of Titan+.",
+		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+.",
 	expiresAt: new Date(CHRISTMAS_2026.until),
 	key: "smissmas-2026",
 	name: "Smissmas 2026",
@@ -274,7 +275,9 @@ export type EnsurePackResult =
 	  };
 
 /** Gives the pack's category its banner while the category has none. */
-async function fillCategoryBanner(pack: SeasonPack) {
+export async function fillCategoryBanner(
+	pack: Pick<SeasonPack, "banner" | "category">
+) {
 	if (!pack.banner) {
 		return;
 	}
@@ -284,7 +287,7 @@ async function fillCategoryBanner(pack: SeasonPack) {
 	);
 }
 
-async function categoryId(name: string, banner = "") {
+export async function categoryId(name: string, banner = "") {
 	const found = await ChallengeCategoryModel.findOne(
 		{ name },
 		{ _id: 1 }
@@ -302,7 +305,12 @@ async function categoryId(name: string, banner = "") {
 }
 
 /** Store item ids of the set bonus, or the legacy ids that are missing. */
-async function rewardItems(rewards: SeasonReward[]) {
+export async function rewardItems(
+	rewards: SeasonReward[]
+): Promise<
+	| { items: { itemId?: mongoose.Types.ObjectId; quantity: number }[] }
+	| { missing: string[] }
+> {
 	if (rewards.length === 0) {
 		return { items: [] };
 	}

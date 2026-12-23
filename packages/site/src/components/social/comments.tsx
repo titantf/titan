@@ -1,15 +1,8 @@
 "use client";
 
-import { plainPlayerName } from "@hype/contracts/colour-codes";
-import type { ReplyRules } from "@hype/contracts/social";
-import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import {
-	ComposerReply,
-	useComposer,
-} from "@/components/composer/composer-context";
+import { useRef, useState } from "react";
+import { useComposer } from "@/components/composer/composer-context";
 import { requestComposerReply } from "@/components/composer/composer-events";
 import { replyCheck } from "@/components/composer/composer-state";
 import { QueryView } from "@/components/site/query-state";
@@ -24,21 +17,21 @@ import { type AttachedPicture, withPictures } from "@/lib/picture-attachments";
 import { CommentComposerCard } from "./comment-composer";
 import {
 	boxPlaceholder,
-	COMMENT_MAX_LENGTH,
 	holdsDraft,
 	ReplyingTo,
 	type ReplyTarget,
 	SheetComposer,
 	useBarDraft,
 } from "./comment-composer-parts";
-import {
-	CommentItem,
-	type CommentsLayout,
-	REPLY_INDENT,
-	REPLY_LINE,
-} from "./comment-item";
+import { CommentItem } from "./comment-item";
+import type { CommentsLayout } from "./comment-layout";
+import { CommentThreads } from "./comment-list";
+import { keepPlace } from "./comment-place";
+import { type CommentsData, commentsQuery } from "./comment-query";
+import { COMMENT_MAX_LENGTH, SOCIAL_COMMENTS } from "./comment-source";
 import {
 	type CommentThread,
+	countReplies,
 	groupThreads,
 	mentionOf,
 	pendingComment,
@@ -46,22 +39,16 @@ import {
 	stopReply,
 	viewerAuthor,
 } from "./comment-threads";
+import { CommentsFrame, NoComments } from "./comments-frame";
 import { errorToast, rewardToast } from "./feedback";
-import { POST_COMMENTS_ID } from "./post-href";
-import { foldReplies } from "./reply-fold";
 import { GatedComposer, gatePlace, heldNotice, replyGate } from "./reply-gate";
 import { SignInPrompt } from "./sign-in-prompt";
 import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
+import { useLinkedComment } from "./use-linked-comment";
 
-export const commentsKey = (postId: string) =>
-	["social", "comments", postId] as const;
-
-interface CommentsData {
-	items: FeedComment[];
-	/** Who may reply here and whether replies wait for approval (#788). */
-	rules?: ReplyRules;
-}
+/** The "Couldn't load comments" frame ends where the rows do in the phone's sheet. */
+const SHEET_ERROR_FRAME = "mx-4 w-auto border border-dashed";
 
 interface CommentBody {
 	content: string;
@@ -81,7 +68,10 @@ interface SentComment {
 	reply: ReplyTarget | null;
 }
 
-/** Comment thread of a feed post with a composer (load_comments + post_comment). */
+/**
+ * The comments of a post, or the replies of one comment on its own page
+ * (`focus`), with a composer.
+ */
 export function Comments({
 	postId,
 	postAuthor = null,
@@ -89,11 +79,17 @@ export function Comments({
 	layout = "inline",
 	arrange = groupThreads,
 	closed = false,
+	count = SAMPLE_FEED_COMMENTS.length,
+	focus,
 }: {
 	/** Threads in the order shown (a post page's sort and filter, #790). */
 	arrange?: (rows: FeedComment[]) => CommentThread[];
 	/** Nobody may comment any more: said at once, before the rules load. */
 	closed?: boolean;
+	/** How many there are, if known: as many rows while they load (#1221). */
+	count?: number;
+	/** The comment whose page this is: only what is below it. */
+	focus?: FeedComment;
 	postId: string;
 	/** Who wrote the post: their comments get a badge, their likes a mark. */
 	postAuthor?: AuthorSummary | null;
@@ -113,29 +109,25 @@ export function Comments({
 	const [editorKey, setEditorKey] = useState(0);
 	const [focusComposer, setFocusComposer] = useState(false);
 	const [reply, setReply] = useState<ReplyTarget | null>(null);
-	/** Replies opened past the first two, per thread ("View N more replies"). */
-	const [opened, setOpened] = useState<ReadonlyMap<string, number>>(
-		() => new Map()
-	);
-	/** The viewer's own new replies: they show even in a folded thread. */
+	/** The viewer's own new replies: they show however deep they are. */
 	const [mine, setMine] = useState<ReadonlySet<string>>(() => new Set());
-	// A link to a reply (#comment-<id>) opens its thread.
-	const [linked, setLinked] = useState("");
-	useEffect(() => setLinked(window.location.hash.slice(1)), []);
-	const comments = useQuery({
-		queryFn: () =>
-			api.get<CommentsData>(`/api/social/posts/${postId}/comments`),
-		queryKey: commentsKey(postId),
-	});
+	const query = commentsQuery(postId, focus?.id);
+	const comments = useQuery(query);
+	const listId = focus?.id ?? postId;
+	const { linked, marked } = useLinkedComment(
+		listId,
+		layout,
+		Boolean(comments.data)
+	);
 	const setItems = (fn: (items: FeedComment[]) => FeedComment[]) =>
-		queryClient.setQueryData<CommentsData>(commentsKey(postId), (old) => ({
+		queryClient.setQueryData<CommentsData>(query.queryKey, (old) => ({
 			...old,
 			items: fn(old?.items ?? []),
 		}));
-	const restartEditor = (text: string, focus: boolean) => {
+	const restartEditor = (text: string, focusBox: boolean) => {
 		// The editor takes its text once, so a new text starts it again.
 		setDraft(text);
-		setFocusComposer(focus);
+		setFocusComposer(focusBox);
 		setEditorKey((k) => k + 1);
 	};
 
@@ -178,11 +170,12 @@ export function Comments({
 			if (!viewer) {
 				return undefined;
 			}
-			await queryClient.cancelQueries({ queryKey: commentsKey(postId) });
+			await queryClient.cancelQueries({ queryKey: query.queryKey });
 			const items = comments.data?.items ?? [];
-			const target = reply?.comment;
+			const target = reply?.comment ?? focus;
 			const pending = pendingComment({
 				author: viewerAuthor(viewer, items),
+				inReplyTo: target?.id,
 				message: body.content,
 				postId,
 				replyTo: target ? (target.replyTo ?? target.id) : null,
@@ -264,7 +257,8 @@ export function Comments({
 		if (!(content && pictures.ready)) {
 			return;
 		}
-		post.mutate(reply ? { content, replyTo: reply.comment.id } : { content });
+		const target = reply?.comment ?? focus;
+		post.mutate(target ? { content, replyTo: target.id } : { content });
 	};
 
 	const box =
@@ -295,7 +289,11 @@ export function Comments({
 				onChange={editDraft}
 				onSend={send}
 				pictures={pictures}
-				placeholder={boxPlaceholder(layout, bar !== null, postAuthor)}
+				placeholder={boxPlaceholder(
+					layout,
+					bar !== null,
+					focus?.author ?? postAuthor
+				)}
 			/>
 		);
 	const signIn = bar ? (
@@ -318,13 +316,16 @@ export function Comments({
 		signIn
 	);
 
-	const item = (c: FeedComment, nested: boolean, threaded = false) => (
+	const keep = (c: FeedComment) =>
+		keepPlace({ commentId: c.id, postId: listId });
+	const counts = countReplies(items);
+	const row = (c: FeedComment, threaded: boolean) => (
 		<CommentItem
 			canReply={gate.canReply}
-			comment={c}
+			comment={{ ...c, commentCount: counts.get(c.id) ?? 0 }}
 			key={c.id}
 			layout={layout}
-			nested={nested}
+			marked={marked === `comment-${c.id}`}
 			onApproved={(approved) => {
 				setItems((prev) => [...prev.filter((x) => x.id !== c.id), approved]);
 				onCountChange?.(1);
@@ -339,6 +340,7 @@ export function Comments({
 					prev.map((x) => (x.id === c.id ? { ...x, ...edited } : x))
 				);
 			}}
+			onOpen={keep}
 			onReply={replyTo}
 			postAuthor={postAuthor}
 			reviewsReplies={gate.reviews}
@@ -347,144 +349,44 @@ export function Comments({
 		/>
 	);
 
-	// The first two replies of each group show; the rest open in place, ten
-	// at a time (reply-fold.ts).
-	const thread = ({ comment, replies }: CommentThread) => {
-		const { shown, hidden, label, next } = foldReplies({
-			linked,
-			mine,
-			opened: opened.get(comment.id),
-			replies,
-		});
-		const fold = label ? (
-			<button
-				aria-expanded={hidden === 0}
-				className="flex min-h-11 items-center font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				data-tap=""
-				onClick={(e) => {
-					setOpened((m) => new Map(m).set(comment.id, next));
-					if (hidden === 0) {
-						// Hiding a long group: go back to its comment, not further down.
-						const parent =
-							e.currentTarget.closest("li")?.previousElementSibling;
-						window.requestAnimationFrame(() =>
-							parent?.scrollIntoView({
-								behavior: scrollBehavior(),
-								block: "nearest",
-							})
-						);
-					}
-				}}
-				type="button"
-			>
-				{label}
-			</button>
-		) : null;
-		return [
-			item(comment, false, replies.length > 0),
-			replies.length > 0 ? (
-				<li
-					className={cn(
-						"relative before:absolute before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground/15",
-						REPLY_INDENT[layout],
-						REPLY_LINE[layout]
-					)}
-					key={`${comment.id}-replies`}
-				>
-					<ul aria-label={`Replies to ${plainPlayerName(comment.author.name)}`}>
-						{shown.map((r) => item(r, true))}
-					</ul>
-					{fold}
-				</li>
-			) : null,
-		];
-	};
-
 	const list = (
 		<QueryView
 			data={comments.data?.items}
-			empty={
-				// On the post page the comment box is the invitation.
-				page ? null : (
-					<p
-						className={cn(
-							"text-muted-foreground",
-							layout === "sheet"
-								? "px-4 py-8 text-center text-sm"
-								: "py-1 text-xs"
-						)}
-					>
-						No comments yet.
-					</p>
-				)
-			}
+			empty={<NoComments layout={layout} />}
 			error={comments.error}
+			errorClassName={layout === "sheet" ? SHEET_ERROR_FRAME : undefined}
 			errorTitle="Couldn't load comments"
 			isEmpty={(rows) => rows.length === 0}
 			label="Loading comments"
 			loading={comments.isPending}
 			onRetry={() => comments.refetch()}
-			sample={SAMPLE_FEED_COMMENTS}
+			sample={SAMPLE_FEED_COMMENTS.slice(0, count)}
 		>
 			{(rows) => (
-				<ul
-					className={cn(
-						page ? "space-y-1" : "space-y-0.5",
-						layout === "sheet" && "py-2"
-					)}
-				>
-					{arrange(rows).flatMap(thread)}
-				</ul>
+				<CommentThreads
+					authorId={postAuthor?.id}
+					layout={layout}
+					linked={linked}
+					mine={mine}
+					onOpen={keep}
+					row={row}
+					source={SOCIAL_COMMENTS}
+					threads={arrange(rows)}
+				/>
 			)}
 		</QueryView>
 	);
 
-	if (layout === "sheet") {
-		return (
-			<>
-				<SheetBody>{list}</SheetBody>
-				<SheetFooter>{composer}</SheetFooter>
-			</>
-		);
-	}
-
-	if (page) {
-		const shownCount = items.filter((c) => !c.awaitingApproval).length;
-		const pageComposer = place.floats ? (
-			<ComposerReply>{composer}</ComposerReply>
-		) : (
-			composer
-		);
-		// Its own section under the post, like replies under a post on X:
-		// a heading with the count, then the thread. The composer is the
-		// floating one at the bottom of the page (or here, without one).
-		return (
-			<section
-				aria-labelledby={`${POST_COMMENTS_ID}-title`}
-				className="scroll-mt-24"
-				id={POST_COMMENTS_ID}
-			>
-				<h2
-					className="flex items-baseline gap-2 px-4 pb-3 font-bold text-lg"
-					id={`${POST_COMMENTS_ID}-title`}
-				>
-					Comments
-					{shownCount > 0 ? (
-						<span className="font-semibold text-muted-foreground text-sm tabular-nums">
-							{shownCount}
-						</span>
-					) : null}
-				</h2>
-				{pageComposer}
-				<div className="mt-2">{list}</div>
-			</section>
-		);
-	}
-
+	// Nothing to wait for: no skeleton between the heading and the box.
+	const none = comments.isPending && count === 0;
 	return (
-		<div className="space-y-2">
-			{list}
-			{composer}
-		</div>
+		<CommentsFrame
+			composer={composer}
+			floats={place.floats}
+			layout={layout}
+			list={none ? null : list}
+			shownCount={items.filter((c) => !c.awaitingApproval).length}
+			title={focus ? "Replies" : "Comments"}
+		/>
 	);
 }

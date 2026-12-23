@@ -7,6 +7,7 @@ import type {
 import { ChatSignalModel } from "@hype/db";
 
 import { loadAuthors } from "../authors";
+import { hiddenAuthorsOf } from "../blocked";
 import { ObjectId } from "../db";
 import type { ChatActor } from "../emotes";
 import { type MapChangeRow, mapChangeDtos } from "../map-changes";
@@ -27,12 +28,39 @@ export interface ChatStreamViewer {
 	/** "global" or a server "ip:port". */
 	channel: string;
 	/**
-	 * Players the viewer blocked, read when the stream opened: their lines and
-	 * typing are not sent (#216). A block made later applies on reconnect.
+	 * Players the viewer blocked: their lines and typing are not sent (#216).
+	 * Read when the stream opens and again after each block or unblock
+	 * ({@link followBlocks}).
 	 */
 	hidden?: ReadonlySet<string>;
 	steamId: string;
+	/** Whose blocks the stream follows. */
+	userId?: string;
 }
+
+/**
+ * Keep `viewer.hidden` right while the stream is open (#1313): read the blocks
+ * again when the viewer blocked or unblocked someone, and after a `reset`,
+ * which may have hidden that signal. Call it before `frameOf`, in hub order.
+ * True when they were read again, so the client is told ({@link blocksOf}).
+ */
+export async function followBlocks(
+	{ event }: ChatLiveEntry,
+	viewer: ChatStreamViewer
+): Promise<boolean> {
+	const { userId } = viewer;
+	const changed = event.kind === "blocks" && event.userId === userId;
+	if (!(userId && (changed || event.kind === "reset"))) {
+		return false;
+	}
+	viewer.hidden = await hiddenAuthorsOf({ userId });
+	return true;
+}
+
+/** The `blocks` event: everyone the viewer blocks now. */
+export const blocksOf = (
+	viewer: ChatStreamViewer
+): ChatStreamEvents["blocks"] => ({ hidden: [...(viewer.hidden ?? [])] });
 
 /**
  * A server channel shows every map start of its server; Global only the real

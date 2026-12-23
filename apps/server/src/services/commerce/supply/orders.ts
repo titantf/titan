@@ -129,6 +129,7 @@ export async function buySupplyOffer(
 								};
 							}),
 							offerId: offer._id,
+							...(recipient && input.offFeed ? { offFeed: true } : {}),
 							orderedAt: now,
 							price: charged.total,
 							purchaseId: charged.purchaseId,

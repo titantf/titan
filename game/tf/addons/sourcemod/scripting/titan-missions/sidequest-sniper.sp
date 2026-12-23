@@ -96,7 +96,7 @@ public Action SideQuestSniper_WaitOver(Handle timer, int serial)
 	if (serial == s_iSqSniperWaitSerial && s_flSqSniperWaitUntil > 0.0)
 	{
 		s_flSqSniperWaitUntil = 0.0;
-		LogMessage("Side quest sniper skipped: no robot Sniper spawned within %d s", RoundToFloor(SQ_SNIPER_WAIT));
+		LogMessage("Team contract sniper skipped: no robot Sniper spawned within %d s", RoundToFloor(SQ_SNIPER_WAIT));
 	}
 	return Plugin_Stop;
 }
@@ -125,16 +125,16 @@ public Action SideQuestSniper_RobotReady(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	s_flSqSniperWaitUntil = 0.0;
-	if (!g_cvSqEnabled.BoolValue || SideQuest_IsActive() || Mission_IsActive() || !SideQuestMvM_WaveRunning())
+	if (!g_cvSqEnabled.BoolValue || Contract_IsRunning() || !SideQuestMvM_WaveRunning())
 	{
-		LogMessage("Side quest sniper skipped: a robot Sniper spawned, but side quests are off, another quest runs or the wave is over");
+		LogMessage("Team contract sniper skipped: a robot Sniper spawned, but team contracts are off, another one runs or the wave is over");
 		return Plugin_Stop;
 	}
 	char why[96];
 	s_iSqSniperPick = client;
 	if (!SideQuest_Begin(SQ_KIND_SNIPER, team, why, sizeof(why)))
 	{
-		LogMessage("Side quest sniper skipped: %s", why);
+		LogMessage("Team contract sniper skipped: %s", why);
 	}
 	s_iSqSniperPick = 0;
 	return Plugin_Stop;
@@ -342,7 +342,7 @@ bool SideQuestSniper_Setup(char[] why, int maxlen)
 	g_flSqGoal = 1.0;
 	g_flSqProgress = 0.0;
 	strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Kill the elite robot Sniper in its nest before the clock runs out");
-	LogMessage("Side quest sniper: %N nested at %.0f %.0f %.0f (%.0f over the target, %.0f away), %d HP", sniper, nest[0], nest[1], nest[2],
+	LogMessage("Team contract sniper: %N nested at %.0f %.0f %.0f (%.0f over the target, %.0f away), %d HP", sniper, nest[0], nest[1], nest[2],
 		nest[2] - target[2], GetVectorDistance(nest, target), GetClientHealth(sniper));
 	return true;
 }
@@ -398,7 +398,7 @@ void SideQuestSniper_OnDeath(int victim, int attacker, int assister)
 		g_flSqProgress = 1.0;
 		SideQuestMvM_Settle(1, "the elite Sniper went down");
 	}
-	LogMessage("Side quest sniper: the elite Sniper died (attacker %d, assister %d, %s)", attacker, assister,
+	LogMessage("Team contract sniper: the elite Sniper died (attacker %d, assister %d, %s)", attacker, assister,
 		byTeam ? "a defender's kill" : "not a defender's kill");
 }
 

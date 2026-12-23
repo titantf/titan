@@ -1,4 +1,5 @@
 // The job pool (#853) and the themes that feed it (#1411).
+import { endGatheringOnce } from "../services/challenges/gathering-ended";
 import { convertEndedThemes } from "../services/challenges/theme-jobs";
 import { seedJobPoolOnce } from "../services/game/challenges-contracts/job-pool/seed";
 import { markOffered } from "../services/progression/contract-rotation";
@@ -71,7 +72,26 @@ export const convertEndedThemesJob = defineJob({
 	schedule: "14 * * * *",
 });
 
+/**
+ * The 2026 Gathering is over (#1495): a one-time step at the first deploy
+ * takes its jobs off the board and puts its pack's end date back
+ * (services/challenges/gathering-ended.ts), a single marker read after that.
+ */
+const endGatheringJob = defineJob({
+	name: "gathering-2026-ended",
+	async run(ctx) {
+		const result = await endGatheringOnce(ctx.startedAt);
+		if (result) {
+			ctx.log("gathering jobs switched off", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "19 * * * *",
+});
+
 export const jobPoolJobs: readonly Job[] = [
 	seedJobPoolJob,
 	convertEndedThemesJob,
+	endGatheringJob,
 ];

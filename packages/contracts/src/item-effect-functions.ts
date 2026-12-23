@@ -14,6 +14,7 @@ import {
 	type PlainTextProblem,
 	plainTextProblem,
 } from "./item-text-rules";
+import { stockSoundFunction } from "./stock-sounds";
 
 export type EffectTextProblem =
 	| PlainTextProblem
@@ -156,7 +157,8 @@ export function effectiveEffectFunction(
 /**
  * The function a public item view carries (shop, Black Market): the stored
  * function of a valid text item (a blank one stays `#RRGGBB|`, never an
- * owner's text), null for every other item or an invalid function.
+ * owner's text), or of an item that plays TF2's own sound, so its tile shows no
+ * play button. Null for every other item or an invalid function.
  */
 export function publicEffectFunction(item: {
 	function?: string | null;
@@ -164,7 +166,7 @@ export function publicEffectFunction(item: {
 }): string | null {
 	const spec = itemEffectOf(item.type);
 	if (!spec) {
-		return null;
+		return stockSoundFunction(item);
 	}
 	const parsed = parseEffectFunction(spec, item.function);
 	return parsed.ok ? composeEffectFunction(parsed.value) : null;

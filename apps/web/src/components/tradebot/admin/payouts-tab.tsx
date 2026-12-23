@@ -98,7 +98,7 @@ export function PayoutsTab() {
 				</Alert>
 			)}
 			{needsSignIn(approve.error) ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3 text-sm">
 					<p>To approve a withdrawal, sign in with Steam again first.</p>
 					<Button
 						nativeButton={false}

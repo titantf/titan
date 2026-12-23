@@ -18,6 +18,10 @@
 //   global line when cross-chat.ts lets it through (flag, bans, network gags,
 //   cap), else as a local one. Relayed lines name their server
 //   "DE - Machine Attacks".
+// - The other servers also hear "is changing to" / "is now on" of a server that
+//   changes map (titantf/titan#1513, chat/map-lines.ts). Those are not chat
+//   messages: nothing is stored here and a server that was not listening
+//   misses them.
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
 	CHAT_RELAY_CURSOR_RE,
@@ -34,10 +38,12 @@ import {
 	chatHub,
 	memoOf,
 } from "../../chat/live/hub";
+import { type MapLineRow, mapLineText } from "../../chat/map-lines";
 import {
 	chatServerNames,
 	gameServerTag,
 	globalLineServer,
+	serverLabel,
 	storedServerName,
 } from "../../chat/server-names";
 import { loadProfileCards } from "../../core/user-cards";
@@ -143,9 +149,46 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	}));
 }
 
+/** White, the colour of plain chat text (after the grey server tag). */
+const WHITE = "\u0007FFFFFF";
+
+/** "(EU - MvM x1000) is changing to Upward": a line without a sender. */
+async function toMapLine(row: MapLineRow): Promise<GameChatLine[]> {
+	const names = await chatServerNames();
+	const message = stripGameMarkup(mapLineText(row));
+	return [
+		{
+			createdAt: Math.floor(row.at.getTime() / 1000),
+			global: true,
+			id: String(row._id),
+			map: stripGameMarkup(row.map, 64),
+			message,
+			name: "",
+			serverName: stripGameMarkup(
+				gameServerTag(serverLabel(names.get(row.channel), row.serverName)),
+				64
+			),
+			steamId: "",
+			styled: `${WHITE}${message}`,
+			web: false,
+		},
+	];
+}
+
+/** Whether a live event is a line for `server`. */
+const hears = (server: GameServerCtx, { event }: ChatLiveEntry): boolean =>
+	(event.kind === "message" && relays(server, event.row)) ||
+	(event.kind === "mapLine" && event.row.channel !== server.address);
+
 /** The line of a live event, built once for every listening server. */
-const lineOf = (entry: ChatLiveEntry, row: Row): Promise<GameChatLine[]> =>
-	memoOf(entry, "game", () => toLines([row]));
+const lineOf = (entry: ChatLiveEntry): Promise<GameChatLine[]> =>
+	memoOf(entry, "game", async () => {
+		const { event } = entry;
+		if (event.kind === "mapLine") {
+			return await toMapLine(event.row);
+		}
+		return event.kind === "message" ? await toLines([event.row]) : [];
+	});
 
 export interface ChatPollInput {
 	/** `<message id>` or `<message id>.<hub cursor>` (an earlier `nextCursor`). */
@@ -162,6 +205,10 @@ export interface ChatPollResult {
 
 /** Fixed-width hex ids: string order is id order. */
 const newest = (a: string, b: string): string => (a > b ? a : b);
+
+/** The catch-up read goes by message ids: a map line has another kind. */
+const newestMessage = (id: string, { event }: ChatLiveEntry): string =>
+	event.kind === "message" ? newest(id, String(event.row._id)) : id;
 
 /**
  * Lines to relay to `server` after the cursor. Without `after` it returns no
@@ -203,8 +250,7 @@ export async function pollGameChat(
 	let lastId = cursor[1] as string;
 	let seq = hub.parse(cursor[2]);
 	const deadline = Date.now() + input.wait * 1000;
-	const mine = (entry: ChatLiveEntry) =>
-		entry.event.kind === "message" && relays(server, entry.event.row);
+	const mine = (entry: ChatLiveEntry) => hears(server, entry);
 	for (;;) {
 		const got = seq === null ? null : hub.collect(seq, mine, input.limit);
 		if (got === null || got.gap) {
@@ -229,16 +275,12 @@ export async function pollGameChat(
 		}
 		({ seq } = got);
 		if (got.entries.length > 0) {
-			const lines = await Promise.all(
-				got.entries.map((entry) =>
-					lineOf(entry, (entry.event as { row: Row }).row)
-				)
-			);
-			const items = lines.flat();
-			for (const item of items) {
-				lastId = newest(lastId, item.id);
-			}
-			return { items, nextCursor: `${lastId}.${hub.cursor(seq)}` };
+			const lines = await Promise.all(got.entries.map(lineOf));
+			lastId = got.entries.reduce(newestMessage, lastId);
+			return {
+				items: lines.flat(),
+				nextCursor: `${lastId}.${hub.cursor(seq)}`,
+			};
 		}
 		const left = deadline - Date.now();
 		// On shutdown the call answers with what it has (lib/drain.ts).

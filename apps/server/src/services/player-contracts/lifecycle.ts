@@ -4,8 +4,8 @@
 // 1. pending for 72 hours without a review: rejected, full refund;
 // 2. live past its end, or every slot paid: ended (offers removed);
 // 3. live: slots of runs past their time limit are offered again;
-// 4. ended and no run can still be paid: the unpaid escrow goes back to the
-//    author, who is notified.
+// 4. ended and no run can still be paid: the unpaid escrow and the reward
+//    items still held go back to the author, who is notified.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import { type mongoose, PlayerContractModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -57,7 +57,7 @@ async function expirePending(now: Date): Promise<number> {
 			if (!pc) {
 				return false;
 			}
-			const cents = await settleContract(
+			const { cents, items } = await settleContract(
 				_id,
 				now,
 				{ refundFee: true },
@@ -66,7 +66,7 @@ async function expirePending(now: Date): Promise<number> {
 			await notifyPlayerContract(
 				pc.authorId,
 				pc,
-				{ kind: "expired", refundCents: cents },
+				{ kind: "expired", refundCents: cents, refundItems: items },
 				session
 			);
 			return true;
@@ -132,7 +132,7 @@ export async function settleIfDone(pcId: Id, now: Date): Promise<boolean> {
 		) {
 			return false;
 		}
-		const cents = await settleContract(
+		const { cents, items } = await settleContract(
 			pcId,
 			now,
 			{ refundFee: false },
@@ -141,7 +141,7 @@ export async function settleIfDone(pcId: Id, now: Date): Promise<boolean> {
 		await notifyPlayerContract(
 			pc.authorId,
 			pc,
-			{ kind: "settled", refundCents: cents },
+			{ kind: "settled", refundCents: cents, refundItems: items },
 			session
 		);
 		return true;

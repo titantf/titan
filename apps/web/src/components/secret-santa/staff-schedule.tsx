@@ -15,19 +15,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
+import {
+	inZone,
+	storedDraft,
+	typedDraft,
+	type ZonedDraft,
+} from "@/lib/zoned-input";
 
-import { utcStamp } from "./format";
 import { SANTA_KEY } from "./use-santa";
 
 const BASE = "/api/secret-santa/admin";
-
-/** "2026-12-11T00:00" (UTC) for a datetime-local input. */
-const toField = (iso: string) => iso.slice(0, 16);
-/** The field's value read as UTC. */
-const fromField = (value: string) => `${value}:00.000Z`;
 
 function useStaffAction<T>(run: (input: T) => Promise<unknown>, done: string) {
 	const client = useQueryClient();
@@ -40,7 +44,10 @@ function useStaffAction<T>(run: (input: T) => Promise<unknown>, done: string) {
 	});
 }
 
-/** Root: move the stage times that have not passed. Times are typed in UTC. */
+/**
+ * Root: move the stage times that have not passed. Times are typed on the
+ * viewer's own clock and saved as UTC instants (#1476).
+ */
 export function ScheduleEditor({
 	event,
 	editable,
@@ -49,29 +56,36 @@ export function ScheduleEditor({
 	editable: SantaStaffOverview["editable"];
 }) {
 	const id = useId();
-	const [draft, setDraft] = useState<Partial<Record<SantaScheduleKey, string>>>(
-		{}
-	);
+	const zone = useShownZone();
+	// UTC first, so the server's text and the first one here are the same.
+	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
+	const [draft, setDraft] = useState<
+		Partial<Record<SantaScheduleKey, ZonedDraft>>
+	>({});
 	const changed = SANTA_SCHEDULE_KEYS.filter((key) => {
-		const value = draft[key];
-		return value !== undefined && value !== toField(event.schedule[key]);
+		const typed = draft[key];
+		return (
+			typed !== undefined &&
+			(typed.instant === null ||
+				Date.parse(typed.instant) !== Date.parse(event.schedule[key]))
+		);
 	});
+	const incomplete = changed.some((key) => !draft[key]?.instant);
 	const save = useStaffAction(
 		(reason: string) =>
 			api.patch(`${BASE}/schedule`, {
 				reason,
-				...Object.fromEntries(
-					changed.map((key) => [key, fromField(draft[key] ?? "")])
-				),
+				...Object.fromEntries(changed.map((key) => [key, draft[key]?.instant])),
 			}),
 		"Schedule saved."
 	);
 	return (
 		<div className="space-y-3">
-			<h3 className="font-semibold">Schedule (UTC)</h3>
+			<h3 className="font-semibold">Schedule ({zonePlace(zone)})</h3>
 			<ul className="grid gap-2 sm:grid-cols-2">
 				{SANTA_SCHEDULE_KEYS.map((key) => {
 					const open = editable.includes(key);
+					const at = event.schedule[key];
 					return (
 						<li className="space-y-1 rounded-xl bg-tint p-3" key={key}>
 							<Label htmlFor={`${id}-${key}`}>
@@ -80,14 +94,19 @@ export function ScheduleEditor({
 							<Input
 								disabled={!open}
 								id={`${id}-${key}`}
-								onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+								onChange={(e) =>
+									setDraft({
+										...draft,
+										[key]: typedDraft(e.target.value, zone, at),
+									})
+								}
 								type="datetime-local"
-								value={draft[key] ?? toField(event.schedule[key])}
+								value={inZone(draft[key] ?? storedDraft(at), zone).text}
 							/>
 							<p className="text-muted-foreground text-xs">
 								{open
-									? `Now ${utcStamp(event.schedule[key])}`
-									: `${utcStamp(event.schedule[key])}: passed, fixed`}
+									? `Now ${dateTime(at)}`
+									: `${dateTime(at)}: passed, fixed`}
 							</p>
 						</li>
 					);
@@ -101,7 +120,11 @@ export function ScheduleEditor({
 						save.mutate(reason, { onSuccess: () => setDraft({}) })
 					}
 					title="Change the schedule?"
-					trigger={<Button disabled={changed.length === 0 || save.isPending} />}
+					trigger={
+						<Button
+							disabled={changed.length === 0 || incomplete || save.isPending}
+						/>
+					}
 				>
 					Save schedule
 				</ReasonDialog>

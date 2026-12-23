@@ -10,7 +10,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import type { Team } from "@/components/tf2-scene/screen/lines";
-import { WornLook3D } from "@/components/worn-look/worn-look-3d";
+import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
 import {
@@ -52,7 +52,7 @@ const handNote = (tfClass: TfClass) =>
 const nameOf = (id: number | undefined) =>
 	LOST_EFFECTS.find(([effect]) => effect === id)?.[1];
 
-/** Your class on the 2Fort bridge with the effects on: drag to turn. */
+/** Your class in the wardrobe's lit room with the effects on: drag to turn. */
 export function LostStage({
 	look,
 	team,
@@ -67,10 +67,11 @@ export function LostStage({
 	return (
 		<figure aria-label={label} className="tf2-skin-stage">
 			{models ? (
-				<WornLook3D
-					className="tf2-skin-stage-figure"
+				<WornStageScene
+					fill
 					label={`${label}, drag to turn`}
 					models={{ ...models, effects: lostEffects(look) }}
+					turn="sway"
 				/>
 			) : null}
 		</figure>

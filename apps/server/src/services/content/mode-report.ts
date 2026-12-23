@@ -11,8 +11,12 @@ export function formatModeBuild(
 	build: ModeBuild,
 	assetSize: string
 ): string {
+	const kept =
+		build.keptAssets.length > 0
+			? `, ${build.keptAssets.length} other published files kept`
+			: "";
 	return [
-		`${key}: ${build.assets.length} assets (${assetSize}), ${build.maps.length} maps from the root, ${build.keptMaps.length} published maps kept; left out ${build.stock} stock files and ${build.excluded.length} in other packs`,
+		`${key}: ${build.assets.length} assets (${assetSize}), ${build.maps.length} maps from the root, ${build.keptMaps.length} published maps kept${kept}; left out ${build.stock} stock files and ${build.excluded.length} in other packs`,
 		...section("plugins or configs not found", build.missingSources),
 		...section(
 			"named but not in the content root",

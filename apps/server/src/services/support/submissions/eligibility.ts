@@ -1,6 +1,6 @@
 // Eligibility for staff applications (#500). Reads the applicant's real
 // signals once (playtime, days played, lifetime level, account age, linked
-// Discord, bans), checks them against ELIGIBILITY_RULES and returns a
+// Discord, bans, and for staff their record), checks them against ELIGIBILITY_RULES and returns a
 // checklist. The real submit calls `assertEligible`; staff previewing the form
 // (#1360) may ask for the checklist "as" an eligible or ineligible player.
 
@@ -29,6 +29,7 @@ import {
 import { calculateLevel } from "../../core/level";
 import { SupportError } from "../errors";
 import { type Actor, isStaffRole } from "../tickets";
+import { type StaffRecord, staffRecord } from "./staff-record";
 
 const DAY = 86_400_000;
 
@@ -39,7 +40,7 @@ export const ACTIVE_WINDOW = Math.max(
 );
 
 /** What the server knows about an account, before any rule is applied. */
-export interface EligibilitySignals {
+export interface EligibilitySignals extends StaffRecord {
 	accountDays: number;
 	activeBan: boolean;
 	/** Days with a join in the last ACTIVE_WINDOW days. */
@@ -118,24 +119,26 @@ export async function loadSignals(
 	now = Date.now()
 ): Promise<EligibilitySignals> {
 	const steamId = actor.steamId ?? null;
-	const [profile, playtime, active, discord, bans, user] = await Promise.all([
-		ProfileModel.findOne(
-			{ userId: actor.userId },
-			{ joinedAt: 1, legacyId: 1, name: 1, score: 1 }
-		).lean<{
-			joinedAt?: Date | null;
-			legacyId?: unknown;
-			name?: string | null;
-			score?: number | null;
-		}>(),
-		steamId
-			? ServerPlaytimeModel.findOne({ steamId }, { total: 1 }).lean()
-			: null,
-		steamId ? daysPlayed(steamId, ACTIVE_WINDOW, now) : 0,
-		AccountModel.exists({ providerId: "discord", userId: actor.userId }),
-		banRecord(actor, now),
-		UserModel.findById(actor.userId, { email: 1 }).lean(),
-	]);
+	const [profile, playtime, active, discord, bans, user, record] =
+		await Promise.all([
+			ProfileModel.findOne(
+				{ userId: actor.userId },
+				{ joinedAt: 1, legacyId: 1, name: 1, score: 1 }
+			).lean<{
+				joinedAt?: Date | null;
+				legacyId?: unknown;
+				name?: string | null;
+				score?: number | null;
+			}>(),
+			steamId
+				? ServerPlaytimeModel.findOne({ steamId }, { total: 1 }).lean()
+				: null,
+			steamId ? daysPlayed(steamId, ACTIVE_WINDOW, now) : 0,
+			AccountModel.exists({ providerId: "discord", userId: actor.userId }),
+			banRecord(actor, now),
+			UserModel.findById(actor.userId, { email: 1 }).lean(),
+			staffRecord(actor, now),
+		]);
 	const email = (user as { email?: string } | null)?.email ?? null;
 	return {
 		accountDays: accountAgeDays(profile, now),
@@ -152,6 +155,7 @@ export async function loadSignals(
 				: null,
 		},
 		level: calculateLevel(profile?.score ?? 0),
+		...record,
 	};
 }
 
@@ -171,6 +175,8 @@ function eligibleSignals(
 		hours: rules.hours ?? 0,
 		known,
 		level: rules.level ?? 1,
+		staffCases: rules.staffCases?.cases ?? 0,
+		staffDays: rules.moderatorDays ?? null,
 	};
 }
 
@@ -188,6 +194,8 @@ function ineligibleSignals(known: Eligibility["known"]): EligibilitySignals {
 		hours: 12,
 		known,
 		level: 3,
+		staffCases: 1,
+		staffDays: 12,
 	};
 }
 
@@ -223,7 +231,7 @@ const hoursCheck: CheckFn = (rules, s) => {
 		),
 		have: s.hours,
 		key: "hours",
-		label: `${need} hours on titan servers`,
+		label: `${need} hours on Titan servers`,
 		met: s.hours >= need,
 		need,
 		unit: "hours",
@@ -259,6 +267,52 @@ const levelCheck: CheckFn = (rules, s) => {
 		met: s.level >= need,
 		need,
 		unit: "level",
+	};
+};
+
+const moderatorDaysCheck: CheckFn = (rules, s) => {
+	const need = rules.moderatorDays;
+	if (need === undefined) {
+		return null;
+	}
+	const have = s.staffDays ?? 0;
+	return {
+		detail:
+			s.staffDays === null
+				? "Admin comes after Moderator, and you're not a moderator yet."
+				: progressLine(
+						`You've been on the staff team for ${plural(have, "day")}`,
+						have,
+						need,
+						"day"
+					),
+		have,
+		key: "moderatorDays",
+		label: `Moderator now, and for at least ${need} days`,
+		met: s.staffDays !== null && have >= need,
+		need,
+		unit: "days",
+	};
+};
+
+const staffCasesCheck: CheckFn = (rules, s) => {
+	const rule = rules.staffCases;
+	if (!rule) {
+		return null;
+	}
+	return {
+		detail: progressLine(
+			`You handled ${s.staffCases} in the last ${rule.window} days`,
+			s.staffCases,
+			rule.cases,
+			"case"
+		),
+		have: s.staffCases,
+		key: "staffCases",
+		label: `Handled ${rule.cases} reports, tickets or appeals in the last ${rule.window} days`,
+		met: s.staffCases >= rule.cases,
+		need: rule.cases,
+		unit: "cases",
 	};
 };
 
@@ -351,6 +405,8 @@ const CHECKS: Record<EligibilityCheckKey, CheckFn> = {
 	discord: discordCheck,
 	hours: hoursCheck,
 	level: levelCheck,
+	moderatorDays: moderatorDaysCheck,
+	staffCases: staffCasesCheck,
 };
 
 /** The checklist of `position` for these signals. */

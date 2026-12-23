@@ -16,8 +16,8 @@ void SideQuest_Init()
 	LoadTranslations("common.phrases");
 	// #1251: one staff command; sm_sidequest is only its old name (same help, so
 	// the docs list it as an alias, not a second command).
-	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
-	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -83,7 +83,7 @@ void SideQuest_OnClientDisconnect(int client)
 /** Starts `kind` for `team`. False and `why` when it cannot run here now. */
 bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 {
-	if (SideQuest_IsActive())
+	if (Contract_IsRunning())
 	{
 		strcopy(why, maxlen, "a team contract is already running");
 		return false;
@@ -122,7 +122,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	g_iSqSeconds = SideQuest_KindSeconds(kind);
 	g_iSqStartedAt = GetTime();
 	g_flSqEndsAt = GetGameTime() + float(g_iSqSeconds);
-	FormatEx(g_sSqRunKey, sizeof(g_sSqRunKey), "sq-%d-%04x", g_iSqStartedAt, GetRandomInt(0, 0xFFFF));
+	Contract_RunKey(g_iSqStartedAt, g_sSqRunKey, sizeof(g_sSqRunKey));
 	g_iSqLastKind = kind;
 	if (!g_bSqRace)
 	{
@@ -176,9 +176,9 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	if (won)
 	{
 		// #1251: the payout line; the API grants it and each player's
-		// `sidequests.rewarded` notice logs again (sidequest-hud.sp).
+		// `teamcontracts.rewarded` notice logs again (notices.sp).
 		LogMessage("Team contract %s won, paying %d XP each to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
-			SideQuest_KindXp(g_iSqKind), count, g_sSqRunKey, why);
+			TitanTeamContract_Xp(g_sSqKindIds[g_iSqKind]), count, g_sSqRunKey, why);
 	}
 	else
 	{
@@ -187,7 +187,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
 	g_bSqCoop = false;
-	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
+	SideQuest_DelayDraw();
 }
 
 public Action SideQuest_TickTimer(Handle timer)

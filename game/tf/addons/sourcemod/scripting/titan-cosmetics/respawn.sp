@@ -3,7 +3,8 @@
 // not on idle/sandbox servers). Four free effects; Titan+ effects and
 // "Random" for Titan+. Saved with `cosmetics.set {kind:"respawnEffect"}`.
 // The setting respawnEffectUntilDeath (#331) keeps it on until death: it goes
-// on death, team change, disconnect and cloak, and comes back on uncloak.
+// on death, team change, disconnect and while the player is hidden (cloak, Dead
+// Ringer, invisible, disguised: titan/hidden.inc, #1446), and comes back after.
 
 int g_iRespawnEffect[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 float g_flRespawnReadyAt[MAXPLAYERS + 1];
@@ -130,15 +131,15 @@ void Respawn_OnSpawn(int client)
 	Respawn_Create(client, !Respawn_UntilDeath(client));
 }
 
-/** Cloak took the effect away: an until-death effect comes back. */
-void Respawn_OnUncloak(int client)
+/**
+ * Hiding took the effect away: an until-death effect comes back. Asked a frame
+ * after a hiding condition ended, when all that ended together are gone.
+ */
+public void Frame_RespawnBack(int userid)
 {
-	if (GetClientTeam(client) < 2 || Cosmetics_FarmMode() || !Respawn_UntilDeath(client))
-	{
-		return;
-	}
-	if (TF2_IsPlayerInCondition(client, TFCond_Cloaked) || TF2_IsPlayerInCondition(client, TFCond_DeadRingered)
-		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed))
+	int client = GetClientOfUserId(userid);
+	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client) || Titan_IsHidden(client)
+		|| GetClientTeam(client) < 2 || Cosmetics_FarmMode() || !Respawn_UntilDeath(client))
 	{
 		return;
 	}
@@ -160,7 +161,7 @@ static void Respawn_Create(int client, bool timed)
 		strcopy(particle, sizeof(particle), g_Cos[client].respawn);
 	}
 	Respawn_Remove(client);
-	if (particle[0] == '\0' || !Titan_CanSpawnEntity())
+	if (particle[0] == '\0' || Titan_IsHidden(client) || !Titan_CanSpawnEntity())
 	{
 		return;
 	}

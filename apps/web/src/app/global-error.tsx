@@ -12,6 +12,12 @@ import {
 	UNPLANNED_TITLE,
 } from "@/lib/api-down-copy";
 import { reportClientError } from "@/lib/client-errors";
+import {
+	continueWithSteam,
+	FULL_SIGN_IN_LABEL,
+	FULL_SIGN_IN_LINE,
+	needsFullSignIn,
+} from "@/lib/full-sign-in";
 import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useReloadWhenApiBack } from "@/lib/use-reload-when-api-back";
 
@@ -60,6 +66,39 @@ function GlobalApiDown() {
 	);
 }
 
+/** A page the in-game sign-in may not open (#1561), without the site's styles. */
+function GlobalFullSignIn() {
+	return (
+		<>
+			<h1 style={{ fontSize: 20, fontWeight: 600 }}>{FULL_SIGN_IN_LINE}</h1>
+			<button onClick={() => continueWithSteam()} type="button">
+				{FULL_SIGN_IN_LABEL}
+			</button>
+		</>
+	);
+}
+
+/** A bug: its ref and a retry. */
+function GlobalFailure({
+	digest,
+	onRetry,
+}: {
+	digest?: string;
+	onRetry: () => void;
+}) {
+	return (
+		<>
+			<h1 style={{ fontSize: 20, fontWeight: 600 }}>Something went wrong</h1>
+			{digest ? (
+				<p style={{ color: "#888", fontSize: 14 }}>ref {digest}</p>
+			) : null}
+			<button onClick={onRetry} type="button">
+				Try again
+			</button>
+		</>
+	);
+}
+
 /** Last-resort boundary (errors in the root layout). Renders its own <html>. */
 export default function GlobalError({
 	error,
@@ -75,33 +114,26 @@ export default function GlobalError({
 	const tryAgain =
 		(stale ? undefined : retry) ?? (() => window.location.reload());
 	const apiDown = isApiDownError(error);
+	const fullSignIn = needsFullSignIn(error);
 	useEffect(() => {
 		// An old build's missing code file: reload once, report nothing.
 		if (reloadForNewBuild(error) || isStaleBuildError(error)) {
 			return;
 		}
-		if (!apiDown) {
+		if (!(apiDown || fullSignIn)) {
 			reportClientError(error, window.location.pathname);
 		}
-	}, [apiDown, error]);
+	}, [apiDown, error, fullSignIn]);
+	let screen = <GlobalFailure digest={error.digest} onRetry={tryAgain} />;
+	if (fullSignIn) {
+		screen = <GlobalFullSignIn />;
+	} else if (apiDown) {
+		screen = <GlobalApiDown />;
+	}
 	return (
 		<html lang="en">
 			<body data-error-boundary="global" style={BODY_STYLE}>
-				{apiDown ? (
-					<GlobalApiDown />
-				) : (
-					<>
-						<h1 style={{ fontSize: 20, fontWeight: 600 }}>
-							Something went wrong
-						</h1>
-						{error.digest ? (
-							<p style={{ color: "#888", fontSize: 14 }}>ref {error.digest}</p>
-						) : null}
-						<button onClick={tryAgain} type="button">
-							Try again
-						</button>
-					</>
-				)}
+				{screen}
 			</body>
 		</html>
 	);

@@ -49,6 +49,21 @@ export function received(
 	return { outside: false, queue: { waiting: queue.waiting.slice(at + 1) } };
 }
 
+/** A text put into the editor, and what the editor makes of it. */
+export interface Untouched {
+	readonly reads: string;
+	readonly text: string;
+}
+
+/**
+ * The editor writes some Markdown its own way (`*a*` becomes `_a_`). As long
+ * as its content is what was put in, the text is still the one put in,
+ * letter for letter: a post that is opened and saved again stays the same
+ * (#1574).
+ */
+export const asWritten = (untouched: Untouched, markdown: string): string =>
+	markdown === untouched.reads ? untouched.text : markdown;
+
 /** The shape of an editor document, as far as `isBlank` reads it. */
 export interface BlankNode {
 	readonly children?: readonly BlankNode[];

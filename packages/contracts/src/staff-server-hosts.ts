@@ -8,15 +8,16 @@
  * holds the keys and passes the answers on; the browser never sees a key.
  *
  * Response types plus the rules both sides must agree on: which paths are
- * hidden, which console commands are refused, and who may do what. No zod and
- * only type imports: the web screens import this file.
+ * hidden, which console commands are refused, and who may do what. No zod: the
+ * web screens import this file.
  */
+import { heldMapInCommand, heldMapMessage } from "./held-maps";
 import type { StaffServerPlace } from "./staff-server-place";
 
 export type HostKind = "agent" | "alchemy";
 
 export const HOST_KIND_LABELS: Record<HostKind, string> = {
-	agent: "titan host agent",
+	agent: "Titan host agent",
 	alchemy: "Alchemy",
 };
 
@@ -258,7 +259,8 @@ export function hostCommandProblem(command: string): string | null {
 	if (POWER_COMMAND_RE.test(text)) {
 		return "Use the power buttons to stop or restart the server.";
 	}
-	return null;
+	const held = heldMapInCommand(text);
+	return held ? heldMapMessage(held) : null;
 }
 
 /** "1.2 MB" for a size in bytes. */

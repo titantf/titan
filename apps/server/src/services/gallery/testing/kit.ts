@@ -230,7 +230,7 @@ export async function inbox(user: SessionUser): Promise<string[]> {
 }
 
 /** Admin XP pay notes (services/admin-xp) are logged beside the decision. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 /** Lines of the staff log with `text` in them (not admin XP notes). */
 export const staffLog = (text: string): Promise<number> =>

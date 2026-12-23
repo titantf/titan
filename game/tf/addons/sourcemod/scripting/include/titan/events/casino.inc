@@ -10,6 +10,11 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// casino.age.answer [casino] immediate, v1
+#define TITAN_EV_CASINO_AGE_ANSWER "casino.age.answer"
+#define TITAN_EV_CASINO_AGE_ANSWER_CLASS "casino"
+#define TITAN_EV_CASINO_AGE_ANSWER_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // casino.bounty.claim [casino] immediate, v1
 #define TITAN_EV_CASINO_BOUNTY_CLAIM "casino.bounty.claim"
 #define TITAN_EV_CASINO_BOUNTY_CLAIM_CLASS "casino"

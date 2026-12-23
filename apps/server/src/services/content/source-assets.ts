@@ -30,6 +30,8 @@ const QUOTED_OR_COMMENT_RE = /"((?:\\"|[^"\r\n])*)"|\/\/[^\r\n]*/gu;
 const LINE_COMMENT_RE = /\s*\/\/.*$/u;
 const NEWLINE_RE = /\r?\n/u;
 const QUOTE_RE = /\\?"/gu;
+/** Rows of a file list that the pack can't serve: see `extractListRefs`. */
+const UNSERVED_CELL_RE = /^(?:map$|missing:)/u;
 const MAP_CFG_PLUGIN_RE = /^\s*sm\s+plugins\s+load\s+"?([\w./-]+?)"?\s*$/iu;
 const SMX_EXT_RE = /\.smx$/iu;
 
@@ -127,6 +129,36 @@ function* textValues(text: string): Generator<string> {
  */
 export const extractAssetRefs = (text: string): string[] =>
 	collect(textValues(text));
+
+/**
+ * Asset paths in a tab-separated file list of this repo
+ * (`game/custom/mvm/*.txt`), one file a line, `#` for comments. A row's file
+ * is its last cell that is an asset path, since a cell before it can hold the
+ * path at the source. Rows that say `map` (packed inside the map) or
+ * `missing: <why>` are left out.
+ */
+export function extractListRefs(text: string): string[] {
+	const refs = new Set<string>();
+	for (const line of text.split(NEWLINE_RE)) {
+		const cells = line.split("\t").map((cell) => cell.trim());
+		if (
+			line.startsWith("#") ||
+			cells.some((cell) => UNSERVED_CELL_RE.test(cell))
+		) {
+			continue;
+		}
+		const path = cells.findLast(
+			(cell) =>
+				TOP_DIR_RE.test(cell) &&
+				ASSET_EXT_RE.test(cell) &&
+				!UNSAFE_RE.test(cell)
+		);
+		if (path) {
+			refs.add(path);
+		}
+	}
+	return [...refs].sort();
+}
 
 /** Asset paths among the strings compiled into a plugin (`.smx`). */
 export const extractPluginRefs = (strings: readonly string[]): string[] =>

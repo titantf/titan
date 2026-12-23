@@ -7,7 +7,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
+import {
+	formatUtcDate,
+	formatViewerDate,
+	formatViewerDateTime,
+} from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
@@ -62,7 +66,7 @@ function StateNote({ row }: { row: StaffEventRow }) {
 			{row.reviewedBy ? (
 				<span className="block truncate">
 					By {row.reviewedBy.name}
-					{row.reviewedAt ? `, ${formatUtcDate(row.reviewedAt)}` : ""}
+					{row.reviewedAt ? `, ${formatViewerDate(row.reviewedAt)}` : ""}
 				</span>
 			) : null}
 		</span>
@@ -74,6 +78,7 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 	const when = shownDate(row);
 	const pill = STATE_PILL[row.state];
 	const hostName = row.host?.name ?? "Titan";
+	const startText = when.allDay ? formatUtcDate : formatViewerDateTime;
 	return (
 		<TableRow>
 			<TableCell className="whitespace-normal py-2.5 pl-3">
@@ -93,7 +98,7 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 						) : null}
 						{/* Phone: the host and the date have no column of their own. */}
 						<p className="text-muted-foreground text-xs tabular-nums md:hidden">
-							{hostName}, {formatUtcDateTime(when.startAt)}
+							{hostName}, {startText(when.startAt)}
 						</p>
 						{row.state === "removed" ? (
 							<p className="line-clamp-2 break-words text-muted-foreground text-xs md:hidden">
@@ -117,7 +122,7 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 				)}
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
-				<StaffTime date={when.startAt} relative={false} />
+				<StaffTime date={when.startAt} relative={false} utcDay={when.allDay} />
 				<span className="block text-muted-foreground text-xs tabular-nums">
 					{when.next ? "Next date, " : ""}
 					{lengthNote(when)}

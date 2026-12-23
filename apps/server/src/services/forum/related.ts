@@ -4,13 +4,14 @@
 // current one, and threads whose titles share words with its title (the
 // forum_thread_search text index). Each candidate is ranked by shared
 // categories, shared title words, text score and recency. Never the current
-// thread, deleted, archived or pinned threads. With no match at all it falls
-// back to the trending feed.
+// thread, deleted, archived or pinned threads, or one by a player the viewer
+// blocked. With no match at all it falls back to the trending feed.
 import type { RelatedThreads } from "@hype/contracts/forum";
 import { FORUM_DELETED, ForumThreadModel } from "@hype/db";
 
 import { SEARCH_MAX_TIME_MS } from "../core/text-search";
-import { findThread, type ThreadDoc, toListItems } from "./shared";
+import { blockedIdsOf, notByBlocked } from "../social/block-checks";
+import { findThread, type ThreadDoc, toListItems, type Viewer } from "./shared";
 
 /** Most threads the sidebar shows. */
 export const RELATED_LIMIT = 6;
@@ -95,13 +96,20 @@ const ids = (doc: { tagIds?: unknown[] | null }) =>
 	(doc.tagIds ?? []).map(String);
 
 /** `GET /threads/:id/related`: up to RELATED_LIMIT threads by category and topic. */
-export async function relatedThreads(param: string): Promise<RelatedThreads> {
-	const thread = await findThread(param);
+export async function relatedThreads(
+	param: string,
+	viewer: Viewer | null = null
+): Promise<RelatedThreads> {
+	const [thread, blocked] = await Promise.all([
+		findThread(param),
+		blockedIdsOf(viewer?.id),
+	]);
 	const visible: Record<string, unknown> = {
 		_id: { $ne: thread._id },
 		archivedAt: { $exists: false },
 		deleted: FORUM_DELETED.none,
 		pinned: false,
+		...notByBlocked("authorId", blocked),
 	};
 	const current = { tagIds: ids(thread), terms: titleTerms(thread.title) };
 	const [byCategory, byTopic] = await Promise.all([

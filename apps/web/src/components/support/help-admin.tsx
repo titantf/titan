@@ -56,13 +56,13 @@ export function ReviewTable({
 	);
 	if (rows.length === 0) {
 		return (
-			<p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+			<p className="rounded-lg bg-tint p-4 text-muted-foreground text-sm">
 				{empty}
 			</p>
 		);
 	}
 	return (
-		<div className="overflow-hidden rounded-lg border">
+		<div className="overflow-hidden rounded-lg bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -211,7 +211,7 @@ export function TopicManager({ topics }: { topics: HelpCategory[] }) {
 	);
 	return (
 		<div className="space-y-3">
-			<div className="overflow-hidden rounded-lg border">
+			<div className="overflow-hidden rounded-lg bg-tint">
 				<Table>
 					<TableHeader>
 						<TableRow>

@@ -91,6 +91,7 @@ describe("critical staff actions", () => {
 		expect(classOf("PUT /api/admin/staff/:id")).toBe("always");
 		expect(classOf("POST /api/admin/staff/:id/two-step/reset")).toBe("always");
 		expect(classOf("POST /api/admin/users/:id/balance")).toBe("critical");
+		expect(classOf("PATCH /api/admin/event-dates/:key")).toBe("critical");
 		expect(classOf("POST /api/admin/users/:id/ban")).toBe("routine");
 		expect(classOf("GET /api/admin/staff")).toBe("routine");
 		expect(classOf("HEAD /api/legends/admin/ledger/:slot")).toBe("critical");

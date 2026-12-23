@@ -148,7 +148,14 @@ async function startArcadeChallenges(
 	const [sets, needs, owned] = await Promise.all([
 		ChallengeSetModel.find(
 			{ _id: { $in: setIds }, enabled: true },
-			{ categoryId: 1, code: 1, enabled: 1, expiresAt: 1, unlockAt: 1 },
+			{
+				categoryId: 1,
+				code: 1,
+				enabled: 1,
+				eventId: 1,
+				expiresAt: 1,
+				unlockAt: 1,
+			},
 			{ session }
 		).lean(),
 		ChallengeRequirementModel.find(

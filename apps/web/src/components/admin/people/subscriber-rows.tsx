@@ -25,7 +25,7 @@ import Link from "next/link";
 import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
-import { formatUtcDate } from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { dayCount } from "./people-format";
 import { SOURCE_LABEL } from "./subscriber-filters";
@@ -52,7 +52,7 @@ function statusOf(row: SubscriberRow): { label: string; tone: Tone } {
 		: { label: "Active", tone: "good" };
 }
 
-/** Until when: "Never ends", or the UTC date with the days left under it. */
+/** Until when: "Never ends", or the date with the days left under it. */
 function Until({ row }: { row: SubscriberRow }) {
 	if (row.lifetime) {
 		return <span>Never ends</span>;
@@ -165,7 +165,7 @@ export function SubscribersTable({
 								{row.plusUntil ? (
 									<span className="mt-1 block text-muted-foreground text-xs tabular-nums md:hidden">
 										{hasEnded(row) ? "Ended" : "Until"}{" "}
-										{formatUtcDate(row.plusUntil)}
+										{formatViewerDate(row.plusUntil)}
 									</span>
 								) : null}
 							</TableCell>

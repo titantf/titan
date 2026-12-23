@@ -3,13 +3,18 @@
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
-	ITEM_QUALITIES,
 	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 
-import { type ItemDefView, type StoreItemLike, toItemDefView } from "./catalog";
-import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
+import { type StoreItemLike, toItemDefView } from "./catalog";
+import { storeCatalog } from "./catalog-cache";
+import {
+	type BookDef,
+	COLLECTION_SECTIONS,
+	inCollectionBook,
+	sectionMembers,
+} from "./collection-sections";
 import { ownedCounts } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -37,38 +42,16 @@ export interface CollectionSection {
 /**
  * load_collection.php. `view` = "book" counts slotted items (collection),
  * "checklist" counts owned items (store_inventory). `available` (owner only)
- * flags missing items the owner has in their inventory.
+ * flags missing items the owner has in their inventory. The definitions come
+ * from the in-process catalogue, sectioned once per copy of it.
  */
 export async function collectionBook(
 	userId: Id,
 	view: "book" | "checklist",
 	isOwner: boolean
 ) {
-	const items = (await StoreItemModel.find(
-		{ name: { $ne: "Dust" } },
-		{
-			image: 1,
-			legacyId: 1,
-			name: 1,
-			price: 1,
-			quality: 1,
-			titleKey: 1,
-			type: 1,
-		}
-	).lean()) as (StoreItemLike & { _id: ObjectId })[];
-	const rank = (q: string) => {
-		const i = (ITEM_QUALITIES as readonly string[]).indexOf(q);
-		return i === -1 ? ITEM_QUALITIES.length : i;
-	};
-	const views = items
-		.filter(inCollectionBook)
-		.map((i) => ({ def: toItemDefView(i), raw: i }))
-		.sort(
-			(a, b) =>
-				rank(a.def.quality) - rank(b.def.quality) ||
-				a.def.name.localeCompare(b.def.name)
-		);
-	const [owned, available] = await Promise.all([
+	const [catalog, owned, available] = await Promise.all([
+		storeCatalog(),
 		ownedCounts(
 			view === "book" ? CollectionSlotModel : InventoryItemModel,
 			userId
@@ -77,7 +60,7 @@ export async function collectionBook(
 			? ownedCounts(InventoryItemModel, userId)
 			: Promise.resolve(new Map<string, number>()),
 	]);
-	const toView = (d: ItemDefView): CollectionItemView => {
+	const toView = (d: BookDef): CollectionItemView => {
 		const isOwned = (owned.get(d.itemId) ?? 0) > 0;
 		return {
 			available: !isOwned && (available.get(d.itemId) ?? 0) > 0,
@@ -88,12 +71,13 @@ export async function collectionBook(
 			quality: d.quality,
 		};
 	};
+	const members = sectionMembers(catalog);
 	const sections: CollectionSection[] = COLLECTION_SECTIONS.map(
-		({ pick, ...head }) => {
-			const list = views.filter((v) => pick(v.def)).map((v) => toView(v.def));
+		({ pick: _pick, ...head }, i) => {
+			const list = (members[i] ?? []).map(toView);
 			return {
 				...head,
-				count: list.filter((i) => i.owned).length,
+				count: list.filter((item) => item.owned).length,
 				items: list,
 				total: list.length,
 			};

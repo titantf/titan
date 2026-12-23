@@ -32,6 +32,7 @@ const { sweepLiveSessions } = await import("../services/live/session-watch");
 const { liveStreamCount } = await import("../services/live/streams");
 const { errorCodeOf, liveHarness, topicsOf } = await import("./live-test-kit");
 const { sleep, until } = await import("../services/live/test-helpers");
+const { switchRuleOff, switchRuleOn } = await import("../testing/two-step");
 
 type Person = import("./live-test-kit").LivePerson;
 
@@ -178,17 +179,19 @@ describe("who the stream is", () => {
 		expect((await stream.ready()).scopes).toEqual(["public", "own"]);
 	});
 
-	test("an in-game scoped session, even of an admin, gets public hints only", async () => {
+	test("an in-game scoped session, even of an admin, gets public and own hints, never admin ones", async () => {
 		const scoped = await person("admin", true);
 		const stream = await open(scoped);
 		expect(stream.res.status).toBe(200);
-		expect((await stream.ready()).scopes).toEqual(["public"]);
+		expect((await stream.ready()).scopes).toEqual(["public", "own"]);
 		await notify(scoped.id);
+		await until(() => topicsOf(stream).includes("me"));
 		await queueRcon();
 		const number = await insertCoinflip();
 		await until(() => topicsOf(stream).includes("coinflips"));
 		await sleep(300);
-		expect(stream.hints()).toEqual([{ id: number, topic: "coinflips" }]);
+		expect(stream.hints()).toContainEqual({ id: number, topic: "coinflips" });
+		expect(topicsOf(stream).some((t) => t.startsWith("admin"))).toBe(false);
 	});
 });
 
@@ -344,6 +347,24 @@ describe("bound to the session", () => {
 		await sleep(300);
 		// Her own hints (the role change itself may be among them), nothing of staff.
 		expect([...new Set(topicsOf(again))]).toEqual(["me"]);
+	});
+
+	test("an admin whose two-step sign-in is no longer good loses the stream", async () => {
+		const gina = await person("admin");
+		const stream = await open(gina);
+		expect((await stream.ready()).scopes).toContain("admin");
+		expect(await sweepLiveSessions()).toBe(0);
+		await switchRuleOn();
+		try {
+			expect(await sweepLiveSessions()).toBe(1);
+			await until(() => stream.ended(), 2000, "stream end at a closed gate");
+			const again = await open(gina);
+			expect((await again.ready()).scopes).toEqual(["public", "own"]);
+			// A player's stream now: the sweep leaves it alone.
+			expect(await sweepLiveSessions()).toBe(0);
+		} finally {
+			await switchRuleOff();
+		}
 	});
 
 	test("another user's sign-out does not touch the stream", async () => {

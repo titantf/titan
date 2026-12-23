@@ -113,7 +113,7 @@ async function supportBlock(actor: Actor): Promise<string | null> {
 	}
 	const h = actor.steamId ? (hours.get(actor.steamId) ?? 0) : 0;
 	if (h < SUPPORT_RULES.minHours) {
-		return `Play ${SUPPORT_RULES.minHours} hours on titan servers to back a candidate (you have ${h}).`;
+		return `Play ${SUPPORT_RULES.minHours} hours on Titan servers to back a candidate (you have ${h}).`;
 	}
 	return null;
 }

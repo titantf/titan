@@ -88,6 +88,7 @@ export function ItemListings({
 						name: d.item.name,
 						quality: d.item.quality,
 						type: d.item.type,
+						unusual: d.item.unusual ?? null,
 					},
 					line: seller
 						? `From ${plainText(seller)}. It is in your inventory.`

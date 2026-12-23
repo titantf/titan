@@ -8,9 +8,10 @@
 import { z } from "zod";
 
 /**
- * While true, players can apply and the trading cards and collection pages
- * show the call for designers. Set it to false to close applications: the
- * position, its banner and its card on /apply go away together.
+ * While true, players can apply, and the trading cards and collection pages
+ * and the in-game chat tips show the call for designers. Set it to false to
+ * close applications: the position, its banner, its card on /apply and its chat
+ * tip (bootstrap section `applications`) go away together.
  */
 export const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
 
@@ -47,7 +48,7 @@ export const CARD_DESIGNER_BRIEF: readonly (readonly [
 	],
 	[
 		"Frame",
-		"titan draws the frame, not you: the rounded card, the suit and rank in the corners and your credit on the bottom line, in the site's fonts. Send only the art.",
+		"Titan draws the frame, not you: the rounded card, the suit and rank in the corners and your credit on the bottom line, in the site's fonts. Send only the art.",
 	],
 	[
 		"Rarity",

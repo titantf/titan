@@ -36,6 +36,7 @@ import {
 	skipsWebSession,
 } from "./session-reads";
 import { markStaffAudited, staffAuditTrail } from "./staff-audit";
+import { withShownRole } from "./staff-buttons";
 import { closedGateError, confirmCritical } from "./staff-gate";
 
 /* --------------------------------- types ---------------------------------- */
@@ -50,6 +51,10 @@ export type AppVariables = EvlogVariables["Variables"] & {
 	staffConfirmed?: boolean;
 	/** Two-step standing of a staff account; null for players. */
 	staffGate?: StaffGate | null;
+	/** Refused by role: the account's real role is too low as well. */
+	staffRoleTooLow?: boolean;
+	/** Answered with a two-step refusal: the same request may come again. */
+	twoStepRefused?: boolean;
 };
 
 /** Hono env for every router: `new Hono<AppEnv>()`. */
@@ -137,6 +142,15 @@ export function motdSessionExpired(
 		created + MOTD_SESSION_MAX_SECONDS * 1000 <= now
 	);
 }
+
+/**
+ * The user of a scoped session: the account itself with player rights only,
+ * whatever its real role is (#1507). Nothing the session may call can change
+ * that; staff work needs the normal Steam sign-in.
+ */
+export const withPlayerRights = <T extends { role?: string | null }>(
+	user: T
+): T => ({ ...user, role: "user" });
 
 /** Better Auth would refresh this session now (`expiresAt - expiresIn + updateAge <= now`). */
 async function refreshDue(expiresAt: Date | string): Promise<boolean> {
@@ -237,11 +251,12 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 				await revokeSession(result.session.token);
 				return next();
 			}
+			// A scoped session never carries staff privileges.
+			result.user = withPlayerRights(result.user);
 			if (!scopeAllows(c.req.method, c.req.path)) {
+				identifyOnEvent(c, result, scope);
 				throw new HttpError(403, "SCOPE", "Sign in with Steam for full access");
 			}
-			// A scoped session never carries staff privileges.
-			result.user = { ...result.user, role: "user" };
 		}
 		const { session } = result;
 		const user = await actingUser(c, result.user, session.id);
@@ -255,7 +270,8 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 			.lean<ProfileDoc>();
 		c.set("profile", profile ?? null);
 	}
-	return next();
+	const gate = c.get("staffGate");
+	return withShownRole(gate && gateClosed(gate) ? gate.role : null, next);
 });
 
 /** 401 unless signed in. */
@@ -284,7 +300,9 @@ export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 					throw unauthorized();
 				}
 				if (!hasRole(user.role, min)) {
-					throw closedGateError(c.get("staffGate") ?? null, min) ?? forbidden();
+					const closed = closedGateError(c.get("staffGate") ?? null, min);
+					c.set("staffRoleTooLow", !closed);
+					throw closed ?? forbidden();
 				}
 				// The session middleware already demotes an expired grant
 				// (cached 60 s); re-checked here for routes that need staff.

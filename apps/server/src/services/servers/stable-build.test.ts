@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { parseStableManifest, publishedBuildUpdate } from "./stable-build";
+import {
+	isNewerBuild,
+	parseStableManifest,
+	publishedBuildUpdate,
+} from "./stable-build";
 
 const COMMIT = "9cf210e5284ef82a24b1b3037bb21272ded7348d";
 
@@ -80,6 +84,22 @@ describe("publishedBuildUpdate (#1044)", () => {
 				stable
 			)
 		).toBeNull();
+	});
+});
+
+describe("isNewerBuild (#1072)", () => {
+	test("compares every part as a number", () => {
+		expect(isNewerBuild("3.2.1.504", "3.2.0.503")).toBe(true);
+		expect(isNewerBuild("3.2.0.1000", "3.2.0.999")).toBe(true);
+		expect(isNewerBuild("3.10.0.1", "3.9.0.900")).toBe(true);
+		expect(isNewerBuild("3.2.0.503", "3.2.1.504")).toBe(false);
+		expect(isNewerBuild("3.2.1.504", "3.2.1.504")).toBe(false);
+	});
+
+	test("a dev build, or nothing stored yet, is never newer", () => {
+		expect(isNewerBuild("9.9.9-dev", "3.2.1.504")).toBe(false);
+		expect(isNewerBuild("", "3.2.1.504")).toBe(false);
+		expect(isNewerBuild("3.2.1.504", "")).toBe(false);
 	});
 });
 

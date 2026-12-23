@@ -63,7 +63,13 @@ describe("allowed targets", () => {
 		for (const quality of ["Holy", "Divine", "Grand", "Sacred", "Titanium"]) {
 			expect(isAllowedTarget({ ...ok, quality })).toBe(false);
 		}
-		for (const type of ["Chest", "Chemistry Set", "Battle Pass", "Trash"]) {
+		for (const type of [
+			"Chest",
+			"Chemistry Set",
+			"Battle Pass",
+			"Medal",
+			"Trash",
+		]) {
 			expect(isAllowedTarget({ ...ok, type })).toBe(false);
 		}
 		for (const fn of ["Item_Gift10", "Item_EXPPack", "Chest", "Item_Plus"]) {

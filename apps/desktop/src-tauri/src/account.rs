@@ -81,8 +81,14 @@ pub async fn mark_notifications_read(state: State<'_, AppState>, ids: Option<Vec
         check_ids(&ids)?;
         json!({ "ids": ids })
     };
+    mark_read(&state, &body).await
+}
+
+/// Sends `{ ids }` or `{ all: true }`; also for a clicked Windows
+/// notification (`notices`).
+pub(crate) async fn mark_read(state: &AppState, body: &Value) -> AppResult<u64> {
     let key = api::new_idempotency_key();
-    let result: Updated = api::send_json(&state, reqwest::Method::POST, "/core/notifications/read", Some(&body), &key).await?;
+    let result: Updated = api::send_json(state, reqwest::Method::POST, "/core/notifications/read", Some(body), &key).await?;
     Ok(result.updated)
 }
 

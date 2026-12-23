@@ -19,7 +19,7 @@ export interface Badge3DProps {
 	 * so a page of them draws once instead of 30 times a second.
 	 */
 	calm?: boolean;
-	/** The Titan 2 legacy medal's enlist year, on its clasp. */
+	/** The text on a legacy medal's clasp: the Titan 2 enlist year or "TITAN 3". */
 	clasp?: string | number | null;
 	className?: string;
 	/** A season rank medal's face: place, metal inks, ring words, emblem. */

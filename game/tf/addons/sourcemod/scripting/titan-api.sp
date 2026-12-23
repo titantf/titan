@@ -12,6 +12,8 @@
 //   (titan-api/settings.sp);
 // - the sync worker: one lane, batching, per-player backoff with full jitter,
 //   circuit breaker, flush triggers (titan-api/sync.sp);
+// - what a player sees while an action waits for its result (titan-api/wait.sp);
+// - the server's notices, each once, kept for a player who left (titan-api/notices.sp);
 // - the players:revs long-poll and the published build it carries (titan-api/revs.sp);
 // - generic reads (titan-api/http.sp) and the natives/forwards of include/titan/api.inc.
 #pragma semicolon 1
@@ -23,6 +25,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/chat>
 #undef REQUIRE_PLUGIN
 #include <titan/autoplay>
 #define REQUIRE_PLUGIN
@@ -36,6 +39,8 @@
 #include "titan-api/store.sp"
 #include "titan-api/wal.sp"
 #include "titan-api/autoplay.sp"
+#include "titan-api/wait.sp"
+#include "titan-api/results.sp"
 #include "titan-api/outbox.sp"
 #include "titan-api/counters.sp"
 #include "titan-api/players.sp"
@@ -44,7 +49,10 @@
 #include "titan-api/snapshot_cache.sp"
 #include "titan-api/load_state.sp"
 #include "titan-api/settings.sp"
+#include "titan-api/breaker.sp"
+#include "titan-api/notices.sp"
 #include "titan-api/sync.sp"
+#include "titan-api/map_change.sp"
 #include "titan-api/revs.sp"
 #include "titan-api/http.sp"
 #include "titan-api/natives_outbox.sp"
@@ -74,6 +82,7 @@ public void OnPluginStart()
 {
 	Globals_Init();
 	LoadState_Init();
+	Wait_Init();
 	Commands_Register();
 	HookEvent("player_disconnect", Event_PlayerDisconnect, EventHookMode_Pre);
 	HookEvent("teamplay_round_win", Event_RoundEnd, EventHookMode_PostNoCopy);
@@ -109,6 +118,7 @@ public void OnPluginStart()
 	if (g_bLateLoad)
 	{
 		Players_LateLoad();
+		Wait_Restore();
 	}
 	else
 	{
@@ -155,6 +165,7 @@ public void OnMapStart()
 {
 	g_bMapEnding = false;
 	Store_PurgeCaches();
+	Wait_PurgeLate();
 	Sync_RequestBootstrap();
 	CreateTimer(MAP_CHANGE_TIMEOUT_S, Timer_MapChangeTimeouts, _, TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -166,6 +177,7 @@ public Action Command_LevelChange(int client, const char[] command, int argc)
 	if (client == 0)
 	{
 		g_bMapEnding = true;
+		MapChange_Asked(argc);
 	}
 	return Plugin_Continue;
 }
@@ -175,6 +187,7 @@ public void OnMapEnd()
 	// Flush trigger: map end (the clients' disconnects already ran, see
 	// Players_IsMapChangeDisconnect).
 	g_bMapEnding = true;
+	MapChange_Report();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Players_HasSession(client))

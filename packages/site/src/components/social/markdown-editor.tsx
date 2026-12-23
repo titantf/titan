@@ -30,7 +30,7 @@ import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
 
-import { ItemTool } from "./item-tool";
+import { ChatItemTool, RowItemTool } from "./item-tool";
 
 // The link and picture popovers (and their popover primitives) load as their
 // own chunks: the server renders them, so only client-side mounts show the
@@ -316,13 +316,12 @@ export function MarkdownEditor({
 	const tools = (
 		<>
 			{toolButtons}
-			{items ? (
-				<ItemTool
-					className={TOOL_CLASS}
-					editor={editor}
-					onOpenChange={setAsking}
-				/>
-			) : null}
+			<RowItemTool
+				className={TOOL_CLASS}
+				editor={editor}
+				onOpenChange={setAsking}
+				show={items}
+			/>
 		</>
 	);
 
@@ -361,16 +360,11 @@ export function MarkdownEditor({
 							<ImageIcon aria-hidden="true" className="size-5" />
 						</PicturePopover>
 					) : null}
-					{items ? (
-						<ItemTool
-							className={cn(
-								"relative mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none after:absolute after:-inset-y-1.5 after:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10",
-								onPictures ? "-ml-2" : "-ml-2.5"
-							)}
-							editor={editor}
-							iconClassName="size-5"
-						/>
-					) : null}
+					<ChatItemTool
+						editor={editor}
+						second={Boolean(onPictures)}
+						show={items}
+					/>
 					<RichEditor
 						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"

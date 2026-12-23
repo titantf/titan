@@ -21,6 +21,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
 import { testEnvOverride } from "../../testing/test-env";
+import { invalidateStoreCatalog } from "./catalog-cache";
 import { type HoldRef, holdItems } from "./holds";
 import type { Owner } from "./items";
 
@@ -48,6 +49,8 @@ export async function makeItem(fields: Record<string, unknown>) {
 	if (!doc) {
 		throw new Error("create failed");
 	}
+	// The in-process catalogue is up to a minute old: it must know this item.
+	invalidateStoreCatalog();
 	return doc;
 }
 
@@ -111,6 +114,7 @@ export function setupInventoryDatabase(): void {
 			ActivityModel.deleteMany({}),
 			XpDayModel.deleteMany({}),
 		]);
+		invalidateStoreCatalog();
 		const userId = new mongoose.Types.ObjectId();
 		owner = { steamId: "76561197960265729", userId };
 		await ProfileModel.create({ steamId: owner.steamId, userId });

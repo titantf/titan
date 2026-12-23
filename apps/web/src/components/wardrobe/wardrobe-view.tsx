@@ -82,7 +82,7 @@ function Tile({
 	onOpen: () => void;
 }) {
 	return (
-		<li className="group relative flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/60 transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
+		<li className="group relative flex flex-col overflow-hidden rounded-2xl bg-card transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
 			<button
 				aria-label={`Preview ${item.name}`}
 				className="relative block aspect-[3/4] overflow-hidden bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -156,7 +156,7 @@ function GoalCard({
 }) {
 	if (!item) {
 		return (
-			<div className="flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3.5 text-muted-foreground text-sm">
+			<div className="flex items-center gap-3 rounded-2xl bg-tint px-4 py-3.5 text-muted-foreground text-sm">
 				<BookmarkIcon aria-hidden="true" className="size-4 shrink-0" />
 				Pin something you want and it waits here, with how much play is left.
 			</div>
@@ -172,7 +172,7 @@ function GoalCard({
 	return (
 		<section
 			aria-label="Your goal"
-			className="flex items-center gap-4 rounded-2xl bg-card p-3 ring-1 ring-border/60"
+			className="flex items-center gap-4 rounded-2xl bg-card p-3"
 		>
 			<button
 				aria-label={`Preview ${item.name}`}

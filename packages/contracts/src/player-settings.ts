@@ -1,26 +1,24 @@
 /**
- * Every setting a player has on their titan.tf account, defined once: the
- * game servers, the website and the launcher all read this list (issue #668).
- * `GET` and `PATCH /api/core/player-settings` take and answer exactly these
- * keys, and the settings pages and menus draw their rows from it.
- *
- * Add a setting here first, then its stored path in
+ * Every setting a player has on their titan.tf account, defined once (#668) for
+ * the game servers, the website and the launcher. `/api/core/player-settings`
+ * takes and answers exactly these keys, and the settings pages and menus draw
+ * their rows from it. Add a setting here first, then its stored path in
  * `apps/server/src/services/core/player-settings.ts`.
- *
  * Not in the list: favourite servers (`/api/servers/favorites`), notification
  * and email choices (`/api/core/settings/notifications`, `/email`), profile
- * text, and what belongs to one PC (TF2 folder, downloads at once, close to
- * tray and the like), which the launcher keeps to itself.
- *
- * Its types and sections are in `player-setting-types.ts`, the one import:
- * client code loads this file, so neither may import more (zod-free.test.ts).
+ * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
+ * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
 
+import { FEED_SETTINGS } from "./feed-settings";
 import {
 	CHAT_PREFIXES,
+	colourNames,
+	FOOTPRINTS,
+	KILLSTREAK_EFFECTS,
+	KILLSTREAK_SHEENS,
 	type PlayerSetting,
 	type SettingAccess,
-	type SettingOption,
 	type SettingSectionId,
 	type SettingSurface,
 } from "./player-setting-types";
@@ -102,22 +100,6 @@ const DROPS = ["Off", "All", "Summary", "Total"];
 /** The leathers of the site's wallet (#968), stored as 0 to 3. */
 export const WALLET_LEATHERS = ["Onyx", "Saddle", "Oxblood", "Sage"];
 
-/** Colour names of the old site; `grey` is its word for "no colour". */
-const colourNames = (grey: string): readonly SettingOption<string>[] => [
-	{ label: grey, value: "grey" },
-	{ label: "Red", value: "red" },
-	{ label: "Yellow", value: "yellow" },
-	{ label: "Green", value: "green" },
-	{ label: "Cyan", value: "cyan" },
-	{ label: "Teal", value: "teal" },
-	{ label: "Cobalt", value: "blue" },
-	{ label: "Indigo", value: "indigo" },
-	{ label: "Purple", value: "purple" },
-	{ label: "Pink", value: "pink" },
-	{ label: "Orange", value: "orange" },
-	{ label: "Brown", value: "brown" },
-];
-
 /* ----------------------------------- list ----------------------------------- */
 
 const GAME = ["game"] as const;
@@ -169,8 +151,22 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", true, {
 			description:
-				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+				"Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 			needsStamp: true,
+		}),
+		{
+			default: "",
+			description:
+				"What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder.",
+			key: "mvmUpgradeOrder" as const,
+			label: "MvM Upgrade Order",
+			maxLength: 480,
+			shownWhen: { key: "mvmAutoUpgrade", value: true },
+			type: "text" as const,
+		},
+		flag("buildingHats", "Building Hats", true, {
+			description:
+				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
 	]),
 	...rows("hud", GAME, [
@@ -204,20 +200,19 @@ export const PLAYER_SETTINGS = [
 		pick("dropXp", "XP", 1, DROPS),
 		pick("dropGems", "Gems", 1, DROPS),
 		pick("dropLucky", "Lucky Coins", 1, DROPS),
-		flag("syncNotifications", "Syncs", true),
 		flag("questNotifications", "Contract Progress", true),
-		flag("challengeNotifications", "Challenge Progress", true),
-		flag("missionProgress", "Mission Progress", true),
+		flag("challengeNotifications", "Campaign Contract Progress", true),
+		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
 	...rows("right", GAME, [
 		pick("sidePanel", "Side Panel", 1, ["Manual", "Auto"], {
 			description:
-				"Auto shows what matters most right now, Manual only what you track.",
+				"Both show only what you track. Auto puts the closest to complete first, Manual keeps your order.",
 		}),
 		pick("panelMode", "Side Panel Pages", 0, ["Rotate", "Show All at Once"], {
 			description:
-				"When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit.",
+				"When contracts and tracked items don't all fit: one page at a time, or as many as fit.",
 		}),
 		{
 			default: 8,
@@ -233,7 +228,7 @@ export const PLAYER_SETTINGS = [
 		pick("spectators", "Spectators", 1, ["Off", "List", "Count"]),
 		flag("supplyFaucets", "Supply Faucets", true),
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),
-		flag("missionStats", "Mission Progress", true),
+		flag("missionStats", "Team Contract Progress", true),
 		flag("jobStats", "ConTracker Progress", true),
 	]),
 	...rows("chat", GAME, [
@@ -269,7 +264,7 @@ export const PLAYER_SETTINGS = [
 			"Hud",
 		]),
 		flag("tankNotifications", "Tank Health", true),
-		flag("missions", "Missions", true),
+		flag("missions", "Team Contracts", true),
 	]),
 	...rows("items", GAME, [
 		pick("loadoutPreset", "Loadout Preset", 0, [..."ABCDEFGH"]),
@@ -278,6 +273,23 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("reloadConsumable", "Reload Consumable", false, {
 			description: "Automatically refill your consumable slot.",
+		}),
+		pick("footprints", "Footprints", 0, FOOTPRINTS, {
+			description: "The footprints you leave behind. In game: !footprints.",
+		}),
+		{
+			...percent("killstreakAmount", "Killstreak on Spawn", 0),
+			default: 0,
+			description:
+				"The killstreak you spawn with, 0 for none. In game: !ks <number>.",
+			step: 5,
+			unit: "" as const,
+		},
+		pick("killstreakSheen", "Killstreak Sheen", 0, KILLSTREAK_SHEENS),
+		pick("killstreakEffect", "Killstreaker", 0, KILLSTREAK_EFFECTS),
+		flag("skinWeapons", "Skin Covers Weapons", true, {
+			description:
+				"Golden and Ice skins cover your weapons too. In game: !skins.",
 		}),
 	]),
 	...rows("sounds", GAME, [
@@ -297,6 +309,10 @@ export const PLAYER_SETTINGS = [
 		flag("lootSounds", "Loot Sounds", true, {
 			description: "Supply drops, supply chests, fragments and item drops.",
 		}),
+		flag("saySounds", "Say Sounds", true, {
+			description: "Hear the sounds players start from chat.",
+		}),
+		flag("saySoundsChat", "Say Sound Messages", true),
 	]),
 	...rows(
 		"plus",
@@ -390,6 +406,7 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
+	...rows("feed", SITE, FEED_SETTINGS),
 	// What other players see of a staff or contributor role (#1242): profiles,
 	// hover cards and names on the site, and the admin rank on the game's target
 	// panel. Game chat never shows a level (#1308); Role Icons takes the role

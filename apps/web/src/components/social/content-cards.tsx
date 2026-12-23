@@ -2,6 +2,7 @@ import { Badge } from "@hype/ui/components/badge";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { Highlight } from "@/components/site/highlight";
 import type { BlogCard } from "@/components/social/types";
@@ -10,7 +11,10 @@ import { formatDayUtc } from "@/lib/format";
 /** Cards in the first grid row at the widest breakpoint (lg:grid-cols-3). */
 const FIRST_ROW = 3;
 
-/** "Mar 4, 2026" in UTC (same text on the server and in the browser); no date → "". */
+/**
+ * "Mar 4, 2026" in UTC, for a patch-notes day (the same for everybody); no
+ * date → "". A blog post shows `ViewerDate`.
+ */
 export const fmtDate = (iso: string | null | undefined) => formatDayUtc(iso);
 
 export const patchHref = (number: string) =>
@@ -79,7 +83,7 @@ function CardShell({
 }) {
 	return (
 		<Link
-			className="group relative block rounded-lg border bg-card transition-colors hover:bg-muted/40"
+			className="group relative block rounded-lg bg-card transition-colors hover:bg-muted/40"
 			href={href}
 		>
 			<SnowCap />
@@ -94,7 +98,7 @@ function CardShell({
 					</p>
 				) : null}
 				<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-					{fmtDate(date) ? <span>{fmtDate(date)}</span> : null}
+					<ViewerDate at={date} />
 					{pinned ? <Badge variant="outline">Pinned</Badge> : null}
 					{draft ? <Badge variant="secondary">Draft</Badge> : null}
 				</div>

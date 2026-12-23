@@ -166,6 +166,11 @@ export function pickAdvert(
 	return candidates[0]?.id ?? null;
 }
 
+/** A free slot anyone may take: not one kept for Titan+ and staff (#1479). */
+const hasPublicSlot = ({ state }: ServerView): boolean =>
+	state !== null &&
+	state.slots - state.players - state.connecting > (state.reserved ?? 0);
+
 function bump(
 	groups: Map<string, HopGroup>,
 	key: string,
@@ -236,9 +241,14 @@ export function buildHopList(
 	numberTwins(rows, views);
 	const here = rows.find((s) => s.here) ?? null;
 	const region = here?.region ?? null;
+	const open = new Set(views.filter(hasPublicSlot).map((v) => v.serverId));
 	rows.sort((a, b) => compareHop(a, b, region));
 	return {
-		advert: pickAdvert(rows, region),
+		// Everyone reads the advert, so it never names a server only Titan+ can join.
+		advert: pickAdvert(
+			rows.filter((s) => open.has(s.id)),
+			region
+		),
 		here: here?.id ?? null,
 		modes: modeGroups(rows, partners),
 		partners: [...partners],

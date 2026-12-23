@@ -341,7 +341,7 @@ function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 
 function BuildCard({ server }: { server: ServerBuild }) {
 	return (
-		<li className="space-y-2 rounded-lg border p-3 text-sm">
+		<li className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<ServerName server={server} />
 			<StatusBadge server={server} />
 			<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

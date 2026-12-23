@@ -1,11 +1,12 @@
 // The sidebar layout in this browser: one cookie, so the server's first HTML
 // already has the player's order and no row jumps after hydration. Signed in,
 // the account keeps a copy too (components/site/nav-layout-sync.tsx). The
-// rules (merge, move, hide) are @hype/contracts/nav-layout-merge.
+// rules (merge, move, hide) are @hype/contracts/nav-places.
 import {
 	NAV_LAYOUT_ID_PATTERN,
 	NAV_LAYOUT_LIMITS,
 	type NavLayout,
+	type NavLayoutSection,
 } from "@hype/contracts/nav-layout";
 import { sectionOf } from "@hype/contracts/nav-layout-merge";
 
@@ -19,11 +20,22 @@ export const NAV_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
  */
 export const RAIL_OPEN_COOKIE = "titan-rail-open";
 
-/** The sidebar's one section. */
-export const NAV_SECTION = "main";
+/** The sidebar's own section; the account menu's are in config/nav-places.ts. */
+const NAV_SECTION = "main";
 
-/** A menu entry's id in a saved layout: `/chat` is `chat`. */
-export const navId = (href: string) => href.slice(1);
+const OFF_SITE_RE = /^https?:\/\//;
+
+/**
+ * A menu entry's id in a saved layout: `/chat` is `chat`, `/arcade/giveaways`
+ * is `arcade.giveaways` (a cookie would have to escape the slash), and an
+ * address elsewhere goes by its host and path.
+ */
+export const navId = (href: string) =>
+	href
+		.replace(OFF_SITE_RE, "/")
+		.slice(1)
+		.replaceAll("/", ".")
+		.slice(0, NAV_LAYOUT_LIMITS.idLength);
 
 export interface SavedNav {
 	layout: NavLayout;
@@ -31,26 +43,43 @@ export interface SavedNav {
 	owner: string | null;
 }
 
-const VERSION = "1";
+/** Only the sidebar is changed: the one section, as every older cookie. */
+const ONE = "1";
+/** Any number of sections, each with its name. */
+const MANY = "2";
 const FIELD = "~";
 const ITEM = "!";
+/** A section in a cookie: its name, its order, what is hidden. */
+const FIELDS = 3;
 const OWNER_RE = /^[\w-]{0,64}$/;
 /** 8 640 000 000 000 000 ms is the last date there is. */
 const LAST_TIME = 8.64e15;
 
 /**
- * `1~<time>~<owner>~<order>~<hidden>`, ids joined with `!`: characters no id
- * has and no cookie needs to escape.
+ * `1~<time>~<owner>~<order>~<hidden>` for the sidebar alone, and
+ * `2~<time>~<owner>` with `~<section>~<order>~<hidden>` for each section once
+ * the account menu is changed too; ids joined with `!`. Characters no id has
+ * and no cookie needs to escape.
  */
 export function serializeNav({ layout, owner }: SavedNav): string {
-	const section = sectionOf(layout, NAV_SECTION);
-	return [
-		VERSION,
-		Date.parse(layout.updatedAt).toString(36),
-		owner ?? "",
+	const head = [Date.parse(layout.updatedAt).toString(36), owner ?? ""];
+	const lists = (section?: NavLayoutSection) => [
 		(section?.order ?? []).join(ITEM),
 		(section?.hidden ?? []).join(ITEM),
-	].join(FIELD);
+	];
+	const changed = layout.sections.filter(
+		({ hidden, order }) => order.length + hidden.length > 0
+	);
+	const one = changed.every((section) => section.id === NAV_SECTION);
+	return (
+		one
+			? [ONE, ...head, ...lists(sectionOf(layout, NAV_SECTION))]
+			: [
+					MANY,
+					...head,
+					...changed.flatMap((section) => [section.id, ...lists(section)]),
+				]
+	).join(FIELD);
 }
 
 function parseIds(list: string): string[] | null {
@@ -66,37 +95,54 @@ function parseIds(list: string): string[] | null {
 	return fine ? ids : null;
 }
 
+/** The sections in a cookie's fields, or null for anything else. */
+function parseSections(
+	version: string | undefined,
+	fields: string[]
+): NavLayoutSection[] | null {
+	const flat = version === ONE ? [NAV_SECTION, ...fields] : fields;
+	const count = flat.length / FIELDS;
+	const known = version === MANY || (version === ONE && count === 1);
+	if (
+		!(known && Number.isInteger(count)) ||
+		count === 0 ||
+		count > NAV_LAYOUT_LIMITS.sections
+	) {
+		return null;
+	}
+	const sections: NavLayoutSection[] = [];
+	for (let at = 0; at < flat.length; at += FIELDS) {
+		const [id = "", order = "", hidden = ""] = flat.slice(at, at + FIELDS);
+		const orderIds = parseIds(order);
+		const hiddenIds = parseIds(hidden);
+		if (!(id && parseIds(id)?.length === 1 && orderIds && hiddenIds)) {
+			return null;
+		}
+		sections.push({ hidden: hiddenIds, id, order: orderIds });
+	}
+	return new Set(sections.map(({ id }) => id)).size === sections.length
+		? sections.filter(({ hidden, order }) => order.length + hidden.length > 0)
+		: null;
+}
+
 /** The saved layout in a cookie value (decoded), or null for anything else. */
 export function parseNav(value: string | undefined): SavedNav | null {
-	const [version, time, owner, order, hidden, ...rest] = (value ?? "").split(
-		FIELD
-	);
+	const [version, time, owner, ...fields] = (value ?? "").split(FIELD);
+	const sections = parseSections(version, fields);
 	if (
-		version !== VERSION ||
-		rest.length > 0 ||
+		!sections ||
 		time === undefined ||
 		owner === undefined ||
-		order === undefined ||
-		hidden === undefined ||
 		!OWNER_RE.test(owner)
 	) {
 		return null;
 	}
 	const at = Number.parseInt(time, 36);
-	const orderIds = parseIds(order);
-	const hiddenIds = parseIds(hidden);
-	if (!(at >= 0 && at <= LAST_TIME && orderIds && hiddenIds)) {
+	if (!(at >= 0 && at <= LAST_TIME)) {
 		return null;
 	}
-	const empty = orderIds.length === 0 && hiddenIds.length === 0;
 	return {
-		layout: {
-			sections: empty
-				? []
-				: [{ hidden: hiddenIds, id: NAV_SECTION, order: orderIds }],
-			updatedAt: new Date(at).toISOString(),
-			version: 1,
-		},
+		layout: { sections, updatedAt: new Date(at).toISOString(), version: 1 },
 		owner: owner === "" ? null : owner,
 	};
 }

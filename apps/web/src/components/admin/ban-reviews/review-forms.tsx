@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	BAN_LIFT_REASON_TEXT,
 	BAN_REVIEW_LIMITS,
 	type BanReviewDecideInput,
 	type BanReviewDetail,
@@ -49,6 +50,48 @@ function Choice({
 	);
 }
 
+const falseBanValue = (falseBan: boolean) => (falseBan ? "false" : "other");
+
+/**
+ * With a lift: was the ban false, or is it lifted for another reason (#221)?
+ * Nothing is picked beforehand, because a false ban gives the staff member who
+ * issued it a strike.
+ */
+function LiftReasonChoice({
+	id,
+	onChange,
+	value,
+}: {
+	id: string;
+	onChange: (falseBan: boolean) => void;
+	value: boolean | null;
+}) {
+	return (
+		<RadioGroup
+			aria-label="Why the ban is lifted"
+			onValueChange={(next) => onChange(next === "false")}
+			value={value === null ? null : falseBanValue(value)}
+		>
+			<Choice
+				id={`${id}-false-ban`}
+				title={BAN_LIFT_REASON_TEXT["false-ban"]}
+				value="false"
+			>
+				The player did not deserve this ban. If the case ends this way, whoever
+				issued it gets a strike.
+			</Choice>
+			<Choice
+				id={`${id}-other`}
+				title={BAN_LIFT_REASON_TEXT.other}
+				value="other"
+			>
+				The ban was fair to give, for example a second chance or long enough
+				served. Nobody gets a strike.
+			</Choice>
+		</RadioGroup>
+	);
+}
+
 /** Refreshes the case, the lists and the console's queue counts. */
 function useAfterChange(review: BanReviewDetail) {
 	const queryClient = useQueryClient();
@@ -67,6 +110,7 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 	const [choice, setChoice] = useState<BanReviewVoteInput["choice"] | null>(
 		null
 	);
+	const [falseBan, setFalseBan] = useState<boolean | null>(null);
 	const [reason, setReason] = useState("");
 	const vote = useMutation({
 		mutationFn: (body: BanReviewVoteInput) =>
@@ -90,10 +134,16 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 		},
 	});
 	const trimmed = reason.trim();
+	const lifting = choice === "lift";
+	const chosen = Boolean(choice) && !(lifting && falseBan === null);
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		if (choice) {
-			vote.mutate({ choice, reason: trimmed });
+		if (choice && chosen) {
+			vote.mutate({
+				choice,
+				falseBan: lifting ? (falseBan ?? undefined) : undefined,
+				reason: trimmed,
+			});
 		}
 	};
 	return (
@@ -117,6 +167,9 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 						The ban ends for the player as soon as the vote is decided.
 					</Choice>
 				</RadioGroup>
+				{lifting ? (
+					<LiftReasonChoice id={id} onChange={setFalseBan} value={falseBan} />
+				) : null}
 				<Field>
 					<FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
 					<Textarea
@@ -132,7 +185,7 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!choice || trimmed.length < MIN || vote.isPending}
+						disabled={!chosen || trimmed.length < MIN || vote.isPending}
 						type="submit"
 					>
 						{vote.isPending ? "Voting…" : "Vote"}
@@ -154,6 +207,7 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 	const [outcome, setOutcome] = useState<
 		BanReviewDecideInput["outcome"] | null
 	>(null);
+	const [falseBan, setFalseBan] = useState<boolean | null>(null);
 	const [reason, setReason] = useState("");
 	const decide = useMutation({
 		mutationFn: (body: BanReviewDecideInput) =>
@@ -177,10 +231,16 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 		},
 	});
 	const trimmed = reason.trim();
+	const lifting = outcome === "lifted";
+	const chosen = Boolean(outcome) && !(lifting && falseBan === null);
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		if (outcome) {
-			decide.mutate({ outcome, reason: trimmed });
+		if (outcome && chosen) {
+			decide.mutate({
+				falseBan: lifting ? (falseBan ?? undefined) : undefined,
+				outcome,
+				reason: trimmed,
+			});
 		}
 	};
 	return (
@@ -204,6 +264,9 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 						The ban ends now.
 					</Choice>
 				</RadioGroup>
+				{lifting ? (
+					<LiftReasonChoice id={id} onChange={setFalseBan} value={falseBan} />
+				) : null}
 				<Field>
 					<FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
 					<Textarea
@@ -221,7 +284,7 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!outcome || trimmed.length < MIN || decide.isPending}
+						disabled={!chosen || trimmed.length < MIN || decide.isPending}
 						type="submit"
 						variant="outline"
 					>

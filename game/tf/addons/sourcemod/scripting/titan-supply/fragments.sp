@@ -3,6 +3,10 @@
 // Timer_PickupDrop, Timer_DropItems). Rewards are rolled by the server
 // (economy.loot kind fragment / item).
 
+/** Seconds between two fragments for one player (#225), and the engine time from which each may take the next. */
+static ConVar g_cvFragmentCooldown;
+float g_flFragmentReady[MAXPLAYERS + 1];
+
 void Fragments_Precache()
 {
 	for (int i = 0; i < sizeof(g_sLootModels); i++)
@@ -31,10 +35,9 @@ static int Fragments_SpawnProp(const char[] model, const char[] prefix, const fl
 	}
 	// Dropped onto a floor point players can walk to (#1295), popping straight
 	// up: a sideways throw sent fragments over fences and player clips, out of reach.
-	float pos[3], vel[3], ang[3];
+	float pos[3], vel[3];
 	Spots_LootLanding(origin, pos);
 	pos[2] += 24.0;
-	ang[0] = 90.0;
 	vel[2] = GetRandomFloat(150.0, 250.0);
 	int entity = CreateEntityByName("prop_physics_override");
 	if (!Titan_IsValidEnt(entity))
@@ -62,12 +65,7 @@ static int Fragments_SpawnProp(const char[] model, const char[] prefix, const fl
 	{
 		SetEntPropFloat(entity, Prop_Send, "m_flModelScale", size);
 	}
-	char scale[16];
-	if (size > 0.0)
-	{
-		FloatToString(size, scale, sizeof(scale));
-	}
-	Util_CreateOutline(entity, model, scale, pos, ang, Hook_OutlineTransmit);
+	Outline_Create(entity, pos, Hook_LootOutline);
 	return entity;
 }
 
@@ -98,8 +96,28 @@ void Fragments_Spawn(const float origin[3], int count)
 	}
 }
 
+/** Seconds until the player may pick up another fragment (#225); 0.0 when they may now. */
+float Fragments_Wait(int client)
+{
+	float left = g_flFragmentReady[client] - GetEngineTime();
+	return left > 0.0 ? left : 0.0;
+}
+
+/** The loot hint of a fragment: how to pick it up, or how long until this player can. */
+void Fragments_PanelText(int client, char[] text, int maxlen)
+{
+	float wait = Fragments_Wait(client);
+	if (wait > 0.0)
+	{
+		Format(text, maxlen, "You can pick up another SUPPLY DROP FRAGMENT in %ds\n \n", RoundToCeil(wait));
+		return;
+	}
+	strcopy(text, maxlen, "Hold [RELOAD] to Pickup SUPPLY DROP FRAGMENT\n \n");
+}
+
 void Fragments_Collect(int client, int pickup)
 {
+	g_flFragmentReady[client] = GetEngineTime() + g_cvFragmentCooldown.FloatValue;
 	float pos[3];
 	GetEntPropVector(pickup, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += 25.0;
@@ -201,6 +219,8 @@ static int g_iPlayTimeTick;
 
 void Fragments_Init()
 {
+	g_cvFragmentCooldown = CreateConVar("titan_supply_fragment_cooldown", "5.0",
+		"Seconds a player waits after picking up a supply drop fragment before they can pick up another one; 0 turns the wait off", _, true, 0.0, true, 60.0);
 	g_hPlayTime = new StringMap();
 	CreateTimer(float(PLAYTIME_TICK_SECONDS), Timer_PlayTime, _, TIMER_REPEAT);
 }

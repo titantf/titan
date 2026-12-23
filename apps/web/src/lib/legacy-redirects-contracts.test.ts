@@ -3,17 +3,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { legacyContractsHref } from "@/components/contracts-hub/hub-tabs";
-import {
-	MVM_CHALLENGE_PAGES,
-	mvmChallengePath,
-} from "@/components/mvm-challenges/packs";
 
 import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import {
 	CONTRACTS_PATH_REDIRECTS,
 	CONTRACTS_QUERY_REDIRECTS,
 	CONTRACTS_TAB_PATHS,
-	MVM_CHALLENGE_SLUGS,
 } from "./legacy-redirects-contracts";
 import { servedRoutes, sourcePattern } from "./testing/app-routes";
 
@@ -37,7 +32,7 @@ const queryTarget = (query: string) => {
 };
 
 describe("old contract addresses (#62)", () => {
-	test("every tab and LAW modules is a page the app serves", () => {
+	test("every tab is a page the app serves", () => {
 		for (const path of Object.values(CONTRACTS_TAB_PATHS)) {
 			expect(served(path), path).toBe(true);
 		}
@@ -45,7 +40,12 @@ describe("old contract addresses (#62)", () => {
 	});
 
 	test("the old pages are gone, so the redirects hide nothing", () => {
-		for (const path of ["/quests", "/challenges", "/challenges/law-modules"]) {
+		for (const path of [
+			"/quests",
+			"/challenges",
+			"/challenges/law-modules",
+			"/contracts/campaign/law-modules",
+		]) {
 			expect(served(path), path).toBe(false);
 		}
 	});
@@ -67,31 +67,34 @@ describe("old contract addresses (#62)", () => {
 			"/challenges",
 			"/challenge",
 			"/challengefactory",
-			"/challenges/community",
 			"/challenges/sets",
 		]) {
 			expect(pathTarget(path), path).toBe("/contracts/campaign");
 		}
 	});
 
-	test("the MvM challenge pages (#435) are served, not sent to Campaign", () => {
-		const slugs = Object.keys(MVM_CHALLENGE_PAGES);
-		expect(new Set<string>(MVM_CHALLENGE_SLUGS)).toEqual(new Set(slugs));
-		for (const slug of slugs) {
-			const path = mvmChallengePath(slug);
-			expect(served(path), path).toBe(true);
-			expect(pathTarget(path), path).toBeUndefined();
-			// Anything below or beside them is still an old hub address.
-			expect(pathTarget(`${path}/x`), path).toBe("/contracts/campaign");
-			expect(pathTarget(`${path}x`), path).toBe("/contracts/campaign");
+	test("the MvM challenge pages are campaign packs now (#1482)", () => {
+		for (const path of [
+			"/challenges/machine-attacks",
+			"/challenges/30-waves",
+		]) {
+			expect(served(path), path).toBe(false);
+			expect(pathTarget(path), path).toBe("/contracts/campaign");
 		}
 	});
 
-	test("LAW modules keep their own page under Campaign", () => {
-		expect(pathTarget("/challenges/law-modules")).toBe(
-			"/contracts/campaign/law-modules"
-		);
-		expect(pathTarget("/law/modules")).toBe("/contracts/campaign/law-modules");
+	test("the community contract opens its own tab (#1504)", () => {
+		expect(pathTarget("/challenges/community")).toBe("/contracts/community");
+	});
+
+	test("the LAW modules page is gone: its addresses open Contracts (#1504)", () => {
+		for (const path of [
+			"/contracts/campaign/law-modules",
+			"/challenges/law-modules",
+			"/law/modules",
+		]) {
+			expect(pathTarget(path), path).toBe("/contracts");
+		}
 	});
 
 	test("old /contracts filters open their tab", () => {

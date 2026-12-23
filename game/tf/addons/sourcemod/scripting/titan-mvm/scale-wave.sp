@@ -66,8 +66,8 @@ void Scale_StartWave(bool retried)
 	char plural[2];
 	strcopy(plural, sizeof(plural), defenders == 1 ? "" : "s");
 	char xh[16], xd[16];
-	Scale_Factor(g_cvScaleX1000Health.FloatValue, xh, sizeof(xh));
-	Scale_Factor(g_cvScaleX1000Damage.FloatValue, xd, sizeof(xd));
+	Scale_Factor(Scale_X1000Health(), xh, sizeof(xh));
+	Scale_Factor(Scale_X1000Damage(), xd, sizeof(xd));
 	// Still no wave bar a frame later: no robot counts to tell, the health line only.
 	if (defenders < SCALE_BASE && planned)
 	{

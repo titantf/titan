@@ -16,6 +16,7 @@ import {
 	isStaff,
 	mustLoad,
 } from "./access";
+import { syncEventPack } from "./campaign-dates";
 import type { ObjectIdT, Session } from "./types";
 
 const { ObjectId } = mongoose.Types;
@@ -156,6 +157,7 @@ export async function deleteEvent(
 			},
 			{ session }
 		);
+		await syncEventPack(root._id, { session });
 		if (!owner) {
 			await reportStaffRemoval(actor, event, why, res.modifiedCount, session);
 		}
@@ -190,6 +192,7 @@ export async function restoreEvent(
 			},
 			{ session }
 		);
+		await syncEventPack(rootId, { session });
 		await logStaffAction(
 			staffActor(actor),
 			`restored ${label(event)} (${visibility(event)} -> public${dates(res.modifiedCount)})`,
@@ -212,6 +215,7 @@ export async function approveEvent(actor: Actor, id: string) {
 			{ $set: { deleted: false, pending: false, ...reviewed(actor) } },
 			{ session }
 		);
+		await syncEventPack(rootId, { session });
 		await notify(
 			event.hostId,
 			"event.approved",

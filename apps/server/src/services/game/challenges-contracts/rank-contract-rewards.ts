@@ -60,19 +60,19 @@ interface NameTagDef {
 export const RANK_NAME_TAGS: Readonly<Record<RankNameTag, NameTagDef>> = {
 	grand: {
 		colour: "E7B53B",
-		description: "Paid for a finished Grand Quest class contract.",
+		description: "Paid for a finished Grand Contract.",
 		name: "Name Tag: Grand Questor",
 		quality: "Mythic",
 	},
 	year10: {
 		colour: "F2695C",
-		description: "Paid for a finished 10 Year Quest class contract.",
+		description: "Paid for a finished 10 Year Contract.",
 		name: "Name Tag: Decade Hunter",
 		quality: "Exotic",
 	},
 	year100: {
 		colour: "0BB2D4",
-		description: "Paid for a finished 100 Year Quest class contract.",
+		description: "Paid for a finished 100 Year Contract.",
 		name: "Name Tag: Centurion",
 		quality: "Lost",
 	},

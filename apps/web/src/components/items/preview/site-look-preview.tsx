@@ -8,12 +8,21 @@ import {
 	type WardrobeItem,
 } from "@hype/contracts/wardrobe-catalog";
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 
 import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+
+import { unusualEffectOf } from "./unusual-effects";
+
+// The 3D figure: loaded when an unusual's preview opens.
+const UnusualStage = dynamic(
+	() => import("./unusual-stage").then((module) => module.UnusualStage),
+	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
+);
 
 /** The Flair tried on with what the viewer wears, on their own card. */
 function FlairTryOn({ item }: { item: FlairItem }) {
@@ -78,22 +87,30 @@ function WardrobeLoop({ item }: { item: WardrobeItem }) {
 	);
 }
 
-/** The preview of a Site Look item (#933), by its store item's function. */
+/**
+ * The preview of a Site Look item (#933), by its store item's function. An
+ * unusual plays its game effect on your class in 3D; `compact` (the hover
+ * card) keeps the clip or still, so moving over a shop never loads 3D.
+ */
 export function SiteLookPreview({
 	fn,
 	className,
+	compact = false,
 }: {
 	fn: string | null | undefined;
 	className?: string;
+	compact?: boolean;
 }) {
 	const ref = siteItemOfFunction(fn);
 	const flair = ref?.source === "flair" ? findFlairItem(ref.id) : undefined;
 	const piece =
 		ref?.source === "wardrobe" ? findWardrobeItem(ref.id) : undefined;
+	const effect = piece && !compact ? unusualEffectOf(piece) : undefined;
 	return (
 		<div className={className}>
 			{flair ? <FlairTryOn item={flair} /> : null}
-			{piece ? <WardrobeLoop item={piece} /> : null}
+			{piece && effect ? <UnusualStage effect={effect} item={piece} /> : null}
+			{piece && !effect ? <WardrobeLoop item={piece} /> : null}
 		</div>
 	);
 }

@@ -28,8 +28,9 @@ describe("arcade age gate", () => {
 		expect(arcadeGateView(player(null), "/arcade/lottery/fair")).toBe("page");
 	});
 
-	test("18+ sees the page; under 18 sees nothing", () => {
-		expect(arcadeGateView(player("18plus"), "/arcade")).toBe("page");
+	test("18+ sees the page, and on the Arcade landing that they are confirmed; under 18 sees nothing", () => {
+		expect(arcadeGateView(player("18plus"), "/arcade")).toBe("page-confirmed");
+		expect(arcadeGateView(player("18plus"), "/arcade/jackpot")).toBe("page");
 		expect(arcadeGateView(player("under18"), "/arcade/jackpot")).toBe(
 			"nothing"
 		);

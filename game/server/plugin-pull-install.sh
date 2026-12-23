@@ -118,7 +118,7 @@ install -d -m 755 /etc/systemd/system/plugin-pull@"$inst".service.d
 cat > /etc/systemd/system/plugin-pull@"$inst".service.d/local.conf <<EOF
 [Service]
 User=$user
-ReadWritePaths=$dir -$sm/gamedata -$sm/translations $backup
+ReadWritePaths=$dir -$sm/gamedata -$sm/translations -$sm/configs/mvm-challenges $backup
 EOF
 
 systemctl daemon-reload

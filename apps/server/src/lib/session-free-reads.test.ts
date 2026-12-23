@@ -236,19 +236,19 @@ describe("the session middleware skips viewer-independent public reads", () => {
 		expect(anonMine.status).toBe(401);
 	});
 
-	test("a scoped session keeps its 403 outside the allow-list and the public reads", async () => {
-		const home = await app.request("/api/core/home", {
+	test("a scoped session keeps its 403 on routes that need Steam, and reads the public ones", async () => {
+		const account = await app.request("/api/core/account", {
 			headers: { cookie: scopedCookie },
 		});
-		expect(home.status).toBe(403);
+		expect(account.status).toBe(403);
 		expect(
-			((await home.json()) as { error: { code: string } }).error.code
+			((await account.json()) as { error: { code: string } }).error.code
 		).toBe("SCOPE");
-		expect(scopeAllows("GET", "/api/core/home")).toBe(false);
+		expect(scopeAllows("GET", "/api/core/account")).toBe(false);
 		expect(scopeAllows("GET", "/api/core/activities")).toBe(true);
 		expect(scopeAllows("HEAD", "/api/servers")).toBe(true);
 		expect(scopeAllows("POST", "/api/forum/categories")).toBe(false);
-		expect(scopeAllows("GET", "/api/market/listings/mine")).toBe(false);
+		expect(scopeAllows("POST", "/api/market/listings")).toBe(false);
 	});
 
 	test("only the exact GET path is session-free", () => {

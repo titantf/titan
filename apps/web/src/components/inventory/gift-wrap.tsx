@@ -14,13 +14,23 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeftRightIcon, GiftIcon, PackageOpenIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import type { InventoryRow } from "./types";
+
+/* The offer builder is a chunk of its own, loaded on first open. */
+const SendItemDialog = dynamic(
+	() =>
+		import("@/components/market/offer-builder/send-item-dialog").then(
+			(m) => m.SendItemDialog
+		),
+	{ ssr: false }
+);
 
 function useGiftWrapAction(
 	id: string,
@@ -62,6 +72,31 @@ export function GiftWrapPanel({
 	return <WrapAction id={item.id} onDone={onDone} />;
 }
 
+/** "Send in a trade": the offer opens here with the present on your side. */
+function SendPresent({ id, onDone }: { id: string; onDone: () => void }) {
+	const [open, setOpen] = useState(false);
+	const mounted = useOpenedOnce(open);
+	return (
+		<>
+			<Button onClick={() => setOpen(true)} size="sm" variant="outline">
+				<ArrowLeftRightIcon />
+				Send in a trade
+			</Button>
+			{mounted ? (
+				<SendItemDialog
+					inventoryItemId={id}
+					onOpenChange={setOpen}
+					onSent={() => {
+						setOpen(false);
+						onDone();
+					}}
+					open={open}
+				/>
+			) : null}
+		</>
+	);
+}
+
 function PresentActions({
 	id,
 	wrap,
@@ -73,7 +108,7 @@ function PresentActions({
 }) {
 	const unwrap = useGiftWrapAction(id, "unwrap", onDone);
 	return (
-		<div className="space-y-2 rounded-md border p-3 text-sm">
+		<div className="space-y-2 rounded-md bg-tint p-3 text-sm">
 			<p className="flex items-center gap-1.5 font-medium">
 				<GiftIcon className="size-4 text-brand-text" />
 				{wrap.self ? "You wrapped this as a present" : presentFrom(wrap)}
@@ -86,14 +121,7 @@ function PresentActions({
 			<div className="flex flex-wrap gap-2">
 				{wrap.self ? (
 					<>
-						<Button
-							render={<Link href={"/trading" as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							<ArrowLeftRightIcon />
-							Send in a trade
-						</Button>
+						<SendPresent id={id} onDone={onDone} />
 						<HoldButton
 							disabled={unwrap.isPending}
 							onConfirm={() => unwrap.mutate()}

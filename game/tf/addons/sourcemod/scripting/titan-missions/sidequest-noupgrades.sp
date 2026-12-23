@@ -114,9 +114,10 @@ public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
 	{
 		return;
 	}
-	char why[96];
-	FormatEx(why, sizeof(why), "%N bought an upgrade", client);
-	LogMessage("Side quest noupgrades: %N spent %d credits at the upgrade station", client, before - after);
+	char why[96], player[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, player, sizeof(player));
+	FormatEx(why, sizeof(why), "%s bought an upgrade", player);
+	LogMessage("Team contract noupgrades: %N spent %d credits at the upgrade station", client, before - after);
 	SideQuest_Finish(-1, why, false);
 }
 

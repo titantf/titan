@@ -1,4 +1,4 @@
-// titan-api: sync worker (§4.3), circuit breaker (§4.4), bootstrap (§7.3); revs (§7.2): revs.sp.
+// titan-api: sync worker (§4.3), bootstrap (§7.3); circuit breaker (§4.4): breaker.sp; revs (§7.2): revs.sp.
 //
 // ONE lane, one batch in flight. Ordering is guaranteed per player by the chain
 // (prev_seq). Rows are deleted only after the server answered for them, so a crash,
@@ -12,7 +12,7 @@ void Sync_Tick()
 {
 	int wall = GetTime();
 	// Lost callback watchdog (should never happen with ripext, but never wedge the lane).
-	if (g_bInFlight && wall - g_iInFlightSince > g_iTimeout + 15)
+	if (g_bInFlight && wall - g_iInFlightSince > g_iInFlightTimeout + 15)
 	{
 		g_bInFlight = false;
 		g_iRequestSerial++;
@@ -34,10 +34,14 @@ void Sync_Tick()
 
 	Counters_FlushDue();
 
-	if (wall >= g_iNextHousekeeping)
+	bool housekeeping = wall >= g_iNextHousekeeping;
+	if (housekeeping || Wait_Any())
+	{
+		Outbox_ExpireUnsent(); // every second while a player waits: given up on time
+	}
+	if (housekeeping)
 	{
 		g_iNextHousekeeping = wall + 10;
-		Outbox_ExpireUnsent();
 		static int s_LastCompact;
 		if (wall - s_LastCompact >= 60)
 		{
@@ -67,174 +71,6 @@ void Sync_Tick()
 		g_iNextBootstrap = wall + BOOTSTRAP_SECONDS;
 		Sync_FetchBootstrap();
 	}
-}
-
-/* -------------------------------- breaker ---------------------------------- */
-
-static void Sync_Success()
-{
-	g_iFailures = 0;
-	g_iCooldown = BREAKER_COOLDOWN_MIN;
-	g_sLastError[0] = '\0';
-	if (g_State != TitanApi_Online)
-	{
-		SetApiState(TitanApi_Online);
-		// Recovery: flush + refresh of every connected player (ETag), the
-		// refreshes spread over RECOVERY_REFRESH_SPREAD s so a fleet that
-		// recovers together does not refetch every snapshot in one burst.
-		g_bFlushRequested = true;
-		Players_RefreshAllSpread(RECOVERY_REFRESH_SPREAD);
-		g_iNextBootstrap = GetTime() + GetRandomInt(0, 10);
-	}
-}
-
-/** Next half-open probe: the cool-down with full jitter in its upper half (no fleet lockstep). */
-int Sync_CooldownDeadline(int cooldown)
-{
-	int half = cooldown / 2;
-	return GetTime() + half + GetRandomInt(0, cooldown - half);
-}
-
-/** `weight`: BREAKER_TIMEOUT_WEIGHT for a request that hung to its timeout. */
-void Sync_Failure(const char[] reason, int weight = 1)
-{
-	strcopy(g_sLastError, sizeof(g_sLastError), reason);
-	g_iFailures += weight;
-	if (g_State == TitanApi_Misconfigured)
-	{
-		return;
-	}
-	if (g_State == TitanApi_Starting || (g_State == TitanApi_Online && g_iFailures >= BREAKER_FAILURES))
-	{
-		g_iCooldownUntil = Sync_CooldownDeadline(g_iCooldown);
-		SetApiState(TitanApi_Degraded);
-	}
-}
-
-/** A lane request has been waiting long enough that actions should not count on it (FailIfOffline). */
-bool Sync_LaneStalled()
-{
-	return g_bInFlight && GetTime() - g_iInFlightSince >= LANE_STALL_SECONDS;
-}
-
-/**
- * Whether a response means the TOKEN is unusable: 401, or a 403 whose
- * error.code is one of the auth middleware's (SUSPENDED, HTTPS_REQUIRED).
- * Any other 403 (FORBIDDEN_CAPABILITY, NOT_PRESENT, ROLE …) is an ordinary
- * answer for the caller and never trips the breaker.
- */
-bool IsAuthFailure(HTTPResponse response, int status)
-{
-	if (status == 401)
-	{
-		return true;
-	}
-	if (status != 403 || !IsJsonResponse(response))
-	{
-		return false;
-	}
-	JSONObject data = view_as<JSONObject>(response.Data);
-	if (data == null)
-	{
-		return false;
-	}
-	char code[CODE_LEN];
-	code[0] = '\0';
-	JSONObject err = data.HasKey("error") ? view_as<JSONObject>(data.Get("error")) : null;
-	if (err != null)
-	{
-		if (err.HasKey("code"))
-		{
-			err.GetString("code", code, sizeof(code));
-		}
-		delete err;
-	}
-	return StrEqual(code, "SUSPENDED") || StrEqual(code, "HTTPS_REQUIRED");
-}
-
-/** 401/403: the token is wrong or suspended. Probed every 60 s, or at once by sm_titanapi_reload. */
-void Sync_OnAuthFailure(int status)
-{
-	char reason[64];
-	Format(reason, sizeof(reason), "HTTP %d: token rejected or server suspended", status);
-	strcopy(g_sLastError, sizeof(g_sLastError), reason);
-	g_iNextMisconfiguredProbe = GetTime() + MISCONFIGURED_PROBE_SECONDS;
-	SetApiState(TitanApi_Misconfigured, reason);
-}
-
-/** Half-open probe: GET /ping. */
-void Sync_Probe()
-{
-	if (g_bProbing || g_sBaseUrl[0] == '\0' || g_sToken[0] == '\0')
-	{
-		return;
-	}
-	char url[URL_LEN];
-	Config_Url("/ping", url, sizeof(url));
-	HTTPRequest request = new HTTPRequest(url);
-	Config_Authorize(request);
-	request.Timeout = g_iTimeout;
-	// The answer carries this install's seqFloor (§5.6, seq rewind).
-	request.AppendQueryParam("installId", "%s", g_sInstallId);
-	g_bProbing = true;
-	request.Get(OnPingResponse);
-}
-
-public void OnPingResponse(HTTPResponse response, any value, const char[] error)
-{
-	g_bProbing = false;
-	if (error[0] != '\0')
-	{
-		Sync_ProbeFailed(error);
-		return;
-	}
-	int status = view_as<int>(response.Status);
-	if (status == 200)
-	{
-		JSONObject data = IsJsonResponse(response) ? view_as<JSONObject>(response.Data) : null;
-		if (data != null && data.HasKey("serverTime"))
-		{
-			Clock_Sync(data.GetInt("serverTime"));
-		}
-		if (data != null && data.HasKey("seqFloor"))
-		{
-			Store_RaiseSeqFloor(data.GetInt("seqFloor"));
-		}
-		Sync_Success();
-		return;
-	}
-	if (IsAuthFailure(response, status))
-	{
-		Sync_OnAuthFailure(status);
-		return;
-	}
-	char reason[32];
-	Format(reason, sizeof(reason), "ping HTTP %d", status);
-	Sync_ProbeFailed(reason, RetryAfterSeconds(response));
-}
-
-static void Sync_ProbeFailed(const char[] reason, int retryAfter = 0)
-{
-	strcopy(g_sLastError, sizeof(g_sLastError), reason);
-	if (g_State == TitanApi_Misconfigured)
-	{
-		return;
-	}
-	if (g_State == TitanApi_Degraded)
-	{
-		g_iCooldown *= 2;
-		if (g_iCooldown > BREAKER_COOLDOWN_MAX)
-		{
-			g_iCooldown = BREAKER_COOLDOWN_MAX;
-		}
-	}
-	g_iCooldownUntil = Sync_CooldownDeadline(g_iCooldown);
-	// The server's Retry-After (overload, maintenance) wins when later.
-	if (retryAfter > 0 && GetTime() + retryAfter > g_iCooldownUntil)
-	{
-		g_iCooldownUntil = GetTime() + (retryAfter < BREAKER_COOLDOWN_MAX * 5 ? retryAfter : BREAKER_COOLDOWN_MAX * 5);
-	}
-	SetApiState(TitanApi_Degraded);
 }
 
 /* --------------------------------- batches --------------------------------- */
@@ -277,18 +113,28 @@ void Sync_TryFlush(bool force)
 	if (force || g_bUrgent || g_bFlushRequested || immediate > 0 || ready >= FLUSH_READY_ROWS
 		|| now - oldest >= g_iFlushIntervalSec)
 	{
-		g_bFlushRequested = false;
+		// A player's action travels without the backlog of the others (counters, chat):
+		// the server answers a small batch sooner. Every other batch is a full one, so
+		// the backlog never starves.
+		static bool s_LastUrgentOnly;
+		bool urgentOnly = immediate > 0 && !force && !s_LastUrgentOnly;
+		s_LastUrgentOnly = urgentOnly;
+		if (!urgentOnly)
+		{
+			g_bFlushRequested = false;
+		}
 		g_bUrgent = false;
-		Sync_SendBatch();
+		Sync_SendBatch(urgentOnly);
 	}
 }
 
-static void Sync_SendBatch()
+/** `urgentOnly`: only the chains with an immediate row (their earlier rows come along, in order). */
+static void Sync_SendBatch(bool urgentOnly)
 {
-	char sql[768];
+	char sql[1024];
 	Format(sql, sizeof(sql),
-		"SELECT o.seq, o.type, o.steamid, o.session_id, o.prev_seq, o.payload, o.occurred_at, o.v, length(o.payload) FROM outbox o LEFT JOIN player_chain c ON c.steamid = o.chain WHERE %s ORDER BY EXISTS (SELECT 1 FROM outbox i WHERE i.chain = o.chain AND i.immediate = 1 AND i.attempts = 0) DESC, o.seq ASC LIMIT ?",
-		READY_WHERE);
+		"SELECT o.seq, o.type, o.steamid, o.session_id, o.prev_seq, o.payload, o.occurred_at, o.v, length(o.payload) FROM outbox o LEFT JOIN player_chain c ON c.steamid = o.chain WHERE %s%s ORDER BY EXISTS (SELECT 1 FROM outbox i WHERE i.chain = o.chain AND i.immediate = 1 AND i.attempts = 0) DESC, o.seq ASC LIMIT ?",
+		READY_WHERE, urgentOnly ? " AND EXISTS (SELECT 1 FROM outbox i WHERE i.chain = o.chain AND i.immediate = 1)" : "");
 	DBStatement stmt = Store_Prepare(sql);
 	if (stmt == null)
 	{
@@ -385,6 +231,7 @@ static void Sync_SendBatch()
 		{
 			SQL_BindParamInt(mark, 0, g_InFlightSeqs.Get(i));
 			Store_Exec(mark);
+			Wait_OnSent(g_InFlightSeqs.Get(i));
 		}
 		delete mark;
 	}
@@ -405,7 +252,8 @@ static void Sync_SendBatch()
 	Config_Url("/events:batch", url, sizeof(url));
 	HTTPRequest request = new HTTPRequest(url);
 	Config_Authorize(request);
-	request.Timeout = g_iTimeout;
+	g_iInFlightTimeout = Sync_Timeout();
+	request.Timeout = g_iInFlightTimeout;
 	g_bInFlight = true;
 	g_iInFlightSince = GetTime();
 	request.Post(body, OnBatchResponse, ++g_iRequestSerial);
@@ -450,6 +298,10 @@ static void Sync_BackoffChain(const char[] steamid, int retryAfter)
 {
 	int attempts = Store_QueryInt("SELECT attempts FROM player_chain WHERE steamid = ?", steamid, 0);
 	int delay = BackoffSeconds(attempts);
+	if (delay > 2 && steamid[0] != '\0' && Wait_HasSteamId(steamid))
+	{
+		delay = GetRandomInt(1, 2); // the player is looking at the wait line
+	}
 	if (retryAfter > delay)
 	{
 		delay = retryAfter;
@@ -490,7 +342,8 @@ static void Sync_ResetChain(const char[] steamid)
 	delete stmt;
 }
 
-static int RetryAfterSeconds(HTTPResponse response)
+/** Seconds of the answer's Retry-After header, 0 without one. breaker.sp uses it too. */
+int RetryAfterSeconds(HTTPResponse response)
 {
 	char header[16];
 	if (response.GetHeader("Retry-After", header, sizeof(header)))
@@ -508,7 +361,7 @@ public void OnBatchResponse(HTTPResponse response, any serial, const char[] erro
 		return; // the watchdog gave up on this request; its rows are re-sent and deduplicated
 	}
 	// Clear the in-flight flag FIRST: a native error below can never wedge the lane (§4.7).
-	bool timedOut = GetTime() - g_iInFlightSince >= g_iTimeout - 1;
+	bool timedOut = GetTime() - g_iInFlightSince >= g_iInFlightTimeout - 1;
 	g_bInFlight = false;
 	if (error[0] != '\0')
 	{
@@ -709,7 +562,10 @@ static void Sync_HandleBatch(JSONObject data)
 				r.GetString("code", code, sizeof(code));
 			}
 			TitanEventStatus st = StatusFromString(status);
-			if (st != TitanEvent_Retry || view_as<int>(attemptsList.Get(i)) > RESULT_RETRY_VISIBLE_AFTER)
+			// A waited action keeps its line and gets only its final result: a plugin that took
+			// a retry for a failure would let the player pay twice.
+			if (st != TitanEvent_Retry
+				|| (view_as<int>(attemptsList.Get(i)) > RESULT_RETRY_VISIBLE_AFTER && !Wait_Has(SeqFromEventId(id))))
 			{
 				JSONObject result = null;
 				if (r.HasKey("result") && !r.IsNull("result"))
@@ -760,44 +616,7 @@ static void Sync_HandleBatch(JSONObject data)
 		Revs_ApplyObject(revs);
 		delete revs;
 	}
-	JSONArray notices = view_as<JSONArray>(data.Get("notices"));
-	if (notices != null)
-	{
-		char kind[64];
-		for (int i = 0; i < notices.Length; i++)
-		{
-			JSONObject n = view_as<JSONObject>(notices.Get(i));
-			if (n == null)
-			{
-				continue;
-			}
-			steamid[0] = '\0';
-			if (!n.IsNull("steamId"))
-			{
-				n.GetString("steamId", steamid, sizeof(steamid));
-			}
-			n.GetString("kind", kind, sizeof(kind));
-			char noticeId[EVENT_ID_LEN];
-			noticeId[0] = '\0';
-			if (n.HasKey("eventId"))
-			{
-				n.GetString("eventId", noticeId, sizeof(noticeId));
-			}
-			int client = Players_FindBySteamId(steamid);
-			if ((steamid[0] == '\0' || client > 0) && Sync_FirstNotice(noticeId, kind, steamid))
-			{
-				JSONObject payload = view_as<JSONObject>(n.Get("data"));
-				Call_StartForward(g_fwdNotice);
-				Call_PushCell(client);
-				Call_PushString(kind);
-				Call_PushCell(payload);
-				Call_Finish();
-				delete payload;
-			}
-			delete n;
-		}
-		delete notices;
-	}
+	Notices_Dispatch(view_as<JSONArray>(data.Get("notices")));
 	JSONObject config = view_as<JSONObject>(data.Get("config"));
 	if (config != null)
 	{
@@ -813,31 +632,6 @@ static void Sync_HandleBatch(JSONObject data)
 	{
 		RequestFrame(Frame_Flush); // an immediate row queued while this batch flew: no 1 s tick wait
 	}
-}
-
-/**
- * A `duplicate` answer replays the notices of its first processing (the
- * response may have been lost): show each (eventId, kind, player) once.
- * Notices without an eventId (older servers) always pass. Revs answers too.
- */
-bool Sync_FirstNotice(const char[] eventId, const char[] kind, const char[] steamid)
-{
-	static StringMap s_Seen;
-	if (eventId[0] == '\0')
-	{
-		return true;
-	}
-	if (s_Seen == null)
-	{
-		s_Seen = new StringMap();
-	}
-	if (s_Seen.Size > 2048)
-	{
-		s_Seen.Clear(); // replays come within minutes; an old id never returns
-	}
-	char key[EVENT_ID_LEN + 96];
-	Format(key, sizeof(key), "%s|%s|%s", eventId, kind, steamid);
-	return s_Seen.SetValue(key, true, false);
 }
 
 static void Sync_ApplyTuning(JSONObject config)

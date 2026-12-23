@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, MinusIcon } from "lucide-react";
 
+import { REQUIREMENT_ROWS } from "./role-requirements";
 import { ABILITIES, STAFF_ROLES } from "./staff-roles";
 
 function Cell({ on, tone }: { on: boolean; tone: string }) {
@@ -25,8 +26,48 @@ function Cell({ on, tone }: { on: boolean; tone: string }) {
 	);
 }
 
+/** What a role asks for, or a dash when it doesn't ask. */
+function NeedCell({ value }: { value: string | null }) {
+	return (
+		<td className="w-24 px-2 py-2.5 text-center tabular-nums sm:w-32">
+			{value ?? (
+				<MinusIcon
+					aria-label="Not needed"
+					className="mx-auto size-4 text-muted-foreground/60"
+				/>
+			)}
+		</td>
+	);
+}
+
+function GroupRow({ title }: { title: string }) {
+	return (
+		<tr className="bg-tint">
+			<th
+				className="px-4 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide"
+				colSpan={3}
+				scope="colgroup"
+			>
+				{title}
+			</th>
+		</tr>
+	);
+}
+
+function RowLabel({ label, note }: { label: string; note?: string }) {
+	return (
+		<th className="px-4 py-2.5 text-left font-normal" scope="row">
+			{label}
+			{note ? (
+				<span className="block text-muted-foreground text-xs">{note}</span>
+			) : null}
+		</th>
+	);
+}
+
 /**
- * Moderator vs Admin, tool by tool (docs/staff-roles.md). Rows are grouped;
+ * Moderator vs Admin: what each asks for (./role-requirements.ts), then tool
+ * by tool (docs/staff-roles.md). Rows are grouped;
  * filled ticks in each role's colour, a dash where the role can't. Hero is
  * not a staff role and has no tools, so it is not in the table.
  */
@@ -46,7 +87,9 @@ export function RoleCompare() {
 				</h2>
 				<p className="max-w-prose text-muted-foreground text-sm">
 					Admins can do everything a moderator can, plus the tools that change
-					servers, the site and the shop. Every staff action is logged.
+					servers, the site and the shop. Admin comes after Moderator, so it
+					asks for time and work as a moderator too. Every staff action is
+					logged.
 				</p>
 			</div>
 			<div className="overflow-hidden rounded-2xl bg-card">
@@ -54,7 +97,7 @@ export function RoleCompare() {
 					<thead>
 						<tr>
 							<th className="px-4 py-3 text-left font-medium text-muted-foreground">
-								<span className="sr-only">Tool</span>
+								<span className="sr-only">Requirement or tool</span>
 							</th>
 							{[mod, admin].map((r) => (
 								<th className="px-2 py-3" key={r.position} scope="col">
@@ -70,27 +113,22 @@ export function RoleCompare() {
 							))}
 						</tr>
 					</thead>
+					<tbody>
+						<GroupRow title="To apply" />
+						{REQUIREMENT_ROWS.map((r) => (
+							<tr className="even:bg-tint/50" key={r.label}>
+								<RowLabel label={r.label} note={r.note} />
+								<NeedCell value={r.moderator} />
+								<NeedCell value={r.admin} />
+							</tr>
+						))}
+					</tbody>
 					{ABILITIES.map((group) => (
 						<tbody key={group.title}>
-							<tr className="bg-tint">
-								<th
-									className="px-4 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide"
-									colSpan={3}
-									scope="colgroup"
-								>
-									{group.title}
-								</th>
-							</tr>
+							<GroupRow title={group.title} />
 							{group.items.map((a) => (
 								<tr className="even:bg-tint/50" key={a.label}>
-									<th className="px-4 py-2.5 text-left font-normal" scope="row">
-										{a.label}
-										{a.note ? (
-											<span className="block text-muted-foreground text-xs">
-												{a.note}
-											</span>
-										) : null}
-									</th>
+									<RowLabel label={a.label} note={a.note} />
 									<Cell on={a.moderator} tone={mod.tone.fill} />
 									<Cell on={a.admin} tone={admin.tone.fill} />
 								</tr>

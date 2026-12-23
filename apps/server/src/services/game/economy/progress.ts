@@ -27,6 +27,7 @@ import {
 } from "@hype/game-contract";
 
 import { addSeasonStats } from "../../progression/seasons/xp";
+import { shareAchievements } from "../../social/moment-events";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -239,6 +240,17 @@ async function addStats(
 			steamId,
 			userId,
 		});
+		await shareAchievements(
+			userId,
+			after?.stats ?? {},
+			Object.fromEntries(
+				Object.entries(inc).map(([path, added]) => [
+					path.slice("stats.".length),
+					added,
+				])
+			),
+			{ now: ctx.occurredAt, session: ctx.session }
+		);
 	}
 }
 

@@ -6,6 +6,7 @@
 
 import type { LawRule, LawTargetFilter, TfClassName } from "./contracts-hub";
 
+import { LAST_LIFE_MODES } from "./game-modes";
 import { ruleNotes } from "./law-notes";
 import { fullNumber as formatNumber } from "./number-format";
 
@@ -26,7 +27,7 @@ const PHRASES: Record<string, Phrase> = {
 	capture_block: (n) => `Block ${amount(n, w("capture"))}`,
 	capture_flag: (n) => `Capture the intelligence ${amount(n, w("time"))}`,
 	capture_point: (n) => `Capture ${amount(n, w("control point"))}`,
-	complete_quest: (n) => `Complete ${amount(n, w("drop contract"))}`,
+	complete_quest: (n) => `Complete ${amount(n, w("daily contract"))}`,
 	damage: (n, t) => `Deal ${formatNumber(n)} damage to ${t.many}`,
 	damage_tank: (n) => `Deal ${formatNumber(n)} damage to tanks`,
 	defeat_boss: (n) => `Defeat ${amount(n, w("boss", "bosses"))}`,
@@ -47,9 +48,25 @@ const PHRASES: Record<string, Phrase> = {
 	kill_crit: (n, t) => `Kill ${amount(n, t)} with critical hits`,
 	kill_minicrit: (n, t) => `Kill ${amount(n, t)} with mini-crits`,
 	kill_sentry: (n, t) => `Kill ${amount(n, t)} with a sentry gun`,
+	outlive: (n, t) => `Outlive ${amount(n, t)}`,
 	play_round: (n) => `Play ${amount(n, w("round"))}`,
 	push_payload: (n) => `Push the cart ${amount(n, w("unit"))}`,
 };
+
+const COMPLETE_QUESTS =
+	/^Complete Quests(?:: ([\d,]+) (?:quest|daily contract)s?)?$/u;
+
+/**
+ * A stored contract name or goal line from before quests became daily
+ * contracts: "Complete Quests: 3 quests" reads "Complete 3 daily contracts".
+ * Only that legacy text changes, so names players and staff write stay.
+ */
+export const contractWords = (text: string): string =>
+	text.replace(COMPLETE_QUESTS, (_all, count?: string) =>
+		count
+			? `Complete ${count} daily contract${count === "1" ? "" : "s"}`
+			: "Complete daily contracts"
+	);
 
 export const className = (c: TfClassName): string =>
 	c.charAt(0).toUpperCase() + c.slice(1);
@@ -139,6 +156,10 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 		? phrase(goal, target) + actorWords(rule)
 		: `${rule.moduleDescription || rule.module}${actorWords(rule)}: ${amount(goal, unit)}`;
 	const notes = ruleNotes(rule.filter);
+	// It counts in these modes alone, so a rule that names none says which.
+	if (rule.module === "outlive" && !rule.filter?.gamemodes?.any?.length) {
+		notes.push(`Modes without respawns: ${LAST_LIFE_MODES.join(", ")}`);
+	}
 	const self = rule.filter?.self;
 	const counted = [
 		rule.moduleClass === "amount"

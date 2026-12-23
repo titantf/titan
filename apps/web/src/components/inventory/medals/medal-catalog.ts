@@ -1,6 +1,7 @@
 import {
 	LEGACY_BADGE_TITAN1,
 	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
 } from "@hype/contracts/flair-legacy";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 
@@ -37,7 +38,7 @@ import {
  *
  *   career:<grade>:<tier>, prestige:<metal>:<stars>, season:<rim>:<stars>,
  *   pass:number, collector:<items|cards>:<rank>:<0|1>, rebirth:<n>,
- *   season-end:<kind>[:xmas], season-rank:<metal>[:xmas], legacy:<1|2>,
+ *   season-end:<kind>[:xmas], season-rank:<metal>[:xmas], legacy:<1|2|3>,
  *   and the families of medal-kit.ts (medal-families.ts)
  *
  * Pure: no React, no fetching. medal-collection.tsx draws it.
@@ -118,11 +119,14 @@ function careerGroups(best: number): MedalGroup[] {
 
 function legacyDetail(
 	earned: boolean,
-	generation: 1 | 2,
+	generation: 1 | 2 | 3,
 	year: number | null
 ): string | null {
 	if (!earned) {
 		return null;
+	}
+	if (generation === 3) {
+		return "On Titan 3";
 	}
 	if (generation === 2) {
 		return year ? `Joined Titan 2 in ${year}` : "On Titan 2 from its start";
@@ -208,11 +212,30 @@ function rebirthGroup(sources: MedalSources): MedalGroup {
  * they were on gives one: a Titan 1 player came over to Titan 2 with their
  * account (it is on Titan 2's list), so they hold both medals.
  */
-function legacyEarned(owned: ReadonlySet<string>, generation: 1 | 2) {
+function legacyEarned(owned: ReadonlySet<string>, generation: 1 | 2 | 3) {
+	if (generation === 3) {
+		return owned.has(LEGACY_BADGE_TITAN3);
+	}
 	return generation === 1
 		? owned.has(LEGACY_BADGE_TITAN1)
 		: owned.has(LEGACY_BADGE_TITAN2) || owned.has(LEGACY_BADGE_TITAN1);
 }
+
+/** How to get each legacy medal, and its name. */
+const LEGACY_MEDALS = {
+	1: {
+		how: "Only for Titan 2 accounts from before June 2018, who came over from Titan 1.",
+		name: "Titan 1 medal",
+	},
+	2: {
+		how: "Only for players from Titan 2, Titan 1 players included.",
+		name: "Titan 2 Legacy",
+	},
+	3: {
+		how: "Sign in to titan.tf or play on a Titan server.",
+		name: "Titan 3 medal",
+	},
+} as const;
 
 function legacyGroup(sources: MedalSources): MedalGroup {
 	const owned = new Set(sources.flair?.owned ?? []);
@@ -220,8 +243,8 @@ function legacyGroup(sources: MedalSources): MedalGroup {
 	return group(
 		"legacy",
 		"Legacy medals",
-		"For players who were on Titan 2, read from its list of accounts by Steam account.",
-		([1, 2] as const).map((generation) => {
+		"One for each Titan you were on, by your Steam account. The first two are only for players who were on Titan 2.",
+		([1, 2, 3] as const).map((generation) => {
 			const earned = legacyEarned(owned, generation);
 			return {
 				art: {
@@ -232,13 +255,10 @@ function legacyGroup(sources: MedalSources): MedalGroup {
 				detail: legacyDetail(earned, generation, year),
 				earned,
 				family: "legacy",
-				how:
-					generation === 1
-						? "Only for Titan 2 accounts from before June 2018, who came over from Titan 1."
-						: "Only for players from Titan 2, Titan 1 players included.",
+				how: LEGACY_MEDALS[generation].how,
 				id: `legacy-${generation}`,
 				model: `legacy:${generation}`,
-				name: generation === 1 ? "Titan 1 medal" : "Titan 2 Legacy",
+				name: LEGACY_MEDALS[generation].name,
 				year: generation === 2 ? year : null,
 			} satisfies Medal;
 		})

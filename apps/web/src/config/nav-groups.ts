@@ -7,12 +7,12 @@ import {
 	FlameIcon,
 	Gamepad2Icon,
 	GavelIcon,
+	GiftIcon,
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
 	InfoIcon,
 	LibraryBigIcon,
-	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
 	MessageCircleIcon,
@@ -32,6 +32,7 @@ import {
 
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
+import { LEADERBOARD_CHILDREN } from "./leaderboard-pages";
 import { MARKET_CHILDREN } from "./market-pages";
 import { eventsNavItem } from "./nav-events";
 import { siteNavGroups } from "./nav-groups-site";
@@ -116,31 +117,12 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				children: [
-					{
-						href: "/leaderboards/seasons",
-						keywords: ["season", "season xp", "season level"],
-						title: "Seasons",
-					},
-					{ href: "/leaderboards/activity", title: "Activity" },
-					{ href: "/leaderboards/arcade", title: "Arcade" },
-					{ href: "/leaderboards/countries", title: "Countries" },
-					{ href: "/leaderboards/dodgeball", title: "Dodgeball" },
+					// The boards: the same list as the tabs on their pages (#1334).
+					...LEADERBOARD_CHILDREN,
 					{
 						href: "/titles",
 						keywords: ["title of the day", "region owners"],
 						title: "Titles",
-					},
-					{
-						href: "/leaderboards/titles",
-						keywords: ["titles leaderboard", "most titles"],
-						title: "Most titles",
-					},
-					// A tab of the Overall board (was the /couples page); the
-					// command palette lists it, the menus do not.
-					{
-						href: "/leaderboards?tab=couples",
-						keywords: ["couples", "weddings", "marriage"],
-						title: "Couples",
 					},
 				],
 				href: "/leaderboards",
@@ -214,15 +196,6 @@ export const navGroups: NavGroup[] = [
 				icon: InfoIcon,
 				keywords: ["landing", "welcome", "what is titan", "front page"],
 				title: "About Titan",
-			},
-			{
-				// The Titan Universe guide on universe.titan.tf (GitBook): a row
-				// of More from Titan in the account menu ("Explore" signed out).
-				external: true,
-				href: EXTERNAL_LINKS.universe,
-				icon: LibraryIcon,
-				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
-				title: "Universe",
 			},
 			{
 				// Titan 3's release notes (#1421): the site's own patch notes are
@@ -376,6 +349,8 @@ export const navGroups: NavGroup[] = [
 			{
 				// The casino, crates and arcade are 18+: hidden for under-18 players.
 				adultOnly: true,
+				// Giveaways is a row of its own, right under this one (#1523).
+				apart: ["/arcade/giveaways"],
 				children: [
 					{
 						href: "/arcade/farm",
@@ -392,13 +367,20 @@ export const navGroups: NavGroup[] = [
 					{ href: "/arcade/jackpot", title: "Jackpot" },
 					{ href: "/arcade/lottery", title: "Lottery" },
 					{ href: "/arcade/breakthesafe", title: "Break the Safe" },
-					{ href: "/arcade/giveaways", title: "Giveaways" },
 				],
 				href: "/arcade",
 				icon: Gamepad2Icon,
 				keywords: ["casino", "games", "minigame", "climb", "daily game"],
 				newBadge: "arcade",
 				title: "Arcade",
+			},
+			{
+				// Under /arcade, so it is 18+ like every page there.
+				adultOnly: true,
+				href: "/arcade/giveaways",
+				icon: GiftIcon,
+				keywords: ["giveaway", "free items", "raffle", "arcade"],
+				title: "Giveaways",
 			},
 			{
 				href: "/battlepass",
@@ -415,13 +397,23 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/contracts/campaign",
-						keywords: [
-							"campaign contracts",
-							"challenges",
-							"campaigns",
-							"community goal",
-						],
+						keywords: ["campaign contracts", "challenges", "campaigns"],
 						title: "Campaign",
+					},
+					{
+						href: "/contracts/community",
+						keywords: [
+							"community contract",
+							"community goal",
+							"community challenge",
+							"weekly goal",
+						],
+						title: "Community",
+					},
+					{
+						href: "/contracts/team",
+						keywords: ["team contracts", "red vs blu", "running now"],
+						title: "Team",
 					},
 					{
 						href: "/contracts/bounties",
@@ -433,13 +425,6 @@ export const navGroups: NavGroup[] = [
 							"side contracts",
 						],
 						title: "Market",
-					},
-					{
-						// Campaign contracts' header links it; out of the rail (#1334).
-						href: "/contracts/campaign/law-modules",
-						keywords: ["law"],
-						paletteOnly: true,
-						title: "LAW modules",
 					},
 				],
 				href: "/contracts",

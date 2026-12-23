@@ -18,7 +18,7 @@ export default async function NewInvoicePage() {
 		body = <StaffDenied status={res.status} />;
 	} else if (res.data.items.length === 0) {
 		body = (
-			<p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+			<p className="rounded-lg bg-tint p-4 text-muted-foreground text-sm">
 				There are no active sponsored servers.
 			</p>
 		);

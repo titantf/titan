@@ -2,56 +2,23 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { PlayIcon, SquareIcon } from "lucide-react";
-import { useState } from "react";
 
 import { usePlay } from "../lib/game-run";
-import {
-	idleOptions,
-	idlePick,
-	idleServerName,
-	idleServers,
-} from "../lib/idle-mode";
-import { keys, useCommand, useServers, useSettings } from "../lib/queries";
+import { idleOptions } from "../lib/idle-mode";
 import { SETTINGS } from "../lib/settings-index";
+import { useIdleMode } from "../lib/use-idle-mode";
 import { Dot } from "./page";
 import { Row } from "./settings-rows";
 
-/** Why Start can't be pressed now, under the row's description. */
-function blocker(
-	running: boolean,
-	loading: boolean,
-	count: number
-): string | null {
-	if (running) {
-		return "TF2 is running. Close it to start Idle mode.";
-	}
-	if (loading) {
-		return null;
-	}
-	return count === 0 ? "No titan server can be joined right now." : null;
-}
-
 /**
- * Settings → Game (#1211): pick a titan server, Start runs TF2 text-only on
- * it, and while that TF2 runs the row shows it with Stop.
+ * Settings → Game (#1211), the second way in beside PLAY's menu (#1505) and
+ * on the same state: pick a titan server, Start runs TF2 text-only on it, and
+ * while that TF2 runs the row shows it with Stop.
  */
 export function IdleModeRow() {
-	const servers = useServers();
-	const saved = useSettings().data?.idleServer;
 	const play = usePlay();
-	const start = useCommand("start_idle", [keys.settings]);
-	const [chosen, setChosen] = useState<string | null>(null);
-	const joinable = idleServers(servers.data);
-	const pick = idlePick(joinable, chosen, saved);
-	const { idle } = play;
-	const runningOn = idleServerName(servers.data, saved);
-	const busy = idle === "starting" || start.isPending;
-	const stopNote = play.canStop
-		? null
-		: "To stop it, press Stop on TF2 in your Steam library.";
-	const note = idle
-		? stopNote
-		: blocker(play.running, servers.isPending, joinable.length);
+	const idle = useIdleMode(play);
+	const { busy, joinable, note, runningOn } = idle;
 
 	return (
 		<Row
@@ -64,7 +31,7 @@ export function IdleModeRow() {
 			id="idle-mode"
 			setting="idle-mode"
 		>
-			{idle === "running" ? (
+			{play.idle === "running" ? (
 				<>
 					<Badge variant="secondary">
 						<Dot tone="ok" />
@@ -87,16 +54,14 @@ export function IdleModeRow() {
 						className="w-72"
 						disabled={busy || play.running || joinable.length === 0}
 						id="idle-mode"
-						onValueChange={setChosen}
+						onValueChange={idle.choose}
 						options={idleOptions(joinable)}
-						placeholder={
-							servers.isPending ? "Loading servers…" : "Pick a server"
-						}
-						value={pick?.serverId ?? ""}
+						placeholder={idle.loading ? "Loading servers…" : "Pick a server"}
+						value={idle.pick?.serverId ?? ""}
 					/>
 					<Button
-						disabled={busy || play.running || !pick}
-						onClick={() => pick && start.mutate({ serverId: pick.serverId })}
+						disabled={!idle.canStart}
+						onClick={() => idle.start()}
 						variant="outline"
 					>
 						<PlayIcon data-icon="inline-start" />

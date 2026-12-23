@@ -16,6 +16,21 @@ describe("the inventory's category in the address", () => {
 		expect(categoryFromParam("chests", true)).toBe("Chest");
 		expect(categoryFromParam("cosmetics", true)).toBe("Cosmetics");
 		expect(categoryFromParam("name tag", true)).toBe("Name Tag");
+		expect(categoryFromParam("Medal", true)).toBe("Medal");
+		expect(categoryFromParam("medal", false)).toBe("Medal");
+	});
+
+	test("reads the names players see", () => {
+		expect(categoryFromParam("title", true)).toBe("Player Title");
+		expect(categoryFromParam("Battle Cry", false)).toBe("Battle Call");
+	});
+
+	test("a type the list does not know yet still gets a chip", () => {
+		expect(inventoryCategories(false, ["Trail", "Sticker"]).at(-1)).toBe(
+			"Sticker"
+		);
+		expect(categoryFromParam("sticker", false, ["Sticker"])).toBe("Sticker");
+		expect(categoryFromParam("sticker", false)).toBe("Any");
 	});
 
 	test("no category or an unknown one shows every item", () => {
@@ -53,13 +68,20 @@ describe("the inventory's category in the address", () => {
 });
 
 describe("the inventory's search and filters in the address", () => {
-	const DEFAULTS = { fresh: false, order: 1, search: "" };
+	const DEFAULTS = {
+		fresh: false,
+		order: 1,
+		quality: "",
+		search: "",
+		tradable: false,
+	};
 
 	test("what is written is what Back reads", () => {
 		for (const filters of [
 			DEFAULTS,
-			{ fresh: false, order: 3, search: "party hat" },
-			{ fresh: true, order: 8, search: "50% & more" },
+			{ ...DEFAULTS, order: 3, search: "party hat" },
+			{ ...DEFAULTS, fresh: true, order: 8, search: "50% & more" },
+			{ ...DEFAULTS, quality: "Mythic", tradable: true },
 		]) {
 			const address = withFilters("", filters);
 			expect(filtersFromParams(new URLSearchParams(address))).toEqual(filters);
@@ -68,7 +90,9 @@ describe("the inventory's search and filters in the address", () => {
 
 	test("the default view leaves the address clean", () => {
 		expect(withFilters("", DEFAULTS)).toBe("");
-		expect(withFilters("q=hat&sort=3&new=1", DEFAULTS)).toBe("");
+		expect(
+			withFilters("q=hat&sort=3&new=1&rarity=Epic&tradable=1", DEFAULTS)
+		).toBe("");
 		expect(withFilters("", { ...DEFAULTS, search: "  " })).toBe("");
 	});
 
@@ -79,6 +103,14 @@ describe("the inventory's search and filters in the address", () => {
 		expect(withCategory("q=hat&sort=3", "Trail")).toBe(
 			"?q=hat&sort=3&category=Trail"
 		);
+	});
+
+	test("a rarity reads whatever its case", () => {
+		const params = new URLSearchParams("rarity=mythic&tradable=yes");
+		expect(filtersFromParams(params)).toMatchObject({
+			quality: "Mythic",
+			tradable: false,
+		});
 	});
 
 	test("an unknown sort is the default one", () => {

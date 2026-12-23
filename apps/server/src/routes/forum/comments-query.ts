@@ -1,4 +1,5 @@
 // Query of GET /api/forum/threads/:id/comments.
+import { FORUM_REPLY_SORTS } from "@hype/contracts/forum";
 import { z } from "zod";
 import {
 	COMMENTS_DEFAULT_LIMIT,
@@ -15,4 +16,6 @@ export const commentsQuery = z.object({
 		.min(1)
 		.max(COMMENTS_MAX_LIMIT)
 		.default(COMMENTS_DEFAULT_LIMIT),
+	/** Order of the top-level comments; the replies under one stay oldest first. */
+	sort: z.enum(FORUM_REPLY_SORTS).default("oldest"),
 });

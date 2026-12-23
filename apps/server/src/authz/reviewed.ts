@@ -11,12 +11,14 @@ export const KNOWN: Record<string, string> = {
 	"userA PATCH /api/core/settings/plus": "Titan+ required (handler, 403)",
 	"userB PATCH /api/core/settings/plus": "Titan+ required (handler, 403)",
 	"native PATCH /api/core/settings/plus": "Titan+ required (handler, 403)",
+	"motd PATCH /api/core/settings/plus": "Titan+ required (handler, 403)",
 	...Object.fromEntries(
 		[
 			"inventory",
 			"inventory/:inventoryId",
 			"networth",
 			"farm",
+			"launcher",
 			"favorite-servers",
 		].map((p) => [
 			`game GET /api/game/v1/players/:steamId64/${p}`,

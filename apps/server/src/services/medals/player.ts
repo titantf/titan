@@ -1,7 +1,7 @@
 // Anyone's medals (titantf/titan#769): what the Medals card on every profile
 // needs beyond the levels and seasons reads, for any visitor, signed in or
-// not. The family medals' progress (./progress.ts) and the legacy medal from
-// the Titan 2 roster (../flair/legacy.ts), cut to what a medal shows: the
+// not. The family medals' progress (./progress.ts) and the legacy medals
+// (../flair/legacy.ts), cut to what a medal shows: the
 // donor total becomes the start of its tier and the join date its day.
 // Nothing else of the account leaves here (no ids, emails or amounts).
 //
@@ -13,7 +13,7 @@ import {
 } from "@hype/contracts/medal-progress";
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
-import { heldLegacyBadge } from "../flair/legacy";
+import { heldLegacyBadges } from "../flair/legacy";
 import { socialForbidden, socialNotFound } from "../social/errors";
 import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
@@ -45,12 +45,12 @@ async function readMedals(
 			steamId,
 			userId: String(userId),
 		}),
-		heldLegacyBadge(steamId),
+		heldLegacyBadges(steamId),
 	]);
 	return {
 		flair: {
-			badgeYear: legacy?.year ?? null,
-			owned: legacy ? [legacy.id] : [],
+			badgeYear: legacy[0]?.year ?? null,
+			owned: legacy.map((badge) => badge.id),
 		},
 		progress: {
 			...progress,

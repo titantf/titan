@@ -3,9 +3,11 @@
 // launcher use too (packages/contracts/src/player-settings.ts). A choice is
 // written with TitanAPI_SetSetting (coalesced into `player.settings.set`,
 // last-write-wins per key against website edits), so leaving the menu after a
-// change only prints that it is saved. Three rows run the command that owns
-// them: third person (titan-cosmetics), the chat prefix (titan-chat) and the
-// radio volume (titan-cosmetics). Titan+ choices are no game settings: the
+// change only prints that it is saved. Four rows run the command that owns
+// them: third person (titan-cosmetics), the chat prefix (titan-chat), the
+// radio volume (titan-cosmetics) and the MvM upgrade order (titan-mvm).
+// Footprints, killstreak sheen and killstreaker have many
+// options: their row opens the menu of titan-cosmetics, which leads back here. Titan+ choices are no game settings: the
 // title and the trail change through titan-plus, the colours on the website.
 // HUD hiding (m_iHideHUD) is per-life and local, as before.
 
@@ -136,11 +138,39 @@ static int Settings_Value(int client, int def)
 	return Setting_Get(client, g_TitanSettings[def].key, fallback);
 }
 
-/** An API built before the side panel's Auto mode (#1419) does not send `sidePanel`: no row for it. */
+/** Empty is Titan's order. False while titan-api's settings lack the key. */
+static bool Settings_UpgradeOrder(int client, bool &own)
+{
+	char text[8];
+	bool served = g_bApi && TitanAPI_GetSettingString(client, "mvmUpgradeOrder", text, sizeof(text));
+	own = served && text[0] != '\0';
+	return served;
+}
+
+/**
+ * No row for a setting the API does not send: this list is newer than the website then, and
+ * the choice would be lost. Only for settings the API always sends once it knows them.
+ */
 static bool Settings_IsServed(int client, int def)
 {
-	int value;
-	return !StrEqual(g_TitanSettings[def].key, "sidePanel") || (g_bApi && TitanAPI_GetSetting(client, "sidePanel", value));
+	if (StrEqual(g_TitanSettings[def].key, "mvmUpgradeOrder"))
+	{
+		bool own;
+		return Settings_UpgradeOrder(client, own);
+	}
+	static const char keys[][] = {
+		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
+		"skinWeapons"
+	};
+	for (int i = 0; i < sizeof(keys); i++)
+	{
+		if (StrEqual(g_TitanSettings[def].key, keys[i]))
+		{
+			int value;
+			return g_bApi && TitanAPI_GetSetting(client, keys[i], value);
+		}
+	}
+	return true;
 }
 
 static void Settings_ItemText(int client, int def, char[] out, int maxlen)
@@ -168,8 +198,14 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 		}
 		default:
 		{
+			bool own;
 			Settings_PlusValue(client, def, shown, sizeof(shown));
-			if (shown[0] == '\0')
+			if (StrEqual(g_TitanSettings[def].key, "mvmUpgradeOrder"))
+			{
+				Settings_UpgradeOrder(client, own);
+				strcopy(shown, sizeof(shown), own ? "Yours" : "Titan's");
+			}
+			else if (shown[0] == '\0')
 			{
 				strcopy(shown, sizeof(shown), g_TitanSettings[def].type == TitanSetting_Colour ? "Default" : "None");
 			}
@@ -276,6 +312,27 @@ static void Settings_SelectPlus(int client, int def)
 	}
 }
 
+/** A row with a menu of its own in titan-cosmetics. True when that menu is open now. */
+static bool Settings_OpenChoice(int client, const char[] key)
+{
+	char command[16], list[8];
+	if (StrEqual(key, "footprints"))
+	{
+		strcopy(command, sizeof(command), "sm_footprints");
+	}
+	else if (StrEqual(key, "killstreakSheen") || StrEqual(key, "killstreakEffect"))
+	{
+		strcopy(command, sizeof(command), "sm_sheen");
+		strcopy(list, sizeof(list), StrEqual(key, "killstreakSheen") ? "sheen" : "effect");
+	}
+	if (command[0] == '\0' || !CommandExists(command))
+	{
+		return false;
+	}
+	FakeClientCommand(client, "%s %s", command, list);
+	return true;
+}
+
 static void Settings_Select(int client, const char[] key)
 {
 	for (int i = 0; i < sizeof(g_sHideKeys); i++)
@@ -349,6 +406,17 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		{
 			char key[32];
 			menu.GetItem(item, key, sizeof(key));
+			if (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder"))
+			{
+				// titan-mvm's menu takes the place of this one.
+				Settings_Saved(client);
+				FakeClientCommand(client, "sm_upgradeorder");
+				return 0;
+			}
+			if (Settings_OpenChoice(client, key))
+			{
+				return 0;
+			}
 			Settings_Select(client, key);
 			// The chat prefix command updates the setting on the next frame.
 			DataPack pack = new DataPack();

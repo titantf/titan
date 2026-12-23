@@ -3,6 +3,7 @@
 import type { Route } from "next";
 
 export type {
+	MarketPrice,
 	SendPostOfferBody,
 	TradePost,
 	TradePostBody,

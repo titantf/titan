@@ -97,7 +97,7 @@ bool Takeover_Claim(int kind, int client, const char[] value, bool presentOnly, 
 	{
 		strcopy(claim.steamId, sizeof(claim.steamId), "unknown");
 	}
-	GetClientName(client, claim.name, sizeof(claim.name));
+	Titan_CleanClientName(client, claim.name, sizeof(claim.name));
 	strcopy(claim.value, sizeof(claim.value), value);
 	s_hClaims[kind].PushArray(claim, sizeof(claim));
 	s_fLastClaim[kind] = GetEngineTime();

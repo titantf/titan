@@ -20,7 +20,8 @@
 //   seconds, it leaves: no kill is reported and the wave ends.
 // - Full damage: no hold to LEGENDS_HIT_CAP and no body resistance (stats.sp).
 //   A hit still scores at most LEGENDS_HIT_CAP; what no scored hit took is
-//   the kill's `remaining`, so the pool loses exactly the robot health.
+//   the kill's `remaining` (spawn-options.sp), so the pool loses exactly the
+//   robot's pool points. On x1000 its health is many times those (#1464).
 // One line at promotion:
 //   "Legends: Legend <n> <name> (slot <s>) on MvM: bomb pickup blocked, wave member no (wave count X -> Y), damage cap none (#1294)"
 
@@ -34,7 +35,6 @@
 static char s_sMvmIcon[MAX_LEGENDS_ACTIVE][64];
 static bool s_bMvmMini[MAX_LEGENDS_ACTIVE];
 static bool s_bMvmInWave[MAX_LEGENDS_ACTIVE]; // still on the wave bar (its icon could not change)
-static int s_iMvmScored[MAX_LEGENDS_ACTIVE];
 static int s_iMvmEmpty[MAX_LEGENDS_ACTIVE];
 
 /** Spawn_Promote, before the legend's class: the icon and giant flag its robot spawned with. */
@@ -56,7 +56,6 @@ void MvmBoss_Capture(int client, int slot)
 /** Spawn_Promote, once it is the legend: no bomb, no wave, its bot hunts (see the top of the file). */
 void MvmBoss_Promoted(int client, int slot)
 {
-	s_iMvmScored[slot] = 0;
 	s_iMvmEmpty[slot] = 0;
 	s_bMvmInWave[slot] = false;
 	if (!g_bRobotServer)
@@ -138,28 +137,6 @@ bool MvmBoss_Blocks(int entity, int other)
 bool MvmBoss_FullHits(int slot)
 {
 	return g_bRobotServer && !g_bBossNeutral[slot];
-}
-
-/** Fight_OnTakeDamage: the damage a player's hit deals; `credited` is what it scores. */
-float MvmBoss_Hit(int slot, float damage, float capped, int credited)
-{
-	if (!MvmBoss_FullHits(slot))
-	{
-		return capped;
-	}
-	s_iMvmScored[slot] += credited;
-	return damage;
-}
-
-/** `remaining` of the kill: the robot health no scored hit took (a hit above the cap takes more than it scores). */
-int MvmBoss_Remaining(int slot, int remaining)
-{
-	if (!MvmBoss_FullHits(slot))
-	{
-		return remaining;
-	}
-	int left = g_iBossRobotHealth[slot] - s_iMvmScored[slot];
-	return left < 0 ? 0 : left;
 }
 
 /** Each power tick (unstick.sp Unstick_Tick): no bomb in hand, and the legend leaves once its wave has no robot left (true: it left). */

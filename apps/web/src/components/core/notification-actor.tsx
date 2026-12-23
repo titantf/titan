@@ -23,17 +23,13 @@ const ABOVE_ROW = "pointer-events-auto relative z-10";
 function Face({
 	actor,
 	className,
-	hat,
 }: {
 	actor: NotificationActor | null;
 	className?: string;
-	/** Off in a stack, where the hats would cover the next face. */
-	hat?: boolean;
 }) {
 	return actor?.steamId ? (
 		<PlayerPicture
 			className={className}
-			hat={hat}
 			player={{ ...actor, name: actor.name ?? actor.steamId }}
 		/>
 	) : (
@@ -126,7 +122,7 @@ export function ActorStack({
 					style={{ zIndex: 13 - index }}
 					tabIndex={-1}
 				>
-					<Face actor={actor} className="size-6" hat={false} />
+					<Face actor={actor} className="size-6" />
 				</PlayerLink>
 			))}
 		</span>

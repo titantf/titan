@@ -15,7 +15,7 @@ import type { MouseEvent } from "react";
 import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
-import { formatUtcDate } from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { joinDate, plusState } from "./people-format";
 
@@ -28,7 +28,7 @@ function BanPill({ user }: { user: AdminUserRow }) {
 		return <span className="text-muted-foreground">Active</span>;
 	}
 	const rest = user.banExpires
-		? `until ${formatUtcDate(user.banExpires)}`
+		? `until ${formatViewerDate(user.banExpires)}`
 		: "for good";
 	return (
 		<span>

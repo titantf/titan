@@ -97,7 +97,7 @@ const DAY_LABEL = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "UTC",
 });
 
-/** "3 Dec" for "2026-12-03" (the days are UTC days). */
+/** "3 Dec" for "2026-12-03" (a date, the same in every zone). */
 export const dayLabel = (date: string): string =>
 	DAY_LABEL.format(new Date(`${date}T00:00:00Z`));
 

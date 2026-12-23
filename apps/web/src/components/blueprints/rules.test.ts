@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
 import { autoFill } from "./fill";
-import { lockOf, matches, slotsOf, validatePicks } from "./rules";
+import {
+	freeableLock,
+	freed,
+	lockOf,
+	matches,
+	slotFor,
+	slotsOf,
+	validatePicks,
+} from "./rules";
 import { ITEMS } from "./sample-blueprints";
 import { bp, copies, own, pickAt, row } from "./test-kit";
 import type { OwnedItem } from "./types";
@@ -25,6 +33,50 @@ describe("locks", () => {
 
 	test("an untradable item is not locked", () => {
 		expect(lockOf(own(ITEMS.cookies, { tradable: false }))).toBeNull();
+	});
+});
+
+describe("freeing an item", () => {
+	const rares = bp("combine-rare");
+
+	test("one lock comes off at a time, the next one shows", () => {
+		const item = own(ITEMS.blade, { equipped: true, favourite: true });
+		expect(freeableLock(item)).toBe("equipped");
+		const once = freed(item, "equipped");
+		expect(freeableLock(once)).toBe("favourite");
+		expect(freeableLock(freed(once, "favourite"))).toBeNull();
+		const traded = own(ITEMS.blade, { inTrade: true });
+		expect(freed(traded, "trade").inTrade).toBe(false);
+	});
+
+	test("an uncraftable item cannot be freed", () => {
+		const item = own(ITEMS.blade, { favourite: true, uncraftable: true });
+		expect(freeableLock(item)).toBeNull();
+	});
+
+	test("a freed item goes into the slot being filled, or one it fits", () => {
+		const item = own(ITEMS.blade);
+		expect(slotFor(rares, item, {}, [item], "in:2")?.key).toBe("in:2");
+		expect(slotFor(rares, item, {}, [item], "refined:0")?.key).toBe("in:0");
+		expect(slotFor(rares, own(ITEMS.cookies), {}, [])).toBeUndefined();
+	});
+
+	test("an item that is still locked, or in a slot already, stays out", () => {
+		const locked = own(ITEMS.blade, { listed: true });
+		expect(slotFor(rares, locked, {}, [locked])).toBeUndefined();
+		const item = own(ITEMS.blade);
+		const picks = { "in:1": item };
+		expect(slotFor(rares, item, picks, [item])).toBeUndefined();
+	});
+
+	test("a 'same item' row that is started takes no other item", () => {
+		const dupes = bp("combine-duplicates");
+		const [first, second] = copies(ITEMS.cookies, 2) as [OwnedItem, OwnedItem];
+		const candy = own(ITEMS.candies);
+		const inventory = [first, second, candy];
+		const picks = { "in:1": first };
+		expect(slotFor(dupes, candy, picks, inventory)).toBeUndefined();
+		expect(slotFor(dupes, second, picks, inventory)?.key).toBe("in:0");
 	});
 });
 

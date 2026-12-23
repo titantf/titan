@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { againText, craftHint, issueChip, slotLabel } from "./labels";
+import {
+	againText,
+	craftHint,
+	FREE_TEXT,
+	issueChip,
+	slotLabel,
+} from "./labels";
 import { slotsOf } from "./rules";
 import { ITEMS } from "./sample-blueprints";
 import { bp, own } from "./test-kit";
@@ -42,6 +48,19 @@ describe("the line next to Craft", () => {
 		expect(againText(0)).toBe("Daily limit reached. It resets at 00:00 UTC.");
 		expect(againText(null)).toBe(
 			"You do not have the items to craft this again"
+		);
+	});
+});
+
+describe("the words that free an item", () => {
+	test("only what can't be undone asks first", () => {
+		expect(FREE_TEXT.equipped.ask).toBeUndefined();
+		expect(FREE_TEXT.favourite.ask).toBeUndefined();
+		expect(FREE_TEXT.listed.ask?.title("Rare Blade Trail")).toBe(
+			"Remove your listing of Rare Blade Trail?"
+		);
+		expect(FREE_TEXT.trade.ask?.title("Rare Blade Trail")).toBe(
+			"Cancel the trade offer that includes Rare Blade Trail?"
 		);
 	});
 });

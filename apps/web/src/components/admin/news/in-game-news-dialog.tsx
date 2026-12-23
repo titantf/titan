@@ -28,7 +28,8 @@ import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { toUtcInputValue } from "@/lib/utc";
+import { toViewerInput } from "@/lib/utc";
+import { shiftInput } from "@/lib/zoned-input";
 
 import { MenuPreview } from "./menu-preview";
 import {
@@ -42,10 +43,9 @@ import {
 	newsFromRow,
 	newsInput,
 	newsRunAgain,
-	shiftUtcInput,
 	WEEK_MS,
 } from "./news-form";
-import { UtcDateTimeField } from "./utc-field";
+import { ZonedDateTimeField } from "./utc-field";
 
 export const GAME_NEWS_KEY = ["admin", "news", "game"] as const;
 
@@ -139,6 +139,7 @@ function NewsForm({
 		},
 	});
 
+	const now = () => toViewerInput(new Date(), values.zone);
 	const left = IN_GAME_NEWS_BODY_MAX - values.body.length;
 	return (
 		<form
@@ -210,7 +211,7 @@ function NewsForm({
 					{form.error(NEWS_FIELD.link)}
 				</Field>
 				<div className="grid gap-5 sm:grid-cols-2">
-					<UtcDateTimeField
+					<ZonedDateTimeField
 						error={form.error(NEWS_FIELD.startsAt)}
 						id={NEWS_FIELD.startsAt}
 						invalid={form.invalid(NEWS_FIELD.startsAt)}
@@ -220,22 +221,23 @@ function NewsForm({
 							{
 								hint: "Set From to now",
 								label: "Now",
-								value: () => toUtcInputValue(new Date()),
+								value: now,
 							},
 							{
 								hint: "Set From to one day from now",
 								label: "+1 day",
-								value: () => toUtcInputValue(new Date(Date.now() + DAY_MS)),
+								value: () => shiftInput(now(), DAY_MS),
 							},
 							{
 								hint: "Set From to one week from now",
 								label: "+1 week",
-								value: () => toUtcInputValue(new Date(Date.now() + WEEK_MS)),
+								value: () => shiftInput(now(), WEEK_MS),
 							},
 						]}
 						value={values.startsAt}
+						zone={values.zone}
 					/>
-					<UtcDateTimeField
+					<ZonedDateTimeField
 						error={form.error(NEWS_FIELD.endsAt)}
 						id={NEWS_FIELD.endsAt}
 						invalid={form.invalid(NEWS_FIELD.endsAt)}
@@ -245,15 +247,16 @@ function NewsForm({
 							{
 								hint: "Set To to one day after From",
 								label: "From +1 day",
-								value: () => shiftUtcInput(values.startsAt, DAY_MS),
+								value: () => shiftInput(values.startsAt, DAY_MS),
 							},
 							{
 								hint: "Set To to one week after From",
 								label: "From +1 week",
-								value: () => shiftUtcInput(values.startsAt, WEEK_MS),
+								value: () => shiftInput(values.startsAt, WEEK_MS),
 							},
 						]}
 						value={values.endsAt}
+						zone={values.zone}
 					/>
 				</div>
 			</FieldGroup>

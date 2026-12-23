@@ -1,7 +1,8 @@
 "use client";
 
-// Insights of a post, for its author only (#790): Views, Viewers, Profile
-// visits and Follows against the author's typical post, and views over time.
+// Insights of a post, for its author (#790) and staff (#1528): Views,
+// Viewers, Profile visits and Follows against the author's typical post, and
+// views over time.
 import type {
 	InsightAudience,
 	InsightMetric,
@@ -27,7 +28,11 @@ import {
 	usePostInsights,
 } from "./insights-queries";
 import { PickMenu } from "./pick-menu";
-import { ViewsChart } from "./views-chart";
+import {
+	POST_CHART_LABELS,
+	STAFF_POST_CHART_LABELS,
+	ViewsChart,
+} from "./views-chart";
 
 const METRICS: { key: keyof PostInsights["metrics"]; label: string }[] = [
 	{ key: "views", label: "Views" },
@@ -41,6 +46,14 @@ const COMPARE_LABEL = {
 	lower: "Lower",
 	typical: "Typical",
 } as const;
+
+/** The words around a post's numbers: the author's own, or staff's. */
+export const postLabels = (own: boolean) =>
+	own ? POST_CHART_LABELS : STAFF_POST_CHART_LABELS;
+
+/** The Insights page of the whole profile (#924), on this post or reply. */
+export const allInsightsHref = (postId?: string) =>
+	(postId ? `/insights?post=${postId}` : "/insights") as Route;
 
 export const insightsHref = (postId: string) =>
 	`/activity/${postId}/insights` as Route;
@@ -95,7 +108,7 @@ export function MetricList<K extends string>({
 				<div
 					className={cn(
 						"flex items-baseline justify-between gap-2",
-						tiles ? "flex-col rounded-xl border p-3" : "py-1.5"
+						tiles ? "flex-col rounded-xl bg-tint p-3" : "py-1.5"
 					)}
 					key={key}
 				>
@@ -122,12 +135,22 @@ export function MetricList<K extends string>({
 /** The four numbers, as rows (the card) or tiles (the insights page). */
 export function InsightNumbers({
 	data,
+	own,
 	tiles = false,
 }: {
 	data: PostInsights;
+	/** The viewer wrote the post (else: staff). */
+	own: boolean;
 	tiles?: boolean;
 }) {
-	return <MetricList items={METRICS} metrics={data.metrics} tiles={tiles} />;
+	return (
+		<MetricList
+			items={METRICS}
+			metrics={data.metrics}
+			tiles={tiles}
+			typicalLabel={postLabels(own).typical}
+		/>
+	);
 }
 
 /** Who and which span the numbers cover (`children`: more pickers first). */
@@ -163,20 +186,27 @@ export function InsightFilters({
 	);
 }
 
+/** Who sees these numbers, said to the author (`own`) or to staff. */
 export function PrivateNote({
-	children = "Only you can see these numbers.",
+	children,
+	own,
 }: {
+	/** Other words, such as whose numbers staff look at. */
 	children?: ReactNode;
+	own: boolean;
 }) {
 	return (
 		<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 			<LockIcon aria-hidden className="size-3" />
-			{children}
+			{children ??
+				(own
+					? "Only you and staff can see these numbers."
+					: "Only the author and staff can see these numbers.")}
 		</p>
 	);
 }
 
-/** "1,654 views ›" under the author's own post, to its insights. */
+/** "1,654 views ›" under a post, to its insights (author and staff). */
 export function ViewsLink({ postId }: { postId: string }) {
 	const views = usePostInsights(postId).data?.metrics.views.value;
 	if (views === undefined) {
@@ -193,7 +223,14 @@ export function ViewsLink({ postId }: { postId: string }) {
 	);
 }
 
-export function PostInsightsCard({ postId }: { postId: string }) {
+export function PostInsightsCard({
+	own,
+	postId,
+}: {
+	/** The viewer wrote the post (else: staff). */
+	own: boolean;
+	postId: string;
+}) {
 	const [audience, setAudience] = useState<InsightAudience>("all");
 	const [range, setRange] = useState<InsightRange>("since");
 	const insights = usePostInsights(postId, audience, range);
@@ -202,11 +239,11 @@ export function PostInsightsCard({ postId }: { postId: string }) {
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Insights</CardTitle>
-				<PrivateNote />
+				<PrivateNote own={own} />
 			</CardHeader>
 			<CardContent className="space-y-3">
 				{data ? (
-					<InsightNumbers data={data} />
+					<InsightNumbers data={data} own={own} />
 				) : (
 					<Skeleton aria-label="Loading insights" className="h-32 w-full" />
 				)}
@@ -223,7 +260,9 @@ export function PostInsightsCard({ postId }: { postId: string }) {
 						onRange={setRange}
 						range={range}
 					/>
-					{data ? <ViewsChart series={data.series} /> : null}
+					{data ? (
+						<ViewsChart labels={postLabels(own)} series={data.series} />
+					) : null}
 				</div>
 				<Link
 					className="flex items-center justify-between rounded-lg py-1 font-semibold text-sm hover:underline"

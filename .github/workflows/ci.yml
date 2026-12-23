@@ -61,12 +61,12 @@ jobs:
           FULL: ${{ github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true' }}
         run: echo "full=$FULL" >> "$GITHUB_OUTPUT"
 
-  lint-types:
-    name: Lint & types
+  # Two jobs side by side: together they run out of memory, in a row they take 4 minutes (#991).
+  types:
+    name: Type check (${{ matrix.part }})
     runs-on: ${{ 'ubuntu-latest' }}
-    timeout-minutes: 20
-    outputs: # the type check alone, for Ship OK
-      types: ${{ steps.types.outcome }}
+    timeout-minutes: 12 # normally 5; a hung runner blocks every later push
+    strategy: { fail-fast: false, matrix: { part: [packages, web] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -84,21 +84,16 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # turbo's local cache: check-types of unchanged packages is a cache hit.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-types-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-types-${{ runner.os }}-
+      # turbo's cache, saved right after the check: actions/cache alone saves only on a green job.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
       - name: Type check
-        id: types
-        run: bun run check-types
-      - name: Ultracite (Biome)
+        run: bash scripts/ci/check-types.sh ${{ matrix.part }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() }}
-        run: bun x ultracite check
-      - name: Repository hygiene (scripts/hygiene)
-        if: ${{ !cancelled() }}
-        run: bun run check:hygiene
+        continue-on-error: true
+        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}" }
 
   secrets:
     name: Secret scan (gitleaks)
@@ -128,7 +123,7 @@ jobs:
           fi
 
   audit:
-    name: Dependency audit
+    name: Lint & audit
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -146,15 +141,20 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # High/critical advisories fail the build unless accepted in
-      # .github/audit-allowlist.txt (owner, expiry, reason; an expired entry
-      # fails too). Moderate/low advisories in the trade bot's runtime closure
-      # are reported as warnings (scripts/supply/audit-gate.ts).
+      - name: Ultracite (Biome)
+        run: bun x ultracite check
+      - name: Repository hygiene (scripts/hygiene)
+        if: ${{ !cancelled() }}
+        run: bun run check:hygiene
+      # High/critical advisories fail unless accepted in .github/audit-allowlist.txt (owner, expiry, reason);
+      # moderate/low ones in the trade bot's runtime closure are warnings (scripts/supply/audit-gate.ts).
       - name: Audit gate (bun audit + allowlist)
+        if: ${{ !cancelled() }}
         run: bun run audit:deps
       # The stdio MCP servers run from tools/mcp's own lockfile (cooldown + audit
       # above); each must still start and answer an MCP initialize.
       - name: MCP servers (tools/mcp) install from the lockfile and start
+        if: ${{ !cancelled() }}
         run: |
           bun install --frozen-lockfile --ignore-scripts --cwd tools/mcp
           bun run mcp:smoke
@@ -165,6 +165,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # A pull request leaves runners free for main (20 in all, #991).
+      max-parallel: ${{ github.event_name == 'pull_request' && 3 || 9 }}
       matrix:
         group: [0, 1, 2, 3, 4, 5, 6, 7, 8] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-8 = 3 server shards of 24 each
     steps:
@@ -288,7 +290,7 @@ jobs:
         env:
           NODE_ENV: production
           # next build skips its own TypeScript pass (about a minute each for
-          # web and docs): job lint-types type-checks the same code (#991).
+          # web and docs): the types jobs check the same code (#991).
           NEXT_SKIP_TYPECHECK: "1"
           # A production extension build refuses a missing / non-https origin.
           WXT_PUBLIC_SITE_URL: https://titan.tf
@@ -376,12 +378,21 @@ jobs:
   # Fast e2e subset (docs/TESTING.md): production builds, a seeded hype_e2e
   # database, the journeys (`flows`), a11y regressions (§3) and a crawl of every
   # page for three role/theme/viewport combinations; all 12: `bun run test:e2e`.
+  # One job per part, each with its own build and database (time limit, #1424).
   e2e:
-    name: E2E (journeys + crawl subset)
+    name: E2E (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: journeys, projects: "--project flows --project a11y --project webperf" }
+          - { part: crawl-signed-out, projects: "--project crawl-signed-out-light-1440" }
+          - { part: crawl-user, projects: "--project crawl-user-dark-390" }
+          - { part: crawl-admin, projects: "--project crawl-admin-light-1440" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -400,7 +411,6 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: pw-cache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package.json') }}
@@ -409,24 +419,14 @@ jobs:
         run: bunx playwright install --with-deps chromium
       - name: Build, seed, serve, run Playwright
         env:
-          # webperf suite short mode: one throttled load per page.
-          E2E_WEBPERF_RUNS: "1"
-        run: >-
-          bun run test:e2e --
-          --project flows
-          --project a11y
-          --project webperf
-          --project crawl-signed-out-light-1440
-          --project crawl-user-dark-390
-          --project crawl-admin-light-1440
+          E2E_WEBPERF_RUNS: "1" # short mode: one throttled load per page
+        run: bun run test:e2e -- ${{ matrix.projects }}
       - name: Upload report and crawl results
-        if: ${{ !cancelled() }}
-        # Artifact storage is a metered GitHub quota (500 MB on Free): a full
-        # quota must not fail the job, and reports are kept only a few days.
-        continue-on-error: true
+        if: ${{ always() }} # a job stopped by its time limit counts as cancelled
+        continue-on-error: true # a full artifact quota (500 MB) must not fail the job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.part }}
           path: |
             apps/web/e2e/.report
             apps/web/e2e/.results/crawl-results.json
@@ -630,6 +630,8 @@ jobs:
       - name: Container logs
         if: ${{ !cancelled() }}
         run: for c in api web docs; do echo "== $c"; docker logs "$c" 2>&1 | tail -50 || true; done
+      - name: Folder for the SBOMs # sbom-action does not create it
+        run: mkdir -p "$RUNNER_TEMP/sbom"
       - name: SBOM hype-server
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -678,55 +680,42 @@ jobs:
       # copied node_modules fail the job; .grype.yaml holds accepted ones.
       - name: Scan hype-server
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-server.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-server.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-web
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-web.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-web.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-docs
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-docs.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-docs.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-trade-bot
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-trade-bot.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-trade-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-discord-bot
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-discord-bot.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-discord-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+
+  # The release images of a push to main, built next to its checks: a green
+  # commit always has them and no commit builds them twice (#991).
+  images:
+    name: Release images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release-images.yml
 
   # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.
   ship-ok:
     name: Ship OK
     if: always()
-    needs: [lint-types, test, build]
+    needs: [types, test, build]
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Type check, tests and build passed
         env:
-          RESULTS: ${{ needs.lint-types.outputs.types }} ${{ needs.test.result }} ${{ needs.build.result }}
+          RESULTS: ${{ needs.types.result }} ${{ needs.test.result }} ${{ needs.build.result }}
         run: echo "$RESULTS" && test "$RESULTS" = "success success success"
 
   # The one check to require on main (docs/ops/ci.md): fails when any job
@@ -735,7 +724,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, lint-types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, ship-ok]
+    needs: [changes, types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, images, ship-ok]
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

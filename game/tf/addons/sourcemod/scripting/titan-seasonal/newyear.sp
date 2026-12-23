@@ -84,7 +84,7 @@ void NewYear_OnMapStart()
 void NewYear_OnPluginEnd()
 {
 	NewYear_RemoveClock();
-	Fireworks_Stop();
+	Fireworks_StopNewYear();
 }
 
 /** The midnight being watched: the forced test one, else the next on the calendar. */
@@ -220,7 +220,7 @@ static void NewYear_Celebrate(int at, int wait, int year, const char[] zone, con
 static void NewYear_End(int at, const char[] zone, const char[] tag, bool test)
 {
 	NewYear_RemoveClock();
-	Fireworks_Stop();
+	Fireworks_StopNewYear();
 	if (s_iStageAt == at)
 	{
 		s_iStageAt = 0;
@@ -323,7 +323,7 @@ static void NewYear_RemoveClock()
 static void NewYear_StartTest(int client, int zone, int lead, const char[] kind)
 {
 	NewYear_RemoveClock();
-	Fireworks_Stop();
+	Fireworks_StopNewYear();
 	s_iTestAt = GetTime() + lead;
 	s_iTestZone = zone;
 	s_iStageAt = 0;
@@ -379,7 +379,7 @@ public Action Command_NewYear(int client, int args)
 		s_iStageAt = 0;
 		s_iNextCheck = 0;
 		NewYear_RemoveClock();
-		Fireworks_Stop();
+		Fireworks_StopNewYear();
 		if (running)
 		{
 			LogMessage("New Year: test countdown stopped by %L", client);

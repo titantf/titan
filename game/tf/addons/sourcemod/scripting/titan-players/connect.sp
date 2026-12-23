@@ -64,7 +64,9 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 	if (!g_bTransition[client])
 	{
 		// Not in game yet: no styled name to show.
-		PrintToChatAll("\x0799CCFF%N \x07FFFFFFis joining.", client);
+		char name[MAX_NAME_LENGTH];
+		Titan_CleanClientName(client, name, sizeof(name));
+		PrintToChatAll("\x0799CCFF%s \x07FFFFFFis joining.", name);
 	}
 	return true;
 }

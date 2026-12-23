@@ -25,6 +25,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -80,6 +81,7 @@ function SearchWindowNote({
 export function PostsManager({ viewerId }: { viewerId: string }) {
 	const queryClient = useQueryClient();
 	const [filters, setFilters] = useUrlFilters(POSTS_FILTERS);
+	const timezone = useViewerZone();
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const { from, kind, sort, state, to } = readPostsFilters(filters);
 
@@ -97,6 +99,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		from: from || undefined,
 		q: filters.q || undefined,
 		state,
+		timezone,
 		to: to || undefined,
 	};
 	const query = { ...bulkFilter, kind, sort };

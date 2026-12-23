@@ -13,10 +13,10 @@ enum struct LinkCommand
 static LinkCommand g_Links[] =
 {
 	{ "https://discord.gg/VxPwYfXduh", "sm_ds sm_disc sm_discord", "Join our Discord." },
-	{ "/downloads", "sm_pu sm_premium sm_dl sm_download sm_downloads", "Open the downloads page." },
+	{ "/downloads", "sm_pu sm_premium sm_dl sm_download sm_downloads sm_launcher", "Open the downloads page." },
 	{ "/forum", "sm_forum sm_forums", "Open the forums." },
 	{ "https://steamcommunity.com/groups/titantf", "sm_gr sm_group sm_steam sm_steamg sm_community", "Open the Steam group." },
-	{ "https://universe.titan.tf/progression/levels/levels-table", "sm_tiers sm_ranks sm_levels", "Open the levels table." },
+	{ "/docs/getting-started/levels", "sm_tiers sm_ranks sm_levels", "Open the levels table." },
 	{ "https://steamcommunity.com/sharedfiles/filedetails/?id=403586019", "sm_ma sm_mahelp", "Machine Attacks help." },
 	{ "/maps", "sm_maps", "Open the maps center." },
 	{ "http://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
@@ -26,7 +26,7 @@ static LinkCommand g_Links[] =
 	{ "/support", "sm_sup sm_support", "Open support." },
 	{ "/", "sm_web sm_website", "Open the website." },
 	{ "/exchange/keys", "sm_key sm_keys", "Key exchange." },
-	{ "https://universe.titan.tf/gamemodes/slender-fortress", "sm_slpacks", "Slender Fortress boss packs." }
+	{ "/docs/servers/game-modes", "sm_slpacks", "Slender Fortress boss packs." }
 };
 
 StringMap g_LinkByCommand;
@@ -68,12 +68,32 @@ public Action Command_Link(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	if (StrEqual(g_Links[index].url, "/downloads")
+		&& QueryClientConVar(client, "cl_disablehtmlmotd", Links_OnDownloadsQueried, GetClientUserId(client)) != QUERYCOOKIE_FAILED)
+	{
+		return Plugin_Handled;
+	}
 	Server_OpenWeb(client, g_Links[index].url);
 	if (StrEqual(g_Links[index].url, "https://steamcommunity.com/groups/titantf"))
 	{
 		PrintToChat(client, "\x07CCCCCCPlease reconnect to the server after joining our Steam group to gain access to our exclusive group member perks. Thank you for your support <3");
 	}
 	return Plugin_Handled;
+}
+
+/** /launcher and /downloads (#1441): the page, or its address in chat when TF2's web pages are off. */
+public void Links_OnDownloadsQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
+{
+	if (GetClientOfUserId(userId) != client || !Server_IsHuman(client))
+	{
+		return;
+	}
+	if (result == ConVarQuery_Okay && StringToInt(cvarValue) != 0)
+	{
+		Titan_PrintToChat(client, "Get Titan Launcher and other downloads at \x074BDEFFhttps://titan.tf/downloads");
+		return;
+	}
+	Server_OpenWeb(client, "/downloads");
 }
 
 public Action Command_JoinRed(int client, int args)

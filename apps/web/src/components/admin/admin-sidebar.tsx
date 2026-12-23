@@ -16,16 +16,11 @@ import { RailNotifications } from "@/components/site/rail-notifications";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { activeAdminHref } from "@/config/admin-nav-active";
+import { consoleName } from "@/config/console-name";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
-
-const ROLE_LABEL: Record<string, string> = {
-	admin: "Admin",
-	mod: "Moderator",
-	root: "Owner",
-};
 
 /** Query key of the staff queue counts; managers invalidate it after they clear an item. */
 export const STAFF_QUEUES_KEY = ["admin", "queues"] as const;
@@ -95,10 +90,16 @@ export function AdminSidebar({ role }: { role: string }) {
 	const groups = visibleAdminNavGroups(role, flags);
 	const activeHref = activeAdminHref(pathname);
 	const { data: queues } = useStaffQueues();
+	const name = consoleName(role);
 
 	if (isMobile) {
 		return (
-			<AdminDrawer activeHref={activeHref} groups={groups} queues={queues} />
+			<AdminDrawer
+				activeHref={activeHref}
+				groups={groups}
+				name={name}
+				queues={queues}
+			/>
 		);
 	}
 
@@ -112,7 +113,7 @@ export function AdminSidebar({ role }: { role: string }) {
 			>
 				<div className="flex h-20 shrink-0 items-center">
 					<IntentLink
-						aria-label="Staff console"
+						aria-label={name}
 						className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						href="/admin"
 					>
@@ -124,10 +125,10 @@ export function AdminSidebar({ role }: { role: string }) {
 							className="rail-label grid gap-1 pr-2 pl-2.5"
 						>
 							<span className="font-black font-display text-[1.4rem] text-foreground uppercase leading-none">
-								titan
+								Titan
 							</span>
 							<span className="font-bold font-display text-[11px] text-muted-foreground uppercase leading-none tracking-[0.1em]">
-								Staff · {ROLE_LABEL[role] ?? role}
+								{name}
 							</span>
 						</span>
 					</IntentLink>
@@ -137,7 +138,7 @@ export function AdminSidebar({ role }: { role: string }) {
 				    and `rail-scroll` fades the edge with more rows past it. */}
 				<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
 					<nav
-						aria-label="Staff console"
+						aria-label={name}
 						className="my-auto flex flex-col [[data-quiet]_&]:my-0"
 					>
 						<ul className="space-y-0.5">

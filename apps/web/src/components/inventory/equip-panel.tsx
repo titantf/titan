@@ -1,113 +1,138 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { OptionSelect } from "@hype/ui/components/option-select";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
+import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { PRESETS } from "./constants";
-import { toastError, useInvalidateInventory } from "./hooks";
+import { LoadoutChoice, SlotChoice } from "./equip-target";
+import {
+	equipLabel,
+	type InGameUse,
+	inGameUse,
+	loadoutName,
+	suggestSlots,
+} from "./equip-words";
+import { copyToClipboard, toastError, useInvalidateInventory } from "./hooks";
 import type { LoadoutSlotDef } from "./types";
+import { useLoadout } from "./use-loadout";
 
-export interface EquipOption {
-	label: string;
-	value: string;
+/** How to use a chat bubble, emote or battle cry in game. */
+export function InGameHint({ use }: { use: InGameUse }) {
+	return (
+		<div className="shrink-0 space-y-1.5 rounded-lg bg-muted/50 p-3 text-sm">
+			<p>{use.text}</p>
+			<div className="flex flex-wrap items-center gap-2">
+				<span className="text-muted-foreground">Or bind a key:</span>
+				<code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+					{use.bind}
+				</code>
+				<Button
+					aria-label="Copy the bind"
+					onClick={() => copyToClipboard(use.bind, "Bind")}
+					size="icon-sm"
+					variant="ghost"
+				>
+					<CopyIcon />
+				</Button>
+			</div>
+		</div>
+	);
 }
-
-/** Loadout presets as select options ("0" shows as "Loadout A"). */
-export const presetOptions = (): EquipOption[] =>
-	PRESETS.map((letter, i) => ({
-		label: `Loadout ${letter}`,
-		value: String(i),
-	}));
-
-/** Loadout slots as select options ("16" shows as "Trail"). */
-export const slotOptions = (slots: LoadoutSlotDef[]): EquipOption[] =>
-	slots.map((s) => ({ label: s.label, value: String(s.slot) }));
 
 /**
- * The preset and slot pickers of the inspect dialog: a menu on a computer, a
- * bottom drawer on a phone (#631). Both show the option's label ("Loadout
- * A", "Trail"), never the raw value ("0", "16").
+ * equip_item.php: put an owned item into a loadout (#1498). It asks which
+ * loadout, and which slot when the item fits more than one. The inventory's
+ * inspect window shows it `framed`; the shop's Equip dialog has it as its
+ * whole content, with the button pinned in the phone drawer.
  */
-export function EquipTargetSelects({
-	preset,
-	slot,
-	slots,
-	onPreset,
-	onSlot,
-}: {
-	preset: string;
-	slot: string | null;
-	slots: LoadoutSlotDef[];
-	onPreset: (value: string) => void;
-	onSlot: (value: string) => void;
-}) {
-	const presets = presetOptions();
-	const slotItems = slotOptions(slots);
-	return (
-		<>
-			<OptionSelect
-				aria-label="Loadout preset"
-				onValueChange={onPreset}
-				options={presets}
-				value={preset}
-			/>
-			<OptionSelect
-				aria-label="Loadout slot"
-				onValueChange={onSlot}
-				options={slotItems}
-				placeholder="Select a slot"
-				value={slot ?? ""}
-			/>
-		</>
-	);
-}
-
-/** equip_item.php: put the inspected copy into a preset slot. */
 export function EquipPanel({
+	copyId,
+	framed = false,
 	itemId,
-	slots,
 	onDone,
+	slots,
 }: {
+	/** The owned copy that is equipped (inventory item id). */
+	copyId: string;
+	framed?: boolean;
 	itemId: string;
-	slots: LoadoutSlotDef[];
 	onDone: () => void;
+	slots: LoadoutSlotDef[];
 }) {
 	const invalidate = useInvalidateInventory();
-	const [preset, setPreset] = useState("0");
-	const [slot, setSlot] = useState<string | null>(
-		slots.length === 1 ? String(slots[0]?.slot) : null
-	);
+	const loadout = useLoadout();
+	const active = loadout.data?.activePreset ?? 0;
+	const [pickedPreset, setPreset] = useState<number | null>(null);
+	const [pickedSlots, setSlots] = useState<number[] | null>(null);
+	const preset = pickedPreset ?? active;
+	const views = loadout.data?.presets.find((p) => p.preset === preset)?.slots;
+	const target = pickedSlots ?? suggestSlots(slots, views, itemId);
+	const picked = slots.filter((s) => target.includes(s.slot));
+	const already =
+		picked.length > 0 &&
+		picked.every(
+			({ slot }) => views?.find((v) => v.slot === slot)?.item?.itemId === itemId
+		);
+	const use = inGameUse(slots, target[0]);
 	const equip = useMutation({
-		mutationFn: () =>
-			api.put(`/api/inventory/loadout/${preset}/${slot}`, {
-				inventoryId: itemId,
-			}),
+		mutationFn: async () => {
+			// Two slots go one after the other: they change the same loadout.
+			for (const slot of target) {
+				// biome-ignore lint/performance/noAwaitInLoops: one at a time on purpose.
+				await api.put(`/api/inventory/loadout/${preset}/${slot}`, {
+					inventoryId: copyId,
+				});
+			}
+		},
 		onError: toastError,
 		onSuccess: async () => {
-			toast.success(`Equipped to Loadout ${PRESETS[Number(preset)]}`);
+			toast.success(equipLabel({ already: true, picked, preset }), {
+				description:
+					preset === active ? undefined : `You use ${loadoutName(active)} now.`,
+			});
 			await invalidate();
 			onDone();
 		},
 	});
-	return (
-		<div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
-			<EquipTargetSelects
-				onPreset={setPreset}
-				onSlot={setSlot}
-				preset={preset}
-				slot={slot}
+	const body = (
+		<>
+			<LoadoutChoice active={active} onPick={setPreset} preset={preset} />
+			<SlotChoice
+				onPick={setSlots}
+				picked={target}
 				slots={slots}
+				views={views}
 			/>
-			<Button
-				className="sm:col-span-2"
-				disabled={!slot || equip.isPending}
-				onClick={() => equip.mutate()}
+			{use ? <InGameHint use={use} /> : null}
+			<div
+				className={cn(
+					"shrink-0",
+					!framed &&
+						"max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-popover max-sm:px-4 max-sm:pt-2 max-sm:pb-4"
+				)}
+				data-drawer-footer={framed ? undefined : ""}
 			>
-				Equip
-			</Button>
-		</div>
+				<Button
+					className="h-10 w-full sm:h-9"
+					disabled={
+						loadout.isPending ||
+						picked.length === 0 ||
+						already ||
+						equip.isPending
+					}
+					onClick={() => equip.mutate()}
+				>
+					{equipLabel({ already, picked, preset })}
+				</Button>
+			</div>
+		</>
+	);
+	return framed ? (
+		<div className="grid gap-4 rounded-lg bg-tint p-3">{body}</div>
+	) : (
+		body
 	);
 }

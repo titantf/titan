@@ -90,21 +90,37 @@ int Community_Contribution(int client)
 	return g_iCommunityContribution[client] + TitanAPI_GetPendingCounter(client, g_sCommunityKey);
 }
 
-/** Legacy menu/today line: "✔ Name 1,234/5,000 +12\n    (2d 3h)". */
-void Community_FormatLine(int client, char[] out, int maxlen)
+/** The Campaign page's one line: "Community goal 1,200/5,000" (#1269). */
+void Community_FormatLine(char[] out, int maxlen)
 {
 	if (!Community_Active())
 	{
-		strcopy(out, maxlen, "Community Challenges\n    No community challenge is running.\n \n");
+		strcopy(out, maxlen, "Community goal: none now");
 		return;
 	}
-	char total[16], goal[16], mine[16], left[32];
+	char total[16], goal[16];
+	Objective_Number(Community_Total(), total, sizeof(total));
+	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
+	Format(out, maxlen, "%sCommunity goal %s/%s", Community_Total() >= g_iCommunityGoal ? "✔ " : "", total, goal);
+}
+
+/** The community goal's page text: its name, the totals, your part and time left. */
+void Community_FormatAbout(int client, char[] out, int maxlen)
+{
+	if (!Community_Active())
+	{
+		strcopy(out, maxlen, "No community goal is running.\nEveryone on Titan fills the\nnext one together.");
+		return;
+	}
+	char name[192], total[16], goal[16], mine[16], left[32], extra[160];
+	Titan_WrapText(g_sCommunityName, name, sizeof(name), TITAN_MENU_WIDTH);
 	Objective_Number(Community_Total(), total, sizeof(total));
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
 	Objective_Number(Community_Contribution(client), mine, sizeof(mine));
 	Objective_TimeToString(g_iCommunityExpires - TitanAPI_Now(), left, sizeof(left));
-	Format(out, maxlen, "Community Challenges\n    %s%s %s/%s +%s\n    (%s)\n \n",
-		Community_Total() >= g_iCommunityGoal ? "✔ " : "", g_sCommunityName, total, goal, mine, left);
+	FormatEx(extra, sizeof(extra), "\n \nEveryone: %s/%s\nYou: +%s\nEnds in %s", total, goal, mine, left);
+	strcopy(out, maxlen, name);
+	StrCat(out, maxlen, extra);
 }
 
 /**
@@ -136,7 +152,7 @@ bool Community_OnLaw(int client, const char[] code, int amount, int client2, int
 	Objective_Number(amount, points, sizeof(points));
 	Objective_Number(Community_Total(), total, sizeof(total));
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
-	Format(hint, hintLen, "Community Challenge: %s +%s [%s/%s]", g_sCommunityName, points, total, goal);
+	Titan_ContractLine(hint, hintLen, "Community goal", g_sCommunityName, "", points, total, goal);
 	return true;
 }
 

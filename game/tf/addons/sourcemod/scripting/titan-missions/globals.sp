@@ -52,13 +52,13 @@ int g_iObjectiveCount;        // > 0 while a mission runs
 bool g_bStarting;             // between the announcement and the draw
 bool g_bScoring;
 int g_iPlayingTo;
-int g_iGoalHumans;            // humans the current goals are based on (missions.complete.peakHumans)
+int g_iGoalHumans;            // humans the current goals are based on (teamcontracts.complete.objectives.peakHumans)
 int g_iPeakHumans;            // most humans on RED/BLU seen during the run
 float g_flNextRaise;          // engine time of the next goal raise check
 int g_iRedScore;
 int g_iBlueScore;
 float g_flStartEngine;
-int g_iStartedAt;             // unix seconds (missions.complete.startedAt)
+int g_iStartedAt;             // unix seconds (teamcontracts.complete.startedAt)
 char g_sMissionKey[MISSION_KEY_LEN];
 
 char g_sServerType[128];   // titan-modes: "servertype|mode name"
@@ -75,9 +75,9 @@ ConVar g_cvMinPlayers;
 void Globals_Init()
 {
 	g_hPool = new ArrayList(sizeof(MissionDef));
-	g_cvInterval = CreateConVar("titan_missions_interval", "2400", "Seconds between two team mission draws.", _, true, 60.0);
-	g_cvChance = CreateConVar("titan_missions_chance", "40", "Percent chance that a draw starts a mission.", _, true, 0.0, true, 100.0);
-	g_cvMinPlayers = CreateConVar("titan_missions_min_players", "6", "Humans needed for a team mission draw.", _, true, 1.0);
+	g_cvInterval = CreateConVar("titan_missions_interval", "2400", "Seconds from the end of a goal team contract until the next one may be drawn.", _, true, 60.0);
+	g_cvChance = CreateConVar("titan_missions_chance", "40", "Percent chance that a team contract draw takes a goal contract once one is due.", _, true, 0.0, true, 100.0);
+	g_cvMinPlayers = CreateConVar("titan_missions_min_players", "6", "Humans on the server needed for a goal team contract.", _, true, 1.0);
 	AutoExecConfig(true, "titan-missions");
 	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
 }
@@ -125,8 +125,8 @@ void Settings_Load(int client)
 }
 
 /**
- * Heading of the side panel's Team contracts group (#1251): the team mission
- * block (order 10) carries it, else the side objective block (order 11), so
+ * Heading of the side panel's Team contracts group (#1251): the goal contract
+ * block (order 10) carries it, else the kind's block (order 11), so
  * it shows once, above the player's own contract (titan-contracts, 100).
  * Title case like the rest of the HUD ("Team Contract" start panel, #1280).
  */

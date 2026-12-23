@@ -104,6 +104,7 @@ void Cosmetics_Load(int client)
 	if (!g_Cos[client].loaded)
 	{
 		Effects_LoadSettings(client);
+		SkinWeapons_Load(client);
 	}
 	g_Cos[client].loaded = true;
 }

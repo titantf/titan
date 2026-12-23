@@ -13,37 +13,20 @@ import {
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import {
-	newWaveSpawn,
-	type Wave,
-	type WaveSpawn,
-	withNewIds,
-} from "@/lib/mvm/mission";
+import { type Wave, type WaveSpawn, withNewIds } from "@/lib/mvm/mission";
 import { summarizeWave } from "@/lib/mvm/mission-checks";
+import { squadOf } from "@/lib/mvm/presets/pieces";
 import { insertAfter } from "@/lib/mvm/reorder";
-import type { Single } from "@/lib/mvm/squad";
 
 import { CheckNotes } from "./check-notes";
 import { Fold, KvField, TOUCH_ROW, ToggleField } from "./fields";
 import { ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
+import { AddPresetSquad } from "./preset-squads";
 import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
-
-/** A squad of the picked robot; a tank comes alone and on its own path. */
-const squadOf = (spawner: Single): WaveSpawn =>
-	spawner.kind === "tank"
-		? {
-				...newWaveSpawn(),
-				maxActive: "1",
-				spawnCount: "1",
-				spawner,
-				totalCount: "1",
-				where: [],
-			}
-		: { ...newWaveSpawn(), spawner };
 
 const plural = (count: number, one: string) =>
 	`${count} ${one}${count === 1 ? "" : "s"}`;
@@ -131,13 +114,17 @@ export function WavePanel({
 					onOrder={setSpawns}
 					what="Squad"
 				/>
-				<Button
-					className={`justify-self-start ${TOUCH_ROW}`}
-					onClick={() => setAdding(true)}
-				>
-					<PlusIcon data-icon="inline-start" />
-					Add robots
-				</Button>
+				<div className="flex flex-wrap gap-2">
+					<Button className={TOUCH_ROW} onClick={() => setAdding(true)}>
+						<PlusIcon data-icon="inline-start" />
+						Add robots
+					</Button>
+					<AddPresetSquad
+						onAdded={setOpenId}
+						title={`Add to wave ${index + 1}`}
+						waveId={wave.id}
+					/>
+				</div>
 				<div className="grid gap-5 sm:grid-cols-2">
 					<NumberField
 						hint="Seconds before the next wave starts on its own."

@@ -20,7 +20,6 @@ import {
 } from "@hype/contracts/chemistry-rules";
 import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { isCraftedQuality } from "@hype/contracts/items";
-import { isMedalItemType } from "@hype/contracts/medal-items";
 import type {
 	SantaGiftableItem,
 	SantaGiftableList,
@@ -36,7 +35,7 @@ import { SELL_GEM_CREDIT_CENTS } from "../commerce/constants";
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
 import { hidesFrom } from "../market/present-items";
-import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
+import { trophyLockedMessage } from "../medals/locked";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
@@ -227,8 +226,9 @@ export function giftRefusal(
 	if (!def) {
 		return "This item is no longer in the catalogue.";
 	}
-	if (isMedalItemType(def.type)) {
-		return MEDAL_LOCKED_MESSAGE;
+	const locked = trophyLockedMessage(def.type);
+	if (locked) {
+		return locked;
 	}
 	if (isRefundTicket(def)) {
 		return "Refund tickets cannot be given.";
@@ -260,11 +260,14 @@ interface HeldRow {
 
 /** Where a held copy is, by its holder's type (BankItem `lockRef.refType`). */
 const HELD_REASONS: Record<string, string> = {
+	Challenge: "A reward of your event campaign.",
+	ChallengeSet: "A reward of your event campaign.",
 	Coinflip: "Staked in a coinflip. It comes back when the flip ends.",
 	Giveaway: "In a giveaway you started.",
 	Jackpot: "In a jackpot round.",
 	Lottery: "In the lottery.",
 	Mysterybox: "In a mystery box.",
+	PlayerContract: "A reward of a contract you posted.",
 	TradeOffer: "In a pending trade offer.",
 };
 

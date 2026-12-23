@@ -3,18 +3,18 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { WornTitle } from "@/components/name-tags/worn-title";
-import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 /**
  * Avatar, coloured name (adjusted for contrast) and level, linking to the
- * profile. `showLevel` is off in a table with a level column of its own.
+ * profile, with the role's symbol (#1502). `showLevel` is off in a table with a
+ * level column of its own.
  *
  * `nameFirst` is for a board row where the name wins on a phone (#766): the
- * guild tag keeps only its emblem, the worn title (Titan+ one included) is
- * hidden, the name keeps up to about 12 letters before it is cut, and the
+ * guild tag keeps only its emblem, the worn title is hidden, the name keeps up to about 12 letters before it is cut, and the
  * level gives way, the number first, then the badge. The name, the emblem
  * and the Contributor mark always stay. Wider screens are unchanged.
  */
@@ -53,8 +53,10 @@ export function PlayerCell({
 			) : null}
 			<ContributorBadge contributor={player.contributor} />
 			{showLevel ? (
-				<PlayerLevel drop={nameFirst} steamId={player.steamId} />
-			) : null}
+				<PlayerLevel drop={nameFirst} marks={false} steamId={player.steamId} />
+			) : (
+				<PlayerRole steamId={player.steamId} />
+			)}
 		</PlayerLink>
 	);
 }

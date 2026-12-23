@@ -12,8 +12,8 @@
 // an earned goal (./earn.ts).
 //
 // A medal (kind `badge`) is derived, not granted: it is owned when the
-// Titan 2 roster says so (./legacy.ts). A `FlairUnlock` row naming a medal is
-// ignored, so nothing but the roster can make a player hold one.
+// Titan 2 roster or the Titan 3 number says so (./legacy.ts). A `FlairUnlock`
+// row naming a medal is ignored, so nothing else can make a player hold one.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { FlairUnlockModel, type mongoose, ProfileModel } from "@hype/db";
@@ -109,6 +109,6 @@ export async function ownedFlairIds(
 	for (const badge of badges) {
 		ids.add(badge.id);
 	}
-	// `badge` is the roster entry's own medal (the first one held).
+	// `badge` is the roster entry's own medal, else the Titan 3 one.
 	return { badge: badges[0] ?? null, ids };
 }

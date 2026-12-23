@@ -82,6 +82,25 @@ describe("post history", () => {
 		]);
 	});
 
+	test("hiding or showing the link card alone is no edit (#1574)", async () => {
+		const author = await viewer("lc-author");
+		const text = "look: https://example.com/page";
+		const { postId } = await createPost(author, text);
+		await age(PostModel, postId);
+		const read = () => PostModel.findById(postId).lean();
+		await editPost(author, postId, text, { linkCard: false });
+		expect(await read()).toMatchObject({ linkCardOff: true, message: text });
+		// Left out: the choice stays, also when the words change.
+		await editPost(author, postId, text);
+		expect((await read())?.linkCardOff).toBe(true);
+		await editPost(author, postId, text, { linkCard: true });
+		const post = await read();
+		expect(post?.linkCardOff ?? false).toBe(false);
+		expect(post?.editedAt ?? null).toBeNull();
+		const { versions } = await editHistory("post", postId, author);
+		expect(versions).toHaveLength(1);
+	});
+
 	test("a deleted post keeps its history, for staff only", async () => {
 		const author = await viewer("dl-author");
 		const mod = await viewer("dl-mod", "mod");

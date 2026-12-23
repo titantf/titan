@@ -86,9 +86,10 @@ const ADMIN_CONTENT_ROUTES: [string, string, unknown?][] = [
 	["DELETE", `/admin/maps/${someId}`],
 ];
 
-/** Map requests are a moderator queue. */
+/** Map requests and map feedback are for moderators. */
 const MOD_ROUTES: [string, string, unknown?][] = [
 	["GET", "/admin/map-requests"],
+	["GET", "/admin/maps/feedback?map=cp_badlands"],
 	["PATCH", `/admin/map-requests/${someId}`, {}],
 ];
 

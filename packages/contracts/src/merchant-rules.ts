@@ -7,7 +7,12 @@
  */
 import type { TfClass } from "./tf2-creations/common";
 
-export const MERCHANT_IDS = ["quartermaster", "broker", "handler"] as const;
+export const MERCHANT_IDS = [
+	"quartermaster",
+	"broker",
+	"handler",
+	"vaultkeeper",
+] as const;
 export type MerchantId = (typeof MERCHANT_IDS)[number];
 
 /** The site page each merchant stands on. */
@@ -15,6 +20,7 @@ export const MERCHANT_PAGES = {
 	broker: "market",
 	handler: "contracts",
 	quartermaster: "supply",
+	vaultkeeper: "bank",
 } as const satisfies Record<MerchantId, string>;
 export type MerchantPage = (typeof MERCHANT_PAGES)[MerchantId];
 
@@ -45,6 +51,13 @@ export const MERCHANT_EVENTS = {
 		dropSoldOut: ["item"],
 		empty: [],
 		restock: ["time"],
+	},
+	vaultkeeper: {
+		credits: ["credits"],
+		empty: [],
+		gems: ["gems"],
+		signedOut: [],
+		waiting: [],
 	},
 } as const satisfies Record<MerchantId, Record<string, readonly string[]>>;
 
@@ -98,6 +111,7 @@ export const MERCHANT_EVENT_INFO: Readonly<
 	broker: eventInfo("broker"),
 	handler: eventInfo("handler"),
 	quartermaster: eventInfo("quartermaster"),
+	vaultkeeper: eventInfo("vaultkeeper"),
 };
 
 type MerchantEventsById = {

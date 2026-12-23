@@ -200,7 +200,7 @@ static void SideQuestSupply_Take(int client)
 	QL_FormatName(client, name, sizeof(name));
 	Titan_PrintNamed(0, "%s: %s\x01 has the supplies! Get them to the drop zone.", tag, name);
 	PrintCenterText(client, "SUPPLY RUN: every enemy sees you. Get to the drop zone!");
-	LogMessage("Side quest supply: %N took the briefcase", client);
+	LogMessage("Team contract supply: %N took the briefcase", client);
 	SideQuestSupply_Markers();
 }
 
@@ -238,7 +238,7 @@ static void SideQuestSupply_Drop(const char[] how)
 	}
 	else if (!SideQuestSupply_Spawn(s_flSqSupplyAt))
 	{
-		LogError("Side quest supply: the dropped briefcase could not be made again");
+		LogError("Team contract supply: the dropped briefcase could not be made again");
 	}
 	char tag[48];
 	SideQuestHud_Tag(tag, sizeof(tag));
@@ -251,7 +251,7 @@ static void SideQuestSupply_Drop(const char[] how)
 		Titan_PrintPlainAll("%s: the supplies were dropped (%s)! Pick them up within %d s or they return.", tag, how, RoundToFloor(SQ_SUPPLY_GROUND));
 	}
 	SideQuestHud_Sound(SQ_SOUND_LOW);
-	LogMessage("Side quest supply: the briefcase was dropped (%s)", how);
+	LogMessage("Team contract supply: the briefcase was dropped (%s)", how);
 	SideQuestSupply_Markers();
 }
 
@@ -335,7 +335,9 @@ int SideQuestSupply_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 	if (carrier > 0)
 	{
 		int near = SideQuestSupply_Escorts(carrier);
-		FormatEx(status, maxlen, "%N has the supplies, %d%% of the way, %d escorting", carrier, percent, near);
+		char player[MAX_NAME_LENGTH];
+		Titan_CleanClientName(carrier, player, sizeof(player));
+		FormatEx(status, maxlen, "%s has the supplies, %d%% of the way, %d escorting", player, percent, near);
 	}
 	else if (s_flSqSupplyDropped > 0.0)
 	{
@@ -355,7 +357,7 @@ int SideQuestSupply_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 	int result = SideQuest_SupplyResult(delivered, groundLeft, timeUp);
 	if (result > 0)
 	{
-		LogMessage("Side quest supply: %N delivered the briefcase", carrier);
+		LogMessage("Team contract supply: %N delivered the briefcase", carrier);
 	}
 	else if (result < 0)
 	{

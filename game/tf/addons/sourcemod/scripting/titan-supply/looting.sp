@@ -43,6 +43,7 @@ void Looting_Reset(int client)
 	g_bLootCamera[client] = false;
 	g_bCameraWasOn[client] = false;
 	g_hLootTimer[client] = null;
+	g_flFragmentReady[client] = 0.0;
 }
 
 /** Called before looting or the drop camera turns third person on: remember the player's own camera. */
@@ -296,12 +297,18 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		return Plugin_Continue;
 	}
 	int last = g_iLastButtons[client];
+	int held = buttons;
 	if ((buttons & IN_RELOAD) && !(last & IN_RELOAD) && g_iPickupItem[client] == INVALID_ENT_REFERENCE && IsPlayerAlive(client))
 	{
 		int target = Util_GetAimTarget(client, LOOTING_DISTANCE);
 		float seconds;
 		int kind = target > 0 ? Looting_KindOf(client, target, seconds) : LOOT_NONE;
-		if (kind != LOOT_NONE)
+		if (kind == LOOT_FRAGMENT && Fragments_Wait(client) > 0.0)
+		{
+			// Not seen as pressed yet: a player who keeps holding starts once the wait is over.
+			held &= ~IN_RELOAD;
+		}
+		else if (kind != LOOT_NONE)
 		{
 			g_iPickupItem[client] = EntIndexToEntRef(target);
 			g_flPickupTime[client] = seconds;
@@ -327,7 +334,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	{
 		Looting_DropViewOff(client);
 	}
-	g_iLastButtons[client] = buttons;
+	g_iLastButtons[client] = held;
 	return Plugin_Continue;
 }
 
@@ -457,7 +464,7 @@ public Action Timer_LootPanel(Handle timer)
 		}
 		else if (StrContains(name, "FloorLoot_SupplyDrop_Fragment") != -1)
 		{
-			strcopy(text, sizeof(text), "Hold [RELOAD] to Pickup SUPPLY DROP FRAGMENT\n \n");
+			Fragments_PanelText(client, text, sizeof(text));
 		}
 		else if (StrContains(name, "FloorLoot_ItemDrop") != -1)
 		{

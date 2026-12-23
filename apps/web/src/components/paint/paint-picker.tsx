@@ -22,14 +22,14 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PaintbrushIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState } from "react";
+import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import {
 	INVENTORY_KEY,
 	toastError,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
+import { NameTagShelf } from "@/components/name-tags/name-tag-shelf";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -62,39 +62,6 @@ function useTargets(kind: Kind, enabled: boolean) {
 		select: (data) =>
 			data.items.filter((row) => takesPaint(row.type) && !row.wrap),
 	});
-}
-
-/** Nothing to paint yet: where to get a name tag or title. */
-function NothingOwned() {
-	return (
-		<div className="grid gap-3 rounded-lg bg-tint px-3 py-3">
-			<p className="text-sm">
-				You do not own a name tag or title to paint yet.
-				<span className="block text-muted-foreground text-xs">
-					Buy one in the Shop, or from another player on the Market. Your Paint
-					Can stays in your backpack.
-				</span>
-			</p>
-			<div className="flex flex-wrap gap-2">
-				<Button
-					nativeButton={false}
-					render={<Link href={"/shop?category=Name%20Tag" as Route} />}
-					size="sm"
-					variant="outline"
-				>
-					Name tags in the Shop
-				</Button>
-				<Button
-					nativeButton={false}
-					render={<Link href="/market" />}
-					size="sm"
-					variant="outline"
-				>
-					Market
-				</Button>
-			</div>
-		</div>
-	);
 }
 
 /** The loading, failed and empty states of one kind's list. */
@@ -219,6 +186,7 @@ export function PaintPicker({
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
 	const invalidate = useInvalidateInventory();
+	const shopItem = useItemDialog();
 	const tags = useTargets("tag", open);
 	const titles = useTargets("title", open);
 
@@ -270,7 +238,11 @@ export function PaintPicker({
 					/>
 				) : null}
 				{noTags && noTitles ? (
-					<NothingOwned />
+					<NameTagShelf
+						note="Press a name tag to see it and buy it here, then paint it. Your Paint Can stays in your backpack until you do."
+						onOpen={shopItem.open}
+						title="You do not own a name tag or title to paint yet."
+					/>
 				) : (
 					<TargetList
 						kind={kind}
@@ -285,6 +257,7 @@ export function PaintPicker({
 						titles={titles}
 					/>
 				)}
+				{shopItem.layer}
 				<DialogFooter className="sm:items-center">
 					{target?.paint ? (
 						<p className="text-muted-foreground text-xs sm:mr-auto">

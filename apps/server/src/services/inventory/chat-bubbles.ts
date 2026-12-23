@@ -1,20 +1,14 @@
-// Chat Bubble items (owner seq 2286): the starter set of staff phrases and
-// the one-time free claim.
+// Chat Bubble items (owner seq 2286): the starter set of staff phrases.
 //
 // Phrases and rarities from Designer (FROM-DESIGN-CHAT-BUBBLES, 1 Dec 2026),
 // prices by Engineering after the emote and battle call prices: Common
 // $1.00, Uncommon $2.00, Rare $4.00. Priced bubbles are in the shop, and the
 // game's item drops pick any priced item of the rolled rarity, so they drop
 // like emotes. The four free ones (price 0, not tradable, not marketable)
-// are claimed once per player from the website. The December bubble is a
-// Limited item with no price: staff grant it in the season.
-import { DomainError } from "@hype/contracts/errors";
+// were a one-time gift from the website until #1498: players who took them
+// keep them, nobody gets new ones. The December bubble is a Limited item with
+// no price: staff grant it in the season.
 import { composeEffectFunction } from "@hype/contracts/item-effect-functions";
-import { ItemClaimModel, StoreItemModel } from "@hype/db";
-import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import { withTransaction } from "@hype/db/lib/tx";
-
-import { grantItems, type Owner } from "./items";
 
 export interface StarterBubble {
 	free?: boolean;
@@ -105,87 +99,4 @@ export function starterItemFields(b: StarterBubble) {
 		quality: b.quality,
 		type: b.type,
 	};
-}
-
-export const STARTER_CLAIM_SET = "chat-bubble-starters";
-
-export class ChatBubbleError extends DomainError {
-	declare readonly status: 404 | 409;
-	constructor(
-		status: ChatBubbleError["status"],
-		code: string,
-		message: string
-	) {
-		super(status, code, message);
-		this.name = "ChatBubbleError";
-	}
-}
-
-/**
- * Give `owner` one copy of each free starter bubble, once per player. The
- * claim row and the copies are written in one transaction; the unique index
- * on (userId, set) refuses a second claim, also a concurrent one.
- */
-export async function claimStarterBubbles(
-	owner: Owner
-): Promise<{ granted: string[] }> {
-	const free = STARTER_BUBBLES.filter((b) => b.free);
-	const defs = await StoreItemModel.find(
-		{
-			function: { $in: free.map(starterFunction) },
-			price: 0,
-			type: "Chat Bubble",
-		},
-		{ function: 1, name: 1 }
-	).lean();
-	if (defs.length !== free.length) {
-		throw new ChatBubbleError(
-			404,
-			"STARTERS_MISSING",
-			"The free chat bubbles are not set up yet. Please try again later."
-		);
-	}
-	let claimed = false;
-	try {
-		await withTransaction(async (session) => {
-			await ItemClaimModel.create(
-				[{ set: STARTER_CLAIM_SET, userId: owner.userId }],
-				{ session }
-			);
-			for (const def of defs) {
-				// biome-ignore lint/performance/noAwaitInLoops: one session runs one operation at a time
-				await grantItems(owner, def._id, 1, session, {
-					cause: {
-						activity: STARTER_CLAIM_SET,
-						origin: "reward",
-						ref: { id: String(owner.userId), type: "ItemClaim" },
-					},
-				});
-			}
-		});
-	} catch (error) {
-		// The unique (userId, set) index: this player claimed before.
-		if (!isDuplicateKeyError(error)) {
-			throw error;
-		}
-		claimed = true;
-	}
-	if (claimed) {
-		throw new ChatBubbleError(
-			409,
-			"ALREADY_CLAIMED",
-			"You already have your free chat bubbles."
-		);
-	}
-	return { granted: defs.map((d) => d.name) };
-}
-
-/** Whether `owner` has claimed the free bubbles. */
-export async function hasClaimedStarterBubbles(owner: Owner): Promise<boolean> {
-	return Boolean(
-		await ItemClaimModel.exists({
-			set: STARTER_CLAIM_SET,
-			userId: owner.userId,
-		})
-	);
 }

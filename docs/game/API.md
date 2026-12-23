@@ -15,7 +15,9 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.presence` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.strike` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `casino.age.answer` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.place` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.duel.accept` | [casino](./api/casino.md) | `casino` | yes |
@@ -58,6 +60,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `legend.loot` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
+| `maps.feedback` | [maps](./api/maps.md) | `social` | yes |
 | `maps.kills` | [maps](./api/maps.md) | `progress` | no |
 | `maps.loaded` | [maps](./api/maps.md) | `progress` | no |
 | `maps.objective` | [maps](./api/maps.md) | `progress` | no |
@@ -81,6 +84,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `quests.replace` | [quests-law](./api/quests-law.md) | `progress` | yes |
 | `quests.report` | [quests-law](./api/quests-law.md) | `progress` | no |
 | `seasonal.boss.defeated` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
+| `server.changing` | [server-admin](./api/server-admin.md) | `session` | yes |
 | `server.heartbeat` | [server-admin](./api/server-admin.md) | `session` | no |
 | `server.map` | [server-admin](./api/server-admin.md) | `session` | no |
 | `server.player` | [server-admin](./api/server-admin.md) | `session` | no |
@@ -102,6 +106,8 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `store.purchase` | [store](./api/store.md) | `value` | yes |
 | `store.use` | [store](./api/store.md) | `value` | yes |
 | `support.report` | [players-chat](./api/players-chat.md) | `social` | yes |
+| `teamcontracts.complete` | [quests-law](./api/quests-law.md) | `value` | no |
+| `teamcontracts.start` | [quests-law](./api/quests-law.md) | `progress` | no |
 | `tracking.set` | [challenges-contracts](./api/challenges-contracts.md) | `progress` | no |
 
 ## Limits
@@ -119,6 +125,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `monotonicSlackSeconds` | 120 |
 | `firstSeenSlackSeconds` | 600 |
 | `defaultMaxLatencyMs` | 60000 |
+| `playerMaxLatencyMs` | 20000 |
 | `gapEscapeSeconds` | 900 |
 | `idempotencyRetentionDays` | 14 |
 | `sessionEndGraceSeconds` | 30 |
@@ -280,11 +287,11 @@ Result:
 
 #### `player.settings.set`
 
-Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit.
+Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit. `at` is when the player made the choice, for one carried over from a game server's own storage (#1494): it counts instead of the event's time and is never later.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-players, titan-chat, titan-api |
+| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-players, titan-chat, titan-api, titan-cosmetics |
 
 Payload:
 
@@ -292,6 +299,11 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
     "patch": {
       "type": "object",
       "properties": {
@@ -311,6 +323,21 @@ Payload:
           ]
         },
         "botChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "buildingHats": {
           "anyOf": [
             {
               "type": "boolean"
@@ -403,6 +430,11 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "footprints": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18
         },
         "fov": {
           "type": "integer",
@@ -558,6 +590,21 @@ Payload:
               "const": 1
             }
           ]
+        },
+        "killstreakAmount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "killstreakEffect": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "killstreakSheen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
         },
         "levelHud": {
           "type": "integer",
@@ -734,6 +781,10 @@ Payload:
             }
           ]
         },
+        "mvmUpgradeOrder": {
+          "type": "string",
+          "maxLength": 480
+        },
         "panelInterval": {
           "type": "integer",
           "minimum": 0,
@@ -743,6 +794,25 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "petDye": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "petName": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "petSkin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 49
+        },
+        "petType": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
         },
         "pyroVision": {
           "anyOf": [
@@ -829,6 +899,36 @@ Payload:
             }
           ]
         },
+        "saySounds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "saySoundsChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "shortChatPrefix": {
           "anyOf": [
             {
@@ -848,6 +948,21 @@ Payload:
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
+        },
+        "skinWeapons": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
         },
         "snow": {
           "anyOf": [
@@ -869,7 +984,7 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
-        "supplyFaucets": {
+        "sprayRulesSeen": {
           "anyOf": [
             {
               "type": "boolean"
@@ -884,7 +999,7 @@ Payload:
             }
           ]
         },
-        "syncNotifications": {
+        "supplyFaucets": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1422,6 +1537,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "name": {
           "type": "string"
         },
+        "unusual": {
+          "type": "string"
+        },
         "xpBoostPct": {
           "type": "integer",
           "minimum": 0,
@@ -1507,6 +1625,9 @@ Hot paths: none
     "botChat": {
       "type": "boolean"
     },
+    "buildingHats": {
+      "type": "boolean"
+    },
     "bunnyHop": {
       "type": "boolean"
     },
@@ -1537,6 +1658,11 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "footprints": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18
     },
     "fov": {
       "type": "integer",
@@ -1572,6 +1698,21 @@ Hot paths: none
     },
     "jobStats": {
       "type": "boolean"
+    },
+    "killstreakAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "killstreakEffect": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
+    },
+    "killstreakSheen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
     },
     "levelHud": {
       "type": "integer",
@@ -1628,6 +1769,10 @@ Hot paths: none
     "mvmAutoUpgrade": {
       "type": "boolean"
     },
+    "mvmUpgradeOrder": {
+      "type": "string",
+      "maxLength": 480
+    },
     "panelInterval": {
       "type": "integer",
       "minimum": 0,
@@ -1637,6 +1782,25 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "petDye": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12
+    },
+    "petName": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "petSkin": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 49
+    },
+    "petType": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
     },
     "pyroVision": {
       "type": "boolean"
@@ -1663,6 +1827,12 @@ Hot paths: none
     "roundNotifications": {
       "type": "boolean"
     },
+    "saySounds": {
+      "type": "boolean"
+    },
+    "saySoundsChat": {
+      "type": "boolean"
+    },
     "shortChatPrefix": {
       "type": "boolean"
     },
@@ -1670,6 +1840,9 @@ Hot paths: none
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "skinWeapons": {
+      "type": "boolean"
     },
     "snow": {
       "type": "boolean"
@@ -1679,10 +1852,10 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
-    "supplyFaucets": {
+    "sprayRulesSeen": {
       "type": "boolean"
     },
-    "syncNotifications": {
+    "supplyFaucets": {
       "type": "boolean"
     },
     "tankNotifications": {
@@ -1722,6 +1895,7 @@ Hot paths: none
   "required": [
     "autoConvert",
     "botChat",
+    "buildingHats",
     "bunnyHop",
     "challengeNotifications",
     "chatBubbles",
@@ -1730,6 +1904,7 @@ Hot paths: none
     "dropGems",
     "dropLucky",
     "dropXp",
+    "footprints",
     "fov",
     "globalChat",
     "gravestones",
@@ -1741,6 +1916,9 @@ Hot paths: none
     "itemNotifications",
     "jobProgress",
     "jobStats",
+    "killstreakAmount",
+    "killstreakEffect",
+    "killstreakSheen",
     "levelHud",
     "levelHudAnimation",
     "levelHudPercent",
@@ -1756,8 +1934,13 @@ Hot paths: none
     "missions",
     "mute",
     "mvmAutoUpgrade",
+    "mvmUpgradeOrder",
     "panelInterval",
     "panelMode",
+    "petDye",
+    "petName",
+    "petSkin",
+    "petType",
     "pyroVision",
     "questNotifications",
     "radioVolume",
@@ -1765,12 +1948,15 @@ Hot paths: none
     "reloadConsumable",
     "respawnEffectUntilDeath",
     "roundNotifications",
+    "saySounds",
+    "saySoundsChat",
     "shortChatPrefix",
     "sidePanel",
+    "skinWeapons",
     "snow",
     "spectators",
+    "sprayRulesSeen",
     "supplyFaucets",
-    "syncNotifications",
     "tankNotifications",
     "targetHud",
     "targetHudColor",

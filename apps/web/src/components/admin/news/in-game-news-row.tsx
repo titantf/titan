@@ -26,7 +26,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
@@ -195,7 +195,8 @@ export function InGameNewsRow({
 				) : null}
 				{/* Phone: the dates have no column of their own. */}
 				<p className="mt-1 text-muted-foreground text-xs tabular-nums md:hidden">
-					{formatUtcDateTime(row.startsAt)} to {formatUtcDateTime(row.endsAt)}
+					{formatViewerDateTime(row.startsAt)} to{" "}
+					{formatViewerDateTime(row.endsAt)}
 				</p>
 			</TableCell>
 			<TableCell className="hidden align-top md:table-cell">

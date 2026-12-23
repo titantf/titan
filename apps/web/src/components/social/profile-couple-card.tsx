@@ -8,7 +8,7 @@ import {
 import { HeartIcon } from "lucide-react";
 import Link from "next/link";
 
-import { AuthorAvatar, AuthorName } from "@/components/chat/author";
+import { AuthorAvatar, AuthorName, RoleBadge } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { TimeAgo } from "@/components/social/time-ago";
 import { COUPLES_HREF, togetherLabel } from "@/components/stats/couples-board";
@@ -42,8 +42,9 @@ export function ProfileCoupleCard({
 				<div className="flex items-center gap-2.5">
 					<AuthorAvatar author={partner} />
 					<div className="min-w-0">
-						<p className="truncate font-medium text-sm">
-							<AuthorName author={partner} />
+						<p className="flex min-w-0 items-center gap-1.5 text-sm">
+							<AuthorName author={partner} className="min-w-0 truncate" />
+							<RoleBadge badge={partner.badge} />
 						</p>
 						<p className="text-muted-foreground text-xs">
 							since <TimeAgo date={couple.since} />

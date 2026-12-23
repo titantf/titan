@@ -387,8 +387,9 @@ void Qc_EndRound(int client)
 		TitanAPI_Emit(client, TITAN_EV_CHALLENGES_QUICK_WIN, payload, TITAN_EV_CHALLENGES_QUICK_WIN_FLAGS);
 		delete payload;
 	}
-	char banner[128];
-	Format(banner, sizeof(banner), "%N was the first to complete the challenge!", client);
+	char banner[128], player[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, player, sizeof(player));
+	Format(banner, sizeof(banner), "%s was the first to complete the challenge!", player);
 	Qc_GameMessage(banner, "hud_taunt_hint", 5.0);
 	EmitSoundToAll(SND_QC_CHEER, client);
 	Titan_AttachParticle(client, "bday_confetti_colors", 5.0);

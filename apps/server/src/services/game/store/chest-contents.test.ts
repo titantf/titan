@@ -9,6 +9,7 @@ import {
 	test,
 } from "bun:test";
 
+import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import { ChestContentsPage } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -79,6 +80,26 @@ describe("GET /catalog/chests/:itemRef/contents", () => {
 			`/catalog/chests/${ids.get(CHEST_REF)}/contents`
 		);
 		expect(await byId.json()).toEqual(page);
+	});
+
+	test("a chest that can give a title shows the Unusual chance", async () => {
+		await seedChest();
+		await seedItems([
+			{
+				legacyId: 7007,
+				name: "Player Title: Rare",
+				price: 100,
+				quality: "Rare",
+				type: "Player Title",
+			},
+		]);
+		const sim = await createSimServer(app);
+		const res = await sim.request(
+			"GET",
+			`/catalog/chests/${CHEST_REF}/contents`
+		);
+		const page = ChestContentsPage.parse(await res.json());
+		expect(page.unusual).toBe(`${UNUSUAL_TITLE_CHANCE_PCT}%`);
 	});
 
 	test("pages the list", async () => {

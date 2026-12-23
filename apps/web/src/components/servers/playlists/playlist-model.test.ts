@@ -62,6 +62,14 @@ describe("playlistsOf", () => {
 		]);
 	});
 
+	test("a playlist named after a mode is that mode", () => {
+		const [ma] = playlistsOf(
+			rows([server(1, { map: "mvm_coaltown", name: "Machine Attacks" })])
+		);
+		expect(ma?.mode.key).toBe("machineattacks");
+		expect(ma?.line).toContain("campaign");
+	});
+
 	test("keys are url-safe and stable", () => {
 		expect(list.map((p) => p.key)).toEqual(["x1000", "mvm-x1000", "chill"]);
 		expect(playlistKey("MvM x1000")).toBe("mvm-x1000");

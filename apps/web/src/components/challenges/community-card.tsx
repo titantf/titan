@@ -6,7 +6,8 @@ import {
 	COMMUNITY_TOP_TEXT,
 } from "@hype/contracts/community-rewards";
 import { ClockIcon, UsersIcon } from "lucide-react";
-import { useId } from "react";
+import dynamic from "next/dynamic";
+import { useId, useState } from "react";
 
 import { GoalMeter } from "@/components/community/goal-meter";
 import { percentOf } from "@/components/community/logic";
@@ -16,6 +17,7 @@ import type {
 	CommunityMilestone,
 } from "@/components/community/types";
 import { useNow } from "@/components/community/use-now";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -23,8 +25,17 @@ import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
 
 import { partText } from "./community-part";
+import type { RewardArt } from "./community-reward-tiles";
 import { CommunityTiers } from "./community-tiers";
+import { PastWeeks } from "./past-weeks";
+import { pastWeeks } from "./past-weeks-model";
 import type { CommunityOverview, CommunityPart } from "./types";
+
+// The inspect window is a chunk of its own, mounted at the first inspect.
+const ItemDialog = dynamic(
+	() => import("@/components/commerce/item-dialog").then((m) => m.ItemDialog),
+	{ ssr: false }
+);
 
 type Week = NonNullable<CommunityOverview["current"]>;
 
@@ -124,58 +135,62 @@ function YourPart({
 	);
 }
 
-/** Earlier weeks, newest first. */
-function PastWeeks({ data }: { data: CommunityOverview }) {
-	const past = data.recent.filter((w) => w.id !== data.current?.id).slice(0, 8);
-	if (past.length === 0) {
-		return null;
-	}
+/**
+ * The weekly community goal: the challenge, the big meter with the Legendary
+ * chest at 100%, the countdown, how many players helped and the top 10, what
+ * each place earns (#1406), then the weeks before it (#1504). A chest opens
+ * its inspect window. Styles: `.cg-weekly` in community.css.
+ */
+export function CommunityCard({ data }: { data: CommunityOverview }) {
+	const [inspect, setInspect] = useState<string | null>(null);
+	const inspected = useOpenedOnce(inspect !== null);
+	const art: RewardArt = { chests: data.chests, onInspect: setInspect };
 	return (
-		<section className="mt-5">
-			<h3 className="font-bold text-base">Past weeks</h3>
-			<ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-				{past.map((w) => (
-					<li
-						className="min-w-0 rounded-xl bg-foreground/4 px-3 py-2 text-xs"
-						key={w.id}
-					>
-						<p className="text-muted-foreground">Week {w.week}</p>
-						<p className="truncate font-semibold">{w.challengeName}</p>
-						<p className="text-muted-foreground tabular-nums">
-							{w.status === "completed"
-								? "Goal reached"
-								: `${Math.floor(w.percent)}%`}
-						</p>
-					</li>
-				))}
-			</ol>
+		<>
+			{data.current ? (
+				<ThisWeek art={art} data={data} week={data.current} />
+			) : (
+				<NoWeek art={art} data={data} />
+			)}
+			{inspected ? (
+				<ItemDialog
+					itemId={inspect}
+					onOpenChange={(open) => {
+						if (!open) {
+							setInspect(null);
+						}
+					}}
+					onSelect={setInspect}
+				/>
+			) : null}
+		</>
+	);
+}
+
+/** Between two weeks: only the weeks before. */
+function NoWeek({ art, data }: { art: RewardArt; data: CommunityOverview }) {
+	const titleId = useId();
+	return (
+		<section aria-labelledby={titleId} className="cg-weekly" data-tone="titan">
+			<p className="cg-kicker">Community goal</p>
+			<h2 className="cg-title mt-1.5" id={titleId}>
+				No community goal this week
+			</h2>
+			<PastWeeks art={art} weeks={pastWeeks(data)} />
 		</section>
 	);
 }
 
-/**
- * The weekly community goal: the challenge, the big meter with the Legendary
- * chest at 100%, the countdown, how many players helped and the top 10, what
- * each place earns (#1406), then the weeks before it. Styles: `.cg-weekly` in community.css.
- */
-export function CommunityCard({ data }: { data: CommunityOverview }) {
-	const week = data.current;
+function ThisWeek({
+	art,
+	data,
+	week,
+}: {
+	art: RewardArt;
+	data: CommunityOverview;
+	week: Week;
+}) {
 	const titleId = useId();
-	if (!week) {
-		return (
-			<section
-				aria-labelledby={titleId}
-				className="cg-weekly"
-				data-tone="titan"
-			>
-				<p className="cg-kicker">Community goal</p>
-				<h2 className="cg-title mt-1.5" id={titleId}>
-					No community goal this week
-				</h2>
-				<PastWeeks data={data} />
-			</section>
-		);
-	}
 	const done = week.status === "completed";
 	const byPlace = week.rewardsByPlace === true;
 	return (
@@ -231,9 +246,13 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 				<TopContributors note="" top={topOf(week)} unit="points" />
 			</div>
 
-			<CommunityTiers byPlace={byPlace} rank={data.you?.rank ?? null} />
+			<CommunityTiers
+				art={art}
+				byPlace={byPlace}
+				rank={data.you?.rank ?? null}
+			/>
 
-			<PastWeeks data={data} />
+			<PastWeeks art={art} weeks={pastWeeks(data)} />
 		</section>
 	);
 }

@@ -1,11 +1,12 @@
 /**
- * Supply Store daily rotation: every day at 00:00 UTC two shelves fill up
+ * Supply Store daily rotation: every day at 00:00 UTC the shelf fills up
  * for 24 hours.
  *
  * - Daily drop: a few rare items the shop does not sell, from a pool staff
  *   curate, with stock per rarity and 1 per player.
- * - Daily deals: a few of the shop's priciest items at a discount, with the
- *   shop price struck through.
+ * - Daily deals: off for good. The one set of daily deals is the shop's
+ *   (./daily-sales), so the server reads `deals.enabled` as false whatever a
+ *   saved row says. The deals that were on sale then ran to their end.
  *
  * Each pick is an ordinary Supply offer (`rotation: "drop" | "deal"`). These
  * contracts cover the settings, the drop pool and the day plans staff edit.
@@ -113,7 +114,7 @@ export const supplyDropRaritySchema = z.object({
 });
 export type SupplyDropRarity = z.infer<typeof supplyDropRaritySchema>;
 
-/** The daily deals shelf. */
+/** The daily deals shelf (off: the shop has the daily deals). */
 export const supplyDealSettingsSchema = z
 	.object({
 		/** Days from the order to the delivery, below the higher tier. */
@@ -195,8 +196,7 @@ const rarity = (
  * Used until staff save their own. Drop: 2 or 3 items a day, rarer is less
  * likely and scarcer (6 units for Uncommon down to 2 for Mythic and rarer),
  * so a drop can sell out and feels rare; floors are about 1.5 times the shop
- * median of the same rarity. Deals: 4 to 6 of the priciest 30% of the shop,
- * 15% to 40% off, 25 (priciest) to 100 units, 2 per player.
+ * median of the same rarity. The deals shelf is off.
  *
  * Delivery: deals 1 day, 2 for Legendary and rarer; drops 3 days up to Epic,
  * 4 for Legendary, 5 for Mythic, 7 for the rarest. Legendary and rarer drops
@@ -205,7 +205,7 @@ const rarity = (
 export const SUPPLY_DROP_DEFAULTS: SupplyDropSettings = {
 	deals: {
 		deliveryDays: 1,
-		enabled: true,
+		enabled: false,
 		highTierDeliveryDays: 2,
 		maxCount: 6,
 		maxDiscount: 40,
@@ -350,9 +350,8 @@ export type SupplyDropPoolPatchInput = z.input<
 >;
 
 /**
- * PUT /api/commerce/admin/supply/daily-drop/plans/:day. A pin goes to the
- * shelf it fits: a pool item to the drop, a shop item to the deals. Empty
- * lists clear the day.
+ * PUT /api/commerce/admin/supply/daily-drop/plans/:day. Pins are items of
+ * the drop pool. Empty lists clear the day.
  */
 export const supplyDropPlanInputSchema = z.object({
 	pins: z.array(idSchema).max(SUPPLY_DROP_LIMITS.planItems),

@@ -48,7 +48,9 @@ const good: ApplicantFacts = {
 			nickname: "Player",
 			steamProfile: null,
 		},
-		level: 50,
+		level: 60,
+		staffCases: 20,
+		staffDays: 400,
 	},
 };
 

@@ -5,8 +5,8 @@ import {
 import { Card, CardContent } from "@hype/ui/components/card";
 import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PostBody } from "@/components/social/photo-stack/post-body";
-import { formatDateTime } from "./format";
 import { PersonChip } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
 import { TicketFiles } from "./ticket-files";
@@ -23,11 +23,13 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 				</span>
 				<span>{ticket.category}</span>
 				<span>Source: {TICKET_SOURCE_LABELS[ticket.source]}</span>
-				<span>Created {formatDateTime(ticket.createdAt)}</span>
+				<span>
+					Created <ViewerDate at={ticket.createdAt} format="time" />
+				</span>
 				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
 			</div>
 			{ticket.status === 0 ? (
-				<div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-muted-foreground text-sm">
+				<div className="flex items-start gap-2 rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 					<LockIcon className="mt-0.5 size-4 shrink-0" />
 					<p>
 						<strong className="text-foreground">This case is closed.</strong> If
@@ -83,12 +85,11 @@ function Message({
 			<CardContent className="space-y-3">
 				<div className="flex items-start justify-between gap-3">
 					<PersonChip person={author} staff={staff} />
-					<time
+					<ViewerDate
+						at={createdAt}
 						className="shrink-0 text-muted-foreground text-xs"
-						dateTime={createdAt}
-					>
-						{formatDateTime(createdAt)}
-					</time>
+						format="time"
+					/>
 				</div>
 				<PostBody html={html} />
 				{children}

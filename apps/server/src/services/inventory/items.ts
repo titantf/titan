@@ -123,6 +123,8 @@ export interface GrantOptions {
 	cause: ItemCause;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
+	/** The effect id of an Unusual title (#1449), on every copy of the grant. */
+	unusual?: number;
 }
 
 const validPaidPrice = (paidPrice: number | undefined) =>
@@ -142,7 +144,7 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, paidPrice }: GrantOptions
+	{ cause, paidPrice, unusual }: GrantOptions
 ): Promise<ObjectId[]> {
 	if (!Number.isSafeInteger(quantity) || quantity < 1) {
 		return Promise.reject(
@@ -152,7 +154,15 @@ export function grantItems(
 	return withTransaction(
 		async (tx) => {
 			const [ids] = await createCopies(
-				[{ itemId, owner, paidPrice: validPaidPrice(paidPrice), quantity }],
+				[
+					{
+						itemId,
+						owner,
+						paidPrice: validPaidPrice(paidPrice),
+						quantity,
+						unusual,
+					},
+				],
 				cause,
 				tx
 			);
@@ -247,8 +257,8 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 /* --------------------------------- delete --------------------------------- */
 
 /**
- * delete_item.php: permanently trash an unfavourited item. A badge or medal
- * is never deleted, favourited or not (#1469): NOT_DELETABLE.
+ * delete_item.php: permanently trash an unfavourited item. A badge, a medal
+ * or a bounty head is never deleted, favourited or not (#1469): NOT_DELETABLE.
  */
 export function deleteItem(
 	owner: Owner,
@@ -260,7 +270,7 @@ export function deleteItem(
 			throw new InventoryError(
 				400,
 				"NOT_DELETABLE",
-				"Badges and medals can't be deleted."
+				"Badges, medals and bounty heads can't be deleted."
 			);
 		}
 		if (row.favourite) {

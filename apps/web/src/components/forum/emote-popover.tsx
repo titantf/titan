@@ -8,17 +8,24 @@ import {
 } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
-import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { cloneElement, useState, useSyncExternalStore } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 
 import type { EmotePickerProps } from "./emote-picker";
 import type { EmoteLite, EmotePicker as EmotePickerData } from "./types";
+
+const EmotesDialog = dynamic(
+	() => import("@/components/chat/emotes-dialog").then((m) => m.EmotesDialog),
+	{ ssr: false }
+);
+
+const FORUM_EMOTES_KEY = ["forum", "emotes"] as const;
 
 const sampleEmotes = (from: number, count: number, mine: boolean) =>
 	Array.from(
@@ -56,7 +63,7 @@ function useEmotes(enabled = true) {
 	return useQuery({
 		enabled,
 		queryFn: () => api.get<EmotePickerData>("/api/forum/emotes"),
-		queryKey: ["forum", "emotes"],
+		queryKey: FORUM_EMOTES_KEY,
 		staleTime: 5 * 60_000,
 	});
 }
@@ -132,7 +139,10 @@ export function EmotePopover({
 	exclude,
 }: EmotePickerProps) {
 	const phone = usePhone();
+	const queryClient = useQueryClient();
 	const [open, setOpen] = useState(true);
+	const [managing, setManaging] = useState(false);
+	const dialog = useOpenedOnce(managing);
 	const { data, error, refetch } = useEmotes(open);
 	const filter = (list: EmoteLite[] = []) =>
 		exclude ? list.filter((e) => !exclude.has(e.id)) : list;
@@ -185,14 +195,30 @@ export function EmotePopover({
 					No emotes available.
 				</p>
 			) : null}
-			<Link
-				className="block text-center text-muted-foreground text-xs underline-offset-2 hover:underline"
-				href={"/emotes" as Route}
+			<button
+				className="mx-auto block text-center text-muted-foreground text-xs underline-offset-2 hover:underline"
+				onClick={() => {
+					setOpen(false);
+					setManaging(true);
+				}}
+				type="button"
 			>
 				Manage emotes
-			</Link>
+			</button>
 		</div>
 	);
+	const manager = dialog ? (
+		<EmotesDialog
+			onOpenChange={(next) => {
+				setManaging(next);
+				if (!next) {
+					// This picker keeps a list of its own: show what was changed.
+					queryClient.invalidateQueries({ queryKey: FORUM_EMOTES_KEY });
+				}
+			}}
+			open={managing}
+		/>
+	) : null;
 	if (phone) {
 		const opener = {
 			"aria-expanded": open,
@@ -207,15 +233,19 @@ export function EmotePopover({
 				<BottomSheet onOpenChange={setOpen} open={open} title="Emotes">
 					<SheetBody className="flex-auto px-3 pt-2 pb-4">{content}</SheetBody>
 				</BottomSheet>
+				{manager}
 			</>
 		);
 	}
 	return (
-		<Popover onOpenChange={setOpen} open={open}>
-			<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
-			<PopoverContent align="start" className="w-80 p-2">
-				<ScrollArea className="max-h-72">{content}</ScrollArea>
-			</PopoverContent>
-		</Popover>
+		<>
+			<Popover onOpenChange={setOpen} open={open}>
+				<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
+				<PopoverContent align="start" className="w-80 p-2">
+					<ScrollArea className="max-h-72">{content}</ScrollArea>
+				</PopoverContent>
+			</Popover>
+			{manager}
+		</>
 	);
 }

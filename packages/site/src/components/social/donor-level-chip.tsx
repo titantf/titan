@@ -3,6 +3,7 @@ import {
 	donorLevelDetail,
 } from "@hype/contracts/donor-levels";
 import { cn } from "@hype/ui/lib/utils";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum } from "@/components/core/num";
 import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 
@@ -25,15 +26,19 @@ export function donorLevelOf(
 export function DonorLevelChip({
 	className,
 	level,
+	who,
 }: {
 	className?: string;
 	level: DonorLevel | null | undefined;
+	/** Whose level: "You", or the player's name. With it, a press opens the
+	 * badge window (#1430) on every level; without it the chip is plain. */
+	who?: string | null;
 }) {
 	if (!level) {
 		return null;
 	}
 	const label = donorLevelDetail(level);
-	return (
+	const chip = (
 		<span
 			className={cn(
 				"inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-muted py-1 pr-2.5 pl-1.5 text-xs leading-4",
@@ -65,5 +70,15 @@ export function DonorLevelChip({
 			</span>
 			<span className="sr-only">{label}</span>
 		</span>
+	);
+	return who ? (
+		<BadgeTrigger
+			className="inline-flex max-w-full rounded-xl"
+			request={{ source: { kind: "donor", level }, who }}
+		>
+			{chip}
+		</BadgeTrigger>
+	) : (
+		chip
 	);
 }

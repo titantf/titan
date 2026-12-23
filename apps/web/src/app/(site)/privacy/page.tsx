@@ -10,10 +10,11 @@ import {
 	PRIVACY_EMAIL,
 } from "@/components/core/legal-document";
 import { pageMetadata } from "@/lib/seo";
+import { COOKIE_ROWS } from "./cookie-rows";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"What titan stores about you, why, for how long, who else receives it, the cookies we set and what you can do about it.",
+		"What Titan stores about you, why, for how long, who else receives it, the cookies we set and what you can do about it.",
 	path: "/privacy",
 	title: "Privacy Policy",
 });
@@ -24,10 +25,10 @@ const SECTIONS: LegalDocSection[] = [
 			<>
 				<p>
 					<LegalEntityLine />. It is responsible for your personal data on
-					titan.
+					Titan.
 				</p>
 				<p>
-					titan runs the website at titan.tf, the Titan Team Fortress 2 game
+					Titan runs the website at titan.tf, the Titan Team Fortress 2 game
 					servers and the Titan apps. This page describes what those store about
 					you today. For questions or requests, write to{" "}
 					<MailLink email={PRIVACY_EMAIL} />.
@@ -88,6 +89,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Running those features",
 						],
 						[
+							"Views of posts and profiles: the day, the country of the request, where the view came from, profile links clicked, and a code for the visitor that changes every day",
+							"Your visits to titan.tf",
+							"Insights: players see how many people viewed them, never who",
+						],
+						[
 							"Optional settings: contact email (never shown to other players), username, trade URLs, birthday as day and month only, timezone, privacy settings",
 							"You, in Settings",
 							"The features they belong to",
@@ -109,7 +115,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Ledger: every change to your XP, credits and gems",
-							"titan",
+							"Titan",
 							"Keeping balances correct",
 						],
 						[
@@ -118,9 +124,9 @@ const SECTIONS: LegalDocSection[] = [
 							"Staff recruitment",
 						],
 						[
-							"Mobile app: push token and device name",
-							"The Titan mobile app, when you allow notifications",
-							"Sending you notifications",
+							"Notifications: the push token and device name of the mobile app; for a browser its push address, and for a browser and the launcher a keyed hash of the network they are on, never the IP address itself",
+							"The Titan mobile app and your browser, when you allow notifications, and the launcher while it runs",
+							"Sending you notifications, each of them once",
 						],
 						[
 							"App logs: request method, path, request id, status and duration",
@@ -159,11 +165,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Contract: we need this data to provide the service you use",
 						],
 						[
-							"Enforcing the rules: bans, reports, appeals, preventing cheating and abuse, and keeping titan secure (sign-in sessions, logs, rate limits)",
-							"Legitimate interest: keeping titan fair and safe for everyone on it",
+							"Enforcing the rules: bans, reports, appeals, preventing cheating and abuse, and keeping Titan secure (sign-in sessions, logs, rate limits)",
+							"Legitimate interest: keeping Titan fair and safe for everyone on it",
 						],
 						[
-							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile push notifications, the optional contact email, and staff applications",
+							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile and browser push notifications, the optional contact email, and staff applications",
 							"Consent: these happen only when you choose them",
 						],
 					]}
@@ -173,8 +179,8 @@ const SECTIONS: LegalDocSection[] = [
 					GitHub in{" "}
 					<Link href="/settings/connections">Settings, Connections</Link>, turn
 					off bot sharing with the Discord bot's /sharing command, sign out of
-					the mobile app to remove its push token, or clear your contact email
-					in Settings.
+					the mobile app to remove its push token, or turn off browser
+					notifications or clear your contact email in Settings.
 				</p>
 			</>
 		),
@@ -235,7 +241,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Polar",
-							"Your titan user id and what you buy. Polar collects your payment and billing details itself.",
+							"Your Titan user id and what you buy. Polar collects your payment and billing details itself.",
 							"Card payments, subscriptions and refunds",
 						],
 						[
@@ -254,9 +260,9 @@ const SECTIONS: LegalDocSection[] = [
 							"Linked account, Contributor badge",
 						],
 						[
-							"Expo",
-							"Your push token and the notification text",
-							"Mobile app notifications",
+							"Expo; for browser notifications, the push service of your browser's maker, such as Google, Mozilla, Apple or Microsoft",
+							"Expo: your push token and the notification text. The browser's push service: the push address of your browser and the notification encrypted, so it cannot read it.",
+							"Mobile app and browser notifications",
 						],
 						[
 							"Plausible Analytics (Community Edition) at data.amajor.ai, run by A Major on Amazon Web Services in Singapore, behind Cloudflare",
@@ -337,6 +343,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Staff applications and their votes",
 							"Deleted 12 months after the application is decided. Applications still being decided stay.",
 						],
+						["Profile views", "30 days, then only daily totals"],
 						[
 							"Join and leave history, notifications, posts and other content, ban history, wallet history, payment records",
 							"No automatic deletion today",
@@ -351,57 +358,10 @@ const SECTIONS: LegalDocSection[] = [
 	{
 		body: (
 			<>
-				<p>These are the cookies titan sets:</p>
+				<p>These are the cookies Titan sets:</p>
 				<LegalTable
 					head={["Cookie", "Purpose", "Lifetime"]}
-					rows={[
-						[
-							"hype.session_token (with a __Secure- prefix on https)",
-							"Keeps you signed in",
-							"7 days, renewed while you use the site; 2 hours for a sign-in from the in-game menu",
-						],
-						[
-							"hype.dont_remember (with a __Secure- prefix on https)",
-							"Stops a sign-in from the in-game menu being extended",
-							"2 hours",
-						],
-						[
-							"hype.steam_state (with a __Secure- prefix on https)",
-							"Protects the Steam sign-in against forgery",
-							"10 minutes, removed after sign-in",
-						],
-						[
-							"hype.state (with a __Secure- prefix on https)",
-							"Protects linking a Discord or GitHub account",
-							"5 minutes",
-						],
-						[
-							"titan-look",
-							"Remembers your accent colour, dark shade and page width",
-							"1 year",
-						],
-						[
-							"titan-nav",
-							"Remembers the order of the menu and the pages you hid from it",
-							"1 year",
-						],
-						[
-							"titan-team",
-							"The older form of titan-look; read if your browser still has it",
-							"1 year",
-						],
-						["sidebar_state", "Remembers if the sidebar is open", "7 days"],
-						[
-							"titan-rail-open",
-							"Remembers if you keep the sidebar open, on the site and in the staff console",
-							"1 year",
-						],
-						[
-							"titan-chat-list",
-							"Remembers how wide you made the channel list on the chat page",
-							"1 year",
-						],
-					]}
+					rows={COOKIE_ROWS}
 				/>
 				<p>
 					The site also keeps settings in your browser's local storage, for
@@ -481,13 +441,13 @@ export default function PrivacyPage() {
 			current="/privacy"
 			intro={
 				<p>
-					What titan stores about you, why, for how long, which other services
+					What Titan stores about you, why, for how long, which other services
 					receive it, the cookies we set and what you can do about it.
 				</p>
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-17"
+			updated="2026-12-23"
 		/>
 	);
 }

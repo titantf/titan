@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 
-// The one picture of a player and the level beside the name (#432): hat, fire
-// and flair come from here, and the levels of a page are read in one request.
+// The one picture of a player and the level beside the name (#432): fire and
+// flair come from here, and the levels of a page are read in one request.
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
-import { AvatarImage } from "@hype/ui/components/avatar";
+import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
@@ -13,7 +13,8 @@ import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerLevel } from "@/components/player/player-level";
 import { levelSoFar, watchLevel } from "@/components/player/player-levels";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerMarks } from "@/components/social/player-marks";
+import { PostRow } from "@/components/social/post-row";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
 import { steamIdOfHref } from "@/lib/profile-href";
@@ -46,11 +47,10 @@ const part = (elements: Element[], type: unknown) =>
 	elements.find((e) => e.type === type);
 
 describe("PlayerPicture", () => {
-	test("draws the picture, the silhouette, the hat, the fire and the flair", () => {
+	test("draws the picture, the silhouette, the fire and the flair", () => {
 		const drawn = parts(PlayerPicture({ player: PLAYER, size: "sm" }));
 		expect(part(drawn, AvatarImage)?.props.alt).toBe("");
 		expect(part(drawn, ClassAvatarFallback)?.props.seed).toBe(PLAYER.name);
-		expect(part(drawn, SantaHat)).toBeDefined();
 		expect(part(drawn, AvatarFire)?.props.steamId).toBe(PLAYER.steamId);
 		expect(part(drawn, PlayerAvatar)?.props).toMatchObject({
 			flair: PLAYER.flair,
@@ -66,10 +66,14 @@ describe("PlayerPicture", () => {
 		expect(src("size-32")).toBe(AVATAR);
 	});
 
-	test("overlapping faces go without the hat, never without the fire", () => {
-		const drawn = parts(PlayerPicture({ hat: false, player: PLAYER }));
-		expect(part(drawn, SantaHat)).toBeUndefined();
-		expect(part(drawn, AvatarFire)).toBeDefined();
+	test("nobody gets a hat for free, in December too (#1506)", () => {
+		const drawn = parts(PlayerPicture({ player: PLAYER }));
+		const inside = parts(part(drawn, Avatar)?.props.children as ReactNode);
+		expect(inside.map((e) => e.type)).toEqual([
+			AvatarImage,
+			ClassAvatarFallback,
+			AvatarFire,
+		]);
 	});
 
 	test("a player without a picture or an id still has a face", () => {
@@ -85,7 +89,7 @@ describe("PlayerPicture", () => {
 describe("PlayerLevel", () => {
 	afterEach(() => spyOn(api, "get").mockRestore());
 
-	test("a level the row has is drawn as it is, without a read", () => {
+	test("a level the row has is drawn at once", () => {
 		const html = renderToStaticMarkup(
 			<PlayerLevel level={42} rebirths={2} steamId={PLAYER.steamId} />
 		);
@@ -149,6 +153,42 @@ describe("PlayerLevel", () => {
 		watchLevel(steamId, () => undefined);
 		await pause(60);
 		expect(get).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("the guild tag beside a name (#766)", () => {
+	const guild = {
+		color: "#aa3322",
+		emblem: "crown",
+		name: "Demo",
+		tag: "DEMO",
+	};
+
+	test("inside a list row it is no link, and `icon` keeps only the emblem", () => {
+		const row = renderToStaticMarkup(
+			<PlayerMarks link={false} player={{ guild }} />
+		);
+		expect(row).toContain("DEMO");
+		expect(row).not.toContain("<a");
+		expect(row).toContain('"max-sm:sr-only"');
+		expect(
+			renderToStaticMarkup(<PlayerMarks icon link={false} player={{ guild }} />)
+		).toContain('"sr-only"');
+	});
+
+	test("a post shows it in full on phones, under the name", () => {
+		const html = renderToStaticMarkup(
+			<PostRow
+				avatar={null}
+				heading="Demo Player"
+				showLevel={false}
+				stacked={{ guild, level: 7, name: "Demo Player", steamId: "" }}
+				when="1h"
+			/>
+		);
+		expect(html).toContain("/guilds/DEMO");
+		expect(html).toContain("DEMO</span>");
+		expect(html).not.toContain("sr-only");
 	});
 });
 

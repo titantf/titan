@@ -52,7 +52,10 @@ export function takeBlockOf(
 	facts: TakeFacts
 ): TakeBlock {
 	if (isOwnJob(job, player)) {
-		return { code: "OWN_CONTRACT", reasons: ["You cannot take your own job."] };
+		return {
+			code: "OWN_CONTRACT",
+			reasons: ["You cannot take your own contract."],
+		};
 	}
 	if (facts.gates.length > 0) {
 		return { code: "NOT_ELIGIBLE", reasons: [...facts.gates] };
@@ -60,14 +63,14 @@ export function takeBlockOf(
 	if (facts.taken) {
 		return {
 			code: "ALREADY_TAKEN",
-			reasons: ["You already took this job. Each player gets one run."],
+			reasons: ["You already took this contract. Each player gets one run."],
 		};
 	}
 	if (facts.paid >= L.payoutsPerCompleterPerAuthor) {
 		return {
 			code: "AUTHOR_PAYOUT_LIMIT",
 			reasons: [
-				`You were paid for ${L.payoutsPerCompleterPerAuthor} jobs by this author in the last ${L.payoutWindowDays} days.`,
+				`You were paid for ${L.payoutsPerCompleterPerAuthor} contracts by this author in the last ${L.payoutWindowDays} days.`,
 			],
 		};
 	}

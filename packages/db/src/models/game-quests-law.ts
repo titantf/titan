@@ -16,7 +16,7 @@
 //   NOT the stats `mission` MvM-completion table).
 // - GameMissionRun: rewarded missions (one per `missionKey` and server).
 // - GameMissionTally: per-player contribution to a mission run (audit only).
-// - GameSideQuestRun: side quests (one per `runKey` and server), running or
+// - GameSideQuestRun: team contracts (one per `runKey` and server), running or
 //   ended, with the contributors that were paid.
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -164,7 +164,9 @@ export const GameMissionTallyModel = defineModel(
 export type GameMissionTally = InferSchemaType<typeof gameMissionTallySchema>;
 
 /* -------------------------------------------------------------------------- */
-/* GameSideQuestRun: a side quest (#865), running until `endsAt` or ended.    */
+/* GameSideQuestRun: a team contract run, running until `endsAt` or ended.    */
+/* The name is from when these were side quests (#865); since #1251 every     */
+/* team contract is one of these rows.                                        */
 /* -------------------------------------------------------------------------- */
 const gameSideQuestRunSchema = new Schema(
 	{
@@ -209,10 +211,16 @@ const gameSideQuestRunSchema = new Schema(
 				"supply",
 				"laststand",
 				"fort",
+				// A team contract with law objectives (#1251), not a side quest.
+				"goal",
 			],
 			required: true,
 			type: String,
 		},
+		/** How a won goal contract was scored (#1251). */
+		mode: { enum: ["single", "scoring"], type: String },
+		/** `GameMissionDef.key` of a won goal contract's objectives (#1251). */
+		objectives: { default: undefined, type: [String] },
 		outcome: { default: null, enum: ["won", "failed"], type: String },
 		/** Contributors that got the XP (the hourly cap leaves some out). */
 		paid: { default: [], type: [String] },
@@ -230,6 +238,8 @@ const gameSideQuestRunSchema = new Schema(
 gameSideQuestRunSchema.index({ runKey: 1, serverId: 1 }, { unique: true });
 gameSideQuestRunSchema.index({ completedAt: 1, endsAt: -1 });
 gameSideQuestRunSchema.index({ paid: 1, completedAt: -1 });
+// The last won goal contract of a server (its 30 minute spacing).
+gameSideQuestRunSchema.index({ serverId: 1, kind: 1, completedAt: -1 });
 
 export const GameSideQuestRunModel = defineModel(
 	"GameSideQuestRun",

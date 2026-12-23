@@ -9,37 +9,73 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { CheckIcon, SparklesIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { CardArt } from "@/components/site/card-art";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 
+import { perkControl } from "./perk-control";
 import type { Perk } from "./plus-perks";
 import { siteShopHref } from "./shop-filters";
 import { findSiteShopItem, type SitePerkItem } from "./site-shop";
+
+/* The perk's settings and their preview: only for a player with Titan+. */
+const PlusPerkForm = dynamic(
+	() =>
+		import("@/components/loadout/plus-perk-form").then((m) => m.PlusPerkForm),
+	{ loading: () => <Skeleton className="h-48 w-full" />, ssr: false }
+);
 
 const WIDE = "h-11 w-full rounded-full font-bold";
 
 /** What Titan+ costs, as the Loadout's Titan+ card says (plus-settings.tsx). */
 const PLUS_PRICE = "from US$2.29 / month";
 
-/** The perk's art, and where it is set. */
+/** How a player with Titan+ sets the perk. */
+function howToSet({ command, title }: Perk): string {
+	if (perkControl(title) === null) {
+		return "It shows by itself with Titan+. There is nothing to set.";
+	}
+	return command
+		? `With Titan+ you set it here, or in game with ${command}.`
+		: "With Titan+ you set it here.";
+}
+
+/** The perk's art, and how it is set. */
 function PerkPreview({ perk }: { perk: Perk }) {
 	return (
 		<div className="grid place-items-center gap-3 rounded-lg bg-muted/50 p-6 text-center">
 			<CardArt className="size-28 sm:size-28" src={perk.art} />
-			<p className="text-muted-foreground text-sm">
-				{perk.command
-					? `Set it in your Loadout's Site part, or in game with ${perk.command}.`
-					: "Set it in your Loadout's Site part."}
-			</p>
+			<p className="text-muted-foreground text-sm">{howToSet(perk)}</p>
 		</div>
 	);
 }
 
-/** Sign in, set it (with Titan+), or Get Titan+. */
+/** With Titan+: the perk is theirs, and is set right here. */
+function OwnPerk({ perk }: { perk: Perk }) {
+	const control = perkControl(perk.title);
+	return (
+		<>
+			{control ? null : <PerkPreview perk={perk} />}
+			<p className="flex flex-wrap items-center gap-x-1.5 font-semibold">
+				<CheckIcon aria-hidden="true" className="size-4" />
+				Yours with Titan+
+				{control && perk.command ? (
+					<span className="font-normal text-muted-foreground text-sm">
+						· in game: {perk.command}
+					</span>
+				) : null}
+			</p>
+			{control ? <PlusPerkForm control={control} /> : null}
+		</>
+	);
+}
+
+/** Sign in, or Get Titan+. */
 function PerkAction({ item }: { item: SitePerkItem }) {
 	const { data: me } = useMe();
 	if (!me) {
@@ -50,19 +86,6 @@ function PerkAction({ item }: { item: SitePerkItem }) {
 				label="Sign in to buy"
 				size="lg"
 			/>
-		);
-	}
-	if (me.plus) {
-		return (
-			<Button
-				className={WIDE}
-				nativeButton={false}
-				render={<Link href="/loadout?tab=site#plus" />}
-				variant="secondary"
-			>
-				<CheckIcon aria-hidden="true" />
-				Yours with Titan+ · set it in your Loadout
-			</Button>
 		);
 	}
 	return (
@@ -80,8 +103,8 @@ function PerkAction({ item }: { item: SitePerkItem }) {
 
 /**
  * A Titan+ perk in the shop (`/shop?category=Site+Look&look=plus:<id>`): what
- * it does and that it comes with Titan+. The looks sold for credits open the
- * normal item dialog (item-dialog.tsx).
+ * it does and that it comes with Titan+; a player with Titan+ sets it here.
+ * The looks sold for credits open the normal item dialog (item-dialog.tsx).
  */
 export function SiteShopDialog({
 	itemRef,
@@ -90,6 +113,7 @@ export function SiteShopDialog({
 	itemRef: string | null;
 	onClose: () => void;
 }) {
+	const { data: me } = useMe();
 	const found = findSiteShopItem(itemRef);
 	const item = found?.source === "plus" ? found : undefined;
 	return (
@@ -105,18 +129,24 @@ export function SiteShopDialog({
 							<DialogTitle className="text-xl">{item.name}</DialogTitle>
 							<DialogDescription>{item.blurb}</DialogDescription>
 						</DialogHeader>
-						<PerkPreview perk={item.perk} />
-						<p className="flex items-center gap-1.5 font-semibold text-lg">
-							<SparklesIcon aria-hidden="true" className="size-4" />
-							Comes with Titan+
-							<span className="font-normal text-muted-foreground text-sm">
-								· {PLUS_PRICE}
-							</span>
-						</p>
-						{/* Pinned to the bottom of the phone drawer (drawer-phone.css). */}
-						<DialogFooter>
-							<PerkAction item={item} />
-						</DialogFooter>
+						{me?.plus ? (
+							<OwnPerk perk={item.perk} />
+						) : (
+							<>
+								<PerkPreview perk={item.perk} />
+								<p className="flex items-center gap-1.5 font-semibold text-lg">
+									<SparklesIcon aria-hidden="true" className="size-4" />
+									Comes with Titan+
+									<span className="font-normal text-muted-foreground text-sm">
+										· {PLUS_PRICE}
+									</span>
+								</p>
+								{/* Pinned to the bottom of the phone drawer (drawer-phone.css). */}
+								<DialogFooter>
+									<PerkAction item={item} />
+								</DialogFooter>
+							</>
+						)}
 					</>
 				) : null}
 			</DialogContent>

@@ -102,7 +102,9 @@ export interface StaffRecord {
 /** The servers where `steamId` has staff flags now (see StaffRecord.previousServers). */
 async function staffScopeBefore(userId: Id, steamId: string) {
 	const [grant, user] = await Promise.all([
-		RoleGrantModel.findOne({ steamId }).select({ flags: 1, servers: 1 }).lean(),
+		RoleGrantModel.findOne({ steamId })
+			.select({ expiresAt: 1, flags: 1, servers: 1 })
+			.lean(),
 		UserModel.findById(userId).select({ role: 1 }).lean(),
 	]);
 	// STAFF_LETTERS_RE strips everything but Titan+ 'r': a change means staff flags.
@@ -144,6 +146,12 @@ export async function upsertStaff(
 		userId,
 	};
 	const unset: Record<string, 1> = {};
+	// The day a new staff member starts; an edit or a promotion keeps it. A role
+	// that ran out does not count, so coming back starts again.
+	const ranOut = prev?.expiresAt ? prev.expiresAt <= new Date() : false;
+	if (previousServers.length === 0 || ranOut) {
+		set.staffSince = new Date();
+	}
 	if (isAllServers(servers)) {
 		unset.servers = 1;
 	} else {
@@ -193,7 +201,10 @@ export async function removeStaff(
 			if (rest) {
 				await RoleGrantModel.updateOne(
 					{ _id: grant._id },
-					{ $set: { flags: rest, immunity: 0 }, $unset: { servers: 1 } }
+					{
+						$set: { flags: rest, immunity: 0 },
+						$unset: { servers: 1, staffSince: 1 },
+					}
 				);
 			} else {
 				await RoleGrantModel.deleteOne({ _id: grant._id });

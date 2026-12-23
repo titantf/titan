@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import { profileViewSourceSchema } from "./profile-insights";
+
 const objectIdString = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
 /** Most posts one `POST /posts/views` call may count. */
@@ -12,6 +14,8 @@ export const POST_VIEWS_MAX = 50;
 
 /** POST /api/social/posts/views: posts that were on the reader's screen. */
 export const postViewsBodySchema = z.object({
+	/** Where the posts were on screen (profile insights, #924). */
+	from: profileViewSourceSchema.optional(),
 	ids: z.array(objectIdString).min(1).max(POST_VIEWS_MAX),
 });
 export type PostViewsBody = z.infer<typeof postViewsBodySchema>;

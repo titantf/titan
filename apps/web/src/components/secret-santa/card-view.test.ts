@@ -96,6 +96,9 @@ describe("santaCardView", () => {
 		expect(santaCardView(matched)?.line).toBe(
 			"You are matched. Gifts open on 25 Dec, 00:00 UTC."
 		);
+		expect(santaCardView(matched, "America/New_York")?.line).toBe(
+			"You are matched. Gifts open on 24 Dec, 19:00 EST."
+		);
 		const ready = stateAt("open", {
 			entry: { matchedAt: "2026-12-11T00:00:00.000Z", state: "matched" },
 			incoming: {

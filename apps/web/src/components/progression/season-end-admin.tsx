@@ -9,16 +9,13 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { ApiError, api } from "@/lib/api-client";
-import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import {
-	formatViewerDateTime,
-	fromUtcInputValue,
-	toUtcInputValue,
-} from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
 
 import { Section, SectionEmpty } from "./section";
 
@@ -46,12 +43,14 @@ export function SeasonEndAdmin() {
 		queryKey: KEY,
 	});
 	const current = seasons.data?.current ?? null;
-	const [value, setValue] = useState("");
+	const { iso, onChange, setInstant, value, zone } = useZonedInput(
+		current?.endsAt
+	);
 	useEffect(() => {
 		if (current) {
-			setValue(toUtcInputValue(current.endsAt));
+			setInstant(current.endsAt);
 		}
-	}, [current]);
+	}, [current, setInstant]);
 	const save = useMutation({
 		mutationFn: (v: { endsAt: string; number: number; reason: string }) =>
 			api.patch<SeasonDto>(`/api/progression/admin/seasons/${v.number}`, {
@@ -61,7 +60,9 @@ export function SeasonEndAdmin() {
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Request failed"),
 		onSuccess: (season) => {
-			toast.success(`${season.name} now ends ${formatDateTime(season.endsAt)}`);
+			toast.success(
+				`${season.name} now ends ${formatViewerDateTime(season.endsAt)}`
+			);
 			queryClient.setQueryData<SeasonsResponse>(KEY, (data) =>
 				withSeason(data, season)
 			);
@@ -83,35 +84,26 @@ export function SeasonEndAdmin() {
 			</Section>
 		);
 	}
-	const iso = fromUtcInputValue(value);
 	const changed =
 		iso !== null && Date.parse(iso) !== Date.parse(current.endsAt);
 	const valid = iso !== null && Date.parse(iso) > Date.now();
 
 	return (
 		<Section
-			description={`${current.name} started ${formatDateTime(current.startsAt)} and ends ${formatDateTime(current.endsAt)}. Its top 100 are paid when it ends, and the next season starts then.`}
+			description={`${current.name} started ${formatViewerDateTime(current.startsAt)} and ends ${formatViewerDateTime(current.endsAt)}. Its top 100 are paid when it ends, and the next season starts then.`}
 			title="Season end"
 		>
 			<div className="flex flex-wrap items-end gap-3 px-3 py-2.5">
 				<div className="space-y-1">
-					<Label htmlFor="season-end">New end (UTC)</Label>
+					<Label htmlFor="season-end">New end ({zonePlace(zone)})</Label>
 					<Input
 						aria-invalid={iso !== null && !valid}
 						className="w-56 tabular-nums"
 						id="season-end"
-						onChange={(e) => setValue(e.target.value)}
+						onChange={(e) => onChange(e.target.value)}
 						type="datetime-local"
 						value={value}
 					/>
-					{iso ? (
-						<p
-							className="text-muted-foreground text-xs"
-							suppressHydrationWarning
-						>
-							Your time: {formatViewerDateTime(iso)}
-						</p>
-					) : null}
 				</div>
 				<ReasonDialog
 					confirmLabel="Move the end"

@@ -24,6 +24,10 @@ import { useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
+import {
+	EquipBought,
+	type EquipItem,
+} from "@/components/inventory/equip-button";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -35,6 +39,7 @@ import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_CART } from "./commerce-sample";
+import { toEquipItem } from "./equip-item";
 import {
 	CART_KEY,
 	cartAttempt,
@@ -61,6 +66,7 @@ export function CartView() {
 	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
 	const [result, setResult] = useState<PurchaseResult | null>(null);
+	const [bought, setBought] = useState<EquipItem[]>([]);
 	const moment = usePurchaseMoment();
 	const checkoutButton = useRef<HTMLElement | null>(null);
 
@@ -90,8 +96,8 @@ export function CartView() {
 	});
 
 	// One attempt = this recipient, the feed switch *and* these cart lines:
-	// the request body is only `{ offFeed, recipientId }`, so a key kept
-	// across cart changes would replay an older checkout of different items
+	// the request body names no items (`{ expectedTotal, offFeed,
+	// recipientId }`), so a key kept across cart changes would replay an older checkout of different items
 	// and report it as this one's success.
 	const checkoutAttempt = {
 		...cartAttempt(recipient?.id ?? null, cart),
@@ -102,7 +108,11 @@ export function CartView() {
 		mutationFn: () =>
 			api.post<PurchaseResult>(
 				"/api/commerce/cart/checkout",
-				{ offFeed: keepOff, recipientId: recipient?.id ?? null },
+				{
+					expectedTotal: cart?.total,
+					offFeed: keepOff,
+					recipientId: recipient?.id ?? null,
+				},
 				{ idempotencyKey: attempts.keyFor("cart", checkoutAttempt) }
 			),
 		onError: async (e) => {
@@ -125,6 +135,10 @@ export function CartView() {
 				stamp: res.recipient ? "Sent" : "Purchased",
 			});
 			setResult(res);
+			// The cart is empty after this: keep its items to equip them.
+			setBought(
+				res.recipient ? [] : (cart?.lines ?? []).map((l) => toEquipItem(l.item))
+			);
 			attempts.done("cart");
 			toast.success(
 				res.recipient
@@ -150,8 +164,13 @@ export function CartView() {
 								: `${result.items.length} item(s) for ${formatCredits(result.total)} were added to your inventory.`}
 						</EmptyDescription>
 					</EmptyHeader>
-					<EmptyContent className="flex-row justify-center gap-2">
-						<Button nativeButton={false} render={<Link href="/inventory" />}>
+					<EmptyContent className="flex-row flex-wrap justify-center gap-2">
+						<EquipBought items={bought} />
+						<Button
+							nativeButton={false}
+							render={<Link href="/inventory" />}
+							variant={result.recipient ? "default" : "outline"}
+						>
 							View inventory
 						</Button>
 						<Button
@@ -203,7 +222,7 @@ export function CartView() {
 			>
 				{(shown) => (
 					<div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-						<div className="divide-y rounded-lg border">
+						<div className="divide-y rounded-lg bg-tint">
 							{shown.lines.map((line) => (
 								<CartLineRow
 									key={line.item.id}

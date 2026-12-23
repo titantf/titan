@@ -157,6 +157,7 @@ bool Potato_Apply(int client)
 }
 
 /** `holder` gets the potato: the marker and the label move to them. */
+// Game rule, not a cosmetic (#1446): the marker and the label stay on a cloaked or disguised holder.
 static void Potato_Give(int holder)
 {
 	Potato_RemoveMarker();

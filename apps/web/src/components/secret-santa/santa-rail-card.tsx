@@ -8,6 +8,7 @@ import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 
 import {
 	SANTA_HREF,
@@ -74,7 +75,8 @@ export function SantaRailCard() {
 	const query = useSantaState(null);
 	const state = query.data;
 	const now = useServerNow(state?.now ?? new Date(0).toISOString());
-	const view = state ? santaCardView(state) : null;
+	const zone = useShownZone();
+	const view = state ? santaCardView(state, zone) : null;
 	if (!(state?.event && view)) {
 		return null;
 	}

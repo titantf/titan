@@ -5,7 +5,6 @@ import {
 	hostCommandProblem,
 } from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { SendIcon } from "lucide-react";
@@ -15,10 +14,14 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { CommandInput } from "../rcon/command-input";
+import { useRconConfirm } from "../rcon/use-rcon-confirm";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostApi, hostConsoleQuery, useRefreshHost } from "./host-queries";
 
 const COMMAND_ID = "host-command";
+/** Stopping the server has its own buttons, so it is not suggested here. */
+const canSendName = (name: string) => hostCommandProblem(name) === null;
 
 function CommandForm({ id }: { id: string }) {
 	const refresh = useRefreshHost(id);
@@ -34,13 +37,14 @@ function CommandForm({ id }: { id: string }) {
 			refresh("console");
 		},
 	});
+	const { ask, dialog } = useRconConfirm(send.mutate);
 	return (
 		<form
 			className="space-y-1.5"
 			onSubmit={(e) => {
 				e.preventDefault();
-				if (command.trim() && !problem) {
-					send.mutate(command.trim());
+				if (command.trim() && !problem && !send.isPending) {
+					ask(command.trim());
 				}
 			}}
 		>
@@ -48,15 +52,14 @@ function CommandForm({ id }: { id: string }) {
 				Console command
 			</label>
 			<div className="flex gap-2">
-				<Input
-					autoCapitalize="off"
-					autoComplete="off"
+				<CommandInput
+					accepts={canSendName}
 					className="font-mono"
 					id={COMMAND_ID}
 					maxLength={HOST_COMMAND_MAX}
-					onChange={(e) => setCommand(e.target.value)}
+					onValueChange={setCommand}
 					placeholder="sm plugins list"
-					spellCheck={false}
+					serverId={id}
 					value={command}
 				/>
 				<Button
@@ -74,6 +77,7 @@ function CommandForm({ id }: { id: string }) {
 			>
 				{problem ?? "Every command goes in the staff log with your name."}
 			</p>
+			{dialog}
 		</form>
 	);
 }

@@ -5,9 +5,16 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
-import { DownloadIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+	DownloadIcon,
+	FolderIcon,
+	RefreshCwIcon,
+	WifiOffIcon,
+} from "lucide-react";
+import { type RefObject, useRef, useState } from "react";
 
+import { CollectionRow } from "../components/collection-row";
+import { CollectionSuggestion } from "../components/collection-suggestion";
 import { DlButton } from "../components/download-item";
 import {
 	Activity,
@@ -21,6 +28,16 @@ import { LoadError } from "../components/load-error";
 import { isPackRunning } from "../components/pack-controls";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
+import {
+	type CollectionView,
+	collectionItem,
+	collectionOf,
+	collectionViews,
+	collectionWith,
+	matchesCollection,
+	type Now,
+	sectionWith,
+} from "../lib/collections";
 import { type Retryable, useConnection, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
@@ -36,7 +53,9 @@ import {
 	useContentProgress,
 } from "../lib/queries";
 import type { PackView } from "../lib/types";
-import { useViewMode } from "../lib/view-mode";
+import { useTf2Folder } from "../lib/use-tf2-folder";
+import { useViewMode, type ViewMode } from "../lib/view-mode";
+import { CollectionPage } from "./collection";
 import { DownloadPage } from "./pack";
 import "../components/downloads.css";
 import "../components/downloads-items.css";
@@ -99,6 +118,7 @@ function Notices({
 	tf2Found: boolean;
 }) {
 	const { busy, retry } = useRetry(query);
+	const folder = useTf2Folder();
 	// Offline, the banner above the page says it and has the Retry.
 	const online = useConnection().state === "online";
 	return (
@@ -126,11 +146,141 @@ function Notices({
 				>
 					<AlertTitle>TF2 not found</AlertTitle>
 					<AlertDescription>
-						Set your Team Fortress 2 folder in Settings to install content.
+						<p>Choose your Team Fortress 2 folder to install content.</p>
+						<DlButton
+							disabled={folder.saving}
+							icon={<FolderIcon />}
+							label="Choose TF2 folder"
+							onClick={folder.choose}
+						/>
 					</AlertDescription>
 				</Alert>
 			)}
 		</>
+	);
+}
+
+/** A section's collections, then its packs that are in none. */
+function SectionItems({
+	big,
+	collections,
+	now,
+	onOpen,
+	packs,
+	tf2Found,
+	view,
+}: {
+	big: boolean;
+	collections: CollectionView[];
+	now: Now;
+	onOpen: (item: string) => void;
+	packs: PackView[];
+	tf2Found: boolean;
+	view: ViewMode;
+}) {
+	const here = collections.filter((c) =>
+		c.parts.some((part) => packs.includes(part.pack))
+	);
+	return (
+		<>
+			{here.map((collection) => (
+				<CollectionRow
+					collection={collection}
+					key={collection.key}
+					now={now}
+					onOpen={onOpen}
+					tf2Found={tf2Found}
+					view={view}
+					views={collections}
+				/>
+			))}
+			{packs
+				.filter((pack) => !collectionWith(here, pack.key))
+				.map((pack) => (
+					<PackRow
+						big={big}
+						key={pack.key}
+						onOpen={onOpen}
+						pack={pack}
+						progress={now.progress[pack.key]}
+						tf2Found={tf2Found}
+						view={view}
+					/>
+				))}
+		</>
+	);
+}
+
+/** The open page over the list: a collection's or one download's. */
+function OpenedPage({
+	collections,
+	item,
+	loading,
+	lost,
+	now,
+	onGo,
+	packs,
+	steps,
+	tf2Found,
+}: {
+	collections: CollectionView[];
+	item: string;
+	loading: boolean;
+	lost: boolean;
+	now: Now;
+	onGo: (id: string) => void;
+	packs: PackView[];
+	/**
+	 * How many pages were opened one after the other from this list: for those
+	 * the back link is the browser's Back.
+	 */
+	steps: RefObject<number>;
+	tf2Found: boolean;
+}) {
+	const open = (key: string) => {
+		if (steps.current > 0) {
+			steps.current += 1;
+		}
+		onGo(`downloads/${key}`);
+	};
+	const back = (parent: string) => {
+		if (steps.current > 0) {
+			steps.current -= 1;
+			goBack();
+		} else {
+			onGo(parent);
+		}
+	};
+	const collection = collections.find((c) => c.key === collectionOf(item));
+	if (collection) {
+		return (
+			<CollectionPage
+				collection={collection}
+				key={collection.key}
+				now={now}
+				onBack={() => back("downloads")}
+				onOpen={open}
+				tf2Found={tf2Found}
+				views={collections}
+			/>
+		);
+	}
+	// A part's page belongs to its collection's.
+	const partOf = collectionWith(collections, item);
+	return (
+		<DownloadPage
+			collection={partOf}
+			item={item}
+			loading={loading}
+			lost={lost}
+			onBack={() =>
+				back(partOf ? `downloads/${collectionItem(partOf.key)}` : "downloads")
+			}
+			onOpen={open}
+			packs={packs}
+			progress={now.progress}
+			tf2Found={tf2Found}
+		/>
 	);
 }
 
@@ -156,24 +306,25 @@ export function ContentPage({
 		(p) => queue.queued.includes(p.key) && !running.includes(p)
 	);
 	const taken = [...running, ...waiting];
-
-	// Opened from this list: the page's back link is the browser's Back.
-	const fromList = useRef<boolean>(false);
+	const collections = collectionViews(data?.collections ?? [], packs);
+	const now: Now = {
+		progress,
+		queued: queue.queued,
+		running: (pack: PackView) => running.includes(pack),
+	};
+	const steps = useRef<number>(0);
 	const open = (key: string) => {
-		fromList.current = item === null || fromList.current;
+		steps.current = 1;
 		onGo(`downloads/${key}`);
 	};
-	const back = () => {
-		if (fromList.current && item) {
-			fromList.current = false;
-			goBack();
-		} else {
-			onGo("downloads");
-		}
-	};
 
-	const found = packs.filter((p) => matchesSearch(p, search));
-	const sections = groupPacks(found);
+	const found = packs.filter((p) => {
+		const collection = collectionWith(collections, p.key);
+		return collection
+			? matchesCollection(collection, search)
+			: matchesSearch(p, search);
+	});
+	const sections = groupPacks(found, sectionWith(collections));
 	const picturePacks = sections.some((s) => s.id === "pictures");
 	const brandKit = matchesSearch(BRAND_KIT, search);
 	const nothing = search.trim() && found.length === 0 && !brandKit;
@@ -201,17 +352,15 @@ export function ContentPage({
 					title={section.title}
 					view={view}
 				>
-					{section.packs.map((pack) => (
-						<PackRow
-							big={section.id === "titan"}
-							key={pack.key}
-							onOpen={open}
-							pack={pack}
-							progress={progress[pack.key]}
-							tf2Found={tf2Found}
-							view={view}
-						/>
-					))}
+					<SectionItems
+						big={section.id === "titan"}
+						collections={collections}
+						now={now}
+						onOpen={open}
+						packs={section.packs}
+						tf2Found={tf2Found}
+						view={view}
+					/>
 					{pictureOnes && brandKit ? <BrandKitItem view={view} /> : null}
 				</DownloadsSection>
 			));
@@ -219,14 +368,15 @@ export function ContentPage({
 	return (
 		<>
 			{item ? (
-				<DownloadPage
+				<OpenedPage
+					collections={collections}
 					item={item}
 					loading={content.isPending}
 					lost={Boolean(content.error || data?.offlineReason)}
-					onBack={back}
-					onOpen={open}
+					now={now}
+					onGo={onGo}
 					packs={packs}
-					progress={progress}
+					steps={steps}
 					tf2Found={tf2Found}
 				/>
 			) : null}
@@ -245,6 +395,11 @@ export function ContentPage({
 					}}
 					packs={taken}
 					progress={progress}
+				/>
+				<CollectionSuggestion
+					collections={collections}
+					taken={taken.map((p) => p.key)}
+					tf2Found={tf2Found}
 				/>
 				{data ? (
 					<Notices

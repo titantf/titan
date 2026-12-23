@@ -1,5 +1,6 @@
 // Live preview of a draft: the contract card exactly as the board shows it, and
 // under it the Active Contract text as the in-game ConTracker prints it.
+import type { RewardView } from "@hype/contracts/challenges";
 import type { PlayerContractTask } from "@hype/contracts/player-contracts";
 
 import { contrackerText } from "../format";
@@ -9,6 +10,7 @@ export interface PreviewJob {
 	author: { avatar: string; name: string; steamId: string };
 	description: string;
 	durationDays: number;
+	itemRewards: RewardView[];
 	name: string;
 	rewardCents: number;
 	runLimitHours: number;
@@ -44,6 +46,7 @@ export function Preview({ job }: { job: PreviewJob }) {
 					{contrackerText({
 						author: job.author.name,
 						description: job.description,
+						itemRewards: job.itemRewards,
 						name: job.name,
 						rewardCents: job.rewardCents,
 						runLimitHours: job.runLimitHours,

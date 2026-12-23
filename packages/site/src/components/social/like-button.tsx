@@ -126,8 +126,10 @@ export function LikeButton({
 	const mutation = useMutation({
 		mutationFn: (liked: boolean) =>
 			api.put<{
-				likeCount: number;
+				likeCount?: number;
 				liked: boolean;
+				/** The forum's name for the count. */
+				likes?: number;
 				reward?: DailyReward | null;
 			}>(endpoint, { liked }),
 		onError: (error, _liked, previous) => {
@@ -144,7 +146,10 @@ export function LikeButton({
 			return previous;
 		},
 		onSuccess: (data) => {
-			setState({ count: data.likeCount, liked: data.liked });
+			setState({
+				count: data.likeCount ?? data.likes ?? state.count,
+				liked: data.liked,
+			});
 			if (data.reward) {
 				rewardToast(data.reward);
 				invalidateMe();

@@ -138,7 +138,7 @@ export function emptyWords(input: {
 	}
 	if (input.dated) {
 		return {
-			hint: "Choose other dates, or clear them. Dates are UTC days.",
+			hint: "Choose other dates, or clear them.",
 			title: `No ${plural} written in these dates`,
 		};
 	}

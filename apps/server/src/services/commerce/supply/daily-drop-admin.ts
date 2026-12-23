@@ -39,7 +39,11 @@ import {
 	loadPool,
 	type PoolRow,
 } from "./daily-drop-pool";
-import { getDropSettings, nextRotationAt } from "./daily-drop-settings";
+import {
+	getDropSettings,
+	nextRotationAt,
+	withoutDeals,
+} from "./daily-drop-settings";
 import { soldCounts } from "./offer-list";
 
 const DAY_MS = 86_400_000;
@@ -240,13 +244,15 @@ function describeChange(
 /**
  * PUT /commerce/admin/supply/daily-drop/settings. Applies from the next
  * rotation; a shelf turned on today while today has no rotation yet fills
- * now. Turning a shelf off leaves today's offers on sale.
+ * now. Turning a shelf off leaves today's offers on sale. The deals shelf
+ * stays off whatever is sent.
  */
 export async function updateDropSettings(
 	actor: StaffActor,
-	next: SupplyDropSettings,
+	input: SupplyDropSettings,
 	now = new Date()
 ): Promise<SupplyDropAdmin> {
+	const next = withoutDeals(input);
 	await withTransaction(async (session) => {
 		const before = await getDropSettings(session);
 		await SupplyDropSettingsModel.updateOne(
@@ -291,7 +297,7 @@ function pinBlock(
 	if (!inPool.has(itemId) && dropBlock(item) === null) {
 		return `${name}: add it to the drop pool first`;
 	}
-	return `${name}: ${settings.deals.enabled ? deal : "the daily deals are off"}`;
+	return `${name}: ${deal ?? "plan it on the shop's daily deals page"}`;
 }
 
 /**

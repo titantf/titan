@@ -274,6 +274,10 @@ pub fn handle_deep_links(app: &AppHandle, urls: Vec<url::Url>) {
     for url in urls {
         let (link_state, outcome) = match parse_auth_deep_link(url.as_str()) {
             DeepLinkAuth::Ignored => {
+                // A click on a Windows notification (#1532).
+                if crate::notices::open_link(app, &url) {
+                    continue;
+                }
                 log::debug!("ignoring deep link {}", url.scheme());
                 continue;
             }
@@ -336,6 +340,16 @@ pub struct Account {
     /// The ban that locks the account out of titan.tf (#835); none without one.
     #[serde(default)]
     pub ban: Option<AccountBan>,
+    /// Staff only (#484): the role behind the second step; none for a player.
+    #[serde(default)]
+    pub two_step: Option<AccountTwoStep>,
+}
+
+/// The part of `Account.twoStep` the launcher shows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountTwoStep {
+    pub role: String,
 }
 
 /// `Account.ban`, as titan.tf sends it.

@@ -8,8 +8,8 @@
 export const STILL_WIDTH = 2560;
 /** Narrowest Workshop screenshot taken: a laptop screen's width. */
 export const MIN_WORKSHOP_WIDTH = 1280;
-/** Narrowest TF2 Wiki picture taken: older stock map pictures are 1024 wide. */
-export const MIN_WIKI_WIDTH = 1024;
+/** Narrowest TF2 Wiki picture taken: Upward and Thunder Mountain are 1000 wide. */
+export const MIN_WIKI_WIDTH = 1000;
 /** A screen-shaped view, from 16:10 to 21:9 (Workshop screenshots). */
 export const MIN_ASPECT = 1.55;
 export const MAX_ASPECT = 2.4;
@@ -26,13 +26,19 @@ export type StillPick =
 	| { id: string; kind: "workshop"; shot: number | null }
 	/** A file of the TF2 Wiki, by its file name. */
 	| { file: string; kind: "wiki" }
+	/** A screenshot of the map's GameBanana page, by its file name. */
+	| { file: string; kind: "gamebanana"; mod: string }
 	/** The repo's own in-game capture (CAPTURES_DIR/<map>.webp, #803). */
 	| { kind: "capture" }
 	/** No scraped picture: every source shows a logo, text or the wrong map. */
 	| { kind: "skip" };
 
+/** One value of ./picks.ts; a list saves each picture, the first as cover. */
+export type PickValue = number | string | readonly string[];
+
 const PICTURE_FILE = /\.(jpe?g|png)$/i;
 const WORKSHOP_PICK = /^workshop:(\d{1,20})(?:#(\d{1,3}))?$/u;
+const GAMEBANANA_PICK = /^gamebanana:(\d{1,12})#([0-9a-z]+\.(?:jpe?g|png))$/iu;
 /** A BSP name (`MAP_NAME_RE` of @hype/contracts/maps-limits). */
 const MAP_NAME = /^\w[\w.-]{0,127}$/u;
 /** `workshop/<name>.ugc<id>`, as servers name a Workshop map. */
@@ -73,6 +79,14 @@ export function parsePick(
 		}
 		return { id: workshop[1] ?? "", kind: "workshop", shot };
 	}
+	const gamebanana = GAMEBANANA_PICK.exec(value);
+	if (gamebanana) {
+		return {
+			file: gamebanana[2] ?? "",
+			kind: "gamebanana",
+			mod: gamebanana[1] ?? "",
+		};
+	}
 	if (value.startsWith("wiki:")) {
 		const file = value.slice("wiki:".length).trim();
 		if (!PICTURE_FILE.test(file)) {
@@ -81,8 +95,23 @@ export function parsePick(
 		return { file, kind: "wiki" };
 	}
 	throw new Error(
-		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>", "capture" or "skip"`
+		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>", "gamebanana:<mod>#<file>", "capture" or "skip"`
 	);
+}
+
+/** Every picture an entry of ./picks.ts asks for, the cover first. */
+export function parsePicks(
+	mapName: string,
+	value: PickValue | undefined
+): StillPick[] {
+	if (typeof value !== "object") {
+		return [parsePick(mapName, value)];
+	}
+	const picks = value.map((one) => parsePick(mapName, one));
+	if (picks.length === 0 || picks.some((p) => p.kind !== "gamebanana")) {
+		throw new Error(`${mapName}: a list holds "gamebanana:" picks only`);
+	}
+	return picks;
 }
 
 /** A map name as a server or a list writes it, with its Workshop id if any. */
@@ -92,7 +121,10 @@ export interface MapRef {
 	workshopId: string | null;
 }
 
-/** Reads `cp_foo`, `workshop/cp_foo.ugc123`; null for anything else. */
+/** `workshop_<id>`: a UMC cycle key, and the name the library kept for some maps. */
+const UMC_WORKSHOP = /^workshop_(\d{1,20})$/u;
+
+/** Reads `cp_foo`, `workshop/cp_foo.ugc123`, `workshop_123`; null for anything else. */
 export function mapRef(raw: string): MapRef | null {
 	const text = raw.trim().toLowerCase();
 	const workshop = WORKSHOP_MAP.exec(text);
@@ -100,7 +132,8 @@ export function mapRef(raw: string): MapRef | null {
 	if (!MAP_NAME.test(name) || WORKSHOP_ID.test(name)) {
 		return null;
 	}
-	return { name, workshopId: workshop?.[2] ?? null };
+	const id = workshop?.[2] ?? UMC_WORKSHOP.exec(name)?.[1];
+	return { name, workshopId: id ?? null };
 }
 
 /** The maps of a server rotation file: one per line, `//` comments. */
@@ -119,7 +152,6 @@ export function rotationMaps(text: string): MapRef[] {
 /** One map entry of a UMC map cycle, commented out or not. */
 const UMC_ENTRY = /^[ \t]*((?:\/\/[ \t]*)*)"([^"\n]+)"[ \t]*\{([^{}\n]*)\}/gmu;
 const UMC_DISPLAY = /"display"\s*"([^"\s]+)/u;
-const UMC_WORKSHOP = /^workshop_(\d{1,20})$/u;
 
 /**
  * The maps of a UMC map cycle (game/custom/hub/umc_mapcycle.txt): the live
@@ -167,6 +199,8 @@ export function mapStem(name: string): string {
 
 const INFOBOX_FILE = /\|\s*map-file-name\s*=([^\n|}]*)/u;
 const INFOBOX_IMAGE = /\|\s*map-image\s*=([^\n|}]*)/u;
+/** Valve's MvM pages show the film poster of the map, not the map. */
+const POSTER = /^poster\s/iu;
 const FILE_NAME_SPLIT = /<br\s*\/?>|[\s,;]+/iu;
 
 /** The map file names and picture of a Wiki map page's `{{Map infobox}}`. */
@@ -179,7 +213,8 @@ export function readInfobox(content: string): {
 		.map((name) => name.trim().toLowerCase())
 		.filter((name) => MAP_NAME.test(name));
 	const image = INFOBOX_IMAGE.exec(content)?.[1]?.trim() ?? "";
-	return { image: PICTURE_FILE.test(image) ? image : null, names };
+	const shows = PICTURE_FILE.test(image) && !POSTER.test(image);
+	return { image: shows ? image : null, names };
 }
 
 /** Wiki picture by map name: exact names first, then a stem only one page has. */
@@ -245,12 +280,17 @@ export interface CoverShot {
 	id: string;
 	kind: string;
 	status: string;
+	url: string;
 }
+
+/** The menu picture of a map's own files: a logo or a collage, not a view. */
+const MENU_PICTURE = /\/menu\.webp$/u;
 
 /**
  * The cover to write once a scraped shot is saved, or null to keep the
  * record as it is. A cover staff chose among other pictures stays; else the
- * newest staff upload wins; else the new scraped shot.
+ * newest staff upload wins; else the new scraped shot. A menu picture never
+ * wins over a real view of the map (#969).
  */
 export function coverAfterScrape(
 	coverId: string | null,
@@ -259,10 +299,16 @@ export function coverAfterScrape(
 ): string | null {
 	const approved = shots.filter((s) => s.status === "approved");
 	const current = approved.find((s) => s.id === coverId);
-	if (current && current.kind !== "scraped") {
+	if (
+		current &&
+		current.kind !== "scraped" &&
+		!MENU_PICTURE.test(current.url)
+	) {
 		return null;
 	}
-	const upload = approved.find((s) => s.kind === "upload");
+	const upload = approved.find(
+		(s) => s.kind === "upload" && !MENU_PICTURE.test(s.url)
+	);
 	const next = upload ? upload.id : scrapedId;
 	return next === coverId ? null : next;
 }

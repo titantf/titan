@@ -31,13 +31,15 @@ enum LawMiss
 	LawMiss_Target,
 	LawMiss_KillType,
 	LawMiss_DamageType,
+	LawMiss_Crit,
+	LawMiss_Duration,
 	LawMiss_Gamemode,
 	LawMiss_Map,
 	LawMiss_Counts,
 	LawMiss_Placement,
 };
 
-stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "game mode", "map", "players on the teams", "players alive" };
+stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "not a critical hit", "mission time", "game mode", "map", "players on the teams", "players alive" };
 
 stock static bool Law_CompareValue(LawCompare op, float actual, float wanted)
 {
@@ -403,7 +405,8 @@ stock static bool Law_PlacementMatches(LawCompiledFilter f, int client, int clie
 /**
  * Evaluate the stateless part of a compiled filter for one law event.
  * `client2` is the other player (target) or 0, `extra` the custom kill/damage
- * type or -1, `gamemode` the server's gamemode name ("" when unknown). A filter
+ * type (or a mission's seconds) or -1, `gamemode` the server's gamemode name
+ * ("" when unknown). A filter
  * that is missing or couldn't be read never matches.
  */
 stock bool Law_CompiledMatches(LawCompiledFilter f, int client, int client2 = 0, int extra = -1, const char[] gamemode = "")
@@ -442,6 +445,16 @@ stock LawMiss Law_WhyNot(LawCompiledFilter f, int client, int client2 = 0, int e
 	if (f.damageTypes.anyCount + f.damageTypes.noneCount > 0 && !Law_IdSetMatches(f.damageTypes, extra))
 	{
 		return LawMiss_DamageType;
+	}
+	// The hit that did the damage or the kill; no other event has one.
+	if (f.crit && !(GetFeatureStatus(FeatureType_Native, "Law_GetEventCrit") == FeatureStatus_Available && Law_GetEventCrit(client)))
+	{
+		return LawMiss_Crit;
+	}
+	// On complete_mission `extra` is the mission's duration in seconds; an unknown one (-1) never matches.
+	if (f.maxDuration > 0 && (extra <= 0 || extra > f.maxDuration))
+	{
+		return LawMiss_Duration;
 	}
 	if (f.gamemodes.anyCount + f.gamemodes.noneCount > 0 && !Law_GamemodeSetMatches(f.gamemodes, gamemode))
 	{

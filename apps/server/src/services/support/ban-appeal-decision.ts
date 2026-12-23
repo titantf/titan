@@ -8,7 +8,7 @@ import { SupportTicketModel, TICKET_STATUS } from "@hype/db";
 import { emailTicketReply } from "../email/triggers";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { notifyUser } from "./notify";
-import { SITE_AUTHOR_ID } from "./people";
+import { SITE_AUTHOR, SITE_AUTHOR_ID } from "./people";
 import { supportReplyNotification, writeTicketReply } from "./ticket-replies";
 
 export interface AppealMail {
@@ -17,6 +17,23 @@ export interface AppealMail {
 	subject: string;
 	ticketNumber: number;
 }
+
+/** Results posted before #1474 went on with the vote count, or root's note. */
+const OLD_DECISION_RE =
+	/^(Staff reviewed your appeal and (?:kept|lifted) your ban\.) (?:Staff voted|Root decided)[\s\S]*$/;
+
+/**
+ * A ticket reply as its owner reads it: the staff vote and a note kept to
+ * staff are cut from the results the site posted on ban appeals.
+ */
+export const replyTextForPlayer = (reply: {
+	message: string;
+	staff?: boolean | null;
+	userId: ObjectIdType | string;
+}): string =>
+	reply.staff === true && String(reply.userId) === SITE_AUTHOR.id
+		? reply.message.replace(OLD_DECISION_RE, "$1")
+		: reply.message;
 
 /** Post the decision on appeal ticket `number` and close it. Null when the ticket is gone. */
 export async function postAppealDecision(

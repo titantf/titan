@@ -11,7 +11,9 @@
 //   sound/Titan2.1/Content/Items/8/  taunt reactions (reactions.sp)
 //   sound/Titan2.1/Content/Items/9/  ubercharge reactions (reactions.sp)
 //   sound/Titan2.1/Content/Items/15/  death cries (deathcry.sp)
-// 1323 files, 78974608 bytes (79.0 MB) uncompressed.
+//   materials/mstr/  the BROFIST text sprite (game/server/plugins/brofist.sp, #917)
+//   sound/mstr/  the BROFIST high five sound (brofist.sp)
+// 1328 files, 81130968 bytes (81.1 MB) uncompressed.
 2596cede732de20274b37367b4fe575bfa7deabf63913a389a6c42cdbce41351  materials/Titan2/Content/Items/emote/1842_2.vmt
 06c5ac0b74609c5705ade1b14cf10705b776c368a250d3a530aca45f6b3f3b9e  materials/Titan2/Content/Items/emote/1842_2.vtf
 9708c015418af97fba2d74443750b7068ecada1dcbf22dcfdbd0cea026d58467  materials/Titan2/Content/Items/emote/1843_2.vmt
@@ -730,6 +732,10 @@ e472965e0b3feb2333c5b8a35358a5edf22cf6208d8f4c7f2a9e617a3e09419a  materials/Tita
 e59ea8002b86bf47540f2d142b20084474aa2c2517f8c257a244e9dbe21d4dd5  materials/Titan2/Content/Items/trail/yukari.vtf
 3a21b51a81c71903fe17e6f1906c30560d54bc831fe6db78b1e87a7e02018b2e  materials/Titan2/Content/Misc/AFK.vmt
 2ba955df8226299f7dee3b8bdd13b244cca9fe293f12a1069f2a51b9e599b140  materials/Titan2/Content/Misc/AFK.vtf
+2f655ab2a3a41d73f368170cdbceda333c394f8303fbce70ba6ecb5fc102d01c  materials/mstr/brofist_a.vmt
+a82fa8030771beee4d262db81dedcbc7992604975db83bee608f52f35f69774f  materials/mstr/brofist_a.vtf
+52196024c3f37863de006359ac932a7cb99b49dabc4cc53c34dc9b495554fef1  materials/mstr/brofist_b.vmt
+b8632d39775b70cbfef9db0c04301e396e7cccb17a0f065a0c5a6fec60852843  materials/mstr/brofist_b.vtf
 12d7ca894c2bb86cecb3278dd90a3ee7e18cc24a28bc8f7d2b64fc92e9035f1a  sound/Titan2.1/Content/Items/15/1392.mp3
 c4f29325931c9d9edc9a4982709d9f628a74e42692e2baf986416fe9c5249ce9  sound/Titan2.1/Content/Items/15/1393.mp3
 965384c1e2b8c98993f8d95da7adabda711c3131ca8f6b529396a9ad9440139e  sound/Titan2.1/Content/Items/15/1394.mp3
@@ -1335,3 +1341,4 @@ ad0957196b55699e84a91a9fa69ae59c7a064d525518af16635d989a3656e067  sound/Titan2.1
 6c266706ef05879d08f83504a275a0c21a097dfc500f57a1b5d9bf340b62f23f  sound/Titan2.1/Content/Items/9/814.mp3
 7ee663157935743b623767043863b8ed0e88c1c2b5e980744319d0ede638ff5f  sound/Titan2.1/Content/Items/9/815.mp3
 50448565329411a0e540a48d3d489600f77c1799155f4bd139f160682a558d9e  sound/Titan2.1/Content/Items/9/816.mp3
+9211f51f872e5d3d58ad88623538df20683adfcfc68e393bf5e037e88dc90411  sound/mstr/brofist.mp3

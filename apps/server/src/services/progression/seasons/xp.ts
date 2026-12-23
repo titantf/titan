@@ -8,6 +8,7 @@
 // - the collection book (`services/inventory/collection.ts`).
 // Season XP is only a number: it never credits a wallet and never runs the
 // profile level-up rewards. Battle pass XP is its own track and is not added.
+import { seasonMedalReached } from "@hype/contracts/medal-items";
 import {
 	mongoose,
 	ProfileModel,
@@ -15,7 +16,9 @@ import {
 	SeasonPlayerModel,
 	type SeasonStatKey,
 } from "@hype/db";
+import { levelFromXp } from "@hype/game-contract";
 
+import { syncMedalsSoon } from "../../medals/sync-soon";
 import { countryCode } from "../../stats/countries";
 import {
 	type ClientSession,
@@ -105,10 +108,16 @@ export async function addSeasonXp(
 			upsert: true,
 		}
 	).lean<{ xp: number }>();
+	const xp = after?.xp ?? input.xp;
+	// A player without season XP has no season level yet.
+	const before = xp > input.xp ? levelFromXp(xp - input.xp) : 0;
+	if (seasonMedalReached(before, levelFromXp(xp))) {
+		syncMedalsSoon(userId, session);
+	}
 	return {
 		endsAt: season.endsAt,
 		number: season.number,
-		xp: after?.xp ?? input.xp,
+		xp,
 	};
 }
 

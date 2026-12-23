@@ -31,7 +31,11 @@ function Who({ player }: { player: HqPlayer }) {
 			<PlayerLink className="hover:underline" steamId={player.steamId}>
 				{name}
 			</PlayerLink>{" "}
-			<PlayerLevel className="align-middle" steamId={player.steamId} />
+			<PlayerLevel
+				className="align-middle"
+				marks={false}
+				steamId={player.steamId}
+			/>
 		</>
 	) : (
 		name

@@ -100,6 +100,7 @@ void Config_Challenge(KeyValues kv, const char[] id, const char[] pack, const ch
 	kv.GetString("name", c.name, sizeof(c.name), id);
 	kv.GetString("desc", c.desc, sizeof(c.desc));
 	c.win = kv.GetNum("win") != 0;
+	c.normal = kv.GetNum("normal") != 0;
 	kv.GetString("start", c.start, sizeof(c.start));
 	kv.GetString("goal", c.goal, sizeof(c.goal));
 	kv.GetString("fail", c.fail, sizeof(c.fail));

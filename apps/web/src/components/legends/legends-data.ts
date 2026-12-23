@@ -256,7 +256,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 	{
 		body: "Snow falls on Titan from 1 December to 15 January. Turn it off with one switch if your laptop fan objects.",
-		cta: { href: "/settings", label: "Snow settings" },
+		cta: { href: "/settings/customization", label: "Snow settings" },
 		festive: {
 			body: "Finish five different festive contracts to earn Santa Hat 2026, a hat that is never sold, so everybody wearing one earned it.",
 			points: ["Festive contracts", "Santa Hat 2026 for five different ones"],

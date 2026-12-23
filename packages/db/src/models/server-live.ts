@@ -115,6 +115,8 @@ const serverLiveSchema = new Schema(
 		bots: { default: 0, min: 0, type: Number },
 		connecting: { default: 0, min: 0, type: Number },
 		currentWave: { default: 0, min: 0, type: Number },
+		/** Last sign of life before the last outage; null when none was seen. */
+		downSince: { default: null, type: Date },
 		gameVersion: { default: "", type: String },
 		hostname: { default: "", type: String },
 		/** Last plugin departures (bounded), so an older join never re-adds a player who left. */
@@ -155,6 +157,8 @@ const serverLiveSchema = new Schema(
 		playerList: { default: [], type: [livePlayerSchema] },
 		players: { default: 0, min: 0, type: Number },
 		pluginVersion: { default: "", type: String },
+		/** Last free slots kept for Titan+ and staff (#1479; plugin only). */
+		reserved: { default: 0, min: 0, type: Number },
 		/** Bumped on every change readers can see; the browser push keys on it. */
 		revision: { default: 0, min: 0, type: Number },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },

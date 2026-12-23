@@ -312,7 +312,7 @@ export function ThreadForm({
 			) : null}
 			{editing ? null : (
 				<Collapsible
-					className="rounded-lg border"
+					className="rounded-lg bg-tint"
 					onOpenChange={setPollOpen}
 					open={pollOpen}
 				>

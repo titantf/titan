@@ -1,6 +1,6 @@
 // titan-seasonal: fireworks when RED wins an MvM mission (titantf/titan#1328),
-// the New Year's fireworks (fireworks.sp, #1243) as a short, capped show
-// around the RED team: Fireworks_StartNearRed.
+// the New Year's fireworks (fireworks.sp, #1243) around the RED team: a full
+// opening, then a light rhythm until the mission or the map changes (#1524).
 //
 // When a mission counts as won, once per win:
 //   - stock MvM: mvm_mission_complete, which the game fires only when the
@@ -12,15 +12,18 @@
 //     (game/custom/mvm/challenges: rl_continue, relay_continue, rl_finish,
 //     mission_finish, relaywin). The last map of an episode that does fire
 //     mvm_mission_complete shows them once, not twice.
-// A new round (teamplay_round_start: a restarted mission, a failed wave) arms
-// it again, and ends a victory show that is still running, its shells and
-// particles removed. A map change ends everything (timers die with the map).
+// A new round (teamplay_round_start: a restarted mission) or a new wave arms it
+// again. Both end a show that is still running, its shells and particles
+// removed, and so do mvm_wave_failed (the game also fires it when it loads
+// another mission on the same map), another mission's name and a new wave setup.
+// A map change ends everything (timers die with the map).
 //
-// `sm_fireworks_test` (admin flag n, cheats) plays the same capped show now,
-// from the server console too. Every show logs "fireworks:" lines (fireworks.sp).
+// `sm_fireworks_test` (admin flag n, cheats) plays the opening now, from the
+// server console too; `sm_fireworks_test 10` goes on for 10 minutes and
+// `sm_fireworks_test stop` ends any of these shows. Every show logs
+// "fireworks:" lines (fireworks.sp).
 
-#define VICTORY_RADIUS 700.0   // launch spots this far from a RED player or spawn at most
-#define VICTORY_HEIGHT 1000.0  // and burst this high over the ground at most
+#define VICTORY_TEST_MAX 60    // minutes of sm_fireworks_test at most
 
 static const char g_sVictoryRelays[][] =
 {
@@ -33,14 +36,17 @@ static const char g_sVictoryRelays[][] =
 
 static bool s_bVictoryShown;   // fireworks for this mission win already (or skipped for safety)
 static bool s_bVictoryMA;      // a Machine Attacks map: its relays end the mission
+static bool s_bVictorySetup;   // the round was in wave setup at the show's last look
+static char s_sVictoryMission[PLATFORM_MAX_PATH]; // the mission the show is for
 
 void Victory_Init()
 {
 	HookEvent("mvm_mission_complete", Event_VictoryMissionComplete, EventHookMode_PostNoCopy);
+	HookEvent("mvm_begin_wave", Event_VictoryWaveBegin, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Event_VictoryWaveFailed, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", Event_VictoryRoundStart, EventHookMode_PostNoCopy);
 	HookEntityOutput("logic_relay", "OnTrigger", Output_VictoryRelay);
-	RegAdminCmd("sm_fireworks_test", Command_FireworksTest, ADMFLAG_CHEATS, "Play the capped MvM victory fireworks around the RED team now");
+	RegAdminCmd("sm_fireworks_test", Command_FireworksTest, ADMFLAG_CHEATS, "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them");
 	Victory_OnMapStart(); // late load
 }
 
@@ -57,7 +63,13 @@ public void Event_VictoryMissionComplete(Event event, const char[] name, bool do
 
 public void Event_VictoryWaveFailed(Event event, const char[] name, bool dontBroadcast)
 {
-	Fireworks_StopNearRed("stopped: wave failed");
+	Fireworks_StopNearRed("stopped: mission reset (another mission or a failed wave)");
+}
+
+public void Event_VictoryWaveBegin(Event event, const char[] name, bool dontBroadcast)
+{
+	s_bVictoryShown = false;
+	Fireworks_StopNearRed("stopped: a new wave began");
 }
 
 public void Event_VictoryRoundStart(Event event, const char[] name, bool dontBroadcast)
@@ -96,16 +108,93 @@ static void Victory_Celebrate(const char[] source)
 	}
 	s_bVictoryShown = true;
 	char why[128];
-	Fireworks_StartNearRed("mission won", source, why, sizeof(why));
+	Fireworks_StartNearRed("mission won", source, VICTORY_FOREVER, why, sizeof(why));
+}
+
+static bool Victory_InSetup()
+{
+	return GameRules_GetRoundState() == RoundState_BetweenRounds;
+}
+
+/** The mission loaded now ("" when the map has none to name). */
+static void Victory_Mission(char[] mission, int maxlen)
+{
+	mission[0] = '\0';
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (resource != -1 && HasEntProp(resource, Prop_Send, "m_iszMvMPopfileName"))
+	{
+		GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", mission, maxlen);
+	}
+}
+
+/** A show starts: remember the mission and the round it is for. */
+void Victory_Watch()
+{
+	Victory_Mission(s_sVictoryMission, sizeof(s_sVictoryMission));
+	s_bVictorySetup = Victory_InSetup();
+}
+
+/** The mission the show is for is over: another one is loaded or a new wave setup began. */
+bool Victory_Over(bool steady, char[] why, int whyLen)
+{
+	char mission[PLATFORM_MAX_PATH];
+	Victory_Mission(mission, sizeof(mission));
+	if (Fw_MissionChanged(s_sVictoryMission, mission))
+	{
+		strcopy(why, whyLen, "stopped: another mission loaded");
+		return true;
+	}
+	bool before = s_bVictorySetup;
+	s_bVictorySetup = Victory_InSetup();
+	if (Fw_SetupBegan(steady, before, s_bVictorySetup))
+	{
+		strcopy(why, whyLen, "stopped: a new wave setup began");
+		return true;
+	}
+	return false;
+}
+
+/** A person (no bot) is on RED, alive or not. */
+bool Victory_HasRedHuman()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client) && TF2_GetClientTeam(client) == TFTeam_Red)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 public Action Command_FireworksTest(int client, int args)
 {
-	char source[96], why[128];
-	Format(source, sizeof(source), "sm_fireworks_test by %L", client);
-	if (Fireworks_StartNearRed("test", source, why, sizeof(why)))
+	char source[96], why[128], minutes[16];
+	if (args > 0)
 	{
-		Seasonal_Reply(client, "Fireworks test: up to %d bursts in %d s around the RED team (\"fireworks:\" lines in the server log).", VICTORY_MAX_BURSTS, VICTORY_SECONDS);
+		GetCmdArg(1, minutes, sizeof(minutes));
+	}
+	if (StrEqual(minutes, "stop", false))
+	{
+		Fireworks_StopNearRed("stopped by an admin");
+		Seasonal_Reply(client, "The fireworks around the RED team are off.");
+		return Plugin_Handled;
+	}
+	int seconds = VICTORY_SECONDS;
+	if (args > 0)
+	{
+		int asked = StringToInt(minutes);
+		if (asked < 1 || asked > VICTORY_TEST_MAX)
+		{
+			Seasonal_Reply(client, "Give 1 to %d minutes, or stop.", VICTORY_TEST_MAX);
+			return Plugin_Handled;
+		}
+		seconds = asked * 60;
+	}
+	Format(source, sizeof(source), "sm_fireworks_test by %L", client);
+	if (Fireworks_StartNearRed("test", source, seconds, why, sizeof(why)))
+	{
+		Seasonal_Reply(client, "Fireworks test: %d s around the RED team (\"fireworks:\" lines in the server log).", seconds);
 	}
 	else
 	{

@@ -18,7 +18,6 @@ function wikiIcon(file, fit = 0.84) {
 	};
 }
 
-export const kickYourself = wikiIcon("3/32/Backpack_Mantreads.png");
 export const necroSmashEveryone = wikiIcon("1/13/Backpack_Necro_Smasher.png");
 export const giftapult = wikiIcon("c/cf/Backpack_Giftapult.png");
 export const giftWrap = wikiIcon("6/64/Backpack_Gift_Wrap.png");

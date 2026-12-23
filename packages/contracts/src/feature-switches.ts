@@ -2,9 +2,11 @@
 // (apps/server lib/feature-gate.ts: FACTIONS_API_ENABLED); `hud` is on while
 // the server has TF2's HUD files (TF2_HUD_BASE_DIR, the HUD builder at
 // /studio/hud); `servers` follows the data: it is on once at least one game
-// server is registered (apps/server services/servers/servers-live.ts). While
-// one is off no client may link there: /factions and /studio/hud are hidden
-// and /servers opens only on its "no game server is up" lobby.
+// server is registered (apps/server services/servers/servers-live.ts), and so
+// does `missionTimes`: on once a ranked mission time exists (apps/server
+// services/stats/mission-times.ts). While one is off no client may link there:
+// /factions, /studio/hud and /leaderboards/missions are hidden and /servers
+// opens only on its "no game server is up" lobby.
 // `GET /api/core/flags/switches` reports them as on/off booleans and nothing
 // else; zod-free, for client bundles (the schema is in ./flags).
 
@@ -12,11 +14,16 @@
 export const FEATURE_SWITCHES_PATH = "/api/core/flags/switches";
 
 /** Every switch the API reports, in a fixed order. */
-export const FEATURE_SWITCH_KEYS = ["factions", "hud", "servers"] as const;
+export const FEATURE_SWITCH_KEYS = [
+	"factions",
+	"hud",
+	"missionTimes",
+	"servers",
+] as const;
 
 export type FeatureSwitchKey = (typeof FEATURE_SWITCH_KEYS)[number];
 
-/** `GET /api/core/flags/switches` → `{ factions, hud, servers }`, each on or off. */
+/** `GET /api/core/flags/switches` → `{ factions, hud, missionTimes, servers }`, each on or off. */
 export type FeatureSwitches = Record<FeatureSwitchKey, boolean>;
 
 /** The site sections each switch holds off: each page and everything below it. */
@@ -26,6 +33,8 @@ export const FEATURE_SWITCH_PATHS: Readonly<
 	factions: ["/factions"],
 	// The HUD builder, a tab of Studio.
 	hud: ["/studio/hud"],
+	// The MvM mission times board, a tab of the leaderboards.
+	missionTimes: ["/leaderboards/missions"],
 	// The server list, one server's page, random join and disconnects.
 	servers: ["/servers"],
 };

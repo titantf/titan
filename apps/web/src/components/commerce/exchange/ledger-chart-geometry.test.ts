@@ -84,7 +84,7 @@ describe("reading the chart", () => {
 		expect(nearestIndex([], 0.3)).toBe(0);
 	});
 
-	test("UTC day labels, the last day always labelled", () => {
+	test("day labels, the last day always labelled", () => {
 		expect(dayLabel("2026-12-03")).toBe("3 Dec");
 		const days = Array.from({ length: 30 }, (_, i) =>
 			day(`2026-11-${String(i + 1).padStart(2, "0")}`, i)

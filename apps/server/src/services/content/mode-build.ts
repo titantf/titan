@@ -15,6 +15,7 @@ import {
 } from "./scan";
 import {
 	extractAssetRefs,
+	extractListRefs,
 	extractPluginRefs,
 	parseMapConfigPlugins,
 } from "./source-assets";
@@ -23,7 +24,8 @@ import { parseVpkDirectory, readSmxStrings } from "./source-formats";
 const VPK_DIRECTORY_RE = /_dir\.vpk$/iu;
 const SMX_RE = /\.smx$/iu;
 const PLUGIN_SOURCE_RE = /\.(?:sp|inc)$/iu;
-/** Where a mode's `sources` live in this repo, for reports. */
+/** Where a mode's `lists` and `sources` live in this repo, for reports. */
+const GAME_DIR = "game/";
 const PLUGIN_SOURCES_DIR = "game/server/plugins/";
 
 /** Every file of the stock game: the listings of `*_dir.vpk` in `dirs`. */
@@ -115,26 +117,28 @@ async function listSources(dir: string, source: string): Promise<string[]> {
 	return files.length > 0 ? files : [source];
 }
 
-/**
- * Asset references in a mode's plugin sources (`sources`, under `dir`), each
- * with the source file that names it, and the sources that are not there.
- */
-async function readSourceRefs(
-	mode: ModePack,
-	dir: string | undefined
-): Promise<{ missing: string[]; refs: [string, string][] }> {
-	const entries = [...(mode.sources ?? [])];
-	const lists = dir
-		? await Promise.all(entries.map((entry) => listSources(dir, entry)))
-		: [entries];
+interface RepoRefs {
+	/** Files that are not there. */
+	missing: string[];
+	/** Asset path or wildcard, and the file that names it. */
+	refs: [string, string][];
+}
+
+/** Asset references in files of this repo: `paths` under `dir`. */
+async function readRepoRefs(
+	paths: readonly string[],
+	dir: string | undefined,
+	repoDir: string,
+	extract: (text: string) => string[]
+): Promise<RepoRefs> {
 	const missing: string[] = [];
 	const refs: [string, string][] = [];
-	for (const path of lists.flat()) {
-		const from = `${PLUGIN_SOURCES_DIR}${path}`;
+	for (const path of paths) {
+		const from = `${repoDir}${path}`;
 		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 		const data = dir ? await readOptional(join(dir, path)) : null;
 		if (data) {
-			for (const ref of extractAssetRefs(data.toString("utf8"))) {
+			for (const ref of extract(data.toString("utf8"))) {
 				refs.push([ref, from]);
 			}
 		} else {
@@ -144,10 +148,27 @@ async function readSourceRefs(
 	return { missing, refs };
 }
 
-/** The assets that a mode's plugins, configs and plugin sources name. */
+/** Asset references in a mode's plugin sources (`sources`, under `dir`). */
+async function readSourceRefs(
+	mode: ModePack,
+	dir: string | undefined
+): Promise<RepoRefs> {
+	const entries = [...(mode.sources ?? [])];
+	const files = dir
+		? await Promise.all(entries.map((entry) => listSources(dir, entry)))
+		: [entries];
+	return readRepoRefs(files.flat(), dir, PLUGIN_SOURCES_DIR, extractAssetRefs);
+}
+
+/** The assets that a mode's plugins, configs, sources and file lists name. */
 export async function readModeReferences(
 	mode: ModePack,
-	dirs: { mapConfigs: string; pluginSources?: string; sourcemod: string }
+	dirs: {
+		game?: string;
+		mapConfigs: string;
+		pluginSources?: string;
+		sourcemod: string;
+	}
 ): Promise<ModeReferences> {
 	const refs = new Map<string, string>();
 	const missingSources: string[] = [];
@@ -178,9 +199,12 @@ export async function readModeReferences(
 			}
 		}
 	}
-	const sources = await readSourceRefs(mode, dirs.pluginSources);
-	missingSources.push(...sources.missing);
-	for (const [ref, from] of sources.refs) {
+	const repo = [
+		await readSourceRefs(mode, dirs.pluginSources),
+		await readRepoRefs(mode.lists ?? [], dirs.game, GAME_DIR, extractListRefs),
+	];
+	missingSources.push(...repo.flatMap(({ missing }) => missing));
+	for (const [ref, from] of repo.flatMap((found) => found.refs)) {
 		if (!refs.has(ref)) {
 			refs.set(ref, from);
 		}
@@ -193,6 +217,11 @@ export interface ModeBuildOptions {
 	concurrency?: number;
 	/** Maps and assets to leave out. */
 	exclude?: RegExp;
+	/**
+	 * This repo's `game` folder, for modes with `lists`; without it those are
+	 * reported as missing.
+	 */
+	game?: string;
 	/** The hub's map configs (`game/custom/hub/map-cfg`). */
 	mapConfigs: string;
 	/**
@@ -212,6 +241,8 @@ export interface ModeBuild extends Omit<ResolvedAssets, "files"> {
 	assets: ContentFileInput[];
 	/** Assets of 0 bytes (a broken copy of the content root), left out. */
 	empty: string[];
+	/** Other published files kept as they are (`keepPublished`). */
+	keptAssets: ContentFileInput[];
 	/** Published maps that are not under the root, kept as they are. */
 	keptMaps: ContentFileInput[];
 	/** Maps under the root. */
@@ -241,10 +272,17 @@ function excludedPaths(
 
 /**
  * The maps of a mode: those under the root, and every published one that is
- * not there, so a root with a few new maps never drops the others.
+ * not there, so a root with a few new maps never drops the others. Maps in
+ * `leaveOutMaps` are in neither.
  */
 async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
-	const { files } = await scanContent({
+	if (mode.mapPrefixes.length === 0) {
+		return { keptMaps: [], maps: [] };
+	}
+	const leftOut = new Set(
+		(mode.leaveOutMaps ?? []).map((name) => `maps/${name}.bsp`.toLowerCase())
+	);
+	const scan = await scanContent({
 		baseUrl: options.baseUrl,
 		concurrency: options.concurrency,
 		dirs: ["maps"],
@@ -255,12 +293,19 @@ async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 		),
 		root: options.root,
 	});
+	const files = scan.files.filter(
+		(file) => !leftOut.has(file.path.toLowerCase())
+	);
 	const fresh = new Set(files.map((file) => file.path.toLowerCase()));
 	const kept = (options.published.get(mode.key) ?? []).filter((file) => {
 		const path = file.path.toLowerCase();
 		return (
 			path.startsWith("maps/") &&
-			!(fresh.has(path) || options.exclude?.test(file.path))
+			!(
+				fresh.has(path) ||
+				leftOut.has(path) ||
+				options.exclude?.test(file.path)
+			)
 		);
 	});
 	if (files.length + kept.length === 0) {
@@ -269,6 +314,42 @@ async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 		);
 	}
 	return { keptMaps: kept, maps: files };
+}
+
+const contentId = (file: ContentFileInput) =>
+	`${file.sha256} ${file.path.toLowerCase()}`;
+
+/**
+ * For a `keepPublished` mode: its published files, maps aside, that are not in
+ * `found` (lower-cased paths). Another pack's file under the same path takes
+ * its place only when the content is the same.
+ */
+function publishedAssets(
+	mode: ModePack,
+	options: ModeBuildOptions,
+	found: ReadonlySet<string>
+): ContentFileInput[] {
+	if (!mode.keepPublished) {
+		return [];
+	}
+	const live = options.published.get(mode.key);
+	if (!live) {
+		throw new Error(`${mode.key}: needs its own published file list`);
+	}
+	const elsewhere = new Set(
+		mode.excludePacks.flatMap((key) =>
+			(options.published.get(key) ?? []).map(contentId)
+		)
+	);
+	return live.filter((file) => {
+		const path = file.path.toLowerCase();
+		return !(
+			path.startsWith("maps/") ||
+			found.has(path) ||
+			elsewhere.has(contentId(file)) ||
+			options.exclude?.test(file.path)
+		);
+	});
 }
 
 /** Finds and hashes everything a mode pack must hold. */
@@ -295,11 +376,22 @@ export async function buildModeFiles(
 		root: options.root,
 	});
 	const maps = await modeMaps(mode, options);
+	const assets = found.filter((file) => file.size > 0);
+	const keptAssets = publishedAssets(
+		mode,
+		options,
+		new Set(assets.map((file) => file.path.toLowerCase()))
+	);
+	const kept = new Set(keptAssets.map((file) => file.path.toLowerCase()));
 	return {
 		...resolved,
 		...maps,
-		assets: found.filter((file) => file.size > 0),
+		assets,
 		empty: found.filter((file) => file.size === 0).map((file) => file.path),
+		keptAssets,
+		missing: resolved.missing.filter(
+			({ path }) => !kept.has(path.toLowerCase())
+		),
 		missingSources,
 		unsafe: skipped,
 	};

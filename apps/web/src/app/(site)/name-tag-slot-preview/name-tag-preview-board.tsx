@@ -8,10 +8,8 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { SlotTile } from "@/components/flair/look-tiles";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
-import {
-	LOADOUT_KEY,
-	LoadoutManager,
-} from "@/components/inventory/loadout-manager";
+import { LoadoutManager } from "@/components/inventory/loadout-manager";
+import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
 import { NameCard } from "@/components/name-tags/name-card";
 import {
 	SAMPLE_LOADOUT,

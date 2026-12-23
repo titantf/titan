@@ -53,39 +53,26 @@
 	background: rgb(0 0 0 / 0.45);
 	border-radius: calc(4 * var(--u));
 }
-/* Player skins: the model in front of the same 2Fort view, dimmed. */
+/* Player skins and Lost trails: the wardrobe's lit room (worn-look.css) in
+   this box. The width is set, not left to the shape: a 16:9 box this tall
+   would be wider than a phone. */
 .tf2-skin-stage {
 	position: relative;
-	display: flex;
-	align-items: flex-end;
-	justify-content: center;
+	width: 100%;
 	min-height: 260px;
 	max-height: 440px;
 	aspect-ratio: 16 / 9;
 	margin: 0;
 	overflow: hidden;
-	background:
-		linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.35)),
-		#6b8fb0 url("/hud/tf2/maps/2fort.webp") center / cover;
 	border-radius: 12px;
 }
-.tf2-skin-stage-model {
-	width: auto;
-	height: 88%;
-	margin-bottom: 4%;
-	object-fit: contain;
-	filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.45));
+/* No close button to clear here, as the wardrobe's dialog has. */
+.tf2-skin-stage .worn-stage-hint {
+	right: 0.75rem;
 }
-/* The 3D figure (worn-look-3d.tsx) stands in the stage; its still picture
-   fills the same box while it loads. */
-.tf2-skin-stage > .tf2-skin-stage-figure {
-	position: absolute;
-	inset: 3% 0 4%;
-	width: auto;
-	height: auto;
-}
-.tf2-skin-stage-figure .tf2-skin-stage-model {
-	margin: 0;
+/* The still picture stands where the figure will. */
+.tf2-skin-stage .worn-look-fallback {
+	inset: 6% 0 12%;
 }
 .tf2-screen-chat-line {
 	margin: 0;

@@ -1,25 +1,23 @@
-// The revive progress line and TF2's revive prompt. TF2 shows a revive's
-// progress only to a Medic who aims a medigun at the marker, so a teammate
-// who stands on it would see nothing. Every tick each helper gets
-//   Reviving Scout  [#####-----] 52%
-//   Reviving Scout with 1 other merc  [#####-----] 52%
-// and the dead player, whose TF2 revive screen names nobody,
+// The dead player's revive line, the helpers' health text and TF2's revive
+// prompt. Every tick each helper's HUD box (box.sp) gets the marker's health
+//   Reviving Scout  40 / 75
+//   Reviving Scout with 1 other merc  40 / 75
+// and the dead player, whose TF2 revive screen names nobody, a text line
 //   Heavy is reviving you  52%
 //   Heavy and 2 more are reviving you  52%
-// Helpers get it lower centre, under TF2's hint box. The dead player gets it
-// bottom centre, in the free strip between TF2's revive panel and the spectator
-// bottom bar (#1297): resource/ui/revivedialog.res puts the panel at ypos 285
-// of 480, 70 tall, with its health meter reaching 372 (0.59 to 0.775 of the
-// screen), and resource/ui/spectator.res starts the bottom bar at r70 (0.854).
-// Screen-height fractions, so the same at 16:9 and 4:3. The hold is a little
-// over one tick, and the line is cleared on the tick a helper steps away
-// (Hud_End).
+// The dead player gets it bottom centre, in the free strip between TF2's revive
+// panel and the spectator bottom bar (#1297): resource/ui/revivedialog.res puts
+// the panel at ypos 285 of 480, 70 tall, with its health meter reaching 372
+// (0.59 to 0.775 of the screen), and resource/ui/spectator.res starts the
+// bottom bar at r70 (0.854). A helper whose client has no HUD boxes gets the
+// text as a line lower centre, under TF2's hint box. Screen-height fractions,
+// so the same at 16:9 and 4:3. The hold is a little over one tick, and the line
+// is cleared on the tick a helper steps away (Hud_End).
 
 #define REVIVE_HUD_X -1.0
 #define REVIVE_HUD_Y 0.82
 #define REVIVE_HUD_OWNER_Y 0.79
 #define REVIVE_HUD_HOLD 0.5
-#define REVIVE_HUD_CELLS 10
 
 Handle g_hReviveHud = null;
 /** Who has the line up, and who got it this tick. */
@@ -41,39 +39,19 @@ int Hud_Percent(int health, int maxHealth)
 	return percent > 99 ? 99 : percent;
 }
 
-/** "[#####-----]": one cell for every whole 10%, plain ASCII for every HUD font. */
-static void Hud_Bar(int percent, char[] buffer, int maxlen)
-{
-	int filled = percent / (100 / REVIVE_HUD_CELLS);
-	if (filled < 0)
-	{
-		filled = 0;
-	}
-	if (filled > REVIVE_HUD_CELLS)
-	{
-		filled = REVIVE_HUD_CELLS;
-	}
-	int length = 0;
-	buffer[length++] = '[';
-	for (int cell = 0; cell < REVIVE_HUD_CELLS && length < maxlen - 2; cell++)
-	{
-		buffer[length++] = cell < filled ? '#' : '-';
-	}
-	buffer[length++] = ']';
-	buffer[length] = '\0';
-}
-
 void Hud_Begin()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bHudSeen[client] = false;
 	}
+	Box_Begin();
 }
 
-/** Clears the line of everyone who had it last tick and not this one. */
+/** Sends the boxes, and clears the line of everyone who had it last tick and not this one. */
 void Hud_End()
 {
+	Box_End();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!g_bHudOn[client] || g_bHudSeen[client])
@@ -88,7 +66,7 @@ void Hud_End()
 	}
 }
 
-static void Hud_Line(int client, const char[] line, float y = REVIVE_HUD_Y)
+void Hud_Line(int client, const char[] line, float y = REVIVE_HUD_Y)
 {
 	if (!Revives_IsHuman(client))
 	{
@@ -105,36 +83,23 @@ static void Hud_Line(int client, const char[] line, float y = REVIVE_HUD_Y)
 }
 
 /** Shows a revive's progress to its helpers and to the dead player. */
-void Hud_Show(int owner, const int[] helpers, int helperCount, int health, int maxHealth)
+void Hud_Show(int owner, int marker, const int[] helpers, int helperCount, int health, int maxHealth)
 {
 	if (helperCount < 1)
 	{
 		return;
 	}
-	int percent = Hud_Percent(health, maxHealth);
-	char bar[REVIVE_HUD_CELLS + 3];
-	Hud_Bar(percent, bar, sizeof(bar));
 	char name[MAX_NAME_LENGTH];
-	char line[192];
-	GetClientName(owner, name, sizeof(name));
+	char line[REVIVE_BOX_LEN];
+	Titan_CleanClientName(owner, name, sizeof(name));
 	int others = helperCount - 1;
-	if (others == 1)
-	{
-		FormatEx(line, sizeof(line), "Reviving %s with 1 other merc  %s %d%%", name, bar, percent);
-	}
-	else if (others > 1)
-	{
-		FormatEx(line, sizeof(line), "Reviving %s with %d other mercs  %s %d%%", name, others, bar, percent);
-	}
-	else
-	{
-		FormatEx(line, sizeof(line), "Reviving %s  %s %d%%", name, bar, percent);
-	}
+	Box_Text(name, others, health, maxHealth, line, sizeof(line));
 	for (int index = 0; index < helperCount; index++)
 	{
-		Hud_Line(helpers[index], line);
+		Box_Stage(helpers[index], owner, marker, line);
 	}
-	GetClientName(helpers[0], name, sizeof(name));
+	int percent = Hud_Percent(health, maxHealth);
+	Titan_CleanClientName(helpers[0], name, sizeof(name));
 	if (others > 0)
 	{
 		FormatEx(line, sizeof(line), "%s and %d more are reviving you  %d%%", name, others, percent);

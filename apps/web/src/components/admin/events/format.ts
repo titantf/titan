@@ -5,7 +5,7 @@ import type {
 	StaffEventState,
 } from "@hype/contracts/staff-events-news";
 
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import type { Tone } from "../kit/status-pill";
 
@@ -39,7 +39,7 @@ export function durationText(ms: number): string {
 
 /**
  * Second line of the "When" cell: how long it runs, or when it ends once it
- * runs for a day or more. Always UTC.
+ * runs for a day or more. On the viewer's clock; an all-day event is a UTC day.
  */
 export function lengthNote(when: {
 	allDay?: boolean;
@@ -55,11 +55,11 @@ export function lengthNote(when: {
 		return "All day (UTC)";
 	}
 	if (length < 0) {
-		return `Ends ${formatUtcDateTime(when.endAt)}`;
+		return `Ends ${formatViewerDateTime(when.endAt)}`;
 	}
 	return length < DAY
 		? durationText(length)
-		: `Until ${formatUtcDateTime(when.endAt)}`;
+		: `Until ${formatViewerDateTime(when.endAt)}`;
 }
 
 /** The date the "When" cell shows: the next date of a series, else the event's own. */

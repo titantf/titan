@@ -5,6 +5,7 @@ import type {
 	BountyHunterRow,
 	BountyTargetRow,
 } from "@hype/contracts/stats";
+import { HeadArt } from "@/components/bounty-heads/head-art";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { type Column, DataTable } from "./data-table";
@@ -88,6 +89,14 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 		},
 		{
 			align: "right",
+			cell: (r) => <Num value={r.heads} />,
+			className: "hidden sm:table-cell",
+			header: "Heads",
+			id: "heads",
+			sort: (r) => r.heads,
+		},
+		{
+			align: "right",
 			cell: (r) => (
 				<Credits cents={r.collectedCents} className="text-success" />
 			),
@@ -121,8 +130,19 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 			id: "hunter",
 		},
 		{
-			cell: (r) => <PlayerCell player={r.target} />,
-			className: "max-w-28 sm:max-w-56",
+			cell: (r) => (
+				<span className="flex min-w-0 items-center gap-2">
+					{r.head ? (
+						<HeadArt
+							className="size-9 shrink-0"
+							label={`The head of ${r.target.name}`}
+							look={r.head}
+						/>
+					) : null}
+					<PlayerCell player={r.target} />
+				</span>
+			),
+			className: "max-w-36 sm:max-w-64",
 			header: "Target",
 			id: "target",
 		},

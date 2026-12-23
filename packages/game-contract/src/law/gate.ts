@@ -1,6 +1,25 @@
 // Stateful LAW gate (reference): the legacy `onelife` / `oneround` / `timer` /
 // `stimer` filter parts, as the plugins evaluate them in
-// include/titan/lawextra.inc (`Law_StateAccept`).
+// include/titan/lawextra.inc (`Law_StateAccept`), and the mission time limit.
+import type { LawFilter } from "./filter-schema";
+
+/**
+ * Reference of the `maxDuration` part (`Law_TaskMatches` and `Law_WhyNot` in
+ * include/titan/law/): `extra` is the additional value of the law event, for
+ * `complete_mission` the mission's seconds or -1 when they are unknown.
+ */
+export function lawDurationMatches(
+	filter: Pick<LawFilter, "maxDuration">,
+	code: string,
+	extra: number
+): boolean {
+	if (filter.maxDuration === undefined) {
+		return true;
+	}
+	return (
+		code === "complete_mission" && extra > 0 && extra <= filter.maxDuration
+	);
+}
 
 /** Stateful filter parts of an objective (legacy `onelife`/`oneround`/`timer`/`stimer`). */
 export interface LawGate {

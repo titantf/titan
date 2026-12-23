@@ -1,6 +1,6 @@
 /**
  * The shape of a player setting and the sections they are shown in, for the
- * list in `player-settings.ts` (which re-exports them), and the chat prefixes.
+ * list in `player-settings.ts` (which re-exports them), and its long option lists.
  *
  * No imports: client code loads this file (zod-free.test.ts).
  */
@@ -15,6 +15,7 @@ export type SettingSectionId =
 	| "badges"
 	| "center"
 	| "chat"
+	| "feed"
 	| "general"
 	| "hud"
 	| "items"
@@ -110,6 +111,7 @@ export const PLAYER_SETTING_SECTIONS: readonly {
 	{ id: "plus", title: "Titan+" },
 	{ id: "look", title: "Look and Feel" },
 	{ id: "privacy", title: "Privacy" },
+	{ id: "feed", title: "Activity Feed" },
 	{ id: "badges", title: "Badges" },
 	{ id: "launcher", title: "Launcher" },
 ];
@@ -146,4 +148,70 @@ export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
 	// for the rest, like YouTuber (#814, #1342).
 	{ label: "Contributor", value: 26 },
+];
+
+/** Colour names of the old site; `grey` is its word for "no colour". */
+export const colourNames = (grey: string): readonly SettingOption<string>[] => [
+	{ label: grey, value: "grey" },
+	{ label: "Red", value: "red" },
+	{ label: "Yellow", value: "yellow" },
+	{ label: "Green", value: "green" },
+	{ label: "Cyan", value: "cyan" },
+	{ label: "Teal", value: "teal" },
+	{ label: "Cobalt", value: "blue" },
+	{ label: "Indigo", value: "indigo" },
+	{ label: "Purple", value: "purple" },
+	{ label: "Pink", value: "pink" },
+	{ label: "Orange", value: "orange" },
+	{ label: "Brown", value: "brown" },
+];
+
+/**
+ * Footprints by stored number (#1494): titan-cosmetics/footprints.sp holds the
+ * game's value of each, in this order. Only add at the end, after Random too.
+ */
+export const FOOTPRINTS = [
+	"Off",
+	"Team Based",
+	"Blue",
+	"Light Blue",
+	"Yellow",
+	"Corrupted Green",
+	"Dark Green",
+	"Lime",
+	"Brown",
+	"Oak Tree Brown",
+	"Flames",
+	"Cream",
+	"Pink",
+	"Satan's Blue",
+	"Purple",
+	"4 8 15 16 23 42",
+	"Ghost In The Machine",
+	"Holy Flame",
+	"Random",
+];
+
+/** Killstreak sheens by the game's own number (#416). */
+export const KILLSTREAK_SHEENS = [
+	"Off",
+	"Team Shine",
+	"Deadly Daffodil",
+	"Manndarin",
+	"Mean Green",
+	"Agonizing Emerald",
+	"Villainous Violet",
+	"Hot Rod",
+];
+
+/** Killstreakers: the game's own number is 2001 more (#416). */
+export const KILLSTREAK_EFFECTS = [
+	"Off",
+	"Fire Horns",
+	"Cerebral Discharge",
+	"Tornado",
+	"Flames",
+	"Singularity",
+	"Incinerator",
+	"Hypno-Beam",
 ];

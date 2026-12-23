@@ -1,6 +1,7 @@
 // MOTD sign-in rules (#481): expiry, single use (also under a race), the
 // account linked to the SteamID (wrong SteamID, unknown account, nothing
-// created or linked), never staff or banned accounts (at mint and at landing),
+// created or linked), never banned accounts (at mint and at landing), staff
+// with player rights only (#1507),
 // the per-IP landing limit, the landing headers, and logs that never hold the
 // token.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
@@ -109,28 +110,42 @@ async function expectRefusedLanding(path: string) {
 
 const DAY_MS = 86_400_000;
 
-/** Every way an account is staff or banned, with the mint answer. */
+/** Every way an account is staff. */
+const STAFF_ACCOUNTS: { make: () => Promise<unknown>; name: string }[] = [
+	...["mod", "admin", "root"].map((role) => ({
+		make: () => UserModel.updateOne({ steamId: A }, { $set: { role } }),
+		name: `the role ${role}`,
+	})),
+	{
+		make: () => RoleGrantModel.create({ flags: "b", steamId: A }),
+		name: "a staff grant not yet on the user's role",
+	},
+];
+
+/**
+ * Staff routes of every kind and how each refuses the in-game session: no
+ * staff route is on its list (lib/in-game), so they stop there (SCOPE), and
+ * so do tries to raise the session.
+ */
+const STAFF_ROUTES: [method: string, path: string, refusal: string][] = [
+	["GET", "/api/admin/overview", "403 SCOPE"],
+	["GET", "/api/admin/users", "403 SCOPE"],
+	["GET", "/api/game/v1/admin/events", "403 SCOPE"],
+	["GET", "/api/inventory/admin/catalog", "403 SCOPE"],
+	["GET", "/api/progression/admin/overview", "403 SCOPE"],
+	["POST", "/api/commerce/admin/gems", "403 SCOPE"],
+	["PUT", "/api/admin/staff/64b000000000000000000001", "403 SCOPE"],
+	["POST", "/api/auth/admin/set-role", "404 NOT_FOUND"],
+	["POST", "/api/auth/update-user", "403 SCOPE"],
+	["POST", "/api/auth/update-session", "403 SCOPE"],
+];
+
+/** Every way an account is banned, with the mint answer. */
 const CLOSED_ACCOUNTS: {
 	close: () => Promise<unknown>;
 	code: string;
 	name: string;
 }[] = [
-	{
-		close: () => UserModel.updateOne({ steamId: A }, { $set: { role: "mod" } }),
-		code: "ROLE",
-		name: "a moderator",
-	},
-	{
-		close: () =>
-			UserModel.updateOne({ steamId: A }, { $set: { role: "root" } }),
-		code: "ROLE",
-		name: "a root admin",
-	},
-	{
-		close: () => RoleGrantModel.create({ flags: "b", steamId: A }),
-		code: "ROLE",
-		name: "a staff grant not yet on the user's role",
-	},
 	{
 		close: () =>
 			UserModel.updateOne({ steamId: A }, { $set: { banned: true } }),
@@ -275,6 +290,85 @@ describe("ticket rules", () => {
 			await close();
 			await expectRefusedLanding(path);
 			await expectNoTicket(sim, 403, code);
+		});
+	}
+
+	for (const { make, name } of STAFF_ACCOUNTS) {
+		test(`staff (${name}) sign in with player rights: staff routes refuse them`, async () => {
+			const sim = await present();
+			await make();
+			await UserModel.updateOne(
+				{ steamId: A },
+				{ $set: { ageConfirmedAt: new Date() } }
+			);
+			const stored = await UserModel.findOne({ steamId: A }).lean();
+			const path = await mintPath(sim);
+			const requestId = `motd-${randomUUID()}`;
+			const res = await land(path, { "x-request-id": requestId });
+			expect(res.headers.get("location")).toBe(
+				"http://localhost:3001/welcome?ingame=1"
+			);
+			const cookie = res.headers
+				.getSetCookie()
+				.map((line) => line.split(";")[0])
+				.join("; ");
+			const as = (method: string, to: string) =>
+				app.request(to, {
+					headers: {
+						"content-type": "application/json",
+						cookie,
+						origin: "http://localhost:3001",
+					},
+					method,
+					...(method === "GET" ? {} : { body: "{}" }),
+				});
+
+			// Itself, as a player.
+			const viewer = (await (await as("GET", "/api/core/viewer")).json()) as {
+				twoStep?: unknown;
+				user: { role: string; steamId: string };
+			};
+			expect(viewer.user).toMatchObject({ role: "user", steamId: A });
+			expect(viewer.twoStep).toBeUndefined();
+			const own = (await (await as("GET", "/api/auth/get-session")).json()) as {
+				session: { scope: string };
+				user: { role: string };
+			};
+			expect(own.session.scope).toBe("game-motd");
+			expect(own.user.role).toBe("user");
+
+			// Refused on every request, before and after each try to raise itself.
+			for (const [method, to, refusal] of [...STAFF_ROUTES, ...STAFF_ROUTES]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one try after another
+				const refused = await as(method, to);
+				const { error } = (await refused.json()) as { error: { code: string } };
+				expect(`${method} ${to} ${refused.status} ${error.code}`).toBe(
+					`${method} ${to} ${refusal}`
+				);
+			}
+			// The account keeps its real role for the normal Steam sign-in.
+			const after = await UserModel.findOne({ steamId: A }).lean();
+			expect(after?.role).toBe(stored?.role as string);
+
+			// Said in the log, without the token.
+			const event = JSON.stringify(await eventFor(requestId));
+			expect(event).toContain("motd.signin.ok");
+			expect(event).toContain('"staff":true');
+			expect(event).not.toContain(tokenOf(path));
+
+			// One use per link, for staff too.
+			const again = await land(path);
+			expect(again.headers.get("location")).toContain("error=motd_expired");
+			expect(again.headers.get("set-cookie")).toBeNull();
+		});
+
+		test(`banned staff (${name}) are refused`, async () => {
+			const sim = await present();
+			const path = await mintPath(sim);
+			await make();
+			await BanModel.create({ permanent: true, steamId: A });
+			await expectRefusedLanding(path);
+			await expectNoTicket(sim, 403, "FORBIDDEN");
 		});
 	}
 

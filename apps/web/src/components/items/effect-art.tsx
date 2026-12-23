@@ -1,24 +1,27 @@
-// The picture of a text item (@hype/contracts/item-effects): titles, tags,
-// messages, death cards and dividers show their own text in their own colour
-// on the dark game panel, and a Chat Bubble shows its phrase in TF2's callout
-// (bubble-art.tsx). No uploaded image per item, so a new text item needs no
-// art. A blank item (its owner writes the text) says so.
+// The picture of a text item (@hype/contracts/item-effects): a gravestone, a
+// death card, a title plate, a sign, a tag or a callout with the item's own
+// text on it in its own colour (text-prop-art.tsx, #1497). No uploaded image
+// per item, so a new text item needs no art. A blank item (its owner writes
+// the text) says so.
+import type { HeadLook } from "@hype/contracts/bounty-head";
 import { parseEffectFunction } from "@hype/contracts/item-effect-functions";
 import {
 	type ItemEffectSpec,
 	itemEffectOf,
 } from "@hype/contracts/item-effects";
 
-import { BubbleArt, bubbleLines } from "./bubble-art";
+import { TextPropArt, textPropOf } from "./text-prop-art";
 
-/** The game's dark HUD panel and the muted caption on it. */
-const PANEL = "#1a1612";
-const CAPTION = "#a59a86";
-const BLANK = "#8c8273";
+/** The colour of the words when only the item's name is known. */
+const PLAIN = "#ffffff";
+/** "Gravestone Message: Snack Break" */
+const NAMED = /^([^:]+): (.+)$/;
 
 export interface EffectItem {
 	/** Item function (`#RRGGBB|text`); the shop and market send it as `effect`. */
 	fn: string | null | undefined;
+	/** A Bounty Head copy (#52): drawn as the head itself. */
+	head?: HeadLook | null;
 	type: string | null | undefined;
 }
 
@@ -42,75 +45,48 @@ export function effectItemOf(item: EffectItem): ParsedEffectItem | null {
 	return { color: parsed.value.color, spec, text: parsed.value.text };
 }
 
-/** What a text shows on the card: templates read with the player as "You". */
-function shownText(effect: ParsedEffectItem): string {
-	return effect.text.replaceAll("{name}", "You").replaceAll("{team}", "BLU");
+/**
+ * What a text shows on the picture. A template reads with a name in it, as in
+ * the game: "Heavy is here" ("You is here" is not English).
+ */
+export function shownText(text: string): string {
+	return text.replaceAll("{name}", "Heavy").replaceAll("{team}", "BLU");
 }
 
 /** A text item's own picture in a 128 unit frame, or null for other items. */
-export function EffectItemArt({ item }: { item: EffectItem }) {
+export function EffectItemArt({
+	item,
+	quality,
+}: {
+	item: EffectItem;
+	/** The rarity: a Gravestone Message has a stone for each. */
+	quality?: string | null;
+}) {
 	const effect = effectItemOf(item);
-	if (!effect) {
+	const prop = effect ? textPropOf(effect.spec.type, quality) : null;
+	if (!(effect && prop)) {
 		return null;
 	}
-	if (effect.spec.kind === "phrase") {
-		return <BubbleArt phrase={effect.text} />;
-	}
-	const blank = effect.text === "";
-	const lines = blank ? ["Your text"] : bubbleLines(shownText(effect));
-	const longest = Math.max(...lines.map((line) => line.length), 1);
-	const size =
-		effect.spec.kind === "divider"
-			? 40
-			: Math.max(9, Math.min(17, 100 / (longest * 0.56)));
-	const height = lines.length * size * 1.15;
-	const top = 70 - height / 2;
-	const caption = effect.spec.label.toUpperCase();
-	// Capitals are about 0.72 of the font size wide, plus the letter spacing;
-	// 104 units leave a margin on both sides of the 116 unit panel.
-	const captionSize = Math.min(9, (104 / caption.length - 0.6) / 0.72);
 	return (
-		<svg
-			aria-label={blank ? `${effect.spec.label}, your own text` : effect.text}
-			className="size-full"
-			role="img"
-			viewBox="0 0 128 128"
-			xmlns="http://www.w3.org/2000/svg"
-		>
-			<rect fill={PANEL} height="104" rx="12" width="116" x="6" y="12" />
-			<text
-				fill={CAPTION}
-				fontFamily="var(--font-mona-sans), ui-sans-serif, system-ui"
-				fontSize={captionSize}
-				fontWeight="600"
-				letterSpacing="0.6"
-				textAnchor="middle"
-				x="64"
-				y="30"
-			>
-				{caption}
-			</text>
-			<text
-				fill={blank ? BLANK : effect.color}
-				fontFamily="var(--font-mona-sans), ui-sans-serif, system-ui"
-				fontSize={size}
-				fontStyle={blank ? "italic" : undefined}
-				fontWeight="700"
-				textAnchor="middle"
-				x="64"
-				y={top + size * 0.9}
-			>
-				{lines.map((line, index) => (
-					<tspan
-						dy={index === 0 ? 0 : size * 1.15}
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed lines of one phrase, never reordered
-						key={`${index}-${line}`}
-						x="64"
-					>
-						{line}
-					</tspan>
-				))}
-			</text>
-		</svg>
+		<TextPropArt
+			color={effect.color}
+			label={effect.text || `${effect.spec.label}, your own text`}
+			prop={prop}
+			text={shownText(effect.text)}
+		/>
 	);
+}
+
+/**
+ * A text item known only by its name, "Death Card: I Was Typing" (a list that
+ * does not send the item's function): the same prop with the name on it.
+ * Null for every other name.
+ */
+export function namedEffectArt(name: string, quality?: string | null) {
+	const [, type, words] = NAMED.exec(name) ?? [];
+	const spec = words ? itemEffectOf(type) : null;
+	const prop = spec ? textPropOf(spec.type, quality) : null;
+	return prop && words ? (
+		<TextPropArt color={PLAIN} label={name} prop={prop} text={words} />
+	) : null;
 }

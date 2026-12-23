@@ -245,11 +245,7 @@ function Cards({
 							</Button>
 						) : null}
 					</div>
-					<TwoStepReset
-						canManage={canManage}
-						member={m}
-						viewerId={viewerId}
-					/>
+					<TwoStepReset canManage={canManage} member={m} viewerId={viewerId} />
 				</li>
 			))}
 		</ul>

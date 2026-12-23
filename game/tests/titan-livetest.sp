@@ -183,6 +183,19 @@ void Arcade_Case(const char[] body, bool online, TitanArcade expected, const cha
 	TitanTest_Equal(view_as<int>(got), view_as<int>(expected), "%s: %s -> %s", name, shown, want);
 }
 
+/** One refusal line: the reason read from a section body, and the line without colour codes. */
+void Arcade_WhyCase(const char[] body, TitanArcadeWhy expected, const char[] line)
+{
+	JSONObject section = body[0] == '\0' ? null : JSONObject.FromString(body);
+	TitanArcadeWhy got = TitanArcade_WhySection(section);
+	delete section;
+	char plain[128];
+	int visible = TitanArcade_PlainRefusal(plain, sizeof(plain), got);
+	TitanTest_Equal(view_as<int>(got), view_as<int>(expected), "reason of \"%s\"", body);
+	TitanTest_Check(StrEqual(plain, line), "its line is \"%s\"", plain);
+	TitanTest_Check(visible <= 56, "its line is %d visible characters (at most 56)", visible);
+}
+
 public Action Command_Arcade(int args)
 {
 	TitanTest_Begin("arcade");
@@ -201,6 +214,17 @@ public Action Command_Arcade(int args)
 	TitanTest_Check(visible <= 56, "refusal is %d visible characters after the titan.tf tag (at most 56)", visible);
 	TitanTest_Check(StrContains(plain, "titan.tf/arcade") != -1, "refusal points to the confirm page titan.tf/arcade");
 	TitanTest_Check(StrContains(plain, "hype.") == -1, "refusal names titan.tf, not hype.titan.tf");
+	// Only a live "not confirmed" asks to confirm (#1447).
+	Arcade_WhyCase("{\"adult\":false,\"enabled\":true}", TitanArcadeWhy_Confirm, "Confirm you're 18+ at titan.tf/arcade, then try again.");
+	Arcade_WhyCase("{\"error\":\"NOT_PRESENT\"}", TitanArcadeWhy_Loading, "Your profile is still loading, try again in a moment.");
+	Arcade_WhyCase("", TitanArcadeWhy_Loading, "Your profile is still loading, try again in a moment.");
+	Arcade_WhyCase("{\"error\":\"UNAVAILABLE\"}", TitanArcadeWhy_Loading, "Your profile is still loading, try again in a moment.");
+	Arcade_WhyCase("{\"error\":\"DEV_SERVER_RESTRICTED\"}", TitanArcadeWhy_Server, "This isn't available on this server.");
+	Arcade_WhyCase("{\"adult\":false,\"enabled\":false}", TitanArcadeWhy_Server, "This isn't available on this server.");
+	// The stored answer: only a player with none gets the in-game question.
+	Arcade_WhyCase("{\"adult\":false,\"answer\":\"under18\",\"enabled\":true}", TitanArcadeWhy_Minor, "This is only for players 18 or older.");
+	Arcade_WhyCase("{\"adult\":false,\"answer\":\"none\",\"enabled\":true}", TitanArcadeWhy_Ask, "Confirm you're 18+ at titan.tf/arcade, then try again.");
+	Arcade_WhyCase("{\"adult\":false,\"answer\":\"none\",\"enabled\":false}", TitanArcadeWhy_Server, "This isn't available on this server.");
 	// The refetch after a refusal: a new player in the slot at once, then at most every 10 s.
 	TitanTest_Check(TitanArcade_RecheckDue(0, 0.0, 7, 1.0), "recheck: first refusal of a player refetches");
 	TitanTest_Check(!TitanArcade_RecheckDue(7, 100.0, 7, 109.9), "recheck: same player within 10 s waits");

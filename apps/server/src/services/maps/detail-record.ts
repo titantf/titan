@@ -14,7 +14,7 @@ import { mapKey } from "./keys";
 import { thumbnailShot } from "./list";
 import {
 	approvedShots,
-	type LibraryMap,
+	type KnownMap,
 	type ShotRow,
 	toShot,
 } from "./list-sources";
@@ -48,7 +48,7 @@ export function recordParts(input: {
 	entry: EntryExtras | null;
 	fastDlBaseUrl: string;
 	library: boolean;
-	map: LibraryMap;
+	map: KnownMap;
 	shots: readonly ShotRow[];
 }): RecordParts {
 	const { entry, map, shots } = input;
@@ -80,7 +80,7 @@ export function recordParts(input: {
 
 /** Loads the record parts of `map`; `library` when staff added it there. */
 export async function loadRecordParts(
-	map: LibraryMap,
+	map: KnownMap,
 	library: boolean
 ): Promise<RecordParts> {
 	const key = mapKey(map.name);

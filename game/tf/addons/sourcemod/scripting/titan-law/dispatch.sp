@@ -6,10 +6,25 @@
 GlobalForward g_fwdOnLaw;
 bool g_bDebug[MAXPLAYERS + 1];
 
+/** Events sent on this map, and their different codes (one log line at map end). */
+static int g_iMapEvents;
+static StringMap g_hMapCodes;
+
 void Dispatch_Init()
 {
+	g_hMapCodes = new StringMap();
 	g_fwdOnLaw = new GlobalForward("Titan_OnLaw", ET_Ignore, Param_Cell, Param_String, Param_Cell, Param_Cell, Param_Cell);
 	RegAdminCmd("sm_lawdebug", Command_LawDebug, ADMFLAG_GENERIC, "Toggle printing of law events to your console.");
+}
+
+void Dispatch_OnMapEnd()
+{
+	if (g_iMapEvents > 0)
+	{
+		LogMessage("titan-law: %d law events of %d kinds on this map", g_iMapEvents, g_hMapCodes.Size);
+	}
+	g_iMapEvents = 0;
+	g_hMapCodes.Clear();
 }
 
 public Action Command_LawDebug(int client, int args)
@@ -31,7 +46,8 @@ static bool Law_IsInternal(const char[] code)
 
 /**
  * Fire one law module for `client` (a human). `client2` is the other player
- * (victim, patient, …) or 0, `extra` the custom kill / damage type or -1.
+ * (victim, patient, …) or 0, `extra` the custom kill / damage type, the
+ * mission's seconds (complete_mission) or -1.
  * Returns true when it was dispatched. Nothing counts while the server plays
  * for the client (#1417).
  */
@@ -61,6 +77,11 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	Call_PushCell(client2);
 	Call_PushCell(extra);
 	Call_Finish();
+	if (!internal)
+	{
+		g_iMapEvents++;
+		g_hMapCodes.SetValue(code, true);
+	}
 	if (g_bDebug[client] && !internal)
 	{
 		PrintToConsole(client, "[law] %s +%d (client2 %d, extra %d)", code, points, client2, extra);
@@ -69,13 +90,13 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 }
 
 /** Fire `code` for every human (optionally of one team). */
-void Law_FireAll(const char[] code, int team = 0, int client2 = 0)
+void Law_FireAll(const char[] code, int team = 0, int client2 = 0, int extra = -1)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (QL_IsHuman(client) && (team == 0 || GetClientTeam(client) == team))
 		{
-			Law_Fire(client, client2, code);
+			Law_Fire(client, client2, code, 1, extra);
 		}
 	}
 }

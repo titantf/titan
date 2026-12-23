@@ -28,9 +28,7 @@ import {
 } from "./prompt-state";
 import { TwoStepShield } from "./shield";
 
-type Attempt =
-	| { code: string; kind: "app" | "recovery" }
-	| { kind: "passkey" };
+type Attempt = { code: string; kind: "app" | "recovery" } | { kind: "passkey" };
 
 const SWITCH_TO: Record<ConfirmMethod, string> = {
 	app: "Use your authenticator app",
@@ -123,11 +121,11 @@ export function ConfirmForm({
 	}, []);
 	const check = useMutation({
 		mutationFn: (attempt: Attempt) => sendCheck(attempt, action),
-		onError: (error) => {
+		onError: (refused) => {
 			// A refused code empties the boxes: the next one starts clean.
 			setCode("");
 			setNow(Date.now());
-			setFailure(failureOf(error));
+			setFailure(failureOf(refused));
 		},
 		onSuccess: (result) => {
 			tellRecoveryLeft(result);

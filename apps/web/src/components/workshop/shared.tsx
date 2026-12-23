@@ -59,6 +59,10 @@ const STATUS: Record<ReviewResult, { label: string; className: string }> = {
 		className: "border-success/40 text-success",
 		label: "Accepted",
 	},
+	changes: {
+		className: "border-warning/40 text-warning",
+		label: "Needs changes",
+	},
 	closed: { className: "text-muted-foreground", label: "Closed" },
 	closed_mod: {
 		className: "border-destructive/40 text-destructive",
@@ -158,7 +162,7 @@ export function StatChip({
 	icon?: ReactNode;
 }) {
 	return (
-		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg border px-3 py-2">
+		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg bg-tint px-3 py-2">
 			<span className="flex items-center gap-1 text-muted-foreground text-xs">
 				{icon}
 				{label}

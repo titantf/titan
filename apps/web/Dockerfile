@@ -86,7 +86,8 @@ RUN mkdir -p /app/apps/web/.next/cache && chown -R hype:hype /app/apps/web/.next
 WORKDIR /app/apps/web
 USER hype
 EXPOSE 3001
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+# Asked every 2 s until the first good answer: each deploy waits for it (#991).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/env-from-files"]

@@ -31,6 +31,8 @@ export const STREAM_IDLE_MS = 45_000;
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
+	/** A map started on the channel's server (in Global: a public server's new map). */
+	onMap: (data: ChatStreamEvents["map"]) => void;
 	/** Everyone in the channel now: replaces the list. */
 	onMembers: (data: ChatStreamEvents["members"]) => void;
 	onMessage: (data: ChatStreamEvents["message"]) => void;
@@ -89,6 +91,13 @@ function dispatch(event: SseEvent, handlers: ChatStreamHandlers): boolean {
 			const data = parseData<ChatStreamEvents["delete"]>(event.data);
 			if (data?.id) {
 				handlers.onDelete(data);
+			}
+			return false;
+		}
+		case "map": {
+			const data = parseData<ChatStreamEvents["map"]>(event.data);
+			if (data?.item) {
+				handlers.onMap(data);
 			}
 			return false;
 		}

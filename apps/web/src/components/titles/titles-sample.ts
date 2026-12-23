@@ -36,6 +36,7 @@ const card = (n: number, label: string, region: string | null): TitleCard => ({
 	label,
 	me: null,
 	minimumText: "3 players",
+	mostHeld: { player: player(n + 1), times: 4 },
 	name: label,
 	race: [1, 2, 3].map((place) => ({
 		place,
@@ -45,6 +46,7 @@ const card = (n: number, label: string, region: string | null): TitleCard => ({
 		value: 12 - place,
 	})),
 	region,
+	start: "Gift another player to get on the board.",
 	state: "held",
 	tone: TITLE_TONES[n % TITLE_TONES.length] ?? "gold",
 });

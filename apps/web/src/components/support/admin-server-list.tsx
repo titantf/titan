@@ -20,7 +20,7 @@ import Link from "next/link";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { useEndless } from "@/components/site/use-endless";
 import { listHref } from "@/lib/search-query";
-import { formatUtcDate } from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { usd } from "./format";
 import { PersonAvatar } from "./person-chip";
@@ -61,7 +61,7 @@ export function AdminServerList({
 			: undefined;
 	return (
 		<div className="space-y-3">
-			<div className="overflow-hidden rounded-lg border">
+			<div className="overflow-hidden rounded-lg bg-tint">
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -103,7 +103,7 @@ export function AdminServerList({
 									{s.plan} · {usd(s.amountCents)}
 								</TableCell>
 								<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-									{formatUtcDate(s.nextPaymentAt)}
+									{formatViewerDate(s.nextPaymentAt)}
 								</TableCell>
 								<TableCell className="text-right">
 									<ServerStatusBadge status={s.status} />

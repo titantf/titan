@@ -279,6 +279,36 @@ export const collectInGameActions: BackfillCollector = async (ctx) => {
 	return steps;
 };
 
+/** Bans without a recorded issuer are matched to a ban line this close. */
+const BAN_LINE_MS = 15 * 60_000;
+
+/**
+ * The staff member whose in-game ban line banned `steamId` closest to `at`
+ * (within BAN_LINE_MS): the issuer of imported bans, which keep none.
+ */
+export function banLineIssuer(lines: StaffLine[]) {
+	const byTarget = new Map<string, StaffLine[]>();
+	for (const line of lines) {
+		if (line.action.kind === "ban" && line.staffId && line.targetSteamId) {
+			const list = byTarget.get(line.targetSteamId) ?? [];
+			list.push(line);
+			byTarget.set(line.targetSteamId, list);
+		}
+	}
+	return (steamId: string, at: Date): StaffLine | null => {
+		let best: StaffLine | null = null;
+		let gap = BAN_LINE_MS;
+		for (const line of byTarget.get(steamId) ?? []) {
+			const d = Math.abs(line.at.getTime() - at.getTime());
+			if (d <= gap) {
+				best = line;
+				gap = d;
+			}
+		}
+		return best;
+	};
+}
+
 export const INGAME_COLLECTORS: readonly BackfillCollector[] = [
 	collectInGameActions,
 ];

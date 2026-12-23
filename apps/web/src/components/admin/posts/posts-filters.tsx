@@ -13,6 +13,8 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
 
+import { useZonePlace } from "@/hooks/use-viewer-zone";
+
 import { AuthorFilterChip } from "../content/parts";
 import {
 	FilterBar,
@@ -101,6 +103,7 @@ export function PostsFilterBar({
 	loading: boolean;
 }) {
 	const id = useId();
+	const place = useZonePlace();
 	const { from, kind, sort, sorts, state, to } = readPostsFilters(filters);
 	const sortFor = (nextKind: StaffContentKind, nextState: typeof state) =>
 		staffContentSorts(nextKind, nextState).includes(sort) ? sort : "newest";
@@ -157,7 +160,7 @@ export function PostsFilterBar({
 					className="flex items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`from-${id}`}
 				>
-					Written from (UTC)
+					Written from
 					<Input
 						className="h-9 w-40 text-foreground tabular-nums"
 						id={`from-${id}`}
@@ -171,7 +174,7 @@ export function PostsFilterBar({
 					className="flex items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`to-${id}`}
 				>
-					to (UTC)
+					to
 					<Input
 						className="h-9 w-40 text-foreground tabular-nums"
 						id={`to-${id}`}
@@ -181,6 +184,7 @@ export function PostsFilterBar({
 						value={to}
 					/>
 				</label>
+				<span className="text-muted-foreground text-xs">Days in {place}</span>
 				{from || to ? (
 					<Button
 						onClick={() => setFilters({ from: "", to: "" })}

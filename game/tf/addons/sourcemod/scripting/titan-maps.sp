@@ -18,7 +18,8 @@
 // `!rate` opens it, `!rating` prints the score.
 //
 // Modules (titan-maps/*.sp): globals, bsp (`maps.loaded`), playtime, combat, objectives, rounds,
-// events (payloads), api (rating requests), rating (menu and commands).
+// events (payloads), api (rating requests), rating (menu and commands),
+// feedback (`!feedback`, #421).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -45,6 +46,7 @@
 #include "titan-maps/events.sp"
 #include "titan-maps/api.sp"
 #include "titan-maps/rating.sp"
+#include "titan-maps/feedback.sp"
 
 public Plugin myinfo =
 {
@@ -65,6 +67,7 @@ public void OnPluginStart()
 	Objectives_Init();
 	Rounds_Init();
 	Rating_Init();
+	Feedback_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Maps_ResetClient(client);

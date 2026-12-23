@@ -14,14 +14,13 @@ import {
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
 import { XLogoIcon } from "@/components/site/brand-icons";
+import { zonedFormat } from "@/lib/zone";
 import { MemberCard } from "./member-card";
 import type { NumberedCard } from "./numbered";
 
 const count = new Intl.NumberFormat("en-US");
-const day = new Intl.DateTimeFormat("en-GB", {
-	dateStyle: "long",
-	timeZone: "UTC",
-});
+/** The viewer's day: the dialog only renders in the browser. */
+const day = zonedFormat("en-GB", { dateStyle: "long" });
 
 /**
  * The card held up over a blurred page: the card, "No. 42 of 1,234" (players

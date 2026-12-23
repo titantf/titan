@@ -55,6 +55,20 @@ export function donorLevelFor(
 	};
 }
 
+/**
+ * `level` raised to at least `least`, the level staff set by hand (#1431).
+ * Unchanged when it is already as high.
+ */
+export function raiseDonorLevel(
+	level: DonorLevel | null,
+	least: number
+): DonorLevel | null {
+	const step = DONOR_LEVELS.find((s) => s.level === least);
+	return !step || (level && level.level >= step.level)
+		? level
+		: donorLevelFor(step.cents);
+}
+
 /** A donor level as 1 to 5. */
 export const donorStep = (level: number): number =>
 	Math.min(

@@ -1,6 +1,5 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -26,13 +25,15 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
 	ChevronRightIcon,
+	CircleUserRoundIcon,
 	LogOutIcon,
-	ShieldIcon,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LevelNum } from "@/components/core/num";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
@@ -43,19 +44,25 @@ import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
-import {
-	AccountSections,
-	AccountSubmenus,
-	CustomiseRow,
-	MENU_ROW,
-	MENU_TILE,
-} from "./account-links";
+import { CustomiseRow } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
-import { StudioMenuItem, StudioSheetLink } from "./studio-row";
+import {
+	MENU_ROW,
+	MENU_TILE,
+	MenuPlaceItems,
+	MenuPlaceSections,
+	SHEET_ROW,
+} from "./menu-places";
+import { MyMarks } from "./my-marks";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
+
+const AvatarPicker = dynamic(
+	() => import("@/components/flair/avatar-picker").then((m) => m.AvatarPicker),
+	{ ssr: false }
+);
 
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";
@@ -69,6 +76,8 @@ async function signOut() {
 		toast.error("Could not sign out. Check your connection and try again.");
 		return;
 	}
+	const { dropPushOnSignOut } = await import("@/lib/browser-push");
+	await dropPushOnSignOut();
 	// A full page load, not a client navigation: nothing of the signed-in user
 	// may stay in memory. Clearing the query cache leaves mounted observers on
 	// their removed queries, so the rail kept showing the name and balances
@@ -90,7 +99,7 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 }
 
 /**
- * Name, Titan+ and "Profile" on one baseline. The name gives way (truncates)
+ * Name, role symbol and "Profile" on one baseline. The name gives way (truncates)
  * first; the badge and the link never wrap or shrink. The levels sit in a row
  * of their own (`Levels`).
  */
@@ -100,11 +109,7 @@ function Identity({ chevron, me }: { chevron: string; me: Me }) {
 			<span className="min-w-0 truncate font-bold text-base text-foreground leading-5">
 				{me.user.name}
 			</span>
-			{me.plus ? (
-				<span className="shrink-0 whitespace-nowrap rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand leading-4">
-					Titan+
-				</span>
-			) : null}
+			<MyMarks className="self-center" me={me} />
 			<span className="ml-auto flex shrink-0 items-center gap-0.5 self-center whitespace-nowrap pl-1 text-muted-foreground text-xs">
 				Profile
 				<ChevronRightIcon aria-hidden="true" className={chevron} />
@@ -135,6 +140,8 @@ export function UserMenu({
 	variant?: "icon" | "row";
 }) {
 	const { isMobile } = useSidebar();
+	const [avatar, setAvatar] = useState(false);
+	const picker = useOpenedOnce(avatar);
 	const rail = useRailAnchor<HTMLButtonElement>();
 	const row = variant === "row" && !isMobile;
 	const trigger = (
@@ -169,41 +176,55 @@ export function UserMenu({
 			</span>
 			{variant === "row" ? (
 				<span className="rail-label min-w-0 flex-1 pr-3 pl-1 text-left">
-					<span className="block truncate font-bold text-sm leading-5">
-						{me.user.name}
+					<span className="flex min-w-0 items-center gap-1.5">
+						<span className="min-w-0 truncate font-bold text-sm leading-5">
+							{me.user.name}
+						</span>
+						<MyMarks me={me} />
 					</span>
 					<span className="block truncate font-normal text-muted-foreground text-xs">
 						<RebirthMark className="mr-1" count={me.rebirths} />
 						Level <LevelNum value={me.level} />
-						{me.plus ? " · Titan+" : ""}
 					</span>
 				</span>
 			) : null}
 		</>
 	);
-	return isMobile ? (
-		<AccountSheet face={face} me={me} trigger={trigger} />
-	) : (
-		<AccountDropdown
-			anchor={row ? rail.anchor : undefined}
-			face={face}
-			me={me}
-			trigger={trigger}
-		/>
+	const menu = { face, me, onAvatar: () => setAvatar(true), trigger };
+	return (
+		<>
+			{isMobile ? (
+				<AccountSheet {...menu} />
+			) : (
+				<AccountDropdown {...menu} anchor={row ? rail.anchor : undefined} />
+			)}
+			{/* Over the page you are on, outside the menu that closes (#1525). */}
+			{picker && me.user.steamId ? (
+				<AvatarPicker
+					name={me.user.name}
+					onOpenChange={setAvatar}
+					open={avatar}
+					steamId={me.user.steamId}
+				/>
+			) : null}
+		</>
 	);
 }
 
 interface MenuProps {
 	face: ReactNode;
 	me: Me;
+	/** "Change avatar" was pressed. */
+	onAvatar: () => void;
 	trigger: ReactElement;
 }
 
-/** Desktop: a dropdown, its pages in submenus. */
+/** Desktop: a dropdown, its submenus beside it. */
 function AccountDropdown({
 	anchor,
 	face,
 	me,
+	onAvatar,
 	trigger,
 }: MenuProps & {
 	/** The rail's account row: open beside the closed rail (`useRailAnchor`). */
@@ -235,25 +256,14 @@ function AccountDropdown({
 				</div>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
-					<AccountSubmenus only={["account"]} viewer={me.user} />
-					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
-						<DropdownMenuItem
-							className={MENU_ROW}
-							onClick={() => router.push("/admin")}
-						>
-							<span className={MENU_TILE}>
-								<ShieldIcon />
-							</span>
-							Admin console
-						</DropdownMenuItem>
-					) : null}
-				</DropdownMenuGroup>
-				{/* Community and Market are main tabs of the rail now, and Studio
-				    sits here (#742). */}
-				<DropdownMenuSeparator className={GAP} />
-				<DropdownMenuGroup>
-					<StudioMenuItem rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
-					<AccountSubmenus only={["help", "titan", "legal"]} viewer={me.user} />
+					<DropdownMenuItem className={MENU_ROW} onClick={onAvatar}>
+						<span className={MENU_TILE}>
+							<CircleUserRoundIcon />
+						</span>
+						Change avatar
+					</DropdownMenuItem>
+					{/* The player's own order (#849); Studio, help and legal too. */}
+					<MenuPlaceItems />
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
@@ -314,15 +324,12 @@ function AccountDropdown({
 	);
 }
 
-const SHEET_ROW =
-	"flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]";
-
 /**
  * Phone: a sheet from the bottom (the dialogs' drawer, with its handle),
  * not a small dropdown with side submenus. The submenus are sections that
  * open in place.
  */
-function AccountSheet({ face, me, trigger }: MenuProps) {
+function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 	const [open, setOpen] = useState(false);
 	const close = () => setOpen(false);
 	const { look } = useLook();
@@ -346,22 +353,22 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<Levels className="mt-1.5 px-1.5" me={me} />
 					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
-				<div className="rounded-2xl bg-muted/70 p-1">
-					<StudioSheetLink
+				<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1">
+					<button
 						className={SHEET_ROW}
-						onNavigate={close}
-						tileClassName={MENU_TILE}
-					/>
-					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
-						<Link className={SHEET_ROW} href="/admin" onClick={close}>
-							<span className={MENU_TILE}>
-								<ShieldIcon />
-							</span>
-							Admin console
-						</Link>
-					) : null}
+						onClick={() => {
+							close();
+							onAvatar();
+						}}
+						type="button"
+					>
+						<span className={MENU_TILE}>
+							<CircleUserRoundIcon />
+						</span>
+						Change avatar
+					</button>
+					<MenuPlaceSections onNavigate={close} />
 				</div>
-				<AccountSections onNavigate={close} viewer={me.user} />
 				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 					<div className="flex items-center justify-between gap-2">
 						<span className="font-medium text-sm">Theme</span>

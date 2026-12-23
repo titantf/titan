@@ -13,6 +13,7 @@ import {
 	SlidersHorizontalIcon,
 	Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
@@ -25,15 +26,25 @@ import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
+import { NewsSettingsDialog } from "./news/news-settings-dialog";
+import { useApplyEdit, withPostOptions } from "./post-edits";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
+import { countShare } from "./view-source";
+
+/* The composer comes with it, so it loads on the first "Edit". */
+const EditPostDialog = dynamic(
+	() => import("./edit-post-dialog").then((m) => m.EditPostDialog),
+	{ ssr: false }
+);
 
 interface MenuState {
 	/** Staff removing someone else's post. */
 	asStaff: boolean;
 	copyLink: () => void;
 	onDelete: () => void;
+	onEdit: () => void;
 	onOptions: () => void;
 	onPin: () => void;
 	onReport: () => void;
@@ -69,10 +80,10 @@ function postActions(
 		...when(
 			post.canEdit,
 			{
-				href: `/activity/${post.id}?edit=1`,
 				icon: <PencilIcon />,
 				id: "edit",
 				label: "Edit",
+				onSelect: m.onEdit,
 			},
 			{
 				icon: <SlidersHorizontalIcon />,
@@ -122,14 +133,22 @@ function postActions(
 export function PostMenu({
 	post,
 	onDeleted,
+	onEdited,
+	onPinned,
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
+	/** The post in its new version, after an edit or new options. */
+	onEdited?: (post: FeedPost) => void;
+	onPinned?: (pinned: boolean) => void;
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	const [newsSettings, setNewsSettings] = useState(false);
 	// Mounted from the first open on, so it keeps what was saved since.
 	const [options, setOptions] = useState<boolean | null>(null);
+	const [editing, setEditing] = useState<boolean | null>(null);
+	const applyEdit = useApplyEdit();
 	const [subscribed, setSubscribed] = useState(post.subscribed);
 	const me = useMe();
 	/** Staff removing someone else's post: say so, not "your post". */
@@ -170,16 +189,21 @@ export function PostMenu({
 				`${platform().origin()}${postHref(post.id)}`
 			);
 			toast.success("Link copied");
+			countShare(post.id);
 		} catch {
 			toast.error("Could not copy the link");
 		}
 	};
-	const pin = useHomePin(post);
-	const news = useNewsMenuActions(post.news && signedIn ? post.news.bot : null);
+	const pin = useHomePin(post, onPinned);
+	const news = useNewsMenuActions(
+		post.news && signedIn ? post.news.bot : null,
+		() => setNewsSettings(true)
+	);
 	const actions = postActions(post, news, {
 		asStaff,
 		copyLink,
 		onDelete: () => setConfirm(true),
+		onEdit: () => setEditing(true),
 		onOptions: () => setOptions(true),
 		onPin: () => pin.mutate(!post.homePinned),
 		onReport: () => setReporting(true),
@@ -212,10 +236,29 @@ export function PostMenu({
 			{options === null ? null : (
 				<PostOptionsDialog
 					onOpenChange={setOptions}
+					onSaved={(saved) => {
+						const next = withPostOptions(post, saved);
+						onEdited?.(next);
+						applyEdit(next);
+					}}
 					open={options}
 					post={post}
 				/>
 			)}
+			{editing === null ? null : (
+				<EditPostDialog
+					onEdited={onEdited}
+					onOpenChange={setEditing}
+					open={editing}
+					post={post}
+				/>
+			)}
+			{post.news ? (
+				<NewsSettingsDialog
+					onOpenChange={setNewsSettings}
+					open={newsSettings}
+				/>
+			) : null}
 			<ReportContentDialog
 				onOpenChange={setReporting}
 				open={reporting}

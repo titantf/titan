@@ -9,8 +9,8 @@
 // stay with the theme, and nothing here sets a season. One contract per
 // challenge (`Contract.sourceChallengeId`, unique): a second run writes
 // nothing, and a job staff switch off or edit stays the way they left it.
-// Left out: packs with an event code, packs made by players, battle pass
-// packs, and packs staff switched off.
+// Left out: packs with an event code, packs of an event (./event-packs.ts),
+// packs made by players, battle pass packs, and packs staff switched off.
 import {
 	CampaignModel,
 	ChallengeCategoryModel,
@@ -28,6 +28,7 @@ import {
 	writeJob,
 } from "../game/challenges-contracts/job-pool/write-job";
 import { taskFilter } from "../progression/contract-templates";
+import { EVENT_PACK_IDS } from "./event-packs";
 import { planThemeJob, whyNotAJob } from "./theme-goals";
 import {
 	isBattlePassPack,
@@ -64,6 +65,10 @@ interface ChallengeRow {
 	setId: Id;
 }
 
+/** Packs of an event: they stay ended (#1495). */
+const eventPacks = () =>
+	EVENT_PACK_IDS.map((id) => new mongoose.Types.ObjectId(id));
+
 /** Packs that ended before ./unlock-past.ts took their end date off. */
 async function endedEarlier(now: Date): Promise<Id[]> {
 	const marker = await mongoose.connection
@@ -87,10 +92,13 @@ async function endedThemes(now: Date): Promise<Theme[]> {
 					{ expiresAt: { $lte: now, $ne: null } },
 					{ _id: { $in: await endedEarlier(now) } },
 				],
+				_id: { $nin: eventPacks() },
 				authorId: null,
 				authorSteamId: { $in: [null, "", "0"] },
 				code: { $in: [null, ""] },
 				enabled: true,
+				// The campaign of an event ends with it (#1495).
+				eventId: null,
 			},
 			{ categoryId: 1, name: 1 }
 		)

@@ -57,38 +57,35 @@ ConVar g_cvSqMinPlayers;
 ConVar g_cvSqKinds;
 ConVar g_cvSqBlocked;
 ConVar g_cvSqSeconds;
-ConVar g_cvSqXp;
 ConVar g_cvSqCivilianModel;
 ConVar g_cvSqKindSeconds[SQ_KIND_COUNT]; // 0: titan_sidequests_seconds
-ConVar g_cvSqKindXp[SQ_KIND_COUNT];      // 0: titan_sidequests_xp
 ConVar g_cvSqLineCrossings;
 ConVar g_cvSqCritsCond;
 
 void SideQuest_InitState()
 {
-	g_cvSqEnabled = CreateConVar("titan_sidequests", "1", "Side quests on this server (0 turns them off, also for sm_sidequest).", _, true, 0.0, true, 1.0);
-	g_cvSqRandom = CreateConVar("titan_sidequests_random", "1", "Start side quests at random during a match (1 on, 0 only by sm_sidequest).", _, true, 0.0, true, 1.0);
-	g_cvSqInterval = CreateConVar("titan_sidequests_interval", "600", "Seconds between two random side quest draws.", _, true, 60.0);
-	g_cvSqChance = CreateConVar("titan_sidequests_chance", "50", "Percent chance that a random draw starts a side quest.", _, true, 0.0, true, 100.0);
-	g_cvSqMinPlayers = CreateConVar("titan_sidequests_min_players", "2", "Humans on RED or BLU needed for a random side quest.", _, true, 1.0);
-	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort", "Side quest kinds the random draws pick from (comma-separated; fort starts at setup).");
-	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where side quests never run.");
-	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a side quest's clock (a kind's own titan_sidequests_<kind>_seconds wins).", _, true, 30.0, true, 1800.0);
-	g_cvSqXp = CreateConVar("titan_sidequests_xp", "500", "Base XP every contributor gets for a won side quest (the API caps it at 2000; a kind's own titan_sidequests_<kind>_xp wins).", _, true, 0.0, true, 2000.0);
+	g_cvSqEnabled = CreateConVar("titan_sidequests", "1", "Team contracts on this server (0 turns the draws and sm_forcecontract off).", _, true, 0.0, true, 1.0);
+	g_cvSqRandom = CreateConVar("titan_sidequests_random", "1", "Start team contracts, goal contracts too, at random during a match (1 on, 0 only by staff command).", _, true, 0.0, true, 1.0);
+	g_cvSqInterval = CreateConVar("titan_sidequests_interval", "600", "Seconds between two random team contract draws, and from the end of one to the next draw.", _, true, 60.0);
+	g_cvSqChance = CreateConVar("titan_sidequests_chance", "50", "Percent chance that a random draw starts a team contract.", _, true, 0.0, true, 100.0);
+	g_cvSqMinPlayers = CreateConVar("titan_sidequests_min_players", "2", "Humans on RED or BLU needed for a random team contract.", _, true, 1.0);
+	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort", "Team contract kinds the random draws pick from (comma-separated; fort starts at setup).");
+	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.");
+	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins).", _, true, 30.0, true, 1800.0);
 	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
-	// One clock and one reward a kind (#1084, Renown's renown_sidequest_<kind>_seconds and _xp); 0 uses the global one.
-	g_cvSqKindSeconds[SQ_KIND_ESCORT] = CreateConVar("titan_sidequests_escort_seconds", "0", "Seconds on the escort side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_PROTECT] = CreateConVar("titan_sidequests_protect_seconds", "0", "Seconds on the protect side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_DEFEND] = CreateConVar("titan_sidequests_defend_seconds", "0", "Seconds on the defend side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_DESTROY] = CreateConVar("titan_sidequests_destroy_seconds", "0", "Seconds on the destroy side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_CAPTURE] = CreateConVar("titan_sidequests_capture_seconds", "0", "Seconds on the capture side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_EXTRACT] = CreateConVar("titan_sidequests_extract_seconds", "90", "Seconds on the extract side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_LINE] = CreateConVar("titan_sidequests_line_seconds", "60", "Seconds on the hold the line side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_CRITS] = CreateConVar("titan_sidequests_crits_seconds", "30", "Seconds of the crit window side quest (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	// One clock a kind (#1084); 0 uses the global one. The reward is the server's, by difficulty (#1251).
+	g_cvSqKindSeconds[SQ_KIND_ESCORT] = CreateConVar("titan_sidequests_escort_seconds", "0", "Seconds on the escort team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_PROTECT] = CreateConVar("titan_sidequests_protect_seconds", "0", "Seconds on the protect team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_DEFEND] = CreateConVar("titan_sidequests_defend_seconds", "0", "Seconds on the defend team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_DESTROY] = CreateConVar("titan_sidequests_destroy_seconds", "0", "Seconds on the destroy team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_CAPTURE] = CreateConVar("titan_sidequests_capture_seconds", "0", "Seconds on the capture team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_EXTRACT] = CreateConVar("titan_sidequests_extract_seconds", "90", "Seconds on the extract team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_LINE] = CreateConVar("titan_sidequests_line_seconds", "60", "Seconds on the hold the line team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_CRITS] = CreateConVar("titan_sidequests_crits_seconds", "30", "Seconds of the crit window team contract (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_NOUPGRADES] = CreateConVar("titan_sidequests_noupgrades_seconds", "1800", "Longest no upgrades round in seconds; it runs for one wave and fails only past this (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_GIANT] = CreateConVar("titan_sidequests_giant_seconds", "120", "Seconds on the giant hunt side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_MONEY] = CreateConVar("titan_sidequests_money_seconds", "90", "Seconds on the money magnet side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_BUSTER] = CreateConVar("titan_sidequests_buster_seconds", "45", "Seconds on the Sentry Buster side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_GIANT] = CreateConVar("titan_sidequests_giant_seconds", "120", "Seconds on the giant hunt team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_MONEY] = CreateConVar("titan_sidequests_money_seconds", "90", "Seconds on the money magnet team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_BUSTER] = CreateConVar("titan_sidequests_buster_seconds", "45", "Seconds on the Sentry Buster team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_HOTZONE] = CreateConVar("titan_sidequests_hotzone_seconds", "90", "Seconds of the hot zone race; the team that held it longest wins (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_CRATE] = CreateConVar("titan_sidequests_crate_seconds", "120", "Seconds on the crate drop race's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_WANTED] = CreateConVar("titan_sidequests_wanted_seconds", "120", "Seconds of the wanted race; the WANTED player's team wins if they are not killed by then (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
@@ -99,40 +96,12 @@ void SideQuest_InitState()
 	g_cvSqKindSeconds[SQ_KIND_DUCKS] = CreateConVar("titan_sidequests_ducks_seconds", "90", "Seconds on the duck hunt race's clock; the team with more ducks wins (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_HEIST] = CreateConVar("titan_sidequests_heist_seconds", "120", "Seconds on the intel heist race's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_CART] = CreateConVar("titan_sidequests_cart_seconds", "150", "Seconds on the cart race's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_DEFUSE] = CreateConVar("titan_sidequests_defuse_seconds", "60", "Seconds on the defuse the bomb side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_TANK] = CreateConVar("titan_sidequests_tank_seconds", "90", "Seconds on the rogue Tank side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_SNIPER] = CreateConVar("titan_sidequests_sniper_seconds", "60", "Seconds on the sniper nest side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_SUPPLY] = CreateConVar("titan_sidequests_supply_seconds", "90", "Seconds on the supply run side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_LASTSTAND] = CreateConVar("titan_sidequests_laststand_seconds", "60", "Seconds on the last stand side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindSeconds[SQ_KIND_FORT] = CreateConVar("titan_sidequests_fort_seconds", "300", "Seconds on the Defend the Fort side quest's clock, counted from the end of setup (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindXp[SQ_KIND_ESCORT] = CreateConVar("titan_sidequests_escort_xp", "0", "Base XP a contributor gets for a won escort side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_PROTECT] = CreateConVar("titan_sidequests_protect_xp", "0", "Base XP a contributor gets for a won protect side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_DEFEND] = CreateConVar("titan_sidequests_defend_xp", "0", "Base XP a contributor gets for a won defend side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_DESTROY] = CreateConVar("titan_sidequests_destroy_xp", "0", "Base XP a contributor gets for a won destroy side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_CAPTURE] = CreateConVar("titan_sidequests_capture_xp", "0", "Base XP a contributor gets for a won capture side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_EXTRACT] = CreateConVar("titan_sidequests_extract_xp", "0", "Base XP a contributor gets for a won extract side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_LINE] = CreateConVar("titan_sidequests_line_xp", "0", "Base XP a contributor gets for a won hold the line side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_CRITS] = CreateConVar("titan_sidequests_crits_xp", "0", "Base XP a contributor gets for a won crit window side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_NOUPGRADES] = CreateConVar("titan_sidequests_noupgrades_xp", "1000", "Base XP a contributor gets for a won no upgrades round (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_GIANT] = CreateConVar("titan_sidequests_giant_xp", "0", "Base XP a contributor gets for a won giant hunt side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_MONEY] = CreateConVar("titan_sidequests_money_xp", "0", "Base XP a contributor gets for a won money magnet side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_BUSTER] = CreateConVar("titan_sidequests_buster_xp", "0", "Base XP a contributor gets for a won Sentry Buster side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_HOTZONE] = CreateConVar("titan_sidequests_hotzone_xp", "0", "Base XP a contributor of the winning team gets for the hot zone race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_CRATE] = CreateConVar("titan_sidequests_crate_xp", "0", "Base XP a contributor of the winning team gets for the crate drop race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_WANTED] = CreateConVar("titan_sidequests_wanted_xp", "0", "Base XP a contributor of the winning team gets for the wanted race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_KING] = CreateConVar("titan_sidequests_king_xp", "0", "Base XP a contributor of the winning team gets for the King's guard race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_WAGER] = CreateConVar("titan_sidequests_wager_xp", "0", "Base XP a contributor of the winning team gets for Merasmus' wager race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_PUMPKIN] = CreateConVar("titan_sidequests_pumpkin_xp", "0", "Base XP a contributor of the winning team gets for the pumpkin harvest race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_GOLDRUSH] = CreateConVar("titan_sidequests_goldrush_xp", "0", "Base XP a contributor of the winning team gets for the gold rush race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_DUCKS] = CreateConVar("titan_sidequests_ducks_xp", "0", "Base XP a contributor of the winning team gets for the duck hunt race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_HEIST] = CreateConVar("titan_sidequests_heist_xp", "0", "Base XP a contributor of the winning team gets for the intel heist race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_CART] = CreateConVar("titan_sidequests_cart_xp", "0", "Base XP a contributor of the winning team gets for the cart race (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_DEFUSE] = CreateConVar("titan_sidequests_defuse_xp", "0", "Base XP a contributor gets for a won defuse the bomb side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_TANK] = CreateConVar("titan_sidequests_tank_xp", "0", "Base XP a contributor gets for a won rogue Tank side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_SNIPER] = CreateConVar("titan_sidequests_sniper_xp", "0", "Base XP a contributor gets for a won sniper nest side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_SUPPLY] = CreateConVar("titan_sidequests_supply_xp", "0", "Base XP a contributor gets for a won supply run side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_LASTSTAND] = CreateConVar("titan_sidequests_laststand_xp", "0", "Base XP a contributor gets for a won last stand side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
-	g_cvSqKindXp[SQ_KIND_FORT] = CreateConVar("titan_sidequests_fort_xp", "0", "Base XP a contributor gets for a won Defend the Fort side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
+	g_cvSqKindSeconds[SQ_KIND_DEFUSE] = CreateConVar("titan_sidequests_defuse_seconds", "60", "Seconds on the defuse the bomb team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_TANK] = CreateConVar("titan_sidequests_tank_seconds", "90", "Seconds on the rogue Tank team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_SNIPER] = CreateConVar("titan_sidequests_sniper_seconds", "60", "Seconds on the sniper nest team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_SUPPLY] = CreateConVar("titan_sidequests_supply_seconds", "90", "Seconds on the supply run team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_LASTSTAND] = CreateConVar("titan_sidequests_laststand_seconds", "60", "Seconds on the last stand team contract's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_FORT] = CreateConVar("titan_sidequests_fort_seconds", "300", "Seconds on the Defend the Fort team contract's clock, counted from the end of setup (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqLineCrossings = CreateConVar("titan_sidequests_line_crossings", "0", "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).", _, true, 0.0, true, 20.0);
 	g_cvSqCritsCond = CreateConVar("titan_sidequests_crits_cond", "0", "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.", _, true, 0.0, true, 2.0);
 }
@@ -142,12 +111,6 @@ int SideQuest_KindSeconds(int kind)
 {
 	int seconds = SideQuest_KindSetting(g_cvSqKindSeconds[kind].IntValue, g_cvSqSeconds.IntValue);
 	return seconds < 30 ? 30 : seconds;
-}
-
-/** The base XP of a won `kind`: its own setting, else titan_sidequests_xp. */
-int SideQuest_KindXp(int kind)
-{
-	return SideQuest_KindSetting(g_cvSqKindXp[kind].IntValue, g_cvSqXp.IntValue);
 }
 
 bool SideQuest_IsActive()

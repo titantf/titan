@@ -109,8 +109,8 @@ export function BatchSummary({
 		<div
 			aria-live="polite"
 			className={cn(
-				"space-y-2 rounded-lg border p-3",
-				success ? "border-success/50 bg-success/10" : "bg-muted/40"
+				"space-y-2 rounded-lg p-3",
+				success ? "bg-success/10" : "bg-muted/40"
 			)}
 			role="status"
 		>

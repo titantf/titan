@@ -39,10 +39,13 @@ void Format_StripNameTags(char[] text)
 	text[w] = '\0';
 }
 
-/** The in-game name without colour tags (Format_StripNameTags); the raw name if nothing else is left. */
+/**
+ * The in-game name on one line, without filler (Titan_CleanNameText, #1537) and
+ * without colour tags (Format_StripNameTags), unless only the tags are left.
+ */
 void Format_CleanName(int client, char[] out, int maxlen)
 {
-	GetClientName(client, out, maxlen);
+	Titan_CleanClientName(client, out, maxlen);
 	char clean[MAX_NAME_LENGTH];
 	strcopy(clean, sizeof(clean), out);
 	Format_StripNameTags(clean);

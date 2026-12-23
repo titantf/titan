@@ -1,11 +1,12 @@
-// titan-missions: side quest director (#865, #670). Picks when a side quest
-// starts: at random during a match (titan_sidequests_random 1, #670) or by
-// the staff `sm_forcecontract` (#1251; `sm_sidequest` is its old name, and
-// `goto` is for staff tests). Players see each one as a team contract. Never
-// the same kind twice in a row, only kinds this map and server can host, never
-// while a law team mission (run.sp) runs or in the blocked game modes. Between MvM waves
+// titan-missions: the team contract director (#865, #670, #1251), the ONE
+// scheduler of every team contract. A draw every titan_sidequests_interval
+// starts a kind of sidequest-*.sp or, once one is due (Run_GoalDue), a goal
+// contract (run.sp); staff start one with `sm_forcecontract` (`sm_sidequest`
+// is its old name, and `goto` is for staff tests). One runs at a time. A draw
+// never takes the same kind twice in a row, only kinds this map and server can
+// host, and no kind in the blocked game modes. Between MvM waves
 // only the no upgrades round may start (#1090). On MvM a new Sentry Buster or
-// giant robot can start the matching quest at once (#1086, #1088), with the
+// giant robot can start the matching kind at once (#1086, #1088), with the
 // same checks as a draw. Defend the Fort starts at the start of setup (a
 // round's, or between MvM waves, #1290) with the checks of a draw but no draw
 // interval or last-kind rule, so it can come every round.
@@ -32,24 +33,29 @@ static int SideQuest_NextTeam()
 	return GetRandomInt(0, 1) == 0 ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
 }
 
-/** May a random draw run now? */
-static bool SideQuest_CanDraw()
+/** Random team contracts are on and none runs: the first check of everything that starts one by itself. */
+static bool SideQuest_MayStart()
 {
-	if (!g_cvSqEnabled.BoolValue || !g_cvSqRandom.BoolValue || SideQuest_IsActive() || Mission_IsActive())
-	{
-		return false;
-	}
-	// MvM between waves: only the no upgrades round may start (#1090).
-	if (GameRules_GetProp("m_bInWaitingForPlayers") != 0 || (!SideQuestNoUpgrades_CanStart()
-		&& (GameRules_GetProp("m_bInSetup") != 0 || GameRules_GetRoundState() != RoundState_RoundRunning)))
-	{
-		return false;
-	}
-	if (SideQuest_CountPlaying() < g_cvSqMinPlayers.IntValue)
-	{
-		return false;
-	}
-	return !SideQuest_MapBlocked();
+	return g_cvSqEnabled.BoolValue && g_cvSqRandom.BoolValue && !Contract_IsRunning();
+}
+
+/** This server can host kinds now: enough players, and the map and mode are not blocked. */
+static bool SideQuest_CanHost()
+{
+	return SideQuest_CountPlaying() >= g_cvSqMinPlayers.IntValue && !SideQuest_MapBlocked();
+}
+
+/** The round is on. MvM between waves: only the no upgrades round may start (#1090). */
+static bool SideQuest_RoundReady()
+{
+	return SideQuestNoUpgrades_CanStart()
+		|| (GameRules_GetProp("m_bInSetup") == 0 && GameRules_GetRoundState() == RoundState_RoundRunning);
+}
+
+/** The next draw is a full interval away: after a draw and after every end. */
+void SideQuest_DelayDraw()
+{
+	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
 }
 
 /** This game mode or map is on titan_sidequests_blocked (races check it too). */
@@ -71,14 +77,13 @@ bool SideQuest_MapBlocked()
  */
 static bool SideQuest_CanReact(int kind)
 {
-	if (!g_cvSqEnabled.BoolValue || !g_cvSqRandom.BoolValue || SideQuest_IsActive() || Mission_IsActive()
-		|| kind == g_iSqLastKind || GetGameTime() < g_flSqNextDraw)
+	if (!SideQuest_MayStart() || kind == g_iSqLastKind || GetGameTime() < g_flSqNextDraw)
 	{
 		return false;
 	}
 	char kinds[256];
 	g_cvSqKinds.GetString(kinds, sizeof(kinds));
-	if ((SideQuest_ParseKinds(kinds) & (1 << kind)) == 0 || SideQuest_CountPlaying() < g_cvSqMinPlayers.IntValue || SideQuest_MapBlocked())
+	if ((SideQuest_ParseKinds(kinds) & (1 << kind)) == 0 || !SideQuest_CanHost())
 	{
 		return false;
 	}
@@ -131,13 +136,13 @@ void SideQuest_ReactGiant(int client)
  */
 void SideQuest_ReactSetup()
 {
-	if (!g_cvSqEnabled.BoolValue || !g_cvSqRandom.BoolValue || SideQuest_IsActive() || Mission_IsActive() || !SideQuestFort_CanStart())
+	if (!SideQuest_MayStart() || !SideQuestFort_CanStart())
 	{
 		return;
 	}
 	char kinds[256];
 	g_cvSqKinds.GetString(kinds, sizeof(kinds));
-	if ((SideQuest_ParseKinds(kinds) & (1 << SQ_KIND_FORT)) == 0 || SideQuest_CountPlaying() < g_cvSqMinPlayers.IntValue || SideQuest_MapBlocked()
+	if ((SideQuest_ParseKinds(kinds) & (1 << SQ_KIND_FORT)) == 0 || !SideQuest_CanHost()
 		|| !SideQuest_ChanceHits(g_cvSqChance.IntValue, GetRandomInt(0, 99)))
 	{
 		return;
@@ -152,7 +157,7 @@ void SideQuest_ReactSetup()
 /** A random kind of `allowed` (one bit a kind) for `team`, tried until one can start. */
 static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
 {
-	if (SideQuest_IsActive())
+	if (Contract_IsRunning())
 	{
 		strcopy(why, maxlen, "a team contract is already running");
 		return false;
@@ -192,19 +197,34 @@ public Action SideQuest_DrawTimer(Handle timer)
 	{
 		g_flSqNextDraw = now + g_cvSqInterval.FloatValue;
 	}
-	if (now < g_flSqNextDraw || !SideQuest_CanDraw())
+	if (now < g_flSqNextDraw || !SideQuest_MayStart() || GameRules_GetProp("m_bInWaitingForPlayers") != 0)
 	{
 		return Plugin_Continue;
 	}
-	g_flSqNextDraw = now + g_cvSqInterval.FloatValue;
+	bool kinds = SideQuest_CanHost();
+	bool goal = Run_GoalDue();
+	if ((!kinds && !goal) || (kinds && !SideQuest_RoundReady()))
+	{
+		return Plugin_Continue; // the draw waits until something can start
+	}
+	SideQuest_DelayDraw();
 	if (!SideQuest_ChanceHits(g_cvSqChance.IntValue, GetRandomInt(0, 99)))
 	{
 		return Plugin_Continue;
 	}
-	char kinds[256];
+	if (goal && SideQuest_ChanceHits(g_cvChance.IntValue, GetRandomInt(0, 99)))
+	{
+		Run_Start(false);
+		return Plugin_Continue;
+	}
+	if (!kinds)
+	{
+		return Plugin_Continue;
+	}
+	char list[256];
 	char why[96];
-	g_cvSqKinds.GetString(kinds, sizeof(kinds));
-	if (!SideQuest_BeginRandom(SideQuest_ParseKinds(kinds), SideQuest_NextTeam(), why, sizeof(why)))
+	g_cvSqKinds.GetString(list, sizeof(list));
+	if (!SideQuest_BeginRandom(SideQuest_ParseKinds(list), SideQuest_NextTeam(), why, sizeof(why)))
 	{
 		LogMessage("Team contract draw skipped: %s", why);
 	}
@@ -225,15 +245,47 @@ public Action Command_ForceContract(int client, int args)
 	{
 		char list[384];
 		SideQuest_KindList(list, sizeof(list));
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract <id|random|stop> [red|blue], or sm_forcecontract goto (player). Ids: %s.", list);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player). Ids: %s.", list);
 		if (SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
+		}
+		if (Mission_IsActive())
+		{
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: a goal contract (run %s).", g_sMissionKey);
+		}
+		return Plugin_Handled;
+	}
+	bool goalRuns = Mission_IsActive() || g_bStarting;
+	bool goalAsked = StrEqual(arg, CONTRACT_GOAL, false);
+	if ((goalAsked || (goalRuns && StrEqual(arg, "stop", false))) && !Run_MayCommand(client))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "You don't have access to goal contracts.");
+		return Plugin_Handled;
+	}
+	if (goalAsked)
+	{
+		char key[MISSION_KEY_LEN];
+		GetCmdArg(2, key, sizeof(key));
+		if (key[0] != '\0')
+		{
+			Run_SetFor(client, key);
+		}
+		else
+		{
+			Run_StartFor(client, false);
 		}
 		return Plugin_Handled;
 	}
 	if (StrEqual(arg, "stop", false))
 	{
+		if (goalRuns)
+		{
+			LogAction(client, -1, "\"%L\" stopped the goal contract (run %s)", client, g_sMissionKey);
+			Run_Fail("stopped by staff", false);
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Team contract stopped.");
+			return Plugin_Handled;
+		}
 		if (!SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "No team contract is running.");
@@ -255,7 +307,7 @@ public Action Command_ForceContract(int client, int args)
 		SideQuest_Goto(client, pattern);
 		return Plugin_Handled;
 	}
-	if (SideQuest_IsActive())
+	if (Contract_IsRunning())
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A team contract is already running (sm_forcecontract stop ends it).");
 		return Plugin_Handled;
@@ -266,7 +318,7 @@ public Action Command_ForceContract(int client, int args)
 	{
 		char list[384];
 		SideQuest_KindList(list, sizeof(list));
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Ids: %s, random, stop.", arg, list);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown team contract \"%s\". Ids: %s, goal, random, stop.", arg, list);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();

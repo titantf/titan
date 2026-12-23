@@ -13,12 +13,14 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
+import { RewardChips } from "./reward-chips";
 
 export type JobCardData = Pick<
 	PlayerContractSummary,
 	| "author"
 	| "description"
 	| "endsAt"
+	| "itemRewards"
 	| "name"
 	| "rewardCents"
 	| "runLimitHours"
@@ -67,14 +69,21 @@ export function JobCard({
 					</div>
 				</div>
 				<div className="shrink-0 text-right">
-					<p className="flex items-center justify-end gap-1.5 font-display font-extrabold text-2xl leading-none">
-						<CreditsIcon className="size-6" />
-						{dollars(job.rewardCents)}
-						<span className="sr-only"> credits</span>
-					</p>
+					{job.rewardCents > 0 || job.itemRewards.length === 0 ? (
+						<p className="flex items-center justify-end gap-1.5 font-display font-extrabold text-2xl leading-none">
+							<CreditsIcon className="size-6" />
+							{dollars(job.rewardCents)}
+							<span className="sr-only"> credits</span>
+						</p>
+					) : (
+						<p className="font-display font-extrabold text-2xl leading-none">
+							Items
+						</p>
+					)}
 					<p className="text-muted-foreground text-xs">per completion</p>
 				</div>
 			</div>
+			<RewardChips rewards={job.itemRewards} />
 			{job.description ? (
 				<p className="line-clamp-2 text-muted-foreground text-sm">
 					{job.description}

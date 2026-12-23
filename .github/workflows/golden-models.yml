@@ -1,8 +1,8 @@
-name: Golden skin models
+name: Golden and Ice skin models
 
-# The Golden !mm skin's class models (titantf/titan#1346): the nine stock class models re-pointed at the stock
-# Saxxy statue material, made by scripts/game/golden-models.py from the TF2 dedicated server's tf2_misc VPK and
-# uploaded to the FastDL (models/titan/golden, materials/models/titan/golden). Made from Valve's files, so they
+# The Golden and Ice skins' class models (titantf/titan#1346, #1487): the nine stock class models pointed at a gold
+# and an ice statue material, made by scripts/game/golden-models.py from the TF2 dedicated server's tf2_misc VPK and
+# uploaded to the FastDL (models/titan/{gold,ice2}, materials/models/titan/{gold,ice2}). Made from Valve's files, so they
 # never go into git or a release asset; only their hashes do (game/server/golden-files.txt), which this run checks.
 # Run it on a content-* tag (the `fastdl` environment accepts only those) after a TF2 update changes the class
 # models, then update golden-files.txt from the run's log:
@@ -45,7 +45,7 @@ jobs:
           for a in $archives; do set -- "$@" "tf/tf2_misc_$a.vpk"; done
           fetch "$@"
           ls -l tf2/tf
-      - name: Build the golden models and check their hashes
+      - name: Build the statue models and check their hashes
         run: |
           set -eu
           out="$RUNNER_TEMP/golden"

@@ -28,6 +28,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { confirmQuiet } from "../../lib/staff-gate";
 import { bulkTickets, listAssignees } from "../../services/support/ticket-bulk";
 import { actorOf } from "./shared";
 
@@ -119,8 +120,11 @@ export const ticketBulkRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "support.staff.bulk", max: 20, windowMs: 60_000 }),
 		idempotent(),
 		validate("json", ticketBulkBody),
-		async (c) =>
-			c.json(
-				await bulkTickets(actorOf(c), c.req.valid("json") as TicketBulkInput)
-			)
+		async (c) => {
+			const input = c.req.valid("json") as TicketBulkInput;
+			if (input.action === "delete") {
+				confirmQuiet(c);
+			}
+			return c.json(await bulkTickets(actorOf(c), input));
+		}
 	);

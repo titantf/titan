@@ -60,7 +60,7 @@ export async function redeemEventCode(
 			if (unmet.length > 0) {
 				throw new ChallengeError("REQUIREMENTS_UNMET", {
 					message:
-						"You have not completed one or more of the required challenges to unlock this.",
+						"You have not completed one or more of the required campaign contracts to unlock this.",
 				});
 			}
 			const owned = await UserChallengeModel.exists({
@@ -93,7 +93,7 @@ export async function redeemEventCode(
 			);
 			if (active + challenges.length > MAX_ACTIVE_CHALLENGES) {
 				throw new ChallengeError("LIMIT_EXCEEDED", {
-					message: `This code would take you over ${MAX_ACTIVE_CHALLENGES} event challenges. Finish one of your event sets first.`,
+					message: `This code would take you over ${MAX_ACTIVE_CHALLENGES} event goals. Finish one of your event campaigns first.`,
 				});
 			}
 			await insertRows(

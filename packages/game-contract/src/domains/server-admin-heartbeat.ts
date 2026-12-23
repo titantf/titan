@@ -72,6 +72,8 @@ export const ServerHeartbeatPayload = z
 		playerList: z.array(HeartbeatPlayer).max(101).default([]),
 		players: count,
 		pluginVersion: optionalText(32),
+		/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+		reserved: z.number().int().min(0).max(1000).optional(),
 		slots: count,
 		smVersion: optionalText(32),
 		/** "In Round" | "In Wave" | "Waiting" | "Setup" (legacy free text). */

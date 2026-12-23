@@ -1,5 +1,5 @@
 # High/critical advisories accepted by the dependency audit gate
-# (`bun run audit:deps` = scripts/supply/audit-gate.ts, CI job "Dependency audit").
+# (`bun run audit:deps` = scripts/supply/audit-gate.ts, CI job "Lint & audit").
 # Format, one GHSA id per line:
 #   GHSA-xxxx-xxxx-xxxx  owner=<area>  expires=YYYY-MM-DD  # why it is accepted
 # owner = the workspace/area that re-reviews it; expires = at most a year out.
@@ -11,7 +11,12 @@
 # --- build/dev tooling, or trade-bot runtime parsing only Steam/our own input ---
 GHSA-w3rx-r6r6-pgpr  owner=trade-bot  expires=2027-01-31  # image-size — ICNS parser loop; steamcommunity sizes only our own avatar uploads, web-ext only our icons
 
-# --- trade-bot runtime: none beyond image-size above. protobufjs 6, request 2.88,
+# --- domutils 3 (cheerio 1.2.0, css-select 5, htmlparser2 10): no fixed 3.x exists and
+# cheerio does not work with domutils 4. Our domutils 4 copies are on the fixed 4.1.1.
+GHSA-42h4-gpjh-8xhf  owner=trade-bot  expires=2027-01-31  # domutils 3: removeSubsets() is slow on huge documents; steamcommunity parses only Steam's own pages, addons-linter and wxt only our extension
+GHSA-67qx-9g9r-35qr  owner=trade-bot  expires=2027-01-31  # domutils 3: getFeed() is never called; the site's news reader has its own feed parser
+
+# --- trade-bot runtime: none beyond image-size and domutils above. protobufjs 6, request 2.88,
 # cheerio 0.22, tough-cookie 4 and form-data 2.5 are gone via the root
 # `overrides` (steam-appticket 2.0.1, @cypress/request 4.0.1, cheerio 1.2.0);
 # apps/trade-bot/test/runtime-deps.test.ts pins the resolved versions.

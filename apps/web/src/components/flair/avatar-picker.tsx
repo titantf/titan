@@ -1,6 +1,7 @@
 "use client";
 
-// The Loadout's avatar picker (#434, #1335): two big tiles, the Steam picture
+// The avatar picker (#434, #1335; opened from the profile, the settings and
+// the Loadout, ./avatar-change.tsx): two big tiles, the Steam picture
 // and the titan 3D avatar (the player's own head and shoulders as worn in
 // game, on a backdrop they pick). A dialog on a computer, a sheet of half the
 // screen on a phone. The saved picture becomes the profile's avatar
@@ -30,7 +31,7 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ClassIcon } from "@/components/servers/player-faces";
@@ -168,6 +169,16 @@ export function AvatarPicker({
 		wanted: tfClass ?? saved?.tfClass ?? null,
 	});
 
+	// Pages drawn on the server show the new picture too. Only once the picker
+	// has left the address: Next drops a refresh that a step back overtakes.
+	const stale = useRef<boolean>(false);
+	useEffect(() => {
+		if (!open && stale.current) {
+			stale.current = false;
+			router.refresh();
+		}
+	}, [open, router]);
+
 	function close(next: boolean) {
 		if (!next) {
 			setSide(null);
@@ -194,8 +205,11 @@ export function AvatarPicker({
 		onSuccess: (choice) => {
 			queryClient.setQueryData(AVATAR_CHOICE_KEY, choice);
 			invalidateMe();
-			// Pages drawn on the server show the new picture too.
-			router.refresh();
+			// Posts, chat, comments and boards on this page show it at once.
+			queryClient.invalidateQueries({
+				predicate: ({ queryKey }) => queryKey[0] !== AVATAR_CHOICE_KEY[0],
+			});
+			stale.current = true;
 			toast.success("Avatar saved. It shows everywhere on titan.tf now.");
 			close(false);
 		},
@@ -218,12 +232,11 @@ export function AvatarPicker({
 				>
 					<PlayerPicture
 						className="size-28 md:size-40"
-						hat={false}
 						player={{ avatar: saved?.steamAvatar ?? null, name }}
 					/>
 				</AvatarTile>
 				<AvatarTile
-					name="titan 3D"
+					name="Titan 3D"
 					note={titanNote(titan)}
 					onPick={() => setSide("titan")}
 					picked={tried === "titan"}

@@ -28,8 +28,11 @@ background, the designer tells you.
 | **Join Team Message** | The line everyone sees in chat when you join a team. | **64** characters, one colour. Must contain `{name}`. May contain `{team}`. |
 | **Leave Message** | The line everyone sees in chat when you leave a server. | **64** characters, one colour. Must contain `{name}`. |
 | **Death Card** | A quote on the screen of the player who kills you. | **80** characters, one colour. |
-| **Spectator Tag** | A tag in front of your name in chat while you spectate. | **10** characters, one colour. |
+| **Spectator Tag** | Your own text instead of `*SPEC*` in front of your name while you spectate. | **10** characters, one colour. |
 | **\*DEAD\* Tag** | Your own text instead of `*DEAD*` in front of your name while you are dead. | **10** characters, one colour. |
+
+The game draws both tags between stars: `GHOST` shows as `*GHOST*`. Leave the stars out, they
+don't count towards the 10 characters.
 
 `{name}` becomes your name and `{team}` becomes RED or BLU, in the message's colour.
 `{team}` works only in a Join Team Message.

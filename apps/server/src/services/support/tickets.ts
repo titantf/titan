@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { appealUnderReview, reviewAppeal } from "../admin/ban-review-cases";
 import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
+import { replyTextForPlayer } from "./ban-appeal-decision";
 import { ticketSectionHref } from "./categories";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
@@ -211,7 +212,7 @@ export async function getTicketThread(
 		replies: replies.map((r) => ({
 			author: replyAuthor(people, r),
 			createdAt: r.createdAt,
-			html: renderTicketMarkdown(r.message),
+			html: renderTicketMarkdown(asStaff ? r.message : replyTextForPlayer(r)),
 			id: String(r._id),
 			staff: r.staff,
 		})),
@@ -242,17 +243,21 @@ export async function getTicketThread(
  * Post a reply. Owner reply → status 1 (Open; reopens a closed ticket, legacy).
  * Staff reply → status 2 (Support Reply) + "Support Reply" notification; with
  * `close` the ticket is then closed (+ "Ticket Closed" notification), like the
- * legacy "Post & Close Ticket" button.
+ * legacy "Post & Close Ticket" button. `appeal` (the ban page) only answers a
+ * ban appeal that is still open and never reopens a decided one.
  */
 export async function replyToTicket(
 	number: number,
 	actor: Actor,
 	message: string,
-	opts: { asStaff?: boolean; close?: boolean } = {}
+	opts: { appeal?: boolean; asStaff?: boolean; close?: boolean } = {}
 ) {
 	const asStaff = opts.asStaff === true;
 	const result = await withTransaction(async (session) => {
 		const ticket = await loadTicketFor(number, actor, asStaff, session);
+		if (opts.appeal) {
+			assertOpenAppeal(ticket);
+		}
 		if (asStaff && opts.close) {
 			await assertNotUnderReview(ticket, session);
 		}
@@ -327,6 +332,19 @@ export async function replyToTicket(
 		status: result.status,
 		statusLabel: statusLabel(result.status),
 	};
+}
+
+/** The ban page answers an open ban appeal, no other ticket and no decided one. */
+function assertOpenAppeal(ticket: { category: string; status: number }): void {
+	if (ticket.category !== BAN_APPEAL_CATEGORY) {
+		throw supportNotFound("This appeal does not exist.");
+	}
+	if (ticket.status === TICKET_STATUS.closed) {
+		throw supportConflict(
+			"APPEAL_CLOSED",
+			"This appeal is closed and takes no more replies."
+		);
+	}
 }
 
 /** Staff can not close an appeal while the staff vote on it runs: the vote closes it. */
@@ -419,28 +437,6 @@ export async function ticketStatusMap(ids: ObjectIdType[]) {
 export const BAN_APPEAL_CATEGORY = "Appeal a Ban";
 /** Lock rows expire on their own (TTL index on `rate_limits.resetAt`). */
 const BAN_APPEAL_LOCK_TTL_MS = 60_000;
-
-export interface BanAppealStatus {
-	number: number;
-	status: number;
-	statusLabel: string;
-}
-
-/** The player's latest ban appeal (open or not), for the /banned page. */
-export async function latestBanAppeal(
-	userId: string | ObjectIdType
-): Promise<BanAppealStatus | null> {
-	const t = await SupportTicketModel.findOne({
-		category: BAN_APPEAL_CATEGORY,
-		userId,
-	})
-		.sort({ _id: -1 })
-		.select({ number: 1, status: 1 })
-		.lean();
-	return t
-		? { number: t.number, status: t.status, statusLabel: statusLabel(t.status) }
-		: null;
-}
 
 /**
  * Sign-in-free ban appeal (the banned player can not hold a session; the

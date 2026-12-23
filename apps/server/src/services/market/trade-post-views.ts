@@ -22,6 +22,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { marketPrices } from "./item-prices";
 import { hiddenPresents, PRESENT_ITEM } from "./present-items";
 
 export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
@@ -137,7 +138,7 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers, presents] = await Promise.all([
+	const [items, cards, gone, offers, presents, prices] = await Promise.all([
 		loadItemViews(itemIds),
 		loadUserCards(posts.map((p) => p.userId)),
 		goneItems(posts),
@@ -147,7 +148,13 @@ export async function toPostViews(
 			posts.flatMap((p) => p.has.map((h) => h.inventoryItemId)),
 			viewerId
 		),
+		marketPrices(itemIds),
 	]);
+	/** The item's Market price as a field, left out when nobody knows one. */
+	const priced = (itemId: ObjectId | null | undefined) => {
+		const marketPrice = itemId ? prices.get(String(itemId)) : undefined;
+		return marketPrice ? { marketPrice } : {};
+	};
 	return posts.map((p) => {
 		const id = String(p._id);
 		const isOwner = viewerId !== null && String(p.userId) === String(viewerId);
@@ -169,6 +176,8 @@ export async function toPostViews(
 					item: presents.has(String(h.inventoryItemId))
 						? PRESENT_ITEM
 						: (items.get(String(h.itemId)) ?? null),
+					// A present's price would tell what is in it.
+					...(presents.has(String(h.inventoryItemId)) ? {} : priced(h.itemId)),
 				})),
 			},
 			id,
@@ -185,6 +194,7 @@ export async function toPostViews(
 					w.kind === "credits" || w.kind === "gems" ? (w.amount ?? 0) : null,
 				item: w.itemId ? (items.get(String(w.itemId)) ?? null) : null,
 				kind: w.kind,
+				...priced(w.itemId),
 			})),
 		};
 	});

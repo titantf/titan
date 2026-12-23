@@ -22,9 +22,14 @@ export const IMAGE_HOSTS: readonly string[] = [
 
 const HOSTS = new Set(IMAGE_HOSTS);
 
+// The class portrait a player chose as avatar (#434) is drawn by titan.tf
+// itself; nothing else on that host is a picture for the launcher.
+const CLASS_PORTRAIT = /^\/api\/core\/avatar\/class\/[a-z]+\/[a-z0-9-]+\.png$/u;
+
 /**
- * `url` when the launcher may show it: an https URL on IMAGE_HOSTS (default
- * port, no credentials) or an inline `data:image/` picture. Otherwise null.
+ * `url` when the launcher may show it: an https URL on IMAGE_HOSTS or a class
+ * portrait on titan.tf (default port, no credentials), or an inline
+ * `data:image/` picture. Otherwise null.
  */
 export function shownImage(url: string | null | undefined): string | null {
 	if (!url) {
@@ -44,6 +49,7 @@ export function shownImage(url: string | null | undefined): string | null {
 		parsed.port === "" &&
 		parsed.username === "" &&
 		parsed.password === "" &&
-		HOSTS.has(parsed.hostname);
+		(HOSTS.has(parsed.hostname) ||
+			(parsed.hostname === "titan.tf" && CLASS_PORTRAIT.test(parsed.pathname)));
 	return allowed ? parsed.href : null;
 }

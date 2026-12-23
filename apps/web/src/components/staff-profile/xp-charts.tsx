@@ -42,24 +42,28 @@ function weeklySummary(weeks: StaffXpWeek[]) {
 }
 
 /**
- * "Team XP by week": 12 weeks (Monday to Sunday, UTC) stacked by where the
- * XP came from, take-backs below the line.
+ * "Team XP by week": 12 weeks (Monday to Sunday) stacked by where the
+ * XP came from, take-backs below the line. Beside "XP by source" the plot
+ * grows to the row's height, so the card has no empty strip.
  */
 export function WeeklyXpChart({ weeks }: { weeks: StaffXpWeek[] }) {
 	const used = (s: StaffXpSeries) => weeks.some((w) => w.xp[s] !== 0);
 	const shown = STAFF_XP_SERIES.filter(used);
 	const data = weeks.map((w) => ({ week: w.week, ...w.xp }));
 	return (
-		<Panel className="lg:col-span-2">
-			<PanelTitle hint="Last 12 weeks, UTC" title="Team XP by week" />
+		<Panel className="flex flex-col lg:col-span-2">
+			<PanelTitle hint="Last 12 weeks" title="Team XP by week" />
 			{shown.length === 0 ? (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No Team XP in the last 12 weeks.
 				</p>
 			) : (
-				<figure aria-label={weeklySummary(weeks)} className="mt-4">
+				<figure
+					aria-label={weeklySummary(weeks)}
+					className="relative mt-4 h-[180px] md:h-60 lg:h-auto lg:min-h-60 lg:flex-1"
+				>
 					<ChartContainer
-						className="aspect-auto h-[180px] w-full md:h-60"
+						className="absolute inset-0 aspect-auto"
 						config={WEEKLY_CONFIG}
 					>
 						<BarChart
@@ -104,7 +108,9 @@ export function WeeklyXpChart({ weeks }: { weeks: StaffXpWeek[] }) {
 									stackId="xp"
 								/>
 							))}
-							<ChartLegend content={<ChartLegendContent />} />
+							<ChartLegend
+								content={<ChartLegendContent className="flex-wrap gap-y-1" />}
+							/>
 						</BarChart>
 					</ChartContainer>
 				</figure>

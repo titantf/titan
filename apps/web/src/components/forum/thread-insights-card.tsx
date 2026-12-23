@@ -129,11 +129,7 @@ export function ThreadInsightsCard({
 		<Card className={className} size="sm">
 			<CardHeader>
 				<CardTitle>Insights</CardTitle>
-				<PrivateNote>
-					{own
-						? "Only you and staff can see these numbers."
-						: "Only the author and staff can see these numbers."}
-				</PrivateNote>
+				<PrivateNote own={own} />
 			</CardHeader>
 			<CardContent className="space-y-3">
 				{data ? (

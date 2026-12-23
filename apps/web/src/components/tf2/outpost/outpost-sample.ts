@@ -5,6 +5,7 @@
 // usual one, so the skeleton is as tall.
 
 import type {
+	ItemPrice,
 	Listing,
 	OwnedItem,
 	TradeComment,
@@ -17,12 +18,22 @@ const SOME_TIME = "2026-01-01T00:00:00.000Z";
 const sampleId = (index: number) =>
 	`${NO_ID.slice(0, -2)}${String(index).padStart(2, "0")}`;
 
+/** A usual item has one, and it makes the row taller. */
+const SOME_PRICE: ItemPrice = {
+	gems: 900,
+	keyScrap: 504,
+	listings: 0,
+	scrap: 9,
+	source: "metal",
+};
+
 function sampleOwned(index: number): OwnedItem {
 	return {
 		assetId: String(index + 1),
 		classes: [],
 		iconUrl: "",
 		name: "Item name",
+		price: SOME_PRICE,
 		spec: { defindex: index + 1 },
 		tradable: true,
 	};

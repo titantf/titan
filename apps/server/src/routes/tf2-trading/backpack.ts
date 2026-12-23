@@ -17,6 +17,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { pricedBackpack } from "../../services/tf2/prices/item-prices";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";
 import { refreshLimit, steamReadLimit } from "../tf2-steam/limits";
 import { steamActorOf } from "./shared";
@@ -44,6 +45,10 @@ export const backpackRoutes = new Hono<AppEnv>().get(
 		// SECURITY PASS: the Steam id is the session's, never a request field
 		const { steamId } = steamActorOf(c);
 		const refresh = c.req.valid("query").refresh === true;
-		return c.json(await tradingDeps().inventory(steamId, refresh));
+		const backpack = await tradingDeps().inventory(steamId, refresh);
+		return c.json({
+			...backpack,
+			items: await pricedBackpack(backpack.items),
+		});
 	}
 );

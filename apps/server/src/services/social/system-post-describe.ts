@@ -7,6 +7,10 @@
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
 import type { PostKind } from "@hype/db";
 
+import { DESCRIBE_MOMENT } from "./moment-describe";
+import type { PostItems } from "./post-items";
+import { count, fmt, money } from "./post-words";
+
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
 export function ordinal(n: number): string {
 	const mod100 = n % 100;
@@ -17,8 +21,6 @@ export function ordinal(n: number): string {
 	return `${n}${ends[n % 10]}`;
 }
 
-const money = (cents: number) =>
-	`$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const sgd = (amount: number) =>
 	`S$${amount.toLocaleString("en-US", {
 		maximumFractionDigits: 2,
@@ -30,10 +32,6 @@ const realMoney = (cents: number, currency: string) =>
 		maximumFractionDigits: 2,
 		minimumFractionDigits: 2,
 	})}`;
-const fmt = (n: number) => n.toLocaleString("en-US");
-/** "1 item", "3 items". */
-const count = (n: number, noun: string) =>
-	`${fmt(n)} ${noun}${n === 1 ? "" : "s"}`;
 
 /** Legacy random quips for an exploded safe (cosmetic only). */
 export const SAFE_EXPLODED_QUIPS = [
@@ -69,6 +67,8 @@ export interface SystemDescription {
 	banner?: string;
 	href: string;
 	icon: SystemIcon;
+	/** The items the post is about, drawn as tiles under it (#840). */
+	items?: PostItems;
 	subtitle: string;
 	title: string;
 }
@@ -76,6 +76,8 @@ export interface SystemDescription {
 export interface DescribeContext {
 	actorName?: string;
 	blog?: { id: string; title: string; banner: string } | null;
+	/** The post's item tiles (./post-items.ts); none for a post without items. */
+	items?: PostItems | null;
 	patch?: { number: string; banner: string } | null;
 	postId: string;
 }
@@ -96,7 +98,7 @@ function reader(payloadRaw: unknown) {
 	return { lottery, n, p, s, safe };
 }
 
-type Reader = ReturnType<typeof reader>;
+export type Reader = ReturnType<typeof reader>;
 
 /** "Season 1 has ended" with its top 3 ("#1 Ana, #2 Bo and #3 Cy"). */
 function seasonTop({ n, p, s }: Reader): SystemDescription {
@@ -120,7 +122,7 @@ function seasonTop({ n, p, s }: Reader): SystemDescription {
 		title: `${name} has ended`,
 	};
 }
-type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
+export type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
 
 const casino = (
 	href: string,
@@ -223,6 +225,7 @@ const challengeLine = ({ n, s }: Reader) =>
 		: s("name");
 
 const DESCRIBE: Partial<Record<PostKind, Describe>> = {
+	...DESCRIBE_MOMENT,
 	blog: (_r, ctx) => ({
 		banner: ctx.blog?.banner || undefined,
 		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/updates?type=blog",
@@ -231,16 +234,16 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		title: "A blog post was published",
 	}),
 	community_challenge_completed: (r) => ({
-		href: "/challenges",
+		href: "/contracts/community",
 		icon: "check",
 		subtitle: `${r.s("name") ? `${challengeLine(r)}. ` : ""}Everyone who contributed has been rewarded.${r.p.byPlace === true ? " Places 1 to 100 get more when the week ends." : ""}`,
-		title: "The community challenge has been completed.",
+		title: "The community goal has been completed.",
 	}),
 	community_challenge_started: (r) => ({
-		href: "/challenges",
+		href: "/contracts/community",
 		icon: "fist",
 		subtitle: r.s("name") ? challengeLine(r) : "",
-		title: "A new community challenge has started.",
+		title: "A new community goal has started.",
 	}),
 	// The raid's own page, which is always there; it links on to the server
 	// list while that is open.
@@ -370,5 +373,9 @@ export function describeSystemPost(
 	ctx: DescribeContext
 ): SystemDescription | null {
 	const describe = DESCRIBE[kind];
-	return describe ? describe(reader(payloadRaw), ctx) : null;
+	if (!describe) {
+		return null;
+	}
+	const description = describe(reader(payloadRaw), ctx);
+	return ctx.items ? { ...description, items: ctx.items } : description;
 }

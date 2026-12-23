@@ -443,6 +443,16 @@ class GithubTest(unittest.TestCase):
         self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
         self.assertEqual((self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt")), (b"old server", b"old offsets"))
 
+    def test_titan_brings_the_mvm_goal_files_where_the_folder_is(self):
+        one, two, other = "configs/mvm-challenges/mvm_ma_ep1.cfg", "configs/mvm-challenges/mvm_ma_ep2.cfg", "configs/other.cfg"
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {one: b"new", two: b"added", other: b"x"})
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one)), (0, None), "not an MvM server")
+        self.sm(one, b"old goals")
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one), self.sm(two), self.sm(other)),
+                         (0, b"new", b"added", None))
+        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(one)), (0, b"old goals"))
+
     def test_a_changed_zip_stages_nothing(self):
         self.write("titan-server.smx", b"old server")
         self.sm("gamedata/tf2.titan.txt", b"old offsets")

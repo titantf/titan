@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
@@ -143,6 +144,7 @@ export async function transferOwnership(
 			],
 			session
 		);
+		await shareGuildMoment("guild_owner", target.userId, guild, session);
 	});
 }
 

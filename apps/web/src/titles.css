@@ -2,10 +2,12 @@
  * Titles (components/titles): the chip beside a name while a player holds a
  * title, and the plaques on /titles.
  *
- * Four tones, one per family, so the set reads as a set: gold for the region
- * owners, red for giving and the community, blue for playing, green for
- * trading. Each is a flat fill that takes the same dark ink, which reads on
- * all four in both themes (like the birthday badge, its sibling).
+ * Every title has a gradient of its own (contracts/title-gradient.ts): it
+ * fills the chip and the small tiles, standing still, and moves on the
+ * plaque's medal and name. Behind it is a tone: red for giving and the
+ * community, blue for playing, green for trading, and one per region for the
+ * region owners (#1432). Every fill takes the same dark ink, which reads on
+ * all of them in both themes (like the birthday badge, its sibling).
  */
 :root {
 	--title-ink: oklch(0.22 0.03 255);
@@ -13,6 +15,13 @@
 	--title-red: oklch(0.73 0.16 28);
 	--title-blue: oklch(0.79 0.11 236);
 	--title-green: oklch(0.81 0.15 138);
+	--title-asia: #ff8585;
+	--title-eu: #74aeff;
+	--title-mea: #f0d264;
+	--title-na: #b79bff;
+	--title-oce: #ffaa4d;
+	--title-sa: #9bdd5c;
+	--title-sea: #35d6be;
 }
 
 @layer components {
@@ -27,6 +36,27 @@
 	}
 	.title-tone--green {
 		--title-fill: var(--title-green);
+	}
+	.title-tone--asia {
+		--title-fill: var(--title-asia);
+	}
+	.title-tone--eu {
+		--title-fill: var(--title-eu);
+	}
+	.title-tone--mea {
+		--title-fill: var(--title-mea);
+	}
+	.title-tone--na {
+		--title-fill: var(--title-na);
+	}
+	.title-tone--oce {
+		--title-fill: var(--title-oce);
+	}
+	.title-tone--sa {
+		--title-fill: var(--title-sa);
+	}
+	.title-tone--sea {
+		--title-fill: var(--title-sea);
 	}
 
 	/* A surface in the title's tone: the chip, a plaque's medal, the band's tiles. */
@@ -92,12 +122,36 @@
 		}
 	}
 
-	/* The medal of a plaque on /titles: a tone-filled tile with the icon. */
+	/* The medal of a plaque on /titles: a tile with the icon, in the title's
+	   gradient, moving like its name below (#1432). Still under reduced motion
+	   and the quiet look. */
 	.title-medal {
 		display: grid;
 		flex-shrink: 0;
 		place-items: center;
 		border-radius: 0.75rem;
+	}
+	.title-medal.title-gradient {
+		background-image: var(--title-gradient);
+		background-repeat: repeat-x;
+		background-size: 200% 100%;
+	}
+	.title-medal.title-gradient--pulse {
+		background-size: 5000% 100%;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.title-medal.title-gradient {
+			animation-name: title-gradient-sweep;
+			animation-duration: var(--title-gradient-period, 7s);
+			animation-timing-function: linear;
+			animation-iteration-count: infinite;
+		}
+		.title-medal.title-gradient--pulse {
+			animation-name: title-gradient-pulse;
+		}
+	}
+	[data-quiet] .title-medal.title-gradient {
+		animation: none;
 	}
 
 	/* A worn title with a gradient (name-tags/worn-title.tsx, #1343: the

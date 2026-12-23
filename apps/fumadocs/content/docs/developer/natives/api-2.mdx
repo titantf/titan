@@ -9,6 +9,20 @@ The titan-api reference has 2 pages: [part 1](/docs/developer/natives/api) · pa
 
 ## Convenience aliases (work-package brief names)
 
+### `TitanAPI_IsOnline`
+
+state == TitanApi\_Online
+
+```c
+native bool TitanAPI_IsOnline();
+```
+
+Example:
+
+```c
+bool isOnline = TitanAPI_IsOnline();
+```
+
 ### `TitanAPI_HasLiveVersion`
 
 True while the API sends the published plugin build with every players:revs answer: a new build then refetches the bootstrap at once (TitanAPI\_OnBootstrap, server section `version`). False on an older API: read GET /version yourself.

@@ -146,6 +146,14 @@ JSONObject Payload_Rate(int stars)
 	return payload;
 }
 
+JSONObject Payload_Feedback(const char[] text)
+{
+	JSONObject payload = new JSONObject();
+	payload.SetString("map", g_sMap);
+	payload.SetString("text", text);
+	return payload;
+}
+
 /** choice: "ask", "later" or "never". */
 JSONObject Payload_RatePrompt(const char[] choice)
 {

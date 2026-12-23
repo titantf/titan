@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Dependency audit gate (`bun run audit:deps`, CI job "Dependency audit").
+ * Dependency audit gate (`bun run audit:deps`, CI job "Lint & audit").
  *
  * - Every high/critical advisory `bun audit` reports must be accepted in
  *   .github/audit-allowlist.txt, one line per GHSA id:

@@ -23,7 +23,7 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { formatCredits, formatNumber } from "@/lib/format";
-import { formatUtcDate } from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { isAllServers, scopeText } from "./server-scope";
 import { useServerChoices } from "./server-scope-picker";
@@ -152,13 +152,16 @@ export function LedgerPanel({
 
 function banState(b: BanHistoryRow): { label: string; tone: Tone } {
 	if (b.revokedAt) {
-		return { label: `Lifted ${formatUtcDate(b.revokedAt)}`, tone: "neutral" };
+		return {
+			label: `Lifted ${formatViewerDate(b.revokedAt)}`,
+			tone: "neutral",
+		};
 	}
 	if (b.permanent) {
 		return { label: "For good", tone: "bad" };
 	}
 	return b.expiresAt && new Date(b.expiresAt).getTime() > Date.now()
-		? { label: `Until ${formatUtcDate(b.expiresAt)}`, tone: "bad" }
+		? { label: `Until ${formatViewerDate(b.expiresAt)}`, tone: "bad" }
 		: { label: "Expired", tone: "neutral" };
 }
 

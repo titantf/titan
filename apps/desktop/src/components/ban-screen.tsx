@@ -52,13 +52,14 @@ export function BanScreen({ ban }: { ban: AccountBan }) {
 				</dl>
 				<p className="text-muted-foreground text-sm leading-snug">
 					While the ban lasts, your account can't use titan.tf or the launcher.
-					Only false bans can be appealed.
+					Only false bans can be appealed. Staff answer your appeal on titan.tf,
+					and you can reply to them there.
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
 						className="h-11 flex-1 rounded-full"
 						disabled={openSite.isPending}
-						onClick={() => openSite.mutate({ path: "/banned" })}
+						onClick={() => openSite.mutate({ path: "/banned#appeal" })}
 					>
 						<ExternalLinkIcon data-icon="inline-start" />
 						Appeal on titan.tf

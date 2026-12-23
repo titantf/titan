@@ -16,7 +16,7 @@ export function Results({ detail }: { detail: VoteDetail }) {
 	const { me, results } = detail;
 	if (!results) {
 		return (
-			<p className="rounded-lg border border-dashed p-4 text-center text-muted-foreground text-sm">
+			<p className="rounded-lg bg-tint p-4 text-center text-muted-foreground text-sm">
 				You must vote to see the results.
 			</p>
 		);

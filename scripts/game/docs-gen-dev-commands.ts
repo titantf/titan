@@ -8,6 +8,7 @@
  */
 import { PLAYER_PREFIX } from "./commands-site";
 import { ADMIN_FLAGS, type Command, type Convar } from "./docs-gen";
+import { consoleData } from "./docs-gen-console";
 import { devConfigPages } from "./docs-gen-dev-config";
 import {
 	byPlugin,
@@ -207,11 +208,15 @@ export function devCommandPages(commands: Command[]): [string, string][] {
 	return folderFiles(FOLDER, "Commands", pages, GENERATOR);
 }
 
-/** The command and config reference files, the one entry docs-gen.ts calls. */
+/**
+ * The command and config reference files and the data of the admin console
+ * box, the one entry docs-gen.ts calls.
+ */
 export const devPages = (
 	commands: Command[],
 	convars: Convar[]
 ): [string, string][] => [
 	...devCommandPages(commands),
 	...devConfigPages(convars),
+	...consoleData(commands, convars),
 ];

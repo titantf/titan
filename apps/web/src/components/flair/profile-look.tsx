@@ -32,6 +32,7 @@ import { useMyFlair } from "./use-my-flair";
  * stance, animated avatar, taunt) as loadout slots. One look for the whole
  * site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
+ * The inventory's Cosmetics show it as one panel beside the items (#1525).
  */
 const LookPicker = dynamic(
 	() => import("./look-picker").then((m) => m.LookPicker),
@@ -40,6 +41,46 @@ const LookPicker = dynamic(
 
 /** The dev preview's Wardrobe: nothing owned. */
 const NO_WARDROBE_OWNED: ReadonlySet<string> = new Set<string>();
+
+/** The slots of the panel: the kinds the inventory's Cosmetics hold. */
+const PANEL_SLOTS = LOOK_GROUPS.flatMap(({ slots }) =>
+	slots.filter((slot) => slot.source === "flair")
+);
+
+/** One slot with what is worn in it; a press opens the picker. */
+function LookSlotTile({
+	equipped,
+	onPick,
+	owner,
+	slot,
+}: {
+	equipped: FlairLoadout;
+	onPick: (slot: LookSlot) => void;
+	/** SteamID64 the pictures are drawn for. */
+	owner: string;
+	slot: LookSlot;
+}) {
+	const label = slotLabel(slot);
+	const id = slot.source === "flair" ? equipped[slot.kind] : undefined;
+	const item = id ? findFlairItem(id) : undefined;
+	return (
+		<SlotTile
+			ariaLabel={
+				item ? `${label}: ${plainText(item.name)}` : `${label} (empty)`
+			}
+			label={label}
+			onClick={() => onPick(slot)}
+			quality={item?.quality}
+			tip={slot.source === "wardrobe" ? "Sold in the Shop." : item?.blurb}
+		>
+			{item ? (
+				<FlairPicture item={item} kind={item.kind} owner={owner} />
+			) : (
+				<PlusIcon className="size-5 text-muted-foreground" />
+			)}
+		</SlotTile>
+	);
+}
 
 /**
  * The profile look as a plain view (no data fetching), so the dev preview
@@ -54,6 +95,7 @@ export function ProfileLookView({
 	onEquip,
 	wardrobeOwned = NO_WARDROBE_OWNED,
 	avatarSlot,
+	panel = false,
 }: {
 	self: FlairSelf;
 	owned: ReadonlySet<string>;
@@ -66,9 +108,50 @@ export function ProfileLookView({
 	wardrobeOwned?: ReadonlySet<string>;
 	/** The Avatar slot (avatar-slot.tsx), first in the Avatar group. */
 	avatarSlot?: ReactNode;
+	/** One card with the preview and the Flair slots, to stand beside items. */
+	panel?: boolean;
 }) {
 	const [picking, setPicking] = useState<LookSlot | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
+	const tile = (slot: LookSlot) => (
+		<LookSlotTile
+			equipped={equipped}
+			key={slot.kind}
+			onPick={setPicking}
+			owner={self.steamId}
+			slot={slot}
+		/>
+	);
+	const picker = pickerMounted ? (
+		<LookPicker
+			equipped={equipped}
+			onClose={() => setPicking(null)}
+			onEquip={onEquip}
+			owned={owned}
+			pending={pending}
+			progress={seasonProgressMap(seasonProgress)}
+			self={self}
+			slot={picking}
+			wardrobeOwned={wardrobeOwned}
+		/>
+	) : null;
+	if (panel) {
+		return (
+			<section
+				aria-label="How other players see you on the site"
+				className="rounded-lg bg-tint p-3"
+			>
+				<GroupTitle title="Your look" />
+				<FlairPreview loadout={equipped} self={self} />
+				{/* One row to swipe on a phone, so the items stay near. */}
+				<div className="-mx-1 mt-2 flex gap-2 overflow-x-auto p-1 *:shrink-0 lg:flex-wrap">
+					{avatarSlot}
+					{PANEL_SLOTS.map(tile)}
+				</div>
+				{picker}
+			</section>
+		);
+	}
 	// Grid items for the Site part's grid: a preview card, then one card per
 	// group, styled like the in-game slot groups.
 	return (
@@ -86,64 +169,11 @@ export function ProfileLookView({
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
 						{group.title === "Avatar" ? avatarSlot : null}
-						{group.slots.map((slot) => {
-							const label = slotLabel(slot);
-							if (slot.source === "wardrobe") {
-								return (
-									<SlotTile
-										ariaLabel={`${label} (empty)`}
-										key={slot.kind}
-										label={label}
-										onClick={() => setPicking(slot)}
-										tip="Sold in the Shop."
-									>
-										<PlusIcon className="size-5 text-muted-foreground" />
-									</SlotTile>
-								);
-							}
-							const id = equipped[slot.kind];
-							const item = id ? findFlairItem(id) : undefined;
-							return (
-								<SlotTile
-									ariaLabel={
-										item
-											? `${label}: ${plainText(item.name)}`
-											: `${label} (empty)`
-									}
-									key={slot.kind}
-									label={label}
-									onClick={() => setPicking(slot)}
-									quality={item?.quality}
-									tip={item?.blurb}
-								>
-									{item ? (
-										<FlairPicture
-											item={item}
-											kind={slot.kind}
-											owner={self.steamId}
-										/>
-									) : (
-										<PlusIcon className="size-5 text-muted-foreground" />
-									)}
-								</SlotTile>
-							);
-						})}
+						{group.slots.map(tile)}
 					</div>
 				</section>
 			))}
-			{pickerMounted ? (
-				<LookPicker
-					equipped={equipped}
-					onClose={() => setPicking(null)}
-					onEquip={onEquip}
-					owned={owned}
-					pending={pending}
-					progress={seasonProgressMap(seasonProgress)}
-					self={self}
-					slot={picking}
-					wardrobeOwned={wardrobeOwned}
-				/>
-			) : null}
+			{picker}
 		</>
 	);
 }
@@ -157,8 +187,8 @@ function GroupTitle({ title }: { title: string }) {
 	);
 }
 
-/** Loadout: the signed-in player's profile look. */
-export function ProfileLook() {
+/** The signed-in player's profile look: the Loadout's, or as one `panel`. */
+export function ProfileLook({ panel }: { panel?: boolean }) {
 	const { data: me } = useMe();
 	const { equip, mine } = useMyFlair();
 	const wardrobeOwned = useWardrobeOwned();
@@ -185,6 +215,7 @@ export function ProfileLook() {
 			equipped={mine.data.equipped}
 			onEquip={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
+			panel={panel}
 			pending={equip.isPending}
 			seasonProgress={mine.data.seasonProgress}
 			self={{

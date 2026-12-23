@@ -22,6 +22,7 @@ use self::detect::{classify, is_chunk_of, is_conflict_candidate, is_vpk_chunk, v
 use self::files::{entry_files, Origin};
 use self::park::{dirs_for, entry_job_key};
 use crate::content::mods::gamebanana::{self, record};
+use crate::content::mods::payload_bar;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running::{self, Running};
@@ -291,6 +292,9 @@ pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, 
     let (from, to) = dirs_for(&tf2, !enabled);
     tokio::task::spawn_blocking(move || -> AppResult<()> {
         huds::check_closed(&from, &name, running::tf2_running)?;
+        if enabled {
+            payload_bar::check_turn_on(&tf2, &name)?;
+        }
         park::move_entry(&from, &to, &name)?;
         log::info!("custom: {name} {}", if enabled { "enabled" } else { "disabled" });
         Ok(())

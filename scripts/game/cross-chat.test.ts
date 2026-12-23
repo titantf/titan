@@ -32,6 +32,19 @@ describe("cross-server chat in titan-chat", () => {
 		);
 	});
 
+	test("a line starts with its state, on this server and on the others (#1535)", () => {
+		expect(body(say, "void Say_FormatStyled(")).toContain(
+			"Say_StateTag(client, teamOnly, state, sizeof(state));"
+		);
+		const state = body(say, "static void Say_StateTag(");
+		expect(state).toContain(
+			"Titan_ChatState(false, true, teamOnly, g_Cache[client].specTag,"
+		);
+		expect(state).toContain(
+			"Titan_ChatState(!IsPlayerAlive(client), false, teamOnly, g_Cache[client].deadTag,"
+		);
+	});
+
 	test("a line is offered only after the capture, gag, command and spam checks", () => {
 		const listener = body(say, "public Action Listener_Say(");
 		const order = [

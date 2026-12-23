@@ -30,7 +30,7 @@ If your profile is private, you keep the badge but are left out of the home page
 
 ## Which day counts?
 
-Your birthday runs from midnight to midnight in the timezone you chose under **Preferences** on the same settings page. If you left it on Automatic, it follows UTC.
+Your birthday runs from midnight to midnight in the timezone you chose under **Preferences** on the same settings page. If you left it on Auto, it follows the zone your browser reported last.
 
 If you were born on 29 February, you celebrate on 28 February in years without a 29th.
 
@@ -287,8 +287,8 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 | **Hud Title** | A title teammates see when they aim at you | 24 characters |
 | **Join**, **Join Team** and **Leave Message** | Chat lines when you join or leave | 64 characters, must contain \`{name}\` |
 | **Death Card** | A quote shown to the player who kills you | 80 characters |
-| **Spectator Tag** | A tag while you spectate | 10 characters |
-| **\\*DEAD\\* Tag** | Your text instead of \\*DEAD\\* | 10 characters |
+| **Spectator Tag** | Your text instead of \\*SPEC\\*, between stars | 10 characters |
+| **\\*DEAD\\* Tag** | Your text instead of \\*DEAD\\*, between stars | 10 characters |
 
 Words that make a line look like staff, the server or an advert are refused.
 

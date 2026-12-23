@@ -3,6 +3,10 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemLevelLabel } from "@hype/contracts/item-schema";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	type UnusualEffectView,
+	unusualLine,
+} from "@hype/contracts/unusual-effects";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import { ItemImg } from "@/components/items/item-image";
@@ -24,6 +28,8 @@ export interface RevealItem {
 	name: string;
 	quality: string | null | undefined;
 	type?: string | null;
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
 }
 
 /** When the card has turned face up (bcr-turn: 640ms delay + most of 1s). */
@@ -228,6 +234,9 @@ export function ItemRevealCard({
 						<ColouredText text={item.name} />
 					</p>
 					{kind ? <p className="ir-kind">{kind}</p> : null}
+					{item.unusual ? (
+						<p className="ir-kind">{unusualLine(item.unusual)}</p>
+					) : null}
 					{quality ? <p className="ir-band">{quality}</p> : null}
 				</div>
 			</div>

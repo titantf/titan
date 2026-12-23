@@ -33,6 +33,7 @@ describe("maps domain", () => {
 			.map((e) => e.type)
 			.sort();
 		expect(types).toEqual([
+			"maps.feedback",
 			"maps.kills",
 			"maps.loaded",
 			"maps.objective",

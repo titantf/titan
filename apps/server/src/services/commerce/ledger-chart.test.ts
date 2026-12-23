@@ -38,6 +38,20 @@ describe("chartWindow", () => {
 		const long = chartWindow({ from: new Date("2020-01-01T00:00:00Z") }, NOW);
 		expect((long.last - long.first) / DAY + 1).toBe(CHART_MAX_DAYS);
 	});
+
+	test("counts days on the caller's clock", () => {
+		// 17:30 UTC is already the 13th in Singapore, still the 12th in New York.
+		const late = new Date("2026-12-12T17:30:00Z");
+		const range = { from: new Date("2026-12-09T16:00:00Z") };
+		expect(chartWindow(range, late, "Asia/Singapore")).toEqual({
+			first: day("2026-12-10"),
+			last: day("2026-12-13"),
+		});
+		expect(chartWindow(range, late, "America/New_York")).toEqual({
+			first: day("2026-12-09"),
+			last: day("2026-12-12"),
+		});
+	});
 });
 
 describe("fillDays", () => {

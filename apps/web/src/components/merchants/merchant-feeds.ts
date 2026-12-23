@@ -7,6 +7,7 @@ import type { MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 import { useQuery } from "@tanstack/react-query";
 
+import type { ExchangeOverview } from "@/components/commerce/types";
 import { fetchPulse } from "@/components/market/browse/market-api";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { api } from "@/lib/api-client";
@@ -39,5 +40,18 @@ export function useContractsFeed(): ContractsHub | undefined {
 		...WATCH,
 		queryFn: () => api.get<ContractsHub>("/api/progression/hub"),
 		queryKey: CONTRACTS_HUB_KEY,
+	}).data;
+}
+
+/**
+ * The Bank, as its page reads it. Never asks by itself: a visitor's page has
+ * no such query, and the endpoint needs a signed-in player.
+ */
+export function useBankFeed(): ExchangeOverview | undefined {
+	return useQuery({
+		...WATCH,
+		enabled: false,
+		queryFn: () => api.get<ExchangeOverview>("/api/commerce/exchange"),
+		queryKey: ["commerce", "exchange"],
 	}).data;
 }

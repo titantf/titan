@@ -28,16 +28,15 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
 import { normalizeQuality } from "@/lib/items";
 
 import { CatalogPrice, inShop } from "./catalog-price";
 import { OwnedLine } from "./owned-line";
-
-const PANEL = "rounded-xl bg-card p-4 ring-1 ring-border sm:p-5";
-const PANEL_TITLE =
-	"font-display font-extrabold text-base uppercase leading-none";
+import { OwnersPanel } from "./owners-panel";
+import { PANEL, PANEL_TITLE } from "./panel";
 
 const previewOf = (item: CatalogRow): PreviewItem => ({
 	description: item.description,
@@ -274,14 +273,15 @@ function FactsPanel({
 
 /**
  * One item's catalog page: large art, name and kind, what it does, how to get
- * it, its price and market value, how many exist, its set and variants, and
- * links to the Shop, the Market and the Collection book. A signed-in player
- * who owns it is told so.
+ * it, its price and market value, how many exist and who owns them, its set
+ * and variants, and links to the Shop, the Market and the Collection book. A
+ * signed-in player who owns it is told so.
  */
 export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 	const { item, circulation, ways, variants, setItems, sold } = detail;
 	const name = plainText(item.name);
-	const preview = previewOf(item);
+	// The catalog row has no colour, sound or sprite of its own.
+	const { item: preview } = useItemPreview(previewOf(item));
 	const kind = previewKindLine(preview) ?? itemTypeName(item.type);
 	const description = previewDescription(preview);
 	const lines = previewLines(preview);
@@ -319,7 +319,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 						</h1>
 						<p className="text-muted-foreground">{kind}</p>
 					</div>
-					<OwnedLine itemId={item.id} />
+					<OwnedLine item={item} />
 					<AttributeLines lines={lines} />
 					{description ? (
 						<p className="whitespace-pre-line text-[15px]">{description}</p>
@@ -340,6 +340,8 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 
 				<FactsPanel circulation={circulation} item={item} sold={sold} />
 			</div>
+
+			<OwnersPanel circulation={circulation} itemId={item.id} key={item.id} />
 
 			{setItems.length > 0 ? (
 				<section aria-labelledby="item-set" className={PANEL}>

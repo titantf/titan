@@ -1,5 +1,5 @@
-// Staff applications (apply.php). Moderator is open to players; admin is open
-// to current moderators; Hero (a community title, not a staff role: accepting
+// Staff applications (apply.php). Moderator is open to players; admin comes
+// after it, for current moderators with a moderator's record (#1509); Hero (a community title, not a staff role: accepting
 // one grants nothing, staff answer and close the ticket) is open to any player
 // who is not staff. Card designer (#897) is open to any signed-in player while
 // CARD_DESIGNER_APPLICATIONS_OPEN is true; staff accept one with the action in
@@ -156,7 +156,7 @@ function positionBlock(
 	if (position === "admin" && actor.role !== "mod") {
 		return actor.role === "admin" || actor.role === "root"
 			? "You're already an admin."
-			: "Open to current moderators only.";
+			: "Admin comes after Moderator. Become a moderator first.";
 	}
 	return pending ? "You already have an application under review." : null;
 }

@@ -175,7 +175,7 @@ export const RSVP_LABELS: Record<RsvpResponse, string> = {
 	yes: "Going",
 };
 
-export const steamConnectUrl = (ip: string) => `steam://connect/${ip}`;
+export { steamConnectUrl } from "@/lib/steam-connect";
 
 /** Hues of the cover of an event without a banner: Titan blue, teal, green, amber, red. */
 const COVER_HUES = [245, 200, 160, 75, 28] as const;

@@ -1,8 +1,8 @@
 // titan-server: the map pool staff gave this server in the admin panel
 // (`GET /maps/pool`, titantf/titan#690). The maps of the pool become the
 // server's map cycle file (`mapcyclefile`), which TF2, SourceMod's nextmap and
-// titan-mapfetch read again at the next map. The missions that are off go to
-// MAP_POOL_MISSIONS, for titan-mvm to leave out when it picks a mission.
+// titan-mapfetch read again at the next map. Which missions of a map play is
+// titan-mvm's (titan-mvm/mission-pool.sp, titantf/titan#1488).
 //
 // Without a pool nothing changes. The server's own map cycle is kept next to it
 // (`<file>.own`) and comes back when the pool is taken away. An answer that
@@ -13,8 +13,6 @@
 #define MAP_POOL_INTERVAL 300.0
 /** First line of a map cycle written here: the marker, the pool and its revision. */
 #define MAP_POOL_MARKER "// titan map pool "
-/** The missions that are off, one popfile name per line, below addons/sourcemod/. */
-#define MAP_POOL_MISSIONS "data/titan_missions_off.txt"
 #define MAP_POOL_NAME_LEN 64
 
 void MapPool_OnMapStart()
@@ -60,9 +58,8 @@ static void MapPool_Apply(JSONObject pool)
 	char id[32], marker[96];
 	pool.GetString("id", id, sizeof(id));
 	FormatEx(marker, sizeof(marker), "%s%s version %d", MAP_POOL_MARKER, id, pool.GetInt("revision"));
-	ArrayList maps = MapPool_Names(pool, "maps", false);
-	ArrayList missions = MapPool_Names(pool, "offMissions", true);
-	if (maps == null || missions == null)
+	ArrayList maps = MapPool_Names(pool, "maps");
+	if (maps == null)
 	{
 		LogError("titan-server: the map pool has a name this server cannot use; nothing changed");
 	}
@@ -72,16 +69,14 @@ static void MapPool_Apply(JSONObject pool)
 	}
 	else
 	{
-		MapPool_WriteMissions(missions);
 		MapPool_WriteCycle(marker, maps);
 		MapPool_WriteUmc(pool, marker);
 	}
 	delete maps;
-	delete missions;
 }
 
 /** The names of a JSON list, or null when one of them is not safe as a file name. */
-static ArrayList MapPool_Names(JSONObject pool, const char[] key, bool spaces)
+static ArrayList MapPool_Names(JSONObject pool, const char[] key)
 {
 	JSONArray list = pool.HasKey(key) ? view_as<JSONArray>(pool.Get(key)) : null;
 	if (list == null)
@@ -92,7 +87,7 @@ static ArrayList MapPool_Names(JSONObject pool, const char[] key, bool spaces)
 	char name[PLATFORM_MAX_PATH];
 	for (int i = 0; i < list.Length && names != null; i++)
 	{
-		if (list.GetString(i, name, sizeof(name)) && MapPool_ValidName(name, spaces))
+		if (list.GetString(i, name, sizeof(name)) && MapPool_ValidName(name, false))
 		{
 			names.PushString(name);
 		}
@@ -185,15 +180,10 @@ static void MapPool_WriteCycle(const char[] marker, ArrayList maps)
 	}
 }
 
-/** No pool (any more): the server's own map cycle and every mission. */
+/** No pool (any more): the server's own map cycle. */
 static void MapPool_Leave()
 {
 	char path[PLATFORM_MAX_PATH];
-	BuildPath(Path_SM, path, sizeof(path), MAP_POOL_MISSIONS);
-	if (FileExists(path))
-	{
-		DeleteFile(path);
-	}
 	ArrayList files = MapPool_UmcFiles();
 	for (int i = 0; i < files.Length; i++)
 	{
@@ -224,29 +214,6 @@ static void MapPool_Restore(const char[] path)
 	else
 	{
 		LogError("titan-server: no own map list to go back to (%s)", own);
-	}
-}
-
-
-static void MapPool_WriteMissions(ArrayList missions)
-{
-	char path[PLATFORM_MAX_PATH], line[128], name[MAP_POOL_NAME_LEN];
-	BuildPath(Path_SM, path, sizeof(path), MAP_POOL_MISSIONS);
-	File file = OpenFile(path, "r");
-	bool same = file != null;
-	for (int i = 0; i < missions.Length && same; i++)
-	{
-		missions.GetString(i, name, sizeof(name));
-		same = file.ReadLine(line, sizeof(line));
-		TrimString(line);
-		same = same && StrEqual(line, name);
-	}
-	// Written only when it changed, so a reader can go by the time of the file.
-	same = same && !file.ReadLine(line, sizeof(line));
-	delete file;
-	if (!same)
-	{
-		MapPool_WriteLines(path, "", missions);
 	}
 }
 

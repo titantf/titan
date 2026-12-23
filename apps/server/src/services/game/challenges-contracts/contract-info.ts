@@ -11,6 +11,7 @@ import {
 	type ContractCategory,
 	contractClock,
 } from "@hype/contracts/contract-time";
+import { contractWords } from "@hype/contracts/law-words";
 import {
 	ContractModel,
 	ContractRunModel,
@@ -121,7 +122,7 @@ export async function contractInfos(
 					id: c._id,
 					level: meta?.level ?? 1,
 					minLevel: Math.max(0, Math.floor(meta?.minLevel ?? 0)),
-					name: c.name ?? "",
+					name: contractWords(c.name ?? ""),
 					player: c.kind === "player",
 					scoreGoal: Math.max(0, Math.floor(meta?.scoreGoal ?? 0)),
 					...(c.season ? { season: c.season } : {}),
@@ -184,6 +185,15 @@ async function findTasks(filter: Record<string, unknown>, session?: Session) {
 	return await ContractTaskModel.find(filter, TASK_FIELDS, opt(session)).lean();
 }
 
+/**
+ * The row with today's words in its goal line. Used after the sort, so the
+ * order of a running contract's tasks never changes.
+ */
+const inWords = (row: TaskRow): TaskRow => ({
+	...row,
+	description: contractWords(row.description ?? ""),
+});
+
 const byDisplayOrder = (a: TaskRow, b: TaskRow) =>
 	(a.description ?? "").localeCompare(b.description ?? "") ||
 	String(a._id).localeCompare(String(b._id));
@@ -195,7 +205,8 @@ export async function tasksOf(
 ) {
 	return (await findTasks(filter, session))
 		.sort(byDisplayOrder)
-		.slice(0, MAX_CONTRACT_TASKS);
+		.slice(0, MAX_CONTRACT_TASKS)
+		.map(inWords);
 }
 
 /** Tasks of several runs or contracts, grouped by `runId` / `contractId`. */
@@ -211,7 +222,7 @@ export async function tasksByOwner(
 		const id = String(row[key]);
 		const list = out.get(id) ?? [];
 		if (list.length < MAX_CONTRACT_TASKS) {
-			list.push(row);
+			list.push(inWords(row));
 		}
 		out.set(id, list);
 	}

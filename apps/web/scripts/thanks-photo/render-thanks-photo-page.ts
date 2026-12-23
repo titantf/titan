@@ -2,7 +2,11 @@
 // in the page's own 3D scene (components/thanks/group-world.ts) in full
 // detail, then answers one still at a time with where each guest stands.
 import type { WornLooks } from "@hype/contracts/worn-look";
-import { DEFAULT_ASSET_BASE, fetchCatalog } from "@hype/tf-stage";
+import {
+	DEFAULT_ASSET_BASE,
+	fetchCatalog,
+	type ItemPick,
+} from "@hype/tf-stage";
 
 import {
 	bare,
@@ -38,8 +42,11 @@ async function gather() {
 	const wardrobe = createWardrobe((cls) =>
 		fetchCatalog(DEFAULT_ASSET_BASE, cls)
 	);
+	const worn = new Map<string, ItemPick[]>();
 	await inLanes(dressed, LANES, async (guest) => {
-		await world.add({ ...bare(guest), cosmetics: await wardrobe(guest) });
+		const cosmetics = await wardrobe(guest);
+		worn.set(guest.key, cosmetics);
+		await world.add({ ...bare(guest), cosmetics });
 		// Each merc's clip starts as they arrive, so no two stand the same.
 		world.frame(0.31, true);
 	});
@@ -84,7 +91,13 @@ async function gather() {
 			}),
 		};
 	};
-	page.gathered = { guests: dressed.length, missing };
+	page.gathered = {
+		looks: dressed.map(({ key, team }) => ({
+			cosmetics: worn.get(key) ?? [],
+			team,
+		})),
+		missing,
+	};
 }
 
 gather().catch((e: unknown) => {

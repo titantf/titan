@@ -31,6 +31,7 @@ import {
 
 import {
 	type Actor,
+	asCopy,
 	dollars,
 	type Id,
 	isInsufficientFunds,
@@ -274,9 +275,12 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 		return null;
 	}
 	const items = yield* loadItemViewsEffect([listing.itemId], session);
-	const item = items.get(String(listing.itemId));
+	const item = asCopy(
+		items.get(String(listing.itemId)),
+		listing.snapshot?.unusual
+	);
 	return {
-		item: item ?? null,
+		item,
 		label: itemLabel(item),
 		// The same answer as the first response, level included (#852).
 		level: keptLevel(listing.snapshot?.level) ?? null,
@@ -380,7 +384,10 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				)
 			);
 			const items = yield* loadItemViewsEffect([listing.itemId], session);
-			const item = items.get(String(listing.itemId));
+			const item = asCopy(
+				items.get(String(listing.itemId)),
+				listing.snapshot?.unusual
+			);
 			const label = itemLabel(item);
 			yield* notifyEffect(
 				[
@@ -400,7 +407,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 			);
 			const sale = {
 				feeCents: fee,
-				item: item ?? null,
+				item,
 				itemLabel: label,
 				listingId: listing._id,
 				netCents: net,
@@ -410,7 +417,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 			};
 			// The copy keeps the level it rolled when it was made (#852).
 			const level = keptLevel(listing.snapshot?.level) ?? null;
-			const view = { item: item ?? null, label, level, price: listing.price };
+			const view = { item, label, level, price: listing.price };
 			return { sale, view };
 		})
 	);

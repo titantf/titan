@@ -1,11 +1,11 @@
 // titan-hud: the blocks of the side panel's Auto mode (#1419, setting
-// `sidePanel`: 0 Manual, 1 Auto). The owners offer everything that may matter
-// with TitanHud_OfferPanelLine from TitanHud_OnPanelRefresh; the ranking is in
-// auto.sp. Offers live for one redraw, so a block whose owner stops offering
+// `sidePanel`: 0 Manual, 1 Auto). The owners offer what the player tracks with
+// TitanHud_OfferPanelLine from TitanHud_OnPanelRefresh; the ranking is in
+// auto.sp, which also drops an offer that is not tracked. Offers live for one redraw, so a block whose owner stops offering
 // it (or is unloaded) is gone at the next one.
 
 ArrayList g_hOffers[MAXPLAYERS + 1];     // AutoItem
-ArrayList g_hAutoHeld[MAXPLAYERS + 1];   // AutoHeld: the last redraw
+ArrayList g_hAutoHeld[MAXPLAYERS + 1];   // keys of the last redraw, in order
 float g_fAutoSortAt[MAXPLAYERS + 1];
 
 void Offers_ClearClient(int client)
@@ -21,7 +21,7 @@ void Offers_Begin(int client)
 	if (g_hOffers[client] == null)
 	{
 		g_hOffers[client] = new ArrayList(sizeof(AutoItem));
-		g_hAutoHeld[client] = new ArrayList(sizeof(AutoHeld));
+		g_hAutoHeld[client] = new ArrayList(ByteCountToCells(AUTO_KEY_LEN));
 		return;
 	}
 	g_hOffers[client].Clear();
@@ -75,7 +75,7 @@ static void Offers_Push(int client, AutoItem item)
 }
 
 /** What the Auto panel of `client` shows, as blocks in order. */
-void Offers_Blocks(int client, bool stuck, const char[] spectators, ArrayList blocks)
+void Offers_Blocks(int client, const char[] spectators, ArrayList blocks)
 {
 	AutoItem item;
 	strcopy(item.key, sizeof(item.key), "spectators");
@@ -97,5 +97,5 @@ void Offers_Blocks(int client, bool stuck, const char[] spectators, ArrayList bl
 		g_fAutoSortAt[client] = now;
 	}
 	Auto_Rank(g_hOffers[client], g_hAutoHeld[client], resort);
-	Auto_Blocks(g_hOffers[client], stuck, g_hAutoHeld[client], blocks);
+	Auto_Blocks(g_hOffers[client], g_hAutoHeld[client], blocks);
 }

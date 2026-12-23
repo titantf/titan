@@ -7,6 +7,7 @@ import {
 	mapRef,
 	mapStem,
 	parsePick,
+	parsePicks,
 	readInfobox,
 	rotationMaps,
 	umcMaps,
@@ -29,6 +30,11 @@ describe("parsePick", () => {
 			kind: "workshop",
 			shot: 2,
 		});
+		expect(parsePick("m", "gamebanana:347594#61d15f8d30ea4.jpg")).toEqual({
+			file: "61d15f8d30ea4.jpg",
+			kind: "gamebanana",
+			mod: "347594",
+		});
 		expect(parsePick("m", "wiki:Badlands2.png")).toEqual({
 			file: "Badlands2.png",
 			kind: "wiki",
@@ -39,12 +45,27 @@ describe("parsePick", () => {
 		expect(() => parsePick("m", 0)).toThrow();
 		expect(() => parsePick("m", "wiki:notes.txt")).toThrow();
 		expect(() => parsePick("m", "render")).toThrow();
+		expect(() => parsePick("m", "gamebanana:1#../a.jpg")).toThrow();
+		expect(() => parsePicks("m", [])).toThrow();
+		expect(() => parsePicks("m", ["capture"])).toThrow();
 	});
 
 	test("every committed pick reads", () => {
 		for (const [name, value] of Object.entries(STILL_PICKS)) {
-			expect(parsePick(name, value).kind).not.toBe("auto");
+			for (const pick of parsePicks(name, value)) {
+				expect(pick.kind).not.toBe("auto");
+			}
 		}
+	});
+
+	test("every Machine Attacks map has two pictures, none used twice", () => {
+		const lists = Object.entries(STILL_PICKS).flatMap(([name, value]) =>
+			name.startsWith("mvm_ma_") ? [parsePicks(name, value)] : []
+		);
+		expect(lists).toHaveLength(21);
+		expect(lists.every((picks) => picks.length === 2)).toBe(true);
+		const all = lists.flat().map((pick) => JSON.stringify(pick));
+		expect(new Set(all).size).toBe(all.length);
 	});
 });
 
@@ -56,6 +77,10 @@ describe("map names", () => {
 		});
 		expect(mapRef("workshop/pl_polar.ugc2628069759")).toEqual({
 			name: "pl_polar",
+			workshopId: "2628069759",
+		});
+		expect(mapRef("workshop_2628069759")).toEqual({
+			name: "workshop_2628069759",
 			workshopId: "2628069759",
 		});
 		expect(mapRef("workshop/2628069759")).toBeNull();
@@ -108,6 +133,10 @@ describe("TF2 Wiki", () => {
 			image: "Badlands2.png",
 			names: ["cp_badlands"],
 		});
+		expect(
+			readInfobox(infobox.replace("Badlands2.png", "Poster Coal Town.png"))
+				.image
+		).toBeNull();
 		expect(readInfobox("no infobox")).toEqual({ image: null, names: [] });
 	});
 
@@ -126,6 +155,13 @@ describe("TF2 Wiki", () => {
 	});
 });
 
+const cover = (id: string, kind: string, file = id) => ({
+	id,
+	kind,
+	status: "approved",
+	url: `https://media.test/maps/x/${file}.webp`,
+});
+
 describe("choices", () => {
 	test("takes the widest screen-shaped screenshot", () => {
 		expect(
@@ -140,16 +176,22 @@ describe("choices", () => {
 
 	test("a staff cover or upload wins over a scraped shot", () => {
 		const shots = [
-			{ id: "s", kind: "scraped", status: "approved" },
-			{ id: "u", kind: "upload", status: "approved" },
-			{ id: "p", kind: "spectator", status: "approved" },
+			cover("s", "scraped"),
+			cover("u", "upload"),
+			cover("p", "spectator"),
 		];
 		expect(coverAfterScrape("p", shots, "s")).toBeNull();
 		expect(coverAfterScrape(null, shots, "s")).toBe("u");
 		expect(coverAfterScrape("u", shots, "s")).toBeNull();
-		const scraped = [{ id: "s", kind: "scraped", status: "approved" }];
+		const scraped = [cover("s", "scraped")];
 		expect(coverAfterScrape(null, scraped, "s")).toBe("s");
 		expect(coverAfterScrape("s", scraped, "s")).toBeNull();
 		expect(coverAfterScrape("old", [], "s")).toBe("s");
+	});
+
+	test("a menu picture gives way to a scraped view", () => {
+		const shots = [cover("s", "scraped"), cover("m", "upload", "menu")];
+		expect(coverAfterScrape(null, shots, "s")).toBe("s");
+		expect(coverAfterScrape("m", shots, "s")).toBe("s");
 	});
 });

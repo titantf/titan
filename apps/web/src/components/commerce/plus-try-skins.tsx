@@ -14,7 +14,7 @@ import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import type { Team } from "@/components/tf2-scene/screen/lines";
 import type { WornModels } from "@/components/worn-look/look";
-import { WornLook3D } from "@/components/worn-look/worn-look-3d";
+import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
 import { PLUS_SKINS, type PlusSkin, SKIN_MODEL_DIR } from "./plus-skins";
@@ -60,8 +60,8 @@ export function skinModels(
 }
 
 /**
- * The skin on the 2Fort bridge, the map of the chat and HUD scene: a 3D
- * figure you can drag to turn.
+ * The skin in the wardrobe's lit room (worn-look-stage.tsx): a 3D figure
+ * that stands on the floor and that you can drag to turn.
  */
 export function SkinStage({
 	skin,
@@ -75,12 +75,10 @@ export function SkinStage({
 	const label = `${skin} skin on the ${classTitle(tfClass)}`;
 	return (
 		<figure aria-label={label} className="tf2-skin-stage">
-			<WornLook3D
-				className="tf2-skin-stage-figure"
+			<WornStageScene
 				fallback={
 					<Image
 						alt=""
-						className="tf2-skin-stage-model"
 						height={480}
 						key={skin}
 						src={pictureOf(skin, team)}
@@ -88,8 +86,10 @@ export function SkinStage({
 						width={400}
 					/>
 				}
+				fill
 				label={`${label}, drag to turn`}
 				models={skinModels(skin, tfClass, team)}
+				turn="sway"
 			/>
 		</figure>
 	);

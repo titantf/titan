@@ -11,10 +11,13 @@ import { type RefObject, useEffect, useState } from "react";
 export type TimeListener = (seconds: number) => void;
 
 export function SfmTransport({
+	autoPlay,
 	listener,
 	seconds,
 	stage,
 }: {
+	/** Whether the film starts by itself; read when this mounts. */
+	autoPlay: boolean;
 	/** Where the stage's clock is passed on from. */
 	listener: RefObject<TimeListener | null>;
 	/** How long the film runs. */
@@ -22,7 +25,7 @@ export function SfmTransport({
 	stage: SfmStage | null;
 }) {
 	const [time, setTime] = useState(0);
-	const [playing, setPlaying] = useState(true);
+	const [playing, setPlaying] = useState(autoPlay);
 
 	useEffect(() => {
 		listener.current = setTime;

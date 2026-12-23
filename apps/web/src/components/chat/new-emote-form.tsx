@@ -77,6 +77,9 @@ export function NewEmoteForm({
 	const validName = cleanName === "" || EMOTE_NAME_RE.test(cleanName);
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
+		// In the emotes dialog React hands this on to the form the dialog was
+		// opened from: adding an emote must not send that message.
+		e.stopPropagation();
 		if (!(cleanName && image)) {
 			toast.error("Name and image are required.");
 			return;

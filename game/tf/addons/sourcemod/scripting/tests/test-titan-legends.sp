@@ -7,6 +7,7 @@
 
 #include <sourcemod>
 
+#include <titan/difficulty>
 #include "harness.sp"
 #include "../titan-legends/pure.sp"
 #include "../titan-legends/pure-scale.sp"
@@ -37,9 +38,11 @@ public void OnPluginStart()
 	Tests_Run("Legends_RespawnDue", Test_RespawnDue);
 	Tests_Run("Legends_IsPlayCode", Test_IsPlayCode);
 	Tests_Run("Legends_ScaledRobotHealth", Test_ScaledRobotHealth);
+	Tests_Run("Legends_X1000Factor and Legends_PlayHealth (#1464)", Test_PlayHealth);
+	Tests_Run("Legends_PoolPoints and Legends_PoolHit (#1464)", Test_PoolHit);
 	Tests_Run("Legends_ScaledInterval", Test_ScaledInterval);
 	Tests_Run("Legends_RescaleHealth", Test_RescaleHealth);
-	Tests_Run("Legends_MissionTier", Test_MissionTier);
+	Tests_Run("Titan_MissionTier", Test_MissionTier);
 	Tests_Run("Legends_ModeKind and Legends_ModeDifficulty", Test_ModeNames);
 	Tests_Run("Legends_RobotSide and Legends_OtherTeam", Test_RobotSide);
 	Tests_Run("Legends_NeutralBlocks", Test_NeutralBlocks);
@@ -202,7 +205,7 @@ void Test_RobotHealth()
 	AssertEq("robot health", Legends_RobotHealth(40000, 5000000), 40000);
 	AssertEq("last points of the pool", Legends_RobotHealth(40000, 1234), 1234);
 	AssertEq("at least 1", Legends_RobotHealth(40000, 0), 1);
-	AssertEq("at most the API bound", Legends_RobotHealth(900000, 5000000), LEGENDS_ROBOT_MAX);
+	AssertEq("at most the API bound", Legends_RobotHealth(20000000, 50000000), LEGENDS_ROBOT_MAX);
 }
 
 void Test_Remaining()
@@ -248,13 +251,48 @@ void Test_ScaledRobotHealth()
 	AssertEq("ten humans: 6x", Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0), 120000);
 	AssertEq("expert 1.5x on top", Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.5), 180000);
 	AssertEq("humans past the cap do not count", Legends_ScaledRobotHealth(10000, 40, 0.5, 4, 1.0), 30000);
-	AssertEq("at most the API bound", Legends_ScaledRobotHealth(90000, 32, 0.5, 32, 2.0), LEGENDS_ROBOT_MAX);
+	AssertEq("at most the API bound", Legends_ScaledRobotHealth(900000, 32, 0.5, 32, 2.0), LEGENDS_ROBOT_MAX);
 	AssertEq("per human 0: the roster's health", Legends_ScaledRobotHealth(20000, 24, 0.0, 32, 1.0), 20000);
 	AssertEq("at least 1", Legends_ScaledRobotHealth(20000, 5, 0.5, 32, 0.0), 1);
 	AssertEq("negative humans are none", Legends_ScaledRobotHealth(20000, -3, 0.5, 32, 1.0), 20000);
 	// The pool still caps it afterwards, and the credit per hit is unchanged.
 	AssertEq("then capped by the pool", Legends_RobotHealth(Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0), 50000), 50000);
 	AssertEq("credit per hit unchanged", Legends_Credit(150.0, Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0)), 150);
+}
+
+void Test_PlayHealth()
+{
+	AssertTrue("one human: the base", Legends_X1000Factor(1, 5.0, 1.0, 32) == 5.0);
+	AssertTrue("no humans: the base", Legends_X1000Factor(0, 5.0, 1.0, 32) == 5.0);
+	AssertTrue("six humans: 5 + 5", Legends_X1000Factor(6, 5.0, 1.0, 32) == 10.0);
+	AssertTrue("humans past the cap do not count", Legends_X1000Factor(40, 5.0, 1.0, 10) == 14.0);
+	AssertTrue("never under 1", Legends_X1000Factor(3, 0.0, 0.0, 32) == 1.0);
+	AssertEq("without x1000 the pool points", Legends_PlayHealth(120000, 1.0), 120000);
+	AssertEq("one human, intermediate", Legends_PlayHealth(34500, 5.0), 172500);
+	AssertEq("six humans, intermediate: past 200,000", Legends_PlayHealth(92000, 10.0), 920000);
+	AssertEq("ten humans, 666", Legends_PlayHealth(240000, 14.0), 3360000);
+	AssertEq("at most the API bound", Legends_PlayHealth(900000, 14.0), LEGENDS_ROBOT_MAX);
+	AssertEq("at least 1", Legends_PlayHealth(0, 5.0), 1);
+}
+
+void Test_PoolHit()
+{
+	AssertEq("whole robot, whole points", Legends_PoolPoints(920000, 920000, 92000), 92000);
+	AssertEq("half", Legends_PoolPoints(460000, 920000, 92000), 46000);
+	AssertEq("dead", Legends_PoolPoints(0, 920000, 92000), 0);
+	AssertEq("below 0", Legends_PoolPoints(-50, 920000, 92000), 0);
+	AssertEq("without x1000 the hit itself", Legends_PoolHit(20000, 120, 20000, 20000), 120);
+	AssertEq("x10: a tenth", Legends_PoolHit(920000, 1000, 920000, 92000), 100);
+	AssertEq("still at most the cap", Legends_PoolHit(920000, 500000, 920000, 92000), 150);
+	AssertEq("no damage", Legends_PoolHit(920000, 0, 920000, 92000), 0);
+	// Hits smaller than one point add up to all of the points.
+	int health = 1000, points = 0;
+	while (health > 0)
+	{
+		points += Legends_PoolHit(health, 3, 1000, 100);
+		health -= 3;
+	}
+	AssertEq("small hits add up without a loss", points, 100);
 }
 
 void Test_ScaledInterval()
@@ -280,15 +318,15 @@ void Test_RescaleHealth()
 
 void Test_MissionTier()
 {
-	AssertEq("advanced", Legends_MissionTier("mvm_coaltown_advanced", "mvm_coaltown"), LegendMode_Advanced);
-	AssertEq("advanced1", Legends_MissionTier("mvm_bigrock_advanced1", "mvm_bigrock"), LegendMode_Advanced);
-	AssertEq("intermediate", Legends_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
-	AssertEq("expert", Legends_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
-	AssertEq("a community title", Legends_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
-	AssertEq("no difficulty: normal", Legends_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
-	AssertEq("wave 666", Legends_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
-	AssertEq("another map's mission", Legends_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
-	AssertEq("empty: normal", Legends_MissionTier("", "mvm_decoy"), LegendMode_Normal);
+	AssertEq("advanced", Titan_MissionTier("mvm_coaltown_advanced", "mvm_coaltown"), LegendMode_Advanced);
+	AssertEq("advanced1", Titan_MissionTier("mvm_bigrock_advanced1", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("intermediate", Titan_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
+	AssertEq("expert", Titan_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
+	AssertEq("a community title", Titan_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
+	AssertEq("no difficulty: normal", Titan_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
+	AssertEq("wave 666", Titan_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
+	AssertEq("another map's mission", Titan_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("empty: normal", Titan_MissionTier("", "mvm_decoy"), LegendMode_Normal);
 }
 
 void Test_ModeNames()

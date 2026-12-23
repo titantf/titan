@@ -7,13 +7,19 @@ import { ContractModel, LawModuleModel, mongoose } from "@hype/db";
 
 import { taskFilter } from "../../../progression/contract-templates";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
+import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import { JOB_LEVELS, type JobSeed } from "./seed-kit";
 import { type JobTask, rewardItemIds, writeJob } from "./write-job";
 
 type Id = mongoose.Types.ObjectId;
 
-/** `data_migrations` marker of the pool seed. */
+/**
+ * `data_migrations` markers of the pool seeds, in order. The first wrote the
+ * whole pool; a later one adds only the jobs that came after it, so an older
+ * job staff renamed or deleted is not written again.
+ */
 export const JOB_POOL_MIGRATION_ID = "job-pool-853";
+const MACHINE_ATTACKS_MIGRATION_ID = "job-pool-1482";
 
 export interface JobPoolReport {
 	created: string[];
@@ -100,24 +106,46 @@ export async function seedJobs(
 	return report;
 }
 
-/** The pool and guild jobs, once per database. Null: the marker says done. */
-export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
-	if (await markers().findOne({ _id: JOB_POOL_MIGRATION_ID })) {
+type Seeds = readonly [readonly JobSeed[], "guild" | "pool"][];
+
+/** One seed, once per database. Null: its marker says done. */
+async function seedOnce(id: string, lists: Seeds) {
+	if (await markers().findOne({ _id: id })) {
 		return null;
 	}
-	const pool = await seedJobs(POOL_JOBS, "pool");
-	const guild = await seedJobs(GUILD_JOBS, "guild");
-	const report: JobPoolReport = {
-		created: [...pool.created, ...guild.created],
-		existing: [...pool.existing, ...guild.existing],
-		skipped: [...pool.skipped, ...guild.skipped],
-	};
+	const report: JobPoolReport = { created: [], existing: [], skipped: [] };
+	for (const [seeds, origin] of lists) {
+		// biome-ignore lint/performance/noAwaitInLoops: two lists, in order
+		const part = await seedJobs(seeds, origin);
+		report.created.push(...part.created);
+		report.existing.push(...part.existing);
+		report.skipped.push(...part.skipped);
+	}
 	if (report.skipped.length === 0) {
 		await markers().updateOne(
-			{ _id: JOB_POOL_MIGRATION_ID },
+			{ _id: id },
 			{ $setOnInsert: { at: new Date(), changed: report.created.length } },
 			{ upsert: true }
 		);
 	}
 	return report;
+}
+
+/**
+ * The pool and guild jobs, then the Machine Attacks jobs of #1482, each once
+ * per database. Null: both markers say done.
+ */
+export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
+	const pool = await seedOnce(JOB_POOL_MIGRATION_ID, [
+		[POOL_JOBS, "pool"],
+		[GUILD_JOBS, "guild"],
+	]);
+	if (pool && pool.skipped.length > 0) {
+		return pool;
+	}
+	// Right after the whole pool this only sets the marker: they are in it.
+	const added = await seedOnce(MACHINE_ATTACKS_MIGRATION_ID, [
+		[NEW_MACHINE_ATTACKS_JOBS, "pool"],
+	]);
+	return pool ?? added;
 }

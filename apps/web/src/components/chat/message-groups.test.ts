@@ -12,12 +12,29 @@ import {
 	messageEntry,
 	originText,
 	unseenMaps,
+	withoutAuthors,
 } from "./message-groups";
 
 const ids = (entries: Entry[]) =>
 	groupEntries(entries).map((g) =>
 		g.kind === "msgs" ? g.msgs.map((m) => m.id) : g.kind
 	);
+
+describe("players blocked while the channel is open", () => {
+	test("their messages leave, everyone else's and other lines stay", () => {
+		const a = message("a", 0);
+		const b = message("b", 1);
+		const lines: Entry[] = [
+			messageEntry(a),
+			messageEntry(b),
+			{ id: "marker", kind: "marker" },
+		];
+		const left = withoutAuthors(lines, new Set([a.author.steamId]));
+		expect(left.map((e) => e.id)).toEqual([b.id, "marker"]);
+		// Unblocked: the same lines are back in their place.
+		expect(withoutAuthors(lines, new Set())).toBe(lines);
+	});
+});
 
 describe("bubble groups", () => {
 	test("consecutive messages of one author form one group", () => {

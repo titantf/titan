@@ -16,14 +16,14 @@ export const CATEGORY_LABELS: Record<
 	},
 	forum: { description: "Replies to your threads and posts", label: "Forum" },
 	items: {
-		description: "Items that reach you while you are away",
+		description: "Items and rewards that reach you",
 		label: "Items",
 	},
 	market: { description: "Sales and purchases on the market", label: "Market" },
-	store: { description: "Purchases, Titan+ and rewards", label: "Store" },
+	store: { description: "Purchases, deliveries and Titan+", label: "Store" },
 	support: { description: "Replies to your support tickets", label: "Support" },
 	system: { description: "Account and security notices", label: "System" },
-	team: { description: "Staff and team messages", label: "Team" },
+	team: { description: "Party, guild and faction invites", label: "Team" },
 	trading: {
 		description: "Trade offers sent to you and their results",
 		label: "Trading",
@@ -42,6 +42,7 @@ export function mergePreferences(
 		}
 	}
 	return {
+		...prefs,
 		categories,
 		eventReminders: patch.eventReminders ?? prefs.eventReminders,
 		push: patch.push ?? prefs.push,

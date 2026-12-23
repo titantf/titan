@@ -21,6 +21,7 @@ import {
 } from "@hype/game-contract";
 
 import { getBattlepass } from "../../progression/battlepass";
+import { shareBattlepassDone } from "../../social/moment-events";
 import { GameRejection } from "../core/errors";
 import type { EventCtx } from "../core/registry";
 import type { Reward, RewardHandler } from "../core/rewards";
@@ -229,6 +230,18 @@ export const grantBattlepassXp: RewardHandler = async (
 			})),
 			level,
 		});
+		if (level >= campaign.maxLevel) {
+			await shareBattlepassDone(
+				userId,
+				{ level, name: campaign.name, slug: campaign.slug },
+				{
+					now: ctx.occurredAt,
+					refId: String(campaign._id),
+					refType: "BattlepassCampaign",
+					session: ctx.session,
+				}
+			);
+		}
 	}
 	ctx.touch(steamId, "battlepass");
 	return {

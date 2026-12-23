@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { autoFill, craftableTimes, fillOrder, needsOf } from "./fill";
+import {
+	autoFill,
+	craftableTimes,
+	fillOrder,
+	freeableFor,
+	needsOf,
+} from "./fill";
 import { inputPhrase, missingText } from "./labels";
 import { limitLeft, resultTradable } from "./rules";
 import { ITEMS, SAMPLE_BLUEPRINTS } from "./sample-blueprints";
@@ -174,6 +180,19 @@ describe("what is missing", () => {
 			...copies(ITEMS.refined, 2),
 		]);
 		expect(missingText(oneShort)).toBe("1 × Refined Dust");
+	});
+
+	test("locked items are named only for a row that is short", () => {
+		const epic = own(ITEMS.energyBall, { favourite: true });
+		const inventory = [
+			epic,
+			own(ITEMS.dna, { uncraftable: true }),
+			own(ITEMS.cookies, { equipped: true }),
+			...copies(ITEMS.refined, 3),
+			own(ITEMS.refined, { listed: true }),
+		];
+		const needs = needsOf(bp("legendary-forge"), inventory);
+		expect(freeableFor(needs, inventory)).toEqual([epic]);
 	});
 
 	test("a long list is cut short", () => {

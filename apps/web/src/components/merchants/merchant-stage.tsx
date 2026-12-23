@@ -56,6 +56,8 @@ export function merchantSpec(
 		items: outfit.items,
 		pose: outfit.pose ?? held,
 		team,
+		// Where he rests here: tf-stage turns a Heavy further, for his minigun.
+		yaw: STAGE_YAW,
 	};
 }
 

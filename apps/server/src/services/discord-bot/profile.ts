@@ -2,6 +2,7 @@
 // in the game besides: playtime, guild, Titan+ or staff badge and the badges
 // they own. Who may see whom is decided in data.ts only, so /rank and /profile
 // can never disagree about a hidden player.
+import { FEATURED_ITEM_TYPES } from "@hype/contracts/featured-items";
 import {
 	cleanItemName,
 	InventoryItemModel,
@@ -17,7 +18,6 @@ import { hours } from "../guilds/dto";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
 import { playtimeOf } from "../social/profile-analysis";
-import { FEATURED_TYPES } from "../social/profiles";
 import { findPlayer, linkedPlayer } from "./data";
 import type { ProfileLookup } from "./game-schemas";
 
@@ -26,7 +26,9 @@ const BADGES_SHOWN = 4;
 
 async function badgesOf(userId: string) {
 	// A small, indexed set: only the player's rows of these items are read.
-	const badges = await StoreItemModel.find({ type: { $in: FEATURED_TYPES } })
+	const badges = await StoreItemModel.find({
+		type: { $in: [...FEATURED_ITEM_TYPES] },
+	})
 		.select("name image")
 		.sort({ _id: -1 })
 		.lean();

@@ -1,13 +1,13 @@
 "use client";
 
-import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
+import { useId, useState } from "react";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
-import { PLAYER_SETTINGS_KEY } from "@/components/core/use-player-settings";
-import { IntentLink } from "@/components/site/intent-link";
+import { usePlayerSettings } from "@/components/core/use-player-settings";
 import { TitanMark } from "@/components/site/logo";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
@@ -29,6 +29,11 @@ import type {
 import { useExtraCards } from "./extra-cards";
 import { LEATHERS, type PocketCard, PocketWallet } from "./pocket-wallet";
 import { type CardAction, WalletCardBody } from "./wallet-card-body";
+
+const LeatherChoice = dynamic(
+	() => import("./leather-choice").then((m) => m.LeatherChoice),
+	{ ssr: false }
+);
 
 const history = (currency: WalletCurrency) =>
 	`/bank/history?currency=${currency}` as Route;
@@ -155,6 +160,39 @@ const ordered = (overview: WalletsOverview): WalletView[] =>
 			}
 	);
 
+/** The bottom of a popover or a phone's sheet may be out of view. */
+function bringIntoView(node: HTMLElement | null) {
+	node?.scrollIntoView({ block: "nearest" });
+}
+
+/** "Change the leather": its picker opens here, under the wallet (#1525). */
+function ChangeLeather() {
+	const [open, setOpen] = useState(false);
+	const id = useId();
+	return (
+		<div className="mt-2 text-center text-muted-foreground text-xs">
+			<button
+				aria-controls={open ? id : undefined}
+				aria-expanded={open}
+				className="underline-offset-4 hover:text-foreground hover:underline"
+				onClick={() => setOpen((old) => !old)}
+				type="button"
+			>
+				Change the leather
+			</button>
+			{open ? (
+				<div
+					className="flex min-h-11 items-center justify-center gap-3 pt-2"
+					id={id}
+					ref={bringIntoView}
+				>
+					<LeatherChoice />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
 /**
  * The viewer's wallet as cards in leather (#968): credits, gems and lucky
  * coins from `GET /api/commerce/wallets`, then reward tickets and XP
@@ -178,12 +216,7 @@ export function CurrencyWallet({
 		queryFn: () => api.get<WalletsOverview>("/api/commerce/wallets"),
 		queryKey: ["commerce", "wallets"],
 	});
-	const settings = useQuery({
-		enabled: signedIn,
-		queryFn: () => api.get<PlayerSettingsResponse>("/api/core/player-settings"),
-		queryKey: PLAYER_SETTINGS_KEY,
-		refetchOnWindowFocus: false,
-	});
+	const settings = usePlayerSettings({ enabled: signedIn });
 	const extra = useExtraCards(me, onNavigate);
 	const pick = Number(settings.data?.values.walletLeather ?? 0);
 	const leather = LEATHERS[pick] ?? "onyx";
@@ -213,17 +246,7 @@ export function CurrencyWallet({
 					/>
 				)}
 			</QueryView>
-			{signedIn ? (
-				<p className="mt-2 text-center text-muted-foreground text-xs">
-					<IntentLink
-						className="underline-offset-4 hover:text-foreground hover:underline"
-						href={"/loadout?tab=site#setting-walletLeather" as Route}
-						onClick={onNavigate}
-					>
-						Change the leather
-					</IntentLink>
-				</p>
-			) : null}
+			{signedIn ? <ChangeLeather /> : null}
 		</section>
 	);
 }

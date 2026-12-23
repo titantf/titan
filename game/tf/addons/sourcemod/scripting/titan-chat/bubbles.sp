@@ -12,7 +12,9 @@
 //   annotation id per speaker: a new bubble replaces the old one);
 // - says the phrase through the normal chat path (Say_Log + Say_Broadcast:
 //   name formatting, hideChat, team rules);
-// - a disguised or cloaked Spy's bubble and line go to their own team only;
+// - a hidden player's bubble and line go to their own team only (cloak, Dead
+//   Ringer, invisible, disguised: titan/hidden.inc, #1446), and a bubble that
+//   is up leaves the other screens the moment its speaker hides;
 // - one bubble per TITAN_FX_BUBBLE_COOLDOWN seconds; dead, spectating and
 //   gagged players cannot use one.
 // Phrases are written by staff (players never type them); the server checks
@@ -24,6 +26,7 @@
 
 static char g_sBubble[MAXPLAYERS + 1][BUBBLE_SLOTS][BUBBLE_PHRASE_LEN];
 static float g_fBubbleReady[MAXPLAYERS + 1];
+static float g_fBubbleUntil[MAXPLAYERS + 1]; // game time the bubble on screen ends (0 = none)
 
 void Bubbles_Init()
 {
@@ -37,6 +40,7 @@ void Bubbles_Init()
 void Bubbles_OnPutInServer(int client)
 {
 	g_fBubbleReady[client] = 0.0;
+	g_fBubbleUntil[client] = 0.0;
 	for (int i = 0; i < BUBBLE_SLOTS; i++)
 	{
 		g_sBubble[client][i][0] = '\0';
@@ -127,10 +131,14 @@ public int Menu_ChatBubbles(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-static bool Bubbles_IsSpyHidden(int client)
+/** The speaker hides while their bubble is up: only their own team keeps it (#1446). */
+void Bubbles_OnConditionAdded(int client, TFCond condition)
 {
-	return TF2_IsPlayerInCondition(client, TFCond_Disguised) || TF2_IsPlayerInCondition(client, TFCond_Cloaked)
-		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed);
+	if (g_fBubbleUntil[client] > GetGameTime() && Titan_HidesCondition(condition))
+	{
+		g_fBubbleUntil[client] = 0.0;
+		Bubbles_Hide(client, true);
+	}
 }
 
 /** Say quick slot `slot` (0-7) of `client`. */
@@ -159,7 +167,7 @@ void Bubbles_Use(int client, int slot)
 		return;
 	}
 	g_fBubbleReady[client] = now + float(TITAN_FX_BUBBLE_COOLDOWN);
-	bool teamOnly = Bubbles_IsSpyHidden(client);
+	bool teamOnly = Titan_IsHidden(client);
 	// Every viewer's settings first (chatBubbles, hideChat), as Say does.
 	Cache_RefreshAllSettings();
 	Bubbles_Show(client, g_sBubble[client][slot], teamOnly);
@@ -167,7 +175,7 @@ void Bubbles_Use(int client, int slot)
 	Say_Broadcast(client, g_sBubble[client][slot], teamOnly, false);
 }
 
-/** Who sees `speaker`'s bubble: near, bubbles on, and own team only for a hidden Spy. */
+/** Who sees `speaker`'s bubble: near, bubbles on, and own team only for a hidden player. */
 static bool Bubbles_CanSee(int viewer, int speaker, const float origin[3], bool teamOnly)
 {
 	if (!Chat_IsHuman(viewer))
@@ -221,10 +229,11 @@ static void Bubbles_Show(int speaker, const char[] phrase, bool teamOnly)
 		}
 	}
 	event.Cancel();
+	g_fBubbleUntil[speaker] = teamOnly ? 0.0 : GetGameTime() + float(TITAN_FX_BUBBLE_SECONDS);
 }
 
-/** Remove `speaker`'s bubble from every screen (they left). */
-static void Bubbles_Hide(int speaker)
+/** Remove `speaker`'s bubble from every other screen (they left), or only from those not on their team (they hid). */
+static void Bubbles_Hide(int speaker, bool othersOnly = false)
 {
 	Event event = CreateEvent("hide_annotation", true);
 	if (event == null)
@@ -234,7 +243,8 @@ static void Bubbles_Hide(int speaker)
 	event.SetInt("id", BUBBLE_ANNOTATION_BASE + speaker);
 	for (int viewer = 1; viewer <= MaxClients; viewer++)
 	{
-		if (viewer != speaker && Chat_IsHuman(viewer))
+		if (viewer != speaker && Chat_IsHuman(viewer)
+			&& !(othersOnly && GetClientTeam(viewer) == GetClientTeam(speaker)))
 		{
 			event.FireToClient(viewer);
 		}

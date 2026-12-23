@@ -14,6 +14,7 @@ import {
 	type Query,
 	withQuery,
 } from "@/lib/api-client";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { asApiDown } from "./api-down";
 import { isRepeatable, throughRestart } from "./api-restart";
 import { BANNED_PATH, isBannedError } from "./ban-lockout";
@@ -151,7 +152,8 @@ export const apiGetPublicForPage = <T>(path: string, query?: Query) =>
 /**
  * GET for page data: 401 → redirect to /login (back to `callbackURL`),
  * 403/404 and a malformed id (400 `VALIDATION_ERROR`) → `notFound()`
- * (rendered inside the site shell). Other errors
+ * (rendered inside the site shell). A 403 the normal Steam sign-in lifts (in
+ * game, #1561) reaches the boundary, which offers it. Other errors
  * bubble to the nearest error boundary. Use this in server pages instead of
  * letting an ApiError surface as a generic 500.
  */
@@ -163,7 +165,7 @@ export async function apiGetForPage<T>(
 	try {
 		return await apiGet<T>(path, query);
 	} catch (error) {
-		if (error instanceof ApiError) {
+		if (error instanceof ApiError && !needsFullSignIn(error)) {
 			if (error.status === 401) {
 				redirect(
 					`/login?callbackURL=${encodeURIComponent(callbackURL ?? "/")}` as Route

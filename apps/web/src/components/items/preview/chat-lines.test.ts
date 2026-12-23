@@ -124,13 +124,15 @@ describe("text items", () => {
 			name: "AFK",
 			type: "Spectator Tag",
 		};
-		expect(texts(item)).toEqual(["AFK Pootis : gg"]);
+		expect(texts(item)).toEqual(["*AFK* Pootis : gg"]);
 		expect(nameColors(item)).toEqual([CHAT_WHITE]);
 	});
 
 	test("a Dead Tag stands in front of the name", () => {
 		const item = { function: "#FFFFFF|RIP", name: "RIP", type: "Dead Tag" };
-		expect(texts(item)[0]).toBe("RIP Pootis : gg");
+		expect(texts(item)[0]).toBe("*RIP* Pootis : gg");
+		const starred = { ...item, function: "#FFFFFF|*RIP*" };
+		expect(texts(starred)[0]).toBe("*RIP* Pootis : gg");
 	});
 
 	test("messages keep the name's own colour", () => {

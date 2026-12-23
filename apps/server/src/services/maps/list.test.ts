@@ -20,17 +20,24 @@ describe("liveByMap", () => {
 			{ state: null } as unknown as Views[number],
 		]);
 		expect(live.get("cp_badlands")).toEqual({
-			players: 22,
+			players: 24,
 			rotation: 0,
 			servers: 2,
 		});
-		// More bots than players never makes a negative count.
+		// The live count is people only: bots take nothing off it (#1526).
 		expect(live.get("koth_viaduct")).toEqual({
-			players: 0,
+			players: 3,
 			rotation: 0,
 			servers: 1,
 		});
 		expect(live.size).toBe(2);
+	});
+
+	test("a running Workshop map counts for the map of its name", () => {
+		const live = liveByMap([view("workshop/pl_polar.ugc123", 9, 1)]);
+		expect([...live]).toEqual([
+			["pl_polar", { players: 9, rotation: 0, servers: 1 }],
+		]);
 	});
 
 	test("servers with the map in rotation, counted once per server", () => {

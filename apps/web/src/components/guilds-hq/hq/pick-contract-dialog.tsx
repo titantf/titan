@@ -43,8 +43,8 @@ function OptionCard({
 	return (
 		<div
 			className={cn(
-				"relative flex flex-col gap-3 rounded-xl border bg-card p-3.5 has-focus-visible:ring-3 has-focus-visible:ring-ring",
-				checked ? "border-foreground ring-1 ring-foreground" : "hover:bg-tint"
+				"relative flex flex-col gap-3 rounded-xl bg-card p-3.5 has-focus-visible:ring-3 has-focus-visible:ring-ring",
+				checked ? "ring-1 ring-foreground" : "hover:bg-tint"
 			)}
 		>
 			{/* The radio covers the card: one click or arrow key takes the choice. */}

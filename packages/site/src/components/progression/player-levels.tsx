@@ -154,6 +154,7 @@ function ChipParts({
  * Fills, not rules: `onMuted` for chips that sit on a muted panel.
  * The career and season chips open the badge window (#773) on their badges,
  * the R mark on the rebirth badges; `steamId` and `name` say whose they are.
+ * The battle pass chip opens it on its ticket (#1430).
  */
 export function PlayerLevelChips({
 	className,
@@ -213,6 +214,22 @@ export function PlayerLevelChips({
 										</BadgeTrigger>
 									)}
 								/>
+							</BadgeTrigger>
+						</li>
+					);
+				}
+				if (l.kind === "pass") {
+					return (
+						<li className="inline-flex max-w-full" key={l.kind}>
+							<BadgeTrigger
+								className={chip}
+								request={{
+									source: { kind: "pass", level: chipLevel(l) },
+									who: name ?? "You",
+								}}
+								title={chipTitle(l)}
+							>
+								<ChipParts l={l} />
 							</BadgeTrigger>
 						</li>
 					);

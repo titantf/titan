@@ -12,7 +12,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
-import { challengeCatalog } from "../../../services/game/challenges-contracts/challenges";
+import { challengeCatalog } from "../../../services/game/challenges-contracts/challenge-catalog";
 import {
 	contractOfferDetail,
 	contractOffers,

@@ -4,6 +4,7 @@ import {
 	DAILY_TITLE_GRADIENTS,
 	TITAN_PLUS_GRADIENT,
 } from "@hype/contracts/title-gradient";
+import { titleDef } from "@hype/contracts/titles-catalog";
 import { Button } from "@hype/ui/components/button";
 import { ColorPicker } from "@hype/ui/components/color-picker";
 import { useState } from "react";
@@ -19,10 +20,7 @@ const MAX_PICKS = 4;
 const PRESETS: readonly { name: string; picks: readonly string[] }[] = [
 	{ name: "Titan+", picks: TITAN_PLUS_GRADIENT.stops.slice(0, 4) },
 	...Object.entries(DAILY_TITLE_GRADIENTS).map(([id, gradient]) => ({
-		name: id
-			.split("-")
-			.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-			.join(" "),
+		name: titleDef(id)?.name ?? id,
 		picks: gradient.stops,
 	})),
 ];

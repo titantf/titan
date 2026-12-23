@@ -12,7 +12,9 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import type { CommentItemProps } from "./comment-item";
+import { ROW_LOOK } from "./comment-layout";
 import { errorToast } from "./feedback";
+import { PostRow } from "./post-row";
 import type { FeedComment } from "./types";
 
 /**
@@ -97,47 +99,33 @@ function HeldActions({
 export function HeldComment({
 	comment,
 	layout,
-	nested = false,
 	onDeleted,
 	onApproved,
 	reviewsReplies = false,
 }: CommentItemProps) {
-	const page = layout === "page";
-	const sheet = layout === "sheet";
-	const avatarSize =
-		sheet || !(nested || layout === "inline") ? "default" : "sm";
+	const look = ROW_LOOK[layout];
 	return (
 		<li
-			className={cn(
-				"flex gap-3 rounded-2xl py-2",
-				page && "px-4 py-3",
-				sheet && "px-4",
-				nested && "pl-0"
-			)}
+			className={look.padding}
 			data-comment=""
 			data-comment-id={comment.id}
 			data-held=""
 		>
-			<AuthorAvatar
-				author={comment.author}
-				className={cn(sheet && "size-7", "opacity-70")}
-				size={avatarSize}
-			/>
-			<div className="min-w-0 flex-1">
-				<div
-					className={cn(
-						"flex min-w-0 flex-wrap items-center gap-1.5 text-muted-foreground",
-						sheet ? "text-[13px]" : "text-xs"
-					)}
-				>
-					<AuthorLine author={comment.author} />
-					<span aria-hidden="true">·</span>
-					<span className="font-medium">Waiting for approval</span>
-				</div>
+			<PostRow
+				avatar={
+					<AuthorAvatar
+						author={comment.author}
+						className={cn(look.avatar.className, "opacity-70")}
+						size={look.avatar.size}
+					/>
+				}
+				heading={<AuthorLine author={comment.author} />}
+				when={<span className="font-medium">Waiting for approval</span>}
+			>
 				<PostBody
 					className="mt-0.5 opacity-80"
 					html={comment.html}
-					textClassName={page ? "text-[15px]" : undefined}
+					textClassName={layout === "page" ? "text-[15px]" : undefined}
 				/>
 				<HeldActions
 					comment={comment}
@@ -145,7 +133,7 @@ export function HeldComment({
 					onDropped={onDeleted}
 					reviewsReplies={reviewsReplies}
 				/>
-			</div>
+			</PostRow>
 		</li>
 	);
 }

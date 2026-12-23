@@ -2,7 +2,8 @@
 //! author publishes it and checked against the SHA-256 of the archive and of
 //! every file in it (`lists/<key>.txt`: hash, size, path), so nothing changes
 //! without a launcher release. mysthud is Titan's own and follows its GitHub
-//! releases instead (see [`super::release`]).
+//! releases instead (see [`super::release`]). The payload bar one is made from
+//! the player's own TF2 (see [`super::payload_bar`]).
 
 use super::unpack::Format;
 use crate::content::manifest::LocalFile;
@@ -42,6 +43,8 @@ pub enum Contents {
     /// Newer versions come from a GitHub release; the archive's own digest
     /// is what is checked.
     Release { files: u64 },
+    /// Made here from TF2's own files; there is no archive.
+    Built,
 }
 
 pub const MODS: &[Mod] = &[
@@ -136,6 +139,19 @@ pub const MODS: &[Mod] = &[
         format: Format::Spray,
         contents: Contents::Spray,
     },
+    Mod {
+        key: "payload-bar",
+        name: "Clear Payload Bar",
+        description: "Moves TF2's empty bomb meter off the payload bar on Attack on Teufort payload maps. For TF2's default HUD only.",
+        group: None,
+        version: "1.0",
+        published_at: "2026-12-23T00:00:00Z",
+        url: "",
+        size: 5_061,
+        sha256: "",
+        format: Format::Built,
+        contents: Contents::Built,
+    },
 ];
 
 pub fn find(key: &str) -> Option<&'static Mod> {
@@ -148,7 +164,7 @@ impl Mod {
         let mut files: Vec<LocalFile> = match self.contents {
             Contents::Listed(list) => list.lines().filter_map(parse_line).collect(),
             Contents::Spray => super::unpack::spray_files(self.size, self.sha256),
-            Contents::Release { .. } => return None,
+            Contents::Release { .. } | Contents::Built => return None,
         };
         files.sort_by(|a, b| a.path.cmp(&b.path));
         Some(files)

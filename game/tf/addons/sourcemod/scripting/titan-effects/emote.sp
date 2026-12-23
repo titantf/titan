@@ -1,13 +1,11 @@
 // titan-effects: emotes (legacy titan/item/type/emote.sp, the emote parts of
 // titan/item/function/event.sp and titan/external/idle.sp).
 //
-// An emote is an env_sprite parented to an invisible anchor on the player's
-// head, only transmitted to players with the content pack. `em`/`emote` opens
+// An emote is an env_sprite parented to an invisible anchor over the player's
+// head (emote_layout.sp), gone while they are hidden (#1446), only transmitted to players with the content pack. `em`/`emote` opens
 // the slot menu (or `em <1-8>` uses a slot directly); "Random" picks one of the
 // equipped emotes on every spawn. AFK players get the AFK sprite, and only
 // while they are AFK: the rules are in emote_pure.sp.
-
-#define EMOTE_OFFSET 100.0
 
 int g_iEmoteAnchor[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** Sprite to show (kept across death/cloak, cleared by "Remove"). */
@@ -27,6 +25,7 @@ void Emote_Init()
 	HookEvent("player_hurt", Event_EmoteHurt);
 	HookEvent("player_builtobject", Event_EmoteBuilt);
 	CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);
+	EmoteLayout_Init();
 }
 
 void Emote_OnClientPutInServer(int client)
@@ -363,7 +362,8 @@ void Emote_Create(int client, const char[] sprite)
 		Emote_Remove(client, false);
 	}
 	strcopy(g_sCurrentEmote[client], sizeof(g_sCurrentEmote[]), sprite);
-	if (!Titan_CanSpawnEntity())
+	// Hidden: only remembered, Frame_EffectsUnhide draws it.
+	if (Titan_IsHidden(client) || !Titan_CanSpawnEntity())
 	{
 		return;
 	}
@@ -414,11 +414,10 @@ void Emote_Create(int client, const char[] sprite)
 	AcceptEntityInput(anchor, "DisableMotion");
 	AcceptEntityInput(anchor, "DisableShadow");
 
-	float offset[3];
-	offset[2] = EMOTE_OFFSET;
-	Titan_SetParent(client, anchor, "head", offset);
+	Titan_SetParent(client, anchor);
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
+	EmoteLayout_Start(client, anchor, spriteEnt);
 
 	Emote_Particle(client, origin, "ExplosionCore_sapperdestroyed");
 }
@@ -468,7 +467,7 @@ void Emote_Remove(int client, bool discard)
 	AcceptEntityInput(anchor, "KillHierarchy");
 }
 
-/** Cloaked: hide the sprite but keep it for later. */
+/** Hidden (cloaked, disguised...): take the sprite away but keep it for later. */
 void Emote_Hide(int client)
 {
 	Emote_Remove(client, false);

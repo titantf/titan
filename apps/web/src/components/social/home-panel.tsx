@@ -7,6 +7,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { HomePanel } from "@/components/social/types";
@@ -51,7 +52,12 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 											{n.title}
 										</p>
 										<p className="text-muted-foreground text-xs">
-											{n.kind} · {fmtDate(n.date)}
+											{n.kind} ·{" "}
+											{n.kind === "Blog" ? (
+												<ViewerDate at={n.date} />
+											) : (
+												fmtDate(n.date)
+											)}
 											{n.pinned ? " · Pinned" : ""}
 										</p>
 									</Link>

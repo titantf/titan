@@ -12,9 +12,13 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
+import {
+	useLinkAccount,
+	useLinkErrorToast,
+} from "@/components/core/link-account";
 import {
 	OptionSelect,
 	SettingRow,
@@ -27,14 +31,10 @@ import { QueryView } from "@/components/site/query-state";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { api } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { linkErrorMessage } from "./link-errors";
-
 const KEY = ["core", "connections"] as const;
-const PAGE = "/settings/connections";
 
 const ICONS: Record<LinkedAccountProvider, ReactNode> = {
 	discord: <DiscordIcon className="size-4" />,
@@ -78,22 +78,6 @@ const SAMPLE_CONNECTIONS: Connections = {
 	githubEnabled: true,
 	steam: { linkedAt: null, steamId: "76561197984957085" },
 };
-
-/** Show the reason once after an OAuth round trip that failed, then clean the URL. */
-function useLinkErrorToast() {
-	useEffect(() => {
-		const params = new URLSearchParams(window.location.search);
-		const code = params.get("error");
-		if (!code) {
-			return;
-		}
-		toast.error(linkErrorMessage(code));
-		params.delete("error");
-		params.delete("error_description");
-		const rest = params.toString();
-		window.history.replaceState(null, "", rest ? `${PAGE}?${rest}` : PAGE);
-	}, []);
-}
 
 function linkedText(provider: LinkedAccountProvider, account: LinkedAccount) {
 	const since = `Connected ${formatDate(account.linkedAt)}`;
@@ -209,19 +193,7 @@ function LinkedAccountRow({
 	const queryClient = useQueryClient();
 	const switchId = useId();
 	const name = LINKED_ACCOUNT_NAMES[provider];
-	const link = useMutation({
-		mutationFn: async () => {
-			const result = await authClient.linkSocial({
-				callbackURL: PAGE,
-				errorCallbackURL: PAGE,
-				provider,
-			});
-			if (result.error) {
-				throw new Error(result.error.message ?? `Could not connect ${name}`);
-			}
-		},
-		onError: (failure) => toast.error(errorMessage(failure)),
-	});
+	const link = useLinkAccount(provider);
 	const unlink = useMutation({
 		mutationFn: () => api.delete(`/api/core/settings/connections/${provider}`),
 		onError: (failure) => toast.error(errorMessage(failure)),

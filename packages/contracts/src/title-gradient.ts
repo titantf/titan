@@ -15,15 +15,16 @@
 // a plain "RRGGBB" is a solid colour), in the site's TitleRef and in the game
 // snapshot (`profile.title.gradient`, stops lifted to read on black).
 //
-// The Titan+ title and each title of the day have a preset, found by their
-// registry key; any other title can carry its own spec. `blendTitleGradient`
-// works out a full gradient from a few picked colours (OKLab, so the steps
-// look even), for the item designer.
+// The Titan+ title, each title of the day and each region owner have a preset,
+// found by their registry key; any other title can carry its own spec.
+// `blendTitleGradient` works out a full gradient from a few picked colours
+// (OKLab, so the steps look even), for the item designer.
 //
 // Pure functions: web, native and the server import this file.
+import { isPlayerRegion, type PlayerRegion } from "./player-regions";
 import { liftForGame } from "./title-colour";
 import { PLUS_TITLE_KEY } from "./title-keys";
-import type { DailyTitleId } from "./titles-catalog";
+import { type DailyTitleId, regionOfTitle } from "./titles-catalog";
 
 export const TITLE_GRADIENT_MODES = ["sweep", "pulse"] as const;
 export type TitleGradientMode = (typeof TITLE_GRADIENT_MODES)[number];
@@ -114,9 +115,11 @@ export const TITAN_PLUS_GRADIENT: TitleGradient = {
 };
 
 /**
- * A gradient of its own for each title of the day (#1343), in the title's
- * family colour (giving and community warm, playing cool, trading green and
- * gold), each with its own pace. Every stop reads on black.
+ * A gradient of its own for each title of the day (#1343, #1432), each with
+ * its own pace, drawn from what the title is about: gift wrap, a hard hat's
+ * yellow, the light outside the spawn doors through the day, wanted posters,
+ * a cart on its rails, unusual hats, a critical hit's red and blue, confetti,
+ * a Medic's heart. Every stop reads on black.
  */
 export const DAILY_TITLE_GRADIENTS: Readonly<
 	Record<DailyTitleId, TitleGradient>
@@ -124,52 +127,78 @@ export const DAILY_TITLE_GRADIENTS: Readonly<
 	"arms-dealer": {
 		mode: "sweep",
 		period: 7,
-		stops: ["9BE07A", "F2D46B", "6BE0C2"],
+		stops: ["B98CFF", "FF9BE8", "8CF0C8"],
 	},
 	"clock-puncher": {
 		mode: "pulse",
-		period: 8,
-		stops: ["7DB4E6", "B3E5FF", "FFE08A"],
+		period: 9,
+		stops: ["8FB8FF", "C9B8FF", "FFC7A8"],
 	},
 	"coin-shark": {
-		mode: "sweep",
-		period: 5,
-		stops: ["FFD54F", "FFF3B0", "E7B53B", "8CE0D0"],
+		mode: "pulse",
+		period: 3,
+		stops: ["FF6464", "FFF4A8", "6FB8FF"],
 	},
 	"contract-killer": {
 		mode: "sweep",
 		period: 6,
-		stops: ["FF6B6B", "E8E8F0", "FF9F6B"],
+		stops: ["FF7A5C", "F4E2C8", "D99A5B"],
 	},
 	"crowd-pleaser": {
-		mode: "pulse",
+		mode: "sweep",
 		period: 5,
-		stops: ["FF7AB8", "FFB36B", "FFE36B", "FF7A7A"],
+		stops: ["FF7AB8", "FFC04D", "F6FF7A", "6BF0B0", "7FC8FF"],
 	},
 	"fast-learner": {
 		mode: "sweep",
 		period: 4,
-		stops: ["5FD3FF", "D6F7FF", "8C9CFF", "FFF07A"],
+		stops: ["FFD84A", "FFF6C2", "FF9F43"],
 	},
 	"gift-giver": {
 		mode: "sweep",
 		period: 6,
-		stops: ["FF7A7A", "FFC36B", "FF9BD6"],
+		stops: ["FF6F6F", "FFF1DC", "7FE08A", "FFD27A"],
 	},
 	"helping-hand": {
-		mode: "sweep",
-		period: 8,
-		stops: ["FF9A8A", "FFD3C2", "9AE6B4"],
+		mode: "pulse",
+		period: 5,
+		stops: ["FF7F8E", "FFE9EC", "FFC46B"],
 	},
 	"task-master": {
-		mode: "pulse",
-		period: 6,
-		stops: ["8CE0A8", "7DB4E6", "C7A6FF"],
+		mode: "sweep",
+		period: 5,
+		stops: ["6FC3FF", "E4F6FF", "4FE0E0"],
 	},
+};
+
+const regionGradient = (...stops: string[]): TitleGradient => ({
+	mode: "sweep",
+	period: 8,
+	stops,
+});
+
+/** Each region owner's own colours (#1432), the first being its tone. */
+export const REGION_TITLE_GRADIENTS: Readonly<
+	Record<PlayerRegion, TitleGradient>
+> = {
+	asia: regionGradient("FF8585", "FFD0D0", "FFC86B"),
+	eu: regionGradient("74AEFF", "DCE9FF", "FFE27A"),
+	mea: regionGradient("F0D264", "FFF5C9", "E8A95C"),
+	na: regionGradient("B79BFF", "F0E6FF", "8FC7FF"),
+	oce: regionGradient("FFAA4D", "FFE2B0", "FF8A7A"),
+	sa: regionGradient("9BDD5C", "F3FF9E", "4FE0A0"),
+	sea: regionGradient("35D6BE", "B8FFE9", "6FE3FF"),
 };
 
 /** Key prefix of a title of the day's item ("leaderboard.daily.gift-giver"). */
 const DAILY_KEY_PREFIX = "leaderboard.daily.";
+/** Key prefix of a region owner's item ("leaderboard.region.sea"). */
+const REGION_KEY_PREFIX = "leaderboard.region.";
+
+const dailyGradient = (id: string): TitleGradient | null =>
+	Object.hasOwn(DAILY_TITLE_GRADIENTS, id)
+		? DAILY_TITLE_GRADIENTS[id as DailyTitleId]
+		: null;
 
 /** The preset of a title's registry key, null when it has none. */
 export function presetTitleGradient(
@@ -179,12 +208,22 @@ export function presetTitleGradient(
 		return TITAN_PLUS_GRADIENT;
 	}
 	if (key?.startsWith(DAILY_KEY_PREFIX)) {
-		const id = key.slice(DAILY_KEY_PREFIX.length);
-		return Object.hasOwn(DAILY_TITLE_GRADIENTS, id)
-			? DAILY_TITLE_GRADIENTS[id as DailyTitleId]
-			: null;
+		return dailyGradient(key.slice(DAILY_KEY_PREFIX.length));
+	}
+	if (key?.startsWith(REGION_KEY_PREFIX)) {
+		const region = key.slice(REGION_KEY_PREFIX.length);
+		return isPlayerRegion(region) ? REGION_TITLE_GRADIENTS[region] : null;
 	}
 	return null;
+}
+
+/**
+ * The gradient of a title by its catalogue id ("gift-giver",
+ * "region-owner:sea"), null for an id the catalogue does not know.
+ */
+export function catalogueTitleGradient(id: string): TitleGradient | null {
+	const region = regionOfTitle(id);
+	return region ? REGION_TITLE_GRADIENTS[region] : dailyGradient(id);
 }
 
 /**

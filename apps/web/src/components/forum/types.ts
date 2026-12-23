@@ -82,6 +82,7 @@ export const FEED_LABELS: Record<ThreadFeed | "overview", string> = {
 	overview: "Overview",
 	recent: "Recent Activity",
 	search: "Search",
+	solved: "Solved",
 	subscribed: "Subscribed",
 	top: "Top",
 	trending: "Trending",

@@ -60,19 +60,36 @@ describe("loadout payload", () => {
 		expect(samePayload(payload, loadoutPayload(back, NO_CATALOG))).toBe(true);
 	});
 
-	test("keeps skins, wears, every effect and the taunt", () => {
+	test("keeps skins, wears, sheens, every effect and the taunt", () => {
 		const loadout: LoadoutLink = {
 			...SOLDIER,
 			kit: {
 				cosmetic1: { defindex: 378, paint: 15_185_211, unusual: 13 },
 				cosmetic2: { defindex: 31_101, unusual: 3001 },
-				primary: { defindex: 205, skin: 0, unusual: 701, wear: 2 },
+				melee: { defindex: 128, killstreak: 1 },
+				primary: {
+					defindex: 205,
+					killstreak: 3,
+					sheen: 4,
+					skin: 0,
+					unusual: 701,
+					wear: 2,
+				},
 				taunt: { defindex: 1118, unusual: 3002 },
 			},
 		};
 		const payload = loadoutPayload(loadout, NO_CATALOG);
 		expect(payload.items).toEqual([
-			{ defindex: 205, skin: 0, slot: "primary", unusual: 701, wear: 2 },
+			{
+				defindex: 205,
+				killstreak: 3,
+				sheen: 4,
+				skin: 0,
+				slot: "primary",
+				unusual: 701,
+				wear: 2,
+			},
+			{ defindex: 128, killstreak: 1, slot: "melee" },
 			{ defindex: 378, paint: 15_185_211, slot: "cosmetic", unusual: 13 },
 			{ defindex: 31_101, slot: "cosmetic", unusual: 3001 },
 			{ defindex: 1118, slot: "taunt", unusual: 3002 },

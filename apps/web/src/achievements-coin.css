@@ -134,14 +134,14 @@
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		:root:not([data-quiet]) .ach-coin:not([data-tier="none"]):hover,
 		:root:not([data-quiet])
-			:is(.ach-card, .ach-shelf > span, .t2-coins__row > span):hover
+			:is(.ach-card, .ach-shelf-item, .t2-coins__row > span):hover
 			.ach-coin:not([data-tier="none"]) {
 			--ex: calc(var(--t) * 0.7);
 			transform: perspective(calc(var(--s) * 5)) rotateX(16deg) rotateY(-22deg);
 		}
 		:root:not([data-quiet]) .ach-coin:hover .ach-coin-face::after,
 		:root:not([data-quiet])
-			:is(.ach-card, .ach-shelf > span, .t2-coins__row > span):hover
+			:is(.ach-card, .ach-shelf-item, .t2-coins__row > span):hover
 			.ach-coin-face::after {
 			animation: ach-sweep 700ms ease-out both;
 		}

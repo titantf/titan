@@ -1,6 +1,7 @@
 // Browser mock of the settings (src-tauri/src/settings.rs and
 // account_settings.rs), split out of mock.ts. Scenario: `settings-on-site`
 // (the theme and launch options were changed on titan.tf).
+import { createNoticesMock } from "./mock-notices";
 import type { Commands, Settings } from "./types";
 
 type SettingsCommands = {
@@ -65,13 +66,20 @@ export function createSettingsMock(
 					Math.max(1, Math.round(patch.concurrency))
 				);
 			}
-			const { autoUpdateContent, closeToTray, linkHandler, tf2Path } = patch;
+			const {
+				autoUpdateContent,
+				closeToTray,
+				linkHandler,
+				tf2Path,
+				windowsNotifications,
+			} = patch;
 			Object.assign(
 				settings,
 				autoUpdateContent === undefined ? null : { autoUpdateContent },
 				closeToTray === undefined ? null : { closeToTray },
 				linkHandler === undefined ? null : { linkHandler },
-				tf2Path === undefined ? null : { tf2Path }
+				tf2Path === undefined ? null : { tf2Path },
+				windowsNotifications === undefined ? null : { windowsNotifications }
 			);
 			settings.appearance =
 				patch.appearance ?? settings.appearance ?? patch.localAppearance;
@@ -84,5 +92,7 @@ export function createSettingsMock(
 			return settings;
 		},
 	};
-	return { commands };
+	return {
+		commands: { ...commands, ...createNoticesMock(scenarios).commands },
+	};
 }

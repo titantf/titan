@@ -61,6 +61,14 @@ export const MODS: Record<string, ModInfo> = {
 		note: "It changes how some weapons look on your PC only.",
 		team: "red",
 	},
+	"payload-bar": {
+		art: artIn("/packs/maps-payload", 0, "/packs/hud.webp"),
+		by: "Titan",
+		kind: "HUD tweak",
+		links: [],
+		note: "The meter moves to the right edge of the screen, and still shows the bomb in bomb missions. It only works with TF2's default HUD, and turns itself off when you use another one.",
+		team: "brand",
+	},
 	"qr-spray": {
 		art: { ...artIn("/extras/spray", 0, "/packs/spray.webp"), fit: true },
 		by: "Titan",

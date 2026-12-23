@@ -25,6 +25,7 @@ import { type LobbyMe, YouFigure } from "../lobby/you-figure";
 import { type MapBackdrop, mapBackdrop } from "../map-pictures";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
+import { plusSeats } from "../server-status";
 import type { LivePlayer } from "../types";
 import type { ListFavorites } from "../use-favorites";
 import { serverHref, serverName } from "../utils";
@@ -116,13 +117,15 @@ function HeroPicture({ map }: { map: MapBackdrop | null }) {
 }
 
 /**
- * Servers a random join may pick: up, not locked, a seat free. Picked on
+ * Servers a random join may pick: up, not locked, a seat free that is not
+ * kept for Titan+ (#1479). Picked on
  * click, never while rendering, so the server and client renders agree.
  */
 export function randomPool(rows: readonly Row[]): Row[] {
 	return rows.filter(
 		(row) =>
 			(row.occupancy === "open" || row.occupancy === "quiet") &&
+			plusSeats(row) === 0 &&
 			!row.server.state?.locked
 	);
 }
@@ -271,6 +274,7 @@ export function PlayHero({
 	fallback,
 	figure,
 	favorites,
+	friends,
 	slots,
 	heroRef,
 	thumbnails,
@@ -292,6 +296,8 @@ export function PlayHero({
 	figure: StageFigure;
 	/** The account's favourites, for the card's star. */
 	favorites: ListFavorites;
+	/** Who you follow that is playing now (friends-playing.tsx). */
+	friends?: ReactNode;
 	/** The four places beside the figure (`flankSlots`, null = open). */
 	slots: readonly (LivePlayer | null)[];
 	heroRef: RefObject<HTMLElement | null>;
@@ -330,7 +336,10 @@ export function PlayHero({
 					>
 						Play
 					</h1>
-					<p className="mt-2 text-base tabular-nums opacity-90">{countLine}</p>
+					<div className="mt-2 flex flex-wrap items-center @2xl:justify-start justify-between gap-x-4 gap-y-2">
+						<p className="text-base tabular-nums opacity-90">{countLine}</p>
+						{friends}
+					</div>
 				</div>
 				<div className="play-hero-left">
 					<SquadFlanks live3d={figure.live3d} side="left" slots={slots} />

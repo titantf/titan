@@ -242,7 +242,14 @@ public void Paint_OnPainted(int status, JSON body, const char[] error, any data)
 	{
 		char reason[192];
 		Paint_ErrorText(body, reason, sizeof(reason));
-		if (status == 0 || reason[0] == '\0')
+		if (status == 0 && !StrEqual(error, "offline"))
+		{
+			// No answer: the server may have painted it. Read the item again instead of guessing.
+			PrintToChat(client, "%s The server did not answer in time. Check %s in a moment before you paint it again.", CHAT_TAG, s_PaintLabel[client]);
+			TitanAPI_RefreshPlayer(client, "loadout,profile,inventory");
+			InvCache_Invalidate(client);
+		}
+		else if (status == 0 || reason[0] == '\0')
 		{
 			PrintToChat(client, "%s Could not paint %s right now. Please try again later.", CHAT_TAG, s_PaintLabel[client]);
 		}

@@ -71,7 +71,7 @@ export const profileCommand =
 		return panelReply(ctx, {
 			blocks: blocksOf(found),
 			buttons: [
-				["View profile", `/u/${player.steamId}`],
+				["View profile", `/u/${player.steamId}?from=discord`],
 				...(profile.guild
 					? [["Guild", `/guilds/${profile.guild.tag}`] as [string, string]]
 					: []),

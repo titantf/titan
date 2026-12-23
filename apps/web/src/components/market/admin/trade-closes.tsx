@@ -42,7 +42,7 @@ const WEEK_OPTIONS = [4, 12, 26].map((weeks) => ({
 	value: String(weeks),
 }));
 
-const SOURCE_LABELS = { tf2: "TF2 trade", titan: "titan trade" } as const;
+const SOURCE_LABELS = { tf2: "TF2 trade", titan: "Titan trade" } as const;
 
 type Counts = CloseStats["totals"]["all"];
 
@@ -133,7 +133,7 @@ function CloseCounts({ stats }: { stats: CloseStats }) {
 							<TableHead>Answer</TableHead>
 							<TableHead className="text-right">Total</TableHead>
 							<TableHead className="text-right">TF2</TableHead>
-							<TableHead className="text-right">titan</TableHead>
+							<TableHead className="text-right">Titan</TableHead>
 							{stats.weeks.map(({ week }) => (
 								<TableHead className="text-right" key={week}>
 									{formatUtcDate(week)}

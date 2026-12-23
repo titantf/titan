@@ -204,6 +204,8 @@ export type SupplyItemSearch = z.infer<typeof supplyItemSearchSchema>;
 export const supplyBuyRequestSchema = z.object({
 	/** The currency and price shown in the confirmation. */
 	currency: z.enum(SUPPLY_CURRENCIES),
+	/** An order for another player: keep the gift off the drops feed (#1061). */
+	offFeed: z.boolean().optional(),
 	price: priceSchema,
 	/** Send it to this player instead; omit to order for yourself. */
 	recipientId: userRefSchema.nullish(),

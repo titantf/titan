@@ -1,13 +1,15 @@
 // The in-game news form without its markup: starting values, the checks the
-// fields show, and the request body. Staff type From and To in UTC; the
-// values are `datetime-local` strings read as UTC (`@/lib/utc`). Unit-tested.
+// fields show, and the request body. Staff type From and To on their own clock;
+// the values are `datetime-local` strings read in `zone`. Unit-tested.
 import {
 	IN_GAME_NEWS_BODY_MAX,
 	type StaffNewsInput,
 	type StaffNewsRow,
 } from "@hype/contracts/staff-events-news";
 
-import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
+import { fromUtcInputValue, fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
+import { shiftInput, typedInstant } from "@/lib/zoned-input";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -15,12 +17,14 @@ export const WEEK_MS = 7 * DAY_MS;
 
 export interface NewsFormValues {
 	body: string;
-	/** `YYYY-MM-DDTHH:mm`, UTC. */
+	/** `YYYY-MM-DDTHH:mm` in `zone`. */
 	endsAt: string;
 	link: string;
-	/** `YYYY-MM-DDTHH:mm`, UTC. */
+	/** `YYYY-MM-DDTHH:mm` in `zone`. */
 	startsAt: string;
 	title: string;
+	/** The zone both dates are typed in, fixed while the form is open. */
+	zone: string;
 }
 
 export type NewsFormMode = "new" | "edit" | "again";
@@ -35,40 +39,60 @@ export const NEWS_FIELD = {
 } as const;
 
 /** A new entry starts now and runs for a week. */
-export function blankNews(now: Date = new Date()): NewsFormValues {
+export function blankNews(
+	now: Date = new Date(),
+	zone: string = viewerZone()
+): NewsFormValues {
+	const startsAt = toViewerInput(now, zone);
 	return {
 		body: "",
-		endsAt: toUtcInputValue(new Date(now.getTime() + WEEK_MS)),
+		endsAt: shiftInput(startsAt, WEEK_MS),
 		link: "",
-		startsAt: toUtcInputValue(now),
+		startsAt,
 		title: "",
+		zone,
 	};
 }
 
 /** Editing keeps everything as it is stored. */
-export function newsFromRow(row: StaffNewsRow): NewsFormValues {
+export function newsFromRow(
+	row: StaffNewsRow,
+	zone: string = viewerZone()
+): NewsFormValues {
 	return {
 		body: row.body,
-		endsAt: toUtcInputValue(row.endsAt),
+		endsAt: toViewerInput(row.endsAt, zone),
 		link: row.link,
-		startsAt: toUtcInputValue(row.startsAt),
+		startsAt: toViewerInput(row.startsAt, zone),
 		title: row.title,
+		zone,
 	};
+}
+
+/**
+ * How long a run lasts on its own clock (a week is a week, also when the
+ * clocks change in it), or null when a date is empty or invalid.
+ */
+function runLength(
+	values: Pick<NewsFormValues, "endsAt" | "startsAt">
+): number | null {
+	const start = fromUtcInputValue(values.startsAt);
+	const end = fromUtcInputValue(values.endsAt);
+	return start && end ? Date.parse(end) - Date.parse(start) : null;
 }
 
 /** Run again: the same text, starting now, for as long as it ran before. */
 export function newsRunAgain(
 	row: StaffNewsRow,
-	now: Date = new Date()
+	now: Date = new Date(),
+	zone: string = viewerZone()
 ): NewsFormValues {
-	const ran = new Date(row.endsAt).getTime() - new Date(row.startsAt).getTime();
+	const before = newsFromRow(row, zone);
+	const ran = runLength(before) ?? 0;
 	// A run that was ended at once would give no time at all: use a day then.
 	const length = ran >= HOUR_MS ? ran : DAY_MS;
-	return {
-		...newsFromRow(row),
-		endsAt: toUtcInputValue(new Date(now.getTime() + length)),
-		startsAt: toUtcInputValue(now),
-	};
+	const startsAt = toViewerInput(now, zone);
+	return { ...before, endsAt: shiftInput(startsAt, length), startsAt };
 }
 
 /**
@@ -81,19 +105,11 @@ export function moveStart(
 	startsAt: string,
 	follow: boolean
 ): NewsFormValues {
-	const before = fromUtcInputValue(values.startsAt);
-	const end = fromUtcInputValue(values.endsAt);
-	if (!(follow && before && end && fromUtcInputValue(startsAt))) {
+	const length = runLength(values);
+	if (!(follow && length !== null && fromUtcInputValue(startsAt))) {
 		return { ...values, startsAt };
 	}
-	const length = new Date(end).getTime() - new Date(before).getTime();
-	return { ...values, endsAt: shiftUtcInput(startsAt, length), startsAt };
-}
-
-/** `value` moved by `ms` (quick buttons); empty or invalid stays as it is. */
-export function shiftUtcInput(value: string, ms: number): string {
-	const iso = fromUtcInputValue(value);
-	return iso ? toUtcInputValue(new Date(new Date(iso).getTime() + ms)) : value;
+	return { ...values, endsAt: shiftInput(startsAt, length), startsAt };
 }
 
 const isHttps = (link: string): boolean => {
@@ -111,8 +127,8 @@ const isHttps = (link: string): boolean => {
 export function newsFormErrors(
 	values: NewsFormValues
 ): Record<string, string | null> {
-	const start = fromUtcInputValue(values.startsAt);
-	const end = fromUtcInputValue(values.endsAt);
+	const start = fromViewerInput(values.startsAt, values.zone);
+	const end = fromViewerInput(values.endsAt, values.zone);
 	const link = values.link.trim();
 	let endsAt: string | null = null;
 	if (!end) {
@@ -135,12 +151,6 @@ export function newsFormErrors(
 	};
 }
 
-/** The instant of a field; an untouched field keeps the stored seconds. */
-const instantOf = (value: string, stored?: string): string | null =>
-	stored && toUtcInputValue(stored) === value
-		? new Date(stored).toISOString()
-		: fromUtcInputValue(value);
-
 /**
  * The request body, or null while a date is missing or invalid. `stored` is
  * the entry being edited: a date staff did not touch is sent back unchanged.
@@ -149,8 +159,8 @@ export function newsInput(
 	values: NewsFormValues,
 	stored?: Pick<StaffNewsRow, "endsAt" | "startsAt">
 ): StaffNewsInput | null {
-	const startsAt = instantOf(values.startsAt, stored?.startsAt);
-	const endsAt = instantOf(values.endsAt, stored?.endsAt);
+	const startsAt = typedInstant(values.startsAt, values.zone, stored?.startsAt);
+	const endsAt = typedInstant(values.endsAt, values.zone, stored?.endsAt);
 	if (!(startsAt && endsAt)) {
 		return null;
 	}

@@ -270,12 +270,12 @@ static void Today_Render(int client, JSONObject feed)
 	{
 		char left[32];
 		Titan_DurationToString(nextDrop - GetTime(), left, sizeof(left));
-		Format(text, sizeof(text), "Contracts (%s)", left);
+		Format(text, sizeof(text), "Daily contracts (%s)", left);
 	}
 	else
 	{
 		int quests = g_bApi ? TitanAPI_GetArrayLength(client, "quests.items") : -1;
-		Format(text, sizeof(text), "Contracts (%d)", quests < 0 ? 0 : quests);
+		Format(text, sizeof(text), "Daily contracts (%d)", quests < 0 ? 0 : quests);
 	}
 	menu.AddItem("quests", text);
 
@@ -292,7 +292,7 @@ static void Today_Render(int client, JSONObject feed)
 	}
 	TitanAPI_SanitizeRemoteText(communityName, sizeof(communityName));
 	Titan_FormatNumber(contribution, plus, sizeof(plus));
-	Format(text, sizeof(text), "Challenges\n  Community:\n    %s +%s", communityName[0] != '\0' ? communityName : "-", plus);
+	Format(text, sizeof(text), "Campaign contracts\n  Community goal:\n    %s +%s", communityName[0] != '\0' ? communityName : "-", plus);
 	menu.AddItem("challenges", text);
 
 	// ConTracker (challenges-contracts snapshot)

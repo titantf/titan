@@ -5,8 +5,10 @@ import {
 	formatUtcDateTime,
 	formatUtcLong,
 	fromUtcInputValue,
+	fromViewerInput,
 	startOfUtcDay,
 	toUtcInputValue,
+	toViewerInput,
 } from "@/lib/utc";
 
 describe("UTC formatting", () => {
@@ -56,6 +58,33 @@ describe("UTC form inputs", () => {
 		expect(fromUtcInputValue("24/12/2026 16:30")).toBeNull();
 		expect(fromUtcInputValue("")).toBeNull();
 		expect(toUtcInputValue(null)).toBe("");
+	});
+});
+
+describe("form inputs on the viewer's clock (#1476)", () => {
+	const iso = "2026-12-24T16:30:00.000Z";
+
+	test("shows and reads the wall time of the zone", () => {
+		expect(toViewerInput(iso, "Asia/Singapore")).toBe("2026-12-25T00:30");
+		expect(fromViewerInput("2026-12-25T00:30", "Asia/Singapore")).toBe(iso);
+		expect(toViewerInput(iso, "America/New_York")).toBe("2026-12-24T11:30");
+		expect(fromViewerInput("2026-12-24T11:30", "America/New_York")).toBe(iso);
+	});
+
+	test("summer time uses the offset of that day", () => {
+		expect(fromViewerInput("2026-07-01T12:00", "America/New_York")).toBe(
+			"2026-07-01T16:00:00.000Z"
+		);
+		// Clocks went back at 06:00 UTC that day.
+		expect(fromViewerInput("2026-11-01T03:00", "America/New_York")).toBe(
+			"2026-11-01T08:00:00.000Z"
+		);
+	});
+
+	test("refuses impossible and malformed input", () => {
+		expect(fromViewerInput("2026-02-31T10:00", "Asia/Singapore")).toBeNull();
+		expect(fromViewerInput("", "Asia/Singapore")).toBeNull();
+		expect(toViewerInput(null, "Asia/Singapore")).toBe("");
 	});
 });
 

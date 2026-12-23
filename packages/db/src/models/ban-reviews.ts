@@ -26,6 +26,8 @@ const banReviewVoteSchema = new Schema(
 	{
 		choice: { enum: BAN_REVIEW_CHOICES, required: true, type: String },
 		createdAt: { default: Date.now, type: Date },
+		/** With `lift`: the voter called the ban false (#221). */
+		falseBan: { default: null, type: Boolean },
 		reason: { maxlength: 1000, required: true, type: String },
 		voterId: { ref: "User", required: true, type: ObjectId },
 	},
@@ -50,6 +52,8 @@ const banReviewSchema = new Schema(
 		/** Staff who may vote (all staff but the issuer, the requester and the player). */
 		eligibleIds: { default: [], type: [ObjectId] },
 		escalatedAt: { default: null, type: Date },
+		/** Lifted as a false ban: the issuer got a strike (#221). Null unless lifted. */
+		falseBan: { default: null, type: Boolean },
 		kind: { enum: BAN_REVIEW_KINDS, required: true, type: String },
 		/** When the case opened (the vote covers bans issued up to then). */
 		openedAt: { required: true, type: Date },

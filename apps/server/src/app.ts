@@ -21,6 +21,10 @@ import {
 import { REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
+	TF2_DATA_LIMITS,
+	TF2_DATA_PUBLISH_PATH,
+} from "@hype/contracts/tf2-items/data-api";
+import {
 	AUDIO_UPLOAD_BODY_LIMIT,
 	AUDIO_UPLOAD_PATH,
 } from "@hype/contracts/workshop-designer";
@@ -58,6 +62,7 @@ import {
 	scopeAllowsAuth,
 	sessionMiddleware,
 	trustedOrigins,
+	withPlayerRights,
 } from "./lib/http";
 import { reportLinkFailure } from "./lib/link-failure";
 import { withLinkResume } from "./lib/link-resume";
@@ -92,6 +97,7 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
 	["/api/social/blog", 1024 * 1024],
 	["/api/servers/game", 1024 * 1024],
 	["/api/game", 1024 * 1024],
+	["/api/tf2-data/pictures", 1024 * 1024],
 ];
 /**
  * File uploads: a limit of their own for exactly one path each (also quoted
@@ -100,7 +106,9 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * font files (1920 KiB together); the page background is one picture of at
  * most 1.5 MiB; a picture upload (/api/media/uploads) is one file of at most
  * 8 MiB, and so is a screenshot for the We Are Titan wall
- * (/api/gallery/submissions). Every other route keeps its limit above.
+ * (/api/gallery/submissions). The TF2 item data (/api/tf2-data/publish) is
+ * fourteen JSON files zipped together, at most 8 MiB. Every other route keeps
+ * its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
@@ -108,6 +116,7 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[PAGE_BACKGROUND_PATH, PAGE_BACKGROUND_LIMITS.bodyBytes],
 	[MEDIA_UPLOADS_PATH, MEDIA_UPLOAD_LIMITS.bodyBytes],
 	[GALLERY_SUBMISSIONS_PATH, GALLERY_SUBMISSION_LIMITS.bodyBytes],
+	[TF2_DATA_PUBLISH_PATH, TF2_DATA_LIMITS.bodyBytes],
 ];
 /**
  * Bun-level backstop (index.ts `maxRequestBodySize`): above the largest
@@ -327,8 +336,9 @@ export function createApp() {
 					return c.json(null);
 				}
 				if (c.req.path === "/api/auth/get-session") {
-					// Answered here without Better Auth's sliding refresh.
-					return c.json(result);
+					// Answered here without Better Auth's sliding refresh, and never
+					// with the staff role of the account (#1507).
+					return c.json({ ...result, user: withPlayerRights(result.user) });
 				}
 			}
 			const refusal = await authRefusal(c.req.path, result?.user, scope);

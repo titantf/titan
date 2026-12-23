@@ -9,7 +9,7 @@ import { panelReply } from "./panel-reply";
 
 type Week = NonNullable<ChallengeView["week"]>;
 
-const PATH = "/challenges";
+const PATH = "/contracts/community";
 
 function blocksOf({ top, you }: ChallengeView, week: Week): PanelBlock[] {
 	const goal = Math.max(week.goal, 1);
@@ -68,13 +68,13 @@ export const challengeCommand =
 		const { week } = view;
 		if (!week) {
 			return reply({
-				components: [linkButton("Challenges", ctx.site(PATH))],
-				content: "No community challenge is running right now.",
+				components: [linkButton("Community contract", ctx.site(PATH))],
+				content: "No community goal is running right now.",
 			});
 		}
 		return panelReply(ctx, {
 			blocks: blocksOf(view, week),
-			buttons: [["Challenges", PATH]],
+			buttons: [["Community contract", PATH]],
 			name: "challenge",
 			// The numbers of a private profile are for its owner only.
 			private: view.you?.private === true,

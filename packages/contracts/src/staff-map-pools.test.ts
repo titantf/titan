@@ -2,6 +2,7 @@
 // server accepts, how a rotation file is read, and which lists can be saved.
 import { describe, expect, test } from "bun:test";
 
+import { HELD_MAPS } from "./held-maps";
 import {
 	isMvmMap,
 	isPoolMap,
@@ -139,6 +140,20 @@ describe("poolMapsProblem", () => {
 		expect(poolMapsProblem([entry("../x")], MISSIONS)).toContain(
 			"is not a map name"
 		);
+	});
+
+	test("a map on hold, with the reason", () => {
+		const held = { map: "mvm_test_held", reason: "it crashes the server" };
+		HELD_MAPS.push(held);
+		try {
+			expect(
+				poolMapsProblem([entry("cp_x"), entry("MVM_Test_Held")], MISSIONS)
+			).toBe(
+				"MVM_Test_Held: This map is on hold because it crashes the server"
+			);
+		} finally {
+			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
+		}
 	});
 
 	test("groups: a map once per group, and names a server can write", () => {

@@ -29,6 +29,7 @@ void Natives_Register()
 	CreateNative("TitanAPI_EmitWithCallback", Native_EmitWithCallback);
 	CreateNative("TitanAPI_FlushNow", Native_FlushNow);
 	CreateNative("TitanAPI_RequestFlush", Native_RequestFlush);
+	CreateNative("TitanAPI_SetWaitText", Native_SetWaitText);
 	CreateNative("TitanAPI_AddCounter", Native_AddCounter);
 	CreateNative("TitanAPI_GetPendingCounter", Native_GetPendingCounter);
 	CreateNative("TitanAPI_FlushCounters", Native_FlushCounters);
@@ -108,10 +109,17 @@ public any Native_RefreshPlayer(Handle plugin, int numParams)
 	int client = GetNativeCell(1);
 	char sections[512];
 	GetNativeString(2, sections, sizeof(sections));
-	if (Players_HasSession(client))
+	if (!Players_HasSession(client))
 	{
-		Players_FetchSnapshot(client, sections);
+		return 0;
 	}
+	if (g_bSnapshotInFlight[client])
+	{
+		// The GET on its way may be older than this request: ask again after it (#1447).
+		Players_RefetchAfterInFlight(client, sections[0] == '\0' ? "*" : sections);
+		return 0;
+	}
+	Players_FetchSnapshot(client, sections);
 	return 0;
 }
 

@@ -79,6 +79,20 @@ function FestiveRow({
 }
 
 /**
+ * Is a page open that a festive row leads to right now? Its own row at the top
+ * is the open one then, so the section it also sits in stays shut.
+ */
+export function useOnFestiveRow(pathname: string): boolean {
+	const hydrated = useHydrated();
+	return (
+		hydrated &&
+		festiveNavAt(Date.now()).some((id) =>
+			isActivePath(pathname, FESTIVE_NAV[id].href)
+		)
+	);
+}
+
+/**
  * Secret Santa and the Advent Calendar above Home while they run (#1334),
  * every year by the date alone (lib/festive-nav.ts). While the Christmas look
  * is on each has a picture of its own (festive-art.tsx), a gift box and a

@@ -50,6 +50,10 @@ const WATER = /^water_/iu;
  * pixels never all wait in memory together (for textures that came as
  * <img>; stage-core.ts decodes a map's as it loads where it can). */
 const DECODE_BATCH = 8;
+/** Milliseconds of the first map's light baked at a stretch: nothing 3D
+ * shows behind the loading bar, so it runs in longer slices than the
+ * stage's own. */
+const FIRST_BAKE_MS = 20;
 
 export interface PlayStage {
 	camera: Three.PerspectiveCamera;
@@ -279,6 +283,7 @@ export async function createPlayStage(
 		const target = placed(where, await maps());
 		const problem = await set.show(target.map, target.list, onProgress, {
 			hidden: true,
+			...(mapSets[live].group ? {} : { bakeMs: FIRST_BAKE_MS }),
 		});
 		const { group } = set;
 		if (group) {

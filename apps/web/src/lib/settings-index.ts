@@ -12,6 +12,10 @@ import {
 	settingOf,
 	settingsIn,
 } from "./player-settings";
+import {
+	NOTIFICATION_ROWS,
+	type SettingsRow,
+} from "./settings-notification-rows";
 
 export type SettingsTabId =
 	| "connections"
@@ -33,14 +37,10 @@ export const SETTINGS_TAB_TITLES: Record<SettingsTabId, string> = {
 	data: "Your data",
 };
 
-export interface SettingsEntry {
-	/** The element to scroll to: the row, else its card. */
-	anchor?: string;
+export interface SettingsEntry extends SettingsRow {
 	card?: string;
-	description?: string;
 	/** The card it sits in. */
 	group: string;
-	label: string;
 	tab: SettingsTabId;
 }
 
@@ -95,19 +95,23 @@ const listed = (
 		tab,
 	}));
 
-type Row = Omit<SettingsEntry, "card" | "group" | "tab">;
-
 const card = (
 	tab: SettingsTabId,
 	group: string,
 	id: string | undefined,
-	rows: readonly Row[]
+	rows: readonly SettingsRow[]
 ): SettingsEntry[] => rows.map((row) => ({ ...row, card: id, group, tab }));
 
 function build(): SettingsEntry[] {
 	const look = settingsIn("look", "site");
 	return [
 		...card("general", "Profile", "profile", [
+			{
+				anchor: "setting-avatar",
+				description:
+					"Your Steam picture, or your own 3D character on a backdrop you pick.",
+				label: "Avatar",
+			},
 			{ anchor: "username", label: "Username" },
 			{ anchor: "email", label: "Email" },
 			{ anchor: "status", label: "Status" },
@@ -181,14 +185,7 @@ function build(): SettingsEntry[] {
 				label: "Email by notification type",
 			},
 		]),
-		...card("general", "Notifications", "notifications", [
-			{
-				anchor: "setting-event-reminders",
-				description:
-					"A notification 30 minutes before an event you answered Going or Maybe.",
-				label: "Event reminders",
-			},
-		]),
+		...card("general", "Notifications", "notifications", NOTIFICATION_ROWS),
 		...card("general", "Birthday", "birthday", [
 			{
 				anchor: "setting-birthday",
@@ -205,15 +202,12 @@ function build(): SettingsEntry[] {
 			{
 				anchor: "setting-timezone",
 				description:
-					"Used for your birthday and the quiet hours of app notifications.",
+					"Auto follows your browser. Every time on the site shows in this zone.",
 				label: "Timezone",
 			},
 		]),
 		...card("general", "Steam", "steam", [
-			{
-				description: "Your avatar and display name come from Steam.",
-				label: "Avatar & name",
-			},
+			{ description: "Your display name comes from Steam.", label: "Name" },
 			{ label: "SteamID" },
 			{ label: "SteamID3" },
 			{ label: "SteamID64" },
@@ -244,6 +238,13 @@ function build(): SettingsEntry[] {
 				label: "Sessions",
 			},
 		]),
+		...listed(
+			"privacy",
+			"Activity feed",
+			"feed",
+			settingsIn("feed"),
+			sentenceLabel
+		),
 		// The staff rows show to staff only; search finds the one anyone may use.
 		...listed(
 			"privacy",
@@ -347,7 +348,7 @@ function build(): SettingsEntry[] {
 		]),
 		...card("data", "Your data", undefined, [
 			{
-				description: "Download a JSON file of the data titan holds about you.",
+				description: "Download a JSON file of the data Titan holds about you.",
 				label: "Export my data",
 			},
 			{

@@ -11,14 +11,12 @@ import { useId, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isSubmitEnter } from "@/lib/keys";
 import { ItemThumb, itemName } from "./item-thumb";
-import { pinShelf } from "./rotation-format";
+import { pinBlock } from "./rotation-format";
 import { useDropItemSearch } from "./use-rotation";
 
-const SHELF_TEXT = { deal: "Pins to the deals", drop: "Pins to the drop" };
-
 /**
- * Find an item to pin or skip on a day. A result says which shelf a pin
- * goes to, or why it cannot be pinned (skips take any item).
+ * Find an item to pin or skip on a day. A result says why it cannot be
+ * pinned (skips take any item).
  */
 export function PlanSearch({
 	settings,
@@ -78,7 +76,7 @@ export function PlanSearch({
 						</li>
 					) : null}
 					{items.map((item) => {
-						const pin = pinShelf(item, settings);
+						const block = pinBlock(item, settings);
 						const name = itemName(item);
 						return (
 							<li
@@ -88,16 +86,16 @@ export function PlanSearch({
 								<ItemThumb item={item}>
 									<p
 										className={
-											"block" in pin
+											block
 												? "text-warning text-xs"
 												: "text-muted-foreground text-xs"
 										}
 									>
-										{"block" in pin ? pin.block : SHELF_TEXT[pin.shelf]}
+										{block ?? "Pins to the drop"}
 									</p>
 								</ItemThumb>
 								<div className="ml-auto flex gap-1.5">
-									{"shelf" in pin ? (
+									{block === null ? (
 										<Button
 											aria-label={`Pin ${name}`}
 											disabled={pinsFull}

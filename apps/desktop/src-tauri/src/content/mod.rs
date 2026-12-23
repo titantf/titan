@@ -4,12 +4,16 @@
 //!
 //! Install pipeline: fetch manifest → validate → delta plan against the
 //! installed state → disk-space check → stage into
-//! `tf/titan_staging/packs/<key>` (unchanged files hard-linked or copied and
-//! re-hashed, changed files downloaded in parallel with resume/retry and
-//! sha256 verification) → atomic swap (rename current → `.old`, staging →
-//! target, delete `.old`; an interrupted swap is recovered at the next job).
+//! `tf/titan_staging/packs/<key>` (unchanged files, and files another installed
+//! pack already has ([`shared`]), hard-linked or copied and re-hashed; the rest
+//! downloaded in parallel with resume/retry and sha256 verification) → atomic
+//! swap (rename current → `.old`, staging → target, delete `.old`; an
+//! interrupted swap is recovered at the next job or auto-update look). Files
+//! TF2 may have open are swapped once it has closed.
 
+mod auto_update;
 pub mod cancel;
+mod collections;
 pub mod download;
 mod fetch;
 pub mod files;
@@ -19,21 +23,21 @@ pub mod mods;
 mod moved;
 pub mod pictures;
 pub mod queue;
+pub mod shared;
 mod staged;
 mod verify;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 pub use self::files::PackFile;
 use self::queue::emit;
-use self::staged::{is_staged, not_staged, until_cancelled};
+use self::staged::{not_staged, stage_reused, until_cancelled};
 use self::manifest::{
     is_valid_key, join_safe, pack_dir_name, InstallMode, LocalFile, LocalPack, Manifest, PackStatus, PackSummary,
     PackTarget, PACK_PREFIX, STATE_FILE,
@@ -43,6 +47,7 @@ use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::offline::Keep;
 use crate::state::AppState;
+use crate::steam::running::{check_closed, tf2_running, Running};
 use crate::tf2::Tf2Install;
 
 pub const EVENT_PROGRESS: &str = "content://progress";
@@ -51,8 +56,6 @@ const DISK_MARGIN: u64 = 64 * 1024 * 1024;
 const TICK: Duration = Duration::from_millis(200);
 /// Window for the download speed (samples of `TICK`).
 const SPEED_WINDOW: usize = 15;
-/// Parallel hashing of reused files while staging.
-const STAGE_CONCURRENCY: usize = 4;
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -249,6 +252,8 @@ pub struct PackView {
 #[serde(rename_all = "camelCase")]
 pub struct ContentOverview {
     pub packs: Vec<PackView>,
+    /// The packs of one game mode on one card (#1542).
+    pub collections: Vec<collections::Collection>,
     pub tf2_found: bool,
     /// Set when the server could not be reached (local data still listed).
     pub offline_reason: Option<String>,
@@ -261,6 +266,9 @@ const LIST_PATH: &str = "/content/packs?targets=tf,pictures";
 #[derive(Deserialize)]
 struct PacksResponse {
     packs: Vec<PackSummary>,
+    /// Servers that predate collections send none.
+    #[serde(default)]
+    collections: Vec<collections::Collection>,
 }
 
 async fn local_packs(tf2: &Tf2Install) -> Vec<(LocalPack, bool)> {
@@ -293,9 +301,9 @@ async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
     let list = api::get_kept::<PacksResponse>(state, LIST_PATH, api::MAX_JSON_BYTES, Keep::Public);
     let (listed, _) = tokio::join!(list, mods::release::latest(state));
     // While titan.tf can't be reached: the last known list (#1380).
-    let (remote, missing) = match listed {
-        Ok(kept) => (kept.value.packs, kept.stale),
-        Err(e) => (Vec::new(), Some(e)),
+    let (remote, collections, missing) = match listed {
+        Ok(kept) => (kept.value.packs, collections::valid(kept.value.collections), kept.stale),
+        Err(e) => (Vec::new(), Vec::new(), Some(e)),
     };
     let origin = state.settings.read().await.site_origin();
     match &missing {
@@ -354,6 +362,7 @@ async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
     let free_space = tf2.as_ref().and_then(|t| available_space(&t.tf_dir).ok());
     Ok(ContentOverview {
         packs,
+        collections,
         tf2_found: tf2.is_some(),
         offline_reason,
         free_space,
@@ -417,26 +426,6 @@ async fn write_state(dir: &Path, local: &LocalPack) -> AppResult<()> {
     Ok(())
 }
 
-/// Hard link (same volume, instant) with copy fallback.
-async fn link_or_copy(src: PathBuf, dst: PathBuf) -> std::io::Result<()> {
-    tokio::task::spawn_blocking(move || {
-        if let Some(parent) = dst.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        match std::fs::remove_file(&dst) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
-        }
-        if std::fs::hard_link(&src, &dst).is_err() {
-            std::fs::copy(&src, &dst)?;
-        }
-        Ok(())
-    })
-    .await
-    .map_err(std::io::Error::other)?
-}
-
 /// Removes everything in `dir` that isn't one of `keep` (stale staging data).
 async fn prune(dir: PathBuf, keep: HashSet<String>) -> AppResult<()> {
     tokio::task::spawn_blocking(move || -> AppResult<()> {
@@ -472,6 +461,16 @@ async fn remove_dir_if_exists(path: &Path) -> AppResult<()> {
     tokio::task::spawn_blocking(move || fsutil::remove_dir_if_exists(&path)).await?
 }
 
+/// A pack that is turned on only changes while TF2 is closed: the game has its
+/// files open. New packs and ones that are turned off can go in any time.
+fn check_replace(target: &Path, disabled: bool, running: Running) -> AppResult<()> {
+    if disabled || !target.is_dir() {
+        Ok(())
+    } else {
+        check_closed(running)
+    }
+}
+
 /// Atomic swap: target → old, staging → target, delete old. Renames retry
 /// briefly while TF2 / antivirus hold files and fail with the path.
 async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult<()> {
@@ -490,6 +489,7 @@ async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult
     if let Err(e) = fsutil::rename_retry_async(staging, target).await {
         if had_target {
             if let Err(rollback) = fsutil::rename_retry_async(old, target).await {
+                // `put_back` (auto_update.rs) and the next install try again.
                 log::error!("rollback failed: {rollback}");
             }
         }
@@ -584,6 +584,17 @@ async fn run_install<R: Runtime>(
     tokio::fs::create_dir_all(&paths.staging).await?;
     let mut pending = not_staged(app, key, &plan.download, &paths.staging, cancel).await?;
 
+    // Unchanged files come from the current install, and files another
+    // installed pack has come from there (not in a clean copy).
+    let source = donor.map_or(&target, |d| &d.dir);
+    let mut reuse = shared::in_dir(&plan.keep, source)?;
+    let mut copied = plan.keep_bytes();
+    if mode != InstallMode::Fresh {
+        let found = shared::take(&mut pending, &shared::installed_files(&tf2, Some(key)).await);
+        copied = found.iter().map(|(f, _)| f.size).fold(copied, u64::saturating_add);
+        reuse.extend(found);
+    }
+
     // Disk space: pending downloads, plus the reused files when they have
     // to be copied (no hard links on exFAT / FAT32), plus a margin.
     let links = hard_links_supported(paths.staging.clone()).await;
@@ -591,18 +602,17 @@ async fn run_install<R: Runtime>(
         .iter()
         .map(|f| f.size)
         .fold(0u64, u64::saturating_add)
-        .saturating_add(if links { 0 } else { plan.keep_bytes() })
+        .saturating_add(if links { 0 } else { copied })
         .saturating_add(DISK_MARGIN);
     let available = available_space(&paths.staging)?;
     if available < needed {
         return Err(AppError::DiskSpace { needed, available });
     }
 
-    // Stage unchanged files from the current install and re-hash them: the
-    // recorded state is not trusted, anything that doesn't match is fetched.
-    let source = donor.map_or(&target, |d| &d.dir);
-    let refetch = stage_kept_files(app, key, &plan.keep, source, &paths.staging, cancel).await?;
-    let reused_files = (plan.keep.len() - refetch.len()) as u64;
+    // Stage the reused files and re-hash them: the recorded state is not
+    // trusted, anything that doesn't match is fetched.
+    let refetch = stage_reused(app, key, &reuse, &paths.staging, cancel).await?;
+    let reused_files = (reuse.len() - refetch.len()) as u64;
     pending.extend(refetch);
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
     let files_total = pending.len() as u64;
@@ -632,8 +642,12 @@ async fn run_install<R: Runtime>(
     emit(app, ProgressEvent::new(key, Phase::Installing));
     // Resolved again right before the swap (the job lock keeps custom-folder
     // commands from moving the pack meanwhile).
-    let (target, _) = paths.current();
-    let target = if donor.is_some_and(|d| d.disabled) { &paths.disabled } else { target };
+    let (target, disabled) = paths.current();
+    let off = donor.is_some_and(|d| d.disabled);
+    let target = if off { &paths.disabled } else { target };
+    // What was downloaded waits in staging, so the next try only swaps.
+    let dir = target.to_path_buf();
+    tokio::task::spawn_blocking(move || check_replace(&dir, disabled || off, tf2_running)).await??;
     swap_into_place(&paths.staging, target, &paths.old).await?;
 
     Ok(InstallReport {
@@ -647,70 +661,6 @@ async fn run_install<R: Runtime>(
         moved,
         turned_off: Vec::new(),
     })
-}
-
-/// Hard-links (or copies) every kept file into staging and verifies its
-/// sha256. Returns the files that must be downloaded instead.
-async fn stage_kept_files<R: Runtime>(
-    app: &AppHandle<R>,
-    key: &str,
-    keep: &[manifest::ManifestFile],
-    target: &Path,
-    staging: &Path,
-    cancel: &CancellationToken,
-) -> AppResult<Vec<manifest::ManifestFile>> {
-    let files_total = keep.len() as u64;
-    let progress = |files_done: u64| {
-        emit(
-            app,
-            ProgressEvent {
-                files_done,
-                files_total,
-                ..ProgressEvent::new(key, Phase::Staging)
-            },
-        );
-    };
-    progress(0);
-    // Owned values only: the stream is held across awaits in a `Send`
-    // command future.
-    let (target, staging, cancel) = (target.to_path_buf(), staging.to_path_buf(), cancel.clone());
-    let mut results = stream::iter(keep.to_vec())
-        .map(move |file| {
-            let (target, staging, cancel) = (target.clone(), staging.clone(), cancel.clone());
-            async move {
-                if cancel.is_cancelled() {
-                    return Err(AppError::Cancelled);
-                }
-                let src = join_safe(&target, &file.path)?;
-                let dst = join_safe(&staging, &file.path)?;
-                if let Err(e) = link_or_copy(src, dst.clone()).await {
-                    log::warn!("re-downloading {} ({e})", file.path);
-                    return Ok(Some(file));
-                }
-                if is_staged(&dst, &file, &cancel).await? {
-                    return Ok(None);
-                }
-                log::warn!("{} does not match its recorded hash; re-downloading", file.path);
-                // Unlink only the staging name (the installed file is untouched).
-                let _ = tokio::fs::remove_file(&dst).await;
-                Ok(Some(file))
-            }
-        })
-        .buffer_unordered(STAGE_CONCURRENCY);
-    let mut refetch = Vec::new();
-    let mut done = 0u64;
-    let mut last = Instant::now();
-    while let Some(result) = results.next().await {
-        if let Some(file) = result? {
-            refetch.push(file);
-        }
-        done += 1;
-        if last.elapsed() >= TICK || done == files_total {
-            progress(done);
-            last = Instant::now();
-        }
-    }
-    Ok(refetch)
 }
 
 /// Install, update (delta) or repair a pack. Progress arrives as
@@ -738,6 +688,11 @@ async fn install_pack<R: Runtime>(
     log::info!("content {key}: {mode:?} started");
     moved::set_uninstalled(state, key, false).await?;
     let result = run_install(app, state, key, mode, &guard.token, None).await;
+    if matches!(result, Err(AppError::Cancelled)) {
+        if let Some(queue) = app.try_state::<queue::Queue>() {
+            queue.decline(key);
+        }
+    }
     finish(app, key, &result);
     result
 }
@@ -762,7 +717,9 @@ fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallR
             done.phase = Phase::Cancelled;
         }
         Err(e) => {
-            log::error!("content {key}: {e}");
+            // Not a fault: the update waits for TF2 to close.
+            let level = if matches!(e, AppError::GameRunning) { log::Level::Info } else { log::Level::Error };
+            log::log!(level, "content {key}: {e}");
             done.phase = Phase::Failed;
             done.message = Some(e.friendly());
         }

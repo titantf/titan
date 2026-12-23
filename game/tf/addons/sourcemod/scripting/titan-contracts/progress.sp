@@ -24,6 +24,7 @@ public void Progress_OnPlayerSpawn(Event event, const char[] name, bool dontBroa
 	{
 		Objective_OnSpawn(g_Tasks[client][i].st);
 	}
+	Cache_TellStuck(client);
 }
 
 public void Progress_OnRound(Event event, const char[] name, bool dontBroadcast)
@@ -57,6 +58,60 @@ static bool Progress_GoalReached(int client)
 	return g_Contract[client].taskCount > 0;
 }
 
+/** New values of the contract, or points the server refused: look again once all of it is in. */
+void Progress_CheckGoalSoon(int client)
+{
+	if (client > 0 && g_Contract[client].active && Titan_GoalWaiting(client, g_Contract[client].runId))
+	{
+		RequestFrame(Progress_CheckGoal, GetClientUserId(client));
+	}
+}
+
+/** Points of this contract the server has not answered yet. */
+static bool Progress_Pending(int client)
+{
+	for (int i = 0; i < g_Contract[client].taskCount; i++)
+	{
+		if (TitanAPI_GetPendingCounter(client, g_Tasks[client][i].key) != 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+public void Progress_CheckGoal(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (!Contracts_IsHuman(client) || !g_Contract[client].active || !Titan_GoalWaiting(client, g_Contract[client].runId))
+	{
+		return;
+	}
+	if (g_Contract[client].status == CONTRACT_STATUS_COMPLETE)
+	{
+		// A contract made by a player has no notice: its status is the answer.
+		Titan_GoalConfirmed(client, g_Contract[client].runId);
+		Titan_PrintToChat(client, "Your contract '%s' is ready to turn in.", g_Contract[client].name);
+	}
+	else if (g_Contract[client].status == CONTRACT_STATUS_ACTIVE && !Progress_Pending(client) && !Progress_GoalReached(client))
+	{
+		Titan_GoalRefused(client, g_Contract[client].runId);
+		g_Contract[client].completing = false;
+		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", g_Contract[client].name);
+	}
+}
+
+/** What the hint calls the player's contract, in the words of the site (#1558). */
+void Progress_Label(int client, char[] out, int maxlen)
+{
+	if (ConTracker_IsSide(client))
+	{
+		strcopy(out, maxlen, "Side Contract");
+		return;
+	}
+	strcopy(out, maxlen, StrEqual(g_Contract[client].category, "class") ? "Class Contract" : "Market Contract");
+}
+
 void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client) || !g_Contract[client].active
@@ -65,8 +120,9 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char hint[192];
+	char hint[256], line[256], label[32];
 	hint[0] = '\0';
+	Progress_Label(client, label, sizeof(label));
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
 		if (!g_Tasks[client][i].local || g_Tasks[client][i].filter < 0 || !StrEqual(g_Tasks[client][i].module, code))
@@ -98,20 +154,32 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			Objective_Number(Contracts_TaskCurrent(client, i), current, sizeof(current));
 			Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
 		}
-		Format(hint, sizeof(hint), "Contract: %s +%s [%s/%s]", g_Tasks[client][i].name, gained, current, goal);
+		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, "", gained, current, goal);
+		Titan_HintAdd(hint, sizeof(hint), line);
 	}
 	if (hint[0] == '\0')
 	{
 		return;
 	}
-	if (Progress_GoalReached(client))
+	bool reached = Progress_GoalReached(client);
+	if (reached)
 	{
+		// Told at once (#1516); the server's answer makes it ready to turn in (Actions_OnCompleted).
 		g_Contract[client].completing = true;
 		TitanAPI_FlushCounters(client, true);
+		if (Titan_GoalReached(client, g_Contract[client].runId, g_Contract[client].name, "",
+			"%s complete: '%s'. You can turn it in for the rewards in a moment.", label, g_Contract[client].name))
+		{
+			Contracts_PlayComplete(client, g_Contract[client].level);
+		}
 	}
 	if (Contracts_Setting(client, "jobProgress"))
 	{
 		PrintHintText(client, "%s", hint);
-		EmitSoundToClient(client, SND_TICK);
+		Titan_HintProof(label, hint);
+		if (!reached)
+		{
+			EmitSoundToClient(client, SND_TICK);
+		}
 	}
 }

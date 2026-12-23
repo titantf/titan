@@ -3,13 +3,21 @@
  * filtered by a search, the time on the current map, and a map's display
  * name. Bun-tested in rotation-model.test.ts.
  */
-import type {
-	RotationGroup,
-	ServerRotation,
+import {
+	bareMap,
+	type RotationGroup,
+	type ServerRotation,
+	sameMap,
 } from "@hype/contracts/server-rotation";
+import type { Route } from "next";
 
-const WORKSHOP_ID = /\.ugc\d+$/i;
+/** A Workshop map known only by its id ("workshop_123"). */
+const WORKSHOP_ONLY_ID = /^(?:workshop_)?(\d+)$/i;
 const MINUTE = 60_000;
+
+/** The page of a map, by the name a server or a rotation gives it. */
+export const mapHref = (map: string): Route =>
+	`/maps/${encodeURIComponent(bareMap(map))}` as Route;
 
 /**
  * "cp_orange_transport_alpha3" → "Orange Transport Alpha3": no workshop
@@ -17,7 +25,11 @@ const MINUTE = 60_000;
  * `prettyMapName`, for maps the API did not name).
  */
 export function prettyMap(map: string): string {
-	const file = (map.split("/").pop() ?? map).replace(WORKSHOP_ID, "");
+	const file = bareMap(map);
+	const id = WORKSHOP_ONLY_ID.exec(file)?.[1];
+	if (id) {
+		return `Workshop map ${id}`;
+	}
 	const parts = file.split("_").filter(Boolean);
 	const words = parts.length > 1 ? parts.slice(1) : parts;
 	const name = words
@@ -49,8 +61,6 @@ export function mapTimeLabel(since: string | null, now: number): string {
 	const rest = minutes % 60;
 	return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
-
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
  * The groups of a rotation that match a search: a group whose name matches
@@ -85,4 +95,4 @@ export function filterRotation(
 
 /** Whether `group` holds the map on now (the group players are in). */
 export const groupHas = (group: RotationGroup, map: string | null): boolean =>
-	Boolean(map) && group.maps.some((name) => same(name, map ?? ""));
+	Boolean(map) && group.maps.some((name) => sameMap(name, map ?? ""));

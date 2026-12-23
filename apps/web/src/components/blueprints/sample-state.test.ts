@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { ITEMS } from "./sample-blueprints";
-import { sampleCraft, sampleState } from "./sample-state";
+import { sampleCraft, sampleFree, sampleState } from "./sample-state";
 import { bp, copies, NOW, own } from "./test-kit";
 import type { CraftingState } from "./types";
 
@@ -14,6 +14,19 @@ function ready(): CraftingState {
 	}
 	return state;
 }
+
+describe("the sample player frees an item", () => {
+	test("only that item changes", () => {
+		const start = ready();
+		const worn = start.inventory.find((item) => item.equipped);
+		const id = worn?.id ?? "";
+		const { inventory } = sampleFree(start, id, "equipped");
+		expect(inventory.find((item) => item.id === id)?.equipped).toBe(false);
+		expect(inventory.filter((item) => item.id !== id)).toEqual(
+			start.inventory.filter((item) => item.id !== id)
+		);
+	});
+});
 
 describe("the sample craft", () => {
 	test("the inputs leave, the result arrives signed", () => {

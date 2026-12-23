@@ -64,7 +64,7 @@ export function BoardTable({
 		board.rows.some((r) => r.player.steamId === me.player.steamId);
 	if (board.rows.length === 0) {
 		return (
-			<p className="rounded-xl border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
+			<p className="rounded-xl bg-tint px-4 py-8 text-center text-muted-foreground text-sm">
 				{empty}
 			</p>
 		);

@@ -39,15 +39,12 @@ function daysSummary(days: StaffServerHoursDay[]) {
 	return `Hours on game servers per day over the last ${days.length} days: ${hoursText(total)} in all${longest}.`;
 }
 
-/** "Time on servers": hours on our game servers per UTC day, 30 days. */
+/** "Time on servers": hours on our game servers per day, 30 days. */
 export function ServerTimeChart({ days }: { days: StaffServerHoursDay[] }) {
 	const empty = days.every((d) => d.hours <= 0);
 	return (
 		<Panel>
-			<PanelTitle
-				hint="Hours per day, last 30 days, UTC"
-				title="Time on servers"
-			/>
+			<PanelTitle hint="Hours per day, last 30 days" title="Time on servers" />
 			{empty ? (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No time on our game servers in the last 30 days.

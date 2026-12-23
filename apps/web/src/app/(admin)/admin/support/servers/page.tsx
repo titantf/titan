@@ -101,7 +101,7 @@ export default async function AdminServersPage({
 				/>
 			) : null}
 			{res.ok && !narrowed && res.data.items.length === 0 ? (
-				<p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+				<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
 					There are no sponsored server orders yet.
 				</p>
 			) : null}

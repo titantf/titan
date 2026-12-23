@@ -67,9 +67,9 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char challengeHint[160];
-	challengeHint[0] = '\0';
+	char challengeHint[256], doneHint[256], line[256], campaign[128];
 	bool ticked = false;
+	bool completed = false;
 	if (g_hSlots[client] != null)
 	{
 		int now = TitanAPI_Now();
@@ -94,16 +94,24 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 				int current = Challenges_Current(client, slot);
 				if (current >= slot.goal)
 				{
+					// Told at once (#1516); the rewards are named when the server gave them (notices.sp).
 					slot.completing = true;
 					TitanAPI_FlushCounters(client, true);
+					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
+					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
+					Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, campaign, "");
+					Titan_HintAdd(doneHint, sizeof(doneHint), line);
+					completed = true;
 				}
-				if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
+				else if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
 				{
 					char points[16], progress[16], goal[16];
 					Objective_Number(amount, points, sizeof(points));
 					Objective_Number(current, progress, sizeof(progress));
 					Objective_Number(slot.goal, goal, sizeof(goal));
-					Format(challengeHint, sizeof(challengeHint), "Challenge: %s +%s [%s/%s]", slot.name, points, progress, goal);
+					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
+					Titan_ContractLine(line, sizeof(line), "Campaign Contract", slot.name, campaign, points, progress, goal);
+					Titan_HintAdd(challengeHint, sizeof(challengeHint), line);
 					ticked = true;
 				}
 			}
@@ -113,20 +121,24 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	char communityHint[160];
 	communityHint[0] = '\0';
 	Community_OnLaw(client, code, amount, client2, extra, communityHint, sizeof(communityHint));
-	if ((challengeHint[0] == '\0' && communityHint[0] == '\0') || !Challenges_Setting(client, "challengeNotifications"))
+	if ((!ticked && !completed && communityHint[0] == '\0') || !Challenges_Setting(client, "challengeNotifications"))
 	{
 		return;
 	}
-	if (challengeHint[0] != '\0' && communityHint[0] != '\0')
-	{
-		PrintHintText(client, "%s\n%s", challengeHint, communityHint);
-	}
-	else
-	{
-		PrintHintText(client, "%s", challengeHint[0] != '\0' ? challengeHint : communityHint);
-	}
-	// Legacy: community-only progress has no tick sound.
 	if (ticked)
+	{
+		Titan_HintProof("Campaign Contract", challengeHint);
+	}
+	// Finished ones first; what does not fit after them as a whole line is left out.
+	if (completed)
+	{
+		Titan_HintAdd(doneHint, sizeof(doneHint), "Rewards on the way");
+	}
+	Titan_HintAdd(doneHint, sizeof(doneHint), challengeHint);
+	Titan_HintAdd(doneHint, sizeof(doneHint), communityHint);
+	PrintHintText(client, "%s", doneHint);
+	// Legacy: community-only progress has no tick sound.
+	if (ticked && !completed)
 	{
 		EmitSoundToClient(client, SND_CHALLENGE_TICK);
 	}
@@ -157,6 +169,41 @@ bool Progress_HintDue(int client, const char[] id, int before, int current, int 
 	}
 	g_hHintNext[client].SetValue(id, now + CHALLENGE_HINT_GAP);
 	return true;
+}
+
+/** A counter batch was answered: once its new values are in, look at the goals still waiting. */
+void Progress_CheckGoalsSoon(int client)
+{
+	if (client > 0 && Titan_GoalsWaiting(client) > 0)
+	{
+		RequestFrame(Progress_CheckGoals, GetClientUserId(client));
+	}
+}
+
+/**
+ * Every point was answered and no completion came with it: the server counted
+ * fewer than this server did. Say so, and let the challenge go on.
+ */
+public void Progress_CheckGoals(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (!Challenges_IsHuman(client))
+	{
+		return;
+	}
+	for (int i = 0; i < Cache_Count(client); i++)
+	{
+		ChallengeSlot slot;
+		g_hSlots[client].GetArray(i, slot, sizeof(slot));
+		if (slot.progress >= slot.goal || !Titan_GoalWaiting(client, slot.id) || TitanAPI_GetPendingCounter(client, slot.key) != 0)
+		{
+			continue;
+		}
+		Titan_GoalRefused(client, slot.id);
+		slot.completing = false;
+		g_hSlots[client].SetArray(i, slot, sizeof(slot));
+		Titan_PrintToChat(client, "The server counted fewer points for '%s', so it is not complete yet. Keep going.", slot.name);
+	}
 }
 
 static int Progress_Step(int value, int goal)

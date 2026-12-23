@@ -2,7 +2,9 @@
  * Challenges API contracts (`/api/challenges/*`), shared by the server, web
  * and native. The server's challenges services return exactly these shapes.
  */
+import type { CommunityReward } from "./community-rewards";
 import type { LawMapRule, TfClassName } from "./contracts-hub";
+import type { SeasonChestTier } from "./season-rewards";
 
 export type UserChallengeStatus = "active" | "completed" | "disabled";
 export type SetBucket =
@@ -102,18 +104,47 @@ export interface CommunityWeek {
 	week: number;
 }
 
+/** A chest of the community rewards as the store item it is. */
+export type CommunityChestItem = Pick<
+	RewardView,
+	"description" | "image" | "itemId" | "name" | "quality" | "type"
+>;
+
+/** What a week really paid, from the payments themselves. */
+export interface CommunityWeekPaid {
+	/** The Legendary chest for everyone who helped was given out. */
+	everyone: boolean;
+	/**
+	 * All that was paid by place when the week ended, added up; null for a week
+	 * without it (from before the rewards by place, or not paid yet).
+	 */
+	places: CommunityReward | null;
+}
+
+/**
+ * One of the last weeks. The optional parts are missing from older servers;
+ * `paid` is null when nothing was paid.
+ */
+export interface RecentCommunityWeek {
+	challengeName: string;
+	completedAt: string | null;
+	goal: number;
+	id: string;
+	paid?: CommunityWeekPaid | null;
+	participants?: number;
+	percent: number;
+	progress: number;
+	status: string;
+	/** The best few, first place first; only players with a profile. */
+	topContributors?: { points: number; user: UserView }[];
+	week: number;
+}
+
 export interface CommunityOverview {
+	/** The chests of the rewards by tier; one the store lacks is left out. */
+	chests?: Partial<Record<SeasonChestTier, CommunityChestItem>>;
 	current: CommunityWeek | null;
-	recent: {
-		challengeName: string;
-		completedAt: string | null;
-		goal: number;
-		id: string;
-		percent: number;
-		progress: number;
-		status: string;
-		week: number;
-	}[];
+	recent: RecentCommunityWeek[];
 	/**
 	 * The signed-in viewer's part of the current week; null when signed out
 	 * or no week runs. Optional: older servers do not send it.
@@ -128,14 +159,6 @@ export interface CommunityOverview {
 export interface CommunityPart {
 	points: number;
 	rank: number | null;
-}
-
-export interface LawModuleRow {
-	code: string;
-	description: string;
-	id: string;
-	legacyId: number | null;
-	special: string;
 }
 
 export interface FactoryLimits {
@@ -195,7 +218,8 @@ export interface HubStepRules {
 	modes: string[];
 	/**
 	 * The events have to fall within `seconds`: from the round start when
-	 * `fromStart`, else of each other. Null: no time limit.
+	 * `fromStart`, else of each other (a mission: from its first wave to the
+	 * win). Null: no time limit.
 	 */
 	timeLimit: { fromStart: boolean; seconds: number } | null;
 }
@@ -237,11 +261,18 @@ export interface HubSet {
 	categoryId: string;
 	challenges: HubChallenge[];
 	description: string;
+	/**
+	 * The event it is the campaign of (#1495): unlocked by joining the event's
+	 * server, and counted there only. null or absent: none.
+	 */
+	event?: { id: string; title: string } | null;
 	expired: boolean;
 	expiresAt: string | null;
 	hasCode: boolean;
 	host: UserView | null;
 	id: string;
+	/** Its own picture or that of its event. null or absent: its group's. */
+	image?: string | null;
 	/** Prerequisites unmet: names of the sets still to complete. */
 	lockedBy: string[];
 	name: string;

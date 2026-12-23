@@ -36,7 +36,7 @@ export function Reactions({
 	}
 	return (
 		<fieldset
-			className="flex flex-wrap gap-1.5 max-md:gap-y-3"
+			className="flex flex-wrap gap-1.5 max-md:gap-y-[16px]"
 			id={`reactions-${threadId}`}
 		>
 			<legend className="sr-only">Reactions</legend>

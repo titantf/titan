@@ -161,10 +161,12 @@ Related: [How do Workshop voting and favourites work?](/help) · [Workshop docs]
 | **Item** | Item type, name, rarity, description, image and suggested price |
 | **Weapon** | Slot, rarity, classes, name, description, image and its stat changes |
 | **Map** | Map types, screenshots and the download |
-| **Mission** | Mission types, screenshots and files |
+| **Mission** | A mission you saved in the [Mission Maker](/studio/missions) |
 | **Other** | Anything else |
 
 Name tags, paints, chat lines and sounds are made in the [Item Designer](/workshop/designer), which gives you a live preview.
+
+A mission is not uploaded: choose **Mission**, pick one of your saved missions and fix what the checks call an error. You can also send it in from the Mission Maker with **Submit to Workshop**.
 
 ## Steps
 
@@ -182,6 +184,7 @@ Other players vote on your submission and discuss it in its thread. Each submiss
 | Status | Meaning |
 |---|---|
 | Pending | Open for votes and feedback |
+| Needs changes | Staff want a new version of your mission and wrote why. You get a notification. |
 | Accepted | Officially accepted into Titan. You get a notification. |
 | Closed by the moderating team | Closed by a moderator, with a reason. You get a notification. |
 | Closed by the author | You closed it yourself. |
@@ -197,7 +200,7 @@ Related: [How does Workshop voting work?](/help) · [Workshop docs](https://tita
 		featured: false,
 		legacy: false,
 		number: 195,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "community-workshop-submit",
 		title: "How do I submit something to the Workshop?",
 	},

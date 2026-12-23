@@ -1,7 +1,8 @@
 /**
  * "Connect" on a titan.tf page inside the launcher (pages/site.tsx). A link
  * on a page can name any address, so only a server in the live list is joined
- * at once; for another one the player is asked first.
+ * at once; for another one the player is asked first. Mounted at the app root,
+ * so it also shows what Rust finds out after a click (`launcher://problem`).
  */
 import {
 	AlertDialog,
@@ -15,10 +16,20 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 
 import { keys, useCommand, useEvent } from "../lib/queries";
 import { isListedAddress } from "../lib/servers";
 import { call } from "../lib/tauri";
+import { within } from "../lib/time-limit";
+import type { Server } from "../lib/types";
+
+/** How long a click waits for the server list. */
+const LIST_MS = 5000;
+
+const showProblem = (text: string) => {
+	toast.error(text);
+};
 
 export function SiteConnect() {
 	const client = useQueryClient();
@@ -28,13 +39,16 @@ export function SiteConnect() {
 
 	const onConnect = useCallback(
 		async (asked: string) => {
-			const servers = await client
-				.fetchQuery({
-					queryFn: () => call("list_servers"),
-					queryKey: keys.servers,
-					staleTime: 60_000,
-				})
-				.catch(() => []);
+			const list = client.fetchQuery({
+				queryFn: () => call("list_servers"),
+				queryKey: keys.servers,
+				staleTime: 60_000,
+			});
+			// Without a fresh list the last one decides; with none at all the
+			// player is asked.
+			const servers = await within(list, LIST_MS, "The list is late.").catch(
+				() => client.getQueryData<Server[]>(keys.servers) ?? []
+			);
 			if (isListedAddress(servers, asked)) {
 				connect({ address: asked });
 			} else {
@@ -45,6 +59,7 @@ export function SiteConnect() {
 		[client, connect]
 	);
 	useEvent("site://connect", onConnect);
+	useEvent("launcher://problem", showProblem);
 
 	return (
 		<AlertDialog onOpenChange={setOpen} open={open}>

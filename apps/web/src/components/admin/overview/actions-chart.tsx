@@ -46,7 +46,7 @@ function summaryOf(
 
 /**
  * "Staff actions per day": bans, mutes, kicks, appeals decided and ticket
- * replies stacked per UTC day. The chips under it show or hide a kind.
+ * replies stacked per day. The chips under it show or hide a kind.
  */
 export function ActionsChart({
 	days,

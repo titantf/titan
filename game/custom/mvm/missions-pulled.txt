@@ -88,6 +88,7 @@ mvm_mannworks_exp_engraveled_tanks_v2 // two tanks of 1 billion health
 // Not missions: files for people who make missions.
 mvm_steep_templates // a list of robot templates
 mvm_bigrock_nor_sigdemo // shows what the server extension can do; names files that do not exist
+mvm_bigrock_adv_luademo // shows what Lua scripts can do; its script does not exist, and no robot ever spawns in wave 1
 
 // Players' games crashed (titantf/titan#1453, 22 Dec 2026): at least six players timed out in a row while the server
 // ran on. Also out of the rotations (game/server/rotations/mvm.txt and ma.txt), so titan-episodes plays episode 8 after 6.

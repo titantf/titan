@@ -15,7 +15,7 @@ export default function MyEventsPage() {
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}
-				description="Events you host, including pending ones."
+				description="Events you host or co-host, including pending ones."
 				title="My events"
 			/>
 			<RequireSignIn callbackURL="/events/my">

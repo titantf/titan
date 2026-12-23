@@ -1,10 +1,16 @@
-// Set Cash 1.1.1: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
+// Set Cash 1.2.0: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
 // (titantf/titan#829). 1.1.0 read m_nCurrency of index 0 (worldspawn) when a player left within
 // 0.1 s of spawning; 1.1.1 skips players who are gone.
+// 1.2.0 gives and takes the cash through titan-mvm (cash-keep.sp), so it is still there after a lost
+// wave (titantf/titan#1327). Without titan-mvm, or for a player not on RED, it is written as before. So
+// is the server console's own sm_addcash for a group (@humans): that is comcycle's cash over time, which
+// a lost wave takes back like the cash robots drop.
 #pragma semicolon 1
 #include <sourcemod>
 
-#define PLUGIN_VERSION "1.1.1"
+#define PLUGIN_VERSION "1.2.0"
+
+native bool:TitanMvm_GiveCash(client, amount);
 
 
 public Plugin:myinfo = 
@@ -27,6 +33,7 @@ public APLRes:AskPluginLoad2(Handle:myself, bool:late, String:error[], err_max)
 		Format(error, err_max, "This plugin only works for Team Fortress 2");
 		return APLRes_Failure;
 	}
+	MarkNativeAsOptional("TitanMvm_GiveCash");
 	return APLRes_Success;
 }
 
@@ -80,7 +87,7 @@ public Action:Command_SetCash(client, args)
 
 	for(new i = 0; i < target_count; i++)
 	{
-		SetCash(target_list[i], iCash);
+		GiveCash(target_list[i], (iCash < 0 ? 0 : iCash) - GetCash(target_list[i]));
 	}
 	return Plugin_Handled;
 }
@@ -106,7 +113,8 @@ public Action:Command_AddCash(client, args)
 
 	for(new i = 0; i < target_count; i++)
 	{
-		SetCash(target_list[i], GetCash(target_list[i])+iCash);
+		if(client == 0 && strTarget[0] == '@') SetCash(target_list[i], GetCash(target_list[i])+iCash);
+		else GiveCash(target_list[i], iCash);
 	}
 	return Plugin_Handled;
 }
@@ -132,11 +140,18 @@ public Action:Command_RemoveCash(client, args)
 
 	for(new i = 0; i < target_count; i++)
 	{
-		SetCash(target_list[i], GetCash(target_list[i])-iCash);
+		GiveCash(target_list[i], -iCash);
 	}
 	return Plugin_Handled;
 }
 
+
+// Titan (#1327): through titan-mvm the cash stays after a lost wave.
+stock GiveCash(client, iAmount)
+{
+	if(GetFeatureStatus(FeatureType_Native, "TitanMvm_GiveCash") == FeatureStatus_Available && TitanMvm_GiveCash(client, iAmount)) return;
+	SetCash(client, GetCash(client)+iAmount);
+}
 
 stock SetCash(client, iAmount)
 {

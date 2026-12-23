@@ -8,6 +8,8 @@ import type { NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import { NavFlyout } from "./nav-flyout";
+import { flyoutMark, NavMark } from "./nav-mark";
+import { OutsideMark } from "./outside-mark";
 
 /**
  * Whether a group of the sidebar tree is open: on the open page's trail
@@ -66,6 +68,8 @@ function TreeItem({
 		>
 			<span className={ICON_BOX} />
 			<span className="rail-label rail-tree-label">{child.title}</span>
+			<NavMark className="rail-label ml-2" page={child} />
+			<OutsideMark className="rail-label ml-2" href={child.href} />
 			<span aria-hidden="true" className="rail-tree-mark" />
 		</IntentLink>
 	);
@@ -73,6 +77,7 @@ function TreeItem({
 		<li className="relative" style={{ "--d": depth } as CSSProperties}>
 			{pages.length > 0 ? (
 				<NavFlyout
+					aside={flyoutMark(pages)}
 					expanded={expanded}
 					href={child.href}
 					items={pages}
@@ -105,7 +110,8 @@ function TreeItem({
  * A rail row's pages as a tree under it (titan#893), to any depth: a thin
  * guide line per level instead of dots, the open page marked on its line
  * and its parents open. In the closed rail the first level's line stays
- * under the section's icon and the mark slides onto it. `items` and their
+ * under the section's icon and the mark slides onto it (a touch screen drops
+ * the tree there, see `rail-tree` in rail.css). `items` and their
  * pages are the ones this viewer may see; `trail` is the open page's path
  * (nav-flyout-model.ts, openTrail).
  */
@@ -125,7 +131,7 @@ export function Children({
 	trail: string[];
 }) {
 	return (
-		<ul className={depth === 1 ? "pb-1.5" : undefined}>
+		<ul className={depth === 1 ? "rail-tree pb-1.5" : undefined}>
 			{items.map((child) => (
 				<TreeItem
 					child={child}

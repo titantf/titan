@@ -1,9 +1,9 @@
 // titan-store: website hand-offs (legacy titan/item/function/command.sp and
 // titan/item/shop/cart.sp): pages that only exist on the website open in the
 // MOTD. The base URL is the `titan_store_web_url` cvar. Commands registered in
-// command.sp whose handlers live in other legacy files stay with those files'
-// owners (sm_ch… → titan/item/inventory/chest.sp, sm_ex… → titan/help.sp,
-// sm_trade… → titan/item/trade.sp). Command_TradeOffers was never registered.
+// other legacy files stay with their owners (sm_ch…, sm_ex…, sm_trade…).
+
+#include <titan/site>
 
 enum struct WebCommand
 {
@@ -73,5 +73,5 @@ void Web_Open(int client, const char[] title, const char[] path)
 {
 	char url[256];
 	Store_WebUrl(path, url, sizeof(url));
-	Titan_ShowMOTD(client, title, url);
+	Titan_ShowSite(client, title, url);
 }

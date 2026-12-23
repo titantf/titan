@@ -2,6 +2,12 @@
 
 import { adminXpForLevel } from "@hype/contracts/admin-xp";
 import type { TeamGrant, TeamMember } from "@hype/contracts/staff-people";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@hype/ui/components/popover";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
@@ -11,7 +17,12 @@ import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { dayCount, roleEnd } from "./people-format";
 import { scopeText } from "./server-scope";
 import { useServerChoices } from "./server-scope-picker";
-import { immunitySummary, staffFlagsSummary } from "./sourcemod-flags";
+import {
+	immunitySummary,
+	parseStaffFlags,
+	staffFlagsSummary,
+} from "./sourcemod-flags";
+import { staffRightsName } from "./staff-presets";
 
 /*
  * What the Team table (#1333) says about one staff member. The table's cells
@@ -34,7 +45,7 @@ export function TeamLevel({ member }: { member: TeamMember }) {
 	);
 }
 
-/** When the role ends: "Permanent", or the UTC date with the days left. */
+/** When the role ends: "Permanent", or the date with the days left. */
 export function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 	const end = roleEnd(expiresAt);
 	if (end.kind === "permanent") {
@@ -57,9 +68,45 @@ export function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 }
 
 /**
+ * "Standard admin rights": the table's short form. Pointing at it, a tap or
+ * Enter opens the full list. The table only shows on wide screens; phones
+ * have the cards, which write the list out, so this needs no drawer.
+ */
+function RightsSummary({ flags }: { flags: string }) {
+	const { allows, root } = parseStaffFlags(flags);
+	const immunity = immunitySummary(flags);
+	const name = staffRightsName(flags);
+	return (
+		<Popover>
+			<PopoverTrigger
+				className="rounded-sm text-left underline decoration-muted-foreground decoration-dotted underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				openOnHover
+			>
+				{name}
+			</PopoverTrigger>
+			<PopoverContent align="start" className="p-3">
+				<PopoverTitle>{name}</PopoverTitle>
+				{root || allows.length === 0 ? (
+					<p>{staffFlagsSummary(flags)}</p>
+				) : (
+					<ul className="list-disc space-y-0.5 pl-4">
+						{allows.map((a) => (
+							<li key={a.letter}>{a.label}</li>
+						))}
+					</ul>
+				)}
+				{immunity ? (
+					<p className="text-muted-foreground text-xs">{immunity}</p>
+				) : null}
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+/**
  * What the flags allow in words, with the raw string and the servers
- * underneath. `short` (the table) keeps a long list to two lines; pointing at
- * it, or editing the role, shows all of it.
+ * underneath. `short` (the table) names the rights and keeps the list one
+ * hover or tap away.
  */
 export function GameRights({
 	flags,
@@ -75,15 +122,13 @@ export function GameRights({
 		);
 	}
 	const immunity = immunitySummary(flags);
-	const rights = staffFlagsSummary(flags);
 	return (
 		<div className="max-w-md whitespace-normal">
-			<p
-				className={short ? "line-clamp-2" : undefined}
-				title={short ? rights : undefined}
-			>
-				{rights}
-			</p>
+			{short ? (
+				<RightsSummary flags={flags} />
+			) : (
+				<p>{staffFlagsSummary(flags)}</p>
+			)}
 			<p
 				className="text-muted-foreground text-xs tabular-nums"
 				title={immunity ?? undefined}

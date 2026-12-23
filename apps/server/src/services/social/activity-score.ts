@@ -1,4 +1,6 @@
 // Legacy profile Activity Score: weighted counts of feed and forum activity.
+// Posts the feed writes about a player's moments (#755) are not their activity.
+import { MOMENT_KINDS } from "@hype/contracts/feed-settings";
 import {
 	DELETED,
 	type mongoose,
@@ -42,12 +44,17 @@ export const activityScore = (counts: ActivityCounts): number =>
 export async function activityCounts(
 	userId: ObjectIdT
 ): Promise<ActivityCounts> {
+	const written = {
+		authorId: userId,
+		deleted: DELETED.visible,
+		kind: { $nin: [...MOMENT_KINDS] },
+	};
 	const [posts, comments, received, commentsReceived, subscribedIds, likedIds] =
 		await Promise.all([
-			PostModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
+			PostModel.countDocuments(written),
 			ReplyModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
 			PostModel.aggregate<{ n: number }>([
-				{ $match: { authorId: userId, deleted: DELETED.visible } },
+				{ $match: written },
 				{ $group: { _id: null, n: { $sum: "$likeCount" } } },
 			]),
 			ReplyModel.aggregate<{ n: number }>([

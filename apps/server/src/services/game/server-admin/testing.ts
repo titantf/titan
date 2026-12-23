@@ -23,6 +23,7 @@ export const SERVER_ADMIN_MODELS = [
 	"ServerCommand",
 	"ServerLog",
 	"StartupOrder",
+	"Strike",
 ] as const;
 
 export const ADMIN = "76561198000000201";

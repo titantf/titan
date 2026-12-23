@@ -22,7 +22,7 @@ export function Section({
 	children: ReactNode;
 }) {
 	return (
-		<section className="rounded-lg border">
+		<section className="rounded-lg bg-tint">
 			<h2 className="flex items-center gap-2 border-b px-4 py-2.5 font-medium text-sm">
 				<span className="flex size-5 items-center justify-center rounded-full bg-foreground font-mono text-[11px] text-background">
 					{step}

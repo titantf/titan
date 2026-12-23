@@ -11,10 +11,20 @@ import { CraftHistory } from "./craft-history";
 import { CraftResult } from "./craft-result";
 import { CraftingRules } from "./crafting-rules";
 import { autoFill, craftableTimes } from "./fill";
+import type { OnFree } from "./free-lock";
 import { craftHint } from "./labels";
 import type { SheetPhase } from "./output-drawing";
 import { PoolChances } from "./pool-chances";
-import { type Picks, type Slot, slotsOf, validatePicks } from "./rules";
+import {
+	type FreeableLock,
+	freed,
+	lockOf,
+	type Picks,
+	type Slot,
+	slotFor,
+	slotsOf,
+	validatePicks,
+} from "./rules";
 import { SlotItems } from "./slot-items";
 import type {
 	Blueprint,
@@ -68,6 +78,7 @@ export function Workbench({
 	history,
 	onBack,
 	onCraft,
+	onFree,
 	onAgain,
 }: {
 	blueprint: Blueprint;
@@ -83,6 +94,8 @@ export function Workbench({
 	history: CraftRecord[];
 	onBack: () => void;
 	onCraft: (request: CraftRequest, items: OwnedItem[]) => void;
+	/** Unequip an item, remove its heart, its listing or its trade offer. */
+	onFree: OnFree;
 	/** Clear the result to craft the same blueprint again. */
 	onAgain: () => void;
 }) {
@@ -103,6 +116,9 @@ export function Workbench({
 	const items = slots.flatMap((s) => picks[s.key] ?? []);
 	const times = craftableTimes(blueprint, inventory, limit ?? undefined);
 	const lost = items.filter((item) => !inventory.some((i) => i.id === item.id));
+	const stuck = inventory.filter(
+		(row) => lockOf(row) && items.some((item) => item.id === row.id)
+	);
 	const hint = pending
 		? "Crafting…"
 		: craftHint({
@@ -117,15 +133,21 @@ export function Workbench({
 		setActiveKey(slot.key);
 		setPicks(({ [slot.key]: _taken, ...rest }) => rest);
 	};
-	const onPick = (item: OwnedItem) => {
-		if (!active) {
+	const put = (slot: Slot | undefined, item: OwnedItem) => {
+		if (!slot) {
 			return;
 		}
-		setPicks((prev) => ({ ...prev, [active.key]: item }));
+		setPicks((prev) => ({ ...prev, [slot.key]: item }));
 		const next = slots.find(
-			(s) => s.input === active.input && s.key !== active.key && isOpen(s)
+			(s) => s.input === slot.input && s.key !== slot.key && isOpen(s)
 		);
 		setActiveKey(next?.key ?? null);
+	};
+	// An item freed from its last lock goes straight into a slot it fits.
+	const free = (item: OwnedItem, lock: FreeableLock) => {
+		onFree(item, lock);
+		const now = freed(item, lock);
+		put(slotFor(blueprint, now, picks, inventory, active?.key), now);
 	};
 	const again = () => {
 		setPicks({});
@@ -191,6 +213,8 @@ export function Workbench({
 										inventory={inventory}
 										limit={limit}
 										lost={lost}
+										onFree={free}
+										stuck={stuck}
 										times={times}
 									/>
 								) : null}
@@ -220,7 +244,8 @@ export function Workbench({
 						whenEditing={
 							<SlotItems
 								inventory={inventory}
-								onPick={onPick}
+								onFree={free}
+								onPick={(item) => put(active, item)}
 								picks={picks}
 								slot={active ?? null}
 							/>

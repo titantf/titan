@@ -15,10 +15,16 @@
 // stock broadcast suppression / custom broadcasts of titan/function/block.sp
 // and broadcast.sp (gameevents.sp). The edict watchdog (edicts.sp) keeps the
 // engine from running out of edicts on busy x1000 servers. tf2update.sp warns players and
-// restarts the server for a TF2 update (titantf/titan#940). botquota.sp holds
+// restarts the server for a TF2 update (titantf/titan#940). staged.sp changes the map when a plugin
+// update waited too long (#1527). botquota.sp holds
 // tf_bot_quota while every slot is taken (#824); setspawn.sp keeps the hub's
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
-// lists free of dead entries that crash the server (#1124).
+// lists free of dead entries that crash the server (#1124); launcherlog.sp logs
+// whether a joining player has the Titan launcher (#45), and packwarn.sp tells
+// one with outdated content packs how to update them (#1442). idle.sp makes this
+// an idle server (#1530). dropwatch.sp
+// logs the moment a player's game goes silent before a "timed out" (#1453).
+// reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -42,7 +48,7 @@
 #include <titan/common/chat>
 #include <titan/common/loading>
 #include <titan/common/entity>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/common/number>
 #include <titan/common/string>
 #include <titan/common/time>
@@ -56,6 +62,7 @@
 #include "titan-server/globals.sp"
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"
+#include "titan-server/idle.sp"
 #include "titan-server/status.sp"
 #include "titan-server/heartbeat.sp"
 #include "titan-server/rcon.sp"
@@ -69,10 +76,14 @@
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"
 #include "titan-server/tf2update.sp"
+#include "titan-server/staged.sp"
 #include "titan-server/fixes.sp"
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
 #include "titan-server/join.sp"
+#include "titan-server/packwarn.sp"
+#include "titan-server/launcherlog.sp"
+#include "titan-server/dropwatch.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
 #include "titan-server/mapvotes.sp"
@@ -86,6 +97,7 @@
 #include "titan-server/teamguard.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
+#include "titan-server/reserved.sp"
 
 public Plugin myinfo =
 {
@@ -112,6 +124,7 @@ public void OnPluginStart()
 	LoadTranslations("common.phrases");
 	Globals_Init();
 	Cvars_Init();
+	Idle_Init();
 	Saysounds_Init();
 	Status_Init();
 	Version_Init();
@@ -125,6 +138,9 @@ public void OnPluginStart()
 	Fixes_Init();
 	Broadcast_Init();
 	Join_Init();
+	PackWarn_Init();
+	LauncherLog_Init();
+	DropWatch_Init();
 	GameEvents_Init();
 	Edicts_Init();
 	Plugins_Init();
@@ -133,6 +149,8 @@ public void OnPluginStart()
 	Setspawn_Init();
 	TeamGuard_Init();
 	AfkVotes_Init();
+	Staged_Init();
+	Reserved_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -174,15 +192,19 @@ public void OnMapStart()
 	Version_OnMapStart();
 	Restart_OnMapStart();
 	Tf2Update_OnMapStart();
+	Staged_OnMapStart();
 	Fixes_OnMapStart();
 	Sponsor_OnMapStart();
 	Join_OnMapStart();
+	PackWarn_OnMapStart();
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
 	Plugins_OnMapStart();
 	Edicts_OnMapStart();
 	BotQuota_OnMapStart();
 	TeamGuard_OnMapStart();
+	DropWatch_OnMapStart();
+	Reserved_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -203,6 +225,7 @@ public void OnEntityDestroyed(int entity)
 public void OnConfigsExecuted()
 {
 	Cvars_OnConfigsExecuted();
+	Idle_OnConfigsExecuted();
 	Template_OnConfigsExecuted();
 	AfkVotes_OnConfigsExecuted();
 	VoteTally_OnConfigsExecuted();
@@ -210,17 +233,27 @@ public void OnConfigsExecuted()
 
 public void OnClientConnected(int client)
 {
+	DropWatch_OnClientConnected(client);
 	TeamGuard_OnClientConnected(client);
+	LauncherLog_OnClientConnected(client);
+}
+
+public void OnClientAuthorized(int client, const char[] auth)
+{
+	LauncherLog_OnClientAuthorized(client);
 }
 
 public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
+	LauncherLog_OnClientPutInServer(client);
+	DropWatch_OnClientPutInServer(client);
+	PackWarn_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)
 {
-	if (!IsFakeClient(client))
+	if (!IsFakeClient(client) && Reserved_OnClientJoined(client))
 	{
 		Sponsor_OnClientJoined(client);
 		Status_OnClientJoined(client);

@@ -1,6 +1,7 @@
 // Shared response shapes of the stats package (/api/stats/*): leaderboards,
 // statistics dashboard, world map and the legacy Novus MvM pages. The server
 // services type their results with these, and web/native import them from here.
+import type { HeadLook } from "./bounty-head";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { ContributorMark } from "./player-marks";
@@ -115,6 +116,8 @@ export interface BountyHunterRow {
 	/** Bounties collected (several can pay out on one kill). */
 	bounties: number;
 	collectedCents: number;
+	/** Heads taken (#52): the kills since heads are kept. */
+	heads: number;
 	/** Kills that paid a bounty. */
 	kills: number;
 	player: PlayerRef;
@@ -127,6 +130,8 @@ export interface BountyClaimRow {
 	cents: number;
 	/** ISO time of the kill. */
 	claimedAt: string;
+	/** The head the hunter took (#52); null for a claim without one. */
+	head: HeadLook | null;
 	hunter: PlayerRef;
 	target: PlayerRef;
 }

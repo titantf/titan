@@ -12,11 +12,15 @@ import {
 
 /**
  * Both sides of the offer being built, with one updater per kind of change.
- * `theirs` starts the partner's side (the items of a trade post).
+ * `theirs` starts the partner's side (the items of a trade post), `mine` yours.
  */
-export function useOfferDraft(theirs: readonly string[] = []) {
+export function useOfferDraft(
+	theirs: readonly string[] = [],
+	mine: readonly string[] = []
+) {
 	const [draft, setDraft] = useState<OfferDraft>(() => ({
 		...EMPTY_DRAFT,
+		mine: { ...EMPTY_DRAFT.mine, items: [...mine] },
 		theirs: { ...EMPTY_DRAFT.theirs, items: [...theirs] },
 	}));
 	const update = (side: Side, change: (s: SideDraft) => Partial<SideDraft>) =>

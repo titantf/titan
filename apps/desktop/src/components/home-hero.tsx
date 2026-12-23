@@ -6,10 +6,10 @@ import { useFavorites } from "../lib/favorites";
 import { usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
-import { keys, useCommand, useGame, useServers } from "../lib/queries";
+import { useCommand, useGame, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
-import { pickFolder } from "../lib/tauri";
+import { useTf2Folder } from "../lib/use-tf2-folder";
 
 const SCENE = heroScene(SCENES);
 
@@ -120,26 +120,11 @@ export function HomeHero() {
 	const { favorites } = useFavorites();
 	const play = usePlay();
 	const connect = useCommand("connect_server");
-	const save = useCommand("update_settings", [
-		keys.settings,
-		keys.game,
-		keys.content,
-		keys.custom,
-	]);
+	const folder = useTf2Folder();
 	const install = game.data?.install;
 	const known = game.data !== undefined;
 	const missing = known && !install;
 	const best = bestServer(servers.data ?? [], favorites);
-
-	const chooseFolder = async () => {
-		const path = await pickFolder(
-			"Select your Team Fortress 2 folder",
-			game.data?.pickFrom
-		);
-		if (path) {
-			save.mutate({ patch: { tf2Path: path } });
-		}
-	};
 
 	let headline = "Looking for TF2";
 	if (play.running) {
@@ -190,8 +175,8 @@ export function HomeHero() {
 								PILL,
 								"bg-brand text-brand-foreground hover:bg-brand/90"
 							)}
-							disabled={save.isPending}
-							onClick={chooseFolder}
+							disabled={folder.saving}
+							onClick={folder.choose}
 						>
 							<FolderIcon data-icon="inline-start" />
 							Choose TF2 folder

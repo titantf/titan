@@ -42,6 +42,10 @@ pub struct Settings {
     /// default, so it leaves nothing in the registry; an installed launcher
     /// always opens them.
     pub link_handler: bool,
+    /// Portable launcher (#1532): shows Windows notifications. Off by default
+    /// for the same reason: Windows needs a key in the registry for them. An
+    /// installed launcher goes by the account's own switch alone.
+    pub windows_notifications: bool,
     /// Website / API origin. The API lives at `${site_url}/api`.
     pub site_url: String,
     pub favorites: Vec<FavoriteServer>,
@@ -83,6 +87,7 @@ impl Default for Settings {
             auto_update_content: true,
             close_to_tray: DEFAULT_CLOSE_TO_TRAY,
             link_handler: false,
+            windows_notifications: false,
             site_url: default_site_url(),
             favorites: Vec::new(),
             favorites_account: None,
@@ -134,6 +139,7 @@ pub struct SettingsPatch {
     pub auto_update_content: Option<bool>,
     pub close_to_tray: Option<bool>,
     pub link_handler: Option<bool>,
+    pub windows_notifications: Option<bool>,
     pub appearance: Option<String>,
     /// The theme the UI kept itself before it was a setting: used only while
     /// there is none yet.
@@ -193,6 +199,9 @@ impl Settings {
         }
         if let Some(v) = patch.link_handler {
             self.link_handler = v;
+        }
+        if let Some(v) = patch.windows_notifications {
+            self.windows_notifications = v;
         }
         if let Some(theme) = patch.appearance.or(patch.local_appearance.filter(|_| self.appearance.is_none())) {
             validate_appearance(&theme)?;
@@ -299,6 +308,18 @@ mod tests {
         let patch: SettingsPatch = serde_json::from_str(r#"{"concurrency": 2}"#).expect("json");
         s.apply(patch).expect("apply");
         assert!(s.link_handler, "absent field keeps it");
+    }
+
+    #[test]
+    fn windows_notifications_of_a_portable_launcher_are_off_until_turned_on() {
+        let mut s: Settings = serde_json::from_str("{}").expect("json");
+        assert!(!s.windows_notifications);
+        let patch: SettingsPatch = serde_json::from_str(r#"{"windowsNotifications": true}"#).expect("json");
+        s.apply(patch).expect("apply");
+        assert!(s.windows_notifications);
+        let patch: SettingsPatch = serde_json::from_str(r#"{"linkHandler": true}"#).expect("json");
+        s.apply(patch).expect("apply");
+        assert!(s.windows_notifications, "absent field keeps it");
     }
 
     #[test]

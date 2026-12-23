@@ -110,7 +110,7 @@ export function sampleItems(now: number): ModItem[] {
 				report(3, "scam", "", 0.8, now),
 			],
 			stats: { likes: 0, replies: 2 },
-			title: "FREE 100 KEYS GIVEAWAY (official titan event)",
+			title: "FREE 100 KEYS GIVEAWAY (official Titan event)",
 			url: "/forum/threads/901",
 		},
 		{

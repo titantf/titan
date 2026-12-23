@@ -140,6 +140,7 @@ export function isNarrow(filter: LawFilter, onThisMap = false): boolean {
 		onThisMap ? undefined : filter.maps?.any,
 		filter.killTypes,
 		filter.damageTypes,
+		filter.crit,
 		filter.counts,
 		filter.placement,
 	].some(hasAny);
@@ -197,6 +198,7 @@ export interface KeepRow {
 	set: {
 		_id: unknown;
 		code?: string | null;
+		eventId?: unknown;
 		expiresAt?: Date | null;
 		unlockAt?: Date | null;
 	};
@@ -214,11 +216,13 @@ interface Ranked<T> {
 /** The event part of `gamePriority` alone (pinned is compared first). */
 const eventOf = ({ set }: KeepRow): GameSlot => ({
 	code: set.code,
+	eventId: set.eventId,
 	pinned: false,
 });
 
 const slotOf = ({ row, set }: KeepRow): GameSlot => ({
 	code: set.code,
+	eventId: set.eventId,
 	expiresAt: set.expiresAt,
 	pinned: row.pinned,
 	unlockAt: set.unlockAt,

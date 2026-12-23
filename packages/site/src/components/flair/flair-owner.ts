@@ -23,10 +23,6 @@ export const ownerAttr = (steamId: string | null | undefined): string =>
  * "other" (a wearer without a SteamID64 is "u", never matched by a viewer).
  * The SteamID64 is checked to be 17 digits, so nothing but digits reaches the
  * stylesheet.
- *
- * One hat per head: the viewer's own flair hat is still drawn, so their
- * December Santa hat stays hidden; the Santa hat of others comes back with
- * their flair hat gone (flair.css hides it only while others' flair shows).
  */
 export function othersOffRule(
 	viewerSteamId: string | null | undefined
@@ -34,14 +30,8 @@ export function othersOffRule(
 	const me = safeSteamId(viewerSteamId);
 	const self = me ? `:not([data-flair-owner=u${me}])` : "";
 	const other = `html[data-flair-others=off] [data-flair-owner]${self}`;
-	const rules = [
+	return [
 		`${other} [data-flair-art]{display:none!important}`,
 		`${other} .flair-name{background:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font-family:inherit!important;font-weight:inherit!important;letter-spacing:inherit!important}`,
-	];
-	if (me) {
-		rules.push(
-			`html[data-flair-others=off] [data-flair-hat][data-flair-owner=u${me}] [data-season-decor]{display:none}`
-		);
-	}
-	return rules.join("\n");
+	].join("\n");
 }

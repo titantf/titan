@@ -16,7 +16,7 @@ export const FEATURE_FLAGS = {
 	crossServerChat: {
 		default: true,
 		description:
-			"Cross-server chat: every public chat line in game goes to all titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
+			"Cross-server chat: every public chat line in game goes to all Titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
 	},
 	botWithdrawals: {
 		default: true,

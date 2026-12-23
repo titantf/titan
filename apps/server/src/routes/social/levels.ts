@@ -1,5 +1,7 @@
-// GET /api/social/levels?ids=...: the career level next to player pictures and
-// names, for the pages whose own data has none. One request for many players.
+// GET /api/social/levels?ids=...: the career level, role badge, Contributor
+// mark and guild tag next to player pictures and names, for the pages whose own data has none.
+// One request for many players.
+import { guildTagRefSchema } from "@hype/contracts/guilds";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import { Hono } from "hono";
@@ -18,10 +20,22 @@ export const levelRoutes = new Hono<AppEnv>().get(
 		response: z.object({
 			levels: z.record(
 				z.string(),
-				z.object({ level: z.number(), rebirths: z.number().optional() })
+				z.object({
+					badge: z.enum(["root", "admin", "mod", "plus"]).optional(),
+					contributor: z
+						.object({
+							repos: z.array(
+								z.object({ commits: z.number(), repo: z.string() })
+							),
+						})
+						.optional(),
+					guild: guildTagRefSchema.optional(),
+					level: z.number(),
+					rebirths: z.number().optional(),
+				})
 			),
 		}),
-		summary: `Career level and rebirths by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
+		summary: `Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
 		tags: ["social"],
 	}),
 	validate(

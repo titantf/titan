@@ -3,6 +3,9 @@
 // money amounts; a push is shown on the lock screen and travels through
 // Expo/APNs/FCM, so it never reuses them. Each type maps to a fixed,
 // content-free template; the full text stays in the app's inbox.
+// Browsers and the launcher (#1532) show the bell's own title and message
+// (web push is encrypted end to end), without what somebody wrote unless the
+// player turned that on: `deviceTextFor`.
 import { PUSH_CATEGORIES, type PushCategory } from "@hype/contracts/push";
 
 export interface PushText {
@@ -82,6 +85,47 @@ function template(type: string): PushText | null {
 		}
 	}
 	return best ? (TEMPLATES[best] ?? null) : null;
+}
+
+/** Names of the groups, as the bell labels them (notification-categories.ts). */
+export const GROUP_LABELS: Record<PushCategory, string> = {
+	activity: "Activity",
+	casino: "Arcade",
+	forum: "Forum",
+	items: "Items",
+	market: "Market",
+	store: "Store",
+	support: "Support",
+	system: "Titan",
+	team: "Team",
+	trading: "Trading",
+};
+
+const TITLE_MAX = 100;
+const BODY_MAX = 240;
+/** What somebody wrote closes a message as `: "their words"`. */
+const QUOTED_END = /\s*:\s*"[\s\S]*"\s*$/u;
+
+const clipTo = (text: string, max: number): string => {
+	const chars = [...text.trim()];
+	return chars.length > max
+		? `${chars.slice(0, max - 1).join("")}…`
+		: chars.join("");
+};
+
+/** The bell's text of a row for a browser or the launcher. */
+export function deviceTextFor(
+	row: { message?: string | null; title?: string | null },
+	showPrivateText: boolean
+): PushText {
+	const message = row.message ?? "";
+	return {
+		body: clipTo(
+			showPrivateText ? message : message.replace(QUOTED_END, "."),
+			BODY_MAX
+		),
+		title: clipTo(row.title || "Titan.TF", TITLE_MAX),
+	};
 }
 
 /** Title and body of the push for one notification row. */

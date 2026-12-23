@@ -166,7 +166,7 @@ void Counters_Flush(int client, bool urgent = false)
 
 	Store_Begin();
 	int seq = Outbox_Insert(g_sSteamId[client], g_sSessionId[client], "counters.delta", "progress",
-		s_CounterPayload, 1, now, false);
+		s_CounterPayload, 1, now, urgent, 0);
 	if (seq <= 0)
 	{
 		Store_Rollback();

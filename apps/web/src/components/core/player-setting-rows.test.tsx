@@ -76,6 +76,19 @@ describe("one setting", () => {
 		expect(out).toContain(">Save</button>");
 	});
 
+	test("the MvM upgrade order is a list to press, never its stored text", () => {
+		const titans = row("mvmUpgradeOrder", "");
+		expect(titans).toContain("Titan&#x27;s order. Press an upgrade");
+		expect(titans).toContain("Put first");
+		expect(titans).not.toContain(">Save</button>");
+		// Scout: body first, then health regen as the only pick.
+		const own = row("mvmUpgradeOrder", "1BWC3751");
+		expect(own).toContain("Scout (your order)");
+		expect(own).toContain("1. Body");
+		expect(own).toContain("1. Health regen");
+		expect(own.indexOf("1. Body")).toBeLessThan(own.indexOf("2. Weapons"));
+	});
+
 	test("the target HUD colour also takes an opacity, RRGGBBAA", () => {
 		const out = row("targetHudColor", "FF000080");
 		expect(out).toContain('value="FF000080"');

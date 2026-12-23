@@ -31,14 +31,18 @@ export type LoadoutPayload = Loadout["Payload"];
 
 /** What an item keeps of its look, without the fields it has none of. */
 function kept({
+	killstreak,
 	paint,
+	sheen,
 	skin,
 	style,
 	unusual,
 	wear,
 }: KitItem | LoadoutItem): Omit<KitItem, "defindex"> {
 	return {
+		...(killstreak === undefined ? {} : { killstreak }),
 		...(paint === undefined ? {} : { paint }),
+		...(sheen === undefined ? {} : { sheen }),
 		...(skin === undefined ? {} : { skin }),
 		...(style === undefined ? {} : { style }),
 		...(unusual === undefined ? {} : { unusual }),

@@ -11,6 +11,7 @@ import {
 import { ItemDropModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { logMemberDrops } from "../guilds/events";
+import { shareRareDrops } from "../social/moment-events";
 import type { ItemCause } from "./item-history";
 import type { StoredItemOrigin } from "./item-origin";
 
@@ -66,7 +67,7 @@ const serialOf = (drop: { quantity: number; serials: readonly number[] }) =>
  * One feed row per grant (player, item, quantity) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, trades, market sales and refunds
  * write nothing; gifts and staff grants are written by `recordGiftDrops`.
- * A guild member's rare find also gets a line in the guild log.
+ * A rare find also gets a line in the finder's guild log and a feed post.
  */
 export async function recordDrops(
 	drops: readonly DropInput[],
@@ -105,11 +106,9 @@ export async function recordDrops(
 		})),
 		{ session }
 	);
-	await logMemberDrops(
-		how,
-		drops.map((drop) => ({ ...drop, quality: quality(drop) })),
-		session
-	);
+	const finds = drops.map((drop) => ({ ...drop, quality: quality(drop) }));
+	await logMemberDrops(how, finds, session);
+	await shareRareDrops(how, finds, { session });
 	return drops.length;
 }
 

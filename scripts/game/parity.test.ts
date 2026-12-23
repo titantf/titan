@@ -109,6 +109,10 @@ describe("contract events are emitted by their declared emitters", () => {
 	/** Emitted indirectly (natives / generic helpers), not through the macro. */
 	const INDIRECT = new Set([
 		"economy.loot titan-economy", // titan-supply → TitanEconomy natives → titan-economy helper
+		// include/titan/arcade_question.inc, for every plugin with a gated command
+		...["bounty", "casino", "farm", "items", "store"].map(
+			(plugin) => `casino.age.answer titan-${plugin}`
+		),
 		"store.use titan-consumables", // shared store helper builds the type
 		"player.settings.set titan-players", // TitanAPI_SetSetting (titan-api coalesces)
 		"player.settings.set titan-chat", // TitanAPI_SetSetting (titan-api coalesces)
@@ -127,6 +131,15 @@ describe("contract events are emitted by their declared emitters", () => {
 		"legend.loot titan-legends", // #863: the robot loot report comes next
 		"items.weapon.keep titan-legends", // #1348: the plugins send it next
 		"items.weapon.keep titan-robotweapons", // #1348
+	]);
+	/**
+	 * Pairs the plugin no longer sends: the API still accepts them from a
+	 * server that runs an older plugin.
+	 */
+	const PLUGIN_RETIRED = new Set([
+		"missions.complete titan-missions", // #1251: teamcontracts.complete
+		"sidequests.start titan-missions", // #1251: teamcontracts.start
+		"sidequests.complete titan-missions", // #1251: teamcontracts.complete
 	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {
@@ -149,7 +162,8 @@ describe("contract events are emitted by their declared emitters", () => {
 						source.includes(macro) ||
 						source.includes(`"${e.type}"`) ||
 						INDIRECT.has(`${e.type} ${plugin}`) ||
-						PLUGIN_PENDING.has(`${e.type} ${plugin}`)
+						PLUGIN_PENDING.has(`${e.type} ${plugin}`) ||
+						PLUGIN_RETIRED.has(`${e.type} ${plugin}`)
 					)
 				) {
 					missing.push(`${e.type} ${plugin}`);

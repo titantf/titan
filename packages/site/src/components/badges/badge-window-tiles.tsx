@@ -1,121 +1,111 @@
 "use client";
 
+import { Progress } from "@hype/ui/components/progress";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { CheckIcon, LockIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
-import {
-	LevelBadge3D,
-	RebirthBadge3D,
-} from "@/components/badges-3d/badge-3d-kinds";
-import { formatNumberFull } from "@/lib/format";
+import { prefersReducedMotion } from "@/lib/a11y";
 
-import { familyValue, type Holder } from "./badge-window-holders";
-import {
-	type BadgeFamily,
-	type BadgePlace,
-	type BadgeStep,
-	badgeEarned,
-	badgePlace,
-	badgeSteps,
-	rebirthTerms,
-	stepRange,
-} from "./badge-window-model";
+import { type BadgeSheet, type BadgeSheetStep, openStep } from "./badge-sheet";
 
-// The badge window's tiles (#773): every badge of a family in its groups,
-// each with its range, earned or not, and where the holder stands.
+// The inside of the badge window (#773, #1430), the same for every kind of
+// badge: one badge large, with how to earn it and the holder's progress, then
+// every level of its kind. A press on a level shows that one large.
 
-const fmt = formatNumberFull;
+/** The large badge (px), on a phone and on a wider screen. */
+const BIG = { phone: 128, wide: 168 } as const;
 
-/**
- * One badge drawn at a size, in 3D (#450) over its 2D drawing; not earned is
- * greyed. `interactive`: the window's big badge, which a drag turns.
- */
-export function StepBadge({
-	earned,
-	family,
-	interactive = false,
-	size,
-	step,
-}: {
-	earned: boolean;
-	family: BadgeFamily;
-	interactive?: boolean;
-	size: number;
-	step: BadgeStep;
-}) {
-	if (family === "rebirth") {
-		return (
-			<RebirthBadge3D
-				calm={!interactive}
-				earned={earned}
-				interactive={interactive}
-				rebirths={step.sample}
-				size={size}
-			/>
-		);
-	}
+/** Earned or not, in words with a mark. */
+function EarnedLine({ step }: { step: BadgeSheetStep }) {
 	return (
-		<LevelBadge3D
-			calm={!interactive}
-			className={cn(!earned && "opacity-35 grayscale")}
-			interactive={interactive}
-			kind={family}
-			level={step.sample}
-			showNumber={false}
-			size={size}
-		/>
+		<p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs tabular-nums max-sm:justify-center">
+			{step.earned ? (
+				<span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+					<CheckIcon aria-hidden="true" className="size-3.5" />
+					Earned
+				</span>
+			) : (
+				<span className="inline-flex items-center gap-1 font-medium">
+					<LockIcon aria-hidden="true" className="size-3" />
+					Not earned yet
+				</span>
+			)}
+			{step.range ? <span>{step.range}</span> : null}
+		</p>
 	);
 }
 
-/** What a rebirth badge asks for and gives. */
-function RebirthTerms({ step }: { step: BadgeStep }) {
-	const terms = rebirthTerms(step.from);
-	return (
-		<>
-			<p className="text-[11px] text-muted-foreground leading-tight">
-				Rebirth {fmt(step.from)} at level {fmt(terms.level)}
-			</p>
-			<p className="text-[11px] text-muted-foreground leading-tight">
-				{terms.boost}x career XP, a legendary chest
-			</p>
-		</>
-	);
-}
-
-/** Under a tile: the holder's place, or how far the next badge is. */
-function StepMark({
-	family,
-	here,
-	holder,
-	next,
-	place,
-}: {
-	family: BadgeFamily;
-	here: boolean;
-	holder: Holder | null;
-	next: boolean;
-	place: BadgePlace | null;
-}) {
-	if (here && holder) {
-		return (
-			<p className="streak-chip mx-auto mt-1.5 w-fit max-w-full truncate rounded-full px-2 font-bold text-[11px]">
-				{holder.self ? "You are here" : `${holder.name} is here`}
-			</p>
-		);
-	}
-	if (!(next && place)) {
+/** The holder's place and how far the next level is. */
+function HolderProgress({ sheet }: { sheet: BadgeSheet }) {
+	if (!(sheet.who && sheet.standing)) {
 		return null;
 	}
-	const left = place.toNext;
-	let words = `${fmt(left)} ${left === 1 ? "level" : "levels"} to go`;
-	if (family === "rebirth") {
-		words = `${fmt(left)} more ${left === 1 ? "rebirth" : "rebirths"}`;
-	}
 	return (
-		<p className="mt-1.5 font-semibold text-[11px] text-foreground tabular-nums">
-			{words}
-		</p>
+		<div className="space-y-1.5">
+			<p className="text-xs">
+				<span className="font-medium">{sheet.who}: </span>
+				<span className="text-muted-foreground tabular-nums">
+					{sheet.standing}
+				</span>
+			</p>
+			{sheet.percent === null ? null : (
+				<Progress
+					aria-label="Progress to the next one"
+					className="[&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-background"
+					value={sheet.percent}
+				/>
+			)}
+			{sheet.next ? (
+				<p className="text-muted-foreground text-xs">{sheet.next}</p>
+			) : null}
+		</div>
+	);
+}
+
+/** One badge large: what it is, how to earn it, and the holder's progress. */
+function BigBadge({
+	sheet,
+	step,
+}: {
+	sheet: BadgeSheet;
+	step: BadgeSheetStep;
+}) {
+	const phone = useIsMobile();
+	return (
+		<section
+			className="flex flex-col items-center gap-3 rounded-2xl bg-muted px-4 py-4 sm:flex-row sm:gap-5"
+			data-badge-open={step.key}
+		>
+			<span
+				className={cn(
+					"grid shrink-0 place-items-center",
+					!step.earned && "opacity-55 grayscale"
+				)}
+				key={step.key}
+			>
+				{step.art(phone ? BIG.phone : BIG.wide, true)}
+			</span>
+			<div className="w-full min-w-0 flex-1 space-y-3">
+				<div
+					aria-live="polite"
+					className="space-y-0.5 max-sm:text-center"
+					role="status"
+				>
+					<h3 className="font-bold text-base">{step.name}</h3>
+					<EarnedLine step={step} />
+				</div>
+				<div className="space-y-0.5 text-xs">
+					<p className="font-medium">How to earn it</p>
+					<p className="text-muted-foreground">{step.how}</p>
+					{step.detail ? (
+						<p className="text-muted-foreground">{step.detail}</p>
+					) : null}
+				</div>
+				<HolderProgress sheet={sheet} />
+			</div>
+		</section>
 	);
 }
 
@@ -147,134 +137,172 @@ function TileCorners({
 	);
 }
 
-function StepTile({
-	family,
-	holder,
-	index,
-	place,
-	step,
-	viewerHere,
+/** Under a tile: the holder's place, or how far the next one is. */
+function TileMark({
+	here,
+	next,
+	sheet,
 }: {
-	family: BadgeFamily;
-	holder: Holder | null;
-	index: number;
-	place: BadgePlace | null;
-	step: BadgeStep;
-	/** The viewer's own step, when the window shows another player's. */
-	viewerHere: boolean;
+	here: boolean;
+	next: boolean;
+	sheet: BadgeSheet;
 }) {
-	const here = place?.current === index;
-	const next = place?.next === index;
-	const earned = place !== null && badgeEarned(place, index);
-	const ref = useRef<HTMLLIElement>(null);
-	// The holder's badge scrolls into view when the family opens.
-	useEffect(() => {
-		if (here) {
-			ref.current?.scrollIntoView({ block: "center" });
-		}
-	}, [here]);
+	if (here && sheet.who) {
+		return (
+			<span className="streak-chip mx-auto mt-1.5 block w-fit max-w-full truncate rounded-full px-2 font-bold text-[11px]">
+				{sheet.who === "You" ? "You are here" : `${sheet.who} is here`}
+			</span>
+		);
+	}
+	return next && sheet.toGo ? (
+		<span className="mt-1.5 block font-semibold text-[11px] text-foreground tabular-nums">
+			{sheet.toGo}
+		</span>
+	) : null;
+}
+
+function StepTile({
+	index,
+	onOpen,
+	open,
+	sheet,
+	step,
+}: {
+	index: number;
+	onOpen: () => void;
+	/** Shown large above the list. */
+	open: boolean;
+	sheet: BadgeSheet;
+	step: BadgeSheetStep;
+}) {
+	const here = sheet.current === index;
+	const next = sheet.current + 1 === index && Boolean(sheet.toGo);
 	return (
 		<li
 			aria-current={here ? "true" : undefined}
-			className={cn(
-				"relative flex min-w-0 flex-col items-center rounded-2xl px-2 pt-3 pb-2.5 text-center",
-				here ? "bg-muted ring-2 ring-ring/60" : "bg-muted/40",
-				next && "ring-1 ring-border"
-			)}
+			className="flex min-w-0"
 			data-badge-step={step.key}
-			data-earned={earned ? "" : undefined}
-			ref={ref}
+			data-earned={step.earned ? "" : undefined}
 		>
-			<TileCorners earned={earned} viewerHere={viewerHere} />
-			<StepBadge earned={earned} family={family} size={48} step={step} />
-			<p
+			<button
+				aria-pressed={open}
 				className={cn(
-					"mt-1.5 max-w-full truncate font-bold text-xs",
-					!earned && "text-muted-foreground"
+					"relative flex w-full min-w-0 cursor-pointer flex-col items-center rounded-2xl px-2 pt-3 pb-2.5 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+					here ? "bg-muted ring-2 ring-ring/60" : "bg-muted/40",
+					next && "ring-1 ring-border",
+					open && !here && "bg-muted ring-1 ring-foreground/40"
 				)}
+				onClick={onOpen}
+				type="button"
 			>
-				{step.name}
-			</p>
-			{family === "rebirth" ? (
-				<RebirthTerms step={step} />
-			) : (
-				<p className="text-[11px] text-muted-foreground tabular-nums leading-tight">
-					{stepRange(family, step, fmt)}
-				</p>
-			)}
-			<StepMark
-				family={family}
-				here={here}
-				holder={holder}
-				next={next}
-				place={place}
-			/>
+				<TileCorners
+					earned={step.earned}
+					viewerHere={sheet.viewerAt === index}
+				/>
+				<span
+					className={cn(
+						"grid h-12 place-items-center",
+						!step.earned && "opacity-35 grayscale"
+					)}
+				>
+					{step.art(48, false)}
+				</span>
+				<span
+					className={cn(
+						"mt-1.5 line-clamp-2 max-w-full font-bold text-xs",
+						!step.earned && "text-muted-foreground"
+					)}
+				>
+					{step.name}
+				</span>
+				{step.lines.map((line) => (
+					<span
+						className="text-[11px] text-muted-foreground tabular-nums leading-tight"
+						key={line}
+					>
+						{line}
+					</span>
+				))}
+				<TileMark here={here} next={next} sheet={sheet} />
+			</button>
 		</li>
 	);
 }
 
-const GRID: Record<string, string> = {
-	Prestige: "grid-cols-3 sm:grid-cols-5",
-	Rebirth: "grid-cols-2 sm:grid-cols-4",
-	Rims: "grid-cols-3 sm:grid-cols-5",
-	"Season prestige": "grid-cols-3 sm:grid-cols-5",
-};
+/** Columns by how many tiles a group has, so a short list fills its row. */
+function gridOf(tiles: number): string {
+	if (tiles <= 4) {
+		return "grid-cols-2 sm:grid-cols-4";
+	}
+	if (tiles % 6 === 0) {
+		return "grid-cols-3 sm:grid-cols-6";
+	}
+	return tiles % 4 === 0
+		? "grid-cols-2 sm:grid-cols-4"
+		: "grid-cols-3 sm:grid-cols-5";
+}
 
-/** Every badge of a family, in its groups (the career tiers, prestige). */
-export function FamilyList({
-	family,
-	holder,
-	viewer,
-}: {
-	family: BadgeFamily;
-	holder: Holder | null;
-	viewer: Holder | null;
-}) {
-	const steps = badgeSteps(family);
-	const value = holder ? familyValue(family, holder) : null;
-	const place = value === null ? null : badgePlace(family, value);
-	const viewerValue =
-		viewer && !holder?.self && viewer.self ? familyValue(family, viewer) : null;
-	const viewerPlace =
-		viewerValue === null ? null : badgePlace(family, viewerValue);
-	const groups: { name: string; items: [BadgeStep, number][] }[] = [];
+interface TileGroup {
+	items: [BadgeSheetStep, number][];
+	name: string;
+}
+
+function groupsOf(steps: readonly BadgeSheetStep[]): TileGroup[] {
+	const groups: TileGroup[] = [];
 	for (const [index, step] of steps.entries()) {
+		const name = step.group ?? "";
 		const last = groups.at(-1);
-		if (last?.name === step.group) {
+		if (last?.name === name) {
 			last.items.push([step, index]);
 		} else {
-			groups.push({ items: [[step, index]], name: step.group });
+			groups.push({ items: [[step, index]], name });
 		}
 	}
+	return groups;
+}
+
+/** The whole window under its title; keep it keyed by what was pressed. */
+export function BadgeSheetView({ sheet }: { sheet: BadgeSheet }) {
+	const [picked, setPicked] = useState<string | null>(null);
+	const box = useRef<HTMLDivElement>(null);
+	const openKey = picked ?? openStep(sheet);
+	const step = sheet.steps.find((s) => s.key === openKey);
+	const groups = groupsOf(sheet.steps);
+	const show = (key: string) => {
+		setPicked(key);
+		// The large badge is at the top, maybe far above a long list.
+		box.current?.closest("[data-slot=dialog-content]")?.scrollTo({
+			behavior: prefersReducedMotion() ? "auto" : "smooth",
+			top: 0,
+		});
+	};
 	return (
-		<div className="space-y-4" data-badge-family={family}>
-			{groups.map((group) => (
-				<section key={group.name}>
-					{groups.length > 1 ? (
-						<h3 className="mb-2 font-semibold text-muted-foreground text-xs">
-							{group.name}
-						</h3>
-					) : null}
-					<ul
-						className={cn(
-							"grid gap-2",
-							GRID[group.name] ?? "grid-cols-3 sm:grid-cols-6"
-						)}
-					>
-						{group.items.map(([step, index]) => (
-							<StepTile
-								family={family}
-								holder={holder}
-								index={index}
-								key={step.key}
-								place={place}
-								step={step}
-								viewerHere={viewerPlace?.current === index}
-							/>
-						))}
-					</ul>
-				</section>
-			))}
+		<div className="min-w-0 space-y-4" ref={box}>
+			{step ? <BigBadge sheet={sheet} step={step} /> : null}
+			{sheet.steps.length > 1
+				? groups.map((group) => (
+						<section key={group.name}>
+							{groups.length > 1 ? (
+								<h3 className="mb-2 font-semibold text-muted-foreground text-xs">
+									{group.name}
+								</h3>
+							) : null}
+							<ul className={cn("grid gap-2", gridOf(group.items.length))}>
+								{group.items.map(([s, index]) => (
+									<StepTile
+										index={index}
+										key={s.key}
+										onOpen={() => show(s.key)}
+										open={s.key === openKey}
+										sheet={sheet}
+										step={s}
+									/>
+								))}
+							</ul>
+						</section>
+					))
+				: null}
+			{sheet.extra}
 		</div>
 	);
 }

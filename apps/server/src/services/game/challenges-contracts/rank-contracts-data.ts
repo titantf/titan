@@ -250,7 +250,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 	},
 	{
 		description:
-			"The job nobody has finished in ten years. Two months, no shortcuts.",
+			"The contract nobody has finished in ten years. Two months, no shortcuts.",
 		name: "The Decade Hunt",
 		offer: { chance: 25, copies: 1, days: 7 },
 		rewards: RANK_REWARDS.year10,
@@ -280,7 +280,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 	},
 	{
 		description:
-			"The oldest job on the board. Many took it. Nobody came back with it done.",
+			"The oldest contract on the market. Many took it. Nobody came back with it done.",
 		name: "The Hundred Year Hunt",
 		offer: { chance: 10, copies: 1, days: 7 },
 		rewards: RANK_REWARDS.year100,

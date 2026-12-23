@@ -1,5 +1,6 @@
 /**
- * The career level of players whose row came without one (player-level.tsx).
+ * The career level of players whose row came without one, with their
+ * Contributor mark and guild tag (player-level.tsx).
  * Every level a page asks for within a moment goes in one request
  * (`GET /api/social/levels?ids=`), and each answer is kept for the next rows:
  * never a request per row, and no timer once the rows are filled.

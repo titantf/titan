@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { UserPlusIcon } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { isTfClass } from "@/lib/class-avatar";
@@ -98,8 +99,12 @@ function Mate({ player, live3d }: { player: LivePlayer; live3d: boolean }) {
 				<MateFigure live3d={live3d} player={player} />
 				<PlayerFace className="lobby-mate-face" player={player} size="lg" />
 			</span>
-			<span aria-hidden="true" className="lobby-mate-name">
-				{player.name}
+			<span
+				aria-hidden="true"
+				className="flex max-w-full items-center justify-center gap-1"
+			>
+				<span className="lobby-mate-name">{player.name}</span>
+				<PlayerRole steamId={player.steamId} />
 			</span>
 		</PlayerLink>
 	);

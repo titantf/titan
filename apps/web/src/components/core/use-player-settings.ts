@@ -38,9 +38,11 @@ export function withPending(
  * still being saved lies on top of the account's values, and falls off again
  * by itself when the save fails. `onFocus`: ask again when the player comes
  * back to the tab, so a change made in game or in the launcher shows.
+ * `enabled`: off for a visitor, who has no settings.
  */
-export function usePlayerSettings({ onFocus = false } = {}) {
+export function usePlayerSettings({ enabled = true, onFocus = false } = {}) {
 	const { data, error, isPending, refetch } = useQuery({
+		enabled,
 		queryFn: () => api.get<PlayerSettingsResponse>(PATH),
 		queryKey: PLAYER_SETTINGS_KEY,
 		refetchOnWindowFocus: onFocus ? "always" : false,

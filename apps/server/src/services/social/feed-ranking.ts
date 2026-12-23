@@ -14,6 +14,7 @@ import { GuildMemberModel, mongoose, PostModel } from "@hype/db";
 import { type FeedFilter, feedFilter, guildsOf } from "./feed-filter";
 import { playedOn, playsOf, raidIsTheirs } from "./feed-plays";
 import { followingFeedAuthors } from "./follow-lists";
+import { GUILD_NEWS_KINDS } from "./moment-posts";
 import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -144,7 +145,10 @@ export async function rankForYou(
 		$or: [
 			{ authorId: { $in: authors } },
 			{ guildId: { $in: guilds } },
-			{ kind: "guild_founded", refId: { $in: guilds.map(String) } },
+			{
+				kind: { $in: [...GUILD_NEWS_KINDS] },
+				refId: { $in: guilds.map(String) },
+			},
 		],
 	};
 	const [near, open] = await Promise.all([

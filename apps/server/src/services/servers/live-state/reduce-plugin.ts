@@ -120,6 +120,7 @@ function applySnapshot(
 		trackProcess(doc, s, at); // reads the previous snapshotAt
 		doc.plugin.snapshotAt = at;
 		doc.connecting = s.connecting;
+		doc.reserved = s.reserved ?? 0; // A2S does not know it
 	}
 	if (isNewer(doc.stamps.info, mark) && !a2sFresh(doc, now)) {
 		setInfo(doc, s, now);
@@ -155,6 +156,7 @@ export function applyPluginChange(
 			if (isNewer(doc.stamps.info, mark)) {
 				setInfo(doc, change, now);
 				doc.map = change.map;
+				doc.reserved = change.reserved ?? 0;
 				doc.stamps.info = mark;
 			}
 			if (isNewer(doc.stamps.round, mark)) {

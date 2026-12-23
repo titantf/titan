@@ -18,6 +18,7 @@ The kinds of the staff Item Editor, with the item types of each kind and the fun
 | `chatDye` | Chat paint | Cosmetics | `Chat Dye` | `^[0-9A-Fa-f]{6}$` | The colour of the player's chat messages. |
 | `title` | Title | Cosmetics | `Player Title` | `^[0-9A-Fa-f]{6}$` | The colour of the title, or a gradient that moves or pulses. The title text is the item name after "Title: ". |
 | `buildingTitle` | Building title | Cosmetics | `Building Title` | `^[0-9A-Fa-f]{6}$` | The colour of the title above the owner's Engineer buildings. The text is the item name after "Building Title: ". |
+| `deathRagdoll` | Death ragdoll | Cosmetics | `Death Ragdoll` | `^(?:Ash\|Burning\|Decapitated\|Dissolve\|Electrocuted\|Gibs\|Gold\|Ice\|Launch\|Random\|Shatter)$` | How a dead body looks: the owner's own, or those of the players they kill. |
 | `trail` | Trail | Cosmetics | `Trail` | `^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$` | The sprite material drawn behind the player. |
 | `emote` | Emote or spray | Cosmetics | `Emote` | `^[A-Za-z0-9_-]{1,64}$` | The sprite shown above the player's head, or sprayed on a wall. |
 | `battleCall` | Battle cry | Sounds | `Battle Call` | `^[A-Za-z0-9_-]{1,64}$` | Played when the player calls a battle cry. |
@@ -81,6 +82,9 @@ Consumable item functions the in-game dispatcher knows (legacy `titan/item/type/
 | `Item_MerasmusEgg` | game plugin |
 | `Item_MonoculusEgg` | game plugin |
 | `Item_MvMCashPack` | game plugin |
+| `Item_MvMCashPackHuge` | game plugin |
+| `Item_MvMCashPackJackpot` | game plugin |
+| `Item_MvMCashPackLarge` | game plugin |
 | `Item_MvMTourTicket` | API |
 | `Item_NecroSmashAll` | game plugin |
 | `Item_Nuke` | game plugin |
@@ -155,6 +159,8 @@ Every loadout slot by its snapshot key (`loadout.slots.<key>.*`), in the legacy 
 | `dispenser` | 22 | Dispenser Music | Dispenser Theme |
 | `spawnmusic` | 78 | Spawn Music | Spawn Music |
 | `upgrademusic` | 81 | Upgrade Station Music | Upgrade Station Music |
+| `ragdoll` | 82 | Death Ragdoll (you) | Death Ragdoll |
+| `killragdoll` | 83 | Death Ragdoll (kills) | Death Ragdoll |
 | `battlecall1` | 6 | Battle Cry 1 | Battle Call |
 | `battlecall2` | 11 | Battle Cry 2 | Battle Call |
 | `battlecall3` | 12 | Battle Cry 3 | Battle Call |

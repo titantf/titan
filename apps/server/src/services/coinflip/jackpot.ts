@@ -15,6 +15,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
+import { shareJackpotWin } from "../social/moment-events";
 import type { Actor } from "./coinflips";
 import { CoinflipError } from "./errors";
 import {
@@ -241,6 +242,11 @@ export async function resolveRound(
 			},
 		],
 		{ session }
+	);
+	await shareJackpotWin(
+		winner.userId,
+		{ chance, round: jp.round, valueCents: jp.sum },
+		{ now, refId: String(jp._id), refType: "Jackpot", session }
 	);
 	return {
 		chance,

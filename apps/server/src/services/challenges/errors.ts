@@ -46,10 +46,10 @@ const STATUS: Record<ChallengeErrorCode, 400 | 403 | 404 | 409> = {
 
 /** User-facing messages (legacy sweetalert texts). */
 const MESSAGES: Record<ChallengeErrorCode, string> = {
-	ALREADY_ACCEPTED: "You are already progressing these challenges.",
-	ALREADY_COMPLETED: "You have already completed these challenges.",
-	ALREADY_DISABLED: "You already have these challenges disabled.",
-	ALREADY_UNLOCKED: "You have already unlocked these challenges.",
+	ALREADY_ACCEPTED: "You are already on this campaign contract.",
+	ALREADY_COMPLETED: "You have already completed this campaign contract.",
+	ALREADY_DISABLED: "You already have this campaign contract disabled.",
+	ALREADY_UNLOCKED: "You have already unlocked this campaign contract.",
 	CODE_EXHAUSTED:
 		"This event code has reached the maximum number of uses. Better luck next time.",
 	CODE_EXPIRED: "This event code has expired.",
@@ -60,13 +60,13 @@ const MESSAGES: Record<ChallengeErrorCode, string> = {
 	FORBIDDEN: "You are not allowed to do that.",
 	INVALID_INPUT: "Invalid input.",
 	LIMIT_EXCEEDED:
-		"When you accept this challenge set, you will exceed the number of active challenges limit. Please disable any unused challenge sets before accepting this one.",
-	NOT_ACCEPTED: "You do not have these challenges accepted.",
+		"When you accept this campaign contract, you will exceed the number of active goals limit. Please disable any unused campaign contracts before accepting this one.",
+	NOT_ACCEPTED: "You do not have this campaign contract accepted.",
 	NOT_FOUND: "Not found.",
 	REQUIREMENTS_UNMET:
-		"You have one or more challenges to complete before unlocking this.",
+		"You have one or more campaign contracts to complete before unlocking this.",
 	SET_UNAVAILABLE:
-		"The challenges you are trying to accept either does not exist or is not unlocked yet.",
+		"The campaign contract you are trying to accept either does not exist or is not unlocked yet.",
 };
 
 export class ChallengeError extends DomainError {

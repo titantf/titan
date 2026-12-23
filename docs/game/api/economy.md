@@ -155,7 +155,7 @@ The player confirms a rebirth in game (`!rebirth`), the same as `POST /api/me/re
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 5/min per player | 400 d | titan-economy |
+| `value` | yes | 20 s | player | 1 | 5/min per player | 400 d | titan-economy |
 
 Payload:
 

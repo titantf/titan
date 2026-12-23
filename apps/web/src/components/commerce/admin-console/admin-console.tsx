@@ -1,14 +1,15 @@
 "use client";
 
 import { AdminCoupons } from "../admin-coupons";
+import { DealsAdmin } from "../daily-deals/deals-admin";
 import { GrantPanel } from "./grant-panel";
 import { PromoCodeCard } from "./promo-code-card";
 import { StockEditor } from "./stock-editor";
 
 /**
  * Edit players: give Titan+, gems, credits or giveaway gems to one player,
- * add promo codes (root), item stock, and every code with search, filters and
- * sort.
+ * add promo codes (root), item stock, the shop's daily deals (root), and every
+ * code with search, filters and sort.
  */
 export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 	return (
@@ -25,6 +26,7 @@ export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 				</p>
 			)}
 			<StockEditor />
+			{isRoot ? <DealsAdmin /> : null}
 			<AdminCoupons isRoot={isRoot} />
 		</div>
 	);

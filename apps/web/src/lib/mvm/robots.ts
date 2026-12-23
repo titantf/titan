@@ -136,7 +136,7 @@ const GIANT_WORD = /giant|chief/i;
 const GIANT_PART = /^giant$/i;
 const BUSTER_WORD = /buster/i;
 const CAMEL = /([a-z])([A-Z])/g;
-const TEMPLATE_PREFIX = /^T_TFBot_/i;
+const TEMPLATE_PREFIX = /^T_TF(?:Gate)?Bot_/i;
 const WORDS: Readonly<Record<string, string>> = {
 	FAN: "Force-A-Nature",
 	Tele: "Teleporter",

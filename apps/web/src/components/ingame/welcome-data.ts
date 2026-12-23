@@ -9,6 +9,7 @@ import type { Route } from "next";
 import type { HomeResponse } from "@/components/core/types";
 import type { BrowserResponse } from "@/components/servers/types";
 import { isNavVisible, type NavItem, navGroups } from "@/config/nav";
+import { roleOf } from "@/lib/staff-role";
 import type { Me } from "@/lib/types";
 
 export interface WelcomeTile {
@@ -104,7 +105,7 @@ export async function readWelcome(reads: WelcomeReads): Promise<WelcomeData> {
 		registered: home?.stats.totalUsers ?? null,
 		servers,
 		serversOpen: switches.servers,
-		tiles: welcomeTiles(me ? { role: me.user.role } : null, {
+		tiles: welcomeTiles(me ? { role: roleOf(me) } : null, {
 			...flags,
 			...switches,
 		}),

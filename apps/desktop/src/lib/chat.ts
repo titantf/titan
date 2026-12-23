@@ -1,6 +1,7 @@
 // Pure helpers of the chat page (pages/chat.tsx), kept apart for unit tests.
 import type {
 	ChatAuthor,
+	ChatMapChange,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
@@ -76,6 +77,21 @@ export function unseen(items: ChatMessage[], seen: Set<string>): ChatMessage[] {
 	return fresh;
 }
 
+/** Map changes not seen yet, in order; marks them seen (by id). */
+export function unseenMaps(
+	maps: readonly ChatMapChange[] | undefined,
+	seen: Set<string>
+): ChatMapChange[] {
+	const fresh: ChatMapChange[] = [];
+	for (const change of maps ?? []) {
+		if (!seen.has(change.id)) {
+			seen.add(change.id);
+			fresh.push(change);
+		}
+	}
+	return fresh;
+}
+
 /**
  * The member list after a join or leave line (the website's `applyPresence`).
  * In Global (`global`) leaving a server is not leaving: the player may still
@@ -130,27 +146,34 @@ export interface MessageGroup {
 	sameAuthorAbove?: boolean;
 }
 
-/** One line of the thread: a run of bubbles, a join/leave line or the unread marker. */
+/**
+ * One line of the thread: a run of bubbles, a join/leave line, a map change
+ * (#802) or the unread marker.
+ */
 export type ChatRow =
 	| { group: MessageGroup; kind: "group" }
 	| { item: ChatPresence; kind: "presence" }
+	| { change: ChatMapChange; kind: "map" }
 	| { kind: "marker" };
 
 const timeOf = (iso: string) => Date.parse(iso) || 0;
 
 /**
  * The thread as the website shows it (message-groups.ts `groupEntries`):
- * messages and join/leave lines in time order, bubbles grouped, and the
- * "New messages" marker before message `markerBefore`.
+ * messages, join/leave lines and map changes in time order, bubbles grouped
+ * (a map change splits a group), and the "New messages" marker before
+ * message `markerBefore`.
  */
 export function chatRows(
 	items: readonly ChatMessage[],
 	events: readonly ChatPresence[],
-	markerBefore: string | null
+	markerBefore: string | null,
+	maps: readonly ChatMapChange[] = []
 ): ChatRow[] {
 	type Entry =
 		| { at: number; item: ChatMessage; kind: "msg" }
-		| { at: number; item: ChatPresence; kind: "presence" };
+		| { at: number; item: ChatPresence; kind: "presence" }
+		| { at: number; item: ChatMapChange; kind: "map" };
 	const entries: Entry[] = [
 		...items.map((item) => ({
 			at: timeOf(item.createdAt),
@@ -162,6 +185,11 @@ export function chatRows(
 			item,
 			kind: "presence" as const,
 		})),
+		...maps.map((item) => ({
+			at: timeOf(item.at),
+			item,
+			kind: "map" as const,
+		})),
 	];
 	// Stable: messages keep their id order, a line at the same time goes after.
 	entries.sort((a, b) => a.at - b.at);
@@ -169,6 +197,10 @@ export function chatRows(
 	for (const entry of entries) {
 		if (entry.kind === "presence") {
 			rows.push({ item: entry.item, kind: "presence" });
+			continue;
+		}
+		if (entry.kind === "map") {
+			rows.push({ change: entry.item, kind: "map" });
 			continue;
 		}
 		const { item } = entry;

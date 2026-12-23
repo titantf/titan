@@ -35,7 +35,7 @@ describe("takeBlockOf", () => {
 		expect(takeBlockOf(job, own, NO_FACTS).code).toBe("OWN_CONTRACT");
 		const alt = { ...taker, steamId: job.authorSteamId };
 		expect(takeBlockOf(job, alt, NO_FACTS).reasons).toEqual([
-			"You cannot take your own job.",
+			"You cannot take your own contract.",
 		]);
 	});
 

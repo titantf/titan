@@ -23,9 +23,20 @@ import type {
 	PlayerContractOptions,
 	PlayerContractSummary,
 	PlayerContractTask,
+	PlayerContractTaskInput,
 } from "@hype/contracts/player-contracts";
 
 import { formatCredits, formatNumber } from "@/lib/format";
+
+import {
+	copiesPerPlayer,
+	isHeld,
+	itemsLabel,
+	itemsProblem,
+	picksOf,
+	type RewardPick,
+	type RewardStock,
+} from "./reward-draft";
 
 export interface TaskDraft {
 	classes: PlayerContractClass[];
@@ -46,8 +57,10 @@ export interface TaskDraft {
 export interface Draft {
 	description: string;
 	durationDays: number;
+	/** Reward items each player gets on top of the credits (#1496). */
+	items: RewardPick[];
 	name: string;
-	/** Whole dollars, as typed. */
+	/** Whole dollars, as typed; 0 or empty when only items are paid. */
 	reward: string;
 	runLimitHours: number;
 	slots: string;
@@ -92,6 +105,7 @@ export function fitTargets(t: TaskDraft): TaskDraft {
 export const EMPTY_DRAFT: Draft = {
 	description: "",
 	durationDays: 7,
+	items: [],
 	name: "",
 	reward: "20",
 	runLimitHours: 24,
@@ -130,7 +144,7 @@ export function goalProblem(
 		return `At least ${formatNumber(min)}`;
 	}
 	if (goal > max) {
-		return `At most ${formatNumber(max)} with a ${runLimitHours} hour limit`;
+		return `At most ${formatNumber(max)} with a ${formatNumber(Math.round(runLimitHours))} hour limit`;
 	}
 	return null;
 }
@@ -141,19 +155,50 @@ export interface ReceiptLine {
 	value: string;
 }
 
+/** The item lines of the receipt: what each player gets, what is held now. */
+function itemLines(
+	items: RewardPick[],
+	slots: number,
+	stock: RewardStock
+): ReceiptLine[] {
+	if (items.length === 0) {
+		return [];
+	}
+	const each = copiesPerPlayer(items);
+	return [
+		{
+			label: "Items per completion",
+			problem: itemsProblem(items, slots, stock),
+			value: itemsLabel(each),
+		},
+		...(isHeld(stock)
+			? [
+					{
+						label: "Taken from your inventory",
+						problem: null,
+						value: itemsLabel(each * slots),
+					},
+				]
+			: []),
+	];
+}
+
 /** Receipt of the draft: reward x completions = pool, + fee, = total, balance after. */
 export function receipt(
 	draft: Draft,
 	balanceCents: number | null,
-	todayFundedCents: number
+	todayFundedCents: number,
+	stock: RewardStock = null
 ) {
-	const dollars = int(draft.reward);
+	const typed = int(draft.reward);
+	const dollars = typed ?? (draft.reward.trim() === "" ? 0 : null);
+	const onlyItems = dollars === 0 && draft.items.length > 0;
 	const slots = int(draft.slots);
 	const rewardCents = (dollars ?? 0) * 100;
 	const cost = playerContractCost(rewardCents, slots ?? 0);
 	let rewardProblem: string | null = null;
-	if (dollars === null || rewardCents < L.rewardMinCents) {
-		rewardProblem = `Whole dollars from ${formatCredits(L.rewardMinCents)}`;
+	if (!onlyItems && (dollars === null || rewardCents < L.rewardMinCents)) {
+		rewardProblem = `Whole dollars from ${formatCredits(L.rewardMinCents)}, or add items`;
 	} else if (rewardCents > L.rewardMaxCents) {
 		rewardProblem = `Over the ${formatCredits(L.rewardMaxCents)} limit per completion`;
 	}
@@ -179,6 +224,7 @@ export function receipt(
 			problem: slotsProblem,
 			value: `x ${slots ?? 0}`,
 		},
+		...itemLines(draft.items, slots ?? 0, stock),
 		{
 			label: "Pool (escrow)",
 			problem: poolProblem,
@@ -256,73 +302,98 @@ export function previewTasks(
 	return draft.tasks.map((t) => previewTask(t, (id) => names.get(id) ?? id));
 }
 
+/** A task of a draft as the API takes it. */
+export const taskInput = (t: TaskDraft): PlayerContractTaskInput => ({
+	classes: t.classes,
+	code: t.code,
+	gamemodes: t.gamemodes,
+	goal: int(t.goal) ?? 0,
+	killTypes: t.killTypes,
+	maps: t.maps,
+	mapTypes: t.mapTypes,
+	servers: t.servers,
+	teams: t.team ? [t.team] : [],
+	weaponGroups: t.weaponGroups,
+	weapons: t.weapons,
+});
+
 /** The request body of a draft. */
 export function toInput(draft: Draft): PlayerContractCreateInput {
 	return {
 		description: draft.description.trim(),
 		durationDays: draft.durationDays,
+		itemRewards: draft.items.map(({ item, quantity }) => ({
+			itemId: item.id,
+			quantity,
+		})),
 		name: draft.name.trim(),
 		rewardCents: (int(draft.reward) ?? 0) * 100,
 		runLimitHours: draft.runLimitHours,
 		slots: int(draft.slots) ?? 0,
-		tasks: draft.tasks.map((t) => ({
-			classes: t.classes,
-			code: t.code,
-			gamemodes: t.gamemodes,
-			goal: int(t.goal) ?? 0,
-			killTypes: t.killTypes,
-			maps: t.maps,
-			mapTypes: t.mapTypes,
-			servers: t.servers,
-			teams: t.team ? [t.team] : [],
-			weaponGroups: t.weaponGroups,
-			weapons: t.weapons,
-		})),
+		tasks: draft.tasks.map(taskInput),
+	};
+}
+
+/** A saved task: one of a Workshop contract, or of an event campaign. */
+type SavedTask = Omit<PlayerContractTaskInput, "code" | "servers"> & {
+	code: string;
+	servers?: string[];
+};
+
+/** A saved task as the designer edits it; null when its objective is gone. */
+export function taskDraft(t: SavedTask): TaskDraft | null {
+	const { code } = t;
+	if (!isPlayerContractLawCode(code)) {
+		return null;
+	}
+	return fitTargets({
+		classes: t.classes,
+		code,
+		gamemodes: t.gamemodes,
+		goal: String(t.goal),
+		killTypes: t.killTypes ?? [],
+		maps: t.maps,
+		mapTypes: t.mapTypes ?? [],
+		servers: t.servers ?? [],
+		team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
+		weaponGroups: t.weaponGroups ?? [],
+		weapons: t.weapons ?? [],
+	});
+}
+
+type Offered = Pick<
+	PlayerContractOptions,
+	"gamemodes" | "maps" | "modules" | "servers"
+>;
+
+/** A copy of a saved task with only what the designer still offers. */
+export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
+	const has = (list: readonly string[]) => (v: string) => list.includes(v);
+	const draft = taskDraft(t);
+	if (!(draft && options.modules.some((m) => m.code === draft.code))) {
+		return null;
+	}
+	return {
+		...draft,
+		gamemodes: draft.gamemodes.filter(has(options.gamemodes)),
+		maps: draft.maps.filter(has(options.maps)),
+		servers: draft.servers.filter(has(options.servers.map((s) => s.id))),
 	};
 }
 
 /**
- * A draft that starts from an existing contract (Duplicate): its text, money,
+ * A draft that starts from an existing contract (Duplicate): its text, reward,
  * run limit and tasks, keeping only what the designer still offers.
  */
 export function fromContract(
 	pc: PlayerContractSummary,
-	options: Pick<
-		PlayerContractOptions,
-		"gamemodes" | "maps" | "modules" | "servers"
-	>
+	options: Offered
 ): Draft {
-	const has = (list: readonly string[]) => (v: string) => list.includes(v);
-	const servers = options.servers.map((s) => s.id);
-	const tasks = pc.tasks.flatMap((t): TaskDraft[] => {
-		const { code } = t;
-		if (
-			!(
-				isPlayerContractLawCode(code) &&
-				options.modules.some((m) => m.code === code)
-			)
-		) {
-			return [];
-		}
-		return [
-			fitTargets({
-				classes: t.classes,
-				code,
-				gamemodes: t.gamemodes.filter(has(options.gamemodes)),
-				goal: String(t.goal),
-				killTypes: t.killTypes,
-				maps: t.maps.filter(has(options.maps)),
-				mapTypes: t.mapTypes,
-				servers: t.servers.filter(has(servers)),
-				team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
-				weaponGroups: t.weaponGroups,
-				weapons: t.weapons,
-			}),
-		];
-	});
+	const tasks = pc.tasks.flatMap((t) => offeredTask(t, options) ?? []);
 	return {
 		description: pc.description,
 		durationDays: EMPTY_DRAFT.durationDays,
+		items: picksOf(pc.itemRewards),
 		name: pc.name,
 		reward: String(Math.round(pc.rewardCents / 100)),
 		runLimitHours: pc.runLimitHours,

@@ -22,7 +22,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	}
 	bool red = team == view_as<int>(TFTeam_Red);
 	char hint[256];
-	char line[192];
+	char line[256];
 	char a[16];
 	char b[16];
 	char c[16];
@@ -75,12 +75,9 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		}
 		if (g_bProgress[client])
 		{
-			Format(line, sizeof(line), "Mission: %s +%s [%s/%s]", g_Objective[i].name, a, b, c);
-			if (hint[0] != '\0')
-			{
-				StrCat(hint, sizeof(hint), "\n");
-			}
-			StrCat(hint, sizeof(hint), line);
+			Titan_ContractLine(line, sizeof(line), "Team Contract", g_Objective[i].name, "", a, b, c);
+			Titan_HintAdd(hint, sizeof(hint), line);
+			Titan_HintProof("Team Contract", line);
 		}
 		progressed = true;
 	}

@@ -68,7 +68,7 @@ export async function challengeLeaderboard(
 		!(challenge && set && isUnlocked(set, now)) ||
 		unlockTime(challenge.unlockAt) >= now.getTime()
 	) {
-		throw new ChallengeError("NOT_FOUND", { message: "Challenge not found" });
+		throw new ChallengeError("NOT_FOUND", { message: "Goal not found" });
 	}
 	// Legacy DataTable order, done in Mongo before the cap. Status strings sort
 	// alphabetically as active < completed < disabled, so `status: -1` matches
@@ -157,7 +157,7 @@ export async function setLeaderboard(
 	const set = await ChallengeSetModel.findById(setId).lean();
 	if (!(set && isUnlocked(set, now))) {
 		throw new ChallengeError("NOT_FOUND", {
-			message: "Challenge set not found",
+			message: "Campaign contract not found",
 		});
 	}
 	const total = await ChallengeModel.countDocuments({ setId: set._id });

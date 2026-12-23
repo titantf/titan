@@ -143,13 +143,16 @@ describe("profile view aggregates", () => {
 
 	test("featured items read only the owner's featured rows; ranks are shared per score", async () => {
 		const owner = await makeUser("Collector", { country: "FR", score: 33 });
-		const [mythic, common] = await StoreItemModel.create([
+		const [mythic, common, medal] = await StoreItemModel.create([
 			{ name: "Shiny", quality: "Mythic", type: "Cosmetic" },
 			{ name: "Plain", quality: "Common", type: "Cosmetic" },
+			// Shown on the medal shelves instead (#1478).
+			{ name: "Titan 1 medal", quality: "Mythic", type: "Medal" },
 		]);
 		const userId = new mongoose.Types.ObjectId(owner.id);
 		await InventoryItemModel.insertMany([
 			{ itemId: mythic?._id, userId },
+			{ itemId: medal?._id, userId },
 			...Array.from({ length: 500 }, () => ({ itemId: common?._id, userId })),
 		]);
 		clearCache();

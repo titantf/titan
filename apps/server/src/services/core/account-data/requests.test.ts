@@ -27,6 +27,7 @@ const {
 	AccountModel,
 	BanModel,
 	BlogPostModel,
+	EventModel,
 	ForumThreadModel,
 	LedgerEntryModel,
 	MarketListingModel,
@@ -42,6 +43,7 @@ const { ACCOUNT_DELETION_WAIT_DAYS } = await import(
 );
 const { createProfileUser } = await import("../../../testing/session-users");
 const {
+	blockersOf,
 	CANCELLED_KEEP_DAYS,
 	cancelDeletion,
 	HOLD_MS,
@@ -69,7 +71,6 @@ async function makeUser(role = "user") {
 type User = Awaited<ReturnType<typeof makeUser>>;
 
 const actor = (user: User) => ({
-	role: user.role,
 	steamId: user.steamId,
 	userId: user.id,
 });
@@ -283,6 +284,15 @@ describe("run", () => {
 		expect(await UserModel.exists({ _id: user.id })).not.toBeNull();
 	});
 
+	test("staff cannot book one, whatever their session counts as", async () => {
+		const user = await makeUser("mod");
+		await expect(requestDeletion(actor(user))).rejects.toMatchObject({
+			code: "ACCOUNT_BLOCKED",
+		});
+		expect(await blockersOf(user.id)).toMatchObject([{ code: "staff-role" }]);
+		expect(await AccountDeletionModel.countDocuments({})).toBe(0);
+	});
+
 	test("a staff role given after the request puts the run off", async () => {
 		const user = await makeUser();
 		const requestedAt = new Date();
@@ -321,6 +331,31 @@ describe("run", () => {
 		const outcome = await runDueDeletions(run.ctx);
 		expect(outcome).toMatchObject({ held: 1, overdue: 1 });
 		expect(run.alerts.map((a) => a.kind)).toEqual(["account-deletion-overdue"]);
+	});
+});
+
+describe("co-hosted events", () => {
+	test("a deletion takes the player off them and leaves the event", async () => {
+		const user = await makeUser();
+		const host = await makeUser();
+		const event = await EventModel.create({
+			coHostIds: [oid(user.id), oid(host.id)],
+			hostId: host.id,
+			startAt: new Date(),
+			title: "Shared night",
+		});
+		const requestedAt = new Date();
+		await requestDeletion(actor(user), requestedAt);
+		expect((await runDueDeletions(runCtx(due(requestedAt)).ctx)).done).toBe(1);
+		const row = await EventModel.findById(event._id).lean();
+		expect((row?.coHostIds ?? []).map(String)).toEqual([host.id]);
+		expect(String(row?.hostId)).toBe(host.id);
+	});
+
+	test("an export finds them and hides the other co-hosts", () => {
+		const plan = accountPlans().find((p) => p.collection === "events");
+		expect(plan?.partyIds).toContain("coHostIds");
+		expect(plan?.userRefs).toContain("coHostIds");
 	});
 });
 

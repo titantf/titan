@@ -23,6 +23,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/cheats>
 #include <titan/common/entity>
 #include <titan/common/color>
 #include <titan/common/ragdoll>
@@ -51,7 +52,15 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	RegPluginLibrary(TITAN_CHEATS_LIBRARY);
+	CreateNative("TitanCheats_GoldenBodies", Native_GoldenBodies);
 	return APLRes_Success;
+}
+
+/** titan-cosmetics asks: a Midas Touch kill keeps its gold instead of the killer's Death Ragdoll (#1485). */
+public int Native_GoldenBodies(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return Cheats_IsHuman(client) && Cheats_PersonalActive(client, Cheat_Midas);
 }
 
 public void OnPluginStart()
@@ -77,7 +86,7 @@ public void OnPluginStart()
 	{
 		Shared_LoadSection();
 	}
-	State_StartTimer();
+	// the timer starts in OnMapStart (also called after a late load); one here too ran beside it
 }
 
 public void OnPluginEnd()

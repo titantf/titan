@@ -4,7 +4,8 @@
 //   at most 3 payouts from one author per completer per rolling 7 days;
 // - turn-in: pay the per-completion reward from the author's escrow (never
 //   through the reward kernel, which mints), once per run and per player,
-//   counted against the server's p2p budget and the p2p pair meter.
+//   counted against the server's p2p budget and the p2p pair meter, and hand
+//   over the reward items (./items.ts) in the same transaction.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import {
 	ContractRunModel,
@@ -16,10 +17,12 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import type { RewardView } from "@hype/game-contract";
 
+import { logEvent } from "../../lib/request-log";
 import { meterP2pPair } from "../game/casino/common";
 import type { ContractInfo } from "../game/challenges-contracts/contract-info";
 import type { EventCtx } from "../game/core/registry";
 import { completerReasons, standingOf } from "./gates";
+import { copiesOf, linesOf, payItems } from "./items";
 import { payFromEscrow } from "./money";
 import { notifyPlayerContract } from "./notify";
 import { creditsRewardView } from "./rewards";
@@ -158,17 +161,25 @@ export async function payPlayerTurnIn(
 	if (recent >= L.payoutsPerCompleterPerAuthor) {
 		return await unpaid(ctx, pc._id, "Author payout limit reached: not paid.");
 	}
+	if ((pc.completions ?? 0) >= pc.slots) {
+		// Read and written in this transaction, so two late runs cannot both pass.
+		return await unpaid(ctx, pc._id, "Every slot is paid out: not paid.");
+	}
 	const steamId = ctx.steamId as string;
-	const balance = await payFromEscrow(
+	const paid = await payFromEscrow(
 		pc._id,
 		run.userId,
 		pc.rewardCents,
 		{ eventId: ctx.eventId, runId: String(run._id) },
 		ctx.session
 	);
-	if (balance === null) {
+	if (paid === null) {
 		// Escrow already settled (a run completed in time but reported very late).
-		return await unpaid(ctx, pc._id, "This job has no escrow left: not paid.");
+		return await unpaid(
+			ctx,
+			pc._id,
+			"This contract has no escrow left: not paid."
+		);
 	}
 	try {
 		// Unique per run and per (job, player): a second payout aborts the transaction.
@@ -179,6 +190,7 @@ export async function payPlayerTurnIn(
 					cents: pc.rewardCents,
 					completerId: run.userId,
 					completerSteamId: steamId,
+					itemRewards: linesOf(pc),
 					paidAt: ctx.receivedAt,
 					playerContractId: pc._id,
 					runId: run._id,
@@ -188,13 +200,19 @@ export async function payPlayerTurnIn(
 		);
 	} catch (error) {
 		if (isDuplicateKeyError(error)) {
-			return ctx.reject("ALREADY_PAID", "You were already paid for this job.");
+			return ctx.reject(
+				"ALREADY_PAID",
+				"You were already paid for this contract."
+			);
 		}
 		throw error;
 	}
-	ctx.budget("p2pTransfersCents", pc.rewardCents);
+	if (paid.credits !== null) {
+		ctx.budget("p2pTransfersCents", pc.rewardCents);
+		ctx.hot(steamId, "wallet.credits", paid.credits);
+	}
 	await meterP2pPair(ctx, pc.authorSteamId, steamId);
-	ctx.hot(steamId, "wallet.credits", balance);
+	const items = await payItems(ctx, pc, { steamId, userId: run.userId });
 	const completer = await ProfileModel.findOne(
 		{ userId: run.userId },
 		{ name: 1 },
@@ -206,13 +224,32 @@ export async function payPlayerTurnIn(
 		{
 			cents: pc.rewardCents,
 			completer: completer?.name || "A player",
+			items: items.rewards.map((r) => r.label),
 			kind: "completed",
 		},
 		ctx.session
 	);
-	ctx.audit({ playerContractPaidCents: pc.rewardCents });
+	const copies = copiesOf(linesOf(pc));
+	ctx.audit({
+		playerContractPaidCents: pc.rewardCents,
+		...(copies > 0 ? { playerContractPaidItems: copies } : {}),
+	});
+	if (copies > 0) {
+		// The line that shows on the server that a reward item was handed over.
+		ctx.afterCommit(() =>
+			logEvent("info", {
+				action: "workshop_contracts.items_paid",
+				workshopContract: { copies, held: pc.itemsHeld, id: String(pc._id) },
+			})
+		);
+	}
 	return {
-		rewards: [await creditsRewardView(pc.rewardCents, ctx.session)],
-		skipped: [],
+		rewards: [
+			...(pc.rewardCents > 0
+				? [await creditsRewardView(pc.rewardCents, ctx.session)]
+				: []),
+			...items.rewards,
+		],
+		skipped: items.skipped,
 	};
 }

@@ -21,6 +21,7 @@ export const SAMPLE_SETTINGS: SettingsResponse = {
 		contactEmail: "player@example.com",
 		statusText: "Looking for a pocket soldier",
 		timezone: "",
+		timezoneAuto: true,
 		username: "samplepyro",
 	},
 	identity: {

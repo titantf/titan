@@ -2,6 +2,7 @@
 // bootstrap, and the change-stream rev watches that push website edits (role
 // grants, staff changes, bans, Titan+ purchases) into the game within ~1 s.
 import {
+	applicationsSection,
 	bansSection,
 	commandsSection,
 	contentSection,
@@ -23,6 +24,7 @@ import { loadBans } from "./bans";
 import { eventHostsSectionBody } from "./event-hosts";
 import { ipBansSectionBody } from "./ip-bans";
 import {
+	applicationsSectionBody,
 	commandsSectionBody,
 	contentSectionBody,
 	serverSectionBody,
@@ -63,6 +65,9 @@ export function registerServerAdminSections(): void {
 	});
 	registerServerSection(contentSection.name, {
 		load: () => contentSectionBody(),
+	});
+	registerServerSection(applicationsSection.name, {
+		load: () => Promise.resolve(applicationsSectionBody()),
 	});
 	registerServerSection(ipBansSection.name, {
 		load: ({ server }) => ipBansSectionBody(server),

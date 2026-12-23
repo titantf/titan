@@ -1,10 +1,12 @@
 import { ADMIN_RANK_NAMES, type AdminRank } from "@hype/contracts/admin-xp";
 import { CONTRIBUTOR_LEVELS } from "@hype/contracts/contributor-levels";
 import { donorLevelLabel } from "@hype/contracts/donor-levels";
+import { type LevelRole, roleLevelLabel } from "@hype/contracts/role-levels";
 import { cn } from "@hype/ui/lib/utils";
 
 import {
 	adminBadgeKey,
+	communityLevelBadgeKey,
 	contributorLevelBadgeKey,
 	donorLevelBadgeKey,
 } from "@/components/badges-3d/badge-keys";
@@ -15,7 +17,8 @@ import { staffBadgeArt } from "./staff-badge-art";
 
 /*
  * One badge per admin rank and level (#1164) and per contributor and donor
- * level (#676), #1240: Designer 2's art (staff-badge-art.ts) picked by the
+ * level (#676), #1240, and per Hero, YouTube and Twitch level (#1431):
+ * Designer 2's art (staff-badge-art.ts) picked by the
  * level's key. From 28 px an admin badge carries its level on a plate at
  * its foot, so no two admin levels look alike; below that the chip beside
  * it says the level.
@@ -23,18 +26,24 @@ import { staffBadgeArt } from "./staff-badge-art";
 
 export type StaffLevelBadgeTarget =
 	| { kind: "admin"; level?: number; rank: AdminRank }
-	| { kind: "contributor"; level: number }
-	| { kind: "donor"; level: number };
+	| { kind: LevelRole; level: number };
+
+function roleBadgeLabel(role: LevelRole, level: number): string {
+	if (role === "donor") {
+		return donorLevelLabel(level);
+	}
+	if (role === "contributor") {
+		const step = contributorStep(level);
+		const name = CONTRIBUTOR_LEVELS[step - 1]?.name ?? "Contributor";
+		return `${name}, contributor level ${step}`;
+	}
+	return roleLevelLabel(role, Math.max(1, level)) ?? "";
+}
 
 /** "Warden, admin level 7", "Builder, contributor level 3", "Patron, donor level 3". */
 export function staffLevelLabel(target: StaffLevelBadgeTarget): string {
-	if (target.kind === "donor") {
-		return donorLevelLabel(target.level);
-	}
-	if (target.kind === "contributor") {
-		const step = contributorStep(target.level);
-		const name = CONTRIBUTOR_LEVELS[step - 1]?.name ?? "Contributor";
-		return `${name}, contributor level ${step}`;
+	if (target.kind !== "admin") {
+		return roleBadgeLabel(target.kind, target.level);
 	}
 	const look = adminLevelLook(target.rank, target.level);
 	const name = ADMIN_RANK_NAMES[look.rank];
@@ -48,9 +57,12 @@ export function staffLevelBadgeKey(target: StaffLevelBadgeTarget): string {
 	if (target.kind === "admin") {
 		return adminBadgeKey(target.rank, target.level);
 	}
-	return target.kind === "donor"
-		? donorLevelBadgeKey(target.level)
-		: contributorLevelBadgeKey(target.level);
+	if (target.kind === "donor") {
+		return donorLevelBadgeKey(target.level);
+	}
+	return target.kind === "contributor"
+		? contributorLevelBadgeKey(target.level)
+		: communityLevelBadgeKey(target.kind, target.level);
 }
 
 /** The level on a dark plate across the badge's foot. */
@@ -86,7 +98,7 @@ function LevelPlate({ level }: { level: number }) {
 }
 
 /**
- * An admin or contributor level badge, `size` px square. `decorative` hides
+ * An admin or role level badge, `size` px square. `decorative` hides
  * it from screen readers where the text beside it already says the level.
  */
 export function StaffLevelBadge({

@@ -6,7 +6,7 @@ import { absoluteSiteUrl } from "../../lib/site";
 import { postJsonWebhook } from "../../lib/webhook";
 
 const EMBED_COLOR = 0xcf_73_36; // legacy #cf7336
-const SITE_URL = absoluteSiteUrl("/challenges");
+const SITE_URL = absoluteSiteUrl("/contracts/community");
 
 export interface DiscordEmbed {
 	description: string;

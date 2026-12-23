@@ -1,9 +1,11 @@
-// titan-contracts: the limited timed contract offers (legacy
-// titan/contract/contracker_limited.sp). Offers come from GET /contracts/offers
-// (grouped by contract, authors). It is the same for every player, so it is kept
-// here in memory and the menus draw from it at once; a view older than
-// CONTRACT_OFFERS_FRESH asks again in the background and redraws the open menu if
-// the answer changed (#41). One contract's detail and confirm menu: offers.sp.
+// titan-contracts: the Contract market page and the side contracts list
+// (#1269; legacy titan/contract/contracker_limited.sp). Offers come from
+// GET /contracts/offers (grouped by contract, authors). It is the same for every
+// player, so it is kept here in memory and the menus draw from it at once; a
+// view older than CONTRACT_OFFERS_FRESH asks again in the background and redraws
+// the open menu if the answer changed (#41). Side contracts (solo daily extras)
+// are listed from the Daily page and left out of the market and its counts.
+// One contract's detail and confirm menu: offers.sp.
 
 /* ------------------------------- offers memory ------------------------------ */
 
@@ -14,7 +16,7 @@ static const char s_ViewNames[][] = { "contract", "contract", "contract-offers",
 
 static JSONArray s_Authors;    // last good /contracts/offers "authors" (owned), null = none
 static JSONArray s_Offers;     // its "offers" (owned), null = none
-static int s_iTotal;           // its "total"
+static int s_iMarket;          // open offers on the market (side contracts left out)
 static int s_iOffersHash;      // what its rows say, to tell a changed answer
 static bool s_bHaveOffers;     // a good answer is in memory
 static float s_fOffersAt;      // GetEngineTime() of that answer
@@ -42,6 +44,46 @@ static int Offers_HashRows(JSONArray offers, int total)
 		delete row;
 	}
 	return hash;
+}
+
+/** A side contract's row: listed on the Daily page, not on the market (#1269). */
+static bool Offers_IsSide(JSONObject row)
+{
+	char category[16];
+	return row.HasKey("category") && row.GetString("category", category, sizeof(category)) && StrEqual(category, "side");
+}
+
+/**
+ * Open offers on the market, side contracts left out. perAuthor (null = not
+ * needed): how many of them each author gives.
+ */
+static int Offers_CountMarket(JSONArray offers, StringMap perAuthor)
+{
+	int total = 0;
+	char author[64];
+	for (int i = 0; offers != null && i < offers.Length; i++)
+	{
+		JSONObject row = view_as<JSONObject>(offers.Get(i));
+		if (row == null)
+		{
+			continue;
+		}
+		if (!Offers_IsSide(row))
+		{
+			int available = row.GetInt("available");
+			total += available;
+			if (perAuthor != null)
+			{
+				int count = 0;
+				row.GetString("author", author, sizeof(author));
+				TitanAPI_SanitizeRemoteText(author, sizeof(author));
+				perAuthor.GetValue(author, count);
+				perAuthor.SetValue(author, count + available);
+			}
+		}
+		delete row;
+	}
+	return total;
 }
 
 /** Precache the accept voice lines of the offered contracts before anyone accepts (#328). */
@@ -108,7 +150,7 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 		delete s_Offers;
 		s_Authors = root.HasKey("authors") ? view_as<JSONArray>(root.Get("authors")) : null;
 		s_Offers = offers;
-		s_iTotal = total;
+		s_iMarket = Offers_CountMarket(offers, null);
 		s_iOffersHash = hash;
 		s_bHaveOffers = true;
 		s_fOffersAt = GetEngineTime();
@@ -161,7 +203,7 @@ static void Offers_Draw(int client, int view, bool quiet)
 {
 	if (view == CONTRACT_VIEW_MAIN)
 	{
-		ConTracker_Main(client, s_iTotal, quiet);
+		ConTracker_Main(client, s_iMarket, quiet);
 	}
 	else if (view == CONTRACT_VIEW_AUTHORS)
 	{
@@ -205,26 +247,29 @@ void Offers_Free()
 	Offers_FreeDetails();
 }
 
-/* ---------------------------------- authors --------------------------------- */
+/* ---------------------------------- market ---------------------------------- */
 
+/** The Contract market page: who gives contracts right now. */
 void Offers_Authors(int client)
 {
-	Offers_Open(client, CONTRACT_VIEW_AUTHORS, "Loading Contracts", GetEngineTime());
+	Offers_Open(client, CONTRACT_VIEW_AUTHORS, "Loading contracts", GetEngineTime());
 }
 
 static void Offers_DrawAuthors(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_AuthorsHandler);
-	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts\n \n");
+	TitanMenu_SetTitle(menu, "Contracts -> Contract market", "First come, first served.");
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
 	}
 	JSONArray authors = s_Authors;
-	if (authors != null && authors.Length > 0)
+	if (authors != null && s_iMarket > 0)
 	{
-		menu.AddItem("#tutorial", "Tutorial: What Are Limited Contracts?");
-		char author[64], line[96];
+		menu.AddItem("#tutorial", "How the market works");
+		StringMap counts = new StringMap();
+		Offers_CountMarket(s_Offers, counts);
+		char author[64], fit[64], line[96];
 		for (int i = 0; i < authors.Length; i++)
 		{
 			JSONObject row = view_as<JSONObject>(authors.Get(i));
@@ -234,22 +279,28 @@ static void Offers_DrawAuthors(int client, bool quiet)
 			}
 			row.GetString("author", author, sizeof(author));
 			TitanAPI_SanitizeRemoteText(author, sizeof(author));
-			int count = row.GetInt("count");
+			delete row;
+			int count = 0;
+			if (!counts.GetValue(author, count) || count <= 0)
+			{
+				continue; // gives side contracts only
+			}
+			TitanMenu_Fit(fit, sizeof(fit), author, TITAN_MENU_WIDTH - 5);
 			if (count > 1)
 			{
-				Format(line, sizeof(line), "%s (x%d)", author, count);
+				Format(line, sizeof(line), "%s x%d", fit, count);
 			}
 			else
 			{
-				strcopy(line, sizeof(line), author);
+				strcopy(line, sizeof(line), fit);
 			}
 			menu.AddItem(author, line);
-			delete row;
 		}
+		delete counts;
 	}
 	else
 	{
-		menu.AddItem("", "There are no contracts available right now.\n    Check back later.", ITEMDRAW_DISABLED);
+		menu.AddItem("", "None open. Check back later.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	if (menu.Display(client, MENU_TIME_FOREVER))
@@ -271,6 +322,7 @@ public int Offers_AuthorsHandler(Menu menu, MenuAction action, int client, int p
 		else
 		{
 			strcopy(g_sAuthor[client], sizeof(g_sAuthor[]), item);
+			g_bSideList[client] = false;
 			Offers_List(client);
 		}
 	}
@@ -286,24 +338,69 @@ public int Offers_AuthorsHandler(Menu menu, MenuAction action, int client, int p
 	return 0;
 }
 
-/* ------------------------------ offers by author ---------------------------- */
+/* --------------------------- one author / side list ------------------------- */
 
+/** The side contracts, from the Daily contracts page (#1269). */
+void Offers_Side(int client)
+{
+	g_bSideList[client] = true;
+	Offers_List(client);
+}
+
+/** The list the player came from: one author's contracts, or the side contracts. */
 void Offers_List(int client)
 {
-	Offers_Open(client, CONTRACT_VIEW_LIST, "Listing Contracts", GetEngineTime());
+	Offers_Open(client, CONTRACT_VIEW_LIST, "Loading contracts", GetEngineTime());
+}
+
+/** "★★ [S] Rocket Rumble x2": one list line of TITAN_MENU_WIDTH. */
+static void Offers_Line(JSONObject row, char[] out, int maxlen)
+{
+	char name[96], fit[64], stars[32], rank[24], stamp[8], head[16], tail[16];
+	row.GetString("name", name, sizeof(name));
+	TitanAPI_SanitizeRemoteText(name, sizeof(name));
+	int level = row.GetInt("level");
+	Objective_Stars(level, stars, sizeof(stars));
+	head[0] = '\0';
+	if (Format_Rank(row, rank, sizeof(rank), stamp, sizeof(stamp)))
+	{
+		FormatEx(head, sizeof(head), "[%s] ", stamp);
+	}
+	tail[0] = '\0';
+	int available = row.GetInt("available");
+	if (available > 1)
+	{
+		FormatEx(tail, sizeof(tail), " x%d", available);
+	}
+	// The stars are three bytes each: count them, not their bytes.
+	int width = TITAN_MENU_WIDTH - (level > 10 ? 10 : level) - 1 - strlen(head) - strlen(tail);
+	TitanMenu_Fit(fit, sizeof(fit), name, width < 12 ? 12 : width);
+	FormatEx(out, maxlen, "%s %s%s%s", stars, head, fit, tail);
 }
 
 static void Offers_DrawList(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_ListHandler);
-	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts -> %s\n \n", g_sAuthor[client]);
+	bool side = g_bSideList[client];
+	char author[64], line[128];
+	if (side)
+	{
+		TitanMenu_SetTitle(menu, "Daily contracts -> Side contracts", "Solo extras, a few per day.");
+	}
+	else
+	{
+		char from[80];
+		FormatEx(from, sizeof(from), "From %s", g_sAuthor[client]);
+		TitanMenu_Fit(line, sizeof(line), from);
+		TitanMenu_SetTitle(menu, "Contracts -> Contract market", line);
+	}
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
 	}
 	JSONArray offers = s_Offers;
 	int prefetched = 0;
-	char author[64], name[96], id[32], stars[32], line[160], rank[24], stamp[8];
+	char id[32];
 	for (int i = 0; offers != null && i < offers.Length; i++)
 	{
 		JSONObject row = view_as<JSONObject>(offers.Get(i));
@@ -311,27 +408,17 @@ static void Offers_DrawList(int client, bool quiet)
 		{
 			continue;
 		}
-		row.GetString("author", author, sizeof(author));
-		TitanAPI_SanitizeRemoteText(author, sizeof(author));
-		if (StrEqual(author, g_sAuthor[client]))
+		bool listed = Offers_IsSide(row) == side;
+		if (listed && !side)
+		{
+			row.GetString("author", author, sizeof(author));
+			TitanAPI_SanitizeRemoteText(author, sizeof(author));
+			listed = StrEqual(author, g_sAuthor[client]);
+		}
+		if (listed)
 		{
 			row.GetString("contractId", id, sizeof(id));
-			row.GetString("name", name, sizeof(name));
-			TitanAPI_SanitizeRemoteText(name, sizeof(name));
-			Objective_Stars(row.GetInt("level"), stars, sizeof(stars));
-			if (Format_Rank(row, rank, sizeof(rank), stamp, sizeof(stamp)))
-			{
-				Format(name, sizeof(name), "[%s] %s", stamp, name);
-			}
-			int available = row.GetInt("available");
-			if (available > 1)
-			{
-				Format(line, sizeof(line), "%s %s (x%d Available)", stars, name, available);
-			}
-			else
-			{
-				Format(line, sizeof(line), "%s %s", stars, name);
-			}
+			Offers_Line(row, line, sizeof(line));
 			menu.AddItem(id, line);
 			// The player picks one of these next: have its detail in memory by then.
 			if (prefetched < OFFERS_PREFETCH)
@@ -344,7 +431,7 @@ static void Offers_DrawList(int client, bool quiet)
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", "There are no contracts available right now.\n    Check back later.", ITEMDRAW_DISABLED);
+		menu.AddItem("", "None open. Check back later.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	if (menu.Display(client, MENU_TIME_FOREVER))
@@ -362,48 +449,19 @@ public int Offers_ListHandler(Menu menu, MenuAction action, int client, int para
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		Offers_Authors(client);
+		if (g_bSideList[client])
+		{
+			ConTracker_OpenPage(client, "daily");
+		}
+		else
+		{
+			Offers_Authors(client);
+		}
 	}
 	else if (action == MenuAction_End)
 	{
 		Offers_Closed(menu);
 		delete menu;
-	}
-	return 0;
-}
-
-/* --------------------------------- tutorial -------------------------------- */
-
-void Offers_Tutorial(int client)
-{
-	EmitSoundToClient(client, SND_CYOA_OPEN);
-	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "ConTracker -> Tutorial: Limited Timed Contracts\n \n");
-	panel.DrawItem("Supply and Demand\nThese contracts are offered to everyone in the world.\nFirst come, first served. When someone claims a contract,\nthe contract is removed from the global market.\n \nSome contracts are super rare and only appear once\nin very long periods of interval.\n \n");
-	panel.DrawItem("Be on Time\nYou must complete these contracts on time. Late\ncompletions result in reduction of rewards. Cancelling\ncontracts will incur a penalty charge.\n \n");
-	panel.DrawItem("Go Back");
-	panel.DrawItem(" ", ITEMDRAW_SPACER);
-	for (int i = 0; i < 5; i++)
-	{
-		panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	}
-	panel.DrawItem("Close ConTracker", ITEMDRAW_CONTROL);
-	panel.Send(client, Offers_TutorialHandler, MENU_TIME_FOREVER);
-	delete panel;
-}
-
-public int Offers_TutorialHandler(Menu menu, MenuAction action, int client, int param)
-{
-	if (action == MenuAction_Select)
-	{
-		if (param == 3)
-		{
-			Offers_Authors(client);
-		}
-		else if (param != 10)
-		{
-			Offers_Tutorial(client);
-		}
 	}
 	return 0;
 }

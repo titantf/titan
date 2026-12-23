@@ -1,0 +1,213 @@
+// titan-server: reserved slots (titantf/titan#1479). The last free slots of a
+// server are for Titan+ members and staff: a player without either who takes
+// one is told why and disconnected before they play.
+//
+// - Only the player who is joining is ever refused. Everyone let in once stays
+//   for their whole connection, also across map changes (the user id is kept).
+// - Bots, MvM robots and SourceTV are not players: only humans count.
+// - Fail open: a player whose website role is unknown (API down) stays. The
+//   saved copy of a role does not count, it can be older than their Titan+:
+//   while the live answer is on its way the check waits a few seconds for it.
+//
+// SourceMod's own reservedslots plugin stays at sm_reserved_slots 0: it counts
+// MvM robots as players and checks everyone again after a map change.
+
+/** Longest wait for the live role of a joining player; then they stay. */
+#define RESERVED_WAIT_SECONDS 6.0
+
+ConVar g_cvReserved;        // titan_reserved_slots
+ConVar g_cvReservedMvM;     // titan_reserved_slots_mvm
+
+/** User id of the player let in on this client slot (0 = nobody yet). */
+static int s_iAdmitted[MAXPLAYERS + 1];
+/** Engine time the wait for the live role began. */
+static float s_flWaitSince[MAXPLAYERS + 1];
+
+void Reserved_Init()
+{
+	g_cvReserved = CreateConVar("titan_reserved_slots", "2", "Last free slots kept for Titan+ members and staff (0 = off).", _, true, 0.0, true, 16.0);
+	g_cvReservedMvM = CreateConVar("titan_reserved_slots_mvm", "1", "The same on MvM, out of the slots for people (0 = off).", _, true, 0.0, true, 5.0);
+	// Loaded while people play (plugin update): they are all in already.
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientConnected(client) && !IsFakeClient(client))
+		{
+			Reserved_Admit(client);
+		}
+	}
+}
+
+void Reserved_OnMapStart()
+{
+	// After the configs and the MvM game rules.
+	CreateTimer(5.0, Timer_ReservedReport, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_ReservedReport(Handle timer)
+{
+	LogMessage("Reserved slots: %d of %d for Titan+ and staff (#1479)", Reserved_Slots(), Reserved_Capacity());
+	return Plugin_Stop;
+}
+
+static bool Reserved_IsMvM()
+{
+	return Server_IsPlayingMvM() || Server_MapContains("mvm_");
+}
+
+/** People who fit on the server: the engine's own limit on MvM, else every slot but SourceTV's. */
+static int Reserved_Capacity()
+{
+	if (Reserved_IsMvM())
+	{
+		ConVar limit = FindConVar("tf_mvm_max_connected_players");
+		if (limit != null && limit.IntValue > 0 && limit.IntValue < MaxClients)
+		{
+			return limit.IntValue;
+		}
+	}
+	return MaxClients - Server_CountSourceTV();
+}
+
+/** Slots kept free for Titan+ and staff now; never all of them. */
+int Reserved_Slots()
+{
+	int wanted = Reserved_IsMvM() ? g_cvReservedMvM.IntValue : g_cvReserved.IntValue;
+	int most = Reserved_Capacity() - 1;
+	return wanted < most ? wanted : most;
+}
+
+static bool Reserved_WasAdmitted(int client)
+{
+	return s_iAdmitted[client] != 0 && s_iAdmitted[client] == GetClientUserId(client);
+}
+
+static void Reserved_Admit(int client)
+{
+	s_iAdmitted[client] = GetClientUserId(client);
+}
+
+/** The website's own answer is here: not the saved copy, not an error. */
+static bool Reserved_IsRoleLive(int client)
+{
+	if (!g_bApi)
+	{
+		return false;
+	}
+	JSONObject roles = view_as<JSONObject>(TitanAPI_GetJSON(client, "roles"));
+	if (roles == null)
+	{
+		return false;
+	}
+	bool live = !roles.HasKey("error");
+	delete roles;
+	return live;
+}
+
+/** The live role is still on its way (never while the API is down). */
+static bool Reserved_IsRoleLoading(int client)
+{
+	return g_bApi && TitanAPI_IsOnline() && TitanAPI_GetPlayerLoadState(client) == TitanLoad_Loading;
+}
+
+/** Titan+ (t), staff (a, b or root) or any website staff role. */
+static bool Reserved_IsMember(int client)
+{
+	if ((GetUserFlagBits(client) & (ADMFLAG_RESERVATION | ADMFLAG_GENERIC | ADMFLAG_CUSTOM6 | ADMFLAG_ROOT)) != 0)
+	{
+		return true;
+	}
+	char role[16];
+	return g_bApi && TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role)) && !StrEqual(role, "user");
+}
+
+/**
+ * People let in before, also those still loading the next map. Others who are
+ * joining right now do not count: they are checked in their own turn.
+ */
+static int Reserved_CountOthers(int client)
+{
+	int people = 0;
+	for (int other = 1; other <= MaxClients; other++)
+	{
+		if (other != client && IsClientConnected(other) && !IsFakeClient(other) && Reserved_WasAdmitted(other))
+		{
+			people++;
+		}
+	}
+	return people;
+}
+
+/** A slot anyone may take is left for this player. */
+static bool Reserved_HasRoom(int client)
+{
+	int reserved = Reserved_Slots();
+	return reserved <= 0 || Reserved_CountOthers(client) < Reserved_Capacity() - reserved;
+}
+
+/**
+ * A human passed the admin check, so their flags are known (titan-admin holds
+ * the check until it has a role, live or saved). False: refused and
+ * disconnected.
+ */
+bool Reserved_OnClientJoined(int client)
+{
+	if (Reserved_WasAdmitted(client))
+	{
+		return true;
+	}
+	if (!Reserved_HasRoom(client) && !Reserved_IsMember(client) && Reserved_IsRoleLoading(client))
+	{
+		s_flWaitSince[client] = GetEngineTime();
+		CreateTimer(0.25, Timer_ReservedWait, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+		return true;
+	}
+	return Reserved_Decide(client);
+}
+
+public Action Timer_ReservedWait(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client == 0 || !IsClientInGame(client) || Reserved_WasAdmitted(client))
+	{
+		return Plugin_Stop;
+	}
+	if (Reserved_IsPlaying(client))
+	{
+		Reserved_Admit(client); // playing already: never removed
+		return Plugin_Stop;
+	}
+	if (Reserved_IsRoleLoading(client) && GetEngineTime() - s_flWaitSince[client] < RESERVED_WAIT_SECONDS)
+	{
+		return Plugin_Continue;
+	}
+	Reserved_Decide(client);
+	return Plugin_Stop;
+}
+
+/** Spawned with a team and a class. */
+static bool Reserved_IsPlaying(int client)
+{
+	return IsPlayerAlive(client) && GetClientTeam(client) > 1 && TF2_GetPlayerClass(client) != TFClass_Unknown;
+}
+
+/** Let the player in, or tell them why not and disconnect them (false). */
+static bool Reserved_Decide(int client)
+{
+	if (Reserved_HasRoom(client) || Reserved_IsMember(client) || !Reserved_IsRoleLive(client))
+	{
+		Reserved_Admit(client);
+		return true;
+	}
+	int reserved = Reserved_Slots();
+	LogMessage("Reserved slots: %L refused, %d of %d slots taken and the last %d are for Titan+ and staff (#1479)",
+		client, Reserved_CountOthers(client), Reserved_Capacity(), reserved);
+	if (reserved == 1)
+	{
+		KickClient(client, "The last slot is reserved for Titan+ and staff. Try again soon, pick another server on titan.tf/servers, or get Titan+ on titan.tf/plus");
+	}
+	else
+	{
+		KickClient(client, "The last %d slots are reserved for Titan+ and staff. Try again soon, pick another server on titan.tf/servers, or get Titan+ on titan.tf/plus", reserved);
+	}
+	return false;
+}

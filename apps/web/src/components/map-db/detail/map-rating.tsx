@@ -69,7 +69,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 			) : null}
 			<p className="mt-4 rounded-lg bg-muted/60 p-3 text-muted-foreground text-sm">
 				Rate this map in game with !rate after {MAP_RATING_MIN_MINUTES} minutes
-				on it.
+				on it. Tell staff more with !feedback.
 			</p>
 		</Panel>
 	);

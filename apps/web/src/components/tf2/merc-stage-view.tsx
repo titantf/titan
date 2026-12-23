@@ -92,7 +92,7 @@ export function MercStageView({
 
 	return (
 		<canvas
-			aria-label={`${label}. Drag to turn, click to spin.`}
+			aria-label={`${label}. Drag to turn, click to jump.`}
 			className={className}
 			ref={canvasRef}
 			role="img"

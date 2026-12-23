@@ -1,8 +1,8 @@
 import type { StatisticsSnapshot } from "@hype/contracts/stats";
 import type { Metadata } from "next";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { formatDateTime } from "@/components/stats/format";
 import { type ItemCount, ItemCounter } from "@/components/stats/item-counter";
 import { RefreshStatisticsButton } from "@/components/stats/refresh-button";
 import { StatisticsDashboard } from "@/components/stats/statistics-dashboard";
@@ -27,7 +27,13 @@ export default async function StatsPage() {
 			<JsonLd data={breadcrumbList([{ name: "Statistics", path: "/stats" }])} />
 			<PageHeader
 				actions={<RefreshStatisticsButton />}
-				description={`Updated ${formatDateTime(snapshot.generatedAt)} · regenerated daily at 00:10 UTC. Days and hours are grouped in ${snapshot.timeZone}.`}
+				description={
+					<>
+						Updated <ViewerDate at={snapshot.generatedAt} format="time" /> ·
+						regenerated daily at 00:10 UTC. Days and hours are grouped in{" "}
+						{snapshot.timeZone}.
+					</>
+				}
 				title="Statistics"
 			/>
 			<ItemCounter className="mb-6" initial={itemCount} />

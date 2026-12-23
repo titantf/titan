@@ -43,7 +43,8 @@ COPY --from=fonts --chown=root:root /usr/share/fonts/droid-nonlatin/DroidSansFal
 WORKDIR /app/apps/discord-bot
 USER bot
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# Asked every 2 s until the first good answer: each deploy waits for it (#991).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --start-interval=2s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 CMD ["bun", "run", "src/index.ts"]

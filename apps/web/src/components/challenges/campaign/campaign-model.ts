@@ -6,7 +6,7 @@ import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 
 import { type StepState, stepStates } from "@/components/steps/step-model";
 
-import { setsIn } from "../hub-search";
+import { setsIn, waitsForEvent } from "../hub-search";
 import type {
 	Hub,
 	HubCategory,
@@ -76,11 +76,25 @@ export interface Campaign {
 	bonusTarget: number;
 	category: HubCategory;
 	done: number;
-	/** The campaign waits for another one (`lockedBy`). */
+	/** The campaign waits for another one, or for the event's server. */
 	locked: boolean;
 	ordered: boolean;
 	set: HubSet;
 	steps: CampaignStep[];
+}
+
+/** Not open to the player yet: `lockedBy` first, or the event's server. */
+export const isWaiting = (set: HubSet): boolean =>
+	set.lockedBy.length > 0 || waitsForEvent(set);
+
+/** What a waiting campaign opens with; "" when it is open. */
+export function waitWords(set: HubSet): string {
+	if (waitsForEvent(set)) {
+		return "Join the event server to unlock";
+	}
+	return set.lockedBy.length > 0
+		? `Opens when you finish ${set.lockedBy.join(" and ")}`
+		: "";
 }
 
 export function campaignOf(
@@ -88,9 +102,12 @@ export function campaignOf(
 	set: HubSet,
 	show: Show
 ): Campaign {
-	const locked = show === "live" && set.lockedBy.length > 0;
-	const ordered = inOrder(set.challenges);
-	const raw = stepOrder(set.challenges).map((challenge) => {
+	const locked = show === "live" && isWaiting(set);
+	// The host of an event put its contracts in order, and all of them count
+	// from the start.
+	const ordered = !set.event && inOrder(set.challenges);
+	const inPlace = set.event ? set.challenges : stepOrder(set.challenges);
+	const raw = inPlace.map((challenge) => {
 		const finished = isStepDone(challenge);
 		const points = Math.max(0, Math.floor(challenge.points ?? 0));
 		const goal = finished ? Math.max(points, 1) : points;
@@ -197,7 +214,7 @@ export function pickCampaign(
 
 /** Open to play and still has steps to do. */
 function ready(set: HubSet): boolean {
-	if (set.lockedBy.length > 0) {
+	if (isWaiting(set)) {
 		return false;
 	}
 	return set.challenges.some((c) => !(c.locked || isStepDone(c)));

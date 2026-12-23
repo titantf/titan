@@ -8,6 +8,7 @@ import { RefreshCwIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 
 /** Admin-only: regenerate the statistics snapshot now (legacy cron-key endpoint). */
@@ -25,7 +26,7 @@ export function RefreshStatisticsButton() {
 			router.refresh();
 		},
 	});
-	if (!(me && hasRole(me.user.role, "admin"))) {
+	if (!(me && hasRole(roleOf(me), "admin"))) {
 		return null;
 	}
 	return (

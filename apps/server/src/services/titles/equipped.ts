@@ -6,8 +6,9 @@
 // The slot remembers the item definition (like every loadout slot); the
 // player must still own a copy of it. Ended, revoked, sold or traded copies
 // leave the inventory, so they never count. A Paint Can's colour (#1357) on
-// the worn copy replaces the item's own: the worn copy is the player's most
-// recently painted copy of the item, else their first.
+// the worn copy replaces the item's own, and an Unusual copy (#1449) brings
+// its effect: the worn copy is an Unusual one before the others, then the
+// player's most recently painted copy of the item, else their first.
 //
 // `equippedTitles` / `equippedTitleOf` read the database. The site's player
 // references are built by synchronous mappers, so every worn title is also
@@ -32,6 +33,8 @@ import {
 	formatTitleGradient,
 	titleGradientOf,
 } from "@hype/contracts/title-gradient";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import {
 	cleanItemName,
 	InventoryItemModel,
@@ -55,8 +58,8 @@ export interface EquippedTitle {
 	 */
 	gradient?: string;
 	/**
-	 * The worn copy: the most recently painted one when they own several and
-	 * any is painted, else the first.
+	 * The worn copy: of several an Unusual one, then the most recently painted
+	 * one, else the first.
 	 */
 	inventoryId: string;
 	/** The store item. */
@@ -65,6 +68,8 @@ export interface EquippedTitle {
 	key?: string;
 	/** The words shown ("Admin", not "Title: Admin"). */
 	name: string;
+	/** The effect of an Unusual copy (#1449); absent on a normal one. */
+	unusual?: UnusualEffectView;
 }
 
 interface TitleItem {
@@ -100,12 +105,14 @@ export function titleItemColour(item: {
 
 /**
  * A title item as shown, for the copy `inventoryId`. That copy's `paint`
- * (#1357) replaces the item's colour and gradient.
+ * (#1357) replaces the item's colour and gradient; `unusual` is its effect
+ * (#1449).
  */
 export function toEquippedTitle(
 	item: TitleItem,
 	inventoryId: string,
-	paint: ItemPaint | null = null
+	paint: ItemPaint | null = null,
+	unusual: UnusualEffectView | null = null
 ): EquippedTitle {
 	const painted = paint ? paintColour(paint) : "";
 	const color = painted || titleItemColour(item);
@@ -121,6 +128,7 @@ export function toEquippedTitle(
 		itemId: String(item._id),
 		...(item.titleKey ? { key: item.titleKey } : {}),
 		name: titleText(cleanItemName(item.name ?? "")),
+		...(unusual ? { unusual } : {}),
 	};
 }
 
@@ -173,11 +181,12 @@ async function wornItemIds(slots: SlotRow[]): Promise<Map<string, string>> {
 	return worn;
 }
 
-/** A copy of a worn title, with its paint (#1357). */
+/** A copy of a worn title, with its paint (#1357) and effect (#1449). */
 interface CopyRow {
 	_id: ObjectId;
 	itemId: ObjectId;
 	paint?: { at?: Date | null; key: string; spec: string } | null;
+	unusual?: number | null;
 	userId: ObjectId;
 }
 
@@ -186,6 +195,12 @@ const paintedAt = (copy: CopyRow): number =>
 	copy.paint?.key && copy.paint.spec
 		? new Date(copy.paint.at ?? 0).getTime()
 		: -1;
+
+/** Whether `copy` is worn rather than `kept`: Unusual first, then the newest paint. */
+const wornBefore = (copy: CopyRow, kept: CopyRow): boolean => {
+	const unusual = Number(Boolean(copy.unusual)) - Number(Boolean(kept.unusual));
+	return unusual === 0 ? paintedAt(copy) > paintedAt(kept) : unusual > 0;
+};
 
 /** The worn titles of the slot rows `slots`, by user id. */
 async function resolveWorn(
@@ -209,7 +224,7 @@ async function resolveWorn(
 				quantity: { $ne: 0 },
 				userId: { $in: toObjectIds([...worn.keys()]) },
 			},
-			{ itemId: 1, paint: 1, userId: 1 },
+			{ itemId: 1, paint: 1, unusual: 1, userId: 1 },
 			OUTSIDE_TX
 		)
 			.sort({ _id: 1 })
@@ -220,7 +235,7 @@ async function resolveWorn(
 	for (const copy of copies) {
 		const key = `${String(copy.userId)}:${String(copy.itemId)}`;
 		const kept = wornCopy.get(key);
-		if (!kept || paintedAt(copy) > paintedAt(kept)) {
+		if (!kept || wornBefore(copy, kept)) {
 			wornCopy.set(key, copy);
 		}
 	}
@@ -232,7 +247,15 @@ async function resolveWorn(
 				copy.paint?.key && copy.paint.spec
 					? { key: copy.paint.key, spec: copy.paint.spec }
 					: null;
-			result.set(userId, toEquippedTitle(item, String(copy._id), paint));
+			result.set(
+				userId,
+				toEquippedTitle(
+					item,
+					String(copy._id),
+					paint,
+					unusualView(copy.unusual)
+				)
+			);
 		}
 	}
 	return result;

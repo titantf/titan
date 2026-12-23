@@ -54,8 +54,8 @@ function NothingToSell() {
 
 /**
  * List an inventory item on the Marketplace. Pass `preselected` to skip the
- * picker, or `initialItemId` (inventory item id, e.g. `/market?sell=<id>` from
- * the inventory inspect dialog) to open with that item picked.
+ * picker, or `initialItemId` (inventory item id: the inventory's inspect
+ * dialog, an item's page, `/market?sell=<id>`) to open with that copy picked.
  *
  * The steps read top to bottom: pick the copy, choose credits or items, see
  * what the market says about the item (lowest listing, highest buy order,
@@ -70,11 +70,14 @@ export function SellItemDialog({
 	onOpenChange,
 	preselected,
 	initialItemId,
+	onListed,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	preselected?: InventoryEntry;
 	initialItemId?: string;
+	/** The copy was listed, or sold to a waiting buyer. */
+	onListed?: () => void;
 }) {
 	const [picked, setPicked] = useState<InventoryEntry | null>(null);
 	const [price, setPrice] = useState("");
@@ -110,28 +113,25 @@ export function SellItemDialog({
 	);
 
 	const attempt = useAttemptKey();
+	const finish = () => {
+		attempt.reset();
+		setPicked(null);
+		setPrice("");
+		onOpenChange(false);
+		onListed?.();
+	};
 	const list = useMarketAction(
 		(vars: CreateListingBody) =>
 			api.post<CreateListingResult>("/api/market/listings", vars, {
 				idempotencyKey: attempt.keyFor(vars),
 			}),
 		{
-			onSuccess: () => {
-				attempt.reset();
-				setPicked(null);
-				setPrice("");
-				onOpenChange(false);
-			},
+			onSuccess: finish,
 			success: (data) => data.message,
 		}
 	);
 	// Sell for items, and the buy order a seller could sell into right now.
-	const extras = useSellExtras(selected, open, () => {
-		attempt.reset();
-		setPicked(null);
-		setPrice("");
-		onOpenChange(false);
-	});
+	const extras = useSellExtras(selected, open, finish);
 	const forItems = extras.mode === "items";
 	const submit = (listAnyway = false) => {
 		if (!selected) {
@@ -181,7 +181,7 @@ export function SellItemDialog({
 				<ShelfGate onClose={() => onOpenChange(false)} shelves={shelves}>
 					{preselected ? null : (
 						<ItemPicker
-							className="h-[min(55dvh,26rem)]"
+							className="h-[min(55dvh,26rem)] max-sm:h-[18rem]"
 							empty={<NothingToSell />}
 							error={inventory.error}
 							items={items}

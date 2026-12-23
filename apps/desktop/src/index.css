@@ -103,7 +103,8 @@ textarea,
 	letter-spacing: -0.01em;
 }
 
-/* The play button: one big brand block, the thing the launcher is for. */
+/* The play button: one big brand block, the thing the launcher is for. The
+   block holds the button that opens its menu and, while TF2 runs, Stop. */
 .ln-play {
 	color: var(--brand-foreground);
 	background: var(--brand);
@@ -111,13 +112,13 @@ textarea,
 		filter 160ms ease-out,
 		transform 160ms ease-out;
 }
-.ln-play:disabled {
+.ln-play[data-busy] {
 	opacity: 0.6;
 }
-.ln-play:hover:not(:disabled) {
+.ln-play:hover:not([data-busy]) {
 	filter: brightness(1.06);
 }
-.ln-play:active:not(:disabled) {
+.ln-play:active:not([data-busy]) {
 	transform: translateY(1px);
 }
 
@@ -142,7 +143,7 @@ textarea,
 .ln-stop:active:not(:disabled) {
 	transform: translateY(1px);
 }
-.ln-play:focus-visible,
+.ln-play-open:focus-visible,
 .ln-stop:focus-visible {
 	outline: 2px solid var(--ring);
 	outline-offset: 2px;

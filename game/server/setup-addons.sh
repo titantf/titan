@@ -93,11 +93,11 @@ addons_fetch() {
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.4, release of 21 Dec 2026,
+	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.6, release of 22 Dec 2026,
 	# titantf/titan#322): bowling.smx and its lane positions from the release zip, and the two sounds it puts in
 	# the download table, from the same commit. The map comes from FastDL like any other.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
-		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.4/bowling.zip 414bf2fb769095c4855f8bfe7d205def1d8b009b66e4f83e22a2a638b70c9379) || exit 1
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.6/bowling.zip 0632817dae52efeaf8dbe3cdf02af56ef17a17273da7cd91d16b75f709c1d5f6) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1

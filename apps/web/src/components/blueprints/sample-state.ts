@@ -2,7 +2,7 @@
 // crafts for the preview. Built from `now` only, so the server render and
 // the browser draw the same thing.
 import { poolFor, rollPool } from "./pool";
-import { resultTradable } from "./rules";
+import { type FreeableLock, freed, resultTradable } from "./rules";
 import { CARDS, ITEMS, SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import type {
 	Blueprint,
@@ -183,6 +183,18 @@ export function staleItem(now: number): OwnedItem {
 		uncraftable: false,
 	};
 }
+
+/** The sample player after one lock is taken off an item. */
+export const sampleFree = (
+	state: CraftingState,
+	id: string,
+	lock: FreeableLock
+): CraftingState => ({
+	...state,
+	inventory: state.inventory.map((item) =>
+		item.id === id ? freed(item, lock) : item
+	),
+});
 
 /**
  * A small seeded generator for the sample roll, in [0, 1): one step of a

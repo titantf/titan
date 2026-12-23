@@ -19,6 +19,8 @@
 // PlayerUpgrades (CMannVsMachineUpgradeManager). Players with a custom list get a one-line hint
 // the first time they step into a station on the map.
 
+#include "autoupgrade-names.sp"
+
 #define UPGRADE_MENU_ATTR_LEN 64
 #define UPGRADE_GROUP_ITEM 0
 #define UPGRADE_GROUP_PLAYER 1
@@ -315,7 +317,8 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 		}
 		FormatEx(info, sizeof(info), "%d:%d:%s", s_iUpgradesGen, i, entry.attr);
 		UpgradeMenu_FormatStep(entry.increment, step, sizeof(step));
-		FormatEx(text, sizeof(text), "%s %s ($%d)", entry.attr, step, entry.cost);
+		AutoName_Of(entry.attr, name, sizeof(name));
+		FormatEx(text, sizeof(text), "%s %s ($%d)", name, step, entry.cost);
 		text[0] = CharToUpper(text[0]);
 		bool refused = UpgradeMenu_IsRefused(client, slot, i);
 		if (refused)
@@ -424,7 +427,9 @@ static void UpgradeMenu_Buy(int client, int index)
 		Titan_PrintToChat(client, "The station turned that down: it does not fit this item, or it is maxed.");
 		return;
 	}
-	Titan_PrintToChat(client, "Bought %s for $%d ($%d left).", entry.attr, spent, cash - spent);
+	char name[AUTO_NAME_LEN];
+	AutoName_Of(entry.attr, name, sizeof(name));
+	Titan_PrintToChat(client, "Bought %s for $%d ($%d left).", name, spent, cash - spent);
 }
 
 /** Per list, class, item slot, the weapon in it, and upgrade. */
@@ -464,10 +469,13 @@ static void UpgradeMenu_SetRefused(int client, int slot, int index)
 	s_hRefused[client].SetValue(key, true);
 }
 
-/** "+0.25", "-5", trailing zeros dropped. */
+/**
+ * "+0.25", "+5", trailing zeros dropped. A step below 0 (reload time, damage taken) shows as "+" too: the
+ * names say what gets better ("reload speed", "bullet resistance").
+ */
 static void UpgradeMenu_FormatStep(float value, char[] text, int size)
 {
-	FormatEx(text, size, "%s%.3f", value < 0.0 ? "-" : "+", FloatAbs(value));
+	FormatEx(text, size, "+%.3f", FloatAbs(value));
 	int len = strlen(text);
 	while (len > 2 && text[len - 1] == '0')
 	{

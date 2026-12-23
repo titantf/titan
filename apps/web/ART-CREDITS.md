@@ -14,6 +14,12 @@ own (`DEFAULT_BANNER` in `src/components/flair/profile-banner.tsx`).
 | --- | --- | --- |
 | `public/art/banners/titan-hq.webp` | The bar of the Titan headquarters cafeteria, with nobody in the room | titan.tf's own Source Filmmaker scene, built from Team Fortress 2 models and props: the background plate of the headquarters cafeteria poster (the poster with the players in it is `public/landing/cafeteria.webp`). From the titan.tf art archive, 1920 x 1080; cropped to the 1920 x 640 band that starts 215 pixels from the top and saved as WebP. No AI-generated art. |
 
+## Group photo of the 2026 Gathering (`/thanks`)
+
+| File | What it is | Source |
+| --- | --- | --- |
+| `public/art/thanks/group-*.avif`, `group-*.webp` | Everyone who came to the 2026 Gathering, as mercs on a snowy night | titan.tf's own 3D scene (`src/components/thanks/group-world.ts`), built from Team Fortress 2 models and shot by `scripts/thanks-photo`. No AI-generated art. |
+
 ## Titan Farm (`/arcade/farm`, the farm card on `/arcade`)
 
 All files sit in `public/arcade/farm/tf2/`, taken from the Team Fortress 2

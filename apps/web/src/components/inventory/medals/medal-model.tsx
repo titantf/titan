@@ -16,6 +16,14 @@ import type { MedalArt } from "./medal-catalog";
 /** January of the first season: a stand-in date for medals not earned yet. */
 const DEFAULT_START = "2026-01-01T00:00:00.000Z";
 
+/** The season badges have three sizes of their own. */
+function seasonSize(size: number, large: number): "lg" | "md" | "sm" {
+	if (size >= large) {
+		return "lg";
+	}
+	return size <= 40 ? "sm" : "md";
+}
+
 /**
  * A medal in 3D (#450), its 2D drawing first and in place of the model where
  * 3D can't be drawn. `calm` for the grid (it moves only under the pointer),
@@ -66,7 +74,7 @@ export function MedalArt3D({
 						...art.season,
 						startsAt: art.season.startsAt || DEFAULT_START,
 					}}
-					size={size >= 96 ? "lg" : "md"}
+					size={seasonSize(size, 96)}
 				/>
 			);
 		case "season-rank":
@@ -78,7 +86,7 @@ export function MedalArt3D({
 						...art.season,
 						startsAt: art.season.startsAt || DEFAULT_START,
 					}}
-					size={size >= 160 ? "lg" : "md"}
+					size={seasonSize(size, 160)}
 				/>
 			);
 		case "legacy":

@@ -115,7 +115,7 @@ function SteamCheckField({
 }) {
 	const id = useId();
 	return (
-		<div className="space-y-2 rounded-lg border p-3 text-sm">
+		<div className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<p>
 				The trade bot may have made an offer for{" "}
 				{checks.length === 1 ? "this withdrawal" : "these withdrawals"}. Look at

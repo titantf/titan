@@ -1,3 +1,5 @@
+import "@/components/site/corner.css";
+
 import type { SiteAlerts } from "@hype/contracts/admin";
 import { INGAME_HEADER } from "@hype/contracts/ingame";
 import { cn } from "@hype/ui/lib/utils";
@@ -18,6 +20,7 @@ import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { SeenBadges } from "@/components/site/seen-badges";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
+import { NewPostButton } from "@/components/social/new-post-button";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
@@ -138,6 +141,8 @@ export default async function SiteLayout({
 						{launcher || ingame ? null : <SeasonalMusic />}
 						{/* The popped-out mini chat follows the player to every page. */}
 						{launcher || ingame ? null : <CornerMiniChat />}
+						{/* Write a post from any page (#1552). */}
+						{ingame ? null : <NewPostButton />}
 					</div>
 					{launcher ? null : (
 						<>

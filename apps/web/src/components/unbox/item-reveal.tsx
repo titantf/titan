@@ -21,6 +21,8 @@ import {
 } from "./item-reveal-card";
 
 export interface ItemRevealOptions {
+	/** A button before Done, e.g. Equip. Pressing it closes the card too. */
+	action?: ReactNode;
 	item: RevealItem;
 	/** One line under the title, e.g. the rolled level and where it went. */
 	line?: string;
@@ -93,11 +95,13 @@ function RevealLayer({
 		done.current?.focus({ preventScroll: true });
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
+				// A dialog under the card stays open: Esc closes only the card.
+				e.stopPropagation();
 				close();
 			}
 		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
 	}, [close]);
 
 	return (
@@ -120,15 +124,12 @@ function RevealLayer({
 					{opts.line ? <p className="bcr-line">{opts.line}</p> : null}
 				</div>
 				{/* The backdrop is dark in both themes, so Done is always light. */}
-				<Button
-					className="light bcr-words"
-					onClick={close}
-					ref={done}
-					size="lg"
-					variant="secondary"
-				>
-					Done
-				</Button>
+				<div className="light bcr-words flex max-w-full flex-wrap justify-center gap-2">
+					{opts.action}
+					<Button onClick={close} ref={done} size="lg" variant="secondary">
+						Done
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

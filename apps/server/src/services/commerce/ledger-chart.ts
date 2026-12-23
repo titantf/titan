@@ -1,6 +1,6 @@
 // The ledger chart (GET /api/commerce/ledger/chart, and the staff view of any
 // player): one currency's closing balance and what came in and went out per
-// UTC day. XP reads `xp_entries`, the wallets `ledger_entries`; one
+// day of the caller's zone (UTC without one). XP reads `xp_entries`, the wallets `ledger_entries`; one
 // aggregation per request over the `{ userId, currency, createdAt }` and
 // `{ userId, createdAt }` indexes.
 import type {
@@ -16,10 +16,17 @@ import {
 } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 
+import {
+	chartZone,
+	DAY_MS,
+	dayIn,
+	dayKey,
+	dayOf,
+	dayStart,
+} from "../core/zone-days";
 import { CommerceError } from "./errors";
 import { assertRange, LEDGER_MAX_TIME_MS } from "./ledger";
 
-const DAY_MS = 86_400_000;
 /** Days shown when the range has no start. */
 export const CHART_DEFAULT_DAYS = 30;
 /** At most this many days: a longer range shows its last year. */
@@ -28,13 +35,15 @@ export const CHART_MAX_DAYS = 366;
 export interface ChartQuery {
 	currency: LedgerCurrency;
 	from?: Date;
+	/** The zone the days are cut in; UTC without one. */
+	timezone?: string;
 	to?: Date;
 }
 
-/** Totals of one UTC day that has entries. */
+/** Totals of one day that has entries. */
 export interface ChartBucket {
 	close: number;
-	/** "YYYY-MM-DD" (UTC). */
+	/** "YYYY-MM-DD" in the chart's zone. */
 	day: string;
 	in: number;
 	open: number;
@@ -46,24 +55,19 @@ interface NextEntry {
 	delta: number;
 }
 
-const utcDayStart = (ms: number) => {
-	const d = new Date(ms);
-	return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-};
-
-const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
-/** First and last UTC day (start ms) the chart covers. */
+/** First and last day the chart covers, as ../core/zone-days.ts writes days. */
 export function chartWindow(
 	query: Pick<ChartQuery, "from" | "to">,
-	now: Date
+	now: Date,
+	zone = "UTC"
 ): { first: number; last: number } {
-	const last = utcDayStart(
-		Math.min((query.to ?? now).getTime(), now.getTime())
+	const last = dayIn(
+		Math.min((query.to ?? now).getTime(), now.getTime()),
+		zone
 	);
 	const earliest = last - (CHART_MAX_DAYS - 1) * DAY_MS;
 	const first = query.from
-		? Math.max(utcDayStart(query.from.getTime()), earliest)
+		? Math.max(dayIn(query.from.getTime(), zone), earliest)
 		: last - (CHART_DEFAULT_DAYS - 1) * DAY_MS;
 	return { first: Math.min(first, last), last };
 }
@@ -125,11 +129,13 @@ export async function ledgerChart(
 	now = new Date()
 ): Promise<LedgerChart> {
 	assertRange(query.from, query.to);
-	const { first, last } = chartWindow(query, now);
+	const zone = chartZone(query.timezone);
+	const { first, last } = chartWindow(query, now, zone);
+	const end = new Date(dayStart(last + DAY_MS, zone));
 	const owner = new mongoose.Types.ObjectId(userId);
 	const xp = query.currency === "xp";
 	const match: Record<string, unknown> = {
-		createdAt: { $gte: new Date(first), $lt: new Date(last + DAY_MS) },
+		createdAt: { $gte: new Date(dayStart(first, zone)), $lt: end },
 		userId: owner,
 		...(xp ? {} : { currency: query.currency }),
 	};
@@ -140,13 +146,7 @@ export async function ledgerChart(
 		{ $sort: { createdAt: 1, _id: 1 } },
 		{
 			$group: {
-				_id: {
-					$dateToString: {
-						date: "$createdAt",
-						format: "%Y-%m-%d",
-						timezone: "UTC",
-					},
-				},
+				_id: dayOf("$createdAt", zone),
 				close: { $last: "$balanceAfter" },
 				in: { $sum: { $max: ["$delta", 0] } },
 				open: { $first: { $subtract: ["$balanceAfter", "$delta"] } },
@@ -167,7 +167,7 @@ export async function ledgerChart(
 	if (buckets.length === 0) {
 		// Nothing moved in the window: the balance then is the opening balance
 		// of the next entry, or the balance now when there is none.
-		const after = { ...match, createdAt: { $gte: new Date(last + DAY_MS) } };
+		const after = { ...match, createdAt: { $gte: end } };
 		const fields = { balanceAfter: 1, delta: 1 };
 		const next = await (xp
 			? XpEntryModel.findOne(after, fields)

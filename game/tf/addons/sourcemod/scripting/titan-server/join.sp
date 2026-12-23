@@ -12,9 +12,9 @@
 //   spawn with a class (so after the class menu has closed: an "info" panel
 //   opened while the class menu is up hides it, or is hidden by it), the
 //   website's welcome page opens in the MOTD, signed in through the one-time
-//   motd-link like titan-players' Motd_OpenSite, else signed out. Never for bots,
-//   SourceTV or replay. The decision is Join_ShouldWelcome (pure.sp).
-//   `titan_join_welcome 0` turns it off.
+//   motd-link like titan-players' Motd_OpenSite, else signed out. The connect
+//   MOTD (titan_dynamicmotd_url) is the same page. Never for bots, SourceTV or
+//   replay (Join_ShouldWelcome, pure.sp). `titan_join_welcome 0` turns it off.
 
 #define JOIN_EMPTY_RELOAD_DELAY 30.0
 #define JOIN_WELCOME_DELAY 1.0
@@ -60,6 +60,7 @@ public Action Timer_JoinWelcome(Handle timer, int userId)
 		return Plugin_Stop;
 	}
 	s_iWelcomedUserId[client] = userId;
+	DropWatch_OnWelcomePage(client);
 	char steamId[24];
 	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{

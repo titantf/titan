@@ -83,7 +83,7 @@ void Staff_Fetch()
 	g_cvUrl.GetString(url, sizeof(url));
 	if (ReplaceString(url, sizeof(url), "/xp-reports", "/staff") == 0)
 	{
-		LogError("titan_partner_url does not end in /xp-reports: titan staff admins are not fetched");
+		LogError("titan_partner_url does not end in /xp-reports: Titan staff admins are not fetched");
 		return;
 	}
 	char timestamp[16];
@@ -116,7 +116,7 @@ public void OnStaffResponse(HTTPResponse response, any value, const char[] error
 	{
 		if (g_iStaffLastStatus != 0)
 		{
-			LogError("titan.tf did not answer the staff list (%s): titan staff admins stay as they are", error);
+			LogError("titan.tf did not answer the staff list (%s): Titan staff admins stay as they are", error);
 		}
 		g_iStaffLastStatus = 0;
 		g_iStaffNextFetch = GetTime() + STAFF_RETRY;
@@ -129,7 +129,7 @@ public void OnStaffResponse(HTTPResponse response, any value, const char[] error
 	{
 		if (changed)
 		{
-			LogError("titan.tf did not accept the partner key for the staff list (401): titan staff admins removed");
+			LogError("titan.tf did not accept the partner key for the staff list (401): Titan staff admins removed");
 		}
 		Staff_Set(null, false);
 		return;
@@ -143,7 +143,7 @@ public void OnStaffResponse(HTTPResponse response, any value, const char[] error
 	{
 		if (changed)
 		{
-			LogError("titan.tf answered %d to the staff list: titan staff admins stay as they are", status);
+			LogError("titan.tf answered %d to the staff list: Titan staff admins stay as they are", status);
 		}
 		g_iStaffNextFetch = GetTime() + STAFF_RETRY;
 		return;
@@ -260,9 +260,9 @@ void Staff_Status(int client)
 {
 	if (!g_cvAdmins.BoolValue)
 	{
-		ReplyToCommand(client, "[titan-partner] titan staff admins: off here (titan_partner_admins 0)");
+		ReplyToCommand(client, "[titan-partner] Titan staff admins: off here (titan_partner_admins 0)");
 		return;
 	}
-	ReplyToCommand(client, "[titan-partner] titan staff admins: %s, %d admin(s), last answer %d, next check in %d s",
+	ReplyToCommand(client, "[titan-partner] Titan staff admins: %s, %d admin(s), last answer %d, next check in %d s",
 		g_bStaffEnabled ? "on" : "off on titan.tf", Staff_Count(), g_iStaffLastStatus, g_iStaffNextFetch > GetTime() ? g_iStaffNextFetch - GetTime() : 0);
 }

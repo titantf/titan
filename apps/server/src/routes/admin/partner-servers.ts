@@ -62,7 +62,7 @@ export const partnerServersAdminRoutes = new Hono<AppEnv>()
 		"/partner-servers",
 		describe({
 			description:
-				"Registers a server titan does not run. The answer holds its key once; only a hash is stored.",
+				"Registers a server Titan does not run. The answer holds its key once; only a hash is stored.",
 			response: partnerServerKeySchema,
 			status: 201,
 			summary: "Register a partner server",
@@ -78,11 +78,11 @@ export const partnerServersAdminRoutes = new Hono<AppEnv>()
 		"/partner-servers/:id",
 		describe({
 			description:
-				"`titanStaff: true` makes titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners titan trusts, such as Renown and its Attack on Teufort servers.",
+				"`titanStaff: true` makes Titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners Titan trusts, such as Renown and its Attack on Teufort servers.",
 			errors: [...notFoundError],
 			response: partnerServerSchema,
 			summary:
-				"Change a partner server's tier or note, pause or resume it, or make titan's staff admins there",
+				"Change a partner server's tier or note, pause or resume it, or make Titan's staff admins there",
 		}),
 		requireRole("admin"),
 		writeLimit,

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ComposerRoot } from "@/components/composer/composer-root";
 import { PostDetail } from "@/components/social/post-detail";
 import type { PostDetailResponse } from "@/components/social/types";
 
@@ -16,9 +15,9 @@ export function postMode(
 	return query.source ? "source" : "view";
 }
 
-/** The author sees their post's Insights beside it (#790, #1156). */
+/** The author and staff see the post's Insights beside it (#790, #1528). */
 export const hasInsights = (data: PostDetailResponse, mode: PostMode) =>
-	data.post.canEdit && mode === "view";
+	Boolean(data.insights) && mode !== "source";
 
 /**
  * One post with its replies and the floating reply bar, in a dialog over
@@ -35,21 +34,9 @@ export function PostView({
 	mode: PostMode;
 }) {
 	return (
-		<ComposerRoot
-			// Desktop: the author's post column, beside their Insights (#1156).
-			className={
-				hasInsights(data, mode) ? "lg:mr-[calc(280px+1.5rem)]" : undefined
-			}
-			replyable={
-				data.post.deleted === 0 &&
-				mode === "view" &&
-				// Patch notes are an archive: their comments are closed.
-				data.post.kind !== "patch"
-			}
-			replyTo={data.post.author?.name}
-		>
+		<>
 			{children}
 			<PostDetail data={data} mode={mode} />
-		</ComposerRoot>
+		</>
 	);
 }

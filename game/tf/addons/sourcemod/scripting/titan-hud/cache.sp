@@ -91,6 +91,7 @@ void Cache_Profile(int client, bool trackGain)
 	g_Cache[client].plus = plus;
 	Cache_Ranks(client);
 	Overhead_LoadColor(client);
+	Unusual_LoadTitle(client);
 	int rebirths, spentXp, boostPct;
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 	g_Cache[client].rebirths = rebirths;
@@ -141,6 +142,10 @@ void Cache_Settings(int client)
 	if (TitanAPI_GetSetting(client, "levelHudTitle", value))
 	{
 		g_Cache[client].levelHudTitle = value != 0;
+	}
+	if (TitanAPI_GetSetting(client, "hideEffects", value))
+	{
+		g_Cache[client].hideEffects = value != 0;
 	}
 	if (TitanAPI_GetSetting(client, "targetHud", value))
 	{

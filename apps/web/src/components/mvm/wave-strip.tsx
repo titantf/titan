@@ -17,6 +17,7 @@ import { tallyFaces } from "@/lib/mvm/squad";
 import { CheckIcon, worstOf } from "./check-notes";
 import { Grip } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
+import { AddPresetWave } from "./preset-waves";
 import { FaceTally } from "./robot-face";
 import { useStripDrag } from "./use-strip-drag";
 
@@ -146,6 +147,7 @@ export function WaveStrip({
 					<PlusIcon />
 					Add wave
 				</Button>
+				<AddPresetWave onAdded={onSelect} />
 			</div>
 		</div>
 	);

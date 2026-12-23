@@ -3,9 +3,13 @@
 // - `split-pack`: the waiting Titan Core update drops files that a new, not
 //   yet installed pack now holds;
 // - `catalog`: every live pack, instead of the three short examples;
+// - `collections`: the catalog with Mann vs Machine partly installed, Freak
+//   Fortress installed and Slender Fortress not (mock-collections.ts);
+// - `collection-maps`: the same, with only the maps of Slender Fortress;
 // - `pictures`: the We Are Titan pack, which goes to the Pictures folder.
 // The HUDs and mods of mock-mods.ts are always there, like in the launcher.
 import { catalogPacks } from "./mock-catalog";
+import { collectionPacks, hasCollections } from "./mock-collections";
 import { modPacks } from "./mock-mods";
 import type { Events, InstallReport, PackTarget, PackView } from "./types";
 
@@ -152,9 +156,16 @@ const notInstalled = (pack: PackView): PackView => ({
 	status: "not_installed",
 });
 
+function basePacks(scenarios: ReadonlySet<string>): PackView[] {
+	if (hasCollections(scenarios)) {
+		return collectionPacks(scenarios);
+	}
+	return scenarios.has("catalog") ? catalogPacks() : createPacks();
+}
+
 export function createMockPacks(scenarios: ReadonlySet<string>): PackView[] {
 	const packs = [
-		...(scenarios.has("catalog") ? catalogPacks() : createPacks()),
+		...basePacks(scenarios),
 		...(scenarios.has("split-pack") ? [splitPack()] : []),
 		...(scenarios.has("pictures") ? [picturesPack()] : []),
 		...modPacks(scenarios),

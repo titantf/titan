@@ -56,7 +56,7 @@ describe("the rebirth docs quote the rules", () => {
 			REBIRTH_PERK_FROM - 1 + REBIRTH_CREDIT_PCT.max / REBIRTH_CREDIT_PCT.step;
 		expect(page).toContain(`From **R${REBIRTH_PERK_FROM}**, every rebirth`);
 		expect(page).toContain(
-			`**+${REBIRTH_CREDIT_PCT.step}% credits** from level-ups and challenges, up to **+${REBIRTH_CREDIT_PCT.max}%** (at R${capAt})`
+			`**+${REBIRTH_CREDIT_PCT.step}% credits** from level-ups and Campaign contracts, up to **+${REBIRTH_CREDIT_PCT.max}%** (at R${capAt})`
 		);
 		expect(page).toContain(
 			`**+${REBIRTH_CHEST_LUCK_PCT.step}% chest luck**: the chance a level-up chest comes one rarity higher, up to **${REBIRTH_CHEST_LUCK_PCT.max}%** (at R${capAt})`

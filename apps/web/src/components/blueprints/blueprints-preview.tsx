@@ -2,14 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { toast } from "@/lib/toast";
+
 import { BlueprintsView } from "./blueprints-view";
 import { autoFill } from "./fill";
+import { FREE_TEXT } from "./labels";
 import { limitLeft } from "./rules";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import {
 	type SampleState,
 	STALE_BLUEPRINT,
 	sampleCraft,
+	sampleFree,
 	sampleState,
 	staleItem,
 } from "./sample-state";
@@ -18,8 +22,9 @@ import { Workbench } from "./workbench";
 
 /**
  * Blueprints on sample data (dev preview, no API call). Every action works:
- * filter, open a blueprint, fill the slots, confirm, and the craft removes
- * the inputs, adds the result and lands in "Your last crafts".
+ * filter, open a blueprint, free a locked item, fill the slots, confirm, and
+ * the craft removes the inputs, adds the result and lands in "Your last
+ * crafts".
  */
 export function BlueprintsPreview({
 	now,
@@ -105,6 +110,10 @@ export function BlueprintsPreview({
 					setResult(done.record);
 					setPending(false);
 				}, 900);
+			}}
+			onFree={(item, lock) => {
+				setCrafting((prev) => prev && sampleFree(prev, item.id, lock));
+				toast.success(FREE_TEXT[lock].done);
 			}}
 			pending={pending}
 			result={result}

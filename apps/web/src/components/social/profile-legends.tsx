@@ -19,20 +19,14 @@ import {
 } from "@hype/ui/components/card";
 import { MedalIcon } from "lucide-react";
 import { Credits, Num } from "@/components/core/num";
-import { LineChart } from "@/components/servers/sparkline-chart";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { Section, Stat } from "@/components/social/profile-stats";
 import { classGlyph } from "@/components/stats/stat-icon";
-import { formatDayUtc, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
+
+import { LegendsDamageChart } from "./legends-damage-chart";
 
 type Legend = LegendPlayerStatsBody["legends"][number];
-
-const HOUR_UTC = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	month: "short",
-	timeZone: "UTC",
-});
 
 /** Legends they helped bring down (a beaten legend with their damage on it). */
 export function legendDefeats(legends: readonly Legend[]): Legend[] {
@@ -112,9 +106,13 @@ function LegendRow({ legend }: { legend: Legend }) {
 					</span>
 				</p>
 				<p className="text-muted-foreground text-xs">
-					{legend.beatenAt
-						? `Defeated ${formatDayUtc(legend.beatenAt)}`
-						: "Still standing"}
+					{legend.beatenAt ? (
+						<>
+							Defeated <ViewerDate at={legend.beatenAt} />
+						</>
+					) : (
+						"Still standing"
+					)}
 					{legend.finalBlow ? " · Final blow" : ""}
 				</p>
 			</div>
@@ -148,10 +146,6 @@ export function ProfileLegends({
 	const credits = s.loot?.credits ?? 0;
 	const gems = s.loot?.gems ?? 0;
 	const items = s.loot?.items ?? 0;
-	const points = s.timeline.points.map((p) => ({
-		label: HOUR_UTC.format(new Date(p.at)),
-		value: p.damage,
-	}));
 	return (
 		<>
 			<Section title="Legends" tone="blue">
@@ -220,13 +214,13 @@ export function ProfileLegends({
 					<Stat icon="items" label="Items earned" value={n(items)} />
 				) : null}
 			</Section>
-			{points.length > 1 ? (
+			{s.timeline.points.length > 1 ? (
 				<Card size="sm">
 					<CardHeader>
 						<CardTitle>Legends damage over time</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<LineChart height={140} points={points} unit="damage" />
+						<LegendsDamageChart timeline={s.timeline} />
 					</CardContent>
 				</Card>
 			) : null}

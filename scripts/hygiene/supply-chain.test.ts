@@ -1,4 +1,4 @@
-// Supply-chain gate (`bun run check:hygiene`, CI job "Lint & types").
+// Supply-chain gate (`bun run check:hygiene`, CI job "Lint & audit").
 // Pins the r5 supply review fixes (docs/ops/ci.md "Supply chain"):
 // explicit lifecycle-script trust, release-age cooldowns, the desktop release
 // split (read-only build, write-only publish), cargo-deny, digest-pinned

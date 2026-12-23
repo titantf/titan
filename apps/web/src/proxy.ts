@@ -261,6 +261,6 @@ export const config = {
 		// a `missing` next-router-prefetch condition skipped the maintenance switch for
 		// any request carrying that header, which then rendered the live page
 		// (200, no CSP) during a cutover. Prefetches get no nonce (see proxy()).
-		"/((?!_next/static|_next/image|assets/|img/|robots.txt|sitemap.xml|healthz|readyz).*)",
+		"/((?!_next/static|_next/image|assets/|img/|manifest.webmanifest|sw.js|robots.txt|sitemap.xml|healthz|readyz).*)",
 	],
 };

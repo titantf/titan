@@ -12,6 +12,7 @@ import {
 } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
 import { withFolds } from "../support/reported-comments";
+import { blockedIdsOf } from "./block-checks";
 import {
 	type CommentLean,
 	type FeedComment,
@@ -52,20 +53,21 @@ const MAX_ROUNDS = 5;
 
 /**
  * The posts among `postIds` whose replies this viewer may see on the
- * profile: visible and displayable, not the player's own,
+ * profile: visible and displayable, not by the players in `notBy`,
  * and a guild-only post only for its guild's members (as in the feed:
  * services/social/feed-filter).
  */
 async function seenPosts(
 	postIds: ObjectIdT[],
-	authorId: ObjectIdT,
+	/** The player, and the players the viewer blocked. */
+	notBy: ObjectIdT[],
 	guilds: ObjectIdT[]
 ): Promise<Map<string, PostLean>> {
 	const docs = await PostModel.find(
 		{
 			_id: { $in: postIds },
 			// Missing on news and system posts, which are someone else's too.
-			authorId: { $ne: authorId },
+			authorId: { $nin: notBy },
 			deleted: DELETED.visible,
 			...displayablePostFilter(),
 			...(guilds.length > 0
@@ -82,8 +84,10 @@ async function seenPosts(
 /**
  * GET /profiles/:steamId/replies: a page of the player's replies on other
  * people's posts, newest first, with a (createdAt, _id) cursor over their
- * comments. Replies under removed posts and guild-only posts of a guild the viewer is not in are left out; replies the
- * viewer reported come folded, as under the post (#201).
+ * comments. Replies under removed posts and guild-only posts of a guild the
+ * viewer is not in are left out, and so are posts by players the viewer
+ * blocked; a blocked player's own tab is empty (#1313). Replies the viewer
+ * reported come folded, as under the post (#201).
  */
 export async function listProfileReplies(
 	authorId: ObjectIdT | string,
@@ -92,7 +96,13 @@ export async function listProfileReplies(
 	limit: number
 ): Promise<ProfileRepliesPage> {
 	const author = new ObjectId(String(authorId));
-	const guilds = await guildsOf(viewer);
+	const [guilds, blocked] = await Promise.all([
+		guildsOf(viewer),
+		blockedIdsOf(viewer?.id),
+	]);
+	if (blocked.some((id) => id.equals(author))) {
+		return { items: [], nextCursor: null };
+	}
 	const kept: { comment: CommentLean; post: PostLean }[] = [];
 	let from = cursor;
 	let more = true;
@@ -109,7 +119,7 @@ export async function listProfileReplies(
 		more = batch.length === BATCH;
 		const posts = await seenPosts(
 			[...new Map(batch.map((c) => [String(c.postId), c.postId])).values()],
-			author,
+			[author, ...blocked],
 			guilds
 		);
 		for (const comment of batch) {

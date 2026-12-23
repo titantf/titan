@@ -93,6 +93,8 @@ export function useServerNow(serverNow: string, tickMs = 1000): number {
 
 export interface BuyInput {
 	offer: SupplyOffer;
+	/** Keep a gift off the drops feed (#1061). */
+	offFeed?: boolean;
 	recipient: { id: string; name: string } | null;
 }
 
@@ -110,6 +112,7 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 		mutationFn: (input: BuyInput) => {
 			const body = {
 				currency: input.offer.currency,
+				...(input.offFeed ? { offFeed: true } : {}),
 				price: input.offer.price,
 				recipientId: input.recipient?.id ?? null,
 			};

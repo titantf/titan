@@ -12,7 +12,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeftRightIcon,
 	ShoppingBasketIcon,
@@ -23,6 +23,10 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import {
+	EquipButton,
+	useEquipDialog,
+} from "@/components/inventory/equip-button";
 import { ItemName } from "@/components/items/item-name";
 import {
 	itemKindLabel,
@@ -48,9 +52,12 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_ITEM_DETAIL } from "./commerce-sample";
+import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedCount } from "./owned-count";
+import { changedPrice, withNewPrice } from "./price-changed";
 import { PictureOrBlock } from "./sample-art";
 import type { PurchaseResult, ShopItemDetail, ShopVariant } from "./types";
 import { toastError } from "./use-api-error";
@@ -67,10 +74,12 @@ export function ItemDialog({
 	onSelect?: (itemId: string) => void;
 }) {
 	const { data: me } = useMe();
+	const queryClient = useQueryClient();
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
 	const addToCart = useAddToCart();
 	const itemReveal = useItemReveal();
+	const equipDialog = useEquipDialog();
 	const { data: loaded, isPending } = useQuery({
 		enabled: Boolean(itemId),
 		queryFn: () =>
@@ -82,15 +91,26 @@ export function ItemDialog({
 			api.post<PurchaseResult>(
 				"/api/commerce/shop/buy",
 				// The dialog may be open by legacy id (a site look's link).
-				{ itemId: loaded?.id ?? itemId },
-				{ idempotencyKey: attempts.keyFor(`buy:${itemId}`) }
+				{ expectedPrice: loaded?.salePrice, itemId: loaded?.id ?? itemId },
+				{
+					idempotencyKey: attempts.keyFor(`buy:${itemId}`, loaded?.salePrice),
+				}
 			),
 		onError: (e) => {
 			// A final answer (IDEMPOTENT_REPLAY_UNAVAILABLE, INSUFFICIENT_FUNDS…)
 			// retires the key: the next "Buy now" of this item is a new
 			// purchase, not a replay that fails until the page reloads.
 			// Balances are refetched by the global MutationCache handler.
-			if (attempts.settle(`buy:${itemId}`, e)) {
+			const settled = attempts.settle(`buy:${itemId}`, e);
+			const price = changedPrice(e);
+			if (price !== null) {
+				// Show the price of the refusal itself: a refetch could still
+				// get the old one from the browser's 30 s copy.
+				queryClient.setQueryData<ShopItemDetail>(
+					["commerce", "item", itemId],
+					(item) => item && withNewPrice(item, price)
+				);
+			} else if (settled) {
 				invalidate().catch(() => undefined);
 			}
 			toastError(e);
@@ -102,6 +122,14 @@ export function ItemDialog({
 				const level = bought.level ?? null;
 				const rolled = rolledLine(level, loaded.levelRange);
 				itemReveal.reveal({
+					action: (
+						<EquipButton
+							item={toEquipItem(loaded)}
+							onEquip={equipDialog.equip}
+							size="lg"
+							variant="default"
+						/>
+					),
 					item: {
 						function: loaded.effect,
 						image: loaded.image,
@@ -135,6 +163,7 @@ export function ItemDialog({
 	return (
 		<>
 			{itemReveal.layer}
+			{equipDialog.layer}
 			<Dialog onOpenChange={onOpenChange} open={Boolean(itemId)}>
 				<DialogContent className="sm:max-w-lg">
 					<SkeletonOf
@@ -153,6 +182,18 @@ export function ItemDialog({
 										onAdd={() => addToCart.mutate(item.id)}
 										onBuy={() => buy.mutate()}
 										signedIn={Boolean(me)}
+									/>
+								}
+								equip={
+									<EquipButton
+										className="w-full"
+										item={toEquipItem(item)}
+										onEquip={(picked) => {
+											// One window at a time: Esc would close both.
+											onOpenChange(false);
+											equipDialog.equip(picked);
+										}}
+										size="default"
 									/>
 								}
 								item={item}
@@ -176,10 +217,13 @@ export function ItemDialog({
 function ItemBody({
 	item,
 	actions,
+	equip,
 	onSelect,
 }: {
 	item: ShopItemDetail;
 	actions: ReactNode;
+	/** Equip, for an item the player owns. */
+	equip: ReactNode;
 	onSelect?: (itemId: string) => void;
 }) {
 	const preview = useItemPreview(fromMarketItem(item));
@@ -197,10 +241,11 @@ function ItemBody({
 					) : null}
 				</DialogTitle>
 				<DialogDescription render={<div />}>
-					<div className="flex items-center gap-3">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<QualityTag quality={item.quality} />
 						<span className="text-xs">{itemKindLabel(item)}</span>
 						<MvmOnlyBadge item={item} />
+						<OwnedCount className="text-xs" itemId={item.id} />
 					</div>
 				</DialogDescription>
 			</DialogHeader>
@@ -220,6 +265,7 @@ function ItemBody({
 					/>
 				</PictureOrBlock>
 			)}
+			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
@@ -266,10 +312,24 @@ function ItemBody({
 						variant="ghost"
 					/>
 				</div>
-				{actions}
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
+					<OldPrice item={item} />
+					{actions}
+				</div>
 			</DialogFooter>
 		</div>
 	);
+}
+
+/** The price before today's discount; nothing without one. */
+function OldPrice({ item }: { item: ShopItemDetail }) {
+	return item.sale > 0 && item.purchasable ? (
+		<s className="text-muted-foreground text-sm tabular-nums">
+			<span className="sr-only">Was </span>
+			<Credits cents={item.price} />
+			<span className="sr-only"> credits</span>
+		</s>
+	) : null;
 }
 
 /** The other rarities of the same base item (TF2 style), lowest first. */
@@ -338,6 +398,15 @@ function ItemActions({
 				size="sm"
 			>
 				Sign in to buy
+				{item.purchasable ? (
+					<>
+						{" "}
+						·
+						<CreditsIcon className="size-3.5" />
+						<Credits cents={item.salePrice} />
+						<span className="sr-only"> credits</span>
+					</>
+				) : null}
 			</Button>
 		);
 	}

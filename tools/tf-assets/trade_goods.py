@@ -15,6 +15,7 @@ the lists folder (toolkit.DEFAULT_LISTS), the backpack icons for pipeline.py
 import argparse
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +41,8 @@ KILLSTREAK_TOKEN = "#ItemNameKillStreakv{}"
 # War Paints take their name, grade and wear from each one's paint kit, not from
 # the schema item, so the schema cannot name them; they are left out.
 UNNAMED_TOOL_TYPES = ("paintkit",)
+# A line break or colour code in a game text; the site refuses names with one.
+CONTROL = re.compile(r"\s*[\x00-\x1f\x7f-\x9f]+\s*")
 
 
 def _deep_merge(into, source):
@@ -117,8 +120,8 @@ class Localizer:
         if not value:
             return ""
         if value.startswith("#"):
-            return self.tokens.get(value[1:].lower(), "")
-        return value
+            value = self.tokens.get(value[1:].lower(), "")
+        return CONTROL.sub(" ", value)
 
 
 def display_name(item, localizer, target_name):
@@ -144,7 +147,7 @@ def display_name(item, localizer, target_name):
     series = _attribute(item, CRATE_SERIES)
     if series is not None:
         name = f"{name} Series #{_number(series)}"
-    return name
+    return name.strip()
 
 
 def extract(items_game, english):

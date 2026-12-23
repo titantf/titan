@@ -37,7 +37,8 @@ manifest.json>`) stay the way to hold a server on one release.
 
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
-minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every titan plugin, including
+minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. When a server reports a newer
+build than the published one, the API reads the manifest at once (titantf/titan#1072). Every Titan plugin, including
 the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-chattag, ...), carries that number.
 Third-party plugins keep their upstream version, and the old Hub's builds without source here (resize, votemute,
 betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
@@ -47,12 +48,17 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set `updates on` there and enable the timer.
 - Off: `updates off` in that file. It is read on every run.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
-  in `plugin_github.py`; add a new server plugin there). Configs are never touched.
-- The `titan` line also brings titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
+  in `plugin_github.py`; add a new server plugin there). No config is touched except the MvM goal files below.
+- The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
   server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
   the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
   manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
   to `setup.sh` (other repos, translation subfolders, changed translations).
+- The `titan` line also brings the goal files of the MvM challenges (#1551): `configs/mvm-challenges/*.cfg` of the
+  release is replaced and new ones are added, from the same checked zip, with the same backup and rollback, only on a
+  server that has that folder (`setup.sh` with `TITAN_GAMEMODES=mvm` makes it). A push that changes only
+  `game/custom/mvm/challenges/` makes a release too. A file that left the repo stays until `setup.sh` runs. A server
+  installed before this needs `plugin-pull-install.sh` once more: the service may only write to the folders it names.
 - Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
   looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>
   --------`). Staged files waiting and no human player (`players.py`, public query on `PLUGIN_GAME_PORT`, default 27015):
@@ -63,6 +69,10 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   no answer from the server) nothing reloads: `sm_say Plugin update <newest tag> is ready: it installs at the next map
   change.` goes out once per map; later releases on the same map log `chat warning already given on this map`. No map
   start in the SourceMod logs: no reload, one warning per pull as before. State in `/var/lib/plugin-pull`.
+- With players on, an update waits at most a few hours (#1527, `titan-server/staged.sp`): after 3 hours chat says that
+  the map changes when this round ends, and it goes to the next map then. No round end in 6 hours: the map changes with
+  a warning 10, 5 and 1 minute before. Not on Mann vs. Machine (its maps change with the missions) and not on `gm_`
+  sandbox maps (a map change removes what players built). The SourceMod log says `Plugin update waited <n> min`.
 - `--status` also says `staged, not loaded yet: ...` or `loaded: no pull since the map <map> started at <time>`.
 - Speed: the timer runs every minute and production uses `delay 0`; the release is up about a minute after a push to
   main, so a push is staged on the servers within about 3 minutes and loads at the next map change.
@@ -99,7 +109,7 @@ attested release is refused only by a server that recorded a newer one. A plugin
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
 Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
 
-## x1000 weapon config from Weapon-Multipliers (titan #60)
+## x1000 weapon config from Weapon-Multipliers (Titan #60)
 
 The x1000 servers keep `configs/x1000.default.txt` on the `plugins-stable` release of `titantf/Weapon-Multipliers`:
 a weapon change merged there reaches the servers by itself. `weapon-config-pull.py` (root, timer every 5 min) checks
@@ -108,7 +118,10 @@ takes only the config out of it. It must parse with the root `tf2x1000_base_item
 over 7 characters. When it differs from the server's file it first warns in chat through the console pipe
 (`sm_say Weapon stats update <tag> is ready: it installs at the next map change.`), then swaps the file in by rename.
 The plugin reads its config when a map starts, so the stats change at the next map change; no warning (no server), no
-install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the titan servers build their own.
+install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the Titan servers build their own.
+
+The list of the MvM servers, `configs/x1000.mvm.txt` (#1517), is not in that release: `setup.sh` installs it from this
+repo, and a change needs a copy to the four MvM servers.
 
 - Install (timer and updates ON): `sudo sh game/server/weapon-config-pull-install.sh /srv/tf2/server/tf/addons/sourcemod/configs`.
   Settings in `/etc/weapon-config-pull.conf`: `updates on|off` (read on every run), `mode safe|pure`, `delay <minutes>`

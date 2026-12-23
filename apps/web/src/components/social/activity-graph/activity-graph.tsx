@@ -205,10 +205,12 @@ export function ActivityGraph({
 							? "XP earned per day. Arrow keys move day by day."
 							: "Hours played per day. Arrow keys move day by day."
 					}
-					// Fills the card on a wide screen (the blocks grow a little, like
-					// GitHub's own graph); never smaller than its drawn size, so on a
-					// phone it scrolls instead of shrinking to dots.
-					className="mx-auto block h-auto w-full max-w-[1000px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+					// As wide as the row above it, so it lines up with the title and
+					// the switch at every width (titan#1555); never smaller than its
+					// drawn size, so on a phone it scrolls instead of shrinking to
+					// dots. The overflow shows, or the round corner of the focus ring
+					// would cut the first and last blocks.
+					className="block h-auto w-full overflow-visible rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
 					onBlur={() => setPicked(null)}
 					// Keyboard focus opens on today, so the tooltip shows at once.
 					onFocus={() =>

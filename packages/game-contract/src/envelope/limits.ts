@@ -23,8 +23,15 @@ export const LIMITS = {
 	monotonicSlackSeconds: 120,
 	/** First events of a new install may predate `firstSeenAt` by this much (seconds). */
 	firstSeenSlackSeconds: 600,
-	/** Default deadline of immediate types (ms). */
+	/** Default deadline of immediate types of the server itself (ms). */
 	defaultMaxLatencyMs: 60_000,
+	/**
+	 * Default deadline of immediate types of a player (ms). The plugin gives up
+	 * an action it never sent after 15 s and tells the player it is checking one
+	 * it did send; past this the server refuses it, so nothing a player already
+	 * gave up on happens up to a minute later (#1467).
+	 */
+	playerMaxLatencyMs: 20_000,
 	/** A chain gap older than this is skipped and audited (seconds). */
 	gapEscapeSeconds: 900,
 	/** `GameEvent` rows are kept at least this long (days). */

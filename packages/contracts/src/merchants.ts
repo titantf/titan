@@ -1,8 +1,9 @@
 /**
  * The merc merchants: the Quartermaster (Supply Store), the Broker
- * (Marketplace) and the Handler (Contracts). One data file, merchants.json,
- * holds their ids, names, classes, looks and lines for the site (#976) and
- * the game's CBaseNPC merchants (#340), which read the JSON as is.
+ * (Marketplace), the Handler (Contracts) and the Vaultkeeper (Bank, #1522).
+ * One data file, merchants.json, holds their ids, names, classes, looks and
+ * lines for the site (#976) and the game's CBaseNPC merchants (#340), which
+ * read the JSON as is.
  *
  * Lines are keyed by trigger:
  * - `greeting`: the first line of the day.

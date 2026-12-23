@@ -37,6 +37,7 @@ import { InfiniteEnd } from "@/components/site/infinite-list";
 import { useEndless } from "@/components/site/use-endless";
 import { useMe } from "@/hooks/use-me";
 import { listHref } from "@/lib/search-query";
+import { roleOf } from "@/lib/staff-role";
 import { adminTicketPath } from "./format";
 import { TicketBulkDialog } from "./ticket-bulk-dialog";
 import { TicketTable } from "./ticket-table";
@@ -139,7 +140,7 @@ export function AdminTicketList({
 			: undefined;
 	const [action, setAction] = useState<TicketBulkAction | null>(null);
 	// Deleting is for admins; the server checks each ticket again.
-	const actions = hasRole(me.data?.user.role, "admin")
+	const actions = hasRole(roleOf(me.data), "admin")
 		? [...ACTIONS, DELETE]
 		: ACTIONS;
 	const target: TicketBulkTarget = selection.allMatching

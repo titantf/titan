@@ -37,6 +37,15 @@
 	--color-fd-brand: oklch(0.837 0.129 216.1);
 	--color-fd-brand-foreground: oklch(0.21 0.02 245);
 	--color-fd-brand-text: oklch(0.5 0.09 224);
+
+	/* The API method labels (GET, POST, PUT, PATCH, DELETE) in light mode:
+	 * darker than Tailwind's 600, so they read at 4.5:1 or better on the page,
+	 * a card and the open entry of the sidebar. Dark mode uses the 400s. */
+	--color-green-600: oklch(0.487 0.13 149.2);
+	--color-yellow-600: oklch(0.506 0.11 75.8);
+	--color-orange-600: oklch(0.521 0.17 41.1);
+	--color-red-600: oklch(0.52 0.2 27.3);
+	--color-blue-600: oklch(0.511 0.2 262.9);
 }
 
 /* Callout colours. Plain variables, not @theme: callouts read them by name

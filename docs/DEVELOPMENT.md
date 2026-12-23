@@ -87,10 +87,19 @@ the trade bot's `TRADEBOT_*` / `TITAN_PLUS_KEYS_*`, the Game API's
 live updates (`LIVE_STREAM`),
 staff email on Cloudflare Email Routing
 (`CLOUDFLARE_EMAIL_ROUTING_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), push (`PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`), desktop
-content (`CONTENT_CDN_HOSTS`) and the dev-only `HYPE_TEST_SESSIONS`) are
+`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), push
+(`PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`; browser notifications: `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), desktop content (`CONTENT_CDN_HOSTS`) and the dev-only `HYPE_TEST_SESSIONS`) are
 documented in `apps/server/.env.schema`. Steam sign-in needs
 `STEAM_API_KEY` for profile names and avatars.
+
+Browser notifications need a VAPID key pair (P-256, base64url: 87 characters
+public, 43 private). Without one they are off. Make it once per environment and
+keep it: a new pair ends every browser's subscription until its next visit.
+
+```bash
+node -e 'const {d,x,y}=require("node:crypto").generateKeyPairSync("ec",{namedCurve:"P-256"}).privateKey.export({format:"jwk"});const b=(s)=>Buffer.from(s,"base64url");console.log("VAPID_PUBLIC_KEY="+Buffer.concat([Buffer.from([4]),b(x),b(y)]).toString("base64url")+"\nVAPID_PRIVATE_KEY="+d)'
+```
 
 **`apps/web/.env`**: defaults work locally (`SERVER_URL=http://localhost:3000`,
 `NEXT_PUBLIC_APP_URL=http://localhost:3001`,
@@ -237,7 +246,7 @@ in `docs/ops/cutover.md`.
 | `bun run db:migrate[:dry\|:verify]` | Legacy import |
 | `bun run db:sync-indexes` | Sync MongoDB indexes (run on every deploy; prints the target host/db) |
 | `bun run game:deps` | Every required extension/library of the listed plugins is in the pinned runtime (also in `check:hygiene`) |
-| `bun run game:collisions` | One owner per command/convar/native/library name across the titan plugins, the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `check:hygiene`; CI `game` adds `--stock`) |
+| `bun run game:collisions` | One owner per command/convar/native/library name across the Titan plugins, the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `check:hygiene`; CI `game` adds `--stock`) |
 | `bun run game:includes` | Every file under `scripting/include` is reached by a listed plugin in compile.sh's include order (unused ones live in `scripting/legacy/include`; also in `check:hygiene`) |
 | `bun run test:ops:image` / `test:ops:maintenance` | Runtime checks of the API image layout and of maintenance mode on a standalone web build |
 | `bun run smoke:prod -- --base <url>` | Signed-out, read-only smoke of a deployed origin (cutover §4, after deploys) |
@@ -257,7 +266,7 @@ Shared shadcn/ui primitives live in `packages/ui` (style `base-nova`, Base UI
 
 ## Version numbers
 
-titan has one version, `major.minor.patch.release`, on the site, the plugins, `!version` and the admin Builds page. It is the newest plugin release (`plugins-v<version>`), numbered by `game/scripts/release_version.py`; nobody types it in.
+Titan has one version, `major.minor.patch.release`, on the site, the plugins, `!version` and the admin Builds page. It is the newest plugin release (`plugins-v<version>`), numbered by `game/scripts/release_version.py`; nobody types it in.
 
 - **Minor** goes up on the first release with a new feature in a week (Monday to Sunday, UTC), and patch goes back to 0. A new feature is a commit that starts with "Add", "New" or "feat:", also after an area ("MvM: add ...").
 - **Patch** goes up on the first release of a day when minor did not.
@@ -346,7 +355,7 @@ plain `next start` keeps working without it.
 - Set `CLIENT_IP_HEADER` (a header the edge **overwrites**, e.g. `cf-connecting-ip`, `x-real-ip`) or `TRUSTED_PROXY_HOPS` (proxies in front of the web app that **append** to `X-Forwarded-For`; `0` = none) explicitly, with the same values for `apps/server` and `apps/web`. The server refuses to boot in production when neither is set: a wrong default lets clients choose the IP that by-IP rate limits and session records use. Behind Cloudflare's proxy, run the edge with [`docker/Caddyfile.cloudflare.example`](../docker/Caddyfile.cloudflare.example): it accepts `CF-Connecting-IP` only from Cloudflare's addresses and still hands the app `X-Real-IP`, so `CLIENT_IP_HEADER=x-real-ip` stays (set `cf-connecting-ip` directly only when the origin's 80/443 are firewalled to Cloudflare).
 - `JOBS_ENABLED=true` on exactly one API instance (the scheduler) and `false` on every request-serving replica. The Mongo job lock prevents double runs, but one scheduler keeps load predictable.
 - `PUBLIC_SITE_URL` (server) = the public web origin used in Discord embeds, RSS and notification links (defaults to `BETTER_AUTH_URL`).
-- Polar: `POLAR_ACCESS_TOKEN`, `POLAR_SERVER=production`, the `POLAR_PRODUCT_*` ids, and a webhook endpoint `https://<site>/api/auth/polar/webhooks` whose signing secret is `POLAR_WEBHOOK_SECRET`.
+- Polar: `POLAR_ACCESS_TOKEN`, `POLAR_SERVER=production`, the `POLAR_PRODUCT_*` ids, and a webhook endpoint `https://<site>/api/auth/polar/webhooks` whose signing secret is `POLAR_WEBHOOK_SECRET`. Endpoint: format `raw`, API version `2026-10`, events `order.paid`, `order.refunded`, `subscription.active`, `subscription.canceled`, `subscription.updated`, `subscription.revoked`. Titan+ is one product with a fixed monthly price; /plus shows the price that is set on it. Leave `POLAR_PRODUCT_GIFTCARD`, `POLAR_PRODUCT_EXP_PACK` and `POLAR_PRODUCT_EXCHANGE` empty to keep those card payments off. The whole path (pay, renew, fail, cancel, refund) runs against Polar's sandbox with the `polar` suite of `.github/workflows/e2e-one.yml`.
 - Secrets: env vars, or `NAME_FILE` paths (Docker/Kubernetes secrets) through the images' `env-from-files` entrypoint.
 - `SERVER_URL` is baked into the web build (the `/api` rewrite); set it at build time.
 - Maintenance: `MAINTENANCE_MODE=true` on the web container (read from the running process at request time, not baked into the build, so a restart applies it) answers every page with the maintenance page and 503 + `Retry-After`, and `/api/*` with 503 `MAINTENANCE`, except for `MAINTENANCE_ALLOW_IPS`. Used by the cutover and restore runbooks; `bun run test:ops:maintenance` checks it on a standalone build.
@@ -369,11 +378,11 @@ plain `next start` keeps working without it.
 
 ## Dependency audit
 
-CI runs `bun run audit:deps` (job "Dependency audit", `scripts/supply/audit-gate.ts` over `bun audit --json`); every accepted high/critical advisory is listed in `.github/audit-allowlist.txt` with an owner, an expiry (at most a year out) and its reason, and anything new, or an expired entry, fails the build. Moderate/low advisories in the trade bot's production dependency closure are printed as warnings. The Rust tree of the desktop app has its own gate (`cargo deny`, desktop-check.yml). Root `overrides` move the trade bot's `steam-user` → `steam-appticket` to 2.0.1 (protobufjs 7 instead of 6), `steamcommunity` → `request` to the maintained fork `@cypress/request` 4.0.1 (tough-cookie 5, form-data 4), `steamcommunity` → `cheerio` to 1.2.0 (its `parse5` to 8.1.1) and `adm-zip` to ≥0.6.1; `plist` 5.1.2 is for Expo's `xcode` → `simple-plist`. `apps/trade-bot/test/runtime-deps.test.ts` pins the resolved versions and smoke-tests the calls those libraries make (cookie jar, form/JSON posts and redirects against a local HTTP server, app-ticket parsing), and the `docker-images` job asserts the same versions inside the trade-bot image. Drop an override once `steamcommunity` / `steam-user` widen their ranges.
+CI runs `bun run audit:deps` (job "Lint & audit", `scripts/supply/audit-gate.ts` over `bun audit --json`); every accepted high/critical advisory is listed in `.github/audit-allowlist.txt` with an owner, an expiry (at most a year out) and its reason, and anything new, or an expired entry, fails the build. Moderate/low advisories in the trade bot's production dependency closure are printed as warnings. The Rust tree of the desktop app has its own gate (`cargo deny`, desktop-check.yml). Root `overrides` move the trade bot's `steam-user` → `steam-appticket` to 2.0.1 (protobufjs 7 instead of 6), `steamcommunity` → `request` to the maintained fork `@cypress/request` 4.0.1 (tough-cookie 5, form-data 4), `steamcommunity` → `cheerio` to 1.2.0 (its `parse5` to 8.1.1) and `adm-zip` to ≥0.6.1; `plist` 5.1.2 is for Expo's `xcode` → `simple-plist`. `apps/trade-bot/test/runtime-deps.test.ts` pins the resolved versions and smoke-tests the calls those libraries make (cookie jar, form/JSON posts and redirects against a local HTTP server, app-ticket parsing), and the `docker-images` job asserts the same versions inside the trade-bot image. Drop an override once `steamcommunity` / `steam-user` widen their ranges.
 
 Remaining advisories:
 
-- **Trade-bot runtime** (`apps/trade-bot`): `image-size` (via `steamcommunity`, ICNS parser loop) only sizes our own avatar uploads.
+- **Trade-bot runtime** (`apps/trade-bot`): `image-size` (via `steamcommunity`, ICNS parser loop) only sizes our own avatar uploads; `domutils` 3 (via `cheerio`, no fixed 3.x release) parses only Steam's own pages.
 - **Build/dev tooling** (not shipped): `braces` via `micromatch`, `postcss-selector-parser` via `shadcn` / `@tailwindcss/typography`, `@expo/cli`'s own `zod@3.25.76`.
 
 `packages/migrate` pins `mysql2` 3.24.5 (≥3.23.1 fixes GHSA-3f6p-5ww8-9rcr, the auth-plugin downgrade to `mysql_clear_password`, and GHSA-rgwj-5xj2-c3m3; `test/deps.test.ts` guards it). Use `LEGACY_MYSQL_SSL=true` for any non-local legacy connection.

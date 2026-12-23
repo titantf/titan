@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
 import { SkeletonOf } from "@/components/site/skullet";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { StatusPill } from "../kit/status-pill";
 import { EmptyState, Panel } from "../kit/surface";
@@ -122,14 +122,16 @@ export function RemovalState({
 	);
 }
 
-/** "Removed by Mira on 3 Dec 2026, 14:05 UTC" for the detail sheet. */
+/** "Removed by Mira on 3 Dec 2026, 22:05 SGT" for the detail sheet. */
 export function removalLine(row: StaffRemovalFields): string | null {
 	if (row.state === "visible") {
 		return null;
 	}
 	const verb = row.state === "removedByStaff" ? "Removed" : "Deleted";
 	const who = row.removedBy ? ` by ${row.removedBy.name}` : "";
-	const when = row.removedAt ? ` on ${formatUtcDateTime(row.removedAt)}` : "";
+	const when = row.removedAt
+		? ` on ${formatViewerDateTime(row.removedAt)}`
+		: "";
 	return `${verb}${who}${when}`;
 }
 

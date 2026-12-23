@@ -1,11 +1,12 @@
-// Push dispatcher: the central hook between in-app notifications and mobile
-// push. Every Notification is created with `push: true` (schema default), so
-// every creation path — `notify()` helpers, `NotificationModel.create`,
-// `insertMany`, inside or outside transactions — is covered without touching
-// the callers. The `push-dispatch` job (every few seconds, single runner via
-// the job lock) claims committed rows, applies the recipient's preferences,
-// quiet hours and rate limit, and sends. Delivery is best-effort, at most once.
-// Push text comes from fixed per-type templates (content.ts), never from the
+// Push dispatcher: the central hook between in-app notifications and push to
+// the phone app and to browsers (./web-dispatch.ts, #1532). Every Notification
+// is created with `push: true` (schema default), so every creation path —
+// `notify()` helpers, `NotificationModel.create`, `insertMany`, inside or
+// outside transactions — is covered without touching the callers. The
+// `push-dispatch` job (every few seconds, single runner via the job lock)
+// claims committed rows, applies the recipient's preferences, quiet hours and
+// rate limit, and sends. Delivery is best-effort, at most once.
+// Phone text comes from fixed per-type templates (content.ts), never from the
 // notification's own title/message, and only devices whose registering
 // session is still live receive it.
 import type { PushCategory, PushData } from "@hype/contracts/push";
@@ -14,14 +15,19 @@ import {
 	NotificationModel,
 	ProfileModel,
 	PushTokenModel,
-	RateLimitModel,
 	SessionModel,
 	UserModel,
+	WebPushSubscriptionModel,
 } from "@hype/db";
 
 import { linkFor } from "../core/notifications";
+import { takeBudget } from "./budget";
 import { pushTextFor } from "./content";
-import { type ProfilePrefsSource, pushDecision } from "./prefs";
+import {
+	deliveryDecision,
+	type ProfilePrefsSource,
+	resolvePrefs,
+} from "./prefs";
 import {
 	isPushEnabled,
 	type OutgoingPush,
@@ -29,6 +35,16 @@ import {
 	type SendStats,
 	sendPushes,
 } from "./sender";
+import {
+	audibleBrowsers,
+	buildWebMessages,
+	type OutgoingWebPush,
+	runningLaunchers,
+	sendWebPushes,
+	type WebPushRow,
+	type WebPushStats,
+} from "./web-dispatch";
+import { type VapidKeys, vapidKeys, type WebPushFetch } from "./web-push";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -48,12 +64,13 @@ interface PendingRow {
 	createdAt: Date;
 	message?: string | null;
 	payload?: unknown;
+	read?: boolean | null;
 	recipientId: ObjectId;
 	title?: string | null;
 	type: string;
 }
 
-export interface DispatchStats extends SendStats {
+export interface DispatchStats extends SendStats, WebPushStats {
 	claimed: number;
 	expired: number;
 	pushes: number;
@@ -75,35 +92,22 @@ const emptyStats = (): DispatchStats => ({
 	skipped: { noDevice: 0, prefs: 0, quietHours: 0, rateLimited: 0 },
 	ticketErrors: 0,
 	tickets: 0,
+	webGone: 0,
+	webSent: 0,
 });
 
-/**
- * Take `count` pushes from the user's hourly budget. Returns how many may be
- * sent (0 once the window is spent). Same fixed-window store as `rateLimit()`.
- */
-export async function takePushBudget(
+/** Take `count` pushes from the user's hourly budget; returns how many may be sent. */
+export const takePushBudget = (
 	userId: string,
 	count: number,
 	now = new Date()
-): Promise<number> {
-	const resetAt = new Date(now.getTime() + USER_PUSH_WINDOW_MS);
-	const live = { $gt: ["$resetAt", now] };
-	const doc = await RateLimitModel.findOneAndUpdate(
-		{ key: `push:u:${userId}` },
-		[
-			{
-				$set: {
-					count: { $cond: [live, { $add: ["$count", count] }, count] },
-					resetAt: { $cond: [live, "$resetAt", resetAt] },
-				},
-			},
-		],
-		{ returnDocument: "after", updatePipeline: true, upsert: true }
-	).lean<{ count: number }>();
-	const used = doc?.count ?? count;
-	const before = used - count;
-	return Math.max(0, Math.min(count, USER_PUSH_LIMIT - before));
-}
+): Promise<number> =>
+	takeBudget(
+		`push:u:${userId}`,
+		count,
+		{ limit: USER_PUSH_LIMIT, windowMs: USER_PUSH_WINDOW_MS },
+		now
+	);
 
 /** Deep link + routing data of one notification. */
 export function pushDataFor(
@@ -140,6 +144,7 @@ async function claimPending(now: Date): Promise<{
 			createdAt: 1,
 			message: 1,
 			payload: 1,
+			read: 1,
 			recipientId: 1,
 			title: 1,
 			type: 1,
@@ -182,8 +187,11 @@ function buildUserPushes(
 }
 
 interface Recipient {
+	/** Browsers that may show it now (none while the launcher does). */
+	browsers: WebPushRow[];
 	profile: ProfilePrefsSource | undefined;
 	steamId: string | null;
+	/** Phones; none while the "Phone app" switch is off. */
 	tokens: string[];
 }
 
@@ -201,21 +209,33 @@ const groupBy = <T>(items: T[], key: (item: T) => string) => {
 	return out;
 };
 
-interface TokenRow {
+interface DeviceRow {
 	_id: ObjectId;
 	sessionId?: ObjectId | null;
-	token: string;
 	userId: ObjectId;
 }
 
+interface TokenRow extends DeviceRow {
+	token: string;
+}
+
+/** Same session id in the filter: a concurrent re-registration wins. */
+const endedFilter = (ended: DeviceRow[]) => ({
+	$or: ended.map((t) => ({ _id: t._id, sessionId: t.sessionId })),
+});
+
 /**
- * Tokens whose registering session is still live. A token outlives its
- * session when the device never sent its DELETE (offline sign-out, remote
- * revoke, expiry): those are dropped here so a signed-out phone stops
+ * Devices (phones, browsers) whose registering session is still live. A row
+ * outlives its session when the device never signed off (offline sign-out,
+ * remote revoke, expiry): those are dropped here so a signed-out device stops
  * receiving the account's pushes. Legacy rows without a session are skipped
  * (the app re-registers on its next start).
  */
-async function liveTokens(tokens: TokenRow[], now: Date): Promise<TokenRow[]> {
+async function liveDevices<T extends DeviceRow>(
+	tokens: T[],
+	now: Date,
+	forget: (ended: T[]) => Promise<unknown>
+): Promise<T[]> {
 	const sessionIds = [
 		...new Set(
 			tokens.flatMap((t) => (t.sessionId ? [String(t.sessionId)] : []))
@@ -233,8 +253,8 @@ async function liveTokens(tokens: TokenRow[], now: Date): Promise<TokenRow[]> {
 						.lean<{ _id: ObjectId; userId: ObjectId }[]>()
 				).map((s) => `${String(s._id)}:${String(s.userId)}`)
 	);
-	const keep: TokenRow[] = [];
-	const ended: TokenRow[] = [];
+	const keep: T[] = [];
+	const ended: T[] = [];
 	for (const t of tokens) {
 		if (!t.sessionId) {
 			continue;
@@ -246,10 +266,7 @@ async function liveTokens(tokens: TokenRow[], now: Date): Promise<TokenRow[]> {
 		}
 	}
 	if (ended.length > 0) {
-		// Same session id in the filter: a concurrent re-registration wins.
-		await PushTokenModel.deleteMany({
-			$or: ended.map((t) => ({ _id: t._id, sessionId: t.sessionId })),
-		});
+		await forget(ended);
 	}
 	return keep;
 }
@@ -257,13 +274,29 @@ async function liveTokens(tokens: TokenRow[], now: Date): Promise<TokenRow[]> {
 /** Devices, preferences and identity of the recipients (null = not pushable). */
 async function loadRecipients(
 	userIds: string[],
-	now: Date
+	now: Date,
+	webOn: boolean
 ): Promise<Map<string, Recipient | null>> {
-	const [tokens, profiles, users] = await Promise.all([
+	const [tokens, browsers, launchers, profiles, users] = await Promise.all([
 		PushTokenModel.find({ userId: { $in: userIds } })
 			.select({ sessionId: 1, token: 1, userId: 1 })
 			.lean<TokenRow[]>()
-			.then((rows) => liveTokens(rows, now)),
+			.then((rows) =>
+				liveDevices(rows, now, (ended) =>
+					PushTokenModel.deleteMany(endedFilter(ended))
+				)
+			),
+		webOn
+			? WebPushSubscriptionModel.find({ userId: { $in: userIds } })
+					.select({ shown: 0 })
+					.lean<WebPushRow[]>()
+					.then((rows) =>
+						liveDevices(rows, now, (ended) =>
+							WebPushSubscriptionModel.deleteMany(endedFilter(ended))
+						)
+					)
+			: [],
+		webOn ? runningLaunchers(userIds, now) : new Set<string>(),
 		ProfileModel.find({ userId: { $in: userIds } })
 			.select({ notificationPrefs: 1, "settings.timezone": 1, userId: 1 })
 			.lean<(ProfilePrefsSource & { userId: ObjectId })[]>(),
@@ -274,39 +307,52 @@ async function loadRecipients(
 			>(),
 	]);
 	const tokensByUser = groupBy(tokens, (t) => String(t.userId));
+	const browsersByUser = groupBy(browsers, (b) => String(b.userId));
 	const profileByUser = new Map(profiles.map((p) => [String(p.userId), p]));
 	const userById = new Map(users.map((u) => [String(u._id), u]));
 	return new Map(
 		userIds.map((id) => {
 			const user = userById.get(id);
 			const userTokens = (tokensByUser.get(id) ?? []).map((t) => t.token);
+			const userBrowsers = browsersByUser.get(id) ?? [];
+			if (
+				!user ||
+				user.banned ||
+				userTokens.length + userBrowsers.length === 0
+			) {
+				return [id, null];
+			}
+			const profile = profileByUser.get(id);
+			const prefs = resolvePrefs(profile?.notificationPrefs);
 			return [
 				id,
-				user && !user.banned && userTokens.length > 0
-					? {
-							profile: profileByUser.get(id),
-							steamId: user.steamId ?? null,
-							tokens: userTokens,
-						}
-					: null,
+				{
+					browsers: audibleBrowsers(userBrowsers, launchers, prefs.launcher),
+					profile,
+					steamId: user.steamId ?? null,
+					tokens: prefs.push ? userTokens : [],
+				},
 			];
 		})
 	);
 }
 
-/** Rows this recipient's preferences allow right now (skips counted in stats). */
+/**
+ * Rows this recipient's preferences allow right now (skips counted in stats).
+ * With no place left (phone app off, launcher shows them) nothing is allowed.
+ */
 function allowedRows(
 	rows: PendingRow[],
 	recipient: Recipient,
 	now: Date,
 	stats: DispatchStats
 ): PendingRow[] {
+	if (recipient.tokens.length + recipient.browsers.length === 0) {
+		stats.skipped.prefs += rows.length;
+		return [];
+	}
 	return rows.filter((row) => {
-		const decision = pushDecision(
-			recipient.profile,
-			row.category ?? "system",
-			now
-		);
+		const decision = deliveryDecision(recipient.profile, row, now);
 		if (!decision.allowed) {
 			if (decision.reason === "quiet_hours") {
 				stats.skipped.quietHours += 1;
@@ -319,12 +365,17 @@ function allowedRows(
 }
 
 /**
- * Push every committed, not yet dispatched notification. Filters per user:
- * master switch + category (`notificationPrefs`), quiet hours, registered
- * devices, hourly budget. Idempotent per row (claimed before sending).
+ * Push every committed, not yet dispatched notification that is still
+ * unread. Filters per user: places + category (`notificationPrefs`), quiet
+ * hours, registered devices, hourly budget (phones and browsers show the same
+ * event, so it counts once). Idempotent per row (claimed before sending).
  */
 export async function dispatchPendingPushes(
-	{ now = new Date() }: { now?: Date } = {},
+	{
+		now = new Date(),
+		vapid = vapidKeys(),
+		webFetch,
+	}: { now?: Date; vapid?: VapidKeys | null; webFetch?: WebPushFetch } = {},
 	pushClient?: PushClient
 ): Promise<DispatchStats> {
 	const stats = emptyStats();
@@ -334,12 +385,20 @@ export async function dispatchPendingPushes(
 	const { expired, rows } = await claimPending(now);
 	stats.expired = expired;
 	stats.claimed = rows.length;
-	if (rows.length === 0) {
+	const byUser = groupBy(
+		rows.filter((row) => !row.read),
+		(row) => String(row.recipientId)
+	);
+	if (byUser.size === 0) {
 		return stats;
 	}
-	const byUser = groupBy(rows, (row) => String(row.recipientId));
-	const recipients = await loadRecipients([...byUser.keys()], now);
+	const recipients = await loadRecipients(
+		[...byUser.keys()],
+		now,
+		vapid !== null
+	);
 	const outgoing: OutgoingPush[] = [];
+	const outgoingWeb: OutgoingWebPush[] = [];
 	for (const [userId, userRows] of byUser) {
 		const recipient = recipients.get(userId);
 		if (!recipient) {
@@ -350,17 +409,31 @@ export async function dispatchPendingPushes(
 		if (allowed.length === 0) {
 			continue;
 		}
-		const pushes = buildUserPushes(
-			allowed,
-			recipient.tokens,
-			recipient.steamId
-		);
+		const pushes =
+			recipient.tokens.length > 0
+				? buildUserPushes(allowed, recipient.tokens, recipient.steamId)
+				: [];
+		const messages =
+			recipient.browsers.length > 0
+				? buildWebMessages(allowed, {
+						showPrivateText: resolvePrefs(recipient.profile?.notificationPrefs)
+							.showPrivateText,
+						steamId: recipient.steamId,
+					})
+				: [];
+		const wanted = Math.max(pushes.length, messages.length);
 		// biome-ignore lint/performance/noAwaitInLoops: one small upsert per recipient
-		const budget = await takePushBudget(userId, pushes.length, now);
-		stats.skipped.rateLimited += pushes.length - budget;
+		const budget = await takePushBudget(userId, wanted, now);
+		stats.skipped.rateLimited += wanted - budget;
 		outgoing.push(...pushes.slice(0, budget));
+		for (const message of messages.slice(0, budget)) {
+			outgoingWeb.push({ browsers: recipient.browsers, message });
+		}
 	}
 	stats.pushes = outgoing.length;
-	const sent = await sendPushes(outgoing, pushClient);
-	return { ...stats, ...sent, skipped: stats.skipped };
+	const [sent, web] = await Promise.all([
+		sendPushes(outgoing, pushClient),
+		vapid ? sendWebPushes(outgoingWeb, vapid, webFetch) : {},
+	]);
+	return { ...stats, ...sent, ...web, skipped: stats.skipped };
 }

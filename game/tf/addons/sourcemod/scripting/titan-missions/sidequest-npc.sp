@@ -202,7 +202,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 		SetEntProp(bot, Prop_Send, "m_bGlowEnabled", 1);
 	}
 	TF2_AddCondition(bot, TFCond_UberchargedCanteen, SQ_NPC_START_UBER);
-	LogMessage("side quest: the %s starts with %.0f s of Uber", name, SQ_NPC_START_UBER);
+	LogMessage("team contract: the %s starts with %.0f s of Uber", name, SQ_NPC_START_UBER);
 	SDKHook(bot, SDKHook_OnTakeDamageAlive, SideQuestNpc_OnTakeDamage);
 	int slot = g_iSqNpcCount++;
 	g_iSqNpcUserId[slot] = GetClientUserId(bot);
@@ -428,7 +428,7 @@ void SideQuestNpc_RemoveAll()
 		g_iSqNpcUserId[slot] = 0;
 		if (bot > 0 && IsClientInGame(bot) && IsFakeClient(bot))
 		{
-			KickClient(bot, "Side quest over");
+			KickClient(bot, "Team contract over");
 		}
 	}
 	g_iSqNpcCount = 0;
@@ -442,7 +442,7 @@ void SideQuestNpc_OnPluginEnd()
 	{
 		if (g_bSqBot[client] && IsClientInGame(client) && IsFakeClient(client))
 		{
-			KickClient(client, "Side quest over");
+			KickClient(client, "Team contract over");
 		}
 	}
 }

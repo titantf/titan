@@ -14,8 +14,9 @@ custom content still goes into TF2's own folder.
 - Sign-in opens your browser and comes back to the launcher on this PC. The
   saved session can only be read by your Windows account on this PC.
 - titan-desktop:// links from titan.tf open the launcher only if you turn
-  them on in Settings. That is the one thing written to the registry, and
-  turning it off removes it again.
+  them on in Settings. Windows notifications work the same way. These two are
+  the only things written to the registry, and turning them off removes them
+  again.
 - The launcher updates itself in this folder and keeps your data.
 - It needs Microsoft Edge WebView2, which Windows 10 and 11 normally have.
 

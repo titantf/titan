@@ -21,11 +21,8 @@ import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import {
-	CURRENCY_LABELS,
-	formatAmount,
-	formatSigned,
-} from "./exchange/ledger-format";
+import { CURRENCY_LABELS } from "./exchange/ledger-format";
+import { amountInFull, mismatchText } from "./ledger-check-text";
 import { toastError } from "./use-api-error";
 
 const RUN_KEY = ["admin", "ledger-check"] as const;
@@ -43,11 +40,6 @@ function runToast(flagged: number): string {
 		? "1 balance does not match."
 		: `${balances(flagged)} do not match.`;
 }
-
-/** "Off by +$1.20": how far the balance is from what the ledger adds up to. */
-const offBy = (
-	line: Pick<LedgerCheckFlag, "balance" | "currency" | "ledger">
-) => `Off by ${formatSigned(line.currency, line.balance - line.ledger)}`;
 
 const sampleLine = (
 	currency: LedgerCheckLine["currency"]
@@ -73,13 +65,7 @@ function CheckLine({ line }: { line: LedgerCheckLine }) {
 		<li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-tint px-3 py-2 text-sm">
 			<span className="font-medium">{CURRENCY_LABELS[line.currency]}</span>
 			<span className="tabular-nums">
-				{formatAmount(line.currency, line.balance)}
-				{line.ok ? null : (
-					<span className="text-muted-foreground">
-						{" "}
-						vs {formatAmount(line.currency, line.ledger)} in the ledger
-					</span>
-				)}
+				{amountInFull(line.currency, line.balance)}
 			</span>
 			<span
 				className={cn(
@@ -89,7 +75,7 @@ function CheckLine({ line }: { line: LedgerCheckLine }) {
 			>
 				{line.ok
 					? `${formatNumberFull(line.rows)} ${line.rows === 1 ? "row" : "rows"}, matches`
-					: offBy(line)}
+					: mismatchText(line)}
 			</span>
 		</li>
 	);
@@ -175,12 +161,8 @@ function FlagRow({ flag }: { flag: LedgerCheckFlag }) {
 			>
 				<span className="min-w-0 truncate font-medium">{flag.name}</span>
 				<span className="flex flex-wrap items-center gap-2 tabular-nums">
-					<span className="text-muted-foreground">
-						{CURRENCY_LABELS[flag.currency]}{" "}
-						{formatAmount(flag.currency, flag.balance)}, ledger{" "}
-						{formatAmount(flag.currency, flag.ledger)}
-					</span>
-					<StatusPill tone="bad">{offBy(flag)}</StatusPill>
+					<StatusPill tone="bad">{CURRENCY_LABELS[flag.currency]}</StatusPill>
+					<span className="text-muted-foreground">{mismatchText(flag)}</span>
 				</span>
 			</Link>
 		</li>

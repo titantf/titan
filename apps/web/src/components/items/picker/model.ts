@@ -5,6 +5,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 /** One item a player can pick (a copy, a stack or a catalogue item). */
 export interface PickerItem {
@@ -26,7 +27,12 @@ export interface PickerItem {
 	/** False for a copy that cannot be traded; null or absent when unknown. */
 	tradable?: boolean | null;
 	type?: string | null;
-	/** Value in cents (shop or market price): the value sorts. */
+	/** The effect of an Unusual title (#1449). */
+	unusual?: UnusualEffectView | null;
+	/**
+	 * Value in cents (shop or market price), or in any one unit the whole list
+	 * shares: the value sorts. Never shown.
+	 */
 	valueCents?: number | null;
 }
 

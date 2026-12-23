@@ -3,31 +3,39 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import {
 	formatUtcDate,
 	formatUtcDateTime,
+	formatViewerDate,
 	formatViewerDateTime,
 } from "@/lib/utc";
 
 /**
- * A time in the staff console: the UTC date and time (same for every staff
- * member), "3 hours ago" underneath, and the viewer's own clock on hover.
- * Empty → `empty` (default "Never").
+ * A time in the staff console, on the viewer's clock (the zone in Settings),
+ * with "3 hours ago" underneath and the UTC time on hover. `utcDay` is for a
+ * day that is the same for everybody (patch notes, an all-day event): its UTC
+ * date, never shifted. Empty → `empty` (default "Never").
  */
 export function StaffTime({
 	date,
 	empty = "Never",
 	relative = true,
 	dateOnly = false,
+	utcDay = false,
 	className,
 }: {
 	date: string | number | Date | null | undefined;
 	empty?: string;
 	relative?: boolean;
 	dateOnly?: boolean;
+	utcDay?: boolean;
 	className?: string;
 }) {
-	const text = dateOnly ? formatUtcDate(date) : formatUtcDateTime(date);
+	// A new zone draws the time anew: React keeps the server's UTC text (#1476).
+	const zone = useShownZone();
+	const viewer = dateOnly ? formatViewerDate : formatViewerDateTime;
+	const text = utcDay ? formatUtcDate(date) : viewer(date);
 	if (!(date && text)) {
 		return <span className="text-muted-foreground">{empty}</span>;
 	}
@@ -36,8 +44,9 @@ export function StaffTime({
 			<time
 				className="block tabular-nums"
 				dateTime={new Date(date).toISOString()}
+				key={zone}
 				suppressHydrationWarning
-				title={`Your time: ${formatViewerDateTime(date)}`}
+				title={formatUtcDateTime(date)}
 			>
 				{text}
 			</time>

@@ -15,7 +15,7 @@ import {
 import { seasonsText } from "./medal-seasons";
 
 const MODEL_KEY =
-	/^(career:[0-5]:[1-8]|prestige:[0-4]:[1-5]|season:(plain|bronze|silver|gold|spectrum):[0-5]|pass:number|collector:(items|cards):[0-5]:[01]|rebirth:(1|2|3|4|5|10|25|50)|season-end:(top1|top10|top100|level5|level15|level30|level50)(:xmas)?|season-rank:(australium|gold|silver|bronze|steel|tin)(:xmas)?|legacy:[12]|contributor:[1-5]|donor:[1-6]|years:(1|3|5|7|10)|smissmas:(1|12|25)|secret-santa:(joined|gave|opened)|challenges:(1|5|10|25|50)|contracts:(s|ss|sss|grand|year10|year100))$/;
+	/^(career:[0-5]:[1-8]|prestige:[0-4]:[1-5]|season:(plain|bronze|silver|gold|spectrum):[0-5]|pass:number|collector:(items|cards):[0-5]:[01]|rebirth:(1|2|3|4|5|10|25|50)|season-end:(top1|top10|top100|level5|level15|level30|level50)(:xmas)?|season-rank:(australium|gold|silver|bronze|steel|tin)(:xmas)?|legacy:[123]|contributor:[1-5]|donor:[1-6]|years:(1|3|5|7|10)|smissmas:(1|12|25)|secret-santa:(joined|gave|opened)|challenges:(1|5|10|25|50)|contracts:(s|ss|sss|grand|year10|year100))$/;
 
 const season = (number: number, startsAt: string): SeasonDto => ({
 	endsAt: "",
@@ -90,11 +90,11 @@ describe("medal collection", () => {
 		);
 		expect(new Set(all.map((m) => m.id)).size).toBe(all.length);
 		// 48 grades, 25 prestige, 10 season cards, 1 pass, 2 x 7 collector,
-		// 8 rebirths, 7 season medals, 6 rank metals, 2 legacy, and the
+		// 8 rebirths, 7 season medals, 6 rank metals, 3 legacy, and the
 		// families: 5 contributor, 6 donor, 5 years, 3 + 3 Smissmas and Secret
 		// Santa, 5 challenge sets, 6 contract ranks.
 		expect(all.length).toBe(
-			48 + 25 + 10 + 1 + 14 + 8 + 7 + 6 + 2 + 5 + 6 + 5 + 3 + 3 + 5 + 6
+			48 + 25 + 10 + 1 + 14 + 8 + 7 + 6 + 3 + 5 + 6 + 5 + 3 + 3 + 5 + 6
 		);
 		for (const m of all) {
 			expect(m.model).toMatch(MODEL_KEY);
@@ -217,6 +217,17 @@ describe("medal collection", () => {
 		expect(byId(s, "legacy-1").earned).toBe(true);
 		expect(byId(s, "legacy-2").earned).toBe(true);
 		expect(byId(s, "legacy-2").detail).toBe("On Titan 2 from its start");
+	});
+
+	test("the Titan 3 medal is for players of Titan 3 (#1430)", () => {
+		const s: MedalSources = {
+			...none,
+			flair: { badgeYear: null, owned: ["badge-titan3"] },
+		};
+		expect(byId(s, "legacy-3").earned).toBe(true);
+		expect(byId(s, "legacy-3").model).toBe("legacy:3");
+		expect(byId(s, "legacy-2").earned).toBe(false);
+		expect(byId(none, "legacy-3").earned).toBe(false);
 	});
 
 	test("family medals follow their progress", () => {

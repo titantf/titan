@@ -53,6 +53,7 @@ function TapeEntries({
 						>
 							<ItemImg
 								alt={plainText(sale.item.name)}
+								effect={{ fn: sale.item.effect, type: sale.item.type }}
 								image={sale.item.image}
 								preview={false}
 								quality={sale.item.quality}

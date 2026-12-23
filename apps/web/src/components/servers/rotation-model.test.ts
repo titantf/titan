@@ -4,6 +4,7 @@ import type { ServerRotation } from "@hype/contracts/server-rotation";
 import {
 	filterRotation,
 	groupHas,
+	mapHref,
 	mapTimeLabel,
 	prettyMap,
 } from "./rotation-model";
@@ -26,6 +27,16 @@ describe("prettyMap", () => {
 			"Frontier Final"
 		);
 		expect(prettyMap("itemtest")).toBe("Itemtest");
+	});
+	test("a Workshop map known only by its id says so", () => {
+		expect(prettyMap("workshop_3239201271")).toBe("Workshop map 3239201271");
+		expect(prettyMap("workshop/3239201271")).toBe("Workshop map 3239201271");
+	});
+	test("a running Workshop map links to the page of its name", () => {
+		expect(String(mapHref("workshop/pl_frontier.ugc123"))).toBe(
+			"/maps/pl_frontier"
+		);
+		expect(String(mapHref("SlideRace"))).toBe("/maps/SlideRace");
 	});
 });
 
@@ -58,5 +69,8 @@ describe("filterRotation", () => {
 	test("groupHas ignores case", () => {
 		expect(groupHas(rotation.groups[0], "CP_ORANGE_X3")).toBe(true);
 		expect(groupHas(rotation.groups[0], null)).toBe(false);
+		expect(
+			groupHas(rotation.groups[0], "workshop/koth_harvest_final.ugc9")
+		).toBe(true);
 	});
 });

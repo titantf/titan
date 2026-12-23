@@ -3,6 +3,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { staffPlayerHref } from "@/components/admin/kit/person";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -89,6 +90,7 @@ export function PersonChip({
 					<span className="truncate font-medium text-sm" style={{ color }}>
 						{person.name}
 					</span>
+					<PlayerRole steamId={person.steamId} />
 					{staff ? (
 						<Badge className="h-4 px-1 text-[10px]" variant="secondary">
 							Staff

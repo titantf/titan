@@ -3,62 +3,39 @@
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { useBanAppealSubmit } from "./use-ban-appeal-submit";
 
 const MIN_LENGTH = 20;
 
 /**
  * Ban appeal, one "Appeal a Ban" support ticket. A banned player can not sign
  * in, so the ban token from the refused Steam sign-in authorizes it; a session
- * the ban locked out (#835) appeals for its own account without a token.
+ * the ban locked out (#835) appeals for its own account without a token. Once
+ * sent, the page shows it as a conversation (ban-appeal-thread.tsx).
  */
-export function BanAppealForm({
-	appeal,
-	token,
-}: {
-	appeal: { number: number; statusLabel: string } | null;
-	token?: string;
-}) {
+export function BanAppealForm({ token }: { token?: string }) {
 	const [message, setMessage] = useState("");
-	const [sent, setSent] = useState(appeal);
 	const form = useFormErrors();
-	const mutation = useMutation({
-		mutationFn: () =>
-			api.post<{ created: boolean; number: number }>("/api/core/bans/appeal", {
-				message,
-				token,
-			}),
-		onSuccess: (res) => {
-			setSent({ number: res.number, statusLabel: "Open" });
-			toast.success(
-				res.created
-					? `Appeal #${res.number} sent.`
-					: `Appeal #${res.number} is already open.`
-			);
-		},
-	});
-
-	if (sent && sent.statusLabel !== "Closed") {
-		return (
-			<p className="rounded-md border px-3 py-2 text-sm" role="status">
-				Appeal #{sent.number} is {sent.statusLabel.toLowerCase()}. Staff vote on
-				it, and the staff member who banned you can't vote. The result is posted
-				on your ticket and emailed to you; once the ban is lifted you can read
-				it under Tickets.
-			</p>
+	const appeal = useBanAppealSubmit<
+		{ message: string; token?: string },
+		{ created: boolean; number: number }
+	>("/api/core/bans/appeal", (res) => {
+		toast.success(
+			res.created
+				? `Appeal #${res.number} sent.`
+				: `Appeal #${res.number} is already open.`
 		);
-	}
+	});
 
 	return (
 		<form
 			className="space-y-2 text-left"
 			noValidate
 			onSubmit={form.onSubmit(
-				() => mutation.mutate(),
+				() => appeal.mutate({ message, token }),
 				() => ({
 					"ban-appeal":
 						message.trim().length >= MIN_LENGTH
@@ -85,8 +62,8 @@ export function BanAppealForm({
 				A staff vote decides every appeal. The staff member who banned you can't
 				vote on it.
 			</p>
-			<Button disabled={mutation.isPending} size="sm" type="submit">
-				{mutation.isPending ? "Sending…" : "Send appeal"}
+			<Button disabled={appeal.isPending} size="sm" type="submit">
+				{appeal.isPending ? "Sending…" : "Send appeal"}
 			</Button>
 		</form>
 	);

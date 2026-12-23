@@ -62,6 +62,20 @@ describe("SeasonalEventsView", () => {
 		expect(html.indexOf("Past events")).toBeLessThan(html.indexOf("Long ago"));
 	});
 
+	test("a past Smissmas still links its pages, out of the menu by then (#1334)", () => {
+		const html = render([
+			event({
+				links: [
+					{ href: "/advent", label: "Advent calendar" },
+					{ href: "/secret-santa", label: "Secret Santa" },
+				],
+				status: "past",
+			}),
+		]);
+		expect(html).toContain('href="/advent"');
+		expect(html).toContain('href="/secret-santa"');
+	});
+
 	test("Lunar New Year without a picture draws the red packet", () => {
 		const html = render([event({ banner: "", kind: "lunar-new-year" })]);
 		expect(html).toContain('viewBox="0 0 120 160"');

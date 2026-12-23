@@ -2,7 +2,8 @@
 // §16 rows 168–170). `!ctrail` picks the type (0 Disable, 1 Solid, 2 Thick
 // Outline, 3 Thin Outline; `!ctrail <type>` sets it at once, for the !settings
 // menu), `!ctc <hex>` the colour. The env_spritetrail is
-// parented to the player on spawn and removed on death / cloak.
+// parented to the player on spawn and removed on death and while they are
+// hidden (titan/hidden.inc).
 
 static const char g_sTrailSprites[][] =
 {
@@ -119,7 +120,7 @@ public Action Timer_CustomTrail(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
 	if (Plus_IsHuman(client) && g_Plus[client].plus && g_Plus[client].trailType > 0 && IsPlayerAlive(client)
-		&& g_iTrail[client] == INVALID_ENT_REFERENCE)
+		&& !Titan_IsHidden(client) && g_iTrail[client] == INVALID_ENT_REFERENCE)
 	{
 		Trail_Equip(client);
 	}

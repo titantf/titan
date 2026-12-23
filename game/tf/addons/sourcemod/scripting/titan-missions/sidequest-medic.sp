@@ -31,8 +31,7 @@ static ConVar s_cvSqReviveRadius;  // titan_revive_radius of titan-revives
 
 void SideQuestMedic_Init()
 {
-	g_cvSqKindSeconds[SQ_KIND_MEDIC] = CreateConVar("titan_sidequests_medic_seconds", "90", "Seconds to revive the Medic in the revive the Medic side quest; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
-	g_cvSqKindXp[SQ_KIND_MEDIC] = CreateConVar("titan_sidequests_medic_xp", "0", "Base XP a contributor gets for a won revive the Medic side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
+	g_cvSqKindSeconds[SQ_KIND_MEDIC] = CreateConVar("titan_sidequests_medic_seconds", "90", "Seconds to revive the Medic in the revive the Medic team contract; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 }
 
 /** titan-revives is loaded and its markers run on this map. */
@@ -235,8 +234,8 @@ static void SideQuestMedic_Up(int medic)
 	char label[8];
 	SideQuest_TeamColor(g_iSqTeam, color, sizeof(color));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	Titan_PrintPlainAll("%s%s SIDE QUEST\x01: the Medic is back up. Keep it alive for %d seconds.", color, label, RoundToFloor(SQ_MEDIC_HOLD));
-	LogMessage("Side quest medic: the Medic is up, %d s hold", RoundToFloor(SQ_MEDIC_HOLD));
+	Titan_PrintPlainAll("%s%s TEAM CONTRACT\x01: the Medic is back up. Keep it alive for %d seconds.", color, label, RoundToFloor(SQ_MEDIC_HOLD));
+	LogMessage("Team contract medic: the Medic is up, %d s hold", RoundToFloor(SQ_MEDIC_HOLD));
 }
 
 /** Race: each team's Medic; the first revived wins. */

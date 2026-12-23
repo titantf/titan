@@ -1,5 +1,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
+import type { BlockStatus } from "@hype/contracts/blocks";
+import type { TrophyShelf } from "@hype/contracts/bounty-head";
 import type { CoupleOfResponse } from "@hype/contracts/chat";
 import {
 	type FeaturedStatsView,
@@ -10,6 +12,7 @@ import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
+import type { Eligibility } from "@hype/contracts/staff-eligibility";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
@@ -18,6 +21,11 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { AchievementsBoardLazy } from "@/components/achievements/board-lazy";
+import {
+	PROGRESS_POSITION,
+	showsStaffProgress,
+} from "@/components/apply/staff-progress";
+import { StaffProgressCard } from "@/components/apply/staff-progress-card";
 import { ProfileBanHistory } from "@/components/bans/profile-ban-history";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
@@ -54,6 +62,7 @@ import {
 	profileSeo,
 } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
+import { roleOf } from "@/lib/staff-role";
 
 const STEAMID64_RE = /^\d{17}$/u;
 /** `?present=<gift id>` from a "You have a present" notification. */
@@ -121,6 +130,17 @@ function ProfileJsonLd({
 	);
 }
 
+/** Whether the viewer blocked this player: a notice replaces their posts. */
+async function blockedOf(steamId: string): Promise<boolean> {
+	const me = await getMe();
+	if (!(me && STEAMID64_RE.test(steamId)) || me.user.steamId === steamId) {
+		return false;
+	}
+	return apiGet<BlockStatus>(`/api/social/blocks/${steamId}`)
+		.then((status) => status.blocked)
+		.catch(() => false);
+}
+
 /** The viewer's presents from friends when this is their own profile. */
 async function ownPresents(
 	steamId: string
@@ -132,6 +152,22 @@ async function ownPresents(
 	return apiGet<BirthdayGiftList>("/api/birthday-gifts/received").catch(
 		() => undefined
 	);
+}
+
+/**
+ * How close the viewer is to the staff requirements (#1480), on their own
+ * profile until they are staff. The API reads the signed-in account, so it
+ * can't answer for anybody else.
+ */
+async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
+	const me = await getMe();
+	const viewer = me && { role: roleOf(me), steamId: me.user.steamId };
+	if (!showsStaffProgress(viewer, steamId)) {
+		return null;
+	}
+	return apiGet<Eligibility>(
+		`/api/support/applications/${PROGRESS_POSITION}/eligibility`
+	).catch(() => null);
 }
 
 /** The Legends section of the Statistics tab (#870); null when the hunt is
@@ -184,7 +220,7 @@ async function showsStaffView(data: {
 	}
 	const me = await getMe();
 	return Boolean(
-		me && (hasRole(me.user.role, "mod") || me.user.id === data.user.id)
+		me && (hasRole(roleOf(me), "mod") || me.user.id === data.user.id)
 	);
 }
 
@@ -237,6 +273,14 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 					.catch(() => null)
 			: null,
 		banHistoryOf(steamId),
+		staffProgressOf(steamId),
+		blockedOf(steamId),
+		// The bounty heads they took (#52); none, no trophy shelf.
+		STEAMID64_RE.test(steamId)
+			? apiGet<TrophyShelf>(`/api/bounty-heads/players/${steamId}`).catch(
+					() => null
+				)
+			: null,
 	]);
 }
 
@@ -260,6 +304,9 @@ export default async function UserProfilePage({
 		sponsored,
 		couple,
 		bans,
+		staffProgress,
+		blocked,
+		trophies,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
@@ -366,14 +413,24 @@ export default async function UserProfilePage({
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 space-y-3 lg:order-1">
-					<ProfileSidebar couple={couple} profile={data} worn={worn} />
+					<ProfileSidebar
+						couple={couple}
+						profile={data}
+						trophies={trophies}
+						worn={worn}
+					/>
+					{staffProgress ? (
+						<StaffProgressCard eligibility={staffProgress} />
+					) : null}
 					{banHistory}
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs
 						achievements={<AchievementsBoardLazy profile={data} />}
+						initialBlocked={blocked}
 						initialFeed={feed}
 						initialTab={tab}
+						name={data.user.name}
 						statistics={
 							<ProfileStats
 								legends={<ProfileLegends data={legends} />}

@@ -10,7 +10,7 @@ import type { InstallReport, ProgressEvent } from "./types";
 
 /*
  * The queue behind Install all and Update all runs in Rust (#1101,
- * `content/queue.rs`), with the update of outdated packs at start: the page
+ * `content/queue.rs`), with the update of outdated packs: the page
  * is let go while the launcher sits in the tray or TF2 runs, and downloads
  * keep going without it. This side shows the queue and says how each pack
  * ended, including the ones that ended while no page was loaded.
@@ -24,7 +24,7 @@ export interface QueueView {
 
 /** How a queued pack ended. */
 export interface QueueOutcome {
-	/** The pack's name when the start-up update installed it. */
+	/** The pack's name when auto-update installed it. */
 	autoName: string | null;
 	code: string | null;
 	key: string;
@@ -60,24 +60,30 @@ const QUIET = new Set(["BUSY", "CANCELLED"]);
 /** The toast for one result. */
 export function tellOutcome(outcome: QueueOutcome) {
 	const note = movedNote(outcome.moved);
+	// Auto-update tries again: a pack's newest result replaces the one before.
+	const id = `pack-${outcome.key}`;
 	if (outcome.ok) {
 		if (outcome.autoName) {
-			toast.success(`${outcome.autoName} updated`, { description: note });
+			toast.success(`${outcome.autoName} updated`, { description: note, id });
 		} else if (note) {
 			toast.success(note);
 		}
 		return;
 	}
 	const code = outcome.code ?? "";
-	// A HUD waits for TF2 to close: the next start updates it.
-	if (QUIET.has(code) || (outcome.autoName && code === "GAME_RUNNING")) {
+	if (QUIET.has(code)) {
+		return;
+	}
+	if (outcome.autoName && code === "GAME_RUNNING") {
+		toast.info(`${outcome.autoName} updates when you close TF2`, { id });
 		return;
 	}
 	const message = errorMessage(outcome);
 	toast.error(
 		outcome.autoName
 			? `Couldn't update ${outcome.autoName}. ${message}`
-			: message
+			: message,
+		{ id }
 	);
 }
 

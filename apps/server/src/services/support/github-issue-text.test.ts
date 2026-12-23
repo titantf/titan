@@ -66,31 +66,90 @@ describe("personal data", () => {
 		expect(scrubPersonalData(text)).toBe(text);
 	});
 
+	test("links to people and compressed IPv6 are removed, with or without https", () => {
+		const out = scrubPersonalData(
+			[
+				"steamcommunity.com/id/someone",
+				"https://steamcommunity.com/tradeoffer/new/?partner=123&token=abcDEF",
+				"https://s.team/p/abcd-efgh",
+				"https://discord.gg/someone and discord.com/users/42",
+				"https://titan.tf/u/someone/inventory",
+				"https://github.com/someone and https://github.com/o/r/issues/12",
+				"2001:db8::7334",
+			].join("\n")
+		);
+		for (const leak of [
+			"someone",
+			"abcDEF",
+			"abcd-efgh",
+			"users/42",
+			"issues/12",
+			"2001:db8",
+		]) {
+			expect(out).not.toContain(leak);
+		}
+	});
+
+	test("the author's name goes, as a whole word in any case", () => {
+		expect(scrubPersonalData("BOB.exe here, Bobcat stays", "bob")).toBe(
+			"[player].exe here, Bobcat stays"
+		);
+		expect(scrubPersonalData("i am (x) [y]+", "(x) [y]+")).toBe(
+			"i am [player]"
+		);
+		// Too short to tell from a word, or not known.
+		expect(scrubPersonalData("it broke", "it")).toBe("it broke");
+		expect(scrubPersonalData("it broke", null)).toBe("it broke");
+	});
+
 	test("player text can not ping, cross-link or inject HTML", () => {
-		const out = publicText("@octocat look at #12 <img src=x>");
+		const out = publicText("@octocat look at #12 or GH-12 <img src=x>");
 		expect(out).not.toContain("@octocat");
 		expect(out).not.toContain("#12");
+		expect(out).not.toContain("GH-12");
 		expect(out).not.toContain("<img");
+		expect(publicText("&#64;octocat &commat;octocat")).toBe(
+			"&amp;#\u200b64;octocat &amp;commat;octocat"
+		);
+	});
+
+	test("player text makes no Markdown links or pictures, plain links stay", () => {
+		expect(publicText("![x](https://a.example/x.png)")).toBe(
+			"!\\[x\\](https://a.example/x.png)"
+		);
+		// A backslash of the player's own does not undo the escape.
+		expect(publicText("\\[x](https://a.example)")).toBe(
+			"\\\\\\[x\\](https://a.example)"
+		);
+		const link = "https://a.example/watch?v=1&t=2";
+		expect(publicText(link)).toBe(link);
 	});
 });
 
 describe("issue text", () => {
-	test("the in-game subject gives map and wave, never the address", () => {
+	test("the in-game subject gives map, wave and server", () => {
 		expect(subjectPlace(inGame().subject)).toEqual({
-			address: "203.0.113.7:27015",
 			map: "mvm_coaltown",
+			server: "203.0.113.7:27015",
 			wave: 2,
 		});
+		expect(subjectPlace("Map Bug (pl_upward @ titan.tf HK | x1000)")).toEqual({
+			map: "pl_upward",
+			server: "titan.tf HK | x1000",
+			wave: null,
+		});
 		expect(subjectPlace("Bug Report")).toEqual({
-			address: null,
 			map: null,
+			server: null,
 			wave: null,
 		});
 	});
 
 	test("title and body: category, map, server, link, report text, no personal data", () => {
 		const t = inGame({
-			attachments: [{ name: "clip.mp4", url: "https://titan.tf/api/x" }],
+			attachments: [{ name: "bobs-clip.mp4", url: "https://titan.tf/api/x" }],
+			message: `${inGame().message}, Bob`,
+			playerName: "Bob",
 		});
 		const title = issueTitle(t);
 		expect(title.startsWith("Item/Loot Bug on mvm_coaltown: The crate")).toBe(
@@ -104,11 +163,12 @@ describe("issue text", () => {
 		expect(body).toContain(ctx.staffUrl);
 		expect(body).toContain("in-game report");
 		expect(body).toContain("> The crate gave nothing");
-		expect(body).toContain("[clip.mp4](https://titan.tf/api/x)");
+		expect(body).toContain("[File 1 (mp4)](https://titan.tf/api/x)");
 		expect(body).toContain("<!-- titan-ticket:862 -->");
 		for (const text of [title, body]) {
 			expect(text).not.toContain(STEAM_ID);
 			expect(text).not.toContain("203.0.113.7");
+			expect(text.toLowerCase()).not.toContain("bob");
 		}
 	});
 

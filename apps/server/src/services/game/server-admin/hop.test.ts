@@ -28,6 +28,7 @@ function view(
 			locked?: boolean;
 			map?: string;
 			players?: number;
+			reserved?: number;
 			slots?: number;
 		} | null;
 	} = {}
@@ -75,6 +76,7 @@ function view(
 						pingId: id,
 						players: live.players ?? 0,
 						pluginVersion: "1",
+						reserved: live.reserved ?? 0,
 						seeding: false,
 						slots: live.slots ?? 24,
 						smVersion: "1.12",
@@ -189,6 +191,18 @@ describe("buildHopList", () => {
 			here.serverId
 		);
 		expect(list.advert).toBeNull();
+	});
+
+	test("a server with only Titan+ slots left is listed but not advertised (#1479)", () => {
+		const here = view({ ping: { players: 5 } });
+		const kept = view({ ping: { players: 22, reserved: 2, slots: 24 } });
+		const quiet = view({ ping: { players: 3, reserved: 2, slots: 24 } });
+		const list = buildHopList([here, kept, quiet], here.serverId);
+		expect(list.advert).toBe(quiet.serverId);
+		expect(list.servers.find((s) => s.id === kept.serverId)).toMatchObject({
+			free: 2,
+			full: false,
+		});
 	});
 
 	test("an unknown caller sees no here flag and the browser region order", () => {

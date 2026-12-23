@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type Failure, failure } from "./downloads-fetch";
 import {
 	buildKindOf,
+	type InstallerKind,
 	isLauncherArch,
 	isLauncherOs,
 	type LauncherBuild,
@@ -37,6 +38,8 @@ const SEMVER =
 /** Tauri v2 updater keys: `<os>-<arch>` or `<os>-<arch>-<bundle>`. */
 const PLATFORM_KEY = /^([a-z]+)-([a-z0-9_]+)(?:-([a-z]+))?$/;
 const LEADING_V = /^v/;
+/** The version folder of a release file's path. */
+const VERSION_FOLDER = /^\/launcher\/releases\/(\d+\.\d+\.\d+)\//;
 const SHA256_HEX = /^[0-9a-f]{64}$/i;
 /**
  * Encoded dots, slashes, backslashes and percent signs: a file name never
@@ -149,6 +152,25 @@ export function isReleaseFile(
 }
 
 /**
+ * The release a build's file belongs to: the feed's own, or for a Mac disk
+ * image any other. A release GitHub had no Mac machine for keeps the last Mac
+ * file (scripts/release/mac-feed.ts). Null: the file may not be offered.
+ */
+function releaseOf(
+	url: URL,
+	origin: string,
+	version: string,
+	kind: InstallerKind
+): string | null {
+	if (isReleaseFile(url, origin, version)) {
+		return version;
+	}
+	const other =
+		kind === "dmg" ? VERSION_FOLDER.exec(url.pathname)?.[1] : undefined;
+	return other && isReleaseFile(url, origin, other) ? other : null;
+}
+
+/**
  * The build one platform entry offers (its URL without query or fragment),
  * or null when it is dropped.
  */
@@ -165,26 +187,31 @@ function toBuild(
 	const kind = buildKindOf(os, match?.[3], url.pathname);
 	const sha256 =
 		entry.sha256 === undefined ? null : normaliseSha256(entry.sha256);
+	const release = kind && releaseOf(url, origin, version, kind);
 	if (
-		!(
-			isLauncherOs(os) &&
-			isLauncherArch(arch) &&
-			kind &&
-			isReleaseFile(url, origin, version)
-		) ||
+		!(isLauncherOs(os) && isLauncherArch(arch) && kind && release) ||
 		(entry.sha256 !== undefined && sha256 === null)
 	) {
 		return null;
 	}
-	return { arch, kind, os, sha256, size: entry.size ?? null, url: url.href };
+	return {
+		arch,
+		kind,
+		os,
+		sha256,
+		size: entry.size ?? null,
+		url: url.href,
+		...(release === version ? {} : { version: release }),
+	};
 }
 
 /**
  * One build per installer file. A platform is dropped when its key is not a
  * Tauri target, its file is not in this release's folder on the downloads
- * origin, its `sha256` is present but not 64 hex characters, or the file is
- * an updater archive (`.zip`, `.tar.gz`) rather than an installer (a `.zip`
- * is offered only under a `windows-<arch>-portable` key). Two keys
+ * origin (a Mac disk image may be an older release's), its `sha256` is
+ * present but not 64 hex characters, or the file is an updater archive
+ * (`.zip`, `.tar.gz`) rather than an installer (a `.zip` is offered only
+ * under a `windows-<arch>-portable` key). Two keys
  * naming the same file (`windows-x86_64` and `windows-x86_64-nsis`) are one
  * build: a sha256 either states is kept, and two different ones drop the
  * file (the feed contradicts itself).

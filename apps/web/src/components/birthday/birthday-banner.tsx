@@ -1,13 +1,10 @@
-import { Button } from "@hype/ui/components/button";
-import { PackageOpenIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { BirthdayPackage } from "@/components/birthday/birthday";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { BirthdayBox } from "./birthday-package";
 import { BirthdayCake } from "./cake";
 import { BannerGiftActionLazy } from "./gifts/banner-gift-action-lazy";
+import { OpenPackage } from "./open-package";
 
 /** Bunting flags across the top, in the gradient's own stops. */
 const FLAGS = 14;
@@ -33,8 +30,9 @@ function Bunting() {
  * not hidden: a hidden box can still be scrolled, and focusing or scrolling
  * to a present's Unwrap button inside it slid the cake and bunting out of
  * view on phones.
- * A server component: its client parts are the confetti and the visitor's
- * gift action, which loads on demand (gifts/banner-gift-action-lazy.tsx).
+ * A server component: its client parts are the confetti, the package's Open
+ * button (open-package.tsx) and the visitor's gift action, which loads on
+ * demand (gifts/banner-gift-action-lazy.tsx).
  */
 export function BirthdayBanner({
 	name,
@@ -104,20 +102,11 @@ function PackageLine({ pack }: { pack: BirthdayPackage }) {
 				<p className="font-bold">Your birthday package</p>
 				<p className="text-sm text-white/75">
 					{waiting
-						? "A gift from Titan, waiting in your inventory."
+						? "A gift from Titan. Open it to see what is inside."
 						: "Opened. See you next year."}
 				</p>
 			</div>
-			{waiting ? (
-				<Button
-					className="bday-gift-button shrink-0 text-[#121212] hover:text-[#121212]"
-					nativeButton={false}
-					render={<Link href={"/inventory" as Route} />}
-					size="sm"
-				>
-					<PackageOpenIcon /> Open
-				</Button>
-			) : null}
+			<OpenPackage itemId={pack.itemId} waiting={waiting} />
 		</div>
 	);
 }

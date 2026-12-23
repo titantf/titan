@@ -20,6 +20,27 @@ export const BAN_REVIEW_CHOICES = ["uphold", "lift"] as const;
 export type BanReviewChoice = (typeof BAN_REVIEW_CHOICES)[number];
 
 /**
+ * Why a ban is lifted (#221). Only a ban called false gives the staff member
+ * who issued it a strike; everything else (served long enough, a second
+ * chance, too long for what it was) does not.
+ */
+export const BAN_LIFT_REASONS = ["false-ban", "other"] as const;
+export type BanLiftReason = (typeof BAN_LIFT_REASONS)[number];
+
+export const BAN_LIFT_REASON_TEXT: Record<BanLiftReason, string> = {
+	"false-ban": "False ban",
+	other: "Lifted for another reason",
+};
+
+/** The words for a stored `falseBan`; null when nothing was lifted. */
+export const banLiftText = (
+	falseBan: boolean | null | undefined
+): string | null =>
+	typeof falseBan === "boolean"
+		? BAN_LIFT_REASON_TEXT[falseBan ? "false-ban" : "other"]
+		: null;
+
+/**
  * How a case ended. `void`: nothing left to decide (the ban ran out, the
  * issuer lifted their own ban, or a newer ban replaced it).
  */
@@ -73,17 +94,31 @@ export function requiredVotes(
 
 const reason = z.string().trim().min(BAN_REVIEW_LIMITS.minReason).max(1000);
 
-export const banReviewVoteInputSchema = z.object({
-	choice: z.enum(BAN_REVIEW_CHOICES),
-	reason,
-});
+/** A lift always says whether the ban was false (it decides a strike). */
+const sayWhy = {
+	message: "Say whether it was a false ban or is lifted for another reason",
+	path: ["falseBan"],
+};
+
+export const banReviewVoteInputSchema = z
+	.object({
+		choice: z.enum(BAN_REVIEW_CHOICES),
+		/** With `lift`: the ban was false. Not used with `uphold`. */
+		falseBan: z.boolean().optional(),
+		reason,
+	})
+	.refine((v) => v.choice !== "lift" || v.falseBan !== undefined, sayWhy);
 export type BanReviewVoteInput = z.infer<typeof banReviewVoteInputSchema>;
 
 /** Root decides a case without the vote (logged, all staff are told). */
-export const banReviewDecideInputSchema = z.object({
-	outcome: z.enum(["upheld", "lifted"]),
-	reason,
-});
+export const banReviewDecideInputSchema = z
+	.object({
+		/** With `lifted`: the ban was false. Not used with `upheld`. */
+		falseBan: z.boolean().optional(),
+		outcome: z.enum(["upheld", "lifted"]),
+		reason,
+	})
+	.refine((v) => v.outcome !== "lifted" || v.falseBan !== undefined, sayWhy);
 export type BanReviewDecideInput = z.infer<typeof banReviewDecideInputSchema>;
 
 export const banReviewSettingsSchema = z.object({
@@ -123,6 +158,8 @@ export type BanReviewPerson = z.infer<typeof person>;
 export const banReviewVoteSchema = z.object({
 	choice: z.enum(BAN_REVIEW_CHOICES),
 	createdAt: z.string(),
+	/** A lift vote that called the ban false; null for keep and older votes. */
+	falseBan: z.boolean().nullable(),
 	reason: z.string(),
 	voter: person,
 });
@@ -141,6 +178,8 @@ export const banReviewSummarySchema = z.object({
 	decidedAt: z.string().nullable(),
 	dueAt: z.string(),
 	eligible: z.number().int(),
+	/** Lifted as a false ban or not; null while open, upheld or decided earlier. */
+	falseBan: z.boolean().nullable(),
 	id: z.string(),
 	kind: z.enum(BAN_REVIEW_KINDS),
 	lift: z.number().int(),

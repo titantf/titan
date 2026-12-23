@@ -29,6 +29,11 @@ const DEFAULTS = GameSettingsSchema.parse({
 	chatPrefix: "",
 	installed: false,
 	levelTiers: PLAYER_SETTING_DEFAULTS.chatPrefix,
+	petDye: 0,
+	petName: "",
+	petSkin: 0,
+	petType: 0,
+	sprayRulesSeen: false,
 } satisfies GameSettings);
 
 /**
@@ -93,6 +98,12 @@ export function registerSettings(): void {
 			{ session }
 		).lean<{ gameSettingsUpdatedAt?: unknown; plusUntil?: Date | null }>();
 		const entries = Object.entries(payload.patch);
+		// A choice carried over from a game server's own storage counts from when
+		// the player made it, so the newest one wins whichever server is first (#1494).
+		const when =
+			payload.at === undefined
+				? ctx.occurredAt
+				: new Date(Math.min(payload.at * 1000, ctx.occurredAt.getTime()));
 		// A game server may only store a chat prefix the player may pick, by the
 		// rule of the website and the !settings menu (#729); others are ignored.
 		let viewer: SettingsViewer | null = null;
@@ -110,7 +121,7 @@ export function registerSettings(): void {
 		for (const [key, value] of entries) {
 			const stamp = stampOf(profile?.gameSettingsUpdatedAt, key);
 			// A newer website (or game) write wins over a replayed older one.
-			if (stamp && stamp.getTime() > ctx.occurredAt.getTime()) {
+			if (stamp && stamp.getTime() > when.getTime()) {
 				ignored.push(key);
 				continue;
 			}
@@ -120,7 +131,7 @@ export function registerSettings(): void {
 				continue;
 			}
 			$set[`gameSettings.${key as GameSettingKey}`] = value;
-			$set[`gameSettingsUpdatedAt.${key}`] = ctx.occurredAt;
+			$set[`gameSettingsUpdatedAt.${key}`] = when;
 			applied.push(key);
 		}
 		if (applied.length > 0) {

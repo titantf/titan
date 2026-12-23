@@ -26,9 +26,8 @@ const { versionRoutes } = await import("../version");
 const { getGameVersion, setGameVersion } = await import(
 	"../../../services/servers/game"
 );
-const { STABLE_MANIFEST_URL, syncPublishedBuild } = await import(
-	"../../../services/servers/stable-build"
-);
+const { createBuildFollower, STABLE_MANIFEST_URL, syncPublishedBuild } =
+	await import("../../../services/servers/stable-build");
 
 const { GameVersionModel } = h.db;
 const COMMIT = "2d2e3ad8da9b234ae41e952e7f444460d003ce88";
@@ -124,6 +123,55 @@ describe("published-build-sync", () => {
 		});
 		expect(result).toEqual({ changed: false, reason: "manifest answered 503" });
 		expect((await getGameVersion()).version).toBe("3.1.0.100");
+	});
+});
+
+describe("a server reports its build (#1072)", () => {
+	/** A follower with a hand-moved clock that counts its GitHub reads. */
+	function follower(release: number) {
+		const state = { at: 1_000_000, reads: 0 };
+		const answer = stableFetch(release);
+		const follow = createBuildFollower({
+			fetch: ((url: string) => {
+				state.reads += 1;
+				return answer(url);
+			}) as unknown as typeof fetch,
+			now: () => state.at,
+		});
+		return { follow, state };
+	}
+
+	test("a newer release is published at once, the current one reads nothing", async () => {
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		const { follow, state } = follower(101);
+		expect(await follow("3.1.0.100")).toBeNull();
+		expect(state.reads).toBe(0);
+		expect(await follow("3.1.0.101")).toEqual({
+			changed: true,
+			from: "3.1.0.100",
+			to: "3.1.0.101",
+		});
+		expect((await getGameVersion()).version).toBe("3.1.0.101");
+		expect(await follow("3.1.0.101")).toBeNull();
+		expect(state.reads).toBe(1);
+	});
+
+	test("a server ahead of the release never sets the build and reads GitHub every 15 s at most", async () => {
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		const { follow, state } = follower(100);
+		await follow("9.9.9.9");
+		await follow("9.9.9.9");
+		expect(state.reads).toBe(1);
+		state.at += 15_000;
+		await follow("9.9.9.9");
+		expect(state.reads).toBe(2);
+		expect((await getGameVersion()).version).toBe("3.1.0.100");
+	});
+
+	test("nothing stored yet: left to the job at the API start", async () => {
+		const { follow, state } = follower(100);
+		expect(await follow("3.1.0.100")).toBeNull();
+		expect(state.reads).toBe(0);
 	});
 });
 

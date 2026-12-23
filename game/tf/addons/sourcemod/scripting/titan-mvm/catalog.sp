@@ -7,21 +7,26 @@
 // really is "Wave n/41" in game. A survival or endless mission is one long
 // wave, so the menu says "Survival" or "Endless" there instead of "1 wave"
 // (#1310). A popfile with no wave at all (a templates file) is no mission.
+// A mission made on titan.tf shows the name staff gave it and its maker (#1488).
 
 #define MISSION_WAVES    0 // a mission of `waves` waves
 #define MISSION_SURVIVAL 1 // one long wave of robots until it's beaten ("survival" in the name)
 #define MISSION_ENDLESS  2 // TF2's endless mode (IsEndless 1), or "endless" in the name
 
+/** Bytes of a mission's name in menus, votes and chat, with or without its maker. */
+#define MISSION_LABEL_LEN 96
+
 enum struct MissionEntry
 {
 	char name[PLATFORM_MAX_PATH]; // popfile without ".pop", in its own spelling
-	char label[64];
+	char label[MISSION_LABEL_LEN];
+	char maker[POOL_MAKER_LEN];   // player who made it, empty: not known
 	int tier;                     // index in g_sTierNames
 	int waves;                    // 0: not known
 	int kind;                     // MISSION_*
 }
 
-// Same order and names as Attack on Teufort's mission menu.
+// Same order and names as Attack on Teufort's mission menu and TitanTier_* (titan/difficulty).
 static const char g_sTiers[][] = { "norm", "int", "adv", "exp", "666" };
 char g_sTierNames[][] = { "Normal", "Intermediate", "Advanced", "Expert", "666", "Other" };
 
@@ -79,6 +84,7 @@ ArrayList Catalog_Get()
 		{
 			Catalog_Describe(map, entry);
 		}
+		Pool_Names(entry.name, entry.label, sizeof(entry.label), entry.maker, sizeof(entry.maker));
 		entry.kind = Catalog_KindOf(entry.name, entry.waves, endless);
 		g_hCatalog.PushArray(entry);
 	}
@@ -144,6 +150,19 @@ void Catalog_Label(const char[] popfile, char[] out, int maxlen)
 	strcopy(out, maxlen, Catalog_Find(popfile, entry) ? entry.label : popfile);
 }
 
+/** "Label by Maker", or the label alone when the maker is not known or does not fit. */
+void Catalog_Title(MissionEntry entry, char[] out, int maxlen)
+{
+	if (entry.maker[0] != '\0' && strlen(entry.label) + strlen(entry.maker) + strlen(" by ") < maxlen)
+	{
+		FormatEx(out, maxlen, "%s by %s", entry.label, entry.maker);
+	}
+	else
+	{
+		strcopy(out, maxlen, entry.label);
+	}
+}
+
 int Catalog_Compare(int a, int b, Handle array, Handle data)
 {
 	ArrayList list = view_as<ArrayList>(array);
@@ -156,26 +175,8 @@ int Catalog_Compare(int a, int b, Handle array, Handle data)
 /** Index of a difficulty word ("adv", "advanced2", "2int"), TIER_OTHER for any other word. */
 int Catalog_TierOf(const char[] word)
 {
-	char text[32];
-	int start, len;
-	while (IsCharNumeric(word[start]))
-	{
-		start++;
-	}
-	strcopy(text, sizeof(text), word[start]);
-	for (len = strlen(text); len > 0 && IsCharNumeric(text[len - 1]); len--)
-	{
-		text[len - 1] = '\0';
-	}
-	if (len == 0)
-	{
-		return StrEqual(word, "666") ? 4 : TIER_OTHER;
-	}
-	if (StrEqual(text, "nor", false) || StrEqual(text, "norm", false) || StrEqual(text, "normal", false) || StrEqual(text, "easy", false)) return 0;
-	if (StrEqual(text, "int", false) || StrEqual(text, "intermediate", false)) return 1;
-	if (StrEqual(text, "adv", false) || StrEqual(text, "advanced", false)) return 2;
-	if (StrEqual(text, "exp", false) || StrEqual(text, "expert", false)) return 3;
-	return TIER_OTHER;
+	int tier = Titan_TierOfWord(word, 0);
+	return tier == -1 ? TIER_OTHER : tier;
 }
 
 /** Name and difficulty of a community mission, from what its file name has after the map's name. */

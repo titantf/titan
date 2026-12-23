@@ -1,7 +1,7 @@
-# Map pools and the plugin switch on the game servers
+# Map pools, mission pools and the plugin switch on the game servers
 
-How `titan-server` follows what staff set in the admin panel for one server
-(titantf/titan#690). The website side is `GET /maps/pool`, `GET /plugins/wanted`
+How `titan-server` and `titan-mvm` follow what staff set in the admin panel for
+one server (titantf/titan#690, missions: titantf/titan#1488). The website side is `GET /maps/pool`, `GET /plugins/wanted`
 and `POST /plugins/report` in `/api/game/v1`.
 
 ## Map pool (`titan-server/mappool.sp`, `titan-server/mapvotes.sp`)
@@ -9,8 +9,7 @@ and `POST /plugins/report` in `/api/game/v1`.
 - Read 20 s after a map starts and every 5 minutes. `pool: null` means the server
   uses its own files again.
 - The pool's maps, in order, become the map cycle file (`mapcyclefile`, below
-  `cfg/`). The missions that are off go to `data/titan_missions_off.txt` for
-  `titan-mvm`.
+  `cfg/`). Which missions a map plays comes from the mission pools below.
 - Ultimate Mapchooser (Multi-Mod): each pool entry with a `group` goes into that
   vote group of every UMC map list named by `sm_umc_am/endvote/nominate/rtv/vc_cyclefile`.
   A group the server already had keeps its options (`maps_invote`,
@@ -19,11 +18,45 @@ and `POST /plugins/report` in `/api/game/v1`.
 - Every file written here starts with `// titan map pool <id> version <revision>`.
   The server's own file is kept next to it as `<file>.own`, byte for byte, and is
   put back when the pool is taken away.
-- A map name, mission or group the server cannot use changes nothing. Group names
+- A map name or group the server cannot use changes nothing. Group names
   may not hold `"`, `{`, `}`, `\` or `/` (KeyValues reads `/` as a path), nor
   start or end with a space; the website should refuse them too.
 - Log lines: `Map pool: N maps written to ...`, `Map pool: N maps in vote groups
   written to ...`, `Map pool: ... is the server's own map list again`.
+
+## Mission pool (`titan-mvm/mission-pool*.sp`)
+
+Which MvM missions a server plays (Servers > Mission pools). The website side is
+`GET /mvm/missions`, `GET /mvm/missions/file` and `POST /mvm/missions/report`.
+
+- The list has every mission that is on, for all maps. An installed mission that
+  is not on it is off: not in the random pick, not in `!mission`, and TF2's own
+  Change Mission vote for it is refused.
+- **A map in no pool plays all its installed missions**: a map with none of its
+  missions on uses all of them. **A new mission that ships with the servers, for
+  a map that is in a pool, plays only once it is in a pool too.**
+- Without a list, or with an empty one, every installed mission plays.
+- Missions in `configs/missions-pulled.txt` (#708) never play, also when they
+  are on in a pool.
+- The random pick goes by weight, 1 to 10: a mission with weight 3 comes up
+  three times as often as one with weight 1.
+- Read 20 s after an `mvm_` map starts and every 5 minutes, and kept in
+  `data/titan_missions.txt`: first line the hash of the list, then name, weight,
+  shown name, maker and sha256 with tabs between. While titan.tf is away the
+  last list stays. A new list is used from the next map start, never during a map.
+- Missions made on titan.tf do not ship with the servers. The server fetches
+  their files in parts to `data/titan_missions/<name>.<first 12 of the sha256>.pop`
+  and copies them to `scripts/population/` at the next map start. Files that are
+  no longer on the list are deleted there too. A failed download is tried again
+  with the next answer of the list.
+- The menu and the vote show such a mission as "Name by Maker".
+- Once per map the server reports the list it uses: how many missions it plays,
+  which ones are on but have no file here, whether the map has a nav file and
+  whether rafmod runs. The admin panel makes its warnings from this.
+- Log lines (`titan-mvm`): `Mission pool: N missions on, M installed here, K not
+  on this server, O off, ... map X plays Y` at every map start (K: for maps this
+  server has), `Mission pool: a new list of N missions is used from the next map
+  on`, `Mission pool: fetched ...`, `Mission pool: could not fetch ...`.
 
 ## Plugin report and switch (`titan-server/plugins.sp`, `titan-server/pluginreport.sp`)
 

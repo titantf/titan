@@ -1,9 +1,10 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import type {
-	BanReviewDetail,
-	BanReviewPerson,
+import {
+	type BanReviewDetail,
+	type BanReviewPerson,
+	banLiftText,
 } from "@hype/contracts/ban-reviews";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -50,6 +51,7 @@ export function BanReviewDetailView({
 	const review = data ?? initial;
 	const open = review.status === "open";
 	const root = hasRole(viewerRole, "root");
+	const liftedAs = banLiftText(review.falseBan);
 	return (
 		<>
 			<PageHeader
@@ -77,6 +79,9 @@ export function BanReviewDetailView({
 					<Panel>
 						<PanelTitle title={open ? "The vote so far" : "Result"} />
 						<VoteProgress className="mt-4" review={review} />
+						{liftedAs ? (
+							<p className="mt-4 font-medium text-sm">{liftedAs}</p>
+						) : null}
 						{review.closingNote ? (
 							<p className="mt-4 text-sm">
 								<span className="text-muted-foreground">
@@ -201,10 +206,15 @@ function VotesPanel({ review }: { review: BanReviewDetail }) {
 									size="sm"
 									steamId={v.voter.steamId}
 								/>
-								<span className="flex items-center gap-3">
+								<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
 									<StatusPill tone={v.choice === "lift" ? "good" : "bad"}>
 										{v.choice === "lift" ? "Lift" : "Keep"}
 									</StatusPill>
+									{v.falseBan === null ? null : (
+										<span className="text-muted-foreground text-xs">
+											{banLiftText(v.falseBan)}
+										</span>
+									)}
 									<StaffTime
 										className="text-muted-foreground text-xs"
 										date={v.createdAt}

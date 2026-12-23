@@ -22,6 +22,7 @@ const NEEDS_TITAN = new Set<CommandName>([
 	"chat_open",
 	"chat_send",
 	"get_nav_layout",
+	"get_notice_settings",
 	"get_notifications",
 	"install_content_pack",
 	"list_sessions",
@@ -30,6 +31,7 @@ const NEEDS_TITAN = new Set<CommandName>([
 	"revoke_other_sessions",
 	"revoke_session",
 	"save_nav_layout",
+	"save_notice_settings",
 	"start_sign_in",
 ]);
 

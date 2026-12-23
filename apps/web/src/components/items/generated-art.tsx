@@ -217,7 +217,7 @@ export function Frame({
 	return (
 		<svg
 			aria-label={label}
-			className="size-full"
+			className="size-full select-none"
 			role="img"
 			viewBox="0 0 128 128"
 			xmlns="http://www.w3.org/2000/svg"

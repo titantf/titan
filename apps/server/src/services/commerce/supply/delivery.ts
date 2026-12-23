@@ -187,11 +187,18 @@ export async function deliverOrder(
 	const paidPrice = unitPaidCents(order);
 	const ref = { id: String(order._id), type: "SupplyOrder" };
 	// An order for another player is the buyer's gift (#1106): the copies
-	// carry the gift origin and the drops feed shows them as a gift.
+	// carry the gift origin and the drops feed shows them as a gift, unless
+	// the buyer kept it off the feed (#1061).
 	const cause: ItemCause =
 		String(order.recipientId) === String(order.buyerId)
 			? { origin: "shop", ref }
-			: { actorId: order.buyerId, giftVia: "supply", origin: "gift", ref };
+			: {
+					actorId: order.buyerId,
+					giftVia: "supply",
+					origin: "gift",
+					ref,
+					...(order.offFeed ? { feed: false } : {}),
+				};
 	const inventoryIds: ObjectId[] = [];
 	for (const line of order.items) {
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session

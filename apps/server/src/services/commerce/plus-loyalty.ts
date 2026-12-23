@@ -172,8 +172,14 @@ export async function loadLoyaltyRecords(
 			}>(),
 			PlusSubscriptionModel.find(
 				{ revokedAt: { $ne: null }, userId: uid },
-				{ currentPeriodEnd: 1, revokedAt: 1 }
-			).lean<{ currentPeriodEnd?: Date | null; revokedAt: Date }[]>(),
+				{ currentPeriodEnd: 1, revokedAt: 1, takenMs: 1 }
+			).lean<
+				{
+					currentPeriodEnd?: Date | null;
+					revokedAt: Date;
+					takenMs?: number;
+				}[]
+			>(),
 			staffPerkUntil(uid, now),
 		]);
 
@@ -209,9 +215,11 @@ export async function loadLoyaltyRecords(
 	const removedMs = revoked.reduce(
 		(sum, s) =>
 			sum +
-			(s.currentPeriodEnd
-				? Math.max(0, s.currentPeriodEnd.getTime() - s.revokedAt.getTime())
-				: 0),
+			// Rows from before the taken time was stored: the rest of the period.
+			(s.takenMs ??
+				(s.currentPeriodEnd
+					? Math.max(0, s.currentPeriodEnd.getTime() - s.revokedAt.getTime())
+					: 0)),
 		0
 	);
 	// A lifetime check, not an active one: plusUntil at or past PLUS_LIFETIME.

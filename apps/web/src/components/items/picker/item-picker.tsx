@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { formatNumberFull } from "@/lib/format";
 
+import { FilterPill } from "./facet-select";
 import type { PickerItem, PickerSort } from "./model";
 import { PICKER_GRID, PickerGrid } from "./picker-grid";
 import { PickerToolbar } from "./picker-toolbar";
@@ -30,6 +31,8 @@ export type { PickerItem, PickerSort } from "./model";
 export type { ItemPickerOptions } from "./use-item-picker";
 
 export interface ItemPickerProps<T extends PickerItem> {
+	/** Under an item that is blocked: the button that frees it. */
+	blockedAction?: (item: T) => ReactNode;
 	defaultSort?: PickerSort;
 	/** Shown instead when there is nothing at all to pick. */
 	empty?: ReactNode;
@@ -62,48 +65,41 @@ function Skeleton() {
 
 /** "142 of 300 items", "Picked only" and "Clear filters". */
 function ResultLine<T extends PickerItem>({
+	loading,
 	picker,
 }: {
+	/** The items are on their way: "0 items" would read as "none found". */
+	loading: boolean;
 	picker: ItemPickerState<T>;
 }) {
 	const shown = picker.results.length;
+	let status = `${formatNumberFull(picker.total)} items`;
+	if (loading) {
+		status = "Loading items";
+	} else if (picker.filtered) {
+		status = `${formatNumberFull(shown)} of ${status}`;
+	}
 	const picked = picker.pickedSet.size;
 	return (
 		<div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
 			<span className="tabular-nums" role="status">
-				{picker.filtered
-					? `${formatNumberFull(shown)} of ${formatNumberFull(picker.total)} items`
-					: `${formatNumberFull(picker.total)} items`}
+				{status}
 			</span>
 			{picker.tradableChoice ? (
-				<button
-					aria-pressed={picker.tradableOnly}
-					className={cn(
-						"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						picker.tradableOnly
-							? "bg-brand text-brand-foreground"
-							: "bg-tint text-foreground hover:bg-tint/70"
-					)}
-					onClick={() => picker.set({ tradableOnly: !picker.tradableOnly })}
-					type="button"
+				<FilterPill
+					on={picker.tradableOnly}
+					onChange={(tradableOnly) => picker.set({ tradableOnly })}
 				>
 					Tradable only
-				</button>
+				</FilterPill>
 			) : null}
 			{picked > 0 ? (
-				<button
-					aria-pressed={picker.pickedOnly}
-					className={cn(
-						"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						picker.pickedOnly
-							? "bg-brand text-brand-foreground"
-							: "bg-tint text-foreground hover:bg-tint/70"
-					)}
-					onClick={() => picker.set({ pickedOnly: !picker.pickedOnly })}
-					type="button"
+				<FilterPill
+					on={picker.pickedOnly}
+					onChange={(pickedOnly) => picker.set({ pickedOnly })}
 				>
 					Picked ({picked})
-				</button>
+				</FilterPill>
 			) : null}
 			{picker.filtered ? (
 				<button
@@ -156,6 +152,7 @@ function Results<T extends PickerItem>({
 				<NoMatch onReset={picker.reset} />
 			) : (
 				<PickerGrid
+					blockedAction={props.blockedAction}
 					items={picker.results}
 					meta={props.meta}
 					onToggle={props.onToggle}
@@ -168,7 +165,10 @@ function Results<T extends PickerItem>({
 
 const NONE: readonly never[] = [];
 
-/** The picker in the page: toolbar on top, the grid scrolls in `className`'s height. */
+/**
+ * The picker in the page: toolbar on top, the grid scrolls in `className`'s
+ * height, which a phone's bottom drawer around it must not squeeze.
+ */
 export function ItemPicker<T extends PickerItem>({
 	className,
 	...props
@@ -178,10 +178,13 @@ export function ItemPicker<T extends PickerItem>({
 		onSearch: props.onSearch,
 	});
 	return (
-		<div className={cn("flex min-h-0 flex-col gap-2", className)}>
+		<div className={cn("flex shrink-0 flex-col gap-2", className)}>
 			<PickerToolbar picker={picker} />
 			{props.toolbar}
-			<ResultLine picker={picker} />
+			<ResultLine
+				loading={Boolean(props.loading) && !props.items}
+				picker={picker}
+			/>
 			<div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
 				<Results picker={picker} props={props} />
 			</div>
@@ -259,7 +262,10 @@ function DialogBody<T extends PickerItem>({
 				) : null}
 				<PickerToolbar picker={picker} />
 				{props.toolbar}
-				<ResultLine picker={picker} />
+				<ResultLine
+					loading={Boolean(props.loading) && !props.items}
+					picker={picker}
+				/>
 			</DialogHeader>
 			<div className="-mx-1 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
 				<Results picker={picker} props={props} />

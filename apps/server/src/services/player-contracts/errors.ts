@@ -19,7 +19,7 @@ export const contractNotFound = () =>
 	new PlayerContractError(
 		404,
 		"PLAYER_CONTRACT_NOT_FOUND",
-		"This job does not exist."
+		"This contract does not exist."
 	);
 
 export const contractInvalid = (message: string, field?: string) =>

@@ -3,12 +3,26 @@
 // shown to players come from TitanAPI_OnEventResult (persistent forward, §4.2).
 // Every loot XP gain is also pushed to the level HUD as "+N" (titan-hud only
 // shows titan-economy's live gains once it has them, so loot XP never showed
-// there), and each floor XP badge (medal) shows "XP Medal +N" in the hint
-// panel like titan-economy's XP lines (setting dropXp, #931).
+// there), and each floor XP badge (medal) shows "XP Medal +N" with the level in
+// the hint panel like titan-economy's XP lines (setting dropXp, #931). Text only
+// for XP the server really added: a refused pickup says nothing, and a player at
+// the hourly medal cap no longer picks medals up.
 
 /** Medal XP lines within this many seconds add up to one total. */
 #define LOOT_MEDAL_WINDOW 3.5
+/** Seconds without medals after the server refused one at the hourly cap (then one more try). */
+#define LOOT_MEDAL_CAP_PAUSE 300.0
+/** No answer for a picked-up item or fragment by then: say that it is saved. */
+#define LOOT_SLOW_SECONDS 5.0
 
+/** XP and medals of the answer being read, shown one frame later (Loot_FrameMedalXp). */
+static int g_iLootMedalNewXp[MAXPLAYERS + 1];
+static int g_iLootMedalNewCount[MAXPLAYERS + 1];
+/** Event id of the last medal: a refusal does not say which kind of loot it was for. */
+static char g_sLootMedalEvent[MAXPLAYERS + 1][64];
+/** Event id of the last item or fragment without an answer yet, "" when none. */
+static char s_sLootWait[MAXPLAYERS + 1][64];
+static float g_flLootMedalPausedUntil[MAXPLAYERS + 1];
 static int g_iLootMedalXp[MAXPLAYERS + 1];
 static int g_iLootMedalCount[MAXPLAYERS + 1];
 static float g_flLootMedalAt[MAXPLAYERS + 1];
@@ -22,12 +36,23 @@ void Loot_SetFaucetBreaker(int client, bool breaker)
 	g_bLootFaucetBreaker[client] = breaker;
 }
 
-/** Forget a leaving player's medal total. */
+/** Forget a leaving player's medals. */
 void Loot_ResetClient(int client)
 {
+	g_iLootMedalNewXp[client] = 0;
+	g_iLootMedalNewCount[client] = 0;
+	g_sLootMedalEvent[client][0] = '\0';
+	s_sLootWait[client][0] = '\0';
+	g_flLootMedalPausedUntil[client] = 0.0;
 	g_iLootMedalXp[client] = 0;
 	g_iLootMedalCount[client] = 0;
 	g_flLootMedalAt[client] = 0.0;
+}
+
+/** At the hourly medal cap: medals stay on the floor, as they would give nothing. */
+bool Loot_MedalsPaused(int client)
+{
+	return GetEngineTime() < g_flLootMedalPausedUntil[client];
 }
 
 /** "+N" on the level HUD for XP the server granted (titan-hud's TitanHud_AddLevelXp). */
@@ -40,12 +65,36 @@ static void Loot_PushLevelXp(int client, int xp)
 }
 
 /**
- * Hint line of one medal, the style of titan-economy's XP lines: "XP Medal +N"
- * and "Total +N XP", the total adding up the medals of one burst. Off with the
- * dropXp setting at 0, like the other XP lines.
+ * XP of one medal. The answer's new score and level reach the snapshot right
+ * after its results, so the line is written one frame later, once for all
+ * medals of that answer.
  */
-static void Loot_ShowMedalXp(int client, int xp)
+static void Loot_AddMedalXp(int client, int xp)
 {
+	if (g_iLootMedalNewCount[client] == 0)
+	{
+		RequestFrame(Loot_FrameMedalXp, GetClientUserId(client));
+	}
+	g_iLootMedalNewXp[client] += xp;
+	g_iLootMedalNewCount[client]++;
+}
+
+/**
+ * Hint line of the medals, the style of titan-economy's XP lines: "XP Medal +N"
+ * and "Total +N XP [450/1,000] (12)", the total adding up the medals of one
+ * burst. Off with the dropXp setting at 0, like the other XP lines.
+ */
+public void Loot_FrameMedalXp(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client == 0 || g_iLootMedalNewCount[client] == 0)
+	{
+		return;
+	}
+	int xp = g_iLootMedalNewXp[client];
+	int medals = g_iLootMedalNewCount[client];
+	g_iLootMedalNewXp[client] = 0;
+	g_iLootMedalNewCount[client] = 0;
 	float now = GetEngineTime();
 	if (now - g_flLootMedalAt[client] > LOOT_MEDAL_WINDOW)
 	{
@@ -54,28 +103,54 @@ static void Loot_ShowMedalXp(int client, int xp)
 	}
 	g_flLootMedalAt[client] = now;
 	g_iLootMedalXp[client] += xp;
-	g_iLootMedalCount[client]++;
-	LogMessage("Medal XP: %L +%d XP (%d in a row, +%d)", client, xp, g_iLootMedalCount[client], g_iLootMedalXp[client]);
+	g_iLootMedalCount[client] += medals;
+
 	int mode = 2;
+	int score, level;
+	bool known = false;
 	if (g_bApi)
 	{
 		TitanAPI_GetSetting(client, "dropXp", mode);
+		known = TitanAPI_GetInt(client, "profile.score", score) && TitanAPI_GetInt(client, "profile.level", level);
 	}
-	if (mode <= 0)
+	LogMessage("Medal XP: %L +%d XP (%d medals, %d in a row, +%d), score %d, level %d",
+		client, xp, medals, g_iLootMedalCount[client], g_iLootMedalXp[client], score, level);
+	// An answer can come while the player loads the next map: no panel to write to then.
+	if (mode <= 0 || !IsClientInGame(client))
 	{
 		return;
 	}
-	char amount[24], total[24];
+	char amount[24], total[24], count[24], where[160];
 	Titan_FormatNumber(xp, amount, sizeof(amount));
 	Titan_FormatNumber(g_iLootMedalXp[client], total, sizeof(total));
 	if (g_iLootMedalCount[client] > 1)
 	{
-		PrintHintText(client, "XP Medal +%s\nTotal +%s XP (%d medals)", amount, total, g_iLootMedalCount[client]);
+		Format(count, sizeof(count), " (%d medals)", g_iLootMedalCount[client]);
 	}
-	else
+	if (known)
 	{
-		PrintHintText(client, "XP Medal +%s\nTotal +%s XP", amount, total);
+		int rebirths, spentXp, boostPct;
+		TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
+		char progress[48], levelText[TITAN_LEVEL_TEXT];
+		TitanLevel_FormatProgress(TitanLevel_ShownXp(score, spentXp), progress, sizeof(progress));
+		TitanLevel_Format(level, rebirths, levelText, sizeof(levelText), _, TitanLevel_ReadSeason(client));
+		Format(where, sizeof(where), " %s (%s)", progress, levelText);
 	}
+	PrintHintText(client, "XP Medal +%s\nTotal +%s XP%s%s", amount, total, count, where);
+}
+
+/** Still no answer for the item or fragment this player picked up last (#1467). */
+public Action Timer_LootSlow(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	char eventId[64];
+	pack.ReadString(eventId, sizeof(eventId));
+	if (client != 0 && StrEqual(s_sLootWait[client], eventId))
+	{
+		PrintToChat(client, "\x07FFFFFFThe server is slow. What you picked up is saved and shows here soon.");
+	}
+	return Plugin_Stop;
 }
 
 /** Report a pickup. `rollId`/`role` only for faucets. */
@@ -98,8 +173,33 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 	{
 		payload.SetString("role", role);
 	}
-	TitanAPI_Emit(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS);
+	bool medal = StrEqual(kind, "xpBadge");
+	bool shown = StrEqual(kind, "item") || StrEqual(kind, "fragment");
+	if (shown)
+	{
+		if (TitanAPI_EmitEx(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS,
+			s_sLootWait[client], sizeof(s_sLootWait[])))
+		{
+			DataPack pack;
+			CreateDataTimer(LOOT_SLOW_SECONDS, Timer_LootSlow, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteString(s_sLootWait[client]);
+		}
+	}
+	else if (medal)
+	{
+		TitanAPI_EmitEx(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS,
+			g_sLootMedalEvent[client], sizeof(g_sLootMedalEvent[]));
+	}
+	else
+	{
+		TitanAPI_Emit(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS);
+	}
 	delete payload;
+	if (medal || shown)
+	{
+		TitanAPI_RequestFlush(); // the player waits to see what it gave: not with the next 5 s batch
+	}
 }
 
 /** XP for non-loot pickups (oddities): through titan-economy when loaded, else the counter directly. */
@@ -190,13 +290,21 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		return;
 	}
+	if (StrEqual(eventId, s_sLootWait[client]))
+	{
+		s_sLootWait[client][0] = '\0';
+	}
 	if (status == TitanEvent_Rejected && StrEqual(code, "LOOT_CAP"))
 	{
-		PrintHintText(client, "You reached the loot limit for this hour.");
+		if (g_sLootMedalEvent[client][0] != '\0' && StrEqual(eventId, g_sLootMedalEvent[client]))
+		{
+			g_flLootMedalPausedUntil[client] = GetEngineTime() + LOOT_MEDAL_CAP_PAUSE;
+			LogMessage("Medal XP: %L is at the hourly cap, no medals for %.0f s", client, LOOT_MEDAL_CAP_PAUSE);
+		}
 		return;
 	}
-	// Duplicates were already shown when first applied.
-	if (status != TitanEvent_Applied || result == null)
+	// A duplicate: the server applied it, but its first answer never arrived (#1467).
+	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null)
 	{
 		return;
 	}
@@ -215,7 +323,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	Loot_PushLevelXp(client, xp);
 	if (StrEqual(kind, "xpBadge") && xp > 0)
 	{
-		Loot_ShowMedalXp(client, xp);
+		Loot_AddMedalXp(client, xp);
 	}
 	else if (StrEqual(kind, "xpVial") && xp > 0)
 	{

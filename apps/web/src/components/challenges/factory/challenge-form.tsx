@@ -5,14 +5,16 @@ import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { zonePlace } from "@/lib/zone";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
 import { type PickedReward, RewardItems } from "./reward-items";
 
-import { Field, toIso, toRewards } from "./shared";
+import { Field, toRewards } from "./shared";
 
 export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 	const [form, setForm] = useState({
@@ -23,8 +25,8 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 		parameters: "",
 		points: "10",
 		setId: options.sets[0]?.id ?? "",
-		unlockAt: "",
 	});
+	const unlock = useZonedInput();
 	const [rewards, setRewards] = useState<PickedReward[]>([]);
 	const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [key]: value }));
@@ -36,7 +38,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 					...form,
 					points: Number(form.points) || 0,
 					rewards: toRewards(rewards),
-					unlockAt: toIso(form.unlockAt),
+					unlockAt: unlock.iso,
 				}
 			),
 		onError: (error) => toast.error(errorMessage(error)),
@@ -137,15 +139,15 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				</Field>
 			</div>
 			<Field
-				hint="In UTC. Leave empty to unlock now."
+				hint="Leave empty to unlock now."
 				htmlFor="ch-unlock"
-				label="Unlocks (UTC)"
+				label={`Unlocks (${zonePlace(unlock.zone)})`}
 			>
 				<Input
 					id="ch-unlock"
-					onChange={(e) => set("unlockAt", e.target.value)}
+					onChange={(e) => unlock.onChange(e.target.value)}
 					type="datetime-local"
-					value={form.unlockAt}
+					value={unlock.value}
 				/>
 			</Field>
 			<Field label="Reward items">

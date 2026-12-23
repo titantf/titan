@@ -94,6 +94,21 @@ describe("equippedTitleOf", () => {
 		expect(await equippedTitleOf(player.id)).toBeNull();
 	});
 
+	test("of two copies the Unusual one is worn, with its effect (#1449)", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		const unusual = await InventoryItemModel.create({
+			itemId: copy.itemId,
+			steamId: owner.steamId,
+			unusual: 13,
+			userId: owner.userId,
+		});
+		expect(await equippedTitleOf(player.id)).toMatchObject({
+			inventoryId: String(unusual._id),
+			unusual: { id: 13, name: "Burning Flames" },
+		});
+	});
+
 	test("only the active preset counts", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 1, TITLE_SLOT);
@@ -211,12 +226,12 @@ describe("title gradients (#1343)", () => {
 			toEquippedTitle(
 				{
 					_id: id as never,
-					name: "Gift Giver",
+					name: "Secret Saxton",
 					titleKey: "leaderboard.daily.gift-giver",
 				},
 				"c"
 			).gradient
-		).toBe("sweep 6 FF7A7A FFC36B FF9BD6");
+		).toBe("sweep 6 FF6F6F FFF1DC 7FE08A FFD27A");
 	});
 
 	test("a title's own spec in `function` counts; a solid colour has none", () => {

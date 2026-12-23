@@ -7,7 +7,8 @@ const keyOf = (position: StaffPosition) => `titan:apply-draft:${position}`;
 
 /**
  * Answers of the apply form, kept in this tab's session storage so leaving
- * the page and coming back (Back, Forward, a preview view switch) keeps them.
+ * the page and coming back (Back, Forward, a preview view switch, linking
+ * Discord) keeps them.
  * `initial` (answers the server already knows) fills what the draft lacks.
  * `clear` drops the draft once the application is in.
  */

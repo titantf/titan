@@ -12,7 +12,12 @@ import {
 	type StaffItemFieldChange,
 } from "@hype/contracts/staff-item-registry";
 import type { StaffItemChangeAction } from "@hype/contracts/staff-items";
-import { cleanItemName, type mongoose, StoreItemChangeModel } from "@hype/db";
+import {
+	cleanItemName,
+	type mongoose,
+	ShopDailySaleModel,
+	StoreItemChangeModel,
+} from "@hype/db";
 
 import { logStaffAction } from "../../admin/logs";
 import { CATALOG_CACHE_PREFIX } from "../../commerce/catalog";
@@ -110,6 +115,15 @@ export async function recordChange(
 		],
 		{ session }
 	);
+	if (entry.changes.some((change) => change.field === "sale")) {
+		// A sale set by staff wins over the item's daily deal: it is theirs
+		// now, so the end of the day (commerce/daily-sales.ts) leaves it on.
+		await ShopDailySaleModel.updateMany(
+			{ endedAt: null },
+			{ $pull: { picks: { itemId: entry.item._id } } },
+			{ session }
+		);
+	}
 	await logStaffAction(actor, auditLine(entry), { session });
 }
 

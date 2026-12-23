@@ -16,6 +16,7 @@ import { NO_MENTIONS } from "./mention-links";
 
 const ID = "5f2b8c1d9e7a4b3c2d1e0f9a";
 const hat: LinkedItem = {
+	fn: "70FFCF",
 	id: ID,
 	image: "/assets/items/a hat.png",
 	name: "Hat [New] @admin :pog:",
@@ -29,7 +30,10 @@ const items = new Map<string, LinkedItem>([
 	[`/shop?item=${ID}`, hat],
 	["/items/42", hat],
 	["/item/7", { ...hat, name: "Secret Hat", ownerId: OWNER }],
-	["/items/66", { ...hat, image: EVIL, name: EVIL, quality: EVIL, type: EVIL }],
+	[
+		"/items/66",
+		{ ...hat, fn: EVIL, image: EVIL, name: EVIL, quality: EVIL, type: EVIL },
+	],
 ]);
 const token = itemToken("Old Hat", { place: "shop", ref: ID });
 
@@ -49,6 +53,7 @@ describe("item cards", () => {
 		expect(html).toContain('data-quality="Legendary"');
 		expect(html).toContain('data-image="/assets/items/a hat.png"');
 		expect(html).toContain(`data-item="${ID}"`);
+		expect(html).toContain('data-fn="70FFCF"');
 		expect(html).toContain(">Hat [New] @admin :pog:</a>");
 		expect(html).not.toContain("Old Hat");
 		expect(html).not.toContain("title=");

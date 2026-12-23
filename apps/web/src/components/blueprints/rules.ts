@@ -32,6 +32,28 @@ export function lockOf(item: OwnedItem): CraftLock | null {
 	return item.favourite ? "favourite" : null;
 }
 
+/** The locks a player can take off (unequip, remove the heart, ...). */
+export type FreeableLock = Exclude<CraftLock, "uncraftable">;
+
+/** The lock to take off next, or null when there is none or it stays on. */
+export function freeableLock(item: OwnedItem): FreeableLock | null {
+	const lock = lockOf(item);
+	return lock === "uncraftable" ? null : lock;
+}
+
+const LOCK_FLAG = {
+	equipped: "equipped",
+	favourite: "favourite",
+	listed: "listed",
+	trade: "inTrade",
+} as const satisfies Record<FreeableLock, keyof OwnedItem>;
+
+/** The item without that lock. */
+export const freed = (item: OwnedItem, lock: FreeableLock): OwnedItem => ({
+	...item,
+	[LOCK_FLAG[lock]]: false,
+});
+
 /**
  * Types that an "any item" slot never takes: they have blueprints of their
  * own, and grinding a chest or a card by accident would hurt. A slot that
@@ -161,6 +183,34 @@ export function validatePicks(
 		}
 	}
 	return { issues, ok: Object.keys(issues).length === 0 };
+}
+
+/**
+ * The open slot a freed item goes into: `prefer` when it fits there, else
+ * the first that takes it. None when it is still locked, is in a slot
+ * already, or would break a "same item" row.
+ */
+export function slotFor(
+	blueprint: Blueprint,
+	item: OwnedItem,
+	picks: Picks,
+	inventory: readonly OwnedItem[],
+	prefer?: string
+): Slot | undefined {
+	if (Object.values(picks).some((picked) => picked.id === item.id)) {
+		return;
+	}
+	const rows = inventory.map((row) => (row.id === item.id ? item : row));
+	const before = validatePicks(blueprint, picks, rows).issues;
+	const open = slotsOf(blueprint).filter((slot) => {
+		if (!before[slot.key]) {
+			return false;
+		}
+		const next = { ...picks, [slot.key]: item };
+		const after = validatePicks(blueprint, next, rows).issues;
+		return !after[slot.key] && Object.keys(after).every((key) => before[key]);
+	});
+	return open.find((slot) => slot.key === prefer) ?? open[0];
 }
 
 /** The result is tradable only if every item that went in was tradable. */

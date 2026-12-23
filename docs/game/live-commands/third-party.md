@@ -268,14 +268,14 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_footprints` | admin | `a` | Footprints menu | AlliedModders thread (code excerpt) |
+| `sm_footprints` | player |  | Footprints menu | AlliedModders thread (code excerpt) |
 
 ## TF2 Sheens
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_sheens` | admin | `k` (`sm_sheens_flag`) | Sheens and killstreak effects | AlliedModders thread, v1.2 (server runs 1.1) |
-| `sm_sheen` | admin | `k` (`sm_sheens_flag`) | Sheens and killstreak effects | AlliedModders thread, v1.2 (server runs 1.1) |
+| `sm_sheens` | player |  | Sheens and killstreak effects | AlliedModders thread, v1.2 (server runs 1.1) |
+| `sm_sheen` | player |  | Sheens and killstreak effects | AlliedModders thread, v1.2 (server runs 1.1) |
 
 ## [TF2] Trail Gun
 

@@ -19,6 +19,8 @@
 //     NextBots (pets_tf2/walk.sp) and fly as before when they cannot. CBaseNPC is optional (pets_tf2/cbasenpc.sp):
 //     without it, or on a map without a nav mesh, every pet flies. pets_nextbot 0 makes them all fly. One line
 //     per map says which: "[pets] loaded v<version>, mode nextbot|fallback (cbasenpc=..., navmesh=...)".
+//   - #1444: a pet is free, Titan+ or staff (pets_tf2/access.sp). The menu has a list for each, and a Titan+ pet
+//     needs real Titan+ in the menu, at every spawn and while it is out. The saved pet is never cleared for it.
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -32,6 +34,11 @@
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/common/entity>
+#undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <titan/api> // optional: the player's real Titan+ status (#1444)
+#define REQUIRE_PLUGIN
+#define REQUIRE_EXTENSIONS
 
 public Plugin myinfo =
 {
@@ -76,6 +83,7 @@ enum struct PetInfo
 	int skin;
 	int skins;
 	int flags;
+	int group; // free, Titan+ or staff (access.sp)
 	bool canBeColored;
 	bool hidden;
 	bool missing; // the server does not have the model: not offered, not spawned (#48)
@@ -234,6 +242,7 @@ public void OnClientAuthorized(int client, const char[] auth)
 public void OnClientConnected(int client)
 {
 	ForgetPet(client);
+	Access_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -256,11 +265,17 @@ public void OnClientCookiesCached(int client)
 	g_cName.Get(client, g_Name[client], sizeof g_Name[]);
 }
 
-/** The pet type of the player when it is one pets.cfg has and the server has its model, else 0. */
+/** Whether pets.cfg has pet `type` and the server has its model. */
+bool PetExists(int type)
+{
+	return type > 0 && type <= g_PetCount && !g_Pet[type].missing;
+}
+
+/** The saved pet of the player when it exists and the player may have it, else 0. */
 int PetType(int client)
 {
 	int type = g_Type[client];
-	return type > 0 && type <= g_PetCount && !g_Pet[type].missing ? type : 0;
+	return PetExists(type) && PetAllowed(client, type) ? type : 0;
 }
 
 /** The player's pet entity, or -1. */
@@ -282,22 +297,31 @@ public void OnGameFrame()
 public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client < 1 || !IsClientInGame(client) || PetType(client) == 0)
+	if (client < 1 || !IsClientInGame(client))
 		return;
+	Access_Check(client);
+	if (PetType(client) == 0)
+	{
+		Access_Tell(client);
+		return;
+	}
 	KillPet(client, false);
 	SpawnPet(client);
 }
 
 /**
  * Pets go while edicts are low; a pet that could not spawn (no free edict, #909) is tried again instead of
- * waiting for the next life.
+ * waiting for the next life. Titan+ that ended or came while playing is seen here too (#1444).
  */
 public Action Timer_Missing(Handle timer)
 {
 	RemovePetsIfLow();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
+		if (!IsClientInGame(i) || g_Type[i] == 0)
+			continue;
+		Access_Check(i);
+		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
 			SpawnPet(i);
 	}
 	return Plugin_Continue;
@@ -310,6 +334,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 		KillPet(client, true);
 }
 
+#include "pets_tf2/access.sp"
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"

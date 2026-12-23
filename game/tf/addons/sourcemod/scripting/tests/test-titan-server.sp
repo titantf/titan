@@ -31,10 +31,33 @@ public void OnPluginStart()
 	Tests_Run("Fixes_IsOrphanWeapon left in the world", Test_OrphanWeapon);
 	Tests_Run("Fixes_IsOrphanWeapon held or a disguise", Test_OrphanWeaponNot);
 	Tests_Run("TeamGuard_NeedsRestore Gun Game kill flip and unknown lists", Test_TeamGuard);
+	Tests_Run("PackWarn_Names one pack, more packs", Test_PackWarnNames);
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
+	Tests_Run("Staged_StepAt wait, round end, now", Test_StagedStep);
+	Tests_Run("Staged_WarnMark 10, 5 and 1 min once each", Test_StagedWarn);
 	Tests_End();
+}
+
+void Test_StagedStep()
+{
+	AssertTrue("just staged", Staged_StepAt(0, 10800) == StagedStep_Wait);
+	AssertTrue("a second short", Staged_StepAt(10799, 10800) == StagedStep_Wait);
+	AssertTrue("3 h", Staged_StepAt(10800, 10800) == StagedStep_RoundEnd);
+	AssertTrue("just under 6 h", Staged_StepAt(21599, 10800) == StagedStep_RoundEnd);
+	AssertTrue("6 h", Staged_StepAt(21600, 10800) == StagedStep_Now);
+}
+
+void Test_StagedWarn()
+{
+	AssertTrue("3 h: nothing yet", Staged_WarnMark(10800, 10800, 0) == 0);
+	AssertTrue("10 min left", Staged_WarnMark(21000, 10800, 0) == 10);
+	AssertTrue("not twice", Staged_WarnMark(21030, 10800, 10) == 0);
+	AssertTrue("5 min left", Staged_WarnMark(21300, 10800, 10) == 5);
+	AssertTrue("1 min left", Staged_WarnMark(21540, 10800, 5) == 1);
+	AssertTrue("last mark only once", Staged_WarnMark(21570, 10800, 1) == 0);
+	AssertTrue("first check is late: still starts at 10", Staged_WarnMark(30000, 10800, 0) == 10);
 }
 
 void Test_OrphanWeapon()
@@ -95,6 +118,15 @@ void Test_WelcomeOff()
 	AssertFalse("titan_join_welcome 0", Join_ShouldWelcome(false, true, 42, 0, 2, 1, true));
 }
 
+void Test_PackWarnNames()
+{
+	char names[128];
+	PackWarn_Names("Titan Maps", 1, names, sizeof(names));
+	AssertStrEq("one pack", names, "Titan Maps");
+	PackWarn_Names("Titan Maps", 3, names, sizeof(names));
+	AssertStrEq("three packs", names, "Titan Maps and 2 more");
+}
+
 void Test_NamesFormat()
 {
 	char name[256];
@@ -112,6 +144,8 @@ void Test_NamesFormat()
 	AssertStrEq("no region at all", name, "titan.tf | Test Server");
 	Names_Format("titan.tf | Test Server", "SG", name, sizeof(name));
 	AssertStrEq("region added", name, "titan.tf SG | Test Server");
+	Names_Format("titan.tf | Idle", "HK", name, sizeof(name));
+	AssertStrEq("idle server (#1530)", name, "titan.tf HK | Idle");
 	Names_Format("titan.tf HK - Explore and Adventure - Day 2", "US", name, sizeof(name));
 	AssertStrEq("dash inside the mode stays", name, "titan.tf US | Explore and Adventure - Day 2");
 	Names_Format("Some other server", "US", name, sizeof(name));

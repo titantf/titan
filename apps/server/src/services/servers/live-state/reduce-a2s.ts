@@ -112,6 +112,7 @@ export function applyA2sMiss(
 		const stamp = a2sStamp(now);
 		doc.online = false;
 		doc.since = doc.lastSeenAt ?? now;
+		doc.downSince = doc.since;
 		// Down means nobody is playing: the next start reports players again.
 		doc.playerList = [];
 		doc.players = 0;

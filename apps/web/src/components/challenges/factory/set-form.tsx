@@ -7,14 +7,16 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { zonePlace } from "@/lib/zone";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
 import { type PickedReward, RewardItems } from "./reward-items";
 
-import { Field, OPTIONS_KEY, toIso, toRewards } from "./shared";
+import { Field, OPTIONS_KEY, toRewards } from "./shared";
 
 /** Tick the campaigns that come before this one. */
 function RequiredSets({
@@ -64,13 +66,13 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 		categoryId: options.categories[0]?.id ?? "",
 		code: "",
 		description: "",
-		expiresAt: "",
 		name: "",
 		requirementSetIds: [] as string[],
 		rewardRequirement: "0",
-		unlockAt: "",
 		uses: options.limits?.maxUses ? "1" : "0",
 	});
+	const unlock = useZonedInput();
+	const expiry = useZonedInput();
 	const [rewards, setRewards] = useState<PickedReward[]>([]);
 	const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [key]: value }));
@@ -82,12 +84,12 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 					categoryId: form.categoryId,
 					code: form.code,
 					description: form.description,
-					expiresAt: toIso(form.expiresAt),
+					expiresAt: expiry.iso,
 					name: form.name,
 					requirementSetIds: form.requirementSetIds,
 					rewardRequirement: Number(form.rewardRequirement) || 0,
 					rewards: toRewards(rewards),
-					unlockAt: toIso(form.unlockAt),
+					unlockAt: unlock.iso,
 					uses: Number(form.uses) || 0,
 				}
 			),
@@ -192,27 +194,27 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 			</Field>
 			<div className="grid gap-3 sm:grid-cols-2">
 				<Field
-					hint="In UTC. Leave empty to unlock now."
+					hint="Leave empty to unlock now."
 					htmlFor="set-unlock"
-					label="Unlocks (UTC)"
+					label={`Unlocks (${zonePlace(unlock.zone)})`}
 				>
 					<Input
 						id="set-unlock"
-						onChange={(e) => set("unlockAt", e.target.value)}
+						onChange={(e) => unlock.onChange(e.target.value)}
 						type="datetime-local"
-						value={form.unlockAt}
+						value={unlock.value}
 					/>
 				</Field>
 				<Field
-					hint="In UTC. Leave empty to never expire."
+					hint="Leave empty to never expire."
 					htmlFor="set-expire"
-					label="Expires (UTC)"
+					label={`Expires (${zonePlace(expiry.zone)})`}
 				>
 					<Input
 						id="set-expire"
-						onChange={(e) => set("expiresAt", e.target.value)}
+						onChange={(e) => expiry.onChange(e.target.value)}
 						type="datetime-local"
-						value={form.expiresAt}
+						value={expiry.value}
 					/>
 				</Field>
 			</div>

@@ -236,12 +236,12 @@ describe("player contracts in game", () => {
 			status: "offered",
 		});
 		expect(await cardOf(authorId)).toMatchObject({
-			lockedReason: "You cannot take your own job.",
+			lockedReason: "You cannot take your own contract.",
 			status: "locked",
 		});
 		expect((await acceptJob(B, pc.contractId)).result?.status).toBe("applied");
 		expect((await cardOf(bId))?.lockedReason).toBe(
-			"You already took this job. Each player gets one run."
+			"You already took this contract. Each player gets one run."
 		);
 		await PlayerContractModel.updateOne(
 			{ _id: pc._id },

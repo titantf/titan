@@ -8,7 +8,6 @@ import {
 	dayLabel,
 	deliveryLabel,
 	durationLabel,
-	fromUtcInput,
 	hoursLabel,
 	limitLine,
 	limitReachedText,
@@ -18,7 +17,6 @@ import {
 	orderHours,
 	percentOff,
 	stockPercent,
-	toUtcInput,
 	travelled,
 	utcLabel,
 } from "./format";
@@ -67,7 +65,7 @@ describe("supply format", () => {
 		expect(dayLabel(arrivalAt(now, 72))).toBe("Sun, Mar 7");
 	});
 
-	test("a scheduled moment is written in UTC with the label", () => {
+	test("a moment in UTC carries the label", () => {
 		expect(utcLabel("2027-03-04T12:00:00.000Z")).toBe("Mar 4, 2027, 12:00 UTC");
 		expect(utcLabel("2027-03-04T23:30:00+08:00")).toBe(
 			"Mar 4, 2027, 15:30 UTC"
@@ -156,16 +154,12 @@ describe("supply format", () => {
 		);
 	});
 
-	test("bundle lines and the UTC date field round trip", () => {
+	test("bundle lines", () => {
 		expect(
 			linesLabel([
 				{ name: "Wonder Trail", quantity: 1 },
 				{ name: "Skull Charm", quantity: 2 },
 			])
 		).toBe("1 × Wonder Trail, 2 × Skull Charm");
-		expect(toUtcInput("2027-03-04T12:05:00.000Z")).toBe("2027-03-04T12:05");
-		expect(toUtcInput(null)).toBe("");
-		expect(fromUtcInput("2027-03-04T12:05")).toBe("2027-03-04T12:05:00Z");
-		expect(fromUtcInput("")).toBeNull();
 	});
 });

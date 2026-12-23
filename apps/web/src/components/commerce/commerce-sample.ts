@@ -126,6 +126,7 @@ export const SAMPLE_BILLING: BillingHistory = {
 		slug: "credits",
 		status: "fulfilled",
 	})),
+	subscription: null,
 };
 
 /** The player in the staff order screens: no picture, so none loads. */

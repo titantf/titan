@@ -1,5 +1,6 @@
 // Store items as history and feed rows show them (cleaned name, resolved
 // image). Shared by ./history-views.ts and ./drops-views.ts.
+import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import type { HistoryItem } from "@hype/contracts/item-history";
 import { StoreItemModel } from "@hype/db";
 
@@ -29,6 +30,7 @@ export async function loadHistoryItems(
 				String(def._id),
 				{
 					description: view.description,
+					effect: publicEffectFunction(view),
 					id: String(def._id),
 					image: view.image,
 					name: view.name,

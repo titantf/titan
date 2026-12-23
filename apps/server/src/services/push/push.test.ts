@@ -1,6 +1,6 @@
 // Mobile push: device routes, preferences, the Expo sender (mocked client),
 // the notification → push dispatcher and seeding alerts. Event reminders:
-// event-reminders.test.ts.
+// event-reminders.test.ts. What each switch covers: prefs.test.ts.
 import {
 	afterAll,
 	beforeAll,
@@ -48,8 +48,7 @@ const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 const { notify } = await import("../core/notifications");
-const { isQuietTime, localMinuteOfDay, pushDecision, resolvePrefs } =
-	await import("./prefs");
+const { prefsUpdate, resolvePrefs } = await import("./prefs");
 const { checkReceipts, RECEIPT_GIVE_UP_MS, sendPushes, splitByExperience } =
 	await import("./sender");
 const { pushTextFor } = await import("./content");
@@ -424,14 +423,19 @@ describe("POST/DELETE /api/core/push-tokens", () => {
 /* ------------------------------- preferences ------------------------------ */
 
 describe("notification preferences", () => {
-	test("defaults: push on for every category, no quiet hours", async () => {
+	test("defaults: everything on except Activity, no quiet hours, no quoted text", async () => {
 		const user = await makeUser();
 		const res = await call("GET", "/api/core/settings/notifications", user);
 		expect(res.status).toBe(200);
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
 		expect(prefs.push).toBe(true);
 		expect(prefs.eventReminders).toBe(true);
-		expect(Object.values(prefs.categories).every(Boolean)).toBe(true);
+		expect(prefs.launcher).toBe(true);
+		expect(prefs.launcherQuietInGame).toBe(true);
+		expect(prefs.showPrivateText).toBe(false);
+		const { activity, ...others } = prefs.categories;
+		expect(activity).toBe(false);
+		expect(Object.values(others).every(Boolean)).toBe(true);
 		expect(Object.keys(prefs.categories).sort()).toEqual(
 			[...PUSH_CATEGORIES].sort()
 		);
@@ -470,58 +474,25 @@ describe("notification preferences", () => {
 		expect(badMinute.status).toBe(400);
 	});
 
-	test("pushDecision: master switch, categories, quiet hours (wrapping, zones)", () => {
-		const at = (iso: string) => new Date(iso);
-		expect(pushDecision(null, "trading", at("2026-01-01T12:00:00Z"))).toEqual({
-			allowed: true,
-		});
+	test("Activity starts off until the player sets it, also on old profiles", async () => {
+		// Old profiles stored `true` for every category as a schema default.
 		expect(
-			pushDecision(
-				{ notificationPrefs: { push: false } },
-				"trading",
-				at("2026-01-01T12:00:00Z")
-			)
-		).toEqual({ allowed: false, reason: "disabled" });
-		expect(
-			pushDecision(
-				{ notificationPrefs: { categories: { trading: false } } },
-				"trading",
-				at("2026-01-01T12:00:00Z")
-			)
-		).toEqual({ allowed: false, reason: "category" });
-		const quiet = {
-			notificationPrefs: {
-				quietHours: { enabled: true, end: 480, start: 1320 },
-			},
-			settings: { timezone: "Europe/Berlin" },
-		};
-		// 22:30 Berlin (21:30Z) → quiet; 07:59 Berlin → quiet; 08:00 Berlin → not.
-		expect(pushDecision(quiet, "casino", at("2026-01-01T21:30:00Z"))).toEqual({
-			allowed: false,
-			reason: "quiet_hours",
-		});
-		expect(
-			pushDecision(quiet, "casino", at("2026-01-02T06:59:00Z")).allowed
+			resolvePrefs({ categories: { activity: true } }).categories.activity
 		).toBe(false);
-		expect(
-			pushDecision(quiet, "casino", at("2026-01-02T07:00:00Z")).allowed
-		).toBe(true);
-		// Same-day window, explicit zone overrides the profile zone.
-		const prefs = resolvePrefs({
-			quietHours: {
-				enabled: true,
-				end: 14 * 60,
-				start: 13 * 60,
-				timezone: "UTC",
-			},
+		const user = await makeUser();
+		const res = await call("PATCH", "/api/core/settings/notifications", user, {
+			categories: { activity: true },
+			launcher: false,
+			showPrivateText: true,
 		});
-		expect(isQuietTime(prefs, at("2026-01-01T13:30:00Z"), "Asia/Tokyo")).toBe(
-			true
-		);
-		expect(isQuietTime(prefs, at("2026-01-01T14:00:00Z"), "Asia/Tokyo")).toBe(
-			false
-		);
-		expect(localMinuteOfDay(at("2026-01-01T00:00:00Z"), "Not/AZone")).toBe(0);
+		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
+		expect(prefs.categories.activity).toBe(true);
+		expect(prefs.launcher).toBe(false);
+		expect(prefs.showPrivateText).toBe(true);
+		expect(prefs.push).toBe(true);
+		expect(prefsUpdate({ categories: { activity: false } })).toEqual({
+			"notificationPrefs.activity": false,
+		});
 	});
 });
 
@@ -892,6 +863,10 @@ describe("notification → push dispatcher", () => {
 	test("push text is a fixed template: no user-written text, names or amounts", async () => {
 		const user = await makeUser();
 		await addDevice(user);
+		await ProfileModel.updateOne(
+			{ userId: user.id },
+			{ $set: { "notificationPrefs.activity": true } }
+		);
 		await notify({
 			category: "activity",
 			message:
@@ -1042,7 +1017,8 @@ describe("seeding alerts for favourite servers", () => {
 			await makeUser(),
 			await makeUser(),
 		];
-		const { live, server } = await seedingServer(3, 1, {
+		// More bots than people: the live count is people only (#1526).
+		const { live, server } = await seedingServer(3, 5, {
 			steamIds: [playing.steamId],
 		});
 		await FavoriteServerModel.insertMany([

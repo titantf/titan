@@ -39,6 +39,7 @@ export const TF2_CLASSES = [
 export const STATUS_OPTIONS: { label: string; value: ReviewResult }[] = [
 	{ label: "Pending", value: "pending" },
 	{ label: "Accepted", value: "accepted" },
+	{ label: "Needs changes", value: "changes" },
 	{ label: "Closed", value: "closed" },
 	{ label: "Closed by Mod", value: "closed_mod" },
 ];

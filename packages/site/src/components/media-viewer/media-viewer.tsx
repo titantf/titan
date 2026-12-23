@@ -159,8 +159,9 @@ export function ViewerTrigger({
 
 /**
  * The site's image viewer (@ramka/react): pictures over a dark backdrop,
- * with swipe, pinch and double-click zoom, pull down to close, arrow keys,
- * Esc, and a thumbnail row for 4 or more pictures. `children` are the
+ * with swipe, pinch and double-click zoom, pull down or a click beside the
+ * picture to close (outside-close.ts), arrow keys, Esc, and a thumbnail row
+ * for 4 or more pictures. `children` are the
  * thumbnails that open it (`ViewerTrigger`); `open` and `value` (the open
  * picture's id) may be controlled. `total` counts pictures that are not
  * loaded yet ("12 of 1,574"); `actions` adds buttons for the open picture.

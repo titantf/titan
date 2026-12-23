@@ -195,9 +195,9 @@ export const LEGEND_MAX_HIT = 150;
 export const LEGEND_TOP_COUNT = 10;
 /** The last legend wakes at least this many days before the season ends. */
 export const LEGEND_LAST_WAKE_DAYS_BEFORE_END = 5;
-/** Robot health bounds on one server (the local bar of one spawn). */
+/** Robot health bounds on one server (one spawn's bar); the most is LEGENDS_ROBOT_MAX of titan-legends (x1000, #1464). */
 export const LEGEND_ROBOT_HEALTH_MIN = 1000;
-export const LEGEND_ROBOT_HEALTH_MAX = 200_000;
+export const LEGEND_ROBOT_HEALTH_MAX = 10_000_000;
 /** Pool bounds (sized so an average legend falls in about 3 days). */
 export const LEGEND_POOL_MIN = 10_000;
 export const LEGEND_POOL_MAX = 2_000_000_000;

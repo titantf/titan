@@ -6,6 +6,7 @@ import {
 	isBannedError,
 	isBanOpenPage,
 	leaveForBanned,
+	readBanToken,
 } from "@/lib/ban-lockout";
 
 describe("pages open during a ban", () => {
@@ -22,6 +23,26 @@ describe("pages open during a ban", () => {
 		expect(isBanOpenPage("/banned-players")).toBe(false);
 		expect(isBanOpenPage("/rulesets")).toBe(false);
 		expect(isBanOpenPage("/settings/privacy")).toBe(false);
+	});
+});
+
+describe("the ban token in the link", () => {
+	const now = Date.UTC(2026, 11, 22);
+	const tokenUntil = (ms: number) =>
+		`76561198000000001.${Math.floor(ms / 1000)}.${"a".repeat(43)}`;
+
+	test("a live one is passed on", () => {
+		const token = tokenUntil(now + 60_000);
+		expect(readBanToken(token, now)).toEqual({ expired: false, token });
+	});
+
+	test("an expired one is dropped and reported", () => {
+		expect(readBanToken(tokenUntil(now), now)).toEqual({ expired: true });
+	});
+
+	test("anything else is ignored", () => {
+		expect(readBanToken(undefined, now)).toEqual({ expired: false });
+		expect(readBanToken("76561198000000001", now)).toEqual({ expired: false });
 	});
 });
 

@@ -1,5 +1,5 @@
-// Idle mode (#1211): which titan servers it can join and which one the row
-// offers. The launcher itself starts and stops TF2 (src-tauri/src/idle.rs).
+// Idle mode (#1211): which titan servers it can join and which one PLAY's
+// menu and the row in Settings offer. The launcher itself starts and stops TF2 (src-tauri/src/idle.rs).
 import type { PickOption } from "@hype/ui/components/option-select";
 
 import type { Server } from "./types";
@@ -46,4 +46,19 @@ export function idleServerName(
 ): string | null {
 	const server = servers?.find((s) => s.serverId === saved);
 	return server ? nameOf(server) : null;
+}
+
+/** Why Start can't be pressed now, or null. */
+export function idleBlocker(
+	running: boolean,
+	loading: boolean,
+	count: number
+): string | null {
+	if (running) {
+		return "TF2 is running. Close it to start Idle mode.";
+	}
+	if (loading) {
+		return null;
+	}
+	return count === 0 ? "No Titan server can be joined right now." : null;
 }

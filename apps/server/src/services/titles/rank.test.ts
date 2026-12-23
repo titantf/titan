@@ -31,7 +31,7 @@ import {
 } from "./periods";
 import { compareRanked, pickWinner, rank, withoutOwnerBoost } from "./rank";
 
-const TITLE_NAME_RE = /^[A-Z][a-z]+ [A-Z][a-z]+$/;
+const TITLE_NAME_RE = /^[A-Z][a-z]+(?: [A-Za-z][a-z]*){1,2}$/;
 
 const at = (iso: string) => new Date(iso);
 const row = (
@@ -145,21 +145,29 @@ describe("UTC days and weeks", () => {
 });
 
 describe("the catalogue", () => {
-	test("eight to ten daily titles, two-word names, at most four tones", () => {
+	test("eight to ten daily titles, short plain names, at most four tones", () => {
 		expect(DAILY_TITLES.length).toBeGreaterThanOrEqual(8);
 		expect(DAILY_TITLES.length).toBeLessThanOrEqual(10);
 		for (const def of DAILY_TITLES) {
-			// Two plain words: no punctuation, no emoji.
+			// Two or three plain words: no punctuation, no emoji.
 			expect(def.name).toMatch(TITLE_NAME_RE);
 			expect(def.minimum).toBeGreaterThan(1);
 			expect(def.period).toBe("day");
 		}
-		const tones = new Set(ALL_TITLES.map((def) => def.tone));
+		const tones = new Set(DAILY_TITLES.map((def) => def.tone));
 		expect(tones.size).toBeLessThanOrEqual(4);
-		expect([...tones].every((tone) => TITLE_TONES.includes(tone))).toBe(true);
+		expect(ALL_TITLES.every((def) => TITLE_TONES.includes(def.tone))).toBe(
+			true
+		);
 		expect(new Set(ALL_TITLES.map((def) => def.id)).size).toBe(
 			ALL_TITLES.length
 		);
+	});
+
+	test("each region owner has a globe and a colour of its own (#1432)", () => {
+		const own = PLAYER_REGIONS.length;
+		expect(new Set(REGION_TITLES.map((def) => def.icon)).size).toBe(own);
+		expect(new Set(REGION_TITLES.map((def) => def.tone)).size).toBe(own);
 	});
 
 	test("one region owner title per region; they outrank every daily title", () => {
@@ -199,8 +207,8 @@ describe("the catalogue", () => {
 		expect(titleValueText("region-owner:sea", 412_300)).toBe(
 			"earned 412,300 XP in game"
 		);
-		expect(titleTooltip({ id: "gift-giver", others: ["Clock Puncher"] })).toBe(
-			"Gift Giver, title of the day. Also holds Clock Puncher"
+		expect(titleTooltip({ id: "gift-giver", others: ["Lives in Spawn"] })).toBe(
+			"Secret Saxton, title of the day. Also holds Lives in Spawn"
 		);
 		expect(titleTooltip({ id: "region-owner:sea" })).toBe(
 			"Owner of Southeast Asia, region owner this week"

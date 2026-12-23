@@ -11,7 +11,7 @@ export const administrationArticles: HelpPackArticle[] = [
 | Role | Who can apply |
 |---|---|
 | Moderator | Any player who meets the requirements |
-| Admin | Current Titan moderators only |
+| Admin | Titan moderators with a record on the team |
 | Hero | Any player who is not staff (a community title, not a staff role) |
 
 ## Moderator requirements
@@ -22,6 +22,16 @@ export const administrationArticles: HelpPackArticle[] = [
 - You do not hold a moderating position or higher in another community.
 
 All requirements must be true before you can apply.
+
+## Admin requirements
+
+Admin comes after Moderator. Your account is checked for all of this when you apply:
+
+- You are a moderator now, and have been for at least 90 days.
+- You handled 2 reports, tickets or appeals in the last 30 days.
+- You have 300 hours on Titan servers and played on 12 of the last 30 days.
+- You are level 50 or higher.
+- Your account is at least 90 days old, with Discord linked and no bans in the last 180 days.
 
 ## How to apply
 
@@ -49,7 +59,7 @@ Related: [What can moderators and admins do?](/help) · [Applications docs](http
 		featured: false,
 		legacy: false,
 		number: 213,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T18:30:00.000Z",
 		slug: "administration-apply-to-join-the-team",
 		title: "How do I apply to join the staff team?",
 	},
@@ -165,7 +175,7 @@ Admins can do everything a moderator can, plus:
 - Grant Titanium items, but never to themselves.
 - Manage contract restocks and rewards.
 
-Only current moderators can become admins.
+Only current moderators can become admins, after at least 90 days on the team.
 
 ## Owners
 
@@ -188,7 +198,7 @@ Related: [How do I apply to join the staff team?](/help) · [Applications docs](
 		featured: false,
 		legacy: false,
 		number: 216,
-		revised: "2026-12-19T00:00:00.000Z",
+		revised: "2026-12-22T18:30:00.000Z",
 		slug: "administration-staff-roles",
 		title: "What can moderators and admins do?",
 	},
@@ -212,7 +222,7 @@ A **Hero** is a community title, not a staff role. Heroes report players, bugs a
 
 ## Can I join?
 
-Yes. Moderator and Hero applications are open to players who meet the requirements, and admin applications are open to current moderators. See [Applications](/apply).
+Yes. Moderator and Hero applications are open to players who meet the requirements, and admin applications are open to moderators with at least 90 days on the team. See [Applications](/apply).
 
 ## How do I reach the team?
 
@@ -223,7 +233,7 @@ Related: [Who is responsible for the moderation team?](/help) · [Staff roles do
 		featured: false,
 		legacy: true,
 		number: 6,
-		revised: "2026-12-19T00:00:00.000Z",
+		revised: "2026-12-22T18:30:00.000Z",
 		slug: "administration-what-is-team-titan",
 		title: "What is Team Titan?",
 	},
@@ -234,7 +244,7 @@ Related: [Who is responsible for the moderation team?](/help) · [Staff roles do
 ## How the team is organised
 
 - **Owners** (shown with the **Admin** mark) run the network. Staff roles, balances and sponsored server billing stay with them.
-- **Admins** look after the network itself, such as game servers, site alerts and shop orders. Only current moderators can apply to become an admin.
+- **Admins** look after the network itself, such as game servers, site alerts and shop orders. Only moderators with at least 90 days on the team can apply to become an admin.
 - **Moderators** handle reports, tickets, bans, ban appeals and forum moderation, and use the in-game admin menu.
 
 ## How people join
@@ -254,7 +264,7 @@ Related: [What is Team Titan?](/help) · [Applications docs](https://titan.tf/do
 		featured: false,
 		legacy: true,
 		number: 15,
-		revised: "2026-12-19T00:00:00.000Z",
+		revised: "2026-12-22T18:30:00.000Z",
 		slug: "administration-who-runs-the-moderation-team",
 		title: "Who is responsible for the moderation team?",
 	},

@@ -22,6 +22,48 @@
 #define TITAN_MENU_KEY_EXIT 10
 /** Items a page panel holds above its Back / Next / Exit keys. */
 #define TITAN_MENU_PAGE_ITEMS 7
+/**
+ * Visible characters of one list line (#1269): a menu item or side panel line
+ * this long fits next to its "1." key at every resolution. Longer text goes on
+ * a details page (Titan_WrapText) instead of running off the screen.
+ */
+#define TITAN_MENU_WIDTH 32
+
+/**
+ * The first line of `text` cut to `width` visible characters: when it is
+ * longer it ends with ".." after a whole UTF-8 character. Returns the bytes
+ * written.
+ */
+stock int TitanMenu_Fit(char[] out, int maxlen, const char[] text, int width = TITAN_MENU_WIDTH)
+{
+	int keep = width > 2 ? width - 2 : width;
+	int chars = 0;
+	int keepAt = -1;
+	int end = 0;
+	while (text[end] != '\0' && text[end] != '\n')
+	{
+		if ((text[end] & 0xC0) != 0x80)
+		{
+			if (chars == keep)
+			{
+				keepAt = end;
+			}
+			chars++;
+		}
+		end++;
+	}
+	if (chars <= width || keepAt < 0)
+	{
+		return strcopy(out, end + 1 < maxlen ? end + 1 : maxlen, text);
+	}
+	while (keepAt > 0 && text[keepAt - 1] == ' ')
+	{
+		keepAt--;
+	}
+	strcopy(out, keepAt + 1 < maxlen ? keepAt + 1 : maxlen, text);
+	StrCat(out, maxlen, "..");
+	return strlen(out);
+}
 
 /** Room for a formatted menu title (SourceMod caps the whole menu at 512 bytes). */
 #define TITAN_MENU_TITLE_LEN 1024

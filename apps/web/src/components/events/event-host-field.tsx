@@ -26,7 +26,8 @@ export const pickedFromProfile = (
  * Who hosts the event. Staff pick the host with the shared player search (a
  * bottom sheet on phones); a new event without a pick is hosted by its
  * creator. Admins can also have Titan host it (no player). Players see the
- * host only: their events are always their own.
+ * host only: their events are always their own. So does a moderator who only
+ * co-hosts the event.
  */
 export function EventHostField({
 	admin,
@@ -46,6 +47,7 @@ export function EventHostField({
 	onHostChange: (player: PickedPlayer | null) => void;
 	onSystemChange: (system: boolean) => void;
 	picked: PickedPlayer | null;
+	/** May pick the host. */
 	staff: boolean;
 	system: boolean;
 }) {

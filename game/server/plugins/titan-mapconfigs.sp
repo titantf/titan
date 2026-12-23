@@ -15,7 +15,7 @@
 
 public Plugin myinfo = {
 	name = "titan-mapconfigs",
-	author = "myst, titan",
+	author = "myst, Titan",
 	description = "Per-map gamemode configs (old Hub loader)",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"

@@ -294,24 +294,16 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 	}
 }
 
-/** "*DEAD* " part: the equipped tag when there is one, else the legacy text; spectators only with a tag. */
-static void Say_StateTag(int client, bool dead, bool spectator, char[] out, int maxlen)
+/** "*DEAD* ", "*SPEC*(TEAM) ": TF2's words, or the equipped tag between the same stars (Titan_ChatState, #1535). */
+static void Say_StateTag(int client, bool teamOnly, char[] out, int maxlen)
 {
-	out[0] = '\0';
-	if (dead)
+	if (GetClientTeam(client) <= 1)
 	{
-		if (g_Cache[client].deadTag[0] != '\0')
-		{
-			Format(out, maxlen, "\x07%s%s\x01 ", g_Cache[client].deadTagColor, g_Cache[client].deadTag);
-		}
-		else
-		{
-			strcopy(out, maxlen, "*DEAD* ");
-		}
+		Titan_ChatState(false, true, teamOnly, g_Cache[client].specTag, g_Cache[client].specTagColor, out, maxlen);
 	}
-	else if (spectator && g_Cache[client].specTag[0] != '\0')
+	else
 	{
-		Format(out, maxlen, "\x07%s%s\x01 ", g_Cache[client].specTagColor, g_Cache[client].specTag);
+		Titan_ChatState(!IsPlayerAlive(client), false, teamOnly, g_Cache[client].deadTag, g_Cache[client].deadTagColor, out, maxlen);
 	}
 }
 
@@ -329,8 +321,8 @@ static void Say_Divider(int client, char[] out, int maxlen)
 }
 
 /**
- * The styled part of a chat line of `client`: rank prefix, styled name (paints,
- * title, tags), divider and the message in its chat paint. The local chat and
+ * A chat line of `client`: the state (*DEAD*, *SPEC*, (TEAM)), rank prefix, styled name
+ * (paints, title, tags), divider and the message in its chat paint. The local chat and
  * the cross-server relay (global.sp, titantf/titan#813) both draw a line with
  * this, so a relayed line looks exactly like a local one. `mentions` tells the
  * @mentioned players on this server (local lines only).
@@ -360,21 +352,19 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 		Format(message, sizeof(message), "%s%s", C_WHITE, message);
 	}
 
-	char name[CHAT_MAX_FORMATTED], divider[48];
+	char state[96], name[CHAT_MAX_FORMATTED], divider[48];
+	Say_StateTag(client, teamOnly, state, sizeof(state));
 	Format_ChatName(client, name, sizeof(name));
 	Say_Divider(client, divider, sizeof(divider));
-	Format(out, maxlen, "%s%s%s", name, divider, message);
+	Format(out, maxlen, "\x01%s%s%s%s", state, name, divider, message);
 }
 
 /** Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp). */
 void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoiler)
 {
-	char styled[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED], state[96];
-	Say_FormatStyled(client, original, teamOnly, spoiler, true, styled, sizeof(styled));
+	char line[CHAT_MAX_FORMATTED];
+	Say_FormatStyled(client, original, teamOnly, spoiler, true, line, sizeof(line));
 	int team = GetClientTeam(client);
-	bool dead = !IsPlayerAlive(client) && team > 1;
-	Say_StateTag(client, dead, team <= 1, state, sizeof(state));
-	Format(line, sizeof(line), "\x01%s%s%s", state, teamOnly ? "(TEAM) " : "", styled);
 
 	// Everyone gets the same line: no admin level for staff viewers either (#1308).
 	for (int target = 1; target <= MaxClients; target++)

@@ -39,6 +39,8 @@
 #define BREAKER_COOLDOWN_MAX 60
 /** FailIfOffline emits fail fast while a lane request has been in flight this long. */
 #define LANE_STALL_SECONDS 5
+/** HTTP timeout of a batch a player waits on: a hung request is sent again (the server dedupes) while they still look. */
+#define URGENT_TIMEOUT_SECONDS 6
 /** After recovery every connected player is refetched spread over this many seconds. */
 #define RECOVERY_REFRESH_SPREAD 30
 /** Successful batches in a row before a halved g_iMaxBatch doubles again (413 recovery). */
@@ -84,6 +86,7 @@ int g_iNextMisconfiguredProbe;
 bool g_bProbing;
 bool g_bInFlight;
 int g_iInFlightSince;
+int g_iInFlightTimeout; // of the request in flight: shorter when a player waits on it
 int g_iRequestSerial;
 ArrayList g_InFlightSeqs;          // seqs of the batch in flight
 bool g_bFlushRequested;
@@ -206,7 +209,7 @@ void SetApiState(TitanApiState state, const char[] reason = "")
 	}
 	else
 	{
-		LogMessage("%s state %d -> %d", PLUGIN_TAG, old, state);
+		LogMessage("%s state %d -> %d%s%s", PLUGIN_TAG, old, state, reason[0] != '\0' ? ": " : "", reason);
 	}
 	Call_StartForward(g_fwdStateChanged);
 	Call_PushCell(old);

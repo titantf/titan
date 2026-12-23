@@ -23,7 +23,8 @@
 /**
  * A law module progressed for `client` (code = LAW_*). `client2` is the other
  * player involved (victim, healer target, …) or 0; `extra` is the module's
- * additional value (custom kill/damage type) or -1.
+ * additional value or -1: the custom kill/damage type, or on complete_mission
+ * the seconds since wave 1 started (-1 when that start is unknown).
  */
 forward void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra);
 
@@ -40,6 +41,12 @@ native bool Law_Progress(int client, int client2, const char[] code, int points 
  * @return            False when this event has no such weapon: use the held one.
  */
 native bool Law_GetEventWeapon(int client, int &index, char[] classname, int maxlen);
+
+/**
+ * Was the hit of this event a critical hit of `client`? Answers inside
+ * Titan_OnLaw for a damage or kill event; false in every other event.
+ */
+native bool Law_GetEventCrit(int client);
 
 // The interface, one concern per file under include/titan/law/:
 #include <titan/law/codes>      // LAW_* module codes
@@ -62,5 +69,6 @@ public void __pl_titan_law_SetNTVOptional()
 {
 	MarkNativeAsOptional("Law_Progress");
 	MarkNativeAsOptional("Law_GetEventWeapon");
+	MarkNativeAsOptional("Law_GetEventCrit");
 }
 #endif

@@ -32,7 +32,7 @@ import { Num } from "@/components/core/num";
 import { ApiError, api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { formatUtcDate } from "@/lib/utc";
+import { formatUtcDate, formatViewerDate } from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
@@ -165,6 +165,9 @@ export function PostRow({
 	const name = postName(row);
 	// Drafts open for admins only: a moderator gets plain text, not a dead link.
 	const linked = published || canManage;
+	// Patch notes are dated by day, the same day for everybody.
+	const patch = kind !== "blog";
+	const dateText = patch ? formatUtcDate : formatViewerDate;
 	return (
 		<TableRow>
 			<TableCell className="whitespace-normal py-2.5 pl-3">
@@ -186,7 +189,7 @@ export function PostRow({
 				{/* Phone: the date and the views have no column of their own. */}
 				<p className="text-muted-foreground text-xs tabular-nums md:hidden">
 					{published && row.publishedAt
-						? `${formatUtcDate(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
+						? `${dateText(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
 						: "Not published"}
 				</p>
 			</TableCell>
@@ -200,7 +203,12 @@ export function PostRow({
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
 				{published ? (
-					<StaffTime date={row.publishedAt} dateOnly empty="No date" />
+					<StaffTime
+						date={row.publishedAt}
+						dateOnly
+						empty="No date"
+						utcDay={patch}
+					/>
 				) : (
 					<span className="text-muted-foreground">Not published</span>
 				)}

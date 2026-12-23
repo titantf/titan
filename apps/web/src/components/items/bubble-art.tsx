@@ -47,7 +47,7 @@ export function BubbleArt({ phrase }: { phrase: string }) {
 	return (
 		<svg
 			aria-label={phrase}
-			className="size-full"
+			className="size-full select-none"
 			role="img"
 			viewBox="0 0 128 128"
 			xmlns="http://www.w3.org/2000/svg"

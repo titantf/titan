@@ -66,14 +66,6 @@ describe("flair model", () => {
 		expect(othersOffRule(null)).not.toContain(":not(");
 	});
 
-	test("with others off, only the viewer's flair hat hides their Santa hat", () => {
-		expect(othersOffRule(ME)).toContain(
-			`html[data-flair-others=off] [data-flair-hat][data-flair-owner=u${ME}] [data-season-decor]{display:none}`
-		);
-		expect(othersOffRule(null)).not.toContain("data-season-decor");
-		expect(othersOffRule("x</style>")).not.toContain("data-season-decor");
-	});
-
 	test("drawsFlair follows the same rule as the CSS", () => {
 		expect(drawsFlair(OTHER, ME, true)).toBe(true);
 		expect(drawsFlair(OTHER, ME, false)).toBe(false);

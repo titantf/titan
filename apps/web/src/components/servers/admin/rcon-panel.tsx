@@ -9,7 +9,6 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Field, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import {
 	Select,
 	SelectContent,
@@ -37,6 +36,8 @@ import { ADMIN_RCON_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { PanelCard } from "./panel-card";
+import { CommandInput } from "./rcon/command-input";
+import { useRconConfirm } from "./rcon/use-rcon-confirm";
 
 interface RconData {
 	online: {
@@ -70,9 +71,9 @@ export function RconPanel() {
 	const [serverId, setServerId] = useState("");
 	const [command, setCommand] = useState("");
 	const run = useMutation({
-		mutationFn: () =>
+		mutationFn: (line: string) =>
 			api.post<{ message: string }>("/api/servers/admin/rcon", {
-				command,
+				command: line,
 				serverId,
 			}),
 		onError: (e) =>
@@ -85,6 +86,8 @@ export function RconPanel() {
 			queryClient.invalidateQueries({ queryKey: ADMIN_RCON_KEY });
 		},
 	});
+
+	const { ask, dialog } = useRconConfirm(run.mutate);
 
 	if (isPending) {
 		return <Skeleton className="h-64 w-full" />;
@@ -111,8 +114,8 @@ export function RconPanel() {
 						className="grid gap-3 md:grid-cols-[minmax(0,320px)_1fr_auto] md:items-end"
 						onSubmit={(e) => {
 							e.preventDefault();
-							if (serverId && command.trim()) {
-								run.mutate();
+							if (serverId && command.trim() && !run.isPending) {
+								ask(command);
 							}
 						}}
 					>
@@ -136,12 +139,13 @@ export function RconPanel() {
 						</Field>
 						<Field>
 							<FieldLabel htmlFor="rcon-command">Command</FieldLabel>
-							<Input
+							<CommandInput
 								className="font-mono"
 								id="rcon-command"
 								maxLength={2000}
-								onChange={(e) => setCommand(e.target.value)}
+								onValueChange={setCommand}
 								placeholder="sm_kick meanie"
+								serverId={serverId}
 								value={command}
 							/>
 						</Field>
@@ -152,6 +156,7 @@ export function RconPanel() {
 							Run
 						</Button>
 					</form>
+					{dialog}
 					{data?.online.length === 0 ? (
 						<p className="mt-3 text-muted-foreground text-xs">
 							No server has sent a heartbeat in the last 3 minutes.

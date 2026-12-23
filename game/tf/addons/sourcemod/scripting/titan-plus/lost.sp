@@ -8,8 +8,8 @@
 // a player in game (the server copies their stored trails). "Random (once)"
 // in the menu picks one effect now and saves that effect, not "Random".
 //
-// The trails stay until death, team change, disconnect or cloak (back on
-// uncloak); each particle point is one entity, checked against the limit.
+// The trails stay until death, team change, disconnect or while the player is
+// hidden (titan/hidden.inc; back after); each particle point is one entity, checked against the limit.
 //
 // The particle list (lost_data.sp, generated from the game's item schema by
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
@@ -123,6 +123,10 @@ void Lost_Spawn(int client)
 		return;
 	}
 	Lost_Remove(client);
+	if (Titan_IsHidden(client)) // they come back when the player shows again (#1446)
+	{
+		return;
+	}
 	float pos[3];
 	GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
 	char particle[LOST_VALUE_MAX];

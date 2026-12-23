@@ -3,7 +3,8 @@
 // list, mvm_* maps) is matched with the stock popfiles plus those of
 // scripts/population/ (setup.sh installs the Machine Attacks popfiles there);
 // each popfile belongs to the map with the longest name it starts with. On map
-// start one popfile of the current map is chosen with `tf_mvm_popfile`.
+// start one popfile of the current map is chosen with `tf_mvm_popfile`. Staff
+// switch missions on and off in the admin panel (mission-pool.sp, #1488).
 //
 // rafmod refuses every mission name in the first ten seconds of a map until
 // somebody votes for one (it takes the start of the map for a vote), so a fresh
@@ -13,7 +14,10 @@
 // Players change the mission from a menu (catalog.sp, menu.sp, vote.sp).
 //
 // configs/missions-pulled.txt (game/custom/mvm) names missions that are never picked or offered: they crash, hang or
-// stop in a wave (#708). It covers the old servers' missions in tf/custom too, which win over a repo copy.
+// stop in a wave (#708). It covers the old servers' missions in tf/custom too, which win over a repo copy. The missions
+// of a map in configs/titan-map-trial.txt are in play on that one server all the same (#1453).
+
+#include <titan/common/map-trial>
 
 #define POPULATION_PATH "scripts/population/"
 #define RAFMOD_VOTE_WINDOW 10.5
@@ -65,6 +69,7 @@ void Mission_Init()
 {
 	g_hPopfiles = new StringMap();
 	g_hMvmMaps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	Pool_Init();
 	Mission_GenerateMapData();
 	AddCommandListener(Mission_OnPopfileCommand, "tf_mvm_popfile");
 }
@@ -112,7 +117,7 @@ bool Mission_BetweenWaves()
 		|| (resource != -1 && GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves") != 0);
 }
 
-/** The missions of every known map; the current map is always one of them. */
+/** The missions of every known map that staff have on (mission-pool.sp); the current map is always one of them. */
 void Mission_GenerateMapData()
 {
 	for (int i = 0; i < g_hMvmMaps.Length; i++)
@@ -127,6 +132,7 @@ void Mission_GenerateMapData()
 	}
 	g_hPopfiles.Clear();
 	g_hMvmMaps.Clear();
+	Pool_BeginListing();
 
 	char map[PLATFORM_MAX_PATH];
 	int serial = -1;
@@ -155,14 +161,9 @@ void Mission_GenerateMapData()
 		Mission_CountNoMap(Mission_AddPopfile(g_sStockMissions[i][0]), g_sStockMissions[i][0], noMap, noMapExample);
 	}
 	DirectoryListing dir = DirExists(POPULATION_PATH, true) ? OpenDirectory(POPULATION_PATH, true) : null;
-	if (dir == null)
-	{
-		Mission_LogNoMap(noMap, noMapExample);
-		return;
-	}
 	char file[PLATFORM_MAX_PATH];
 	FileType type;
-	while (dir.GetNext(file, sizeof(file), type))
+	while (dir != null && dir.GetNext(file, sizeof(file), type))
 	{
 		int len = strlen(file);
 		if (type == FileType_File && len > 4 && StrContains(file, "mvm_", false) == 0 && StrEqual(file[len - 4], ".pop", false))
@@ -172,6 +173,7 @@ void Mission_GenerateMapData()
 		}
 	}
 	delete dir;
+	Pool_EndListing();
 	Mission_LogNoMap(noMap, noMapExample);
 }
 
@@ -225,17 +227,22 @@ int Mission_FindName(ArrayList list, const char[] name)
 	return -1;
 }
 
-/**
- * The popfile belongs to the known map with the longest name it starts with, in
- * any case: mvm_TrainHouse_Exp_Expert.pop is for mvm_trainhouse. It keeps its own
- * spelling, since file names on Linux are case-sensitive.
- */
-bool Mission_AddPopfile(const char[] popfile)
+/** The missions in play of a map, by its index in g_hMvmMaps. Not yours to delete. */
+ArrayList Mission_ListOf(int index)
 {
-	if (Mission_Pulled(popfile))
-	{
-		return true;
-	}
+	char map[PLATFORM_MAX_PATH];
+	ArrayList list;
+	g_hMvmMaps.GetString(index, map, sizeof(map));
+	g_hPopfiles.GetValue(map, list);
+	return list;
+}
+
+/**
+ * The known map with the longest name the popfile starts with, in any case:
+ * mvm_TrainHouse_Exp_Expert.pop is for mvm_trainhouse. Its index, or -1.
+ */
+int Mission_MapOf(const char[] popfile)
+{
 	int best = -1;
 	int bestLen = -1;
 	char map[PLATFORM_MAX_PATH];
@@ -249,13 +256,27 @@ bool Mission_AddPopfile(const char[] popfile)
 			bestLen = len;
 		}
 	}
-	if (best == -1)
+	return best;
+}
+
+/**
+ * Adds an installed mission to its map, unless it is pulled or staff have it off.
+ * It keeps its own spelling, since file names on Linux are case-sensitive. False
+ * when its map is not installed.
+ */
+bool Mission_AddPopfile(const char[] popfile)
+{
+	if (Mission_Pulled(popfile))
+	{
+		return true;
+	}
+	int map = Mission_MapOf(popfile);
+	if (map == -1)
 	{
 		return false;
 	}
-	g_hMvmMaps.GetString(best, map, sizeof(map));
-	ArrayList list;
-	if (g_hPopfiles.GetValue(map, list) && Mission_FindName(list, popfile) == -1)
+	ArrayList list = Mission_ListOf(map);
+	if (Pool_Take(popfile, map) && Mission_FindName(list, popfile) == -1)
 	{
 		list.PushString(popfile);
 	}
@@ -292,7 +313,7 @@ void Mission_ReadPulled()
 	LogMessage("%d missions are out of play (%s).", g_hPulled.Size, PULLED_PATH);
 }
 
-/** True for a mission of PULLED_PATH, upper and lower case alike. */
+/** True for a mission of PULLED_PATH, upper and lower case alike, unless its map is on trial here. */
 bool Mission_Pulled(const char[] popfile)
 {
 	if (g_hPulled == null)
@@ -303,7 +324,7 @@ bool Mission_Pulled(const char[] popfile)
 	strcopy(key, sizeof(key), popfile);
 	Mission_Lower(key);
 	bool pulled;
-	return g_hPulled.GetValue(key, pulled);
+	return g_hPulled.GetValue(key, pulled) && !Titan_OnMapTrial(popfile);
 }
 
 void Mission_Lower(char[] text)
@@ -331,13 +352,10 @@ ArrayList Mission_CurrentPopfiles()
 		Mission_GenerateMapData();
 		index = Mission_FindMap(map);
 	}
-	g_hMvmMaps.GetString(index, map, sizeof(map));
-	ArrayList list;
-	g_hPopfiles.GetValue(map, list);
-	return list;
+	return Mission_ListOf(index);
 }
 
-/** Legacy MvM_LoadRandomMission: `tf_mvm_popfile <random popfile of this map>`. */
+/** Legacy MvM_LoadRandomMission: `tf_mvm_popfile <random popfile of this map>`, by weight. */
 void Mission_LoadRandom()
 {
 	ArrayList list = Mvm_Playing() ? Mission_CurrentPopfiles() : null;
@@ -351,7 +369,7 @@ void Mission_LoadRandom()
 		return;
 	}
 	char popfile[PLATFORM_MAX_PATH];
-	list.GetString(GetRandomInt(0, list.Length - 1), popfile, sizeof(popfile));
+	list.GetString(Pool_Pick(list), popfile, sizeof(popfile));
 	Mission_Load(popfile);
 }
 

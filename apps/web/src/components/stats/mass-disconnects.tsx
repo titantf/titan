@@ -73,7 +73,7 @@ export function MassDisconnects() {
 			<QueryView
 				data={query.data}
 				empty={
-					<div className="rounded-lg border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
+					<div className="rounded-lg bg-tint px-4 py-10 text-center text-muted-foreground text-sm">
 						No mass disconnects in the last 24 hours.
 					</div>
 				}
@@ -86,7 +86,7 @@ export function MassDisconnects() {
 				sample={SAMPLE_CLUSTERS}
 			>
 				{(data) => (
-					<div className="overflow-x-auto rounded-lg border">
+					<div className="overflow-x-auto rounded-lg bg-tint">
 						<table className="w-full text-[13px]">
 							<thead className="border-b text-muted-foreground text-xs">
 								<tr>

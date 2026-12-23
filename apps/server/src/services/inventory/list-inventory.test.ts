@@ -253,6 +253,112 @@ describe("quick delete", () => {
 	});
 });
 
+describe("filters and their counts (#1547)", () => {
+	const holder = new mongoose.Types.ObjectId();
+	const ask = (input: Partial<ListInventoryInput> = {}) =>
+		listInventory(holder, {
+			facets: true,
+			limit: 50,
+			mode: "inspect",
+			order: 1,
+			page: 1,
+			...input,
+		});
+	const counts = (facets: { count: number; value: string }[] = []) =>
+		Object.fromEntries(facets.map(({ count, value }) => [value, count]));
+
+	beforeAll(async () => {
+		const defs = [
+			{ copies: 1, name: "One Year", quality: "Epic", type: "Medal" },
+			{ copies: 1, name: "Two Years", quality: "Mythic", type: "Medal" },
+			{ copies: 3, name: "Ember", quality: "Epic", type: "Trail" },
+			{ copies: 2, name: "Frost", quality: "rare", type: "Trail" },
+			{
+				copies: 1,
+				function: "flair:test",
+				name: "Earned Ring",
+				quality: "Epic",
+				type: "Site Look",
+			},
+		];
+		const items = await StoreItemModel.create(
+			defs.map(({ copies: _copies, ...def }) => ({ ...def, price: 100 }))
+		);
+		await InventoryItemModel.insertMany(
+			items.flatMap((item, i) =>
+				Array.from({ length: defs[i]?.copies ?? 0 }, () => ({
+					itemId: item._id,
+					userId: holder,
+				}))
+			)
+		);
+		invalidateStoreCatalog();
+	});
+
+	test("the Medal filter lists medals only, as many as its count", async () => {
+		const [all, medals] = await Promise.all([
+			ask(),
+			ask({ category: "Medal" }),
+		]);
+		expect(medals.items.map((item) => item.type)).toEqual(["Medal", "Medal"]);
+		expect(medals.total).toBe(counts(all.facets?.types).Medal ?? -1);
+	});
+
+	test("every count is what that filter lists", async () => {
+		const { facets } = await ask();
+		expect(counts(facets?.types)).toEqual({
+			Medal: 2,
+			"Site Look": 1,
+			Trail: 5,
+		});
+		// Rarest first, one name per rarity whatever its case in the catalogue.
+		expect(facets?.qualities).toEqual([
+			{ count: 1, value: "Mythic" },
+			{ count: 5, value: "Epic" },
+			{ count: 2, value: "Rare" },
+		]);
+		for (const { count, value } of facets?.qualities ?? []) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential comparisons keep failures readable
+			expect((await ask({ quality: value })).total).toBe(count);
+		}
+	});
+
+	test("medals and earned Flair are not tradable", async () => {
+		const [{ facets }, tradable] = await Promise.all([
+			ask(),
+			ask({ tradable: true }),
+		]);
+		expect([facets?.locked, facets?.tradable]).toEqual([3, 5]);
+		expect(tradable.total).toBe(5);
+		expect(counts(tradable.facets?.types)).toEqual({ Trail: 5 });
+	});
+
+	test("filters combine, and each counts with the others on", async () => {
+		const page = await ask({ category: "Trail", quality: "Epic" });
+		expect(page.items.map((item) => item.name)).toEqual([
+			"Ember",
+			"Ember",
+			"Ember",
+		]);
+		expect(counts(page.facets?.types)).toEqual({
+			Medal: 1,
+			"Site Look": 1,
+			Trail: 3,
+		});
+		expect(counts(page.facets?.qualities)).toEqual({ Epic: 3, Rare: 2 });
+	});
+
+	test("grouped, each item counts once", async () => {
+		const page = await ask({ category: "Trail", mode: "group" });
+		expect(page.total).toBe(2);
+		expect(counts(page.facets?.types).Trail).toBe(2);
+	});
+
+	test("counts come only when asked for", async () => {
+		expect(await ask({ facets: false })).not.toHaveProperty("facets");
+	});
+});
+
 describe("listInventory reads only the requested page", () => {
 	test("documents examined stay bounded by the page size", async () => {
 		const big = new mongoose.Types.ObjectId();

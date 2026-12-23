@@ -79,7 +79,7 @@ export async function reportedPlayers(
 		},
 		serverId,
 	})
-		.select("players")
+		.select("bots players")
 		.limit(20)
 		.lean();
 	const live = await ServerLiveModel.findOne(
@@ -89,7 +89,7 @@ export async function reportedPlayers(
 	const liveNear = Math.abs(now.getTime() - at.getTime()) <= REPORTED_WINDOW_MS;
 	let reported = Math.max(
 		0,
-		...near.map((p) => p.players ?? 0),
+		...near.map((p) => (p.players ?? 0) - (p.bots ?? 0)),
 		liveNear ? (live?.players ?? 0) : 0
 	);
 	if (near.length === 0 && !liveNear) {

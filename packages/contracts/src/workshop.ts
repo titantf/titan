@@ -7,14 +7,25 @@
  * server); `POST /votes` additionally stores the key on the vote under a
  * unique index, so a retried creation never spends a second voting ticket.
  */
+import type { MissionCheck, MissionWaveSummary } from "./mission-submissions";
 import type { CursorPage, PageResult } from "./pagination";
+import type { MissionTier } from "./staff-map-pools";
 import type { WorkshopDesignView } from "./workshop-designs";
 import type {
 	SubmissionCollections,
 	SubmissionSocial,
 } from "./workshop-social";
 
-export type ReviewResult = "pending" | "accepted" | "closed" | "closed_mod";
+/**
+ * Where a vote or a submission stands. `changes`: staff asked the maker of a
+ * mission for changes (./mission-submissions); nothing else has it.
+ */
+export type ReviewResult =
+	| "pending"
+	| "accepted"
+	| "changes"
+	| "closed"
+	| "closed_mod";
 
 export interface Author {
 	avatar: string;
@@ -171,8 +182,63 @@ export type WorkshopList = PageResult<WorkshopListItem>;
 export interface WorkshopFilters {
 	item: { id: string | null; name: string }[];
 	map: { id: string | null; name: string }[];
+	/** Difficulties: the labels of `MISSION_TIERS`; `id` is the tier. */
 	mission: { id: string | null; name: string }[];
+	/** Maps that have a mission here. */
+	missionMaps: string[];
 }
+
+/** `waves` of the list query: how many waves a mission of that length has. */
+export const MISSION_LENGTHS = {
+	long: { max: null, min: 7 },
+	medium: { max: 6, min: 4 },
+	short: { max: 3, min: 1 },
+} as const;
+export type MissionLength = keyof typeof MISSION_LENGTHS;
+
+/** `rafmod` of the list query: only missions that need it, or that do not. */
+export type MissionRafmodFilter = "no" | "yes";
+
+/** A mission of the Mission Maker on its Workshop page (#1490, #1531). */
+export interface WorkshopMissionView {
+	/** Players may open a copy of it in the Mission Maker. */
+	allowCopy: boolean;
+	/** The version on the servers; null before the first approval. */
+	approvedVersion: number | null;
+	/** The viewer is staff who decide on it: show the review buttons. */
+	canReview: boolean;
+	/** Warnings of the checks, for its maker and staff; else empty. */
+	checks: MissionCheck[];
+	/** Credits of all waves together. */
+	credits: number;
+	map: string;
+	needsRafmod: boolean;
+	/** Servers whose mission pool has it on now; empty until accepted. */
+	servers: { id: string; name: string }[];
+	/** The saved mission in the Mission Maker, for its maker and staff. */
+	slug: string | null;
+	tier: MissionTier;
+	/** The newest version sent in. */
+	version: number;
+	waveList: MissionWaveSummary[];
+}
+
+/** `GET /submissions/:id/mission-copy`: opens in the Mission Maker as new. */
+export interface WorkshopMissionCopy {
+	map: string;
+	name: string;
+	/** The popfile. */
+	pop: string;
+}
+
+export const WORKSHOP_MISSION_ERROR_CODES = {
+	/** 403: its maker does not allow copies. */
+	copyNotAllowed: "COPY_NOT_ALLOWED",
+	/** 422: missions come from the Mission Maker, not from the form. */
+	pickAMission: "PICK_A_MISSION",
+	/** 409: staff accept it into mission pools, not with a plain accept. */
+	reviewMission: "REVIEW_MISSION",
+} as const;
 
 export interface WorkshopSubmission {
 	author: Author;
@@ -224,6 +290,8 @@ export interface WorkshopDetail extends SubmissionSocial {
 	/** Made in the Item Designer (`./workshop-designs`); null for everything else. */
 	design: WorkshopDesignView | null;
 	images: { description: string; id: string; title: string; url: string }[];
+	/** Made in the Mission Maker; null for everything else. */
+	mission: WorkshopMissionView | null;
 	myRating: { createdAt: string; response: boolean } | null;
 	permissions: { canAccept: boolean; canClose: boolean; canEdit: boolean };
 	rating: RatingSummary;

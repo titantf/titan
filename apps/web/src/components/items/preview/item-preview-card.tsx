@@ -47,7 +47,11 @@ function Render({ item }: { item: PreviewItem }) {
 			color={item.paint ? null : item.color}
 			effect={
 				item.type
-					? { fn: item.paint?.spec ?? item.function, type: item.type }
+					? {
+							fn: item.paint?.spec ?? item.function,
+							head: item.head,
+							type: item.type,
+						}
 					: undefined
 			}
 			image={item.image}

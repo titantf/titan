@@ -50,6 +50,8 @@ export interface LauncherBuild {
 	/** Bytes, when the feed states it. */
 	size: number | null;
 	url: string;
+	/** Set when the file is an older release's: a Mac build that lags behind. */
+	version?: string;
 }
 
 export interface LauncherRelease {

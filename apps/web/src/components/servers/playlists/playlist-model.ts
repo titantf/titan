@@ -6,7 +6,7 @@
  * ping). Pure, bun-tested in playlist-model.test.ts.
  */
 import { bestRow, type Row } from "../browser-model";
-import { coverOf, type Mode, type ModeKey } from "../modes";
+import { coverOf, MODES, type Mode, type ModeKey } from "../modes";
 import { prettyMap } from "../rotation-model";
 import { isOnline } from "../server-status";
 
@@ -50,11 +50,12 @@ const REGION_TAG = /^\[[^\]]+\]\s*/u;
 
 /** One line per mode, in titan's words (docs: servers, events). */
 const LINES: Record<ModeKey, string> = {
-	chill: "Trade, idle and hang out. No rounds to win.",
+	chill: "Trade and hang out. No rounds to win.",
 	classic: "Stock TF2 rules on control point, flag and arena maps.",
 	deathrun: "Run the course while one player springs the traps.",
 	dodgeball: "Airblast the homing rocket back. Last one standing wins.",
 	freak: "Everyone against one boss with a huge health pool.",
+	idle: "Leave the game open. No damage, no rounds, nobody is kicked.",
 	jailbreak: "Guards give the orders. Prisoners plan the escape.",
 	koth: "Take the one control point and hold it until your clock runs out.",
 	machineattacks:
@@ -98,6 +99,14 @@ export const playlistKey = (name: string): string =>
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
+
+/**
+ * The mode a playlist is: the one it is named after ("Machine Attacks" on a
+ * server that is between missions reads as plain MvM), else its lead's.
+ */
+const playlistMode = (name: string, lead: Row): Mode =>
+	MODES.find((mode) => playlistKey(mode.label) === playlistKey(name)) ??
+	lead.mode;
 
 const busiest = (rows: readonly Row[]): Row | undefined =>
 	[...rows].sort((a, b) => b.humans - a.humans)[0];
@@ -165,13 +174,14 @@ export function playlistsOf(
 			continue;
 		}
 		const s = lead.server.state;
+		const mode = playlistMode(group.name, lead);
 		out.push({
 			best,
 			cover: coverOf(busiest(group.rows)?.server ?? lead.server, thumbnails),
 			key,
 			lead,
-			line: playlistLine(lead.mode, group.name),
-			mode: lead.mode,
+			line: playlistLine(mode, group.name),
+			mode,
 			name: group.name,
 			next: s?.nextMap ? prettyMap(s.nextMap) : null,
 			now: s ? s.mapName || prettyMap(s.map) : null,

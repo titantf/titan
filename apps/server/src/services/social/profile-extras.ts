@@ -20,6 +20,8 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { buildRenderContext, forumExcerpt } from "../forum/format";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import { blockedIdsOf, notByBlocked } from "./block-checks";
+import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -112,9 +114,12 @@ async function toThreadCards(
 /** load_user_threads.php: non-pinned, non-deleted threads by the user, newest first. */
 export async function listUserThreads(
 	userId: ObjectIdT,
-	{ page, limit, category }: { page: number; limit: number; category?: string }
+	{ page, limit, category }: { page: number; limit: number; category?: string },
+	viewer: Viewer | null = null
 ) {
 	const filter: Record<string, unknown> = {
+		// None of them for a viewer who blocked this player (#1313).
+		$and: [notByBlocked("authorId", await blockedIdsOf(viewer?.id))],
 		authorId: userId,
 		deleted: 0,
 		pinned: false,
@@ -143,18 +148,24 @@ export async function listUserThreads(
 /**
  * load_posts.php interleave: forum threads created inside the time window of a
  * feed page (first page: newer than the oldest post; later pages: between the
- * oldest and newest post of the page).
+ * oldest and newest post of the page). Threads by players the viewer blocked
+ * are left out.
  */
 export async function threadsInWindow(
 	oldest: Date,
 	newest: Date | null,
+	viewer: Viewer | null,
 	limit = 30
 ): Promise<ThreadCard[]> {
 	const createdAt: Record<string, Date> = { $gt: oldest };
 	if (newest) {
 		createdAt.$lte = newest;
 	}
-	const docs = await ForumThreadModel.find({ createdAt, deleted: 0 })
+	const docs = await ForumThreadModel.find({
+		createdAt,
+		deleted: 0,
+		...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
+	})
 		.sort("-createdAt -_id")
 		.limit(limit)
 		.select(THREAD_FIELDS)

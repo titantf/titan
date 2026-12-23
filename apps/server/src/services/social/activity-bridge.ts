@@ -15,6 +15,7 @@ import {
 	ProfileModel,
 } from "@hype/db";
 
+import { loadActivityItems } from "./activity-items";
 import { isDuplicateKey } from "./errors";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -298,7 +299,10 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 		).map(String)
 	);
 	const pending = activities.filter((a) => !done.has(String(a._id)));
-	const winners = await loadWinners(pending);
+	const [winners, items] = await Promise.all([
+		loadWinners(pending),
+		loadActivityItems(pending),
+	]);
 	const docs = pending.flatMap((a) => {
 		const winner = a.actorId ? (winners.get(String(a.actorId)) ?? null) : null;
 		const mapped = mapActivity(a, winner);
@@ -311,7 +315,7 @@ export async function mirrorBatch(activities: ActivityLean[]): Promise<number> {
 				authorSteamId: mapped.authored ? winner?.steamId : undefined,
 				createdAt: a.createdAt,
 				kind: mapped.kind,
-				payload: mapped.payload,
+				payload: { ...mapped.payload, ...items.get(String(a._id)) },
 				refId: String(a._id),
 				refType: ACTIVITY_REF_TYPE,
 				updatedAt: a.createdAt,

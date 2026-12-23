@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { accountRole } from "../lib/account-role";
 import { chatRows } from "../lib/chat";
 import { deleteChat, retryChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
@@ -22,6 +23,7 @@ import {
 	NewMessagesMarker,
 	PresenceLine,
 } from "./chat-bubbles";
+import { MapChangeRow } from "./chat-map-change";
 import { ChannelAvatar, ChannelPlayersButton, Composer } from "./chat-parts";
 import { RetryButton } from "./load-error";
 
@@ -69,8 +71,8 @@ const MOD_ROLES = new Set(["admin", "mod", "root"]);
 
 /** Whether the signed-in player is staff (may delete chat lines). */
 function useCanModerate(): boolean {
-	const role = useAccount().data?.user.role;
-	return role ? MOD_ROLES.has(role) : false;
+	const me = useAccount().data;
+	return me ? MOD_ROLES.has(accountRole(me)) : false;
 }
 
 /** The channel's name, map and online count; "Back" when the list is hidden. */
@@ -137,8 +139,8 @@ export function Conversation({
 	const [farFromBottom, setFarFromBottom] = useState(false);
 	const [retrying, setRetrying] = useState<ReadonlySet<string>>(new Set());
 	const rows = useMemo(
-		() => chatRows(feed.items, feed.events, feed.markerBefore),
-		[feed.items, feed.events, feed.markerBefore]
+		() => chatRows(feed.items, feed.events, feed.markerBefore, feed.maps),
+		[feed.items, feed.events, feed.markerBefore, feed.maps]
 	);
 
 	useLayoutEffect(() => {
@@ -296,6 +298,14 @@ export function Conversation({
 									}
 									if (row.kind === "presence") {
 										return <PresenceLine item={row.item} key={row.item.id} />;
+									}
+									if (row.kind === "map") {
+										return (
+											<MapChangeRow
+												change={row.change}
+												key={`map:${row.change.id}`}
+											/>
+										);
 									}
 									return (
 										<MessageBubbles

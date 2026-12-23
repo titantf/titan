@@ -13,9 +13,12 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply,
-// body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
-// speak_data, speak, radio_data, radio, pyrovision.
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_copy,
+// skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
+// speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
+//
+// Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
+// to be saved per server by other plugins; choices.sp and pets.sp keep them on the account.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,9 +34,14 @@
 #include <titan/common/color>
 #include <titan/common/ragdoll>
 #include <titan/common/tag>
+#include <titan/common/utf8>
+#include <titan/hidden>
+#include <titan/settings>
+#include <titan/events/foundation>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
+#include <titan/cheats>
 #define REQUIRE_PLUGIN
 // TF2Items is not part of the pinned runtime (game/vendor/lock.json): an
 // optional extension, so the plugin loads without it and only the features
@@ -41,6 +49,8 @@
 // (Cosmetics_HasTF2Items). scripts/game/plugin-deps.ts enforces this.
 #undef REQUIRE_EXTENSIONS
 #include <tf2items>
+// Only for the choices of the old plugins (choices.sp).
+#include <clientprefs>
 #define REQUIRE_EXTENSIONS
 
 #include "titan-cosmetics/globals.sp"
@@ -48,6 +58,11 @@
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
+#include "titan-cosmetics/skin_statue.sp"
+#include "titan-cosmetics/skin_copy.sp"
+#include "titan-cosmetics/skin_covers.sp"
+#include "titan-cosmetics/skin_weapons.sp"
+#include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
 #include "titan-cosmetics/respawn.sp"
@@ -66,12 +81,16 @@
 #include "titan-cosmetics/radio_data.sp"
 #include "titan-cosmetics/radio.sp"
 #include "titan-cosmetics/pyrovision.sp"
+#include "titan-cosmetics/choices.sp"
+#include "titan-cosmetics/footprints.sp"
+#include "titan-cosmetics/killstreak.sp"
+#include "titan-cosmetics/pets.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Cosmetics",
 	author = "Titan",
-	description = "Skins, body colour, respawn effects, third person, taunts, voice lines and radio",
+	description = "Skins, body colour, respawn effects, third person, taunts, voice lines, radio, footprints and killstreaks",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -95,6 +114,9 @@ public void OnPluginStart()
 	Globals_LoadGameData();
 	Effects_Init();
 	Skin_Init();
+	SkinStatue_Init();
+	SkinWeapons_Init();
+	Ragdolls_Init();
 	Body_Init();
 	Respawn_Init();
 	ThirdPerson_Init();
@@ -107,6 +129,9 @@ public void OnPluginStart()
 	Zombie_Init();
 	Speak_Init();
 	Radio_Init();
+	Choices_Init();
+	Footprints_Init();
+	Killstreak_Init();
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -153,27 +178,55 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Respawn_OnMapStart();
-	SkinApply_OnMapStart();
+	SkinStatue_OnMapStart();
 }
 
 public void OnMapEnd()
 {
+	SkinCopy_OnMapEnd();
+	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	SkinCovers_OnCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	SkinCopy_OnDestroyed(entity);
+}
+
+public void OnClientPutInServer(int client)
+{
+	Ragdolls_OnClient(client);
+	SkinWeapons_OnClient(client);
 }
 
 public void OnClientDisconnect(int client)
 {
+	Ragdolls_Reset(client);
 	Respawn_Remove(client);
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
 	Radio_OnDisconnect(client);
 	Pyrovision_Reset(client);
+	Choices_Reset(client);
+	Footprints_Reset(client);
+	Killstreak_Reset(client);
 	Cosmetics_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cosmetics_Load(client);
+	Choices_Update(client);
+}
+
+public void OnClientCookiesCached(int client)
+{
+	Choices_Update(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -189,9 +242,13 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		bool thirdPerson = g_bThirdPerson[client];
 		Effects_LoadSettings(client);
+		SkinWeapons_Load(client);
 		ThirdPerson_OnSettings(client, thirdPerson);
 		Pyrovision_Apply(client);
 		Radio_OnSettings(client);
+		Choices_Update(client);
+		Footprints_Update(client);
+		Killstreak_Update(client);
 	}
 }
 
@@ -230,6 +287,18 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 	Respawn_OnSpawn(client);
 	Zombie_OnSpawn(client);
 	Pyrovision_Apply(client);
+	RequestFrame(Frame_SpawnChoices, GetClientUserId(client));
+}
+
+/** After the old footprints and killstreak plugins set their own values at the spawn. */
+public void Frame_SpawnChoices(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		Footprints_Apply(client);
+		Killstreak_OnSpawn(client);
+	}
 }
 
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -240,7 +309,9 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 		return;
 	}
 	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
-	SkinApply_OnDeath(client, (event.GetInt("death_flags") & 32) != 0);
+	bool feign = (event.GetInt("death_flags") & 32) != 0;
+	SkinApply_OnDeath(client, feign);
+	Ragdolls_OnDeath(client, GetClientOfUserId(event.GetInt("attacker")), feign);
 	if (Cosmetics_IsHuman(client))
 	{
 		Respawn_Remove(client);
@@ -266,6 +337,16 @@ public void Event_Inventory(Event event, const char[] name, bool dontBroadcast)
 	}
 	Skin_OnInventory(client);
 	Zombie_OnInventory(client);
+	RequestFrame(Frame_InventoryChoices, GetClientUserId(client));
+}
+
+public void Frame_InventoryChoices(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && IsClientInGame(client))
+	{
+		Killstreak_ApplySheen(client);
+	}
 }
 
 public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast)
@@ -280,12 +361,12 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	// Bots too: the live test drives the skin on bots (skin_livetest.sp).
-	SkinApply_OnCondition(client, condition);
+	SkinApply_OnCondition(client, condition, true);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
-	if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	if (Titan_HidesCondition(condition))
 	{
 		Respawn_Remove(client);
 	}
@@ -297,7 +378,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	SkinApply_OnCondition(client, condition);
+	SkinApply_OnCondition(client, condition, false);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
@@ -306,8 +387,8 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	{
 		ThirdPerson_OnZoom(client, false);
 	}
-	else if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	else if (Titan_HidesCondition(condition))
 	{
-		Respawn_OnUncloak(client);
+		RequestFrame(Frame_RespawnBack, GetClientUserId(client));
 	}
 }

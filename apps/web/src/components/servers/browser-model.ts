@@ -17,6 +17,7 @@ import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 import { launcherPing } from "./launcher-ping";
 import { locationOf, type ServerLocation } from "./locations";
 import { type Mode, modeOf } from "./modes";
+import { plusSeats } from "./server-status";
 import type { ServerView } from "./types";
 import { REGIONS } from "./utils";
 
@@ -39,6 +40,7 @@ export type Kind =
 	| "highperformance"
 	| "machineattacks"
 	| "mvm"
+	| "idle"
 	| "afk";
 
 export const KINDS: readonly { key: Kind; label: string }[] = [
@@ -48,6 +50,7 @@ export const KINDS: readonly { key: Kind; label: string }[] = [
 	{ key: "highperformance", label: "High performance" },
 	{ key: "machineattacks", label: "Machine Attacks" },
 	{ key: "mvm", label: "Mann vs Machine" },
+	{ key: "idle", label: "Idle" },
 	{ key: "afk", label: "Chill zone" },
 ];
 
@@ -159,6 +162,7 @@ function kindsOf(s: ServerView): Kind[] {
 		"highperformance",
 		"machineattacks",
 		"mvm",
+		"idle",
 		"afk",
 	] as const) {
 		if (hasTag(s, tag)) {
@@ -317,6 +321,10 @@ const OCCUPANCY_RANK: Record<Occupancy, number> = {
 	open: 0,
 	quiet: 1,
 };
+/** Only Titan+ seats left (#1479): after an empty server, before a full one. */
+const PLUS_ONLY_RANK = 1.5;
+const roomRank = (row: Row) =>
+	plusSeats(row) > 0 ? PLUS_ONLY_RANK : OCCUPANCY_RANK[row.occupancy];
 
 const byName = (a: Row, b: Row) =>
 	(a.server.state?.hostname ?? a.server.address).localeCompare(
@@ -336,7 +344,7 @@ const COMPARE: Record<SortKey, (a: Row, b: Row) => number> = {
 	 * breaks ties, so 12 ms with 18 players beats 8 ms with one.
 	 */
 	best: (a, b) =>
-		OCCUPANCY_RANK[a.occupancy] - OCCUPANCY_RANK[b.occupancy] ||
+		roomRank(a) - roomRank(b) ||
 		Number(Boolean(a.server.state?.locked)) -
 			Number(Boolean(b.server.state?.locked)) ||
 		gradeRank(a) - gradeRank(b) ||

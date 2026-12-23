@@ -25,6 +25,7 @@ import { type ChildProcess, spawn } from "node:child_process";
  */
 import { createHash } from "node:crypto";
 import {
+	appendFileSync,
 	createWriteStream,
 	existsSync,
 	mkdirSync,
@@ -36,6 +37,11 @@ import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import {
+	type CrawlVisit,
+	findingLines,
+	groupFindings,
+} from "../apps/web/e2e/findings";
 import { auditFailures, auditLines } from "./log-audit";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -115,6 +121,15 @@ const env: Record<string, string> = {
 	// No edge proxy in front of `next start`: production requires it explicitly.
 	TRUSTED_PROXY_HOPS: "1",
 	...(assetsDir ? { ASSETS_DIR: assetsDir } : {}),
+	// Staff setup asks for a code by email (#484). Nothing listens there: the
+	// mail stays in the outbox, where the walk reads the code.
+	...(process.env.E2E_TWO_STEP === "1"
+		? {
+				EMAIL_FROM: "Titan <no-reply@mail.example>",
+				USESEND_API_KEY: "e2e",
+				USESEND_URL: "http://127.0.0.1:9",
+			}
+		: {}),
 };
 
 const children: ChildProcess[] = [];
@@ -128,7 +143,10 @@ function stopAll() {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, () => {
 		stopAll();
-		process.exit(130);
+		// A run cut off by its time limit still reports what it found.
+		reportOnce()
+			.catch((error: unknown) => console.error((error as Error).message))
+			.finally(() => process.exit(130));
 	});
 }
 
@@ -218,6 +236,25 @@ async function waitFor(url: string, label: string, timeoutMs = 120_000) {
 	throw new Error(`${label} did not come up at ${url}`);
 }
 
+/** Print the crawl's findings by cause, in the log and on the CI run's page. */
+function printFindings(visits: readonly CrawlVisit[]) {
+	const lines = findingLines(groupFindings(visits));
+	if (lines.length === 0) {
+		return;
+	}
+	console.log(`\nCrawl findings by cause (${lines.length}):`);
+	for (const line of lines) {
+		console.log(`  ${line}`);
+	}
+	const page = process.env.GITHUB_STEP_SUMMARY;
+	if (page) {
+		appendFileSync(
+			page,
+			`### Crawl findings by cause\n\n\`\`\`text\n${lines.join("\n")}\n\`\`\`\n`
+		);
+	}
+}
+
 /** Merge per-worker NDJSON crawl records into one JSON report. */
 async function mergeResults() {
 	if (!existsSync(resultsDir)) {
@@ -258,6 +295,9 @@ async function mergeResults() {
 				expected.includes(v.outcome as "ok");
 		}
 	}
+	if (visits.length === 0) {
+		return;
+	}
 	const count = (pred: (v: Record<string, unknown>) => boolean) =>
 		visits.filter(pred).length;
 	const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
@@ -286,6 +326,14 @@ async function mergeResults() {
 	};
 	await writeFile(resultsOut, `${JSON.stringify(report, null, 1)}\n`);
 	console.log(`\nCrawl: ${JSON.stringify(summary)}\n→ ${resultsOut}`);
+	printFindings(visits as unknown as CrawlVisit[]);
+}
+
+let reporting: Promise<void> | undefined;
+/** The report of this run, written once (at its end or when it is stopped). */
+function reportOnce(): Promise<void> {
+	reporting ??= mergeResults();
+	return reporting;
 }
 
 if (mergeOnly) {
@@ -370,7 +418,7 @@ try {
 	exitCode = 1;
 } finally {
 	stopAll();
-	await mergeResults();
+	await reportOnce();
 	// Let the API flush its last events before the audit.
 	await sleep(500);
 	if (!auditApiEvents()) {

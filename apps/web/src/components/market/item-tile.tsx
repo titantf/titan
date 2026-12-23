@@ -7,6 +7,7 @@ import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { UnusualMark } from "@/components/items/unusual-mark";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -31,7 +32,7 @@ export function ItemImage({
 	return (
 		<div
 			className={cn(
-				"item-frame flex aspect-square items-center justify-center overflow-hidden",
+				"item-frame relative flex aspect-square items-center justify-center overflow-hidden",
 				className
 			)}
 			{...itemFrame(item?.quality)}
@@ -45,6 +46,12 @@ export function ItemImage({
 				priority={priority}
 				quality={item?.quality}
 			/>
+			{item?.unusual ? (
+				<UnusualMark
+					className="absolute top-0.5 left-0.5"
+					unusual={item.unusual}
+				/>
+			) : null}
 		</div>
 	);
 }
@@ -119,7 +126,10 @@ export function UserChip({
 				player={{ ...user, avatar: avatarSrc(user.avatar) }}
 			/>
 			<span className="truncate">{user.name}</span>
-			<PlayerLevel steamId={user.steamId} />
+			<PlayerLevel
+				marks={size === "sm" ? "icon" : true}
+				steamId={user.steamId}
+			/>
 		</>
 	);
 	return user.steamId ? (

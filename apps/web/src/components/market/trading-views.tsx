@@ -257,7 +257,7 @@ export function TradeUrlCard() {
 		? `${origin}/trading/new?partner=${data.partner}&secret=${data.secret}`
 		: "";
 	return (
-		<section className="space-y-3 rounded-lg border p-4">
+		<section className="space-y-3 rounded-lg bg-tint p-4">
 			<div>
 				<h2 className="font-medium">Trade URL</h2>
 				<p className="text-muted-foreground text-sm">
@@ -303,7 +303,7 @@ export function TradeUrlCard() {
 
 export function TradeFaq() {
 	return (
-		<Accordion className="rounded-lg border px-4">
+		<Accordion className="rounded-lg bg-tint px-4">
 			<AccordionItem value="secret">
 				<AccordionTrigger>What is a secret key?</AccordionTrigger>
 				<AccordionContent>

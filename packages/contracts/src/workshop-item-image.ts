@@ -62,3 +62,27 @@ export function workshopItemImage(
 		problem: `A ${kind || "item"} needs its own item picture, and the submission has none (the Workshop thumbnail is not used as the item picture).`,
 	};
 }
+
+/**
+ * Whether a store item's picture came from its submission and has to go: the
+ * Workshop thumbnail on any kind, and the submission's own item picture on a
+ * kind that is drawn or text. A picture staff set by hand is neither.
+ */
+export function isSubmissionPicture(
+	type: string | null | undefined,
+	current: string | null | undefined,
+	submission: { itemImage?: string | null; thumbnail?: string | null }
+): boolean {
+	const shown = (current ?? "").trim();
+	if (!shown) {
+		return false;
+	}
+	if (shown === (submission.thumbnail ?? "").trim()) {
+		return true;
+	}
+	const { how } = workshopItemImage(type, submission.itemImage);
+	return (
+		(how === "drawn" || how === "text") &&
+		shown === (submission.itemImage ?? "").trim()
+	);
+}

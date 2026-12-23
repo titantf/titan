@@ -1,7 +1,7 @@
 // The viewer's time zone (#960). Times stay UTC instants everywhere (ISO text,
 // epoch ms, a Date); only display turns them into words, in this zone: the
-// account's `timezone` when it is a real one, else the zone the browser
-// reports. The site shell sets it from `/api/core/viewer`
+// one picked by hand in Settings, else ("Auto", and signed out) the zone the
+// browser reports. The site shell sets it from `/api/core/viewer`
 // (components/viewer-zone-sync.tsx) and keeps the last one in this
 // browser, so the next page shows the right zone before the viewer loads.
 // The server render keeps its own clock; times rendered there are UTC days
@@ -62,9 +62,21 @@ function savedZone(): string | null {
 	}
 }
 
-/** The account's zone, or null to follow the device. Browser only. */
+/** The zone picked by hand, or null (Auto) to follow the device. Browser only. */
 let chosen: string | null = savedZone();
 const listeners = new Set<() => void>();
+
+/**
+ * The zone an account picked by hand, or null while it is on Auto (#1476):
+ * `timezone` then only holds the last zone a browser of theirs reported.
+ */
+export const pickedZone = (
+	account:
+		| { timezone?: string | null; timezoneAuto?: boolean }
+		| null
+		| undefined
+): string | null =>
+	account?.timezoneAuto === false ? (account.timezone ?? null) : null;
 
 /**
  * Sets the account's zone (null or an unknown zone: follow the device). Only
@@ -92,6 +104,25 @@ export function setViewerZone(zone: string | null | undefined): void {
 	for (const listener of listeners) {
 		listener();
 	}
+}
+
+let lastDevice = deviceZone();
+
+/**
+ * Reads the device's zone again (a laptop that travelled): on Auto, whoever
+ * listens to the viewer's zone draws again when it changed.
+ */
+export function checkDeviceZone(): string {
+	const device = deviceZone();
+	if (device !== lastDevice) {
+		lastDevice = device;
+		if (!chosen) {
+			for (const listener of listeners) {
+				listener();
+			}
+		}
+	}
+	return device;
 }
 
 /** The zone every time on the site shows in ("Asia/Singapore"). */
@@ -176,6 +207,14 @@ export function zoneOffset(ms: number, zone: string): number {
 	return Math.round((wall - Math.floor(ms / 1000) * 1000) / MINUTE);
 }
 
+/** The instant (epoch ms) when clocks in `zone` show `wall`, a wall time written as UTC ms. */
+export function wallToInstant(wall: number, zone: string): number {
+	// The offset at the wall time is a first guess; the second look is right
+	// around a change to or from summer time.
+	const guess = wall - zoneOffset(wall, zone) * MINUTE;
+	return wall - zoneOffset(guess, zone) * MINUTE;
+}
+
 /** "UTC+8", "UTC-3:30", or "UTC" for an offset in minutes. */
 export function offsetLabel(minutes: number): string {
 	if (minutes === 0) {
@@ -254,10 +293,14 @@ export function zoneLabel(at: DateInput, zone: string = viewerZone()): string {
 	return label;
 }
 
+/** "America/New_York" → "America/New York", the name beside a date field. */
+export const zonePlace = (zone: string = viewerZone()): string =>
+	zone.replace(/_/g, " ");
+
 /** "Asia/Singapore" → "Asia/Singapore (SGT)", for pickers and notes. */
 export const zoneName = (zone: string, at: DateInput = Date.now()): string => {
 	const label = zoneLabel(at, zone);
-	const place = zone.replace(/_/g, " ");
+	const place = zonePlace(zone);
 	return label && label !== place ? `${place} (${label})` : place;
 };
 

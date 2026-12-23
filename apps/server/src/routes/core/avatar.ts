@@ -65,7 +65,7 @@ export const avatarRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				'"steam" shows your Steam picture, "class" a class portrait on a TF2 paint (drawn by the server), "loadout" the titan 3D avatar: a picture of your in-game look on a backdrop that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A "loadout" picture that is replaced is removed.',
+				'"steam" shows your Steam picture, "class" a class portrait on a TF2 paint (drawn by the server), "loadout" the Titan 3D avatar: a picture of your in-game look on a backdrop that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A "loadout" picture that is replaced is removed.',
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: "PROFILE_NOT_FOUND", status: 404 },

@@ -204,7 +204,8 @@ static void Target_EndRound(int killer, int victim = 0)
 		return;
 	}
 	char message[128], name[TITAN_CHAT_NAME_BYTES];
-	Format(message, sizeof(message), "%N was the first to eliminate the target!", killer);
+	Titan_CleanClientName(killer, name, sizeof(name));
+	Format(message, sizeof(message), "%s was the first to eliminate the target!", name);
 	Minigames_GameMessage(message, "leaderboard_dominated", 5.0);
 	Casino_Name(killer, name, sizeof(name));
 	Casino_ChatAll("%s was the first player to eliminate the target!", name);

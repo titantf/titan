@@ -88,13 +88,13 @@ function Placing({
 	const before = weekBefore(previous);
 	return (
 		<header
-			className="rounded-3xl border px-5 pb-6 text-center sm:px-8"
+			className="rounded-3xl px-5 pb-6 text-center sm:px-8"
 			style={{
 				background: `color-mix(in oklch, ${flag.color} 13%, var(--card))`,
 			}}
 		>
 			<GuildBanner
-				className="mx-auto -mt-px drop-shadow-md"
+				className="mx-auto drop-shadow-md"
 				flag={flag}
 				label
 				size="lg"

@@ -7,6 +7,7 @@ import { pollEvery, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useLivePoll } from "./live";
 import { call, errorMessage, onEvent } from "./tauri";
+import { inTime } from "./time-limit";
 import type { CommandName, Commands, Events, ProgressEvent } from "./types";
 
 export { keys } from "./keys";
@@ -108,12 +109,15 @@ export function useCommand<K extends CommandName>(
 	const client = useQueryClient();
 	return useMutation({
 		mutationFn: (args: Commands[K]["args"]) =>
-			(
-				call as (
-					c: K,
-					a?: Commands[K]["args"]
-				) => Promise<Commands[K]["result"]>
-			)(command, args),
+			inTime(
+				command,
+				(
+					call as (
+						c: K,
+						a?: Commands[K]["args"]
+					) => Promise<Commands[K]["result"]>
+				)(command, args)
+			),
 		onError: (error) => {
 			if (
 				(error as { code?: string }).code !== "CANCELLED" &&

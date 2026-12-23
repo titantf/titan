@@ -27,14 +27,16 @@ export function LookPicker({
 	onPick: (change: Partial<ClimbLook>) => void;
 }) {
 	return (
-		<div className="space-y-2">
+		<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:block sm:space-y-2">
 			<p className="text-sm text-white/80">
 				Climb as{" "}
 				<span className="font-semibold text-white">
 					{classTitle(look.cls)}, {look.team.toUpperCase()}
 				</span>
 			</p>
-			<div className="flex flex-wrap items-center gap-1.5">
+			{/* On a phone: the teams beside the line above, then all nine classes
+			    in one row. */}
+			<div className="contents flex-wrap items-center gap-1.5 sm:flex">
 				<fieldset aria-label="Team" className="flex gap-1.5">
 					{CLIMB_TEAMS.map((t) => (
 						<button
@@ -55,8 +57,10 @@ export function LookPicker({
 						</button>
 					))}
 				</fieldset>
-				<span aria-hidden className="mx-0.5 h-7 w-px bg-white/25" />
-				<fieldset aria-label="Class" className="flex flex-wrap gap-1.5">
+				<fieldset
+					aria-label="Class"
+					className="col-span-2 grid min-w-0 grid-cols-9 gap-1 sm:ml-2 sm:flex sm:flex-wrap sm:gap-1.5"
+				>
 					{CLASSES.map((entry) => (
 						<ClassButton
 							cls={entry.id}
@@ -91,7 +95,7 @@ function ClassButton({
 			aria-label={name}
 			aria-pressed={on}
 			className={cn(
-				"grid size-11 place-items-center rounded-xl transition-[opacity,background-color]",
+				"grid h-11 place-items-center rounded-lg transition-[opacity,background-color] sm:w-11 sm:rounded-xl",
 				RING,
 				on
 					? "text-white ring-2 ring-white"
@@ -102,7 +106,7 @@ function ClassButton({
 			title={name}
 			type="button"
 		>
-			<ClassIcon className="size-7" tfClass={cls} />
+			<ClassIcon className="size-6 sm:size-7" tfClass={cls} />
 		</button>
 	);
 }

@@ -11,6 +11,8 @@
 //!   folder for every webview, so that folder is `data\webview` too;
 //! - no `titan-desktop://` registration unless the player turns it on in
 //!   Settings: sign-in comes back over a loopback address (`auth::loopback`);
+//! - no Windows notifications unless the player turns them on: Windows shows
+//!   them only for an app with a key in the registry (`notices::toast`);
 //! - updates replace the exe in place (`updater::portable`), the old one is
 //!   removed at the next start.
 //!

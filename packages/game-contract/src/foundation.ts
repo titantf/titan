@@ -30,6 +30,7 @@ const small = z.number().int().min(0).max(1000);
 export const GAME_SETTINGS_SHAPE = {
 	autoConvert: flag,
 	botChat: flag,
+	buildingHats: flag,
 	bunnyHop: flag,
 	challengeNotifications: flag,
 	chatBubbles: flag,
@@ -38,6 +39,7 @@ export const GAME_SETTINGS_SHAPE = {
 	dropGems: small,
 	dropLucky: small,
 	dropXp: small,
+	footprints: z.number().int().min(0).max(18),
 	fov: z.number().int().min(0).max(130),
 	globalChat: flag,
 	gravestones: flag,
@@ -49,6 +51,9 @@ export const GAME_SETTINGS_SHAPE = {
 	itemNotifications: flag,
 	jobProgress: flag,
 	jobStats: flag,
+	killstreakAmount: z.number().int().min(0).max(100),
+	killstreakEffect: z.number().int().min(0).max(7),
+	killstreakSheen: z.number().int().min(0).max(7),
 	levelHud: small,
 	levelHudAnimation: small,
 	levelHudPercent: flag,
@@ -64,8 +69,13 @@ export const GAME_SETTINGS_SHAPE = {
 	missions: flag,
 	mute: flag,
 	mvmAutoUpgrade: flag,
+	mvmUpgradeOrder: z.string().max(480),
 	panelInterval: small,
 	panelMode: small,
+	petDye: z.number().int().min(0).max(12),
+	petName: z.string().max(32),
+	petSkin: z.number().int().min(0).max(49),
+	petType: z.number().int().min(0).max(256),
 	pyroVision: flag,
 	questNotifications: flag,
 	radioVolume: z.number().int().min(10).max(100),
@@ -73,12 +83,15 @@ export const GAME_SETTINGS_SHAPE = {
 	reloadConsumable: flag,
 	respawnEffectUntilDeath: flag,
 	roundNotifications: flag,
+	saySounds: flag,
+	saySoundsChat: flag,
 	shortChatPrefix: flag,
 	sidePanel: small,
+	skinWeapons: flag,
 	snow: flag,
 	spectators: small,
+	sprayRulesSeen: flag,
 	supplyFaucets: flag,
-	syncNotifications: flag,
 	tankNotifications: flag,
 	targetHud: flag,
 	targetHudColor: z.string().max(16),
@@ -168,11 +181,14 @@ export const sessionEnd = defineEvent({
 export const playerSettingsSet = defineEvent({
 	class: "settings",
 	description:
-		"Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit.",
+		"Patch of in-game settings (only changed keys). Last-write-wins per key against `Profile.gameSettingsUpdatedAt`, so a replay never overwrites a newer website edit. `at` is when the player made the choice, for one carried over from a game server's own storage (#1494): it counts instead of the event's time and is never later.",
 	domain: "foundation",
-	emitters: ["titan-players", "titan-chat", "titan-api"],
+	emitters: ["titan-players", "titan-chat", "titan-api", "titan-cosmetics"],
 	limits: { perPlayerPerMinute: 60 },
-	payload: z.object({ patch: GameSettingsPatchSchema }),
+	payload: z.object({
+		at: UnixSeconds.optional(),
+		patch: GameSettingsPatchSchema,
+	}),
 	result: z.object({
 		applied: z.array(z.string()),
 		ignored: z.array(z.string()),
@@ -317,12 +333,14 @@ export const ProfileSectionSchema = z.object({
 	 * percent on top of every other boost (0 = none). `gradient` is the
 	 * title's gradient (#1343, contracts/title-gradient.ts), "<sweep|pulse>
 	 * <seconds> <RRGGBB>..." with every stop lifted to read on black, "" or
-	 * absent for a solid title.
+	 * absent for a solid title. `unusual` is the effect of an Unusual title
+	 * (#1449), "<hat|taunt|weapon> <particle system>", absent without one.
 	 */
 	title: z.object({
 		color: z.string(),
 		gradient: z.string().optional(),
 		name: z.string(),
+		unusual: z.string().optional(),
 		xpBoostPct: z.number().int().min(0),
 	}),
 	userId: ObjectIdString,

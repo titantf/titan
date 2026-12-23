@@ -41,6 +41,18 @@ public any Native_RequestFlush(Handle plugin, int numParams)
 	return 0;
 }
 
+public any Native_SetWaitText(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (Players_HasSession(client))
+	{
+		char text[WAIT_LABEL_LEN];
+		GetNativeString(2, text, sizeof(text));
+		Wait_SetText(client, text, view_as<float>(GetNativeCell(3)));
+	}
+	return 0;
+}
+
 public any Native_QueueEvent(Handle plugin, int numParams)
 {
 	char type[TYPE_LEN], steamid[STEAMID_LEN], unused[4];

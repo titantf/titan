@@ -84,7 +84,8 @@ describe("GET /api/titles", () => {
 		expect(gift.holder?.player?.steamId).toBe(holder.steamId);
 		expect(gift.holder?.text).toBe("gifted 4 players");
 		expect(gift.holder?.value).toBe(4);
-		expect(gift.name).toBe("Gift Giver");
+		expect(gift.name).toBe("Secret Saxton");
+		expect(gift.start).toBe("Gift another player to get on the board.");
 		expect(gift.minimumText).toBe("3 players");
 		expect(gift.boostPct).toBe(0);
 		expect(card(page, "coin-shark").state).toBe("resting");
@@ -123,7 +124,11 @@ describe("GET /api/titles", () => {
 			text: "0 players at coinflip",
 			value: 0,
 		});
-		expect(page.viewer).toEqual({ region: null, staff: false });
+		expect(page.viewer).toEqual({
+			player: expect.objectContaining({ steamId: me.steamId }),
+			region: null,
+			staff: false,
+		});
 		// Signed out: the same race, no own row.
 		expect(card(await pageFor(), "gift-giver").me).toBeNull();
 	});
@@ -158,7 +163,27 @@ describe("GET /api/titles", () => {
 		expect(eu.race[0]?.player?.steamId).toBe(german.steamId);
 		expect(eu.me).toBeNull();
 		expect(eu.state).toBe("resting");
-		expect(page.viewer).toEqual({ region: "sea", staff: false });
+		expect(page.viewer).toEqual({
+			player: expect.objectContaining({ steamId: me.steamId }),
+			region: "sea",
+			staff: false,
+		});
+	});
+
+	test("who has held a title the most, and how often (#1432)", async () => {
+		const [often, once] = await t.makePlayers(2);
+		expect(card(await pageFor(), "gift-giver").mostHeld).toBeNull();
+		await gifted(often, 3, addDays(TODAY, -4));
+		await gifted(often, 3, addDays(TODAY, -3));
+		await gifted(once, 3, YESTERDAY);
+		await awardDay(addDays(TODAY, -3), NOW);
+		await awardDay(addDays(TODAY, -2), NOW);
+		await awardDay(TODAY, NOW);
+		fresh();
+		const gift = card(await pageFor(), "gift-giver");
+		expect(gift.holder?.player?.steamId).toBe(once.steamId);
+		expect(gift.mostHeld?.times).toBe(2);
+		expect(gift.mostHeld?.player?.steamId).toBe(often.steamId);
 	});
 });
 
@@ -178,7 +203,12 @@ describe("privacy", () => {
 		expect(gift.holder?.text).toBe("gifted 4 players");
 		expect(gift.race[0]?.player).toBeNull();
 		expect(gift.race[0]?.text).toBe("3 players");
+		expect(gift.mostHeld).toEqual({ player: null, times: 1 });
 		expect(JSON.stringify(page)).not.toContain(hidden.steamId);
+		// Their own page names them in their own row, nowhere else.
+		const own = await pageFor(hidden);
+		expect(own.viewer?.player?.steamId).toBe(hidden.steamId);
+		expect(card(own, "gift-giver").race[0]?.player).toBeNull();
 
 		const home = (await (await call("GET", "/api/core/home", open)).json()) as {
 			titles: { id: string; player: { steamId: string }; text: string }[];
@@ -230,8 +260,8 @@ describe("GET /api/titles/players/:steamId", () => {
 			],
 		]);
 		expect(body.history).toEqual([
-			{ id: "gift-giver", lastDay: TODAY, name: "Gift Giver", times: 2 },
-			{ id: "clock-puncher", lastDay: TODAY, name: "Clock Puncher", times: 1 },
+			{ id: "gift-giver", lastDay: TODAY, name: "Secret Saxton", times: 2 },
+			{ id: "clock-puncher", lastDay: TODAY, name: "Lives in Spawn", times: 1 },
 		]);
 	});
 

@@ -4,7 +4,13 @@
 // never an account id.
 //   cd apps/server && bun test src/services/social/profile-links.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { AccountModel, mongoose, ProfileModel, UserModel } from "@hype/db";
+import {
+	AccountModel,
+	mongoose,
+	ProfileModel,
+	RoleLevelModel,
+	UserModel,
+} from "@hype/db";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -174,6 +180,41 @@ describe("linked accounts on a public profile", () => {
 		await setShown(owner._id, "github", false);
 		view = await publicView(owner.steamId);
 		expect(view.contributor).toBeNull();
+	});
+
+	test("a contributor level staff set shows without GitHub, and never its work", async () => {
+		const owner = await makeUser("Mapper");
+		await RoleLevelModel.create({
+			level: 2,
+			reason: "Map work",
+			role: "contributor",
+			setAt: new Date(),
+			setBy: owner._id,
+			userId: owner._id,
+		});
+		const byHand = {
+			level: {
+				completedIssues: 0,
+				level: 2,
+				mergedPrs: 0,
+				name: "Tinkerer" as const,
+				next: { name: "Builder" as const, points: 15 },
+				points: 0,
+			},
+			repos: [],
+		};
+		let view = await publicView(owner.steamId);
+		expect(view.contributor).toEqual(byHand);
+		await link(owner._id, "github", {
+			contributions: [{ commits: 9, repo: "titantf/hype" }],
+			githubMergedPrs: 20,
+			username: "map-cat",
+		});
+		view = await publicView(owner.steamId);
+		expect(view.contributor?.level?.level).toBe(4);
+		await setShown(owner._id, "github", false);
+		view = await publicView(owner.steamId);
+		expect(view.contributor).toEqual(byHand);
 	});
 
 	test("nothing linked: no chips and no badge", async () => {

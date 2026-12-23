@@ -142,6 +142,26 @@ stock void TitanTracking_PushItem(JSONArray items, const char[] kind, const char
 	delete item;
 }
 
+/**
+ * The hint after Track or Untrack. The side panel shows only what can progress
+ * on this map (#1419): `here` = the thing just tracked can.
+ */
+stock void TitanTracking_Hint(int client, bool tracked, bool here)
+{
+	if (!tracked)
+	{
+		PrintHintText(client, "Contract untracked.\nIt still counts, hidden from the side panel.");
+	}
+	else if (here)
+	{
+		PrintHintText(client, "Contract tracked.\nIt shows on the side panel.");
+	}
+	else
+	{
+		PrintHintText(client, "Contract tracked.\nIt shows on maps where it can progress.");
+	}
+}
+
 /** The hint for a refused change: the list is full, or the thing is no longer open. */
 stock void TitanTracking_Refused(int client, const char[] code)
 {

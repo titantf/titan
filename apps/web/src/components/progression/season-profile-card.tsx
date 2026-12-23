@@ -21,7 +21,7 @@ export function SeasonProfileCard({ data }: { data: PlayerSeasonsResponse }) {
 	return (
 		<section
 			aria-labelledby="profile-season-title"
-			className="space-y-3 rounded-xl border p-4"
+			className="space-y-3 rounded-xl bg-tint p-4"
 		>
 			<div className="flex items-center justify-between gap-2">
 				<h2 className="font-medium text-sm" id="profile-season-title">

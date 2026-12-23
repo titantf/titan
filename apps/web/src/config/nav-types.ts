@@ -40,6 +40,11 @@ export interface NavChild extends NavVisibility {
 }
 
 export interface NavItem extends NavVisibility {
+	/**
+	 * Pages below this address that are rows of their own (Giveaways, below
+	 * /arcade): they light up their own row, not this one.
+	 */
+	apart?: readonly Route[];
 	children?: NavChild[];
 	/** Not a route of this app (see ExternalNavItem). */
 	external?: false;

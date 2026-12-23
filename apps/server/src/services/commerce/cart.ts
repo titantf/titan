@@ -2,7 +2,7 @@
 // remove_cart.php, checkout_cart.php). One CartItem document per unit.
 import { CartItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { MAX_CART_UNITS } from "./constants";
-import { CommerceError } from "./errors";
+import { assertShownPrice, CommerceError } from "./errors";
 import {
 	getStoreItem,
 	isShopItem,
@@ -167,13 +167,15 @@ const cartEmpty = () =>
 
 /**
  * checkout_cart.php: pay the whole cart with credits, for self or as a gift.
- * `offFeed` keeps a gift off the drops feed (#1061).
+ * `offFeed` keeps a gift off the drops feed (#1061). Refused (409
+ * PRICE_CHANGED) when the cart costs more than `expectedTotal`.
  */
 export function checkoutCart(
 	userId: Id,
 	requestId: string,
 	recipientId?: string | null,
-	offFeed = false
+	offFeed = false,
+	expectedTotal?: number
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ kind: "cart", recipientId }),
@@ -205,6 +207,10 @@ export function checkoutCart(
 				if (!lines.length) {
 					throw cartEmpty();
 				}
+				assertShownPrice(
+					lines.reduce((sum, line) => sum + line.price, 0),
+					expectedTotal
+				);
 				spec.lines = lines;
 				const { deletedCount } = await CartItemModel.deleteMany(
 					{ _id: { $in: cartIds }, userId },

@@ -143,8 +143,8 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		opacity: 0.5;
-		filter: saturate(0.6);
+		opacity: 0.72;
+		filter: saturate(0.85);
 		transition:
 			opacity 200ms ease,
 			filter 200ms ease,
@@ -179,7 +179,7 @@
 		border-radius: 999px 999px 0 0;
 	}
 	.playlist-tile:hover .playlist-art {
-		opacity: 0.85;
+		opacity: 0.95;
 		scale: 1.04;
 	}
 	.playlist-tile:active {
@@ -191,11 +191,15 @@
 		outline: none;
 		box-shadow: 0 0 0 3px var(--ring);
 	}
+	/* One line: a tag with no room beside the first wraps out of sight, so
+	   the tags never cover the name. The card shows them all. */
 	.playlist-tile-tags {
 		display: flex;
+		flex: none;
 		flex-wrap: wrap;
 		gap: 0.25rem;
-		min-height: 1.375rem;
+		height: 1.375rem;
+		overflow: clip;
 	}
 	.playlist-tile-body {
 		display: flex;

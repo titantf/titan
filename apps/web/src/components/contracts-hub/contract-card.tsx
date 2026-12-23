@@ -10,6 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
+import { NewMark } from "@/components/site/new-mark";
 import { CardActions } from "./card-actions";
 import { FestiveMark } from "./festive-progress";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
@@ -29,8 +30,8 @@ const FRAME: Record<DisplayState, string> = {
 	claimed: "bg-card",
 	ended: "bg-card",
 	late: "bg-card ring-2 ring-destructive/50",
-	locked: "border-dashed border-border bg-transparent",
-	offered: "border-dashed border-border bg-transparent",
+	locked: "bg-tint",
+	offered: "bg-tint",
 	ready: "bg-card ring-2 ring-success/60",
 };
 
@@ -170,6 +171,7 @@ export function ContractCard({
 	viewer,
 	actions,
 	holding = null,
+	isNew = false,
 }: {
 	contract: HubContract;
 	nowMs: number;
@@ -177,6 +179,8 @@ export function ContractCard({
 	actions: HubActions;
 	/** Name of the player's open contract (one at a time), or null. */
 	holding?: string | null;
+	/** It came since the player's last visit (#1559). */
+	isNew?: boolean;
 }) {
 	const state = displayState(contract, nowMs);
 	const open = isOpen(state);
@@ -207,7 +211,7 @@ export function ContractCard({
 		<article
 			aria-label={title}
 			className={cn(
-				"relative flex flex-col overflow-hidden rounded-2xl border",
+				"relative flex flex-col overflow-hidden rounded-2xl",
 				FRAME[state],
 				!open && "opacity-80"
 			)}
@@ -218,6 +222,7 @@ export function ContractCard({
 					<KindTab contract={contract} />
 					<Stars level={contract.tier ? 0 : contract.level} />
 					<FestiveMark contract={contract} nowMs={nowMs} />
+					{isNew ? <NewMark /> : null}
 				</div>
 				<div className="flex shrink-0 items-center gap-1 pt-1.5">
 					<TierStamp contract={contract} />

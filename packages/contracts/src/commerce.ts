@@ -30,6 +30,17 @@ export const centsSchema = z.number().int().positive().max(MAX_CREDIT_CENTS);
 export const buyItemRequestSchema = z.object({ itemId: itemRefSchema });
 export type BuyItemRequest = z.infer<typeof buyItemRequestSchema>;
 
+/** POST /api/commerce/shop/buy. */
+export const shopBuyRequestSchema = buyItemRequestSchema.extend({
+	/**
+	 * The price the buyer saw (credits, cents). When the item costs more by
+	 * now the answer is 409 `PRICE_CHANGED` and nothing is charged; when it
+	 * costs less, the lower price is charged.
+	 */
+	expectedPrice: z.number().int().nonnegative().optional(),
+});
+export type ShopBuyRequest = z.infer<typeof shopBuyRequestSchema>;
+
 export const giftRequestSchema = z.object({
 	itemId: itemRefSchema,
 	/** Keep this gift off the drops feed (#1061). */
@@ -39,6 +50,8 @@ export const giftRequestSchema = z.object({
 export type GiftRequest = z.infer<typeof giftRequestSchema>;
 
 export const cartCheckoutRequestSchema = z.object({
+	/** The total the buyer saw, checked like `expectedPrice` of a buy-now. */
+	expectedTotal: z.number().int().nonnegative().optional(),
 	/** Keep a gifted cart off the drops feed (#1061). */
 	offFeed: z.boolean().default(false),
 	recipientId: userRefSchema.nullish(),
@@ -150,6 +163,12 @@ export const storeFavouriteResultSchema = z.object({
 	itemId: z.string(),
 });
 export type StoreFavouriteResult = z.infer<typeof storeFavouriteResultSchema>;
+
+/** GET /api/commerce/owned: how many of each item I have; nothing at 0. */
+export const ownedItemsSchema = z.object({
+	counts: z.record(z.string(), z.number().int().positive()),
+});
+export type OwnedItems = z.infer<typeof ownedItemsSchema>;
 
 /* -------------------------------- helpers -------------------------------- */
 

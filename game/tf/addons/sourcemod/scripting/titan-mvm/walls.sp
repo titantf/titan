@@ -12,6 +12,8 @@
 // WALLS_REMOVE_AFTER seconds is removed so the wave can end. One log line each.
 // titan-legends moves its own legends (titan-legends/unstick.sp); they are left to it.
 //
+// A robot that stands free but gets nowhere is stuck.sp's (#1543).
+//
 // titan-mvm.sp calls Walls_Init, Walls_OnMapStart and Walls_OnDisconnect.
 
 #define WALLS_CHECK 2.0
@@ -31,7 +33,7 @@ static int g_iWallsMoves[MAXPLAYERS + 1];
 
 void Walls_Init()
 {
-	g_cvWalls = CreateConVar("titan_mvm_unstick", "1", "Robots stuck inside a wall during a wave (#883) are moved out, or removed after 10 s so the wave can end (0 off)", _, true, 0.0, true, 1.0);
+	g_cvWalls = CreateConVar("titan_mvm_unstick", "1", "Robots stuck during a wave are moved out, or removed so the wave can end: inside a wall (#883), or trying to walk and getting nowhere (#1543) (0 off)", _, true, 0.0, true, 1.0);
 	CreateTimer(WALLS_CHECK, Timer_Walls, _, TIMER_REPEAT);
 }
 
@@ -57,7 +59,8 @@ static void Walls_Forget(int client)
 	g_iWallsMoves[client] = 0;
 }
 
-static bool Walls_Watch()
+/** A wave runs on a map where stuck robots are helped (stuck.sp asks too). */
+bool Walls_Watch()
 {
 	return g_cvWalls.BoolValue && Mvm_Playing() && Mvm_MapContains("mvm_") && !Mvm_IsSpecial()
 		&& GameRules_GetRoundState() == RoundState_RoundRunning && !Mission_BetweenWaves();
@@ -98,7 +101,7 @@ public Action Timer_Walls(Handle timer)
 }
 
 /** A living BLU bot that is not a titan-legends legend (those move on their own). */
-static bool Walls_IsRobot(int client)
+bool Walls_IsRobot(int client)
 {
 	if (!IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client)
 		|| GetClientTeam(client) != view_as<int>(TFTeam_Blue))
@@ -126,7 +129,7 @@ static bool Walls_Free(int client)
 }
 
 /** The hull TF2 moves this robot with: a normal robot's, times its size. */
-static void Walls_Hull(int client, float mins[3], float maxs[3])
+void Walls_Hull(int client, float mins[3], float maxs[3])
 {
 	mins[0] = -24.0;
 	mins[1] = -24.0;
@@ -140,6 +143,12 @@ static void Walls_Hull(int client, float mins[3], float maxs[3])
 		ScaleVector(mins, scale);
 		ScaleVector(maxs, scale);
 	}
+}
+
+/** Inside the map now: this file moves it, stuck.sp leaves it. */
+bool Walls_Handles(int client)
+{
+	return g_fWallsSince[client] > 0.0;
 }
 
 static bool Walls_Inside(int client)

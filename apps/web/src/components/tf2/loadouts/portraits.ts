@@ -14,6 +14,8 @@ import {
 /** The still, in CSS pixels; the stage draws it at the screen's density. */
 export const PORTRAIT_WIDTH = 300;
 export const PORTRAIT_HEIGHT = 400;
+/** The still of a head alone (`view: "head"`): a square. */
+export const HEAD_SIZE = 256;
 /** How long the idle stage keeps its place before it is put away. */
 const CLOSE_AFTER_MS = 4000;
 
@@ -74,8 +76,12 @@ async function shoot(
 	if (!open) {
 		return null;
 	}
-	open.canvas.style.width = `${PORTRAIT_WIDTH * scale}px`;
-	open.canvas.style.height = `${PORTRAIT_HEIGHT * scale}px`;
+	const [width, height] =
+		spec.view === "head"
+			? [HEAD_SIZE, HEAD_SIZE]
+			: [PORTRAIT_WIDTH, PORTRAIT_HEIGHT];
+	open.canvas.style.width = `${width * scale}px`;
+	open.canvas.style.height = `${height * scale}px`;
 	open.stage.setLight(light);
 	if (!(await open.stage.setMerc(spec))) {
 		return null;

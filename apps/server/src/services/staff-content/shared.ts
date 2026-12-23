@@ -14,6 +14,7 @@ import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 
 import type { StaffActor } from "../admin/logs";
 import { loadUserCards, type UserCard } from "../core/user-cards";
+import { chartZone, DAY_MS, dayStart } from "../core/zone-days";
 import { resolveProfile } from "../social/profiles";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -292,24 +293,29 @@ export const SEARCH_WINDOW_DAYS = 90;
 /** Upper bound for one staff list query (search or count). */
 export const STAFF_QUERY_MAX_MS = 5000;
 
-const DAY_MS = 86_400_000;
-
 export interface CreatedBounds {
 	$gte?: Date;
 	$lt?: Date;
 }
 
 /**
- * `createdAt` bounds of a From / To filter. Both are UTC dates (YYYY-MM-DD)
- * and both days are included.
+ * `createdAt` bounds of a From / To filter. Both are dates (YYYY-MM-DD) in
+ * the viewer's zone, UTC without one, and both days are included.
  */
-export function createdBounds(from?: string, to?: string): CreatedBounds {
+export function createdBounds(
+	from?: string,
+	to?: string,
+	timezone?: string
+): CreatedBounds {
+	const zone = chartZone(timezone);
+	const start = (date: string, plus = 0) =>
+		new Date(dayStart(Date.parse(`${date}T00:00:00.000Z`) + plus, zone));
 	const bounds: CreatedBounds = {};
 	if (from) {
-		bounds.$gte = new Date(`${from}T00:00:00.000Z`);
+		bounds.$gte = start(from);
 	}
 	if (to) {
-		bounds.$lt = new Date(Date.parse(`${to}T00:00:00.000Z`) + DAY_MS);
+		bounds.$lt = start(to, DAY_MS);
 	}
 	if (bounds.$gte && bounds.$lt && bounds.$gte >= bounds.$lt) {
 		throw new StaffContentError(

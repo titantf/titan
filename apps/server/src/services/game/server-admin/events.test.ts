@@ -37,7 +37,7 @@ import {
 } from "./testing";
 
 /** Admin XP pay notes (services/admin-xp) are logged beside the ban. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 let app: App;
 

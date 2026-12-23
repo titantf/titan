@@ -97,6 +97,20 @@ describe("who may pin", () => {
 });
 
 describe("where pins show", () => {
+	test("the post read on its own says it, for everyone (#1575)", async () => {
+		const id = await makePost(alice);
+		const read = async (user: TestUser | null) =>
+			(await getJson<{ post: Post }>(`/api/social/posts/${id}`, user)).post;
+		for (const pinned of [true, false]) {
+			// biome-ignore lint/performance/noAwaitInLoops: pinned, then not
+			expect((await pin(mod, id, pinned)).status).toBe(200);
+			for (const user of [null, bob, mod]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one read per case
+				expect((await read(user)).homePinned).toBe(pinned);
+			}
+		}
+	});
+
 	test("on top of For You, Trending and Recent for everyone, newest pin first", async () => {
 		const older = await makePost(alice);
 		const newer = await makePost(bob);

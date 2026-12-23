@@ -13,8 +13,8 @@ import { TodayPanel } from "./today-panel";
 import { useRotation } from "./use-rotation";
 
 /**
- * Admin > Supply > Daily rotation: today's drop and deals with their sales,
- * the settings of both shelves, the drop pool and the day plans.
+ * Admin > Supply > Daily rotation: today's drop with its sales, the settings,
+ * the drop pool and the day plans.
  */
 export function RotationTab({
 	onBuyers,

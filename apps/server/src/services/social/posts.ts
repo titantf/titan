@@ -22,6 +22,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { asShown } from "../../lib/staff-buttons";
 import { guildPostAccess, guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
@@ -43,6 +44,7 @@ import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
+import { loadPostItems, type PostItems } from "./post-items";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
@@ -128,6 +130,8 @@ interface SerializeContext {
 	/** Posts the viewer may reply to (reply-rules). */
 	canReply: Set<string>;
 	guilds: Map<string, GuildLabel>;
+	/** Item tiles of system posts, by post id (#840). */
+	items: Map<string, PostItems>;
 	liked: Set<string>;
 	moderator: boolean;
 	news: Map<string, NewsItem>;
@@ -179,6 +183,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 			? describeSystemPost(p.kind, p.payload, {
 					actorName: author?.name,
 					blog: ctx.refs.blogBy.get(key) ?? null,
+					items: ctx.items.get(id),
 					patch: ctx.refs.patchBy.get(key) ?? null,
 					postId: id,
 				})
@@ -208,35 +213,46 @@ export async function serializePosts(
 	}
 	const ids = posts.map((p) => p._id);
 	const viewerId = viewer ? new ObjectId(viewer.id) : null;
-	const [authors, guilds, liked, subscribed, refs, news, text, canReply] =
-		await Promise.all([
-			loadAuthors(posts.map((p) => p.authorId)),
-			loadPostGuilds(posts),
-			viewerId
-				? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
-						.select("postId")
-						.lean()
-				: Promise.resolve([]),
-			viewerId
-				? PostSubscriptionModel.find({ postId: { $in: ids }, userId: viewerId })
-						.select("postId")
-						.lean()
-				: Promise.resolve([]),
-			loadRefs(posts),
-			loadNewsItems(posts),
-			loadContentRenderContext(
-				posts.filter(
-					(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
-				)
-			),
-			replyAllowed(posts, viewer?.id ?? null),
-		]);
+	const [
+		authors,
+		guilds,
+		liked,
+		subscribed,
+		refs,
+		items,
+		news,
+		text,
+		canReply,
+	] = await Promise.all([
+		loadAuthors(posts.map((p) => p.authorId)),
+		loadPostGuilds(posts),
+		viewerId
+			? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
+					.select("postId")
+					.lean()
+			: Promise.resolve([]),
+		viewerId
+			? PostSubscriptionModel.find({ postId: { $in: ids }, userId: viewerId })
+					.select("postId")
+					.lean()
+			: Promise.resolve([]),
+		loadRefs(posts),
+		loadPostItems(posts),
+		loadNewsItems(posts),
+		loadContentRenderContext(
+			posts.filter(
+				(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
+			)
+		),
+		replyAllowed(posts, viewer?.id ?? null),
+	]);
 	const ctx: SerializeContext = {
 		authors,
 		canReply,
 		guilds,
+		items,
 		liked: new Set(liked.map((l) => String(l.postId))),
-		moderator: isModerator(viewer),
+		moderator: isModerator(asShown(viewer)),
 		news,
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),

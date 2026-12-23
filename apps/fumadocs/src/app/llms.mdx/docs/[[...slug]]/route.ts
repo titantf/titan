@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { pagesToPrerender } from "@/lib/prerender";
 import { getPageMarkdownUrl } from "@/lib/shared";
 import { docsLlms, source } from "@/lib/source";
 
@@ -23,7 +24,7 @@ export async function GET(
 }
 
 export function generateStaticParams() {
-	return source.getPages().map((page) => ({
+	return pagesToPrerender(source.getPages()).map((page) => ({
 		lang: page.locale,
 		slug: getPageMarkdownUrl(page).segments,
 	}));

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { WornClassLook, WornItem } from "@hype/contracts/worn-look";
 import type { ClassCatalog } from "@hype/tf-stage";
 
-import { wornNames, wornSpec } from "./worn-spec";
+import { headSpec, wornNames, wornSpec } from "./worn-spec";
 
 const CATALOG: ClassCatalog = {
 	class: "soldier",
@@ -63,6 +63,14 @@ describe("a worn look on the stage", () => {
 		expect(spec).toMatchObject({ cls: "soldier", team: "blu", unusual: 13 });
 		expect(spec.items?.[1]).toMatchObject({ paint: 0xff_00_00 });
 		expect(wornSpec(CATALOG, look(item(1))).unusual).toBeUndefined();
+	});
+
+	test("a bounty head is the same merc, seen as a head", () => {
+		const worn = look(item(1));
+		expect(headSpec(CATALOG, worn)).toEqual({
+			...wornSpec(CATALOG, worn),
+			view: "head",
+		});
 	});
 
 	test("the style is the one sent, else the one whose model is worn", () => {

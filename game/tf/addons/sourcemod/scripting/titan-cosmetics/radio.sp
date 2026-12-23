@@ -20,6 +20,7 @@ bool g_bRadioRepeat[MAXPLAYERS + 1];
 Handle g_hRadioTimer[MAXPLAYERS + 1];
 int g_iRadioVolume[MAXPLAYERS + 1] = { RADIO_VOLUME_MAX, ... };
 float g_flRadioEnds[MAXPLAYERS + 1]; // game time at which the playing song ends
+static int g_iRadioPlays; // songs started on this map (one log line at map end)
 
 void Radio_Init()
 {
@@ -43,6 +44,11 @@ void Radio_OnDisconnect(int client)
 /** TIMER_FLAG_NO_MAPCHANGE timers die with the map: forget their handles. */
 void Radio_OnMapEnd()
 {
+	if (g_iRadioPlays > 0)
+	{
+		LogMessage("titan-cosmetics: %d radio songs played on this map", g_iRadioPlays);
+	}
+	g_iRadioPlays = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_hRadioTimer[client] = null;
@@ -330,6 +336,7 @@ public Action Timer_PlayRadio(Handle timer, int userid)
 	PrecacheSound(g_sRadioFiles[song]);
 	EmitSoundToClient(client, g_sRadioFiles[song], SOUND_FROM_PLAYER, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS,
 		float(Radio_GetVolume(client)) / 100.0);
+	g_iRadioPlays++;
 	g_flRadioEnds[client] = GetGameTime() + g_flRadioDuration[song];
 	g_hRadioTimer[client] = CreateTimer(g_flRadioDuration[song] + 2.5, Timer_PlayRadio, userid, TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;

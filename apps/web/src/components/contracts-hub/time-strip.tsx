@@ -92,16 +92,19 @@ function PaceRow({
 	}
 	return (
 		<p
-			className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs"
+			className="flex items-start gap-1.5 text-muted-foreground text-xs"
 			title={line.detail ?? undefined}
 		>
-			<GaugeIcon aria-hidden="true" className="size-3.5 shrink-0" />
-			{line.text}
-			{line.verdict ? (
-				<span className={cn("font-semibold", VERDICT_TONE[line.verdict])}>
-					· {VERDICT_WORDS[line.verdict]}
-				</span>
-			) : null}
+			<GaugeIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+			<span className="min-w-0">
+				{line.text}
+				{line.verdict ? (
+					<span className={cn("font-semibold", VERDICT_TONE[line.verdict])}>
+						{" "}
+						· {VERDICT_WORDS[line.verdict]}
+					</span>
+				) : null}
+			</span>
 		</p>
 	);
 }

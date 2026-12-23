@@ -97,11 +97,13 @@ int g_iBossUserId[MAX_LEGENDS_ACTIVE];
 Legend g_Boss[MAX_LEGENDS_ACTIVE];
 int g_iBossRobotHealth[MAX_LEGENDS_ACTIVE];
 int g_iBossLastHealth[MAX_LEGENDS_ACTIVE];
-/** Robot health no scored hit took when the killing hit landed, -1 before. */
+/** Robot health (not pool points) no scored hit took when the killing hit landed, -1 before. */
 int g_iBossFatalRemaining[MAX_LEGENDS_ACTIVE] = { -1, ... };
 char g_sBossOriginalName[MAX_LEGENDS_ACTIVE][MAX_NAME_LENGTH];
-/** Each player's scored damage on the robot of the slot (the HUD's "You", the loot); zeroed at its promote. */
+/** Each player's pool points scored on the robot of the slot (the loot, the log); zeroed at its promote. */
 int g_iBossDamage[MAX_LEGENDS_ACTIVE][MAXPLAYERS + 1];
+/** ... and the damage they dealt it (the HUD's "Your damage"), more than the points on x1000 (#1464). */
+int g_iBossDealt[MAX_LEGENDS_ACTIVE][MAXPLAYERS + 1];
 /** The legend each player hit last (its slot, -1 none): their HUD's, and their play's (#871). */
 int g_iHudSlot[MAXPLAYERS + 1] = { -1, ... };
 int g_iBossNameTag[MAX_LEGENDS_ACTIVE] = { INVALID_ENT_REFERENCE, ... };

@@ -1,3 +1,4 @@
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { cn } from "@hype/ui/lib/utils";
 // Legacy forum/thread/<id> (forum.php?id= + load_thread.php). `?source` opens the
@@ -8,6 +9,7 @@ import { cache } from "react";
 
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { RelatedThreads } from "@/components/forum/related-threads";
+import { parseReplySort } from "@/components/forum/reply-sort";
 import { ThreadInsightsSlot } from "@/components/forum/thread-insights-slot";
 import { ThreadView } from "@/components/forum/thread-view";
 import {
@@ -31,10 +33,11 @@ const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/i;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
 
 /** Comments and related threads of a live thread, read in parallel. */
-function threadReads(id: string) {
+function threadReads(id: string, sort: ForumReplySort) {
 	const reads = Promise.all([
 		apiGetForPage<ForumCommentList>(`/api/forum/threads/${id}/comments`, {
 			limit: COMMENTS_PAGE_SIZE,
+			sort,
 		}),
 		apiGetForPage<Related>(`/api/forum/threads/${id}/related`),
 	]);
@@ -125,9 +128,10 @@ export default async function ThreadPage({
 	if (!ID_RE.test(id)) {
 		notFound();
 	}
+	const sort = parseReplySort(query.sort);
 	// A lowercase ObjectId is already the canonical id: start the comment and
 	// related reads together with the thread read instead of after it.
-	const early = OBJECT_ID_RE.test(id) ? threadReads(id) : null;
+	const early = OBJECT_ID_RE.test(id) ? threadReads(id, sort) : null;
 	const detail = await getThread(id);
 	if (!detail) {
 		notFound();
@@ -142,7 +146,9 @@ export default async function ThreadPage({
 	];
 	const [comments, related] =
 		detail.thread.deleted === 0
-			? await (early && canonicalId === id ? early : threadReads(canonicalId))
+			? await (early && canonicalId === id
+					? early
+					: threadReads(canonicalId, sort))
 			: none;
 	const { thread, viewer } = detail;
 	// Replies go through the floating composer; signed out, it offers the sign-in.
@@ -161,42 +167,37 @@ export default async function ThreadPage({
 			{thread.deleted === 0 ? (
 				<JsonLd data={threadJsonLd(thread, comments)} />
 			) : null}
-			<ComposerRoot
-				// Desktop: the width of the thread column, beside the related list.
-				className={aside ? "lg:mr-[calc(280px+2rem)]" : undefined}
-				replyable={replyable}
-				replyTo={thread.author.name}
-			>
-				<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-					<div className="min-w-0">
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+				<div className="min-w-0">
+					{/* The reply bar ends this column: right under the replies, however
+					    long the list beside them is (#1221). */}
+					<ComposerRoot replyable={replyable} replyTo={thread.author.name}>
 						<ThreadView
 							initial={detail}
 							initialComments={comments}
 							initialSource={"source" in query}
+							replySort={sort}
 						/>
-					</div>
-					{aside ? (
-						<aside
-							// Only the card in it: that shows in the thread column on a phone.
-							// The card scrolls away; the related list below it stays put
-							// (sticky, and it scrolls inside itself).
-							className={cn("space-y-4", !related && "max-lg:hidden")}
-						>
-							{insights ? (
-								<ThreadInsightsSlot
-									className="hidden lg:flex"
-									detail={detail}
-								/>
-							) : null}
-							{related ? (
-								<div className="lg:sticky lg:top-16">
-									<RelatedThreads related={related} />
-								</div>
-							) : null}
-						</aside>
-					) : null}
+					</ComposerRoot>
 				</div>
-			</ComposerRoot>
+				{aside ? (
+					<aside
+						// Only the card in it: that shows in the thread column on a phone.
+						// The card scrolls away; the related list below it stays put
+						// (sticky, and it scrolls inside itself).
+						className={cn("space-y-4", !related && "max-lg:hidden")}
+					>
+						{insights ? (
+							<ThreadInsightsSlot className="hidden lg:flex" detail={detail} />
+						) : null}
+						{related ? (
+							<div className="lg:sticky lg:top-16">
+								<RelatedThreads related={related} />
+							</div>
+						) : null}
+					</aside>
+				) : null}
+			</div>
 		</PageContainer>
 	);
 }

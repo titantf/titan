@@ -8,9 +8,11 @@ import { z } from "zod";
 import {
 	mapCreatorSchema,
 	mapModeSchema,
+	mapNameSchema,
 	mapRatingSchema,
 	mapShotSchema,
 } from "./maps";
+import { DEFAULT_LIMIT, MAX_LIMIT } from "./pagination";
 
 export const MAP_TITLE_MAX = 60;
 export const MAP_DESCRIPTION_MAX = 2000;
@@ -191,6 +193,35 @@ export const mapShotUploadFieldsSchema = z.object({
 	/** Stored as the shot's `camera` (its caption on the map page). */
 	caption: z.string().trim().max(MAP_SHOT_CAPTION_MAX).optional(),
 });
+
+/** GET /api/servers/admin/maps/feedback?map=&cursor=&limit= (mod, #421). */
+export const mapFeedbackQuerySchema = z.object({
+	cursor: z.string().max(512).optional(),
+	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+	map: mapNameSchema,
+});
+
+/** One `!feedback` message of a player about the map. */
+export const mapFeedbackRowSchema = z.object({
+	at: z.string(),
+	id: z.string(),
+	player: z.object({
+		avatarUrl: z.string().nullable(),
+		/** "" when the player has no name on the site. */
+		name: z.string(),
+		steamId: z.string(),
+	}),
+	/** Name of the server it was sent from. */
+	server: z.string(),
+	text: z.string(),
+});
+export type MapFeedbackRow = z.infer<typeof mapFeedbackRowSchema>;
+
+export const mapFeedbackPageSchema = z.object({
+	items: z.array(mapFeedbackRowSchema),
+	nextCursor: z.string().nullable(),
+});
+export type MapFeedbackPage = z.infer<typeof mapFeedbackPageSchema>;
 
 // POST /api/admin/maps/:name/capture (mod), no body: queue a capture run on
 // the render machine; 409 while one is queued or running.

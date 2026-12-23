@@ -20,7 +20,7 @@ bool SideQuestRace_Allowed(char[] why, int maxlen)
 	}
 	if (SideQuest_MapBlocked())
 	{
-		strcopy(why, maxlen, "side quests are blocked on this map or mode");
+		strcopy(why, maxlen, "team contracts are blocked on this map or mode");
 		return false;
 	}
 	if (SideQuest_CountTeam(view_as<int>(TFTeam_Red)) == 0 || SideQuest_CountTeam(view_as<int>(TFTeam_Blue)) == 0)

@@ -10,6 +10,7 @@ import { buildHeatLayers } from "./heat";
 import { MapActions } from "./map-actions";
 import { MapActivity } from "./map-activity";
 import { MapClasses } from "./map-classes";
+import { MapFeedback } from "./map-feedback";
 import { MapField } from "./map-field";
 import { MapHero } from "./map-hero";
 import { MapNumbers } from "./map-numbers";
@@ -126,6 +127,7 @@ export function MapPage({
 			)}
 			<MapServers servers={servers} />
 			<MapRotation servers={rotating} />
+			<MapFeedback name={detail.name} />
 		</PageContainer>
 	);
 }

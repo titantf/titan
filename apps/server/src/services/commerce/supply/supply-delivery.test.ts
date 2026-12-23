@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	InventoryItemModel,
+	ItemDropModel,
+	ItemHistoryModel,
 	LedgerEntryModel,
 	mongoose,
 	NotificationModel,
@@ -52,13 +54,18 @@ const inventoryCount = (userId: Oid) =>
 async function queuedOrder(
 	buyer: Oid,
 	fields: Parameters<typeof makeOffer>[0] = {},
-	recipientId?: Oid
+	recipientId?: Oid,
+	offFeed?: boolean
 ) {
 	const offerId = await makeOffer({ deliveryHours: 24, ...fields });
 	const res = await buySupplyOffer(
 		buyer,
 		offerId,
-		{ ...credits, recipientId: recipientId ? String(recipientId) : null },
+		{
+			...credits,
+			offFeed,
+			recipientId: recipientId ? String(recipientId) : null,
+		},
 		key()
 	);
 	return { offerId, orderId: res.order.id };
@@ -250,6 +257,23 @@ describe("gifting", () => {
 		await expect(cancelSupplyOrder(friend, orderId)).rejects.toMatchObject({
 			code: "ORDER_NOT_FOUND",
 		});
+	});
+
+	test("a gift kept off the drops feed arrives without a feed row", async () => {
+		const buyer = await makeUser({ credits: 1000 });
+		const friend = await makeUser();
+		await queuedOrder(buyer, {}, friend, true);
+		await deliverDueOrders(later(25));
+		expect(await inventoryCount(friend)).toBe(1);
+		expect(await ItemDropModel.countDocuments({ userId: friend })).toBe(0);
+		const created = await ItemHistoryModel.findOne({
+			event: "created",
+			holderId: friend,
+		}).lean();
+		expect(created?.offFeed).toBe(true);
+		await queuedOrder(buyer, {}, friend);
+		await deliverDueOrders(later(25));
+		expect(await ItemDropModel.countDocuments({ userId: friend })).toBe(1);
 	});
 
 	test("a cancelled gift refunds the buyer; picking yourself is a plain order", async () => {

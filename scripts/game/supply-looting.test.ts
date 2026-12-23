@@ -73,3 +73,50 @@ describe("hold-[RELOAD] looting", () => {
 		}
 	});
 });
+
+const FILES = join(LOOTING, "..", "..");
+const source = (path: string) =>
+	readFileSync(join(FILES, path), "utf8").replaceAll("\r\n", "\n");
+
+describe("fragment cooldown (#225)", () => {
+	const fragments = source("titan-supply/fragments.sp");
+
+	test("taking a fragment starts the wait of that player", () => {
+		const start = fragments.indexOf("void Fragments_Collect(");
+		const collect = fragments.slice(start, fragments.indexOf("\n}\n", start));
+		expect(collect).toContain(
+			"g_flFragmentReady[client] = GetEngineTime() + g_cvFragmentCooldown.FloatValue;"
+		);
+	});
+
+	test("the wait holds back fragments only, and the hint counts it down", () => {
+		expect(looting.match(/Fragments_Wait\(client\)/g)).toHaveLength(1);
+		expect(looting).toContain(
+			"kind == LOOT_FRAGMENT && Fragments_Wait(client) > 0.0"
+		);
+		expect(looting).toContain(
+			"Fragments_PanelText(client, text, sizeof(text));"
+		);
+	});
+});
+
+describe("loot glow (#146)", () => {
+	const outline = source("titan-supply/outline.sp");
+
+	test("each prop gets one glow and no second model", () => {
+		expect(outline.match(/CreateEntityByName\(/g)).toHaveLength(1);
+		expect(outline).toContain('CreateEntityByName("tf_glow")');
+	});
+
+	test("every transmit hook keeps the glow per player", () => {
+		// tf_glow is sent to everybody while its always-transmit flag is on.
+		expect(outline).toContain("flags & ~FL_EDICT_ALWAYS");
+		for (const hook of ["Hook_LootOutline", "Hook_AimedOutline"]) {
+			const start = outline.indexOf(`public Action ${hook}(`);
+			expect(start).toBeGreaterThan(-1);
+			expect(outline.slice(start, outline.indexOf("\n}\n", start))).toContain(
+				"Outline_OwnerFor(glow, client)"
+			);
+		}
+	});
+});

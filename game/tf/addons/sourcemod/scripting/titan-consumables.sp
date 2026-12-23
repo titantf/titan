@@ -57,6 +57,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/stocks>
+#include <titan/hidden>
 #include <titan/common/plural>
 #include <titan/events/store>
 #include <titan/perf>
@@ -257,6 +258,16 @@ public void OnEntityDestroyed(int entity)
 public void OnGameFrame()
 {
 	Player_OnGameFrame();
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	Player_OnConditionAdded(client, condition);
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	Player_OnConditionRemoved(client, condition);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

@@ -1,7 +1,7 @@
 // Tests of the pure rules of titan-mvm's charged robots (titan-mvm/charge-pure.sp, #883): the
 // chance per wave and per defender count, the Overcharge Storm, the tier of a roll, the health,
 // damage, size and fire rate factors, the exemptions, the Cursed traits and their heals, the
-// Volatile blast and the kill XP. Run by `bun run game:test:sm`.
+// Volatile blast, the kill XP and the body fire (#1461). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,6 +39,8 @@ public void OnPluginStart()
 	Tests_Run("Charge_NoticeDue", Test_NoticeDue);
 	Tests_Run("Charge names", Test_Names);
 	Tests_Run("Charge_PickEffects", Test_PickEffects);
+	Tests_Run("Charge fires", Test_Fires);
+	Tests_Run("Charge_CapXp", Test_CapXp);
 	Tests_End();
 }
 
@@ -106,7 +108,7 @@ void Test_Scale()
 {
 	AssertEq("Overclocked", Milli(Charge_Scale(1.0, CHARGE_OVER, false)), 1300);
 	AssertEq("Australium capped", Milli(Charge_Scale(1.2, CHARGE_MEGA, false)), 1900);
-	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 2200);
+	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 1900);
 	AssertEq("bigger than the cap keeps it", Milli(Charge_Scale(2.5, CHARGE_OVER, true)), 2500);
 	AssertEq("no scale is 1", Milli(Charge_Scale(0.0, CHARGE_NONE, false)), 1000);
 }
@@ -190,6 +192,20 @@ void Test_Names()
 	AssertStrEq("tier 3", g_sChargeNames[CHARGE_CHAOS], "Cursed");
 	AssertStrEq("an Australium", g_sChargeArticles[CHARGE_MEGA], "an");
 	AssertStrEq("a Cursed", g_sChargeArticles[CHARGE_CHAOS], "a");
+	char name[48];
+	Charge_NameText(CHARGE_MEGA, "Soldier", name, sizeof(name));
+	AssertStrEq("above the head", name, "Australium Soldier");
+	Charge_NameText(CHARGE_OVER, "Giant Engineer", name, sizeof(name));
+	AssertStrEq("the longest name fits", name, "Overclocked Giant Engineer");
+}
+
+void Test_CapXp()
+{
+	AssertEq("first kill", Charge_CapXp(150, 0, 1000), 150);
+	AssertEq("up to the cap", Charge_CapXp(500, 700, 1000), 300);
+	AssertEq("at the cap", Charge_CapXp(150, 1000, 1000), 0);
+	AssertEq("no cap", Charge_CapXp(500, 5000, 0), 500);
+	AssertEq("nothing to pay", Charge_CapXp(0, 0, 1000), 0);
 }
 
 void Test_PickEffects()
@@ -208,4 +224,20 @@ void Test_PickEffects()
 	AssertFalse("taken from Overclocked", give[2]);
 	Charge_PickEffects(tiers, has, give, 6, 0);
 	AssertFalse("0 is off", give[3]);
+}
+
+void Test_Fires()
+{
+	AssertEq("no fire without a tier", Charge_FireSystems(CHARGE_NONE), 0);
+	AssertEq("no particles without a tier", Charge_FireParticles(CHARGE_NONE), 0);
+	AssertEq("Overclocked", Charge_FireSystems(CHARGE_OVER), 2);
+	AssertEq("Australium", Charge_FireSystems(CHARGE_MEGA), 3);
+	AssertEq("Cursed", Charge_FireSystems(CHARGE_CHAOS), 4);
+	AssertEq("Overclocked particles", Charge_FireParticles(CHARGE_OVER), 240);
+	AssertEq("Australium particles", Charge_FireParticles(CHARGE_MEGA), 340);
+	AssertEq("Cursed particles, the most", Charge_FireParticles(CHARGE_CHAOS), 475);
+	for (int fire = 0; fire < CHARGE_FIRES; fire++)
+	{
+		AssertTrue(g_sChargeFires[fire], Charge_ValidTier(g_iChargeFireTier[fire]) && g_iChargeFireParticles[fire] > 0);
+	}
 }

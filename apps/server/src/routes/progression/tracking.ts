@@ -49,9 +49,9 @@ export const trackingRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"What the signed-in player tracks on the in-game side panel, in their order: open contracts, quests, challenges and the Team Contract (`team`), each with its name, progress, goal, rewards and page. Finished or dropped items drop off on their own. `max` is the most that can be tracked (the side panel holds 4).",
+				"What the signed-in player tracks on the in-game side panel, in their order: open contracts, daily contracts, campaign goals and the Team Contract (`team`), each with its name, progress, goal, rewards and page. Finished or dropped items drop off on their own. `max` is the most that can be tracked (the side panel holds 4).",
 			response: PlayerTrackingSchema,
-			summary: "Your tracked contracts, quests and challenges",
+			summary: "Your tracked contracts",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -97,11 +97,11 @@ export const trackingRoutes = new Hono<AppEnv>()
 		"/:kind/:id",
 		describe({
 			description:
-				"Track or untrack one open contract (run id), quest (player quest id), challenge (user challenge id) or the Team Contract (`team/team`). Untracked items still count progress, they are only hidden from the side panel. The game shows the change at once.",
+				"Track or untrack one open contract (run id), daily contract (player quest id), campaign goal (user challenge id) or the Team Contract (`team/team`). Untracked items still count progress, they are only hidden from the side panel. The game shows the change at once.",
 			errors: [
 				{
 					code: "NOT_FOUND",
-					description: "Not one of your open contracts, quests or challenges",
+					description: "Not one of your open contracts",
 					status: 404,
 				},
 				{

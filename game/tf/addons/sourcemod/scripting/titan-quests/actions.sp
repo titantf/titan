@@ -9,7 +9,7 @@ void Actions_Init()
 	RegConsoleCmd("sm_cqr", Command_ReportQuestCancel, "Cancel a contract report.");
 }
 
-/** Toggle the pin of one quest (optimistic; the snapshot confirms). */
+/** Track or untrack one quest (#748; optimistic, the snapshot confirms). */
 void Actions_Pin(int client, int slot)
 {
 	float started = GetEngineTime();
@@ -19,6 +19,12 @@ void Actions_Pin(int client, int slot)
 		return;
 	}
 	bool pinned = !g_Quest[index].pinned;
+	if (pinned && TitanTracking_Count(client) >= TITAN_TRACK_MAX)
+	{
+		// The side panel is full: say so now, a star that is not shown would lie (#1269).
+		TitanTracking_Refused(client, "TRACK_LIMIT");
+		return;
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("playerQuestId", g_Quest[index].id);
 	payload.SetBool("pinned", pinned);
@@ -33,13 +39,16 @@ void Actions_Pin(int client, int slot)
 	// Also in the local snapshot: a `quests` update before the (debounced) event
 	// is applied re-reads `pinned` and would flip the star back (#41). A refusal
 	// refreshes the section (Actions_OnResult).
+	TitanTracking_PatchLocal(client, "quest", g_Quest[index].id, pinned);
 	char path[32];
 	Format(path, sizeof(path), "quests.items.%d", slot);
 	JSONObject patch = new JSONObject();
 	patch.SetBool("pinned", pinned);
 	TitanAPI_PatchLocal(client, path, patch);
 	delete patch;
-	PrintHintText(client, pinned ? "Contract pinned." : "Contract unpinned.");
+	// Draw the side panel now, not at the next tick.
+	Panel_Refresh(client);
+	TitanTracking_Hint(client, pinned, Panel_FitsMap(client, slot));
 	TitanPerf_Log("quest-pin", "cache", started);
 }
 
@@ -84,7 +93,7 @@ void Actions_PrintCooldown(int client)
 {
 	char left[32];
 	QL_Remaining(g_iReplaceAvailableAt[client] - Quest_Now(), left, sizeof(left));
-	Titan_PrintToChat(client, "You can only replace one contract every 6 hours or by using a Quest Alter consumable. Next replace in %s.", left);
+	Titan_PrintToChat(client, "You can replace one daily contract every 6 hours, or sooner with an Alter consumable. Next replace in %s.", left);
 }
 
 /** Start a report: the next !rq message describes the issue. */
@@ -180,8 +189,10 @@ void Actions_OnResult(const char[] type, const char[] steamId64, TitanEventStatu
 	}
 	if (!replace)
 	{
-		// The pin was not stored: the next snapshot restores the real state.
-		TitanAPI_RefreshPlayer(client, "quests");
+		// Track / Untrack refused (#748): the list is full, or the contract ended.
+		// The next snapshot restores the real state.
+		TitanAPI_RefreshPlayer(client, "quests,tracking");
+		TitanTracking_Refused(client, code);
 		return;
 	}
 	if (StrEqual(code, "COOLDOWN"))

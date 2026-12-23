@@ -1,6 +1,7 @@
 "use client";
 
 import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
+import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import { cn } from "@hype/ui/lib/utils";
@@ -21,7 +22,12 @@ import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 import { isPaintCanType } from "../paint/paint-look";
 import { BrandCard } from "./brand-cards/brand-card";
 import { brandCardOf } from "./brand-cards/spec";
-import { type EffectItem, EffectItemArt, effectItemOf } from "./effect-art";
+import {
+	type EffectItem,
+	EffectItemArt,
+	effectItemOf,
+	namedEffectArt,
+} from "./effect-art";
 import {
 	GeneratedItemArt,
 	generatedArtKind,
@@ -31,6 +37,10 @@ import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { PreviewItem } from "./preview/preview-data";
 
+// A bounty head (#52) is drawn in 3D, loaded with the first one.
+const HeadArt = dynamic(() =>
+	import("@/components/bounty-heads/head-art").then((m) => m.HeadArt)
+);
 // A site look (#933) is drawn by the Flair parts, loaded with the first one.
 const SiteLookArt = dynamic(() =>
 	import("./site-look-art").then((m) => m.SiteLookArt)
@@ -43,11 +53,12 @@ const SiteLookArt = dynamic(() =>
  * calls, songs) are drawn from the item's own name and colour instead
  * (generated-art.tsx), and items that had no picture get the new painted art.
  * Text items (titles, tags, messages, Chat Bubbles) are drawn from their own
- * text when `effect` is passed (effect-art.tsx). titan.tf's own cards (the
+ * text when `effect` or the preview item has it (effect-art.tsx). titan.tf's own cards (the
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
- * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx).
+ * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx), a
+ * Bounty Head with `effect.head` as the head itself (#52).
  * With `preview`, hovering, focusing or long-pressing the picture opens the
  * TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -100,7 +111,7 @@ export function ItemImg({
 		alt,
 		className,
 		color,
-		effect,
+		effect: effect ?? previewEffect(preview),
 		iconClassName,
 		image,
 		priority,
@@ -128,26 +139,42 @@ export function ItemImg({
 	);
 }
 
+/** The text item behind a preview card, for a picture without `effect`. */
+function previewEffect(
+	preview: PreviewItem | false | null | undefined
+): EffectItem | undefined {
+	return preview && (preview.head || itemEffectOf(preview.type))
+		? { fn: preview.function, head: preview.head, type: preview.type }
+		: undefined;
+}
+
 /**
  * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
- * text item's text, a site look as worn. Null for every other item.
+ * text item's text, a site look as worn, a bounty head. Null for every other item.
  */
 function ownArt(
 	effect: EffectItem | undefined,
 	alt: string,
-	image: string | null | undefined
+	image: string | null | undefined,
+	quality: string | null | undefined
 ): ReactElement | null {
+	if (effect?.head) {
+		return <HeadArt label={alt} look={effect.head} />;
+	}
 	const look = siteFlairOfImage(image);
 	if (look) {
 		return <SiteLookArt id={look} name={alt} />;
 	}
-	if (!effect) {
-		return null;
-	}
-	if (isPaintCanType(effect.type)) {
+	if (effect && isPaintCanType(effect.type)) {
 		return <PaintCanArt fn={effect.fn} name={alt} />;
 	}
-	return effectItemOf(effect) ? <EffectItemArt item={effect} /> : null;
+	if (effect && effectItemOf(effect)) {
+		return <EffectItemArt item={effect} quality={quality} />;
+	}
+	// The generic tag picture says nothing about a text item: draw its prop.
+	return !image || generatedArtKind(image) === "tag"
+		? namedEffectArt(alt, quality)
+		: null;
 }
 
 /** The picture element itself (a hook: it remembers a failed load). */
@@ -204,18 +231,22 @@ function useItemArt({
 	const brand = brandCardOf(image, alt, effect?.fn);
 	if (brand) {
 		return (
-			<span className={cn("block size-full", className)}>
+			<span className={cn("block size-full select-none", className)}>
 				<BrandCard label={alt} spec={brand} />
 			</span>
 		);
 	}
-	const own = ownArt(effect, alt, image);
+	const own = ownArt(effect, alt, image, quality);
 	if (own) {
-		return <span className={cn("block size-full", className)}>{own}</span>;
+		return (
+			<span className={cn("block size-full select-none", className)}>
+				{own}
+			</span>
+		);
 	}
 	if (kind) {
 		return (
-			<span className={cn("block size-full", className)}>
+			<span className={cn("block size-full select-none", className)}>
 				<GeneratedItemArt
 					color={tagColor}
 					kind={kind}

@@ -244,14 +244,14 @@ describe("economy docs quote the server's rules", () => {
 });
 
 describe("progression docs quote the server's limits", () => {
-	test("60 active challenges", () => {
+	test("60 active campaign goals", () => {
 		expect(MAX_ACTIVE_CHALLENGES).toBe(60);
 		expect(doc("progression/challenges.mdx")).toContain(
-			`at most **${MAX_ACTIVE_CHALLENGES} challenges**`
+			`at most **${MAX_ACTIVE_CHALLENGES} goals**`
 		);
 	});
 
-	test("community challenge: the rewards by place are the ones the server pays", () => {
+	test("community goal: the rewards by place are the ones the server pays", () => {
 		const page = doc("progression/challenges.mdx");
 		for (const t of COMMUNITY_REWARD_TIERS) {
 			expect(page).toContain(

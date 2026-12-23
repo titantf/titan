@@ -7,6 +7,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use std::sync::Mutex;
 
+use crate::join;
 use crate::launcher::validate_address;
 use crate::settings::FavoriteServer;
 use crate::state::AppState;
@@ -146,8 +147,8 @@ pub fn init(app: &AppHandle, favorites: &[FavoriteServer]) -> tauri::Result<()> 
                 let (app, address) = (app.clone(), address.to_owned());
                 tauri::async_runtime::spawn(async move {
                     let state = app.state::<AppState>();
-                    if let Err(e) = crate::launcher::connect(&app, &state, &address).await {
-                        log::error!("tray connect failed: {e}");
+                    if let Err(e) = join::connect(&app, &state, &address, join::Place::Tray).await {
+                        join::tell(&app, &e.friendly());
                     }
                 });
                 return;
@@ -158,8 +159,8 @@ pub fn init(app: &AppHandle, favorites: &[FavoriteServer]) -> tauri::Result<()> 
                     let app = app.clone();
                     tauri::async_runtime::spawn(async move {
                         let state = app.state::<AppState>();
-                        if let Err(e) = crate::launcher::launch(&app, &state).await {
-                            log::error!("tray launch failed: {e}");
+                        if let Err(e) = join::launch(&app, &state, join::Place::Tray).await {
+                            join::tell(&app, &e.friendly());
                         }
                     });
                 }

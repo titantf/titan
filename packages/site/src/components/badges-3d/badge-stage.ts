@@ -179,7 +179,7 @@ function faceDecals(template: Template, look: BadgeLook): Mesh[] {
 /** A four-digit year's width on the clasp canvas (badge-paint `paintClasp`). */
 const CLASP_YEAR_WIDTH = 42;
 
-/** The Titan 2 clasp's enlist year (or "TITAN 2" when it has none). */
+/** The Titan 2 clasp's enlist year, or the Titan's name ("TITAN 3"). */
 function claspDecal(extras: BadgeExtras, look: BadgeLook): Mesh[] {
 	const { clasp } = extras;
 	if (!(clasp && look.clasp)) {

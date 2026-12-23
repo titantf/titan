@@ -1,7 +1,8 @@
 // Site items (#933, #1335): the looks a player wears on the website, sold in
 // the item shop as ordinary items. A Flair item with a price
 // (./flair-catalog) and a Wardrobe cosmetic (./wardrobe-catalog) each have
-// one store item: the server adds it to the catalogue
+// one store item, and so has a season item (#1506), which is earned and never
+// sold: the server adds it to the catalogue
 // (apps/server/src/services/inventory/site-items.ts), and holding a copy is
 // what lets a player wear it. This file only ties the two together, without
 // either catalogue, so any client bundle can read it.
@@ -34,8 +35,9 @@ export interface SiteItemRef {
 }
 
 /**
- * Every Flair item sold for credits. A legacy id is a place in this list:
- * new items go at the end, and nothing is ever moved or taken out.
+ * Every Flair item sold for credits, and the season items. A legacy id is a
+ * place in this list: new items go at the end, and nothing is ever moved or
+ * taken out.
  */
 export const SITE_FLAIR_IDS: readonly string[] = [
 	"hat-party",
@@ -94,6 +96,7 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"name-sunrise",
 	"name-display",
 	"name-mono",
+	"hat-santa-2026",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */
@@ -131,7 +134,7 @@ const SOURCES: readonly SiteItemSource[] = ["flair", "wardrobe"];
 export const siteItemIds = (source: SiteItemSource): readonly string[] =>
 	source === "flair" ? SITE_FLAIR_IDS : SITE_WARDROBE_IDS;
 
-/** The store item's legacy id, or null when the item is not sold. */
+/** The store item's legacy id, or null when the look has no store item. */
 export function siteItemLegacyId({ id, source }: SiteItemRef): number | null {
 	const index = siteItemIds(source).indexOf(id);
 	return index < 0 ? null : FIRST_LEGACY_ID[source] + index;

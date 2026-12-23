@@ -80,7 +80,10 @@ export function MainDownload({
 			</Button>
 			<p className="text-[13px] opacity-80">
 				{picked
-					? withSize(`${buildLabel(picked)} · v${release.version}`, picked.size)
+					? withSize(
+							`${buildLabel(picked)} · v${picked.version ?? release.version}`,
+							picked.size
+						)
 					: `${systemsOf(release.builds)
 							.map((os) => OS_LABELS[os])
 							.join(", ")} · v${release.version}`}
@@ -131,7 +134,12 @@ export function LauncherFiles({
 										newTab={false}
 										onClick={fileClick({ href: build.url })}
 									>
-										{withSize(buildLabel(build), build.size)}
+										{withSize(
+											build.version
+												? `${buildLabel(build)} · v${build.version}`
+												: buildLabel(build),
+											build.size
+										)}
 									</DownloadChip>
 									<DownloadStatus
 										className="max-w-60"

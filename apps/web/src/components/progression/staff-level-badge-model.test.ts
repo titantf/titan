@@ -6,6 +6,7 @@ import { ADMIN_RANKS } from "@hype/contracts/admin-xp";
 import {
 	adminBadgeKey,
 	badgeModelName,
+	communityLevelBadgeKey,
 	contributorLevelBadgeKey,
 } from "@/components/badges-3d/badge-keys";
 import {
@@ -75,6 +76,11 @@ describe("Designer 2's art by key", () => {
 			expect(staffBadgeArt(contributorLevelBadgeKey(level))).toBe(
 				`/level-badges/contributor-${level}.svg`
 			);
+			for (const role of ["hero", "twitch", "youtube"] as const) {
+				expect(staffBadgeArt(communityLevelBadgeKey(role, level))).toBe(
+					`/level-badges/${role}-${level}.svg`
+				);
+			}
 		}
 	});
 

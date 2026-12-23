@@ -2,7 +2,8 @@
 
 Challenge files of `titan-mvm-challenges` (titantf/titan#934 Machine Attacks, #950 30 Waves).
 `game/server/setup-mvm-challenges.sh` installs them into `addons/sourcemod/configs/mvm-challenges/`
-on the MvM server. The plugin loads only when `TITAN_PLUGINS` lists `titan-mvm-challenges`.
+on the MvM server, and every plugin release keeps them current there (titantf/titan#1551,
+`game/server/PLUGIN-UPDATES.md`). The plugin loads only when `TITAN_PLUGINS` lists `titan-mvm-challenges`.
 
 One file per map, named after the map (`mvm_ma_ep1_3_v4.cfg`). The ids, names and win flags must
 match the catalogue in `packages/game-contract/src/domains/presentation-gamemodes/mvm-challenges-*.ts`.
@@ -26,6 +27,7 @@ Every other block is a challenge.
 | Key | Meaning |
 | --- | --- |
 | `name`, `desc`, `win` | As in the catalogue. `win 1` marks the W challenge |
+| `normal 1` | An ordinary step of the mission: a step of the normal pack, reported without a chat line. The rest are the hard pack |
 | `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads |
 | `once 1` | `start` arms the window only the first time |
 | `goal` | Signal that counts. Empty with a robot filter: the kill itself |

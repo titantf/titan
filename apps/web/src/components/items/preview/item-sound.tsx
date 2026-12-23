@@ -57,8 +57,9 @@ function useSoundPlayer() {
 
 /**
  * A round play and stop button for a sound item's tile. Renders nothing for
- * other items. Place it over the picture, as a sibling of the tile's own
- * link or button (never inside one).
+ * other items, or when the item's function says the site cannot play it (TF2's
+ * own sounds). Place it over the picture, as a sibling of the tile's own link
+ * or button (never inside one).
  */
 export function ItemSoundChip({
 	item,
@@ -90,7 +91,10 @@ export function ItemSoundChip({
 		[urlsKey]
 	);
 
-	if (!isSoundItemType(item.type)) {
+	if (
+		!isSoundItemType(item.type) ||
+		(item.function && !itemSound(item.type, item.function))
+	) {
 		return null;
 	}
 

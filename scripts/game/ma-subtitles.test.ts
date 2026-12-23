@@ -42,4 +42,22 @@ describe("Machine Attacks subtitles (translationhook)", () => {
 			}
 		}
 	});
+
+	// titantf/titan#1453: a map shows a line two or three times, and chat printed each one.
+	test("a repeated map line is in chat once", () => {
+		const source = readFileSync(
+			join(GAME, "server/plugins/translationhook.sp"),
+			"utf8"
+		);
+		expect(source).toContain("!ShownJustNow(text)");
+	});
+
+	test("the buff flag fires the game's own pickup output by its exact name", () => {
+		const intel = readFileSync(
+			join(GAME, "tf/addons/sourcemod/scripting/titan-mvm/ma-intel.sp"),
+			"utf8"
+		);
+		expect(intel).toContain('FireEntityOutput(flag, "OnPickUp", client);');
+		expect(intel).not.toContain('FireEntityOutput(flag, "OnPickup",');
+	});
 });

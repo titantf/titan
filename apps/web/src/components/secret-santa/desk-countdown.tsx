@@ -1,12 +1,15 @@
 import type { SantaEventView } from "@hype/contracts/secret-santa";
 
-import { countdownTo, nextMoment, utcStamp } from "./format";
+import { useShownZone } from "@/hooks/use-viewer-zone";
+
+import { countdownTo, nextMoment, stampText } from "./format";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
 /**
  * The big countdown on the desk: what happens next, the time left, and the
- * moment itself in UTC. Announced politely once a minute, not every second.
+ * moment itself on the viewer's clock. Announced politely once a minute, not
+ * every second.
  */
 export function DeskCountdown({
 	event,
@@ -15,6 +18,7 @@ export function DeskCountdown({
 	event: SantaEventView;
 	now: number;
 }) {
+	const zone = useShownZone();
 	const next = nextMoment(event);
 	if (!next) {
 		return null;
@@ -43,7 +47,7 @@ export function DeskCountdown({
 					</span>
 				))}
 			</p>
-			<p className="sd-desk-soft mt-2 text-sm">{utcStamp(next.at)}</p>
+			<p className="sd-desk-soft mt-2 text-sm">{stampText(next.at, zone)}</p>
 		</div>
 	);
 }

@@ -20,7 +20,7 @@ export const SCREENSHOT_DIR = join(E2E_DIR, "__screenshots__");
 export const RESULTS_DIR =
 	process.env.E2E_RESULTS_DIR ?? join(E2E_DIR, ".results");
 
-export type SessionRole = "user" | "user2" | "admin";
+export type SessionRole = "user" | "user2" | "mod" | "modNew" | "admin";
 
 /** Storage state per role (signed-out uses none). */
 export const storageStateFor = (role: SessionRole) =>
@@ -30,9 +30,13 @@ export const storageStateFor = (role: SessionRole) =>
  * Demo users behind each session (keys from the seed's DEMO_PEOPLE): the
  * crawl uses `user` (Pyrolysis) and `admin` (Vexillum); flows that need a
  * second player (coinflip join, market purchase) use `user2` (Sir Sandvich).
+ * `mod` (Brickwall) and `modNew` (Nightjar) are the moderators of the admin
+ * application flow, which gives them their record.
  */
 export const ROLE_USERS: Record<SessionRole, string> = {
 	admin: "u01",
+	mod: "u04",
+	modNew: "u05",
 	user: "u06",
 	user2: "u07",
 };

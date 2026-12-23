@@ -97,7 +97,7 @@ void SideQuestFort_OnMapStart()
 	}
 	else
 	{
-		LogMessage("Side quest fort: no %s on this server, the fort contract does not run", SQ_FORT_MODEL);
+		LogMessage("Team contract fort: no %s on this server, the fort contract does not run", SQ_FORT_MODEL);
 	}
 	PrecacheSound(SQ_FORT_FALL_SOUND, true);
 	PrecacheSound(SQ_FORT_ALERT_SOUND, true);
@@ -400,7 +400,7 @@ bool SideQuestFort_Setup(char[] why, int maxlen)
 		g_flSqFortAlertAt[team] = 0.0;
 		g_flSqFortAlertNext[team] = 0.0;
 		g_flSqRaceScore[team] = 100.0;
-		LogMessage("Side quest fort: team %d's fort placed at %.0f %.0f %.0f, %d HP (%d defenders, damage factor %.2f)%s", team, spot[0], spot[1],
+		LogMessage("Team contract fort: team %d's fort placed at %.0f %.0f %.0f, %d HP (%d defenders, damage factor %.2f)%s", team, spot[0], spot[1],
 			spot[2], g_iSqFortMost, g_iSqFortDefenders, g_flSqFortFactor, g_bSqFortLive ? "" : ", in setup");
 	}
 	if (g_bSqRace)

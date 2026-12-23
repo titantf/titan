@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	isTimeZone,
 	offsetLabel,
+	pickedZone,
 	zonedFormat,
 	zoneLabel,
 	zoneName,
@@ -22,6 +23,16 @@ describe("isTimeZone", () => {
 		expect(isTimeZone("")).toBe(false);
 		expect(isTimeZone("Mars/Olympus")).toBe(false);
 		expect(isTimeZone(null)).toBe(false);
+	});
+});
+
+describe("pickedZone", () => {
+	test("only a zone picked by hand; Auto follows the browser", () => {
+		const timezone = "Asia/Singapore";
+		expect(pickedZone({ timezone, timezoneAuto: false })).toBe(timezone);
+		expect(pickedZone({ timezone, timezoneAuto: true })).toBeNull();
+		expect(pickedZone({ timezone })).toBeNull();
+		expect(pickedZone(null)).toBeNull();
 	});
 });
 

@@ -37,7 +37,7 @@ function summaryOf(days: OverviewPlayersDay[], range: AdminOverviewRange) {
 
 /**
  * "Players and playtime": the most people online at once each day (left
- * axis) and the hours they played (right axis), UTC days.
+ * axis) and the hours they played (right axis).
  */
 export function PlayersChart({
 	days,

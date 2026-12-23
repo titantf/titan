@@ -91,7 +91,7 @@ bool OverheadLetters_Create(int client, const char[] message, int alpha)
 		g_flOverheadLetterAt[client][count] = centre;
 		int color[4];
 		OverheadLetters_Color(client, count, alpha, color);
-		int text = Titan_CreateWorldText(client, part, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color,
+		int text = Titan_CreateWorldText(client, part, OverheadSize_Height(client), OverheadSize_Text(client), color,
 			TITAN_WORLDTEXT_FONT_BUILD, TITAN_WORLDTEXT_FACE_PLAYER, spacing);
 		if (text <= 0 || !Titan_EntSlot(text))
 		{

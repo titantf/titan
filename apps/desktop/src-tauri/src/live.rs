@@ -124,7 +124,7 @@ fn unfinished_tail(bytes: &[u8]) -> usize {
     len
 }
 
-fn is_event_stream(content_type: Option<&str>) -> bool {
+pub(crate) fn is_event_stream(content_type: Option<&str>) -> bool {
     content_type.is_some_and(|value| value.trim_start().to_ascii_lowercase().starts_with("text/event-stream"))
 }
 

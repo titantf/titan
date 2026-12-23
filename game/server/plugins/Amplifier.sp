@@ -30,7 +30,7 @@
 public Plugin myinfo =
 {
 	name        = "The Amplifier",
-	author      = "RainBolt Dash, Jumento M.D., Naris, FlaminSarge; titan port",
+	author      = "RainBolt Dash, Jumento M.D., Naris, FlaminSarge; Titan port",
 	description = "Engineers build an Amplifier in place of a Dispenser: crits or mini-crits for teammates near it",
 	version     = "2.6",
 	url         = "https://titan.tf"

@@ -35,7 +35,7 @@ export function JackpotHistory({
 			list={list}
 		>
 			{(rounds) => (
-				<div className="divide-y rounded-lg border">
+				<div className="divide-y rounded-lg bg-tint">
 					{rounds.map((r) => (
 						<Collapsible id={`round-${r.round}`} key={r.round}>
 							<div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">

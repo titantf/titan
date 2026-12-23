@@ -47,6 +47,20 @@ describe("notification sentences", () => {
 		});
 	});
 
+	test("a party invite: who, then the party's title", () => {
+		expect(
+			textOf({
+				actor: actor("DF"),
+				message: 'DF invited you to join their party: "Payload: all night"',
+				type: "lfg.invite",
+			})
+		).toEqual({
+			action: "invited you to join their party",
+			detail: "Payload: all night",
+			lead: { kind: "players" },
+		});
+	});
+
 	test("every type reads as name, action, then detail", () => {
 		expect(splitAction(" has mentioned you in a forum comment.")).toEqual({
 			action: "mentioned you in a forum comment",

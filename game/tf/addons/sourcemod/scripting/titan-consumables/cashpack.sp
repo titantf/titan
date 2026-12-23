@@ -16,6 +16,10 @@
 // (results.sp): the credits are given only on `applied`, and refunded as
 // undelivered otherwise.
 
+// Of titan-mvm (cash-keep.sp, cash-carry.sp), optional: the credits stay after a lost wave (#1327), and
+// a pack used in setup carries over when the mission changes before the wave starts (#1539).
+native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
+
 #define CASHPACK_SOUND "MVM.MoneyPickup"
 #define CASHPACK_STATS_CLASS "CTFMannVsMachineStats"
 #define CASHPACK_TF2_CAP 30000 // CTFPlayer::AddCurrency
@@ -192,6 +196,29 @@ static int CashPack_Amount(int size, int &waveCash)
 	return amount > least ? amount : least; // the minimum of the size always counts
 }
 
+/**
+ * Gives the credits as spending below 0, so they are in TF2's own count of the player's cash. TF2 sets
+ * the cash from that count at an upgrade refund (the station's button, Change Class) and after a lost
+ * wave, and credits written to m_nCurrency alone were lost there (#1327). titan-mvm does the same, and
+ * gives the credits again when the wave they were given in is lost.
+ */
+static void CashPack_Give(int client, int before, int amount)
+{
+	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_GiveCash") == FeatureStatus_Available
+		&& TitanMvm_GiveCash(client, amount, true))
+	{
+		return;
+	}
+	char code[48];
+	FormatEx(code, sizeof(code), "self.RemoveCurrency(%d)", -amount);
+	SetVariantString(code);
+	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
+	if (GetEntProp(client, Prop_Send, "m_nCurrency") != before + amount)
+	{
+		SetEntProp(client, Prop_Send, "m_nCurrency", before + amount);
+	}
+}
+
 /** Applied consume: the credits, the sound and the call-out. False = refund. */
 bool CashPack_Apply(int client, int size)
 {
@@ -212,7 +239,7 @@ bool CashPack_Apply(int client, int size)
 		LogMessage("%s refunded: %L holds %d credits, %d more do not fit", s_Functions[size], client, before, amount);
 		return false; // cash picked up while the consume was in flight
 	}
-	SetEntProp(client, Prop_Send, "m_nCurrency", before + amount);
+	CashPack_Give(client, before, amount);
 	int wave = Gamemode_MvMWave();
 	s_UsedWave.SetValue(auth, wave);
 	EmitGameSoundToClient(client, CASHPACK_SOUND);

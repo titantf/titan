@@ -47,24 +47,27 @@ import {
 
 interface CardProps {
 	data: SettingsResponse;
+	/** After a save, e.g. to draw the page behind again. */
+	onSaved?: () => void;
 	settings: PlayerSettingsResponse;
 }
 
 /**
  * The Titan+ options of your profile: its address, banner and name colour.
- * One card, drawn on the Titan+ page, in the Loadout and in Settings >
- * General; each reads and saves the same settings.
+ * One card, drawn on the Titan+ page, in the Loadout, in Settings > General
+ * and in "Edit profile"; each reads and saves the same settings.
  */
 export function PlusProfileCard({
 	data,
 	getLink = true,
+	onSaved,
 	settings,
 }: CardProps & {
 	/** Without Titan+: a Get Titan+ link on the card. */
 	getLink?: boolean;
 }) {
 	return data.plus.active ? (
-		<PlusProfileForm data={data} settings={settings} />
+		<PlusProfileForm data={data} onSaved={onSaved} settings={settings} />
 	) : (
 		<SettingsCard
 			action={
@@ -90,7 +93,10 @@ export function PlusProfileCard({
 }
 
 /** The card where the account settings are already loaded (Settings > General). */
-export function PlusProfileSettings({ data }: { data: SettingsResponse }) {
+export function PlusProfileSettings({
+	data,
+	onSaved,
+}: Omit<CardProps, "settings">) {
 	const settings = usePlayerSettings({ onFocus: true });
 	if (settings.isPending) {
 		return <SettingsSkeleton rows={2} />;
@@ -104,10 +110,12 @@ export function PlusProfileSettings({ data }: { data: SettingsResponse }) {
 			/>
 		);
 	}
-	return <PlusProfileCard data={data} settings={settings.data} />;
+	return (
+		<PlusProfileCard data={data} onSaved={onSaved} settings={settings.data} />
+	);
 }
 
-function PlusProfileForm({ data, settings }: CardProps) {
+function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 	// The profile address and banner are not in the shared list.
 	const [form, setForm] = useState({
 		background: data.plus.background,
@@ -144,6 +152,7 @@ function PlusProfileForm({ data, settings }: CardProps) {
 			}
 			setDraft(keepNewer(patch));
 			toast.success("Settings saved");
+			onSaved?.();
 		} catch (error) {
 			setProblem(errorMessage(error));
 		}

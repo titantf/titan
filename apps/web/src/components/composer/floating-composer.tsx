@@ -21,6 +21,9 @@ const REPLY_FIELD =
 /** Signed out there is no field: the sign-in button takes the focus. */
 const REPLY_FIRST = `${REPLY_FIELD},[data-composer-reply] a[href],[data-composer-reply] button`;
 
+/** A window the box opened over the page (the item picker, #1429). */
+const WINDOW = '[role="dialog"]';
+
 /** Focus the first match inside `root` (after React drew it). */
 function focusIn(root: HTMLElement | null, selector: string) {
 	window.requestAnimationFrame(() =>
@@ -39,10 +42,8 @@ function focusIn(root: HTMLElement | null, selector: string) {
  * typing. Desktop and the launcher: the width of the content column.
  */
 export function FloatingComposer({
-	className,
 	replyTo,
 }: {
-	className?: string;
 	/** Who a reply answers: the post's or the thread's author. */
 	replyTo?: string | null;
 }) {
@@ -68,13 +69,16 @@ export function FloatingComposer({
 		return () => window.removeEventListener(COMPOSER_REPLY_EVENT, onReply);
 	}, [dispatch]);
 
-	// An empty box folds back to the pill when you tap, click or tab away.
+	// An empty box folds back to the pill when you tap, click or tab away. A
+	// window over the page is not away: an item picked there goes in the box.
 	useEffect(() => {
 		if (!(open && foldable && dispatch)) {
 			return;
 		}
 		const away = (event: Event) => {
-			if (!bar.current?.contains(event.target as Node)) {
+			const target = event.target as Node;
+			const inWindow = target instanceof Element && target.closest(WINDOW);
+			if (!(inWindow || bar.current?.contains(target))) {
 				dispatch({ type: "close" });
 			}
 		};
@@ -128,8 +132,7 @@ export function FloatingComposer({
 			className={cn(
 				BAR_POSITION,
 				// Typing on a phone: on top of the keyboard instead.
-				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]",
-				className
+				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]"
 			)}
 			data-floating-composer=""
 			data-keyboard={keyboardUp ? "" : undefined}

@@ -16,16 +16,13 @@ import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import {
-	formatUtcDateTime,
-	formatViewerDateTime,
-	fromUtcInputValue,
-	toUtcInputValue,
-} from "@/lib/utc";
+import { formatViewerDateTime, toViewerInput } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
+import { shiftInput } from "@/lib/zoned-input";
 
-import { inDaysIso } from "./people/people-format";
 import { isAllServers, scopeProblem, scopeValue } from "./people/server-scope";
 import { ServerScopePicker } from "./people/server-scope-picker";
 import { parseStaffFlags, staffFlagsSummary } from "./people/sourcemod-flags";
@@ -58,16 +55,17 @@ const END_CHOICES = [
 	{ days: 365, label: "1 year" },
 ] as const;
 
+const DAY_MS = 86_400_000;
+
 const END_FIELD = "staff-exp";
 const SCOPE_FIELD = "staff-servers";
 const IMMUNITY_FIELD = "staff-immunity";
 
 /** Why the typed end cannot be saved, or null. Empty = permanent. */
-function endProblem(value: string): string | null {
+function endProblem(value: string, iso: string | null): string | null {
 	if (!value) {
 		return null;
 	}
-	const iso = fromUtcInputValue(value);
 	if (!iso) {
 		return "Enter a full date and time, or choose Permanent.";
 	}
@@ -77,8 +75,7 @@ function endProblem(value: string): string | null {
 }
 
 /** What the end field means, in one line under it. */
-function EndPreview({ value }: { value: string }) {
-	const iso = value ? fromUtcInputValue(value) : null;
+function EndPreview({ iso, value }: { iso: string | null; value: string }) {
 	if (!iso) {
 		return (
 			<FieldDescription>
@@ -88,11 +85,7 @@ function EndPreview({ value }: { value: string }) {
 			</FieldDescription>
 		);
 	}
-	return (
-		<FieldDescription>
-			Ends {formatUtcDateTime(iso)}. Your time: {formatViewerDateTime(iso)}
-		</FieldDescription>
-	);
+	return <FieldDescription>Ends {formatViewerDateTime(iso)}.</FieldDescription>;
 }
 
 /** What the ticked flags allow, and the stored form. */
@@ -159,8 +152,8 @@ export function StaffRoleDialog({
 		isAllServers(current?.servers) ? [] : (current?.servers ?? [])
 	);
 	const stored = formatGrantFlags(role, letters, Number(immunity) || 0);
-	// `datetime-local` value read as UTC; empty = permanent.
-	const [ends, setEnds] = useState(toUtcInputValue(current?.expiresAt));
+	// Typed on the viewer's clock; empty = permanent.
+	const ends = useZonedInput(current?.expiresAt);
 	const form = useFormErrors();
 	const changeRole = (next: StaffRoleKey) => {
 		setRole(next);
@@ -169,14 +162,14 @@ export function StaffRoleDialog({
 		form.clear(IMMUNITY_FIELD);
 	};
 	const setEnd = (value: string) => {
-		setEnds(value);
+		ends.onChange(value);
 		form.clear(END_FIELD);
 	};
 
 	const save = useMutation({
 		mutationFn: () =>
 			api.put(`/api/admin/staff/${userId}`, {
-				expiresAt: ends ? fromUtcInputValue(ends) : null,
+				expiresAt: ends.iso,
 				flags: stored,
 				nickname: nickname.trim(),
 				role,
@@ -224,7 +217,7 @@ export function StaffRoleDialog({
 					onSubmit={form.onSubmit(
 						() => save.mutate(),
 						() => ({
-							[END_FIELD]: endProblem(ends),
+							[END_FIELD]: endProblem(ends.value, ends.iso),
 							[IMMUNITY_FIELD]: immunityProblem(immunity),
 							[SCOPE_FIELD]:
 								role === "root" ? null : scopeProblem(allServers, picked),
@@ -286,13 +279,15 @@ export function StaffRoleDialog({
 						)}
 					</Field>
 					<Field className="sm:col-span-2">
-						<FieldLabel htmlFor={END_FIELD}>Ends (UTC)</FieldLabel>
+						<FieldLabel htmlFor={END_FIELD}>
+							Ends ({zonePlace(ends.zone)})
+						</FieldLabel>
 						<Input
 							className="tabular-nums"
 							id={END_FIELD}
 							onChange={(e) => setEnd(e.target.value)}
 							type="datetime-local"
-							value={ends}
+							value={ends.value}
 							{...form.invalid(END_FIELD)}
 						/>
 						<div className="flex flex-wrap gap-1.5">
@@ -301,7 +296,12 @@ export function StaffRoleDialog({
 									key={choice.label}
 									onClick={() =>
 										setEnd(
-											choice.days ? toUtcInputValue(inDaysIso(choice.days)) : ""
+											choice.days
+												? shiftInput(
+														toViewerInput(new Date(), ends.zone),
+														choice.days * DAY_MS
+													)
+												: ""
 										)
 									}
 									size="sm"
@@ -312,7 +312,9 @@ export function StaffRoleDialog({
 								</Button>
 							))}
 						</div>
-						{form.error(END_FIELD) ?? <EndPreview value={ends} />}
+						{form.error(END_FIELD) ?? (
+							<EndPreview iso={ends.iso} value={ends.value} />
+						)}
 					</Field>
 					<Field className="sm:col-span-2">
 						<FieldLabel id={SCOPE_FIELD}>Game servers</FieldLabel>
@@ -340,7 +342,9 @@ export function StaffRoleDialog({
 						)}
 					</Field>
 				</form>
-				<DialogFooter className="sm:justify-between">
+				{/* One row on phones too: "Remove role" is quiet and on the far side,
+				    "Save role" is the wide one under the thumb. */}
+				<DialogFooter className="flex-row items-center sm:justify-between">
 					{current ? (
 						<ReasonDialog
 							confirmLabel="Remove role"
@@ -350,18 +354,17 @@ export function StaffRoleDialog({
 							title={`Remove the staff role of ${userName}?`}
 							trigger={
 								<Button
+									className="text-destructive hover:bg-destructive/10 hover:text-destructive aria-expanded:text-destructive dark:hover:bg-destructive/10"
 									disabled={remove.isPending}
 									type="button"
-									variant="destructive"
+									variant="ghost"
 								/>
 							}
 						>
 							Remove role
 						</ReasonDialog>
-					) : (
-						<span />
-					)}
-					<div className="flex gap-2">
+					) : null}
+					<div className="ml-auto flex gap-2 max-sm:flex-1">
 						<Button
 							onClick={() => onOpenChange(false)}
 							type="button"
@@ -369,7 +372,12 @@ export function StaffRoleDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} form={formId} type="submit">
+						<Button
+							className="max-sm:flex-1"
+							disabled={save.isPending}
+							form={formId}
+							type="submit"
+						>
 							Save role
 						</Button>
 					</div>

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { isTf2SteamError, type Tf2SteamError } from "./errors";
 import {
+	MIN_PRIVATE_REFRESH_MS,
 	MIN_REFRESH_MS,
 	STALE_LIMIT_MS,
 	STEAM_READ_TTL_MS,
@@ -144,6 +145,24 @@ describe("reading a backpack", () => {
 		expect(read).toMatchObject({ items: [], private: true, totalItems: 0 });
 		await steamReader.playerItems(OTHER, { scope: "equipped" });
 		expect(steam.calls).toHaveLength(1);
+	});
+
+	test("a refresh sees a backpack its owner has just made public", async () => {
+		steam.setPrivate(OTHER);
+		const steamReader = reader();
+		await steamReader.playerItems(OTHER, { refresh: true });
+		steam.setBackpack(OTHER, [equippedHat]);
+		time.advance(MIN_PRIVATE_REFRESH_MS - 1);
+		const early = await steamReader.playerItems(OTHER, { refresh: true });
+		expect(early.private).toBe(true);
+		expect(steam.calls).toHaveLength(1);
+		time.advance(1);
+		// Without a refresh the kept answer still stands.
+		expect((await steamReader.playerItems(OTHER)).private).toBe(true);
+		const read = await steamReader.playerItems(OTHER, { refresh: true });
+		expect(read.private).toBe(false);
+		expect(read.items).toHaveLength(1);
+		expect(steam.calls).toHaveLength(2);
 	});
 
 	test("an id no Steam account has is unknown_player (404), and is kept too", async () => {

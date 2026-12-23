@@ -112,7 +112,7 @@ function ServerList({
 }) {
 	const outage = pingOutage(rows);
 	return (
-		<div className="overflow-hidden rounded-2xl bg-card">
+		<div className="@container overflow-hidden rounded-2xl bg-card">
 			{outage ? <PingOutageNote kind={outage} /> : null}
 			<ServerListHeader />
 			<ul className="space-y-0.5 p-1">
@@ -292,7 +292,7 @@ export function DenseList({
 				/>
 			) : null}
 			{!waiting && offline.length > 0 ? (
-				<details className="group motion-details rounded-2xl bg-card">
+				<details className="group motion-details @container rounded-2xl bg-card">
 					<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
 						<ChevronDownIcon className="motion-chevron size-4" />
 						{countLabel(offline.length, "server")}

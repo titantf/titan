@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useMemo } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { newFirst } from "@/hooks/use-news";
 
 import { ContractCard } from "./contract-card";
 import { ContractsHeader } from "./contracts-header";
@@ -30,6 +31,8 @@ import type {
 interface BoardProps {
 	actions: HubActions;
 	hub: ContractsHub;
+	/** What came since the player's last visit (#1559): marked, and first. */
+	newIds?: ReadonlySet<string>;
 	nowMs: number;
 	onViewChange: (next: HubView) => void;
 	tab: ContractsTab;
@@ -70,10 +73,11 @@ function inOrder(hub: ContractsHub, ids: readonly string[]): HubContract[] {
 function Cards({
 	list,
 	hub,
+	newIds,
 	nowMs,
 	actions,
 	className = "grid gap-4 md:grid-cols-2 xl:grid-cols-3",
-}: Pick<BoardProps, "actions" | "hub" | "nowMs"> & {
+}: Pick<BoardProps, "actions" | "hub" | "newIds" | "nowMs"> & {
 	list: HubContract[];
 	className?: string;
 }) {
@@ -86,6 +90,7 @@ function Cards({
 						actions={actions}
 						contract={contract}
 						holding={holding}
+						isNew={newIds?.has(contract.id)}
 						nowMs={nowMs}
 						viewer={hub.viewer}
 					/>
@@ -101,7 +106,8 @@ function Cards({
  * what comes next; a filter that matches nothing says so.
  */
 function Board(props: BoardProps & { visible: HubContract[] }) {
-	const { hub, nowMs, view, actions, onViewChange, tab, visible } = props;
+	const { hub, newIds, nowMs, view, actions, onViewChange, tab, visible } =
+		props;
 	if (
 		hub.contracts.length === 0 ||
 		(visible.length === 0 && isDefaultView(view))
@@ -123,6 +129,7 @@ function Board(props: BoardProps & { visible: HubContract[] }) {
 			className="grid gap-4 md:grid-cols-2"
 			hub={hub}
 			list={visible}
+			newIds={newIds}
 			nowMs={nowMs}
 		/>
 	);
@@ -185,16 +192,14 @@ function Visitor({
  * actions.
  */
 export function ContractsHubView({
-	banner,
 	hub: fullHub,
 	tab,
 	view,
 	onViewChange,
 	actions,
 	loading = false,
+	newIds,
 }: {
-	/** A strip under the header (side objectives running, on the market). */
-	banner?: ReactNode;
 	/** The whole hub: the tab picks its own kinds out of it. */
 	hub: ContractsHub;
 	tab: ContractsTab;
@@ -202,6 +207,7 @@ export function ContractsHubView({
 	onViewChange: (next: HubView) => void;
 	actions: HubActions;
 	loading?: boolean;
+	newIds?: ReadonlySet<string>;
 }) {
 	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const nowMs = useHubClock(ms(hub.now) ?? 0);
@@ -210,7 +216,10 @@ export function ContractsHubView({
 		body = <HubSkeleton />;
 	} else if (hub.viewer) {
 		const result = viewResult(hub, view, nowMs);
-		const visible = inOrder(hub, result.ids);
+		const visible = newFirst(
+			inOrder(hub, result.ids),
+			(contract) => newIds?.has(contract.id) ?? false
+		);
 		body = (
 			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
 				<HubPanel
@@ -233,6 +242,7 @@ export function ContractsHubView({
 					<Board
 						actions={actions}
 						hub={hub}
+						newIds={newIds}
 						nowMs={nowMs}
 						onViewChange={onViewChange}
 						tab={tab}
@@ -249,7 +259,6 @@ export function ContractsHubView({
 	return (
 		<PageContainer>
 			<ContractsHeader tab={tab} />
-			{banner}
 			{body}
 		</PageContainer>
 	);

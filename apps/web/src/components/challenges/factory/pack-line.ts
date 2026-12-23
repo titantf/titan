@@ -1,4 +1,4 @@
-import { formatUtcDateTime } from "@/lib/utc";
+import { type DateInput, formatUtcDateTime } from "@/lib/utc";
 
 import type { FactoryOptions } from "../types";
 
@@ -10,10 +10,15 @@ type Pack = Pick<
 /**
  * The line under a pack name: "Unlocks … · expires … · 3/10 uses left". A date
  * the pack does not have (imported packs without an unlock date) is left out.
+ * The server renders this line, so dates are UTC until the page passes
+ * `formatViewerDateTime` after hydration.
  */
-export function packLine(pack: Pack): string {
-	const unlocks = formatUtcDateTime(pack.unlockAt);
-	const expires = formatUtcDateTime(pack.expiresAt);
+export function packLine(
+	pack: Pack,
+	dateTime: (value: DateInput) => string = formatUtcDateTime
+): string {
+	const unlocks = dateTime(pack.unlockAt);
+	const expires = dateTime(pack.expiresAt);
 	const parts = [
 		unlocks ? `Unlocks ${unlocks}` : "",
 		expires ? `expires ${expires}` : "",

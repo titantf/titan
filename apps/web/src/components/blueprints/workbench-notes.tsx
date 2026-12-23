@@ -7,7 +7,8 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { countLabel } from "@/lib/format";
-import { needsOf } from "./fill";
+import { freeableFor, needsOf } from "./fill";
+import { LockedRows, type OnFree } from "./free-lock";
 import { GONE_TEXT, missingText } from "./labels";
 import type { Blueprint, GoneReason, OwnedItem } from "./types";
 
@@ -27,9 +28,29 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 	);
 }
 
+/** Locked items named in the note; "Your items" has the rest. */
+const SHOWN = 3;
+
+/** The items that would fill the sheet, each with what frees it. */
+function WouldFit({ items, onFree }: { items: OwnedItem[]; onFree: OnFree }) {
+	const more = items.length - SHOWN;
+	return (
+		<>
+			<p className="mt-1.5">These would fit once they are free:</p>
+			<LockedRows items={items.slice(0, SHOWN)} onFree={onFree} />
+			{more > 0 ? (
+				<p className="mt-1.5">
+					{countLabel(more, "more item")} under Your items.
+				</p>
+			) : null}
+		</>
+	);
+}
+
 /**
  * What stands in the way of a craft, most urgent first: a picked item that
- * is gone, the daily limit, or items the player does not have yet.
+ * is gone, the daily limit, a picked item that was locked since, or items
+ * the player does not have yet.
  */
 export function WorkbenchNotes({
 	blueprint,
@@ -37,7 +58,9 @@ export function WorkbenchNotes({
 	limit,
 	times,
 	lost,
+	stuck,
 	gone = {},
+	onFree,
 }: {
 	blueprint: Blueprint;
 	inventory: OwnedItem[];
@@ -46,7 +69,10 @@ export function WorkbenchNotes({
 	times: number;
 	/** Picked items that are no longer in the inventory. */
 	lost: OwnedItem[];
+	/** Picked items that were worn, listed or favourited since. */
+	stuck: OwnedItem[];
 	gone?: Record<string, GoneReason>;
+	onFree: OnFree;
 }) {
 	if (lost.length > 0) {
 		return (
@@ -69,17 +95,22 @@ export function WorkbenchNotes({
 			</Note>
 		);
 	}
+	if (stuck.length > 0) {
+		return (
+			<Note title="An item you picked cannot go in now">
+				<LockedRows items={stuck} onFree={onFree} />
+			</Note>
+		);
+	}
 	if (times > 0) {
 		return null;
 	}
 	const needs = needsOf(blueprint, inventory);
-	const locked = needs.reduce((sum, need) => sum + need.locked, 0);
+	const locked = freeableFor(needs, inventory);
 	return (
 		<Note title="You cannot craft this yet">
 			You are missing {missingText(needs)}.
-			{locked > 0
-				? ` ${countLabel(locked, "item")} that would fit ${locked === 1 ? "is" : "are"} worn, favourite, listed or in a trade. Your items lists what frees them.`
-				: ""}
+			{locked.length > 0 ? <WouldFit items={locked} onFree={onFree} /> : null}
 		</Note>
 	);
 }

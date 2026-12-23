@@ -1,4 +1,4 @@
-// Repository hygiene gate (`bun run check:hygiene`, CI job "Lint & types").
+// Repository hygiene gate (`bun run check:hygiene`, CI job "Lint & audit").
 // Each test pins a fix from the hygiene review: no committed credentials or
 // vendored binaries, checksummed game vendor pins, plugin provenance,
 // SHA-pinned actions behind one aggregated required check, Dependabot
@@ -307,6 +307,18 @@ describe("CI workflows", () => {
 		expect([...needs].sort()).toEqual(others.sort());
 	});
 
+	test("a push starts the suites for every path of the path filter", () => {
+		const push = parse(read(".github/workflows/suites.yml")).on.push as {
+			paths: string[];
+		};
+		const filters = YAML.parse(read(".github/paths-filter.yml")) as Record<
+			string,
+			string[]
+		>;
+		const wanted = new Set(Object.values(filters).flat());
+		expect([...push.paths].sort()).toEqual([...wanted].sort());
+	});
+
 	// The game and desktop suites run beside CI in suites.yml, so the CI run
 	// autoship reads ends with the gate jobs (#991).
 	test("every reusable workflow suite is reachable from ci.yml or suites.yml", () => {
@@ -317,6 +329,7 @@ describe("CI workflows", () => {
 		expect(called.sort()).toEqual([
 			"./.github/workflows/desktop-check.yml",
 			"./.github/workflows/game.yml",
+			"./.github/workflows/release-images.yml",
 		]);
 	});
 
@@ -332,10 +345,17 @@ describe("dependency update coverage", () => {
 			directory?: string;
 			directories?: string[];
 			groups?: Record<string, unknown>;
+			"rebase-strategy"?: string;
 		}[];
 	};
 	const ecosystems = (name: string) =>
 		config.updates.filter((u) => u["package-ecosystem"] === name);
+
+	test("no update pull request rebases itself on every push to main", () => {
+		for (const update of config.updates) {
+			expect(update["rebase-strategy"]).toBe("disabled");
+		}
+	});
 
 	test("bun, grouped actions, cargo and every Dockerfile are covered", () => {
 		// The workspaces (/) and the MCP servers' own lockfile (/tools/mcp).

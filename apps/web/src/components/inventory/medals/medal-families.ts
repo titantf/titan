@@ -1,4 +1,4 @@
-import { RANK_NAMES } from "@hype/contracts/contract-ranks";
+import { priorContract } from "@hype/contracts/contract-ranks";
 import type { MedalProgress } from "@hype/contracts/medal-progress";
 
 import {
@@ -62,14 +62,14 @@ function contributorGroup(p: MedalProgress | null): MedalGroup {
 	return group(
 		"contributor",
 		"Contributor",
-		"Commits to titan's public code on GitHub, from the GitHub account linked in Settings.",
+		"Commits to Titan's public code on GitHub, from the GitHub account linked in Settings.",
 		CONTRIBUTOR_COMMITS.map((need, i) =>
 			kit(
 				`contributor:${i + 1}`,
 				commits >= need,
 				need === 1
-					? "Get a commit into titan's public code on GitHub."
-					: `Get ${formatNumberFull(need)} commits into titan's public code on GitHub.`,
+					? "Get a commit into Titan's public code on GitHub."
+					: `Get ${formatNumberFull(need)} commits into Titan's public code on GitHub.`,
 				`${plural(commits, "commit", "commits")} so far`
 			)
 		)
@@ -195,8 +195,8 @@ function contractsGroup(p: MedalProgress | null): MedalGroup {
 			kit(
 				`contracts:${rank}`,
 				cleared.has(rank),
-				`Finish a ${RANK_NAMES[rank].name} contract.`,
-				`${RANK_NAMES[rank].name} contract finished`
+				`Finish a ${priorContract(rank)}.`,
+				`${priorContract(rank)} finished`
 			)
 		)
 	);

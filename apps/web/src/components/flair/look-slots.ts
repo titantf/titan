@@ -46,8 +46,8 @@ const SLOT_LABEL: Record<FlairKind | WardrobeKind, string> = {
 
 export const slotLabel = (slot: LookSlot): string => SLOT_LABEL[slot.kind];
 
-/** The Loadout's avatar picker is open while the address has `?avatar=choose`. */
+/** The avatar picker of a page (./avatar-change.tsx) is open while the address has `?avatar=choose`. */
 export const AVATAR_PICKER_PARAM = "avatar";
 export const AVATAR_PICKER_VALUE = "choose";
-/** Where the profile and settings send a player to change their avatar (#434). */
+/** The picker from anywhere, e.g. the account menu: the Loadout's (#434). */
 export const AVATAR_PICKER_HREF = `/loadout?tab=site&${AVATAR_PICKER_PARAM}=${AVATAR_PICKER_VALUE}`;

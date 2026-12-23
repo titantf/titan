@@ -184,7 +184,7 @@ export function AllEmotesSection({
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="overflow-x-auto rounded-lg border">
+				<div className="overflow-x-auto rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>

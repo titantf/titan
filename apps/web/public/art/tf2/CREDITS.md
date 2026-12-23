@@ -39,7 +39,7 @@ Renders of the Titan+ player skin models (titan-cosmetics/skin_data.sp) for the 
 
 | File | Source (TF2 Wiki file page) | Changes |
 | --- | --- | --- |
-| `skins/horsemann.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, 480px webp |
+| `skins/horsemann.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, purple light taken out, 480px webp |
 | `skins/merasmus.webp` | [Merasmus.png](https://wiki.teamfortress.com/wiki/File%3AMerasmus.png) | trimmed, 480px webp |
 | `skins/skeleton-red.webp` | [Skeleton_Red.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Red.png) | trimmed, 480px webp |
 | `skins/skeleton-blu.webp` | [Skeleton_Blue.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Blue.png) | trimmed, 480px webp |
@@ -52,5 +52,15 @@ Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floo
 
 | File | Source (TF2 Wiki file page) | Changes |
 | --- | --- | --- |
-| `../items/medal-shower.webp` | [Casual_Mode_Tier5.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier5.png), [Casual_Mode_Tier3.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier3.png), [Casual_Mode_Tier6.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier6.png), [Level_10_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_10_Casual.png), [Level_100_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_100_Casual.png), [Level_150_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_150_Casual.png) | six badges scaled, tilted and layered into a shower with soft shadows on a glow, 512px webp |
-| `../items/crumpkin-patch.webp` | [Pumpkin.png](https://wiki.teamfortress.com/wiki/File%3APumpkin.png) (the crumpkin pickup, `models/props_halloween/pumpkin_loot.mdl`, downloaded 21 December 2026 by the same workflow, `crumpkin-patch-scene.js`) | three copies scaled, tilted, one mirrored, layered into a patch with soft shadows on a glow, 512px webp |
+| `../items/medal-shower.webp` | [Casual_Mode_Tier5.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier5.png), [Casual_Mode_Tier3.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier3.png), [Casual_Mode_Tier6.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier6.png), [Level_10_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_10_Casual.png), [Level_100_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_100_Casual.png), [Level_150_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_150_Casual.png) | six badges scaled, tilted and layered into a shower with soft shadows, 512px webp |
+| `../items/crumpkin-patch.webp` | [Pumpkin.png](https://wiki.teamfortress.com/wiki/File%3APumpkin.png) (the crumpkin pickup, `models/props_halloween/pumpkin_loot.mdl`, downloaded 21 December 2026 by the same workflow, `crumpkin-patch-scene.js`) | three copies scaled, tilted, one mirrored, layered into a patch with soft shadows, 512px webp |
+| `../items/necro-smash-everyone.webp` | [Backpack_Necro_Smasher.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Necro_Smasher.png) | trimmed, 512px webp |
+| `../items/giftapult.webp` | [Backpack_Giftapult.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Giftapult.png) | trimmed, 512px webp |
+| `../items/gift-wrap.webp` | [Backpack_Gift_Wrap.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Gift_Wrap.png) | trimmed, 512px webp |
+| `../items/mvm-tour-ticket.webp` | [Backpack_Tour_of_Duty_Ticket.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Tour_of_Duty_Ticket.png) | trimmed, 512px webp |
+| `../items/change-class.webp` | [Heavy.png](https://wiki.teamfortress.com/wiki/File%3AHeavy.png), [Scout.png](https://wiki.teamfortress.com/wiki/File%3AScout.png) | trimmed, side by side, 512px webp |
+| `../items/giant-yourself.webp` | [Soldier.png](https://wiki.teamfortress.com/wiki/File%3ASoldier.png) | trimmed, two copies, one at double size, 512px webp |
+| `../items/random-teleport.webp` | [RED_Teleporter.png](https://wiki.teamfortress.com/wiki/File%3ARED_Teleporter.png) | trimmed, in front of a wooden sign of our own, 512px webp |
+| `../items/horsemann-egg.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, purple light taken out, in front of an egg of our own, 512px webp |
+
+The Bank Note and the MvM Cash Packs are rendered from the game's own models as titan.tf serves them (`tools/tf-assets`): `models/items/currencypack_large.mdl` and `currencypack_small.mdl`, `models/props_forest/milk_crate.mdl` (Huge) and `models/props_forest/wheelbarrow.mdl` (Jackpot). Upgrade Station Music: The Lost Tune (`../items/upgrade-music-lost-tune.webp`, #1448) is made the same way from `models/player/items/scout/boombox.mdl` and `models/weapons/c_models/c_toolbox/c_toolbox.mdl`. The wiki files above were downloaded on 22 December 2026 by the same workflow.

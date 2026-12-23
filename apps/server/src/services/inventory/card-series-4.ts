@@ -88,7 +88,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3885,
 		"titan-hq",
 		"Titan HQ",
-		'Sarah\'s Titan SFM scene "Meanwhile at titan HQ": two mercenaries at a desk with a chessboard, a calculator and a megaphone.',
+		'Sarah\'s Titan SFM scene "Meanwhile at Titan HQ": two mercenaries at a desk with a chessboard, a calculator and a megaphone.',
 		"It hangs on titan.tf's front page.",
 		"Legendary"
 	),

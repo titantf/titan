@@ -21,7 +21,7 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g;
 const OWN_PICTURE =
 	/<Avatar(?:Image|Fire)\b|<(?:img|Image)\b[^<]*?\bsrc=\{[^}]*avatar/i;
 const PICTURE = /<PlayerPicture\b/;
-const LEVEL = /<(?:PlayerLevels?|CareerLevelChip|LevelPill)\b/;
+const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
@@ -36,12 +36,20 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
+	"apps/web/src/lib/og/detail-art.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
+	"apps/web/src/lib/og/detail-card.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
 	"apps/web/src/lib/og/thread-card.tsx":
 		"the thread share card image: satori draws a plain <img>, not components",
 	"packages/site/src/components/player/player-picture.tsx": "the one picture",
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/challenges/past-weeks.tsx":
+		"a past week's top players: a row of small faces with no names beside them",
+	"apps/web/src/components/events/event-co-hosts-field.tsx":
+		"the host's name beside it (HostName) already shows the level",
 	"apps/web/src/components/events/event-people.tsx":
 		"the event's Going faces: a stack of faces with no names beside them",
 	"apps/web/src/components/flair/avatar-picker.tsx":

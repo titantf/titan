@@ -22,14 +22,17 @@ import { getActiveBan } from "../services/core/bans";
 import { HttpError } from "./errors";
 import type { AppEnv } from "./http";
 
-/** What a locked account may still call: who it is, its ban and the appeal. */
+/** What a locked account may still call: who it is, its ban, its strikes and its own appeal. */
 export const BAN_OPEN_PATHS: readonly { method: string; path: string }[] = [
 	{ method: "GET", path: "/api/core/me" },
 	{ method: "GET", path: "/api/core/viewer" },
 	{ method: "GET", path: "/api/core/bans/status" },
+	{ method: "GET", path: "/api/core/bans/appeal" },
 	{ method: "POST", path: "/api/core/bans/appeal" },
+	{ method: "POST", path: "/api/core/bans/appeal/replies" },
 	{ method: "GET", path: "/api/core/flags" },
 	{ method: "GET", path: "/api/core/flags/switches" },
+	{ method: "GET", path: "/api/me/strikes" },
 	{ method: "POST", path: "/api/core/client-errors" },
 ];
 

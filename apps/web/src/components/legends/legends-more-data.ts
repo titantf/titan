@@ -152,7 +152,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "trade",
 		href: "/market?tab=tf2",
-		line: "Trade titan and TF2 items: say what you have and what you want",
+		line: "Trade Titan and TF2 items: say what you have and what you want",
 		name: "The Outpost",
 	},
 	{

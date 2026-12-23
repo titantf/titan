@@ -44,6 +44,8 @@ export interface ActiveBanRow {
 /** The fields of an open case the decision needs. */
 export interface ReviewCase {
 	_id: ObjectId;
+	/** The ban the case opened on (the longest of the player's bans). */
+	banId?: ObjectId | null;
 	bannedById?: ObjectId | null;
 	eligibleIds: ObjectId[];
 	openedAt: Date;
@@ -52,7 +54,7 @@ export interface ReviewCase {
 	steamId?: string | null;
 	ticketNumber?: number | null;
 	userId: ObjectId;
-	votes: { choice: string; voterId: ObjectId }[];
+	votes: { choice: string; falseBan?: boolean | null; voterId: ObjectId }[];
 }
 
 /** The player's active Ban rows (any server scope). */
@@ -179,6 +181,8 @@ export async function closeCase(
 	doc: ReviewCase,
 	end: {
 		by: StaffActor | null;
+		/** A lifted ban only: it was false, not lifted for another reason. */
+		falseBan?: boolean;
 		note: string | null;
 		outcome: BanReviewOutcome;
 		override: boolean;
@@ -193,6 +197,7 @@ export async function closeCase(
 				closingNote: end.note,
 				decidedAt: now,
 				decidedById: end.by?.id ?? null,
+				falseBan: end.outcome === "lifted" ? end.falseBan === true : null,
 				outcome: end.outcome,
 				override: end.override,
 				status: "closed",

@@ -8,15 +8,12 @@ export interface NewsLinks {
 	admin: string;
 	/** A bot's profile. */
 	bot: (slug: string) => string;
-	/** The player's news settings. */
-	settings: string;
 }
 
 /** Proposed live addresses (neither page exists yet). */
 export const LIVE_NEWS_LINKS: NewsLinks = {
 	admin: "/admin/feeds",
 	bot: (slug) => `/bots/${slug}`,
-	settings: "/settings/general#news",
 };
 
 const NewsLinksContext = createContext<NewsLinks>(LIVE_NEWS_LINKS);

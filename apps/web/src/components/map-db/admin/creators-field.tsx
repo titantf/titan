@@ -89,7 +89,7 @@ export function CreatorsField({
 						</div>
 						<div className="flex gap-1">
 							<Button
-								aria-label={`Find creator ${n} among titan players`}
+								aria-label={`Find creator ${n} among Titan players`}
 								onClick={() => setFinding(c)}
 								size="icon"
 								title="Find player"

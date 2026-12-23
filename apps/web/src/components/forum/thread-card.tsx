@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	ArchiveIcon,
 	BookmarkIcon,
+	CircleCheckIcon,
 	CornerDownRightIcon,
 	EyeIcon,
 	ListChecksIcon,
@@ -15,6 +16,7 @@ import { Num } from "@/components/core/num";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { RelativeTime } from "@/components/site/relative-time";
 import { AuthorChip } from "./author-chip";
+import { replyHref } from "./reply-href";
 import { TagPill } from "./tag-pill";
 import type { ThreadListItem } from "./types";
 
@@ -63,11 +65,21 @@ function StateIcons({ thread }: { thread: ThreadListItem }) {
 	);
 }
 
+/** One of its replies is marked as the answer (#1238). */
+function SolvedMark() {
+	return (
+		<span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-success/15 px-2 font-medium text-[11px] text-success">
+			<CircleCheckIcon aria-hidden className="size-3" />
+			Solved
+		</span>
+	);
+}
+
 /** Compact single-line card (legacy pinned variant). */
 export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 	return (
 		<Link
-			className="relative flex items-center gap-2 rounded-lg border bg-card px-3 py-2 transition-colors hover:bg-muted/50"
+			className="relative flex items-center gap-2 rounded-lg bg-card px-3 py-2 transition-colors hover:bg-muted/50"
 			href={threadHref(thread.id)}
 			prefetch={false}
 		>
@@ -76,14 +88,11 @@ export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 			<span className="min-w-0 flex-1 truncate font-medium text-sm">
 				{thread.title}
 			</span>
+			{thread.solved ? <SolvedMark /> : null}
 			<Counters thread={thread} />
 		</Link>
 	);
 }
-
-/** A link to one reply in its thread (as notifications link to it). */
-export const replyHref = (threadId: string, commentId: string) =>
-	`/forum/thread/${threadId}#comment-${commentId}` as Route;
 
 /** The reply a search found in this thread, linking to it (#1234). */
 function ReplyMatch({
@@ -166,6 +175,7 @@ export function ThreadCard({
 							last activity{" "}
 							<RelativeTime date={thread.lastActivityAt} withTitle />
 						</span>
+						{thread.solved ? <SolvedMark /> : null}
 						{search && thread.archived ? <ArchivedMark /> : null}
 						{thread.tags.map((tag) => (
 							<TagPill key={tag.id} tag={tag} />

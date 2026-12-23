@@ -81,9 +81,7 @@ function PostsTable({
 							{kind === "blog" ? "Post" : "Patch"}
 						</TableHead>
 						<TableHead>State</TableHead>
-						<TableHead className="hidden md:table-cell">
-							Published (UTC)
-						</TableHead>
+						<TableHead className="hidden md:table-cell">Published</TableHead>
 						<TableHead className="hidden text-right md:table-cell">
 							Views
 						</TableHead>

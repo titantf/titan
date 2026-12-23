@@ -10,17 +10,22 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import {
+	EquipButton,
+	type EquipItem,
+	useEquipDialog,
+} from "@/components/inventory/equip-button";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
 import { SAMPLE_SHOP_ITEMS } from "./commerce-sample";
+import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
+import { ITEM_TILES } from "./item-tiles";
 import type { ShopItem } from "./types";
 
 /**
@@ -40,14 +45,20 @@ function emptyText(favouritesOnly: boolean, siteMatches: boolean) {
 		: "No items found of this item type.";
 }
 
-/** A tile's button: add to the cart, or sign in first. */
-function TileFooter({ item }: { item: ShopItem }) {
+/** A tile's buttons: Equip on an item you own, and add to the cart. */
+function TileFooter({
+	item,
+	onEquip,
+}: {
+	item: ShopItem;
+	onEquip: (item: EquipItem) => void;
+}) {
 	const { data: me } = useMe();
 	const addToCart = useAddToCart();
 	if (!me) {
 		return (
 			<Button
-				className="w-full"
+				className="w-full px-1"
 				nativeButton={false}
 				render={<a href={steamSignInUrl("/shop")} />}
 				size="sm"
@@ -61,18 +72,25 @@ function TileFooter({ item }: { item: ShopItem }) {
 		);
 	}
 	return (
-		<Button
-			className="w-full"
-			disabled={me.balances.credits < item.salePrice || addToCart.isPending}
-			onClick={() => addToCart.mutate(item.id)}
-			size="sm"
-			variant="secondary"
-		>
-			<ShoppingCartIcon />
-			<CreditsIcon className="size-3.5" />
-			<Credits cents={item.salePrice} />
-			<span className="sr-only"> credits</span>
-		</Button>
+		<div className="grid gap-1.5">
+			<EquipButton
+				className="w-full"
+				item={toEquipItem(item)}
+				onEquip={onEquip}
+			/>
+			<Button
+				className="w-full"
+				disabled={me.balances.credits < item.salePrice || addToCart.isPending}
+				onClick={() => addToCart.mutate(item.id)}
+				size="sm"
+				variant="secondary"
+			>
+				<ShoppingCartIcon />
+				<CreditsIcon className="size-3.5" />
+				<Credits cents={item.salePrice} />
+				<span className="sr-only"> credits</span>
+			</Button>
+		</div>
 	);
 }
 
@@ -82,6 +100,8 @@ export function ShopGrid({
 	favouritesOnly,
 	siteMatches,
 	faded,
+	below,
+	newIds,
 	onInspect,
 }: {
 	state: {
@@ -95,8 +115,13 @@ export function ShopGrid({
 	siteMatches: boolean;
 	/** The previous page shows while the next one loads. */
 	faded: boolean;
+	/** Under the front page's shelves: no picture loads ahead of theirs. */
+	below: boolean;
+	/** Items that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	onInspect: (itemId: string) => void;
 }) {
+	const equipDialog = useEquipDialog();
 	return (
 		<QueryView
 			data={state.data}
@@ -121,12 +146,8 @@ export function ShopGrid({
 			sample={SAMPLE_SHOP_ITEMS}
 		>
 			{(shown) => (
-				<div
-					className={cn(
-						"grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
-						faded && "opacity-60"
-					)}
-				>
+				<div className={cn(ITEM_TILES, faded && "opacity-60")}>
+					{equipDialog.layer}
 					{shown.map((item, index) => (
 						<ItemCard
 							corner={
@@ -135,11 +156,12 @@ export function ShopGrid({
 									itemId={item.id}
 								/>
 							}
-							footer={<TileFooter item={item} />}
+							footer={<TileFooter item={item} onEquip={equipDialog.equip} />}
+							isNew={newIds.has(item.id)}
 							item={item}
 							key={item.id}
 							onInspect={() => onInspect(item.id)}
-							priority={index < FIRST_ROW}
+							priority={!below && index < FIRST_ROW}
 						/>
 					))}
 				</div>

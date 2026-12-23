@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { Vec3 } from "../src/camera";
 import { CLASS_HEIGHTS } from "../src/classes";
-import { type MercFrame, mercFrame, soleReach } from "../src/merc-frame";
+import {
+	floorSpot,
+	type MercFrame,
+	mercFrame,
+	soleReach,
+} from "../src/merc-frame";
 
 const FOV = 24;
 const HEIGHT = 1.1;
@@ -150,6 +155,46 @@ describe("soleReach", () => {
 		// Under 3% of the canvas height: about 6 px on a 235 px podium
 		// canvas, which podium-box.css stands that much forward on its block.
 		expect((feet + 1) / 2).toBeLessThan(0.03);
+	});
+});
+
+describe("floorSpot", () => {
+	/** One foot forward, one back, both off to the left of his hips. */
+	const feet: Vec3[] = [
+		[-0.2, 0.05, -0.1],
+		[-0.2, 0.01, 0.02],
+		[0.1, 0.05, 0.2],
+		[0.1, 0.01, 0.32],
+	];
+
+	test("its middle is between his feet, not under his hips", () => {
+		const spot = floorSpot(feet, 1);
+		expect(spot?.x).toBeCloseTo(-0.05, 9);
+		expect(spot?.z).toBeCloseTo(0.11, 9);
+	});
+
+	test("reaches past every foot bone, the same on each side", () => {
+		const spot = floorSpot(feet, 1);
+		if (!spot) {
+			throw new Error("no spot");
+		}
+		for (const [x, , z] of feet) {
+			expect(Math.abs(x - spot.x)).toBeLessThan(spot.across / 2);
+			expect(Math.abs(z - spot.z)).toBeLessThan(spot.deep / 2);
+		}
+		expect(spot.across - 0.3).toBeCloseTo(spot.deep - 0.42, 9);
+	});
+
+	test("grows with him", () => {
+		const twice = feet.map(([x, y, z]): Vec3 => [x * 2, y * 2, z * 2]);
+		const small = floorSpot(feet, 1);
+		const big = floorSpot(twice, 2);
+		expect(big?.across).toBeCloseTo((small?.across ?? 0) * 2, 9);
+		expect(big?.deep).toBeCloseTo((small?.deep ?? 0) * 2, 9);
+	});
+
+	test("null without foot bones", () => {
+		expect(floorSpot([], 1)).toBeNull();
 	});
 });
 

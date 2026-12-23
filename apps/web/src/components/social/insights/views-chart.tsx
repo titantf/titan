@@ -35,6 +35,14 @@ export const POST_CHART_LABELS: ChartLabels = {
 	unit: "views",
 };
 
+/** The same for staff, who read someone else's post (#1528). */
+export const STAFF_POST_CHART_LABELS: ChartLabels = {
+	...POST_CHART_LABELS,
+	typical: "This player's typical post",
+	typicalHint:
+		"This player's typical post shows once they have 3 earlier posts.",
+};
+
 /** "3h", "2d 4h": an age on the time axis. */
 export function ageLabel(hours: number): string {
 	if (hours < 24) {

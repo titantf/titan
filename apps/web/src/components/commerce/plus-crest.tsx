@@ -376,32 +376,3 @@ export function PlusCrest({
 		</svg>
 	);
 }
-
-/**
- * The Titan+ name tag with the crest in front, for chat, forum and profiles.
- * Without a tier it is the plain tag the site shows today.
- */
-export function PlusTag({
-	tier,
-	paused = false,
-	className,
-}: {
-	tier?: PlusTierId | null;
-	paused?: boolean;
-	className?: string;
-}) {
-	const t = tier ? tierById(tier) : null;
-	return (
-		<span
-			className={cn(
-				"inline-flex h-4 items-center gap-0.5 rounded bg-tint-strong pr-1 font-medium text-[10px] text-muted-foreground uppercase tracking-wide",
-				t ? "pl-0.5" : "pl-1",
-				className
-			)}
-			title={t ? `Titan+ ${t.name}${paused ? " (paused)" : ""}` : "Titan+"}
-		>
-			{t ? <PlusCrest paused={paused} size={13} tier={t.id} /> : null}
-			Titan+
-		</span>
-	);
-}

@@ -16,9 +16,10 @@ import { toast } from "sonner";
 
 import { useConnection } from "../lib/connection";
 import { packMenuItems } from "../lib/element-menus";
+import { useTf2Open } from "../lib/game-run";
 import { entryName, isMod } from "../lib/mods";
 import { movedNote } from "../lib/moved-packs";
-import { packState } from "../lib/pack-look";
+import { packState, waitNote } from "../lib/pack-look";
 import { canFetchPack, isPicturesPack } from "../lib/pack-target";
 import {
 	clearContentProgress,
@@ -26,6 +27,7 @@ import {
 	keys,
 	useCommand,
 	useContent,
+	useSettings,
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
 import type { PackView, ProgressEvent, VerifyReport } from "../lib/types";
@@ -153,6 +155,9 @@ export function usePackControls(
 		verify.isPending ||
 		hud.turningOn;
 	const queued = !running && queue.queued.includes(key);
+	const auto = useSettings().data?.autoUpdateContent ?? false;
+	const playing = useTf2Open();
+	const waits = running || queued ? null : waitNote(pack, { auto, playing });
 	const on = {
 		cancel: () => {
 			queue.drop([key]);
@@ -190,7 +195,13 @@ export function usePackControls(
 		menu: () =>
 			packMenuItems(pack, on, { running: running || queued, tf2Found }),
 		on,
-		state: packState(pack, { progress, queued, running }),
+		// An update that waits for TF2 to close has not failed.
+		state: packState(pack, {
+			progress: waits ? undefined : progress,
+			queued,
+			running,
+		}),
+		waits,
 	};
 }
 

@@ -172,14 +172,15 @@ impl Site {
     }
 }
 
-struct Player {
-    dir: tempfile::TempDir,
-    state: AppState,
+/// A player's TF2 folder and launcher.
+pub(crate) struct Player {
+    pub(crate) dir: tempfile::TempDir,
+    pub(crate) state: AppState,
     app: tauri::App<tauri::test::MockRuntime>,
 }
 
 impl Player {
-    fn new(site: &Site) -> Self {
+    pub(crate) fn new(site: &Site) -> Self {
         let dir = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir_all(dir.path().join("tf/custom")).expect("mkdir");
         std::fs::write(dir.path().join("tf/gameinfo.txt"), "\"GameInfo\"\n{\n}\n").expect("gameinfo");
@@ -192,11 +193,11 @@ impl Player {
         Self { dir, state, app: tauri::test::mock_app() }
     }
 
-    async fn install(&self, key: &str) -> AppResult<super::super::InstallReport> {
+    pub(crate) async fn install(&self, key: &str) -> AppResult<super::super::InstallReport> {
         install_pack(self.app.handle(), &self.state, key, InstallMode::Install).await
     }
 
-    fn has(&self, path: &str) -> bool {
+    pub(crate) fn has(&self, path: &str) -> bool {
         self.dir.path().join("tf").join(path).is_file()
     }
 }

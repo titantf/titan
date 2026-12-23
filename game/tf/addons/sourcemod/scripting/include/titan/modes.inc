@@ -14,6 +14,9 @@ native bool TitanMode_GetId(char[] buffer, int maxlen);
 /** Is `id` ("dodgeball") the running mode? */
 native bool TitanMode_Is(const char[] id);
 
+/** Does the running mode list this set of objectives ("lastlife") in its [track] section? */
+native bool TitanMode_HasSet(const char[] set);
+
 /**
  * The game mode names law filters compare against: `sm_servertype` and the name
  * of the detected mode as "MvM x1000|MvM" (Law_GamemodeRuleMatches tries each),
@@ -59,6 +62,7 @@ public void __pl_titan_modes_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanMode_GetId");
 	MarkNativeAsOptional("TitanMode_Is");
+	MarkNativeAsOptional("TitanMode_HasSet");
 	MarkNativeAsOptional("TitanMode_GetGamemode");
 	MarkNativeAsOptional("TitanMode_Report");
 }

@@ -331,18 +331,6 @@ export const VOICE_PACKS: Readonly<Record<string, readonly PackRow[]>> = {
 	),
 };
 
-/**
- * Items the game plays from stock TF2 sounds (rows of voice.sp outside the
- * Titan folders), keyed "<folder>/<item function>". Valve's files are not on
- * FastDL, so the site has nothing to play: these items get no sound player
- * (#639). Bonus Ducks plays Merasmus's duck hunt lines.
- */
-const STOCK_SOUNDS: ReadonlySet<string> = new Set(["6/82"]);
-
-/** Whether the item's sound is a stock TF2 sound the site cannot play. */
-export const isStockSound = (folder: number, fn: string): boolean =>
-	STOCK_SOUNDS.has(`${folder}/${fn}`);
-
 /** One class's lines (or, for packs any class plays, all of them). */
 export interface SoundClipGroup {
 	/** Paths inside the item's sound folder, e.g. "750/scout01.wav". */

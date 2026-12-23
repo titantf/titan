@@ -5,11 +5,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { HubCategory } from "../types";
+import type { HubCategory, HubSet } from "../types";
 
-/** The art of a campaign: its group's banner, or null when it has none. */
-export const artOf = (category: HubCategory): string | null =>
-	bannerImage(category.banner);
+/** The art of a campaign: its own picture, else its group's, else null. */
+export const artOf = (category: HubCategory, set: HubSet): string | null =>
+	bannerImage(set.image ?? "") ?? bannerImage(category.banner);
 
 /**
  * A campaign's picture, cropped to its box. A picture that fails to load

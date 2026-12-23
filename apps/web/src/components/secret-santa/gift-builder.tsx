@@ -16,10 +16,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { utcStamp } from "./format";
+import { stampText } from "./format";
 import { GiftPicker } from "./gift-picker";
 import { Parcel3D } from "./parcel-3d";
 import { PaperSwatch } from "./parcel-art";
@@ -103,6 +104,7 @@ export function GiftBuilder({
 	actions: SantaActions;
 	onWrapped: () => void;
 }) {
+	const zone = useShownZone();
 	const id = useId();
 	const inParcel = outgoing?.state === "wrapped" ? outgoing.items : [];
 	const [picked, setPicked] = useState<SantaGiftableItem[]>(inParcel);
@@ -171,7 +173,7 @@ export function GiftBuilder({
 						confirmLabel={inParcel.length > 0 ? "Save gift" : "Put gift in"}
 						description={confirmText({
 							changing: inParcel.length > 0,
-							closes: utcStamp(event.schedule.signupClosesAt),
+							closes: stampText(event.schedule.signupClosesAt, zone),
 							count: picked.length,
 							locked: Boolean(outgoing && !outgoing.canUnwrap),
 						})}

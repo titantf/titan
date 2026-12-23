@@ -72,7 +72,7 @@ function Row({
 						<span className="text-muted-foreground"> (you)</span>
 					) : null}
 				</span>
-				<PlayerLevel steamId={member.player.steamId} />
+				<PlayerLevel marks={false} steamId={member.player.steamId} />
 				{place === 1 ? (
 					<span className="rounded bg-[#f2c14e] px-1 font-display font-extrabold text-[#3d2c05] text-[11px] uppercase leading-4">
 						MVP
@@ -182,7 +182,7 @@ export function MembersBoard({
 						>
 							<PlayerFace player={m.player} />
 							<span className="font-medium">{m.player.name}</span>
-							<PlayerLevel steamId={m.player.steamId} />
+							<PlayerLevel marks={false} steamId={m.player.steamId} />
 							<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
 								<ClockIcon aria-hidden="true" className="size-3.5" />
 								new, counts in{" "}

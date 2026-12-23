@@ -19,6 +19,7 @@ import {
 
 import { createListing } from "../market/listings";
 import { abandonSet, addCopies, completeSet, startSet } from "./bench";
+import { countCopies, countEligible } from "./copies";
 import type { ChemistryError } from "./errors";
 import {
 	connectTestDb,
@@ -199,6 +200,46 @@ describe("add", () => {
 		expect(await InventoryItemModel.countDocuments()).toBe(0);
 		// The last copy went: the equipped slot is released.
 		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
+	});
+
+	test("a page of items is counted as each item is alone", async () => {
+		const owner = await makeOwner();
+		const other = await makeOwner();
+		const [plain, mixed, worn, none] = [
+			await makeItem(),
+			await makeItem(),
+			await makeItem(),
+			await makeItem(),
+		];
+		await giveCopies(owner, plain._id, 3);
+		await giveCopies(owner, mixed._id, 3);
+		await giveCopies(owner, worn._id, 1);
+		await giveCopies(other, none._id, 2);
+		const [favourite, stack] = await InventoryItemModel.find({
+			itemId: mixed._id,
+		}).lean();
+		await InventoryItemModel.updateOne(
+			{ _id: favourite?._id },
+			{ $set: { favourite: true } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: stack?._id },
+			{ $set: { quantity: 5 } }
+		);
+		for (const [slot, { _id }] of [plain, worn].entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: setup
+			await LoadoutSlotModel.create({
+				itemId: _id,
+				preset: 0,
+				slot: 10 + slot,
+				userId: owner.userId,
+			});
+		}
+		const ids = [plain, mixed, worn, none].map(({ _id }) => _id);
+		const counts = await countEligible(owner, ids);
+		expect(ids.map((id) => counts.get(String(id)) ?? 0)).toEqual([2, 1, 0, 0]);
+		const alone = await Promise.all(ids.map((id) => countCopies(owner, id)));
+		expect(alone.map(({ eligible }) => eligible)).toEqual([2, 1, 0, 0]);
 	});
 
 	test("only base copies count: a rarity variant of the target is never taken", async () => {

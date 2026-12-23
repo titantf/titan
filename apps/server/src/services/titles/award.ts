@@ -27,6 +27,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
 import { notify } from "../core/notifications";
+import { shareTitle } from "../social/moment-events";
 
 import { runBoardTitleSync } from "./board-items";
 import { refreshGameTitles } from "./game-tag";
@@ -124,6 +125,10 @@ async function store(
 					},
 					session
 				);
+				await shareTitle(winner.userId, titleId, winner.value, {
+					now,
+					session,
+				});
 			}
 			return true;
 		});

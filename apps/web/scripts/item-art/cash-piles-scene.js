@@ -14,9 +14,23 @@ import { cleanModel } from "./mvm-cash-pack-scene.js";
 
 const MODELS = "/remote/titan.tf/assets/tf/models";
 
-async function loadModel(path) {
+/** A TF2 model as titan.tf serves it, by its path under models/. */
+export async function loadModel(path) {
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 	return (await loader.loadAsync(`${MODELS}/${path}.glb`)).scene;
+}
+
+/** Stands plain meshes on y = 0, centred, `width` wide along the longer side. */
+export function settle(group, width) {
+	const box = new Box3().setFromObject(group);
+	const size = box.getSize(new Vector3());
+	const centre = box.getCenter(new Vector3());
+	const scale = width / Math.max(size.x, size.z);
+	for (const { geometry } of group.children) {
+		geometry.translate(-centre.x, -box.min.y, -centre.z);
+		geometry.scale(scale, scale, scale);
+	}
+	return group;
 }
 
 /**
@@ -24,7 +38,7 @@ async function loadModel(path) {
  * its longer floor side, so it can be copied (the model itself is skinned).
  * `flat` lays it on its back first.
  */
-function baked(scene, width, flat = false) {
+export function baked(scene, width, flat = false) {
 	const group = new Group();
 	scene.updateMatrixWorld(true);
 	const v = new Vector3();
@@ -43,22 +57,17 @@ function baked(scene, width, flat = false) {
 		if (flat) {
 			geo.rotateX(-Math.PI / 2);
 		}
+		// The model's own normals are whole bytes: small triangles would round to
+		// none at all and come out black.
+		geo.deleteAttribute("normal");
 		geo.computeVertexNormals();
 		group.add(new Mesh(geo, o.material));
 	});
-	const box = new Box3().setFromObject(group);
-	const size = box.getSize(new Vector3());
-	const centre = box.getCenter(new Vector3());
-	const scale = width / Math.max(size.x, size.z);
-	for (const mesh of group.children) {
-		mesh.geometry.translate(-centre.x, -box.min.y, -centre.z);
-		mesh.geometry.scale(scale, scale, scale);
-	}
-	return group;
+	return settle(group, width);
 }
 
 /** A copy of `piece` at [x, y, z], turned by [x, y, z] radians. */
-function put(piece, at, turn) {
+export function put(piece, at, turn) {
 	const copy = piece.clone();
 	copy.position.set(...at);
 	copy.rotation.set(...turn);
@@ -91,7 +100,7 @@ function heap(piece, { count, layers, rise, rx, rz, seed }) {
 	return pile;
 }
 
-/** The cash inside a container, under the heap on top. */
+/** The cash inside the wheelbarrow, under the heap on top. */
 const FILLING = {
 	count: 9,
 	layers: 1,
@@ -147,25 +156,17 @@ export const mvmCashPackHuge = pack(
 		]);
 		const crate = baked(crateModel, 1);
 		const h = new Box3().setFromObject(crate).max.y;
-		const filling = heap(small, FILLING);
-		filling.position.y = h * 0.6;
 		const pile = heap(small, {
-			count: 30,
-			layers: 4,
-			rise: 0.13,
-			rx: 0.33,
-			rz: 0.28,
+			count: 34,
+			layers: 5,
+			rise: 0.12,
+			rx: 0.28,
+			rz: 0.23,
 			seed: 4022,
 		});
-		pile.position.y = h * 0.86;
+		pile.position.y = h * 0.98;
 		const group = new Group();
-		group.add(
-			crate,
-			filling,
-			pile,
-			put(small, [-0.42, 0, 0.62], [0, 0.35, 0]),
-			put(small, [0, 0, 0.68], [0, -0.2, 0])
-		);
+		group.add(crate, pile);
 		return group;
 	},
 	{ fit: 0.86, pose: { x: 0.45, y: -0.5, z: 0 } }
@@ -180,7 +181,7 @@ export const mvmCashPackJackpot = pack(
 		const barrow = baked(barrowModel, 1.8);
 		const h = new Box3().setFromObject(barrow).max.y;
 		const filling = heap(small, FILLING);
-		filling.position.set(0.1, h * 0.5, 0);
+		filling.position.set(0.05, h * 0.5, 0);
 		const pile = heap(small, {
 			count: 50,
 			layers: 6,
@@ -189,15 +190,15 @@ export const mvmCashPackJackpot = pack(
 			rz: 0.2,
 			seed: 4023,
 		});
-		pile.position.set(0.08, h * 0.68, 0);
+		pile.position.set(0.03, h * 0.68, 0);
 		const group = new Group();
 		group.add(
 			barrow,
 			filling,
 			pile,
-			put(small, [0.42, 0, 0.55], [0, 0.3, 0]),
-			put(small, [0.78, 0, 0.42], [0, -0.35, 0]),
-			put(small, [0.6, 0.13, 0.48], [0, 0.9, 0])
+			put(small, [0.42, 0, 0.45], [0, 0.3, 0]),
+			put(small, [0.78, 0, 0.32], [0, -0.35, 0]),
+			put(small, [0.6, 0.13, 0.38], [0, 0.9, 0])
 		);
 		return group;
 	},

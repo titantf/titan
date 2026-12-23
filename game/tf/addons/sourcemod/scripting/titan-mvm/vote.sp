@@ -72,7 +72,8 @@ void Vote_Init()
  * there under such names, so the vote loaded AOT's mission on the MvM map and
  * its plain `Where spawnbot` flooded the console (#959). A short name of this
  * map's mission that another popfile also uses becomes this plugin's vote for
- * the map's mission; a name that is not this map's at all is refused.
+ * the map's mission; a name that is not this map's at all is refused. So is a
+ * mission staff switched off (#1488), whose file TF2 would still load.
  */
 Action Vote_OnCallVote(int client, const char[] command, int argc)
 {
@@ -92,6 +93,20 @@ Action Vote_OnCallVote(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
+	char map[PLATFORM_MAX_PATH], full[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	Format(full, sizeof(full), "%s_%s", map, details);
+	if (StrEqual(details, "normal", false) && Mission_FindName(list, full) == -1 && !Pool_IsOff(full))
+	{
+		// TF2's short name of the mission that has just the map's name.
+		strcopy(full, sizeof(full), map);
+	}
+	if (Pool_IsOff(full) || Pool_IsOff(details))
+	{
+		LogMessage("Refused a vote for '%s' on %s: that mission is off (#1488).", details, map);
+		Titan_PrintToChat(client, "That mission is switched off on this server. Type !mission to pick one.");
+		return Plugin_Handled;
+	}
 	char path[PLATFORM_MAX_PATH];
 	Format(path, sizeof(path), "%s%s.pop", POPULATION_PATH, details);
 	if (!FileExists(path, true))
@@ -99,9 +114,6 @@ Action Vote_OnCallVote(int client, const char[] command, int argc)
 		// TF2 finds the map's own popfile, or refuses a name it does not know.
 		return Plugin_Continue;
 	}
-	char map[PLATFORM_MAX_PATH], full[PLATFORM_MAX_PATH];
-	GetCurrentMap(map, sizeof(map));
-	Format(full, sizeof(full), "%s_%s", map, details);
 	MissionEntry entry;
 	if (Catalog_Find(full, entry))
 	{
@@ -220,9 +232,10 @@ void Vote_Start(int client, MissionEntry entry)
 	int afk;
 	int active = Vote_Active(afk);
 	LogMessage("%N started a vote for mission '%s' (%d active players, %d AFK do not count).", client, entry.name, active, afk);
-	char name[TITAN_CHAT_NAME_BYTES];
+	char name[TITAN_CHAT_NAME_BYTES], title[MISSION_LABEL_LEN];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, entry.label);
+	Catalog_Title(entry, title, sizeof(title));
+	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, title);
 }
 
 static bool Vote_ShowNative(int client, const int[] voters, int count)
@@ -232,8 +245,10 @@ static bool Vote_ShowNative(int client, const int[] voters, int count)
 	{
 		return false;
 	}
+	char title[MISSION_LABEL_LEN];
+	Catalog_Title(g_Vote, title, sizeof(title));
 	NativeVotes_SetInitiator(vote, client);
-	NativeVotes_SetDetails(vote, "Switch the mission to %s?\n(it starts at wave 1)", g_Vote.label);
+	NativeVotes_SetDetails(vote, "Switch the mission to %s?\n(it starts at wave 1)", title);
 	int clients[MAXPLAYERS + 1];
 	for (int i = 0; i < count; i++)
 	{
@@ -250,7 +265,9 @@ static bool Vote_ShowNative(int client, const int[] voters, int count)
 static bool Vote_ShowMenu(const int[] voters, int count)
 {
 	Menu vote = new Menu(Vote_OnMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	Titan_MenuTitle(vote, "Switch the mission to %s?\n(it starts at wave 1)", g_Vote.label);
+	char title[MISSION_LABEL_LEN];
+	Catalog_Title(g_Vote, title, sizeof(title));
+	Titan_MenuTitle(vote, "Switch the mission to %s?\n(it starts at wave 1)", title);
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;
@@ -381,15 +398,6 @@ void Vote_Switch(int client, MissionEntry entry)
 	// The admin who switched, or who started the passed vote, gets the menu again (#683).
 	int reopen = client != 0 ? GetClientUserId(client) : g_iVoteBy;
 	Vote_Forget();
-	// An Escort, Raid or Demolition run (run.sp) arms itself; a mission ends any run.
-	if (Run_Switch(client, entry))
-	{
-		if (reopen != 0)
-		{
-			CreateTimer(0.5, Timer_Reopen, reopen, TIMER_FLAG_NO_MAPCHANGE);
-		}
-		return;
-	}
 	delete g_hSwitch;
 	g_iSwitchFor = reopen;
 	g_Switch = entry;
@@ -432,12 +440,6 @@ public Action Timer_SwitchDone(Handle timer)
 		Titan_PrintToChatAll("The mission is now %s.", g_Switch.label);
 	}
 	Vote_Reopen(g_iSwitchFor);
-	return Plugin_Stop;
-}
-
-public Action Timer_Reopen(Handle timer, int userid)
-{
-	Vote_Reopen(userid);
 	return Plugin_Stop;
 }
 

@@ -7,9 +7,13 @@
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
 //                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
+//   GET /mvm/star-times?map&popfile&teamSize&waves&x1000
+//                                                  how fast an MvM mission must be for 2 to 5 stars (#1483)
 import {
 	DodgeballLeaderboardQuery,
 	LegendsGameResponseSchema,
+	MvmStarTimesQuery,
+	MvmStarTimesResponseSchema,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
@@ -19,6 +23,7 @@ import {
 	dodgeballLeaderboard,
 	dodgeballRecords,
 } from "../../../services/game/presentation-gamemodes/dodgeball";
+import { readStarTimes } from "../../../services/game/presentation-gamemodes/mvm-star-times";
 import { raidScheduleFor } from "../../../services/legends/raid-schedule";
 import { gameLegends } from "../../../services/legends/read";
 import { type GameEnv, perServerLimit } from "../auth";
@@ -53,5 +58,17 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 			]);
 			return c.json({ ...legends, raids });
 		}
+	)
+	.get(
+		"/mvm/star-times",
+		describe({
+			response: MvmStarTimesResponseSchema,
+			summary:
+				"The slowest seconds that still get 5, 4, 3 and 2 stars in an MvM mission, for a team size",
+			tags: ["game"],
+		}),
+		perServerLimit("game.mvm.star-times", 60),
+		validate("query", MvmStarTimesQuery),
+		async (c) => c.json(await readStarTimes(c.req.valid("query")))
 	)
 	.route("/legend-loot", legendLootGameRoutes);

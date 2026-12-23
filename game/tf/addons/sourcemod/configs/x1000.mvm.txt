@@ -1,0 +1,2973 @@
+// TF2x1000 on Mann vs. Machine servers (titantf/titan#1517). map-cfg/unload_gamemodes.cfg of the MvM
+// servers picks this list with tf2x1000_list "mvm"; every other x1000 mode keeps x1000.default.txt.
+// A weapon here replaces its whole block of the default, so ammo, reload and the rest are copied.
+// Items that are not here (watches, Medi Guns, banners, shields, lunch) follow the default.
+//
+// "damage bonus HIDDEN" is the damage factor: the damage upgrade of the upgrade station uses
+// "damage bonus" and multiplies it. Aim for a new weapon: about 1,000 to 3,000 damage a second on
+// one robot, at most 6,000 for a body hit, less a second for splash than for a gun or a melee weapon.
+// Values are cut at 7 characters. Checks: scripts/game/x1000-mvm-list.test.ts.
+"mvm"
+{
+	"tf_weapon_bat" //Bat
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"190" //Strange Bat
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"660" //Festive Bat
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"tf_weapon_bottle" //Bottle
+	{
+		"mod crit while airborne"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"191" //Strange Bottle
+	{
+		"mod crit while airborne"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"tf_weapon_fireaxe" //Fireaxe
+	{
+		"bleeding duration"	"100"
+		"damage bonus HIDDEN"	"35"
+	}
+	"192" //Strange Fireaxe
+	{
+		"bleeding duration"	"100"
+		"damage bonus HIDDEN"	"35"
+	}
+	"tf_weapon_club" //Kukri
+	{
+		"reveal cloaked victim on hit"	"1"
+		"reveal disguised victim on hit"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"193" //Strange Kukri
+	{
+		"reveal cloaked victim on hit"	"1"
+		"reveal disguised victim on hit"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"tf_weapon_knife" //Knife
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"194" //Strange Knife
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"665" //Festive Knife
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"794" //Silver Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"803" //Gold Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"883" //Rust Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"892" //Blood Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"901" //Carbonado Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"910" //Diamond Botkiller Knife Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"959" //Silver Botkiller Knife Mk.II
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"968" //Gold Botkiller Knife Mk.II
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"tf_weapon_fists" //Fists
+	{
+		"apply look velocity on damage"	"6000"
+		"apply z velocity on damage"	"4000"
+		"fists have radial buff"	"1"
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"14"
+	}
+	"195" //Strange Fists
+	{
+		"apply look velocity on damage"	"6000"
+		"apply z velocity on damage"	"4000"
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"14"
+	}
+	"tf_weapon_shovel" //Shovel
+	{
+		"apply z velocity on damage"	"-999999"
+		"damage bonus HIDDEN"	"35"
+	}
+	"196" //Strange Shovel
+	{
+		"apply z velocity on damage"	"-999999"
+		"damage bonus HIDDEN"	"35"
+	}
+	"tf_weapon_wrench" //Wrench
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"197" //Strange Wrench
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"662" //Festive Wrench
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"795" //Silver Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"804" //Gold Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"884" //Rust Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"893" //Blood Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"902" //Carbonado Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"911" //Diamond Botkiller Wrench Mk.I
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"960" //Silver Botkiller Wrench Mk.II
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"969" //Gold Botkiller Wrench Mk.II
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"tf_weapon_bonesaw" //Bonesaw
+	{
+		"bleeding duration"	"1000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"198" //Strange Bonesaw
+	{
+		"bleeding duration"	"1000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"9" //(Engineer) Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"10" //(Soldier) Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"11" //(Heavy) Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"12" //(Pyro) Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"199" //Strange Engineer Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"tf_weapon_scattergun" //Scattergun
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"200" //Strange Scattergun
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"669" //Festive Scattergun
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"799" //Silver Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"808" //Gold Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"888" //Rust Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"897" //Blood Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"906" //Carbonado Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"915" //Diamond Botkiller Scattergun Mk.I
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"964" //Silver Botkiller Scattergun Mk.II
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"973" //Gold Botkiller Scattergun Mk.II
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"tf_weapon_sniperrifle" //Sniper Rifle
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"201" //Strange Sniper Rifle
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"664" //Festive Sniper Rifle
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"792" //Silver Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"801" //Gold Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"881" //Rust Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"890" //Blood Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"899" //Carbonado Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"908" //Diamond Botkiller Sniper Rifle Mk.I
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"957" //Silver Botkiller Sniper Rifle Mk.II
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"966" //Gold Botkiller Sniper Rifle Mk.II
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"tf_weapon_minigun" //Minigun
+	{
+		"aiming movespeed increased"	"51"
+		"fire rate bonus with reduced health"	"0"
+		"damage bonus HIDDEN"	"5"
+	}
+	"202" //Strange Minigun
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"654" //Festive Minigun
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"793" //Silver Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"802" //Gold Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"882" //Rust Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"891" //Blood Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"900" //Carbonado Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"909" //Diamond Botkiller Minigun Mk.I
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"958" //Silver Botkiller Minigun Mk.II
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"967" //Gold Botkiller Minigun Mk.II
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"tf_weapon_smg" //SMG
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"203" //Strange SMG
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"tf_weapon_syringegun_medic" //Syringe Gun
+	{
+		"fire rate bonus HIDDEN"	"-89"
+		"damage bonus HIDDEN"	"6"
+	}
+	"204" //Strange Syringe Gun
+	{
+		"fire rate bonus HIDDEN"	"-89"
+		"damage bonus HIDDEN"	"6"
+	}
+	"tf_weapon_rocketlauncher" //Rocket Launcher
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"205" //Strange Rocket Launcher
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"658" //Festive Rocket Launcher
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"800" //Silver Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"809" //Gold Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"889" //Rust Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"898" //Blood Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"907" //Carbonado Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"916" //Diamond Botkiller Rocket Launcher Mk.I
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"965" //Silver Botkiller Rocket Launcher Mk.II
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"974" //Gold Botkiller Rocket Launcher Mk.II
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"tf_weapon_grenadelauncher" //Grenade Launcher
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"206" //Strange Grenade Launcher
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"1007" //Festive Grenade Launcher
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"tf_weapon_pipebomblauncher" //Stickybomb Launcher
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"207" //Strange Stickybomb Launcher
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"661" //Festive Stickybomb Launcher
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"797" //Silver Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"806" //Gold Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"886" //Rust Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"895" //Blood Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"904" //Carbonado Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"913" //Diamond Botkiller Stickybomb Launcher Mk.I
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"962" //Silver Botkiller Stickybomb Launcher Mk.II
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"971" //Gold Botkiller Stickybomb Launcher Mk.II
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"tf_weapon_flamethrower" //Flame Thrower
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"208" //Strange Flame Thrower
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"659" //Festive Flame Thrower
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"798" //Silver Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"807" //Gold Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"887" //Rust Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"896" //Blood Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"905" //Carbonado Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"914" //Diamond Botkiller Flame Thrower Mk.I
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"963" //Silver Botkiller Flame Thrower Mk.II
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"972" //Gold Botkiller Flame Thrower Mk.II
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"tf_weapon_pistol" //Pistol
+	{
+		"Reload time decreased"	"-89"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"209" //Strange Engineer Pistol
+	{
+		"Reload time decreased"	"-89"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"tf_weapon_revolver" //Revolver
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"210" //Strange Revolver
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"25" //PDA
+	{
+		"engy dispenser radius increased"	"10"
+		"engy building health bonus"	"31.6"
+		"engy sentry damage bonus"	"4"
+	}
+	"36" //Blutsauger
+	{
+		"heal on hit for rapidfire"	"3000"
+		"health drain"	"-2000"
+		"damage bonus HIDDEN"	"16"
+	}
+	"37" //Ubersaw
+	{
+		"add uber charge on hit"	"2501"
+		"fire rate penalty"	"201"
+		"damage bonus HIDDEN"	"90"
+	}
+	"38" //Axtinguisher
+	{
+		"dmg penalty vs nonburning"	"0.5"
+		"no crit vs nonburning"	"1"
+		"single wep deploy time increased"	"1.35"
+		"fire rate penalty"	"1.2"
+		"damage bonus HIDDEN"	"50"
+	}
+	"39" //Flare Gun
+	{
+		"dmg penalty vs nonburning"	"1"
+		"damage bonus HIDDEN"	"60"
+	}
+	"40" //Backburner
+	{
+		"airblast cost increased"	"1000"
+		"airblast vertical pushback scale"	"1000"
+		"airblast pushback scale"	"1000"
+		"damage bonus HIDDEN"	"18"
+	}
+	"41" //Natascha + Ludmila
+	{
+		"maxammo primary increased"	"501"
+		"damage penalty"	"0.75"
+		"minigun spinup time increased"	"61"
+		"heal on hit for rapidfire"	"30000"
+		"fire rate penalty"	"3"
+		"damage bonus HIDDEN"	"20"
+	}
+	"43" //Killing Gloves of Boxing KGB
+	{
+		"critboost on kill"	"5000"
+		"fire rate penalty"	"1.2"
+		"damage bonus HIDDEN"	"35"
+	}
+	"44" //Sandman
+	{
+		"max health additive penalty"	"-15000"
+		"maxammo grenades1 increased"	"1000"
+		"damage bonus HIDDEN"	"40"
+	}
+	"45" //Force-a-Nature FaN
+	{
+		"fire rate bonus"	"-9"
+		"bullets per shot bonus"	"21"
+		"damage penalty"	"1"
+		"clip size penalty"	"0.2"
+		"apply z velocity on damage"	"3000"
+		"apply look velocity on damage"	"3000"
+		"damage bonus HIDDEN"	"38"
+	}
+	"56" //Huntsman
+	{
+		"hidden primary max ammo bonus"	"500"
+		"disable fancy class select anim"	"1"
+		"damage bonus HIDDEN"	"25"
+	}
+	"61" //Ambassador
+	{
+		"damage penalty on bodyshot"	"1"
+		"fire rate penalty"	"1.2"
+		"damage penalty"	"0.85"
+		"damage bonus HIDDEN"	"24"
+	}
+	"127" //Direct Hit
+	{
+		"Blast radius decreased"	"0.5"
+		"Projectile speed increased"	"1.8"
+		"damage bonus HIDDEN"	"16"
+	}
+	"128" //Equalizer
+	{
+		"reduced_healing_from_medics"	"0"
+		"damage bonus HIDDEN"	"35"
+	}
+	"130" //Scottish Resistance
+	{
+		"fire rate bonus"	"-94"
+		"maxammo secondary increased"	"501"
+		"max pipebombs increased"	"60"
+		"sticky arm time penalty"	"0.8"
+		"damage bonus HIDDEN"	"8"
+	}
+	"132" //Eyelander
+	{
+		"max health additive penalty"	"0"
+		"melee range multiplier"	"287"
+		"max health additive bonus"	"5000"
+		"heal on kill"	"5000"
+		"damage bonus HIDDEN"	"25"
+	}
+	"141" //Frontier Justice
+	{
+		"clip size penalty"	"0.25"
+		"maxammo primary increased"	"251"
+		"damage bonus HIDDEN"	"20"
+	}
+	"142" //Gunslinger
+	{
+		"max health additive bonus"	"25000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"153" //Homewrecker
+	{
+		"dmg bonus vs buildings"	"1001"
+		"dmg penalty vs players"	"1"
+		"provide on active"	"1"
+		"SET BONUS: dmg from sentry reduced"	"0"
+		"damage bonus HIDDEN"	"35"
+	}
+	"154" //Pain Train
+	{
+		"increase player capture value"	"1000"
+		"dmg taken from bullets increased"	"1"
+		"dmg taken increased"	"101"
+		"damage bonus HIDDEN"	"35"
+	}
+	"155" //Southern Hospitality
+	{
+		"bleeding duration"	"5000"
+		"dmg taken from fire increased"	"201"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"160" //Vintage Lugermorph
+	{
+		"Reload time decreased"	"-89"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"161" //Big Kill
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"22"
+	}
+	"169" //Golden Wrench
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"171" //Tribalman's Shiv
+	{
+		"bleeding duration"	"6000"
+		"damage penalty"	"0.5"
+		"damage bonus HIDDEN"	"60"
+	}
+	"172" //Scottsmans Skullcutter
+	{
+		"move speed penalty"	"0.001"
+		"provide on active"	"1"
+		"damage bonus HIDDEN"	"30"
+	}
+	"173" //Vita-Saw
+	{
+		"preserve ubercharge"	"100"
+		"max health additive penalty"	"-100"
+		"damage bonus HIDDEN"	"35"
+	}
+	"214" //Powerjack
+	{
+		"heal on kill"	"15000"
+		"dmg from melee increased"	"401"
+		"dmg taken from bullets increased"	"1001"
+		"move speed bonus"	"101"
+		"provide on active"	"0"
+		"dmg taken increased"	"1"
+		"SET BONUS: calling card on kill"	"4"
+		"damage bonus HIDDEN"	"35"
+	}
+	"215" //Degreaser
+	{
+		"deploy time decreased"	"-99"
+		"weapon burn dmg reduced"	"0"
+		"airblast cost increased"	"250"
+		"damage causes airblast"	"1"
+		"flame_drag"	"1"
+		"damage bonus HIDDEN"	"22"
+	}
+	"220" //Shortstop
+	{
+		"reload time increased hidden"	"1"
+		"max health additive bonus"	"250000"
+		"damage force increase hidden"	"300"
+		"SET BONUS: calling card on kill"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"224" //L'tranger
+	{
+		"add cloak on hit"	"10000"
+		"damage penalty"	"0.8"
+		"cloak consume rate decreased"	"0.00001"
+		"damage bonus HIDDEN"	"27"
+	}
+	"225" //Your Eternal Reward
+	{
+		"SET BONUS: quiet unstealth"	"1000"
+		"SET BONUS: cloak blink time penalty"	"0"
+		"SET BONUS: custom taunt particle attr"	"1"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"228" //Black Box
+	{
+		"health on radius damage"	"20000"
+		"clip size penalty"	"0.25"
+		"SET BONUS: dmg from sentry reduced"	"-1"
+		"SET BONUS: calling card on kill"	"3"
+		"damage bonus HIDDEN"	"18"
+	}
+	"230" //Sydney Sleeper
+	{
+		"jarate duration"	"8000"
+		"sniper charge per sec"	"251"
+		"Blast radius increased"	"1001"
+		"damage bonus HIDDEN"	"20"
+	}
+	"232" //Bushwacka
+	{
+		"dmg taken increased"	"21"
+		"crit mod disabled"	"0"
+		"damage bonus HIDDEN"	"36"
+	}
+	"237" //Rocket Jumper
+	{
+		"clip size bonus"	"1000"
+		"maxammo primary increased"	"2001"
+	}
+	"239" //Gloves of Running Urgently GRU
+	{
+		"move speed bonus"	"301"
+		"damage penalty"	"1"
+		"attach particle effect static"	"2"
+		"damage bonus HIDDEN"	"28"
+	}
+	"264" //Stock Melee Reskin, Frying Pan
+	{
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"77"
+		"fire rate bonus"	"0.4"
+		"SET BONUS: special dsp"	"38"
+		"fire retardant"	"1"
+		"airblast vulnerability multiplier"	"0"
+		"damage bonus HIDDEN"	"14"
+	}
+	"265" //Sticky Jumper
+	{
+		"no self blast dmg"	"2"
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"2001"
+		"max pipebombs increased"	"78"
+	}
+	"266" //Headtaker
+	{
+		"max health additive penalty"	"0"
+		"melee range multiplier"	"287"
+		"attach particle effect static"	"44"
+		"max health additive bonus"	"5000"
+		"heal on kill"	"5000"
+		"damage bonus HIDDEN"	"25"
+	}
+	"294" //Lugermorph
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"298" //Iron Curtain
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"304" //Amputator
+	{
+		"provide on active"	"1"
+		"health regen"	"6000"
+		"max health additive bonus"	"15000"
+		"damage penalty"	"0.8"
+		"damage bonus HIDDEN"	"35"
+	}
+	"305" //Crusader's Crossbow
+	{
+		"crit kill will gib"	"1"
+		"Reload time decreased"	"-49"
+		"auto fires full clip"	"1"
+		"clip size bonus"	"6"
+		"fire rate bonus"	"1"
+		"Projectile speed increased HIDDEN"	"5"
+		"damage bonus HIDDEN"	"7"
+	}
+	"307" //Ullapool Caber
+	{
+		"dmg taken from fire reduced"	"0"
+		"fire rate penalty"	"4"
+		"move speed penalty"	"0.75"
+		"blast dmg to self increased"	"2"
+		"damage bonus HIDDEN"	"60"
+	}
+	"308" //Loch n' Load
+	{
+		"clip size penalty"	"0.2"
+		"dmg bonus vs buildings"	"201"
+		"Projectile speed increased"	"2.5"
+		"Blast radius decreased"	"0.75"
+		"damage bonus HIDDEN"	"15"
+	}
+	"310" //Warrior's Spirit
+	{
+		"dmg taken increased"	"301"
+		"dmg taken from crit reduced"	"0.5"
+		"heal on kill"	"50000"
+		"damage bonus HIDDEN"	"28"
+	}
+	"312" //Brass Beast
+	{
+		"minigun spinup time increased"	"1.5"
+		"aiming movespeed decreased"	"0"
+		"spunup_push_force_immunity"	"1"
+		"damage bonus HIDDEN"	"5.5"
+	}
+	"317" //Candy Cane
+	{
+		"drop health pack on kill"	"0"
+		"dmg taken from blast increased"	"251"
+		"damage bonus HIDDEN"	"40"
+	}
+	"325" //Boston Basher
+	{
+		"bleeding duration"	"5000"
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"326" //Backscratcher
+	{
+		"health from healers reduced"	"-565"
+		"health from packs increased"	"501"
+		"damage bonus HIDDEN"	"28"
+	}
+	"327" //Claidheamh Mor
+	{
+		"kill refills meter"	"1"
+		"heal on kill"	"0"
+		"dmg taken increased"	"1"
+		"charge time increased"	"500"
+		"Attack not cancel charge"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"329" //Jag
+	{
+		"Construction rate increased"	"301"
+		"fire rate bonus"	"0.25"
+		"damage penalty"	"0.75"
+		"dmg penalty vs buildings"	"0"
+		"Repair rate decreased"	"0"
+		"damage bonus HIDDEN"	"12"
+	}
+	"331" //Fists of Steel
+	{
+		"dmg from ranged reduced"	"0"
+		"single wep holster time increased"	"1001"
+		"mult_patient_overheal_penalty_active"	"0"
+		"mult_health_fromhealers_penalty_active"	"0"
+		"fire rate penalty"	"1.2"
+		"health regen"	"10000"
+		"maxammo primary reduced"	"0"
+		"maxammo secondary reduced"	"0"
+		"dmg taken from crit reduced"	"0"
+		"damage bonus HIDDEN"	"20"
+	}
+	"348" //Sharpened Volcano Fragment
+	{
+		"damage penalty"	"0.8"
+		"weapon burn dmg increased"	"60"
+		"dmg taken from fire reduced"	"0"
+		"damage bonus HIDDEN"	"40"
+	}
+	"349" //Sun-on-a-stick
+	{
+		"dmg penalty vs nonburning"	"1"
+		"crit mod disabled"	"0"
+		"damage penalty"	"1"
+		"dmg bonus vs buildings"	"0.1"
+		"dmg taken from fire reduced on active"	"0"
+		"damage bonus HIDDEN"	"40"
+	}
+	"351" //Detonator
+	{
+		"blast dmg to self increased"	"200"
+		"self dmg push force increased"	"1000"
+		"damage bonus HIDDEN"	"80"
+	}
+	"355" //Fan-o-War
+	{
+		"damage penalty"	"1"
+		"deploy time decreased"	"-29"
+		"damage bonus HIDDEN"	"30"
+	}
+	"356" //Conniver's Kunai
+	{
+		"hidden maxhealth non buffed"	"-179999"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"357" //Half-Zatoichi
+	{
+		"restore health on kill"	"20000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"401" //Shahanshah
+	{
+		"dmg bonus while half dead"	"1.25"
+		"dmg penalty while half alive"	"0.75"
+		"damage bonus HIDDEN"	"28"
+	}
+	"404" //Persian Persuader
+	{
+		"charge recharge rate increased"	"101"
+		"maxammo primary reduced"	"-4"
+		"maxammo secondary reduced"	"-4"
+		"charge meter on hit"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"406" //Splendid Screen
+	{
+		"charge impact damage increased"	"60"
+		"charge recharge rate increased"	"101"
+		"Attack not cancel charge"	"1"
+	}
+	"412" //Overdose
+	{
+		"move speed bonus"	"201"
+		"damage penalty"	"0.85"
+		"provide on active"	"1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"413" //Solemn Vow
+	{
+		"mod see enemy health"	"1"
+		"mod stun waist high airborne"	"100"
+		"fire rate penalty"	"1.1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"414" //Liberty Launcher
+	{
+		"Projectile speed increased"	"3"
+		"damage bonus HIDDEN"	"20"
+	}
+	"415" //Reserve Shooter
+	{
+		"clip size penalty"	"0.2"
+		"mod mini-crit airborne deploy"	"5000"
+		"deploy time decreased"	"-99"
+		"minicrits become crits"	"1"
+		"damage bonus HIDDEN"	"26"
+	}
+	"416" //Market Gardener
+	{
+		"melee range multiplier"	"1001"
+		"fire rate penalty"	"1.2"
+		"damage bonus HIDDEN"	"20"
+	}
+	"423" //Stock Melee Reskin, Saxxy
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"424" //Tomislav
+	{
+		"minigun spinup time decreased"	"0"
+		"fire rate penalty"	"10"
+		"weapon spread bonus"	"0"
+		"damage bonus HIDDEN"	"50"
+	}
+	"425" //Family Business
+	{
+		"damage penalty"	"0.85"
+		"clip size bonus"	"81"
+		"fire rate bonus"	"-149"
+		"damage bonus HIDDEN"	"0.8"
+	}
+	"426" //Eviction Notice
+	{
+		"damage penalty"	"0.4"
+		"fire rate bonus"	"0.25"
+		"speed_boost_on_hit"	"3000"
+		"move speed bonus"	"151"
+		"damage bonus HIDDEN"	"20"
+	}
+	"441" //Cow Mangler 5000
+	{
+		"weapon burn dmg increased"	"60"
+		"damage bonus HIDDEN"	"15"
+	}
+	"442" //The Righteous Bison
+	{
+		"weapon burn dmg increased"	"300"
+		"fire rate bonus with reduced health"	"0"
+		"scattergun no reload single"	"1"
+		"Reload time decreased"	"0.25"
+		"Projectile speed increased"	"2.5"
+		"dmg pierces resists absorbs"	"1"
+		"damage bonus HIDDEN"	"26"
+	}
+	"444" //Mantreads
+	{
+		"airblast vulnerability multiplier"	"0"
+		"damage force reduction"	"0"
+		"mod_air_control_blast_jump"	"3000"
+	}
+	"447" //Disciplinary Action
+	{
+		"damage penalty"	"1"
+		"melee range multiplier"	"701"
+		"damage bonus HIDDEN"	"40"
+	}
+	"448" //Soda Popper
+	{
+		"Reload time decreased"	"-49"
+		"fire rate bonus"	"-99"
+		"clip size penalty"	"0.2"
+		"damage bonus HIDDEN"	"3"
+	}
+	"449" //Winger
+	{
+		"clip size penalty"	"0.07"
+		"increased jump height from weapon"	"251"
+		"damage bonus HIDDEN"	"100"
+	}
+	"450" //Atomizer
+	{
+		"air dash count"	"1000"
+		"dmg penalty vs players"	"1"
+		"single wep deploy time increased"	"501"
+		"damage bonus HIDDEN"	"35"
+	}
+	"452" //Three-Rune Blade
+	{
+		"bleeding duration"	"5000"
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"457" //Postal Pummeler
+	{
+		"dmg penalty vs nonburning"	"0.5"
+		"damage bonus HIDDEN"	"50"
+	}
+	"460" //Enforcer
+	{
+		"fire rate penalty"	"1.2"
+		"damage bonus while disguised"	"2"
+		"dmg pierces resists absorbs"	"1"
+		"damage bonus HIDDEN"	"22"
+	}
+	"461" //Big Earner
+	{
+		"add cloak on kill"	"10000"
+		"max health additive penalty"	"-5000"
+		"speed_boost_on_kill"	"3000"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"466" //Maul
+	{
+		"dmg bonus vs buildings"	"101"
+		"dmg penalty vs players"	"1"
+		"damage applies to sappers"	"1"
+		"provide on active"	"1"
+		"SET BONUS: dmg from sentry reduced"	"0"
+		"damage bonus HIDDEN"	"35"
+	}
+	"474" //Stock Melee Reskin, Conscientious Objector
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"482" //Nessie's Nine Iron
+	{
+		"apply look velocity on damage"	"125000"
+		"apply z velocity on damage"	"90000"
+		"fire rate penalty"	"3"
+		"max health additive penalty"	"0"
+		"kill eater score type"	"0"
+		"max health additive bonus"	"5000"
+		"heal on kill"	"5000"
+		"damage bonus HIDDEN"	"85"
+	}
+	"513" //The Original
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"rocket launch impulse"	"1"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"525" //Diamondback
+	{
+		"damage penalty"	"0.85"
+		"SET BONUS: dmg from sentry reduced"	"-2"
+		"damage bonus HIDDEN"	"20"
+	}
+	"526" //Machina
+	{
+		"sniper full charge damage bonus"	"1.5"
+		"damage bonus HIDDEN"	"25"
+	}
+	"527" //Widowmaker
+	{
+		"mod ammo per shot"	"30"
+		"add onhit addammo"	"10000"
+		"damage bonus bullet vs sentry target"	"101"
+		"damage bonus HIDDEN"	"16"
+	}
+	"528" //Short Circuit
+	{
+		"apply look velocity on damage"	"950"
+		"apply z velocity on damage"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"572" //Unarmed Combat
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"574" //Wanga Prick
+	{
+		"SET BONUS: quiet unstealth"	"100"
+		"SET BONUS: cloak blink time penalty"	"0.05"
+		"SET BONUS: custom taunt particle attr"	"1"
+		"mult cloak meter consume rate"	"501"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"587" //Apoco Fists
+	{
+		"apply look velocity on damage"	"6000"
+		"apply z velocity on damage"	"4000"
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"14"
+	}
+	"588" //Pomson 6000
+	{
+		"subtract victim medigun charge on hit"	"100"
+		"subtract victim cloak on hit"	"100"
+		"Projectile speed increased"	"2.5"
+		"dmg pierces resists absorbs"	"1"
+		"Reload time decreased"	"0.25"
+		"damage bonus HIDDEN"	"26"
+	}
+	"589" //Eureka Effect
+	{
+		"Construction rate decreased"	"-6"
+		"metal_pickup_decreased"	"-6"
+		"mod teleporter cost"	"-500"
+		"gesture speed increase"	"1000"
+		"provide on active"	"1"
+		"damage bonus HIDDEN"	"35"
+	}
+	"593" //Third Degree
+	{
+		"ragdolls become ash"	"0"
+		"mod flamethrower push"	"262144"
+		"crit mod disabled"	"0"
+		"damage bonus HIDDEN"	"35"
+	}
+	"594" //Phlogisinator
+	{
+		"damage bonus HIDDEN"	"18"
+	}
+	"595" //Manmelter
+	{
+		"energy weapon no deflect"	"1"
+		"Projectile speed increased"	"200"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"25"
+	}
+	"609" //Scottish Handshake
+	{
+		"self dmg push force increased"	"301"
+		"damage force reduction"	"0.00033"
+		"damage bonus HIDDEN"	"35"
+	}
+	"638" //Sharp Dresser
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"648" //Wrap Assassin
+	{
+		"damage penalty"	"1"
+		"maxammo grenades1 increased"	"1000"
+		"Blast radius increased"	"1001"
+		"damage bonus HIDDEN"	"40"
+	}
+	"649" //Spycicle
+	{
+		"melts in fire"	"15000"
+		"become fireproof on hit by fire"	"2000"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"656" //Holiday Punch
+	{
+		"crit mod disabled hidden"	"100"
+		"damage bonus HIDDEN"	"35"
+	}
+	"727" //Black Rose
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"730" //Beggar's Bazooka
+	{
+		"fire rate bonus HIDDEN"	"0.03"
+		"reload time increased hidden"	"0.1"
+		"clip size penalty HIDDEN"	"75"
+		"projectile spread angle penalty"	"30"
+		"maxammo primary increased"	"100"
+		"fuse bonus"	"0.1"
+		"damage bonus HIDDEN"	"2"
+	}
+	"737" //Strange PDA
+	{
+		"engy dispenser radius increased"	"10"
+		"engy building health bonus"	"31.6"
+		"engy sentry damage bonus"	"4"
+	}
+	"739" //Lollichop
+	{
+		"bleeding duration"	"10000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"740" //Scorch Shot
+	{
+		"damage penalty"	"0.65"
+		"Blast radius increased"	"1"
+		"self dmg push force decreased"	"-349"
+		"damage bonus HIDDEN"	"90"
+	}
+	"741" //Rainblower
+	{
+		"airblast cost decreased"	"0.001"
+		"mult airblast refire time"	"0.02"
+		"airblast_destroy_projectile"	"1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"751" //Cleaner's Carbine
+	{
+		"fire rate penalty"	"1.35"
+		"clip size penalty"	"0.6"
+		"damage bonus HIDDEN"	"28"
+	}
+	"752" //Hitman's Heatmaker
+	{
+		"damage penalty on bodyshot"	"0.8"
+		"rage on kill"	"7000"
+		"rage on assists"	"3000"
+		"increase buff duration HIDDEN"	"1000"
+		"damage bonus HIDDEN"	"25"
+	}
+	"772" //Baby Face's Blaster
+	{
+		"move speed penalty"	"0.8"
+		"hype resets on jump"	"0"
+		"lose hype on take damage"	"0"
+		"damage bonus HIDDEN"	"18"
+	}
+	"773" //Pretty Boy's Pocket Pistol
+	{
+		"fire rate bonus"	"-149"
+		"heal on hit for rapidfire"	"7000"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"2"
+	}
+	"775" //Escape Plan
+	{
+		"move speed bonus"	"11"
+		"provide on active"	"1"
+		"reduced_healing_from_medics"	"0"
+		"damage bonus HIDDEN"	"35"
+	}
+	"811" //Huo Long Heater
+	{
+		"uses ammo while aiming"	"4"
+		"weapon burn dmg increased"	"60"
+		"damage bonus vs burning"	"1.5"
+		"ring of fire while aiming"	"500"
+		"damage bonus HIDDEN"	"5"
+	}
+	"812" //Flying Guillotine
+	{
+		"crit vs stunned players"	"65536"
+		"effect bar recharge rate increased"	"-899"
+		"fire rate bonus"	"0.1"
+		"damage bonus HIDDEN"	"3"
+	}
+	"813" //Neon Annihilator
+	{
+		"dmg penalty vs nonburning"	"1"
+		"damage bonus HIDDEN"	"40"
+	}
+	"832" //Huo Long Heater
+	{
+		"uses ammo while aiming"	"4"
+		"weapon burn dmg increased"	"60"
+		"damage bonus vs burning"	"1.5"
+		"ring of fire while aiming"	"500"
+		"damage bonus HIDDEN"	"5"
+	}
+	"833" //Flying Guillotine
+	{
+		"crit vs stunned players"	"65536"
+		"effect bar recharge rate increased"	"-899"
+		"fire rate bonus"	"0.1"
+		"damage bonus HIDDEN"	"3"
+	}
+	"834" //Neon Annihilator
+	{
+		"dmg penalty vs nonburning"	"1"
+		"damage bonus HIDDEN"	"40"
+	}
+	"851" //Awper Hand
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"880" //Stock Melee Reskin, Freedom Staff
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"939" //Stock Melee Reskin, Bat Outta Hell
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"954" //Stock Melee Reskin, Memory Maker
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"996" //The Loose Cannon
+	{
+		"Projectile speed increased"	"3"
+		"apply z velocity on damage"	"40000"
+		"clip size penalty"	"0.25"
+		"fuse bonus"	"20"
+		"damage bonus HIDDEN"	"15"
+	}
+	"997" //The Rescue Ranger
+	{
+		"engineer building teleporting pickup"	"13"
+		"arrow heals buildings"	"237"
+		"maxammo primary reduced"	"0.075"
+		"mod max primary clip override"	"2"
+		"damage bonus HIDDEN"	"25"
+	}
+	"1000" //Festive Axtinguisher
+	{
+		"dmg penalty vs nonburning"	"0.5"
+		"no crit vs nonburning"	"1"
+		"single wep deploy time increased"	"1.35"
+		"fire rate penalty"	"1.2"
+		"damage bonus HIDDEN"	"50"
+	}
+	"1003" //Festive Ubersaw
+	{
+		"add uber charge on hit"	"2501"
+		"fire rate penalty"	"201"
+		"damage bonus HIDDEN"	"90"
+	}
+	"1004" //Festive Frontier Justice
+	{
+		"clip size penalty"	"0.25"
+		"maxammo primary increased"	"26"
+		"damage bonus HIDDEN"	"20"
+	}
+	"1005" //Festive Huntsman
+	{
+		"hidden primary max ammo bonus"	"500"
+		"disable fancy class select anim"	"1"
+		"damage bonus HIDDEN"	"25"
+	}
+	"1006" //Festive Ambassador
+	{
+		"damage penalty on bodyshot"	"1"
+		"fire rate penalty"	"1.2"
+		"damage penalty"	"0.85"
+		"damage bonus HIDDEN"	"24"
+	}
+	"1013" //Stock Melee Reskin, The Ham Shank
+	{
+		"fire rate bonus"	"0.4"
+		"SET BONUS: chance of hunger decrease"	"11"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"75"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1071" //Stock Melee Reskin,  The Golden Frying Pan
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"17"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1078" //Festive Force-a-Nature FaN
+	{
+		"fire rate bonus"	"-9"
+		"bullets per shot bonus"	"21"
+		"damage penalty"	"1"
+		"clip size penalty"	"0.2"
+		"apply z velocity on damage"	"3000"
+		"apply look velocity on damage"	"3000"
+		"damage bonus HIDDEN"	"38"
+	}
+	"1079" //Festive Crusader's Crossbow
+	{
+		"crit kill will gib"	"1"
+		"Reload time decreased"	"-49"
+		"auto fires full clip"	"1"
+		"clip size bonus"	"6"
+		"fire rate bonus"	"1"
+		"damage bonus HIDDEN"	"7"
+	}
+	"1081" //Festive Flare Gun
+	{
+		"dmg penalty vs nonburning"	"1"
+		"damage bonus HIDDEN"	"60"
+	}
+	"1082" //Festive Eyelander
+	{
+		"max health additive penalty"	"0"
+		"melee range multiplier"	"287"
+		"freeze backstab victim"	"1"
+		"max health additive bonus"	"5000"
+		"heal on kill"	"5000"
+		"damage bonus HIDDEN"	"25"
+	}
+	"1084" //Festive Gloves of Running Urgently GRU
+	{
+		"move speed bonus"	"301"
+		"damage penalty"	"1"
+		"attach particle effect static"	"2"
+		"single wep holster time increased"	"501"
+		"damage bonus HIDDEN"	"28"
+	}
+	"1085" //Festive Black Box
+	{
+		"health on radius damage"	"20000"
+		"clip size penalty"	"0.25"
+		"SET BONUS: dmg from sentry reduced"	"-1"
+		"SET BONUS: calling card on kill"	"3"
+		"damage bonus HIDDEN"	"18"
+	}
+	"1092" //The Fortified Compound
+	{
+		"hidden primary max ammo bonus"	"500"
+		"disable fancy class select anim"	"1"
+		"damage bonus HIDDEN"	"25"
+	}
+	"1098" //The Classic
+	{
+		"damage penalty on bodyshot"	"0.9"
+		"SRifle Charge rate increased"	"100"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1100" //The Bread Bite
+	{
+		"move speed bonus"	"31"
+		"damage penalty"	"1"
+		"damage bonus HIDDEN"	"28"
+	}
+	"1103" //The Back Scatter
+	{
+		"clip size penalty"	"0.9"
+		"spread penalty"	"3000"
+		"minicrits become crits"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1104" //The Air Strike
+	{
+		"no self blast dmg"	"20"
+		"rocketjump attackrate bonus"	"0.35"
+		"Blast radius decreased"	"0.85"
+		"clipsize increase on kill"	"7900"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"16"
+	}
+	"1123" //Stock Melee Reskin, The Necro Smasher
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"81"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1127" //Stock Melee Reskin, Crossing Guard
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1141" //Festive Shotgun
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"1142" //Festive Revolver
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"1143" //Festive Bonesaw
+	{
+		"bleeding duration"	"10000"
+		"damage bonus HIDDEN"	"35"
+	}
+	"1146" //Festive Backburner
+	{
+		"airblast cost increased"	"1000"
+		"airblast vertical pushback scale"	"1000"
+		"airblast pushback scale"	"1000"
+		"damage bonus HIDDEN"	"18"
+	}
+	"1149" //Festive SMG
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"1150" //The Quickiebomb Launcher
+	{
+		"sticky arm time bonus"	"-1.6"
+		"stickybomb_charge_damage_increase"	"6"
+		"stickybomb charge rate"	"0.2"
+		"clip size penalty"	"0.1"
+		"damage bonus HIDDEN"	"2"
+	}
+	"1151" //The Iron Bomber
+	{
+		"fire rate bonus"	"0"
+		"damage bonus HIDDEN"	"10"
+	}
+	"1153" //The Panic Attack
+	{
+		"single wep deploy time decreased"	"-4"
+		"bullets per shot bonus"	"6"
+		"damage penalty"	"1"
+		"fire rate bonus"	"0.2"
+		"Reload time decreased"	"0.1"
+		"damage bonus HIDDEN"	"3.6"
+	}
+	"15000" //Sniper Rifle Reskin, Night Owl
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15001" //SMG Reskin, Woodsy Widowmaker
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15002" //Scattergun Reskin, Night Terror
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15003" //Shotgun Reskin, Backwoods Boomstick
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15004" //Minigun Reskin, King Of The Jungle
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15005" //Flame Thrower Reskin, Forest Fire
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15006" //Rocket Launcher Reskin, Woodland Warrior
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15007" //Sniper Rifle Reskin, Purple Range
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15009" //Stickybomb Launcher Reskin, Sudden Flurry
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15011" //Revolver Reskin, Psychedelic Slugger
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15012" //Stickybomb Launcher Reskin, Carpet Bomber
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15013" //Pistol Reskin, Red Rock Roscoe
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15014" //Rocket Launcher Reskin, Sand Cannon
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15015" //Scattergun Reskin, Tartan Torpedo
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15016" //Shotgun Reskin, Rustic Ruiner
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15017" //Flame Thrower Reskin, Barn Burner
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15018" //Pistol Reskin, Homemade Heater
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15019" //Sniper Rifle Reskin, Pistol
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15020" //Minigun Reskin, Ironwood
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15021" //Scattergun Reskin, Country Crusher
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15022" //SMG Reskin, Plaid Pot Shotter
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15023" //Sniper Rifle Reskin, Shot In The Dark
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15024" //Stickybomb Launcher Reskin, Blasted Bombadier
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15026" //Minigun Reskin, Antique Annihilator
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15027" //Revolver Reskin, Old Country
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15028" //Rocket Launcher Reskin, American Pastoral
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15029" //Scattergun Reskin, Back Country
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15030" //Flame Thrower Reskin, Bovine Blazemaker
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15031" //Minigun Reskin, War Room
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15032" //SMG Reskin, Treadplate Tormentor
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15033" //Sniper Rifle Reskin, Bog Trotter
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15034" //Flame Thrower Reskin, Earth, Sky, and Fire
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15035" //Pistol Reskin, Hickory Hole Puncher
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15036" //Scattergun Reskin, Spruce Deuce
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15037" //SMG Reskin, Teamsprayer
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15038" //Stickybomb Launcher Reskin, Rooftop Wrangler
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15040" //Minigun Reskin, Citizen Pain
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15041" //Pistol Reskin, Local Hero
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15042" //Revolver Reskin, Mayor
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15043" //Rocket Launcher Reskin, Smalltown Bringdown
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15044" //Shotgun Reskin, Civic Duty
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15045" //Stickybomb Launcher Reskin, Liquid Asset
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15046" //Pistol Reskin, Black Dahlia
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15047" //Shotgun Reskin, Lightning Rod
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15048" //Stickybomb Launcher Reskin, Pink Elephant
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15049" //Flame Thrower Reskin, Flash Fryer
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15051" //Revolver Reskin, Dead Reckoner
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15052" //Rocket Launcher Reskin, Shell Shocker
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15053" //Scattergun Reskin, Current Event
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15054" //Flame Thrower Reskin, Turbine Torcher
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15055" //Minigun Reskin, Brick House
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15056" //Pistol Reskin, Sandstone Special
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15057" //Rocket Launcher Reskin, Aquamarine
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15058" //SMG Reskin, Low Profile
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15059" //Sniper Rifle Reskin, Thunderbolt
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15060" //Pistol Reskin, Macabre Web
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15061" //Pistol Reskin, Nutcracker
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15062" //Revolver Reskin, Boneyard
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15063" //Revolver Reskin, Wildwood
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15064" //Revolver Reskin, Macabre Web
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15065" //Scattergun Reskin, Macabre Web
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15066" //Flame Thrower Reskin, Autumn
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15067" //Flame Thrower Reskin, Pumpkin Patch
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15068" //Flame Thrower Reskin, Nutcracker
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15069" //Scattergun Reskin, Nutcracker
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15070" //Sniper Rifle Reskin, Pumpkin Patch
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15071" //Sniper Rifle Reskin, Boneyard
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15072" //Sniper Rifle Reskin, Wildwood
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15073" //Wrench Reskin, Nutcracker
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15074" //Wrench Reskin, Autumn
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15075" //Wrench Reskin, Boneyard
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15076" //SMG Reskin, Wildwood
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15077" //Grenade Launcher Reskin, Autumn
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15079" //Grenade Launcher Reskin, Macabre Web
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15080" //Knife Reskin, Boneyard
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15081" //Rocket Launcher Reskin, Autumn
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15082" //Stickybomb Launcher Reskin, Autumn
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15083" //Stickybomb Launcher Reskin, Pumpkin Patch
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15084" //Stickybomb Launcher Reskin, Macabre Web
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15085" //Shotgun Reskin, Autumn
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15086" //Minigun Reskin, Macabre Web
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15087" //Minigun Reskin, Pumpkin Patch
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15088" //Minigun Reskin, Nutcracker
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15089" //Flame Thrower Reskin, Ballonicorn
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15090" //Flame Thrower Reskin, Rainbow
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15091" //Grenade Launcher Reskin, Rainbow
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15092" //Grenade Launcher Reskin, Sweet Dreams
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15094" //Knife Reskin, Blue Mew
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15095" //Knife Reskin, Brain Candy
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15096" //Knife Reskin, Stabbed To Hell
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15098" //Minigun Reskin, Brain Candy
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15099" //Minigun Reskin, Mister Cuddles
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15100" //Pistol Reskin, Blue Mew
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15101" //Pistol Reskin, Brain Candy
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15102" //Pistol Reskin, Shot To Hell
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15103" //Revolver Reskin, Flower Power
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15104" //Rocket Launcher Reskin, Blue Mew
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15105" //Rocket Launcher Reskin, Brain Candy
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15106" //Scattergun Reskin, Blue Mew
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15107" //Scattergun Reskin, Flower Power
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15108" //Scattergun Reskin, Shot To Hell
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15109" //Shotgun Reskin, Flower Power
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15110" //SMG Reskin, Blue Mew
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15111" //Sniper Rifle Reskin, Ballonicorn
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15112" //Sniper Rifle Reskin, Rainbow
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15113" //Stickybomb Launcher Reskin, Sweet Dreams
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15114" //Wrench Reskin, Torqued To Hell
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15115" //Flame Thrower Reskin, Coffin Nail
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15116" //Grenade Launcher Reskin, Coffin Nail
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15117" //Grenade Launcher Reskin, Top Shelf
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15118" //Knife Reskin, Dressed To Kill
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15119" //Knife Reskin, Top Shelf
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15123" //Minigun Reskin, Coffin Nail
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15124" //Minigun Reskin, Dressed To Kill
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15125" //Minigun Reskin, Top Shelf
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15126" //Pistol Reskin, Dressed To Kill
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15127" //Revolver Reskin, Coffin Nail
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15128" //Revolver Reskin, Top Shelf
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15129" //Rocket Launcher Reskin, Coffin Nail
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15130" //Rocket Launcher Reskin, High Roller
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15131" //Scattergun Reskin, Coffin Nail
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15132" //Shotgun Reskin, Coffin Nail
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15133" //Shotgun Reskin, Dressed To Kill
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15134" //SMG Reskin, High Roller
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15135" //Sniper Rifle Reskin, Coffin Nail
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15136" //Sniper Rifle Reskin, Dressed To Kill
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15137" //Stickybomb Launcher Reskin, Coffin Nail
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15138" //Stickybomb Launcher Reskin, Dressed To Kill
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15139" //Wrench Reskin, Dressed To Kill
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15140" //Wrench Reskin, Top Shelf
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15141" //Flame Thrower Reskin,  War Hawk
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"15142" //Grenade Launcher Reskin, War Hawk
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"15143" //Knife Reskin, Blitzkrieg
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15144" //Knife Reskin, Air Wolf
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15147" //Minigun Reskin, Butcher Bird
+	{
+		"aiming movespeed increased"	"51"
+		"damage bonus HIDDEN"	"5"
+	}
+	"15148" //Pistol Reskin, Blitzkrieg
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15149" //Revolver Reskin, Blitzkrieg
+	{
+		"clip size bonus"	"1000"
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"7"
+	}
+	"15150" //Rocket Launcher Reskin, War Hawk
+	{
+		"rocket jump damage reduction"	"0"
+		"maxammo primary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"3.5"
+	}
+	"15151" //Scattergun Reskin, Killer Bee
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15152" //Shotgun Reskin, Red Bear
+	{
+		"Reload time decreased"	"0.1"
+		"weapon spread bonus"	"0.5"
+		"fire rate bonus"	"0.1"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"3"
+	}
+	"15153" //SMG Reskin, Blitzkrieg
+	{
+		"Reload time decreased"	"-9"
+		"weapon spread bonus"	"0"
+		"fire rate bonus"	"0.5"
+		"maxammo secondary increased"	"1000"
+		"damage bonus HIDDEN"	"11"
+	}
+	"15154" //Sniper Rifle Reskin, Air Wolf
+	{
+		"faster reload rate"	"0.5"
+		"fire rate bonus"	"0.5"
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"14"
+	}
+	"15155" //Stickybomb Launcher Reskin, Blitzkrieg
+	{
+		"maxammo secondary increased"	"1000"
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"2"
+	}
+	"15156" //Wrench Reskin, Air Wolf
+	{
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"9"
+	}
+	"15157" //Scattergun Reskin, Corsair
+	{
+		"Reload time decreased"	"-4"
+		"fire rate bonus"	"0.3"
+		"damage bonus HIDDEN"	"6"
+	}
+	"15158" //Grenade Launcher Reskin, Butcher Bird
+	{
+		"reload time increased hidden"	"-69"
+		"projectile spread angle penalty"	"30"
+		"fire rate bonus HIDDEN"	"-8"
+		"clip size penalty HIDDEN"	"250"
+		"can overload"	"1"
+		"auto fires full clip"	"1"
+		"maxammo primary increased"	"312.5"
+		"no primary ammo from dispensers while active"	"1"
+		"fuse bonus"	"0.1"
+	}
+	"30474" //Nostromo Napalmer
+	{
+		"airblast cost decreased"	"0.1"
+		"mult airblast refire time"	"0.1"
+		"damage bonus HIDDEN"	"20"
+	}
+	"30665" //The Shooting Star
+	{
+		"sniper full charge damage bonus"	"1.5"
+		"damage bonus HIDDEN"	"25"
+	}
+	"30666" //The C.A.P.P.E.R
+	{
+		"Reload time decreased"	"-8"
+		"fire rate bonus"	"0.25"
+		"maxammo secondary increased"	"10"
+		"damage bonus HIDDEN"	"6"
+	}
+	"30667" //Batsaber
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"30758" //Stock Melee Reskin, Prinny Machete
+	{
+		"fire rate bonus"	"0.4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"98"
+		"SET BONUS: special dsp"	"130"
+		"damage bonus HIDDEN"	"14"
+	}
+	"1178" //The Dragon's Fury
+	{
+		"item_meter_charge_rate"	"0.1"
+		"dragons fury positive properties"	"3"
+		"maxammo primary increased"	"10"
+		"crit mod disabled hidden"	"100"
+		"damage bonus HIDDEN"	"6"
+	}
+	"1180" //The Gas Passer
+	{
+		"item_meter_charge_rate"	"0.1"
+		"fire rate penalty"	"3"
+		"explode_on_ignite"	"1"
+		"crit mod disabled hidden"	"100"
+		"damage bonus HIDDEN"	"10"
+	}
+	"1181" //The Hot Hand
+	{
+		"damage penalty"	"0.8"
+		"speed_boost_on_hit"	"10000"
+		"fire rate bonus"	"0.25"
+		"damage bonus HIDDEN"	"11"
+	}
+	"1179" //The Thermal Thruster
+	{
+		"item_meter_charge_rate"	"0.03"
+		"thermal_thruster_air_launch"	"1"
+		"self dmg push force increased"	"1000"
+		"airblast vertical pushback scale"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"221" //Holy Mackerel
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"999" //Festive Holy Mackerel
+	{
+		"fire rate bonus"	"0.4"
+		"damage bonus HIDDEN"	"16"
+	}
+	"402" //Bazaar Bargain
+	{
+		"maxammo primary increased"	"1000"
+		"damage bonus HIDDEN"	"20"
+	}
+	"1184" //Gloves of Running Urgently (MvM)
+	{
+		"move speed bonus"	"301"
+		"damage penalty"	"1"
+		"damage bonus HIDDEN"	"28"
+	}
+}

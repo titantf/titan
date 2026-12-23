@@ -4,8 +4,10 @@ import { Button } from "@hype/ui/components/button";
 import { useEffect } from "react";
 
 import { ApiDownScreen } from "@/components/core/api-down-screen";
+import { FullSignInScreen } from "@/components/core/full-sign-in-screen";
 import { StatusScreen } from "@/components/core/status-screen";
 import { isApiDownError } from "@/lib/api-down";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
@@ -27,6 +29,10 @@ export default function AdminError({
 		console.error(error);
 		reloadForNewBuild(error);
 	}, [error]);
+	// Staff who opened the console from the game (#1561).
+	if (needsFullSignIn(error)) {
+		return <FullSignInScreen />;
+	}
 	if (isApiDownError(error)) {
 		return <ApiDownScreen errorBoundary="admin" />;
 	}

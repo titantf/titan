@@ -19,6 +19,7 @@
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
+import type { NewBountyHead } from "../bounty-heads/view";
 import { assertNoMedals } from "../medals/locked";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import {
@@ -55,6 +56,8 @@ export interface InventoryRowLean {
 	quantity?: number;
 	serial?: number | null;
 	steamId?: string | null;
+	/** The effect id of an Unusual title (#1449), carried with the copy. */
+	unusual?: number | null;
 	userId: ObjectId;
 	/** A weapon kept from an MvM robot, giant or Legend (#1348), carried with the copy. */
 	weapon?: KeptWeapon | null;
@@ -78,11 +81,15 @@ export function pickCopyData(
 /* --------------------------------- create --------------------------------- */
 
 export interface CopyGrant {
+	/** Whose head a Bounty Head is (#52), written on every row of the grant. */
+	bountyHead?: NewBountyHead;
 	itemId: Id;
 	owner: ItemOwner;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	quantity: number;
+	/** The effect id of an Unusual title (#1449), written on every row of the grant. */
+	unusual?: number;
 	/** A kept MvM weapon as it dropped (#1348), written on every row of the grant. */
 	weapon?: KeptWeapon;
 }
@@ -116,6 +123,7 @@ export async function createCopies(
 		Array.from({ length: g.quantity }, () => {
 			const level = rollItemLevel(levelDefs.get(String(g.itemId)));
 			return {
+				...(g.bountyHead ? { bountyHead: g.bountyHead } : {}),
 				itemId: g.itemId,
 				...(level === undefined ? {} : { level }),
 				...(origin ? { origin } : {}),
@@ -124,6 +132,7 @@ export async function createCopies(
 				serial: serials.shift() as number,
 				steamId: g.owner.steamId,
 				unseen: true,
+				...(g.unusual === undefined ? {} : { unusual: g.unusual }),
 				userId: g.owner.userId,
 				...(g.weapon ? { weapon: g.weapon } : {}),
 			};

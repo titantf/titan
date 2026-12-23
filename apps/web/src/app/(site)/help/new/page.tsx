@@ -9,6 +9,7 @@ import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
+import { roleOf } from "@/lib/staff-role";
 
 export const metadata: Metadata = { ...NOINDEX, title: "New Article" };
 
@@ -30,7 +31,7 @@ export default async function NewArticlePage() {
 			{me ? (
 				<ArticleEditor
 					categories={cats.items}
-					isStaff={hasRole(me.user.role, "mod")}
+					isStaff={hasRole(roleOf(me), "mod")}
 				/>
 			) : (
 				<SignInRequired description="Sign in with Steam to write an article." />

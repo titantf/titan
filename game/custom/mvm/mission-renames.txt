@@ -24,6 +24,7 @@
 // map: mvm_infuse_b1
 // map: mvm_itemtest_v1
 // map: mvm_killing_fortress2
+// map: mvm_ma_ep7_3_v3
 // map: mvm_maelstrom_rc1
 // map: mvm_mannhatten
 // map: mvm_newnormandy

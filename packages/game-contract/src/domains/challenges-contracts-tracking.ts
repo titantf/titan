@@ -55,7 +55,7 @@ export const TrackingSectionSchema = z.object({
 export type TrackingSection = z.infer<typeof TrackingSectionSchema>;
 
 export const trackingSection = defineSection({
-	description: `What the player tracks on the side panel: at most ${TRACK_MAX} open contracts, quests, challenges and the Team Contract (\`team\`), in the player's order. With the side panel on Manual (setting \`sidePanel\`) plugins draw only tracked items, on Auto they come first; untracked ones still count. Changed by \`tracking.set\`, the legacy pins and the website.`,
+	description: `What the player tracks on the side panel: at most ${TRACK_MAX} open contracts, quests, challenges and the Team Contract (\`team\`), in the player's order. Plugins draw only tracked items; with the side panel on Auto (setting \`sidePanel\`) the closest to complete comes first. Untracked ones still count. Changed by \`tracking.set\`, the legacy pins and the website.`,
 	domain: "challenges-contracts",
 	name: "tracking",
 	schema: TrackingSectionSchema,

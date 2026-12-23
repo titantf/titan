@@ -34,9 +34,6 @@ describe("section share cards", () => {
 		expect(sectionOf("/arcade/jackpot")).toBe("arcade");
 		expect(sectionOf("/leaderboards?tab=couples")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
-		expect(sectionOf("/challenges/machine-attacks")).toBe(
-			"challenges/machine-attacks"
-		);
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {

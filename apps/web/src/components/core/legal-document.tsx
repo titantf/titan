@@ -44,7 +44,7 @@ export const LEGAL_ENTITY = {
 export function LegalEntityLine() {
 	return (
 		<>
-			titan is run by {LEGAL_ENTITY.name} (UEN {LEGAL_ENTITY.uen}), a company
+			Titan is run by {LEGAL_ENTITY.name} (UEN {LEGAL_ENTITY.uen}), a company
 			incorporated in Singapore
 		</>
 	);

@@ -10,9 +10,9 @@
 // a time limit, kill filters (melee, item, crit, headshot, giant, icon, n-th death),
 // "every RED player" and distinct counts, and wave / clean-streak goals.
 //
-// A completed challenge is announced (chat + hint) and reported once per run as
-// `mvm.challenge.complete` for the RED players present; the server keeps the
-// checklist and pays the XP (hourly cap). The round result is never changed.
+// A completed challenge is announced (chat + hint; not for `normal` steps) and
+// reported once per run as `mvm.challenge.complete` for the RED players present:
+// a step of a campaign pack, paid once (#1482). The round result is never changed.
 // ep1 also gets the per-player sword pickup (sword.sp).
 #pragma semicolon 1
 #pragma newdecls required

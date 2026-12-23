@@ -54,6 +54,12 @@ const contractSchema = new Schema(
 		event: { type: String },
 		/** Seconds an offered contract stays available. */
 		expireSeconds: { default: 86_400, min: 0, type: Number }, // expire
+		/**
+		 * When it was on the board for the first time: from then on it is a new
+		 * contract to players (services/whats-new, #1559). Unset on contracts from
+		 * before that and on those that take no turns.
+		 */
+		firstOfferedAt: { type: Date },
 		/** Max number of concurrently available offers of this contract. */
 		maxQuantity: { default: 1, min: 0, type: Number }, // maxquantity
 		/** Game API: normalised LawFilter applied to every task of the contract (optional). */
@@ -188,8 +194,10 @@ const contractRunSchema = new Schema(
 		steamId: { type: String },
 		/**
 		 * A team contract this player helped win (#1251): written `rewarded` by
-		 * `sidequests.complete` when it paid them. `runId` is the quest run (one
-		 * entry per player and run), `xp` the XP actually paid.
+		 * the event that paid them, `teamcontracts.complete` (old plugins:
+		 * `sidequests.complete` or `missions.complete`, whose `runId` is a
+		 * `GameMissionRun`). `runId` is the run (one entry per player and run),
+		 * `xp` the XP actually paid.
 		 */
 		team: {
 			type: new Schema(

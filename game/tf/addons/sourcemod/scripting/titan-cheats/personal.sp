@@ -220,6 +220,12 @@ public void Event_CheatDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
+	// The dead player's own Death Ragdoll goes before anything of the killer (#1485).
+	char own[32];
+	if (g_bApi && Cheats_IsHuman(victim) && TitanAPI_GetString(victim, "loadout.slots.ragdoll.function", own, sizeof(own)) && own[0] != '\0')
+	{
+		return;
+	}
 	// A Dead Ringer death is turned gold too, so the code never tells a fake death from a real one.
 	RequestFrame(Frame_CheatGoldRagdoll, GetClientUserId(victim));
 }

@@ -8,7 +8,7 @@ import { PlusCrest } from "@/components/commerce/plus-crest";
 
 import { RewardTile } from "../reward-tile";
 import type { RewardView } from "../types";
-import { plusWords, rewardWords } from "./campaign-model";
+import { rewardWords } from "./campaign-model";
 
 /** The small green check of a reward that was paid. */
 function Paid() {
@@ -97,15 +97,14 @@ export function RewardWords({ rewards }: { rewards: RewardView[] }) {
 	);
 }
 
-/** The Titan Plus months a bonus pays, as a tile like the item tiles. */
-export function PlusTile({ months }: { months: number }) {
+/** Titan Plus as a tile like the item tiles. Its words stand under it. */
+export function PlusTile() {
 	return (
 		<span
+			aria-hidden="true"
 			className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-tint"
-			title={plusWords(months)}
 		>
 			<PlusCrest size={28} tier="gold" />
-			<span className="sr-only">{plusWords(months)}</span>
 		</span>
 	);
 }

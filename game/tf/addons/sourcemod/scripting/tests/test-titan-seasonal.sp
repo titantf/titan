@@ -1,7 +1,8 @@
 // Tests of titan-seasonal's holiday calendar logic (titan-seasonal/pure.sp):
 // the bootstrap paths and what a forced `titan_force_holiday` value switches
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
-// #1243). Run by `bun run game:test:sm`.
+// #1243); and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
+// #1524). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -10,6 +11,7 @@
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"
 #include "../titan-seasonal/newyear_pure.sp"
+#include "../titan-seasonal/fireworks_pure.sp"
 
 public Plugin myinfo =
 {
@@ -30,6 +32,9 @@ public void OnPluginStart()
 	Tests_Run("New Year calendar", Test_NewYearCalendar);
 	Tests_Run("New Year next midnight", Test_NewYearNextMidnight);
 	Tests_Run("New Year places", Test_NewYearPlaces);
+	Tests_Run("Victory fireworks steps", Test_VictorySteps);
+	Tests_Run("Victory fireworks one at a time", Test_VictoryOneAtATime);
+	Tests_Run("Victory fireworks end", Test_VictoryEnd);
 	Tests_End();
 }
 
@@ -174,4 +179,42 @@ void Test_NewYearPlaces()
 	AssertStrEq("UTC label", text, "UTC");
 	NY_ZoneLabel(-5, text, sizeof(text));
 	AssertStrEq("west label", text, "UTC-5");
+}
+
+#define TEST_WIN 1798000000
+
+static void AssertStep(const char[] what, FwStep got, FwStep want)
+{
+	AssertEq(what, view_as<int>(got), view_as<int>(want));
+}
+
+void Test_VictorySteps()
+{
+	int open = TEST_WIN + VICTORY_SECONDS;
+	AssertStep("a win opens", Fw_VictoryStep(TEST_WIN, open, VICTORY_FOREVER, 0), FwStep_Opening);
+	AssertStep("the opening's cap", Fw_VictoryStep(TEST_WIN + 5, open, VICTORY_FOREVER, VICTORY_MAX_BURSTS), FwStep_Steady);
+	AssertStep("the opening's time", Fw_VictoryStep(open, open, VICTORY_FOREVER, 3), FwStep_Steady);
+	AssertStep("hours later", Fw_VictoryStep(TEST_WIN + 6 * 3600, open, VICTORY_FOREVER, 4000), FwStep_Steady);
+	AssertStep("a short test ends by its cap", Fw_VictoryStep(TEST_WIN + 5, open, open, VICTORY_MAX_BURSTS), FwStep_Done);
+	AssertStep("a short test ends by time", Fw_VictoryStep(open, open, open, 3), FwStep_Done);
+	AssertStep("a 10 minute test goes on", Fw_VictoryStep(TEST_WIN + 599, open, TEST_WIN + 600, 90), FwStep_Steady);
+	AssertStep("and ends", Fw_VictoryStep(TEST_WIN + 600, open, TEST_WIN + 600, 90), FwStep_Done);
+}
+
+void Test_VictoryOneAtATime()
+{
+	AssertEq("room for one firework", VICTORY_STEADY_LIVE, FW_PER_FIREWORK);
+	AssertTrue("gone before the next one", VICTORY_STEADY_MIN > VICTORY_HEIGHT / FW_SPEED + FW_BURST_LIFE);
+	AssertTrue("lighter than the opening", VICTORY_STEADY_LIVE < VICTORY_MAX_LIVE);
+}
+
+void Test_VictoryEnd()
+{
+	AssertTrue("a new setup ends it", Fw_SetupBegan(true, false, true));
+	AssertFalse("still the same setup", Fw_SetupBegan(true, true, true));
+	AssertFalse("the opening only watches", Fw_SetupBegan(false, false, true));
+	AssertFalse("no setup", Fw_SetupBegan(true, true, false));
+	AssertTrue("another mission ends it", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/mvm_decoy_advanced.pop"));
+	AssertFalse("the same mission", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/MVM_decoy.pop"));
+	AssertFalse("no name yet", Fw_MissionChanged("scripts/population/mvm_decoy.pop", ""));
 }

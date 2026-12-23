@@ -18,7 +18,11 @@ const REEL_TAIL = 6;
 
 /** How long the roll takes, and its curve: fast, then a long slow finish. */
 export const REEL_DURATION_MS = 5600;
-export const REEL_EASING = "cubic-bezier(0.1, 0.72, 0.1, 1)";
+const REEL_CURVE = [0.1, 0.72, 0.1, 1] as const;
+export const REEL_EASING = `cubic-bezier(${REEL_CURVE.join(", ")})`;
+
+/** Ticks closer together than this are dropped: they would blur into a buzz. */
+const MIN_TICK_GAP_MS = 60;
 
 export interface ReelItem {
 	image: string;
@@ -84,6 +88,61 @@ export function landingOffset(input: {
 	return Math.round(centre + nudge - viewport / 2);
 }
 
+/** One coordinate of the reel's curve at `t` (0 .. 1), from its two handles. */
+const bezier = (first: number, second: number, t: number): number =>
+	3 * (1 - t) ** 2 * t * first + 3 * (1 - t) * t ** 2 * second + t ** 3;
+
+/** The share of the time (0 .. 1) after which the reel has gone `progress`. */
+function timeAt(progress: number): number {
+	const [x1, y1, x2, y2] = REEL_CURVE;
+	// The curve only rises, so halving the range finds the point.
+	let low = 0;
+	let high = 1;
+	for (let step = 0; step < 24; step += 1) {
+		const middle = (low + high) / 2;
+		if (bezier(y1, y2, middle) < progress) {
+			low = middle;
+		} else {
+			high = middle;
+		}
+	}
+	return bezier(x1, x2, high);
+}
+
+/**
+ * When the reel ticks, in ms from the start of the roll: each time the marker
+ * passes from one tile to the next. The first tiles race by, so ticks too
+ * close to the one before are left out.
+ */
+export function tickTimes(input: {
+	gap: number;
+	/** How far the strip slides (`landingOffset`). */
+	offset: number;
+	tile: number;
+	viewport: number;
+}): number[] {
+	const { gap, offset, tile, viewport } = input;
+	const step = tile + gap;
+	const times: number[] = [];
+	if (offset <= 0) {
+		return times;
+	}
+	const start = viewport / 2;
+	// The middle of the gap before tile `index`.
+	for (
+		let index = Math.floor((start + gap / 2) / step) + 1;
+		index * step - gap / 2 < start + offset;
+		index += 1
+	) {
+		const progress = (index * step - gap / 2 - start) / offset;
+		const at = Math.round(timeAt(progress) * REEL_DURATION_MS);
+		if (at - (times.at(-1) ?? Number.NEGATIVE_INFINITY) >= MIN_TICK_GAP_MS) {
+			times.push(at);
+		}
+	}
+	return times;
+}
+
 const RANK = new Map<string, number>(
 	ITEM_QUALITIES.map((quality, index) => [quality.toLowerCase(), index])
 );
@@ -92,12 +151,16 @@ const RANK = new Map<string, number>(
 export const qualityRank = (quality: string): number =>
 	RANK.get(quality.toLowerCase()) ?? -1;
 
+const extraOf = (pull: { unusual?: unknown; upgraded: boolean }): number =>
+	(pull.unusual ? 2 : 0) + (pull.upgraded ? 1 : 0);
+
 /**
  * The opening to feature when several chests were opened at once: the rarest
- * item; among equals an upgraded one, then the first.
+ * item; among equals an Unusual title (#1449), then an upgraded one, then the
+ * first.
  */
 export function bestPull<
-	R extends { item: { quality: string }; upgraded: boolean },
+	R extends { item: { quality: string }; unusual?: unknown; upgraded: boolean },
 >(results: R[]): R | undefined {
 	let best: R | undefined;
 	for (const result of results) {
@@ -109,7 +172,7 @@ export function bestPull<
 		const bestRank = qualityRank(best.item.quality);
 		if (
 			rank > bestRank ||
-			(rank === bestRank && result.upgraded && !best.upgraded)
+			(rank === bestRank && extraOf(result) > extraOf(best))
 		) {
 			best = result;
 		}

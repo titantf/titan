@@ -28,12 +28,18 @@ import {
 	SEARCH_MAX_TIME_MS,
 	withSearchSlot,
 } from "../core/text-search";
+import { blockedIdsOf, notByBlocked } from "../social/block-checks";
 import { authorOf, loadAuthors } from "./authors";
 import { isLegacyComment } from "./comment-html";
 import { ForumError } from "./errors";
 import { buildRenderContext, forumExcerpt } from "./format";
 import { type ObjectId, Types } from "./mongo";
-import { type CategoryDoc, type ThreadDoc, toListItems } from "./shared";
+import {
+	type CategoryDoc,
+	type ThreadDoc,
+	toListItems,
+	type Viewer,
+} from "./shared";
 
 /** Most threads and most replies each search reads before ranking. */
 export const SEARCH_CANDIDATES = 200;
@@ -54,6 +60,8 @@ export interface ForumSearchQuery {
 	sort?: ForumSearchSort;
 	/** Posts written before this time. */
 	to?: Date;
+	/** Threads and replies by players they blocked are left out (#1313). */
+	viewer?: Viewer | null;
 }
 
 type ScoredThread = ThreadDoc & { textScore?: number };
@@ -180,7 +188,7 @@ async function toMatches(
 async function mergeHits(
 	threads: ScoredThread[],
 	replies: CommentDoc[],
-	inCategory: Record<string, unknown>
+	shown: Record<string, unknown>
 ): Promise<Hit[]> {
 	const byThread = new Map<string, Hit>();
 	for (const t of threads) {
@@ -192,7 +200,8 @@ async function mergeHits(
 			thread,
 		});
 	}
-	// Threads found only through a reply: still visible, in the category.
+	// Threads found only through a reply: still visible, in the category, not
+	// by a blocked player.
 	const others = [
 		...new Set(
 			replies.map((r) => String(r.threadId)).filter((id) => !byThread.has(id))
@@ -204,7 +213,7 @@ async function mergeHits(
 	const parents = await ForumThreadModel.find({
 		_id: { $in: others.map((id) => new Types.ObjectId(id)) },
 		deleted: FORUM_DELETED.none,
-		...inCategory,
+		...shown,
 	})
 		.maxTimeMS(SEARCH_TIME_MS)
 		.lean<ThreadDoc[]>();
@@ -242,7 +251,14 @@ export async function searchForum(
 	const offset = searchOffset(query.cursor);
 	const text = phraseSearch(term);
 	const dates = dateRange(query.from, query.to);
-	const inCategory = query.category ? { tagIds: query.category._id } : {};
+	const notBlocked = notByBlocked(
+		"authorId",
+		await blockedIdsOf(query.viewer?.id)
+	);
+	const shown = {
+		...(query.category ? { tagIds: query.category._id } : {}),
+		...notBlocked,
+	};
 
 	const hits = await withSearchSlot(async () => {
 		const [threads, replies] = await Promise.all([
@@ -250,7 +266,7 @@ export async function searchForum(
 				{
 					$text: text,
 					deleted: FORUM_DELETED.none,
-					...inCategory,
+					...shown,
 					...dates,
 				},
 				SCORE
@@ -260,7 +276,12 @@ export async function searchForum(
 				.maxTimeMS(SEARCH_TIME_MS)
 				.lean<ScoredThread[]>(),
 			ForumCommentModel.find(
-				{ $text: text, deleted: FORUM_DELETED.none, ...dates },
+				{
+					$text: text,
+					deleted: FORUM_DELETED.none,
+					...notBlocked,
+					...dates,
+				},
 				SCORE
 			)
 				.sort(candidateSort(sort, "reply"))
@@ -268,7 +289,7 @@ export async function searchForum(
 				.maxTimeMS(SEARCH_TIME_MS)
 				.lean<CommentDoc[]>(),
 		]);
-		const merged = await mergeHits(threads, replies, inCategory);
+		const merged = await mergeHits(threads, replies, shown);
 		return rankHits(merged, sort);
 	});
 

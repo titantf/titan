@@ -58,12 +58,20 @@ export const DEFAULT_FOLDERS: readonly { prefix: string; why: string }[] = [
 		prefix: "sound/Titan2.1/Content/Items/15/",
 		why: "death cries (deathcry.sp)",
 	},
+	{
+		prefix: "materials/mstr/",
+		why: "the BROFIST text sprite (game/server/plugins/brofist.sp, #917)",
+	},
+	{
+		prefix: "sound/mstr/",
+		why: "the BROFIST high five sound (brofist.sp)",
+	},
 ];
 
 /** The downloads table holds 8,192 files; maps, plugins and the website list need the rest. */
 export const MAX_DEFAULT_FILES = 4096;
-/** About 80 MB uncompressed, so a first join stays a short download. */
-export const MAX_DEFAULT_BYTES = 80_000_000;
+/** About 82 MB uncompressed, so a first join stays a short download (79 MB of items + 2.2 MB BROFIST, #917). */
+export const MAX_DEFAULT_BYTES = 82_000_000;
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const SHA256_LENGTH = 64;

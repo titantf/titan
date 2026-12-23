@@ -21,7 +21,7 @@ import {
 	LegendOrderTickModel,
 } from "@hype/db";
 
-import { legendFoldSoon } from "../../legends/fold";
+import { foldLegendLater } from "../../legends/fold";
 import { isObjectId } from "../challenges-contracts/caps";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -169,9 +169,7 @@ export async function addPoolDelta(
 		{ ordered: true, session: ctx.session }
 	);
 	const key = String(bossId);
-	ctx.afterCommit(async () => {
-		await legendFoldSoon(key);
-	});
+	ctx.afterCommit(() => foldLegendLater(key));
 }
 
 /**

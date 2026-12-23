@@ -24,8 +24,11 @@ export interface LiveRow {
 	mission: string;
 	nextMap: string | null;
 	playerList: LivePlayerRow[];
+	/** People only: bots and clients still connecting are not in it. */
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (0 = none). */
+	reserved: number;
 	revision: number;
 	serverId: ObjectId;
 	slots: number;
@@ -53,6 +56,7 @@ export function toLiveRow(doc: LiveState): LiveRow {
 		playerList: doc.playerList,
 		players: doc.players,
 		pluginVersion: doc.pluginVersion,
+		reserved: doc.reserved ?? 0,
 		revision: doc.revision,
 		serverId: doc.serverId,
 		slots: doc.slots,

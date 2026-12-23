@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	countReplies,
 	groupThreads,
 	isPendingComment,
 	mentionOf,
@@ -45,6 +46,29 @@ describe("groupThreads", () => {
 		]);
 	});
 
+	test("a reply at any depth stays in its conversation (#1416)", () => {
+		const deep = [
+			c("a"),
+			c("a1", "a"),
+			{ ...c("a2", "a"), inReplyTo: "a1" },
+			{ ...c("a3", "a"), inReplyTo: "a2" },
+		];
+		expect(shape(deep)).toEqual([["a", ["a1", "a2", "a3"]]]);
+	});
+
+	test("on a comment's own page its direct replies are the top ones", () => {
+		// The page of a1: what is above it is not in the list.
+		const below = [
+			{ ...c("a2", "a"), inReplyTo: "a1" },
+			{ ...c("a3", "a"), inReplyTo: "a2" },
+			{ ...c("a4", "a"), inReplyTo: "a1" },
+		];
+		expect(shape(below)).toEqual([
+			["a2", ["a3"]],
+			["a4", []],
+		]);
+	});
+
 	test("comments from before threads (no replyTo) stay flat", () => {
 		// The samples are written without the field, as old answers were.
 		const legacy: FeedComment = { ...base, id: "old" };
@@ -52,6 +76,21 @@ describe("groupThreads", () => {
 		expect(shape([legacy, c("new")])).toEqual([
 			["old", []],
 			["new", []],
+		]);
+	});
+});
+
+describe("countReplies", () => {
+	test("counts the direct replies, without held ones", () => {
+		const counts = countReplies([
+			c("a"),
+			c("a1", "a"),
+			{ ...c("a2", "a"), inReplyTo: "a1" },
+			{ ...c("a3", "a"), awaitingApproval: true },
+		]);
+		expect([...counts]).toEqual([
+			["a", 1],
+			["a1", 1],
 		]);
 	});
 });

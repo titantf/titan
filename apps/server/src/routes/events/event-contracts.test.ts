@@ -1,7 +1,8 @@
 // HTTP tests of the Workshop contracts linked to an event (#1148): a host
 // links only their own open contracts, staff link any, contracts already on
 // the event survive another editor's save, and a contract that waits for
-// review shows to its author and staff only.
+// review shows to its author and staff only. The list to copy from has the
+// player's own past events, with no contract they could not see anyway.
 import {
 	afterAll,
 	beforeAll,
@@ -10,7 +11,11 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { EventDetail, EventForEdit } from "@hype/contracts/events";
+import type {
+	EventDetail,
+	EventForEdit,
+	PastEventContractsResult,
+} from "@hype/contracts/events";
 import type { PlayerContractStatus } from "@hype/contracts/player-contract-rules";
 
 import {
@@ -239,5 +244,59 @@ describe("who sees a linked contract", () => {
 		const form = (await res.json()) as EventForEdit;
 		expect(form.contractIds).toEqual([pending]);
 		expect(form.contracts).toEqual([]);
+	});
+});
+
+describe("contracts to copy from past events", () => {
+	const past = async (user: TestUser) => {
+		const res = await call("GET", "/api/events/mine/contracts", user);
+		expect(res.status).toBe(200);
+		const { items } = (await res.json()) as PastEventContractsResult;
+		return items.map((e) => [e.title, e.contracts.map((c) => c.id)]);
+	};
+	/** An event of `user` that started `hours` ago. */
+	const held = (user: TestUser, hours: number, over: Record<string, unknown>) =>
+		created(user, {
+			endAt: at((1 - hours) * HOUR),
+			startAt: at(-hours * HOUR),
+			...over,
+		});
+
+	test("lists the player's own past events, the latest first", async () => {
+		const user = await makeUser();
+		const first = await contract(user);
+		const second = await contract(user, "pending");
+		await held(user, 48, { contractIds: [first], title: "Older" });
+		await held(user, 24, { contractIds: [second, first], title: "Newer" });
+		await held(user, 12, { title: "No contracts" });
+		await created(user, { contractIds: [first], title: "Upcoming" });
+		const gone = await held(user, 6, { contractIds: [first], title: "Gone" });
+		await EventModel.updateOne({ _id: gone }, { deleted: true });
+		expect(await past(user)).toEqual([
+			["Newer", [second, first]],
+			["Older", [first]],
+		]);
+		expect(await past(await makeUser())).toEqual([]);
+	});
+
+	test("shows own closed contracts, never another player's hidden one", async () => {
+		const user = await makeUser();
+		const mine = await contract(user);
+		const live = await contract(other);
+		const pending = await contract(other, "pending");
+		const both = await held(user, 24, { contractIds: [mine], title: "Mixed" });
+		const hidden = await held(user, 48, { title: "Hidden" });
+		await EventModel.updateOne(
+			{ _id: both },
+			{ contractIds: [mine, live, pending] }
+		);
+		await EventModel.updateOne({ _id: hidden }, { contractIds: [pending] });
+		await PlayerContractModel.updateOne({ _id: mine }, { status: "cancelled" });
+		expect(await past(user)).toEqual([["Mixed", [mine, live]]]);
+	});
+
+	test("needs a signed-in player", async () => {
+		const res = await call("GET", "/api/events/mine/contracts", null);
+		expect(res.status).toBe(401);
 	});
 });

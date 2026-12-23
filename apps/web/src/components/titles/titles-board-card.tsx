@@ -14,7 +14,7 @@ import { useId } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
-import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
+import { PlayerLevel } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
@@ -61,7 +61,14 @@ function BoardRow({ compact, row }: { compact: boolean; row: TitlesBoardRow }) {
 						{player.name}
 					</PlayerName>
 				</PlayerLink>
-				<CareerLevelChip level={player.level} rebirths={player.rebirths} />
+				<span className="flex items-center gap-1.5">
+					<PlayerLevel
+						level={player.level}
+						marks={false}
+						rebirths={player.rebirths}
+						steamId={player.steamId}
+					/>
+				</span>
 			</span>
 			<span className="flex shrink-0 flex-col items-end gap-1">
 				<span className="font-bold text-sm tabular-nums leading-none">

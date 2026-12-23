@@ -26,6 +26,22 @@ describe("title and name colour", () => {
 		);
 	});
 
+	test("an Unusual title says so, with its effect (#1449)", () => {
+		const unusual = { id: 13, name: "Burning Flames" };
+		expect(
+			previewTitle({ name: "Title: Boss", quality: "Rare", unusual })
+		).toBe("Unusual Rare Title: Boss");
+		expect(
+			previewTitle({ name: "Title: Boss", quality: "Common", unusual })
+		).toBe("Unusual Title: Boss");
+		expect(
+			previewLines({ name: "Title: Boss", type: "Player Title", unusual })
+		).toContainEqual({
+			text: "Unusual Effect: Burning Flames",
+			tone: "positive",
+		});
+	});
+
 	test("a name that already starts with its quality is not doubled", () => {
 		expect(previewTitle({ name: "Rare Crate", quality: "Rare" })).toBe(
 			"Rare Crate"

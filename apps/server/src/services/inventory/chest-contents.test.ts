@@ -3,6 +3,8 @@
 // its chance, and every opened item is on the list.
 import { describe, expect, test } from "bun:test";
 
+import { UNUSUAL_EFFECTS } from "@hype/contracts/unusual-effect-list";
+import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import { StoreItemModel } from "@hype/db";
 import { chestContents } from "./chest-contents";
 import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
@@ -86,6 +88,32 @@ describe("chest contents (#125)", () => {
 		expect(pools).toHaveLength(1);
 		expect(pools[0]?.chancePct).toBe(100);
 		expect(pools[0]?.items.map((i) => i.name)).toEqual(["Y", "Z"]);
+	});
+
+	test("shows the Unusual odds only when a title can drop (#1449)", async () => {
+		const chest = await makeItem({
+			function: "Chest",
+			price: 100,
+			quality: "Rare",
+		});
+		// A HUD title is another kind of item.
+		await makeItem({ price: 10, quality: "Rare", type: "Hud Title" });
+		expect((await chestContents(String(chest._id))).unusual).toBeNull();
+
+		const odds = {
+			chancePct: UNUSUAL_TITLE_CHANCE_PCT,
+			effects: UNUSUAL_EFFECTS.length,
+		};
+		// In the upgrade pool too.
+		const epic = await makeItem({
+			price: 10,
+			quality: "Epic",
+			type: "Building Title",
+		});
+		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
+		await StoreItemModel.deleteOne({ _id: epic._id });
+		await makeItem({ price: 10, quality: "Rare", type: "Player Title" });
+		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
 	});
 
 	test("not a chest, or no such item", async () => {

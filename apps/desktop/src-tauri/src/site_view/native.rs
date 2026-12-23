@@ -129,7 +129,10 @@ fn act(app: &AppHandle, next: Step) {
     tauri::async_runtime::spawn(async move {
         let done = match next {
             Step::SignIn => app.emit(EVENT_SIGN_IN, ()).map_err(AppError::from),
-            Step::Connect(address) => app.emit(EVENT_CONNECT, address).map_err(AppError::from),
+            Step::Connect(address) => {
+                log::info!("a titan.tf page asks to join {address}");
+                app.emit(EVENT_CONNECT, address).map_err(AppError::from)
+            }
             Step::Outside(url) => browse(&app, &url),
             Step::Stay | Step::Refuse => Ok(()),
         };

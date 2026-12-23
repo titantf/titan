@@ -46,7 +46,7 @@ export function ReviewPanel({
 	return (
 		<section
 			aria-labelledby="trade-review-title"
-			className="overflow-hidden rounded-2xl border bg-card"
+			className="overflow-hidden rounded-2xl bg-card"
 		>
 			<div className="flex min-h-12 items-center gap-2 border-b px-3 py-2 sm:px-4">
 				<LockIcon aria-hidden="true" className="size-4 text-muted-foreground" />

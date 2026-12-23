@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
@@ -71,8 +72,8 @@ function RowSeller({
 }
 
 /**
- * One listing: what makes this copy different (stack size, copy number), who
- * sells it, how long it has been listed, the price against the lowest
+ * One listing: what makes this copy different (stack size, copy number, an
+ * Unusual effect), who sells it, how long it has been listed, the price against the lowest
  * listing, and for a listing that asks for items the wanted tiles with how
  * many of them the viewer owns. One action per row: Buy now, Trade for it,
  * or on the viewer's own listing Change price and Remove.
@@ -121,7 +122,9 @@ export function ListingRow({
 	const buyer = own ? null : viewer;
 	const reason = buyer ? blockedReason(listing, buyer, forItems) : null;
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
-	const label = item ? `${item.quality} ${plainText(item.name)}` : "this item";
+	const label = item
+		? unusualName(item.unusual, `${item.quality} ${plainText(item.name)}`)
+		: "this item";
 	return (
 		<li
 			className={cn(
@@ -135,6 +138,7 @@ export function ListingRow({
 				<RowAttributes
 					serial={listing.attributes?.serial}
 					stack={stackLabel(listing.attributes?.quantity)}
+					unusual={item?.unusual}
 				/>
 				<RowWants
 					progress={buyer ? wantedProgress(wants) : null}

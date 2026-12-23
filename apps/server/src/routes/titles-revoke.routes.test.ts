@@ -159,7 +159,7 @@ describe("POST /api/titles/admin/:id/revoke", () => {
 		expect(row?.revokedReason).toBe(reason.reason);
 		const logs = await ServerLogModel.find({ actorId: admin.userId }).lean();
 		expect(logs).toHaveLength(1);
-		expect(logs[0]?.message).toContain('took the title "Gift Giver"');
+		expect(logs[0]?.message).toContain('took the title "Secret Saxton"');
 		expect(logs[0]?.message).toContain(`<${holder.steamId}>`);
 		expect(logs[0]?.message).toContain("Reason: Gifted his own alts");
 

@@ -32,6 +32,10 @@ stock void Law_Trace(const char[] kind, const char[] task, const char[] code, in
 stock bool Law_TaskMatches(LawCompiledFilter f, const char[] kind, const char[] task, const char[] code, int client, int amount, int client2, int extra, const char[] gamemode)
 {
 	LawMiss miss = Law_WhyNot(f, client, client2, extra, gamemode);
+	if (miss == LawMiss_None && f.maxDuration > 0 && !StrEqual(code, LAW_COMPLETE_MISSION))
+	{
+		miss = LawMiss_Duration; // the `extra` of any other code is not a duration
+	}
 	if (Law_TraceOn())
 	{
 		Law_Trace(kind, task, code, client, amount, gamemode, miss);

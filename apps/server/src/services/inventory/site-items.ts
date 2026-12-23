@@ -5,6 +5,9 @@
 // shop, the inventory, the Marketplace and gifts treat them like any item.
 // What makes one special is only this: a player may wear the look while they
 // hold a copy (../flair/ownership.ts, ../wardrobe/wardrobe.ts).
+//
+// A season item (#1506) is one too, but earned (../flair/season.ts): it has
+// no price, so no shop, chest or drop has it, and it stays with its player.
 import { plainText } from "@hype/contracts/colour-codes";
 import {
 	FLAIR_KIND_LABEL,
@@ -47,7 +50,8 @@ const WARDROBE_QUALITY: Record<WardrobeKind, CatalogItemDef["quality"]> = {
 
 function flairDef(id: string): CatalogItemDef[] {
 	const item = findFlairItem(id);
-	const price = item ? flairPriceCents(item) : null;
+	const earned = item?.season !== undefined;
+	const price = item && !earned ? flairPriceCents(item) : 0;
 	const legacyId = siteItemLegacyId({ id, source: "flair" });
 	if (!item || price === null || legacyId === null) {
 		return [];
@@ -58,6 +62,7 @@ function flairDef(id: string): CatalogItemDef[] {
 			function: siteItemFunction({ id, source: "flair" }),
 			image: siteFlairImage(id),
 			legacyId,
+			...(earned ? { locked: true } : {}),
 			name: plainText(item.name),
 			price,
 			quality: item.quality as CatalogItemDef["quality"],
@@ -86,7 +91,7 @@ function wardrobeDef(id: string): CatalogItemDef[] {
 	];
 }
 
-/** The items to sell. */
+/** The items to sell, and the season items players earn. */
 export const siteItemDefs = (): CatalogItemDef[] => [
 	...SITE_FLAIR_IDS.flatMap(flairDef),
 	...SITE_WARDROBE_IDS.flatMap(wardrobeDef),

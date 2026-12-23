@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -25,6 +26,7 @@ import { DonorLevelChip, donorLevelOf } from "./donor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
+import { RoleLevelChips, roleLevelsOf } from "./role-level-chip";
 import { RoleMark } from "./role-mark";
 import type {
 	AuthorSummary,
@@ -154,6 +156,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
+	const roleLevels = roleLevelsOf(view);
 	return (
 		<div className="text-sm">
 			<div className="flex items-start justify-between gap-3">
@@ -179,17 +182,31 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					This profile is private.
 				</p>
 			)}
-			{/* Admin, contributor and donor levels with their badges (#1240,
-			    #676), as on the profile header. */}
+			{/* Admin and role levels with their badges (#1240, #676,
+			    #1431), as on the profile header. */}
 			<PlayerLevels
 				career={user.level}
 				className="mt-3"
 				extra={
-					adminBadge || contributorLevel || donorLevel ? (
+					adminBadge ||
+					contributorLevel ||
+					donorLevel ||
+					roleLevels.length > 0 ? (
 						<span className="flex max-w-full flex-wrap gap-1.5">
-							<AdminRankBadge badge={adminBadge} variant="level" />
-							<ContributorLevelChip level={contributorLevel} />
-							<DonorLevelChip level={donorLevel} />
+							{adminBadge ? (
+								<BadgeTrigger
+									className="inline-flex max-w-full rounded-xl"
+									request={{
+										source: { badge: adminBadge, kind: "team" },
+										who: user.name,
+									}}
+								>
+									<AdminRankBadge badge={adminBadge} variant="level" />
+								</BadgeTrigger>
+							) : null}
+							<ContributorLevelChip level={contributorLevel} who={user.name} />
+							<DonorLevelChip level={donorLevel} who={user.name} />
+							<RoleLevelChips levels={roleLevels} who={user.name} />
 						</span>
 					) : null
 				}

@@ -1,5 +1,6 @@
 // The public Ban Board (titantf/titan#433), SourceBans style. Mounted at
-// /api/core/bans by ../core.ts, next to /bans/status and /bans/appeal.
+// /api/core/bans by ../core.ts, next to /bans/status (./home.ts) and
+// /bans/appeal (./ban-appeal.ts).
 //
 //   GET /    public  every ban, newest first, paged; filter by status, a
 //                    player's SteamID64, or a name or SteamID64 search

@@ -1,10 +1,10 @@
 // The header of the one Contracts page (#62): the Daily contracts, Campaign
-// contracts and Contract market tabs, the page title and one plain line on
-// what the open tab is.
-// Each tab keeps at most two quiet links beside the title, so nothing else
+// contracts, community contract, team contracts and Contract market tabs, the
+// page title and one plain line on what the open tab is.
+// Only the market keeps quiet links beside the title (two), so nothing else
 // competes with the contracts above the fold.
 import { buttonVariants } from "@hype/ui/components/button";
-import { BookOpenIcon, BriefcaseIcon, CrosshairIcon } from "lucide-react";
+import { BriefcaseIcon, CrosshairIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,9 +13,8 @@ import { PageHeader } from "@/components/site/page-header";
 import { SubNav } from "@/components/site/sub-nav";
 
 import {
-	CONTRACTS_TABS,
-	type ContractsTab,
-	LAW_MODULES_HREF,
+	HEADER_TABS,
+	type HeaderTab,
 	TAB_HREF,
 	TAB_LINE,
 	TAB_TITLE,
@@ -25,10 +24,10 @@ import {
  * The tab bar. `dailies` is the daily tasks page (/dailies), which shows the
  * bar as a way into Contracts with no tab lit.
  */
-export function ContractsTabs({ view }: { view: ContractsTab | "dailies" }) {
+export function ContractsTabs({ view }: { view: HeaderTab | "dailies" }) {
 	return (
 		<SubNav
-			items={CONTRACTS_TABS.map((tab) => ({
+			items={HEADER_TABS.map((tab) => ({
 				active: view === tab,
 				href: TAB_HREF[tab],
 				title: TAB_TITLE[tab],
@@ -57,20 +56,10 @@ function HeaderLink({
 	);
 }
 
-/**
- * The quiet links of each tab, beside the title. Daily contracts has none:
- * the daily pool is staff only (#1268).
- */
-function TabLinks({ tab }: { tab: ContractsTab }) {
-	if (tab === "daily") {
+/** The quiet links beside the title: the market's; the other tabs have none. */
+function TabLinks({ tab }: { tab: HeaderTab }) {
+	if (tab !== "bounties") {
 		return null;
-	}
-	if (tab === "campaign") {
-		return (
-			<HeaderLink href={LAW_MODULES_HREF} icon={<BookOpenIcon />}>
-				LAW modules
-			</HeaderLink>
-		);
 	}
 	return (
 		<>
@@ -84,7 +73,7 @@ function TabLinks({ tab }: { tab: ContractsTab }) {
 	);
 }
 
-export function ContractsHeader({ tab }: { tab: ContractsTab }) {
+export function ContractsHeader({ tab }: { tab: HeaderTab }) {
 	return (
 		<>
 			<ContractsTabs view={tab} />

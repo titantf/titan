@@ -58,7 +58,8 @@ COPY --from=build --chown=root:root /repo/apps/fumadocs/public /app/apps/fumadoc
 WORKDIR /app/apps/fumadocs
 USER hype
 EXPOSE 4000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+# Asked every 2 s until the first good answer: each deploy waits for it (#991).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/" >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 CMD ["node", "server.js"]

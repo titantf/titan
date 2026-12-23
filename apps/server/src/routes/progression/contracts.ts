@@ -2,6 +2,7 @@
 // Legacy had no web page (the nav linked to /contracts, contracts were taken
 // in-game); these read endpoints back the "Contracts" tab of /quests.
 
+import { contractWords } from "@hype/contracts/law-words";
 import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
@@ -24,7 +25,7 @@ interface TaskLean {
 }
 
 const toTask = (t: TaskLean) => ({
-	description: t.description ?? "",
+	description: contractWords(t.description ?? ""),
 	goal: t.goal ?? 0,
 	id: String(t._id),
 	progress: t.progress ?? 0,
@@ -75,7 +76,7 @@ export const contractsRoutes = new Hono<AppEnv>()
 					legacyId: contract.legacyId ?? null,
 					maxQuantity: contract.maxQuantity,
 					name:
-						contract.name ||
+						contractWords(contract.name ?? "") ||
 						`Contract #${contract.legacyId ?? String(contract._id).slice(-6)}`,
 					nextExpiresAt: offer?.nextExpiresAt?.toISOString() ?? null,
 					tasks: tasks
@@ -118,7 +119,7 @@ export const contractsRoutes = new Hono<AppEnv>()
 					? {
 							description: run.contractId.description ?? "",
 							id: String(run.contractId._id),
-							name: run.contractId.name || "Contract",
+							name: contractWords(run.contractId.name ?? "") || "Contract",
 						}
 					: null,
 				id: String(run._id),

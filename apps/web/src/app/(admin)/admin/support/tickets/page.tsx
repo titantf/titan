@@ -228,7 +228,7 @@ export default async function AdminTicketsPage({
 						<ClearListFilters params={["group"]} />
 					</ListToolbar>
 					{res.data.items.length === 0 ? (
-						<p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+						<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
 							{emptyText(label, status, Boolean(q || group))}
 						</p>
 					) : (

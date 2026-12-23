@@ -37,6 +37,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>
 #include <titan/autoplay>
+#include <titan/modes>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"
@@ -113,6 +114,12 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
+	MvM_OnMapStart();
+}
+
+public void OnMapEnd()
+{
+	Dispatch_OnMapEnd();
 }
 
 public void OnConfigsExecuted()

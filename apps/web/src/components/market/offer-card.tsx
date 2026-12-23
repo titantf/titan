@@ -138,7 +138,7 @@ export function OfferCard({
 	}
 
 	return (
-		<article className="rounded-lg border" id={`trade-${offer.id}`}>
+		<article className="rounded-lg bg-tint" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
 				<div className="flex min-w-0 items-center gap-2 text-sm">
 					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />

@@ -77,7 +77,8 @@ describe("store.use cheat codes", () => {
 		const ids = await seedCheats();
 		const sim = await createSimServer(app);
 		await join(sim, A, 0, sim.now() - 60);
-		const t0 = sim.now() - 50;
+		// The server drops a player's action after 20 s; the rest is inside the clock skew.
+		const t0 = sim.now() - 10;
 		const helium = await give(A, ids.get(HELIUM), 5);
 		const [pyro] = await give(A, ids.get(PYROLAND));
 		const rows = [...helium, pyro].map((inventoryId, i) =>

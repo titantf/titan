@@ -212,7 +212,7 @@ function SectionPanel({
 }) {
 	const percent = completionPercent(section.count, section.total);
 	return (
-		<Collapsible className="rounded-lg border">
+		<Collapsible className="rounded-lg bg-tint">
 			<CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center gap-2 font-medium text-sm">

@@ -4,8 +4,8 @@
  * titles come first (season and leaderboard results, the legend and event
  * titles: rarest first, then newest), then the weekly region owners and the
  * titles of the day in catalogue order. Titles nobody holds right now are
- * not listed. The home page card shows the first few rows; /titles/holders
- * shows them all.
+ * not listed. The home page card shows the first few rows; /titles lists the
+ * earned ones under the region owners and the titles of the day.
  */
 import { z } from "zod";
 

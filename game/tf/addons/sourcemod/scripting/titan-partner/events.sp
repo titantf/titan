@@ -108,7 +108,7 @@ public Action Command_Status(int client, int args)
 	int queued = Queue_Scan(name, sizeof(name));
 	if (g_bTitanServer)
 	{
-		ReplyToCommand(client, "[titan-partner] idle: titan-api is loaded (titan server)");
+		ReplyToCommand(client, "[titan-partner] idle: titan-api is loaded (Titan server)");
 		return Plugin_Handled;
 	}
 	if (!g_bKeyOk)

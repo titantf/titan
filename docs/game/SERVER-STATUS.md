@@ -23,8 +23,9 @@ free, keyless and works whatever plugin a server runs.
 ## The live document (`server_live`, model `ServerLive`)
 
 One document per server (unique `serverId`), updated in place. Fields: `online`, `since` (last
-online/offline transition), `lastSeenAt`, `map`, `mission`, `status`, `currentWave`,
-`totalWaves`, `players`, `connecting`, `bots`, `slots`, `locked`, `hostname`, the three
+online/offline transition), `downSince` (when the last outage began), `lastSeenAt`, `map`, `mission`, `status`, `currentWave`,
+`totalWaves`, `players`, `connecting`, `bots`, `slots`, `reserved` (last free slots kept for Titan+ and staff,
+from the plugin), `locked`, `hostname`, the three
 versions, `playerList` (steamId, name, team, class, score, joinedAt), `left` (recent departures),
 `a2s` and `plugin` telemetry, and `stamps`: which source last set each part (`info`, `counts`,
 `list`, `round`, `versions`) with its order key.
@@ -53,6 +54,15 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
 - **Writes** are compare-and-set on `version` (poller and plugin may write at once). Plugin
   events are applied after their event transaction commits: the live document is a projection,
   never value, and a lost write is repaired by the next snapshot.
+
+## Map changes in chat
+
+titan-api sends `server.changing` when a server leaves its map for another one, and `server.map`
+follows once the new map runs. The other servers' chat then reads "(EU - MvM x1000) is changing to
+Upward" and "is now on Upward" (`services/chat/map-lines.ts`, collection `chat_map_lines`). A start
+without the first line (a crash, a restart) is only shown when the map is different or the server
+was away for 5 minutes (`since` and `downSince`). A change with nobody on the server is not shown,
+nor is a server's second change within 2 minutes. None of it is stored as a chat message.
 
 ## Change notification
 

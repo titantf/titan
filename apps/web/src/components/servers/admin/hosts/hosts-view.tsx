@@ -114,7 +114,7 @@ export function HostsView() {
 				hint={
 					connected > 0
 						? `${countLabel(connected, "server")} connected.`
-						: "None are connected yet. A server is connected once the titan server has its panel's address and key."
+						: "None are connected yet. A server is connected once the Titan server has its panel's address and key."
 				}
 				title={countLabel(data.items.length, "server")}
 			/>

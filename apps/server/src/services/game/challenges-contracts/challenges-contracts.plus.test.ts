@@ -65,7 +65,7 @@ describe("challenge packs with Titan Plus", () => {
 		}).lean();
 		expect(notes).toHaveLength(1);
 		expect(notes[0]?.message).toContain(
-			"Completing the Smissmas 2026 challenge pack gave you 1 year of Titan+."
+			"Completing the Smissmas 2026 campaign contract gave you 1 year of Titan+."
 		);
 
 		// Staff add a challenge; finishing it completes the set again, but the

@@ -30,7 +30,6 @@ const ZONED_LABELS: MomentLabels = {
  * Store moments for players in their own time zone (#960). The server render
  * and hydration print UTC ("Mar 4, 2027, 12:00 UTC"), so the markup matches;
  * the player's zone follows once the page runs, and again when they change it.
- * Staff screens keep `utcLabel`, the zone offers are scheduled in.
  */
 export function useMomentLabels(): MomentLabels {
 	const hydrated = useHydrated();

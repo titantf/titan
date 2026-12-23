@@ -12,7 +12,9 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { KindBadge } from "@/components/tf2/outpost/trade-kind";
 import { countLabel } from "@/lib/format";
 
+import { PostSideTotal } from "./post-price";
 import { HasContents, PostSide, WantsContents } from "./post-sides";
+import { hasTotal, wantsTotal } from "./post-total";
 import {
 	postHref,
 	postOfferHref,
@@ -89,6 +91,7 @@ export function PostHalves({
 				empty={hasNothing ? emptyHas : undefined}
 				label="Has"
 				tone="has"
+				total={<PostSideTotal total={hasTotal(post.has)} />}
 			>
 				<HasContents all={all} has={post.has} size={size} />
 			</PostSide>
@@ -97,6 +100,7 @@ export function PostHalves({
 				empty={post.wants.length === 0 ? emptyWants : undefined}
 				label="Wants"
 				tone="wants"
+				total={<PostSideTotal total={wantsTotal(post.wants)} />}
 			>
 				<WantsContents all={all} size={size} wants={post.wants} />
 			</PostSide>

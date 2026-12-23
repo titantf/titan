@@ -5,7 +5,8 @@
 // changes his look until it is done again, remembered across pages:
 // - the Quartermaster: five quick clicks (he takes out his Shotgun),
 // - the Broker: press and hold (he puts on his BLU disguise),
-// - the Handler: a double click (he gets out the Jarate).
+// - the Handler: a double click (he gets out the Jarate),
+// - the Vaultkeeper: a double click, a knock (he puts on the Fists of Steel).
 
 import type { Merchant, MerchantId } from "@hype/contracts/merchants";
 import {
@@ -27,6 +28,7 @@ const GESTURES: Record<MerchantId, EggGesture> = {
 	broker: "hold",
 	handler: "double",
 	quartermaster: "taps",
+	vaultkeeper: "double",
 };
 const TAPS = 5;
 const TAPS_MS = 2500;
@@ -173,12 +175,12 @@ export function MerchantScene({
 			>
 				{said ? (
 					<p
-						className="motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl border bg-card px-3 py-2 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base"
+						className="motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 py-2 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base"
 						key={said.n}
 					>
 						<span
 							aria-hidden="true"
-							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 border-b border-l bg-card"
+							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-card"
 						/>
 						<span className="block font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide">
 							{merchant.name}

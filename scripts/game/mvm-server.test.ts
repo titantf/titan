@@ -229,7 +229,8 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		expect(lines("custom/mvm/map-cfg/unload_gamemodes.cfg")).toEqual([
 			"sm plugins load tf2x1000",
 			"tf2x1000_enabled 1",
-			"titan_mvm_scale_x1000_health 12",
+			"tf2x1000_list mvm",
+			"titan_mvm_scale_x1000_health 20",
 			"titan_mvm_scale_x1000_damage 1.75",
 			'sm_servertype "Attack on Teufort"',
 			"sm plugins load disabled/Amplifier",

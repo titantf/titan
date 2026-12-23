@@ -1,6 +1,7 @@
 import { generateOGImage } from "fumadocs-ui/og";
 import { notFound } from "next/navigation";
 
+import { pagesToPrerender } from "@/lib/prerender";
 import { appName, getPageImageUrl } from "@/lib/shared";
 import { source } from "@/lib/source";
 
@@ -24,7 +25,7 @@ export async function GET(
 }
 
 export function generateStaticParams() {
-	return source.getPages().map((page) => ({
+	return pagesToPrerender(source.getPages()).map((page) => ({
 		lang: page.locale,
 		slug: getPageImageUrl(page).segments,
 	}));

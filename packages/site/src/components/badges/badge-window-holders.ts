@@ -5,7 +5,7 @@ import {
 import { useMe } from "@/hooks/use-me";
 
 import type { BadgeFamily } from "./badge-window-model";
-import type { BadgeWindowRequest } from "./badge-window-store";
+import type { BadgeFamilyRequest } from "./badge-window-store";
 
 // Whose badges the badge window (#773) shows, and the viewer's beside them.
 
@@ -66,7 +66,7 @@ export function familyValue(
  * player: someone whose profile is private.
  */
 function holderSteamId(
-	request: BadgeWindowRequest,
+	request: BadgeFamilyRequest,
 	meSteamId: string | null
 ): string | null {
 	if (request.steamId) {
@@ -75,7 +75,7 @@ function holderSteamId(
 	return (request.career ?? null) === null ? meSteamId : null;
 }
 
-export function useHolders(request: BadgeWindowRequest): {
+export function useHolders(request: BadgeFamilyRequest): {
 	holder: Holder | null;
 	viewer: Holder | null;
 } {

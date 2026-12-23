@@ -19,9 +19,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
+import { fromViewerInput, toViewerInput } from "@/lib/utc";
+import { viewerZone, zonePlace } from "@/lib/zone";
 
 import {
 	errorMessage,
@@ -32,12 +36,11 @@ import {
 import { FormSection } from "./shared";
 import type { CreateVoteResult, VoteDetail } from "./types";
 
-/** ISO → value for <input type="datetime-local"> in the viewer's timezone. */
-function toLocalInput(iso: string | null): string {
-	const d = iso ? new Date(iso) : new Date(Date.now() + 7 * 86_400_000);
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+const WEEK_MS = 7 * 86_400_000;
+
+/** The end as a `datetime-local` value in `zone`; a week from now when there is none. */
+const endInput = (iso: string | null, zone: string): string =>
+	toViewerInput(iso ?? Date.now() + WEEK_MS, zone);
 
 const dollars = (amount: number) =>
 	amount > 0 ? (amount / 100).toFixed(2) : "";
@@ -60,7 +63,7 @@ function SwitchRow({
 	onChange: (checked: boolean) => void;
 }) {
 	return (
-		<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+		<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
 			<div className="space-y-0.5">
 				<Label htmlFor={id}>{label}</Label>
 				{description ? (
@@ -72,7 +75,7 @@ function SwitchRow({
 	);
 }
 
-function initialVoteState(initial?: VoteDetail) {
+function initialVoteState(zone: string, initial?: VoteDetail) {
 	const v = initial?.vote;
 	if (!v) {
 		return {
@@ -80,7 +83,7 @@ function initialVoteState(initial?: VoteDetail) {
 			allowTickets: false,
 			banner: "",
 			description: "",
-			endsAt: toLocalInput(null),
+			endsAt: endInput(null, zone),
 			maxReward: "",
 			minReward: "",
 			noEnd: false,
@@ -95,7 +98,7 @@ function initialVoteState(initial?: VoteDetail) {
 		allowTickets: v.allowVotingTickets,
 		banner: v.banner,
 		description: v.description,
-		endsAt: toLocalInput(v.endsAt),
+		endsAt: endInput(v.endsAt, zone),
 		maxReward: dollars(v.maxReward),
 		minReward: dollars(v.minReward),
 		noEnd: v.endsAt === null,
@@ -154,7 +157,7 @@ export function VoteForm({
 	const router = useRouter();
 	const invalidateMe = useInvalidateMe();
 	const { data: me, isLoading: meLoading } = useMe();
-	const role = me?.user.role;
+	const role = roleOf(me);
 	const isMod = hasRole(role, "mod");
 	const isMaster = hasRole(role, "root");
 	const editing = Boolean(initial);
@@ -169,7 +172,12 @@ export function VoteForm({
 	// One key per form attempt: a retry after a network error replays the
 	// original creation instead of spending a second voting ticket.
 	const [attemptKey] = useState(newIdempotencyKey);
-	const [init] = useState(() => initialVoteState(initial));
+	// The end is typed in the viewer's time zone, the same one for as long as
+	// the form is open. The server doesn't know it, so the field is empty and
+	// locked until hydrated.
+	const hydrated = useHydrated();
+	const [zone] = useState(viewerZone);
+	const [init] = useState(() => initialVoteState(zone, initial));
 	const [title, setTitle] = useState(init.title);
 	const [banner, setBanner] = useState(init.banner);
 	const [description, setDescription] = useState(init.description);
@@ -188,7 +196,8 @@ export function VoteForm({
 		allowVotingTickets: allowTickets,
 		banner: banner.trim(),
 		description,
-		endsAt: noEnd ? null : new Date(endsAt).toISOString(),
+		// Never null by accident (that is "No End"): the API refuses "".
+		endsAt: noEnd ? null : (fromViewerInput(endsAt, zone) ?? ""),
 		...(isMaster
 			? { maxReward: toCents(maxReward), minReward: toCents(minReward) }
 			: {}),
@@ -357,17 +366,21 @@ export function VoteForm({
 				{noEnd ? null : (
 					<div className="flex flex-wrap items-end gap-2">
 						<div className="grid gap-2">
-							<Label htmlFor="vote-ends">Ends On</Label>
+							<Label htmlFor="vote-ends">
+								{hydrated ? `Ends On (${zonePlace(zone)})` : "Ends On"}
+							</Label>
 							<Input
+								disabled={!hydrated}
 								id="vote-ends"
 								onChange={(e) => setEndsAt(e.target.value)}
 								required
 								type="datetime-local"
-								value={endsAt}
+								value={hydrated ? endsAt : ""}
 							/>
 						</div>
 						<Button
-							onClick={() => setEndsAt(toLocalInput(new Date().toISOString()))}
+							disabled={!hydrated}
+							onClick={() => setEndsAt(toViewerInput(Date.now(), zone))}
 							type="button"
 							variant="outline"
 						>
@@ -378,7 +391,7 @@ export function VoteForm({
 			</FormSection>
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-4">
 				{v && !v.deleted ? <DeleteVoteButton vote={v} /> : <span />}
-				<Button disabled={save.isPending} type="submit">
+				<Button disabled={save.isPending || !hydrated} type="submit">
 					{editing ? "Save" : `Create (1 / ${ticketCount} tickets)`}
 				</Button>
 			</div>

@@ -168,6 +168,7 @@ export async function toListItems(
 		locked: Boolean(t.locked),
 		pinned: Boolean(t.pinned),
 		reactions: t.reactionCount ?? 0,
+		solved: Boolean(t.answerId),
 		tags: (t.tagIds ?? [])
 			.map((id) => byId.get(String(id)))
 			.filter((c): c is CategoryDoc => Boolean(c))

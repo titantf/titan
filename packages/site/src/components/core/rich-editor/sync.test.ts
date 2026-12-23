@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { ECHO_LIMIT, emptyEchoes, isBlank, received, sent } from "./sync";
+import {
+	asWritten,
+	ECHO_LIMIT,
+	emptyEchoes,
+	isBlank,
+	received,
+	sent,
+} from "./sync";
 
 const typed = (...texts: string[]) => texts.reduce(sent, emptyEchoes());
 
@@ -48,6 +55,18 @@ describe("sent", () => {
 		expect(queue.waiting.length).toBe(ECHO_LIMIT);
 		expect(queue.waiting.at(-1)).toBe(`t${ECHO_LIMIT + 9}`);
 		expect(queue.waiting[0]).toBe("t10");
+	});
+});
+
+describe("asWritten (#1574)", () => {
+	const untouched = { reads: "_a_\n\nb", text: "*a*\n\n\nb" };
+
+	test("an untouched text comes back letter for letter", () => {
+		expect(asWritten(untouched, "_a_\n\nb")).toBe("*a*\n\n\nb");
+	});
+
+	test("a changed one is what the editor says", () => {
+		expect(asWritten(untouched, "_a_\n\nbc")).toBe("_a_\n\nbc");
 	});
 });
 

@@ -1,24 +1,18 @@
-// The Horsemann Egg (titan#1049) and the seven Legend Eggs (titan#1075), in
-// the look of the shop's older boss eggs (Merasmus, Monoculus, Skeleton
-// Horde): a pale egg with big round spots in one tint, and what is inside it
-// standing at the lower right.
-//
-//   horsemann  the Horseless Headless Horsemann on a pumpkin orange egg
-//   legends    the mercenary each Legend is, on an egg in its team's colour:
-//              I Medic, II Heavy, III Soldier, IV Pyro, V Sniper,
-//              VI Engineer, VII Spy
-//
-// The figures are TF2 Wiki renders (merc-render.js).
+// The Horsemann Egg (titan#1049), in the look of the shop's older boss eggs
+// (Merasmus, Monoculus, Skeleton Horde): a pale egg with big round spots in
+// pumpkin orange, and the Horseless Headless Horsemann inside it standing at
+// the lower right. He is a TF2 Wiki render (merc-render.js). The Zombie Horde
+// Egg (titan#887) is the same in rotten green with a zombie Soldier. The Legend Eggs
+// have a look of their own (legend-egg-scene.js).
 import { Group, LatheGeometry, Mesh, MeshBasicMaterial, Vector2 } from "three";
 import { canvas2d, colorTexture } from "./item-art-stage.js";
-import { blu, bluSuit, daylight, place, wikiRender } from "./merc-render.js";
+import { daylight, place, wikiRender } from "./merc-render.js";
 
 /** Egg half height and widest radius, measured on the older eggs. */
 const EGG = { h: 1, r: 0.833 };
-/** Tints as [r, g, b]: the shade the shell falls off to, and its spots. */
+/** The tint as [r, g, b]: the shade the shell falls off to, and its spots. */
 const ORANGE = [186, 104, 46];
-const RED = [152, 84, 86];
-const BLU = [84, 118, 156];
+const GREEN = [104, 142, 62];
 /**
  * The spots as shares of the egg's box: centre, radii, turn, and how far
  * each is darkened, copied from the older eggs.
@@ -144,10 +138,4 @@ function bossEgg(file, tint, repaint = (render) => render) {
 }
 
 export const horsemannEgg = bossEgg("c/cd/HHH.png", ORANGE, daylight);
-export const legendEgg1 = bossEgg("2/26/Medic.png", RED);
-export const legendEgg2 = bossEgg("0/08/Heavy.png", BLU, blu);
-export const legendEgg3 = bossEgg("7/7b/Soldier.png", RED);
-export const legendEgg4 = bossEgg("c/c8/Pyro.png", RED);
-export const legendEgg5 = bossEgg("8/8f/Sniper.png", BLU, blu);
-export const legendEgg6 = bossEgg("d/d8/Engineer.png", RED);
-export const legendEgg7 = bossEgg("3/36/Spy.png", BLU, bluSuit);
+export const zombieHordeEgg = bossEgg("d/da/Soldier_Zombie.png", GREEN);

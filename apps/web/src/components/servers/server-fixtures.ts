@@ -19,6 +19,7 @@ export interface ServerOptions extends Partial<ServerView> {
 	name?: string;
 	offline?: boolean;
 	people?: number;
+	reserved?: number;
 	seeding?: boolean;
 	slots?: number;
 }
@@ -34,6 +35,7 @@ export function server(n: number, over: ServerOptions = {}): ServerView {
 		name,
 		offline,
 		people,
+		reserved,
 		seeding,
 		slots,
 		...rest
@@ -76,6 +78,7 @@ export function server(n: number, over: ServerOptions = {}): ServerView {
 					pingId: "",
 					players: people ?? 0,
 					pluginVersion: "",
+					reserved: reserved ?? 0,
 					seeding: Boolean(seeding),
 					slots: slots ?? 24,
 					smVersion: "",

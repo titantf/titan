@@ -1,6 +1,14 @@
 // pets_tf2: the pet entity, its moves, sounds and mood particle. Every entity is kept as a reference
 // (EntIndexToEntRef) and checked before use, so an index that now belongs to another entity is never touched (#123).
 // A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over.
+// While the owner is hidden (titan/hidden.inc: cloak, Dead Ringer, invisible, disguised) the pet waits unseen and
+// silent where it was, and shows again after (#1446).
+
+#include <titan/hidden>
+
+#define PET_EF_NODRAW 0x20 // the engine's EF_NODRAW
+
+static bool g_PetHidden[MAXPLAYERS + 1];
 
 void SpawnPet(int client)
 {
@@ -30,9 +38,13 @@ void SpawnPet(int client)
 	g_State[client] = STATE_NONE;
 	PetLook(client, type, pet);
 
-	ParticleAt("ExplosionCore_sapperdestroyed", pos);
-	IdleSound(client, pet, pos);
-	EmitAmbientSound(SOUND_SPAWN, pos);
+	bool hidden = Titan_IsHidden(client);
+	if (!hidden)
+	{
+		ParticleAt("ExplosionCore_sapperdestroyed", pos);
+		IdleSound(client, pet, pos);
+		EmitAmbientSound(SOUND_SPAWN, pos);
+	}
 
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
@@ -57,10 +69,25 @@ void SpawnPet(int client)
 		PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": Arghhh...", g_Name[client]);
 	}
 
+	g_PetHidden[client] = false; // the new entities are drawn
+	PetHide(client, pet, hidden);
 	if (!g_Thinking[client])
 		g_Thinking[client] = SDKHookEx(client, SDKHook_PreThink, PetThink);
 	delete g_SoundTimer[client];
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
+}
+
+/** Stops or starts drawing the pet and its mood particle, only when that changes. */
+static void PetHide(int client, int pet, bool hide)
+{
+	if (g_PetHidden[client] == hide)
+		return;
+	g_PetHidden[client] = hide;
+	int effects = GetEntProp(pet, Prop_Send, "m_fEffects");
+	SetEntProp(pet, Prop_Send, "m_fEffects", hide ? effects | PET_EF_NODRAW : effects & ~PET_EF_NODRAW);
+	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
+	if (particle > MaxClients)
+		AcceptEntityInput(particle, hide ? "Stop" : "Start");
 }
 
 /**
@@ -130,7 +157,9 @@ public void PetThink(int client)
 		g_Thinking[client] = false;
 		return;
 	}
-	if (TF2_IsPlayerInCondition(client, TFCond_Cloaked) || TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	bool hidden = Titan_IsHidden(client);
+	PetHide(client, pet, hidden);
+	if (hidden)
 		return;
 	if (g_Walk[client])
 	{
@@ -244,7 +273,8 @@ public Action Timer_Sound(Handle timer, int userid)
 		return Plugin_Stop;
 	float pos[3];
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
-	IdleSound(client, pet, pos);
+	if (!g_PetHidden[client])
+		IdleSound(client, pet, pos);
 	g_SoundTimer[client] = CreateTimer(GetRandomFloat(20.0, 60.0), Timer_Sound, userid);
 	return Plugin_Stop;
 }
@@ -318,7 +348,7 @@ void KillPet(int client, bool effect)
 	int pet = PetEntity(client);
 	if (pet > MaxClients)
 	{
-		if (effect)
+		if (effect && !g_PetHidden[client])
 		{
 			float pos[3];
 			GetEntPropVector(pet, Prop_Send, "m_vecOrigin", pos);
@@ -337,6 +367,7 @@ void ForgetPet(int client)
 	g_PetRef[client] = INVALID_ENT_REFERENCE;
 	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
 	g_State[client] = STATE_NONE;
+	g_PetHidden[client] = false;
 	Npc_Forget(client);
 }
 

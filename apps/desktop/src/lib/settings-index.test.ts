@@ -50,6 +50,16 @@ describe("settings search", () => {
 		}
 	});
 
+	test("the Windows notifications are found, also by a kind", () => {
+		const [group, ...others] = searchSettings("notifications");
+		expect(others).toEqual([]);
+		expect(group?.title).toBe("Notifications");
+		expect(group?.matches[0]?.key).toBe("notices");
+		expect(group?.matches).toHaveLength(4);
+		expect(keysOf("private message")).toEqual(["notices-text"]);
+		expect(keysOf("trading")).toEqual(["notices-kinds"]);
+	});
+
 	test("rows the page does not show are left out", () => {
 		expect(keysOf("which")).toEqual(["tf2-install"]);
 		expect(keysOf("which", (key) => key !== "tf2-install")).toEqual([]);
@@ -59,7 +69,9 @@ describe("settings search", () => {
 		for (const info of Object.values(SETTINGS)) {
 			expect(info.label.length).toBeGreaterThan(0);
 			expect(info.description.length).toBeGreaterThan(0);
-			expect(["App", "Downloads", "Game"]).toContain(info.group);
+			expect(["App", "Downloads", "Game", "Notifications"]).toContain(
+				info.group
+			);
 		}
 	});
 });

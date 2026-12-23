@@ -131,6 +131,7 @@ export function TradeActions({
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
+			data-bottom-bar=""
 			data-team={you}
 		>
 			{notice && folded !== notice ? (
@@ -145,7 +146,7 @@ export function TradeActions({
 			) : null}
 			<div
 				className={cn(
-					"flex gap-3 rounded-2xl border bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
+					"flex gap-3 rounded-2xl bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
 					review ? "flex-col" : "items-center"
 				)}
 			>

@@ -191,7 +191,7 @@ export async function claimWeeklyOnSite(
 			if (seconds < tier.hours * 3600) {
 				ctx.reject(
 					"NOT_EARNED",
-					`Play ${tier.hours} hours on titan servers this week to unlock this reward.`
+					`Play ${tier.hours} hours on Titan servers this week to unlock this reward.`
 				);
 			}
 			if (!(await claimTier(ctx, steamId, tier))) {
@@ -269,7 +269,7 @@ export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 		await notify({
 			category: "items",
 			href: WEEKLY_HREF,
-			message: `You played ${hoursOf(total)} hours on titan servers in the last 7 days: ${ready} ready to claim on titan.tf.`,
+			message: `You played ${hoursOf(total)} hours on Titan servers in the last 7 days: ${ready} ready to claim on titan.tf.`,
 			payload: { tiers: open.map((t) => t.key), week },
 			recipientId: profile.userId,
 			title: "Weekly playtime reward ready",

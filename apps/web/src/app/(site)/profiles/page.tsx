@@ -47,8 +47,8 @@ export default async function ProfilesPage({ searchParams }: Props) {
 				description="Find players by name, SteamID, profile id or custom URL."
 				title="Profiles"
 			/>
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-				<section className="space-y-3">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+				<section className="min-w-0 space-y-3">
 					<form action="/profiles" className="flex gap-2">
 						<Input
 							aria-label="Search players"

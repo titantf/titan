@@ -4,6 +4,8 @@ import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 
 import { sampleHub } from "@/components/contracts-hub/sample-hub";
 import {
+	type BankFacts,
+	bankNews,
 	contractsNews,
 	marketNews,
 	supplyNews,
@@ -222,6 +224,57 @@ describe("marketNews", () => {
 		expect(quiet).toEqual([
 			{ event: "quiet", key: "quiet:4", values: { forSale: "4" } },
 		]);
+	});
+});
+
+describe("bankNews", () => {
+	const bank = (
+		wallets: Partial<BankFacts["wallets"]>,
+		statuses: BankFacts["recent"][number]["status"][] = []
+	): BankFacts => ({
+		recent: statuses.map((status, index) => ({
+			amount: 1,
+			date: iso(-index * 60_000),
+			gemsSpent: 0,
+			id: `order-${index}`,
+			invoice: null,
+			priceCents: 0,
+			status,
+			txHash: "",
+			type: "Withdraw Gems",
+		})),
+		wallets: { credits: 0, gems: 0, luckycoins: 0, xp: 0, ...wallets },
+	});
+
+	test("a visitor is asked to sign in", () => {
+		expect(bankNews(null).map((n) => n.event)).toEqual(["signedOut"]);
+	});
+
+	test("an open order first, then credits and gems", () => {
+		const news = bankNews(
+			bank({ credits: 1234, gems: 250 }, ["delivered", "pending"])
+		);
+		expect(news).toEqual([
+			{ event: "waiting", key: "waiting:order-1", values: {} },
+			{
+				event: "credits",
+				key: "credits:1234",
+				values: { credits: "$12.34 credits" },
+			},
+			{ event: "gems", key: "gems:250", values: { gems: "250 gems" } },
+		]);
+	});
+
+	test("finished orders are no news, one gem is one gem", () => {
+		const news = bankNews(
+			bank({ gems: 1 }, ["delivered", "cancelled", "refunded", "failed"])
+		);
+		expect(news.map((n) => n.values)).toEqual([{ gems: "1 gem" }]);
+	});
+
+	test("only a wallet with nothing in it is empty", () => {
+		expect(bankNews(bank({ xp: 900 })).map((n) => n.event)).toEqual(["empty"]);
+		expect(bankNews(bank({ luckycoins: 5 }))).toEqual([]);
 	});
 });
 

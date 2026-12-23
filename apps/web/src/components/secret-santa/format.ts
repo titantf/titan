@@ -1,40 +1,29 @@
-// Secret Santa copy helpers. The schedule is fixed in UTC, so its times are
-// written in UTC with the label (never in the viewer's zone).
+// Secret Santa copy helpers. The schedule is stored in UTC; its times are
+// written on the viewer's clock with the zone's name (#1476). Components pass
+// `useShownZone()`, which is UTC until the browser takes over.
 
 import type { SantaEventView } from "@hype/contracts/secret-santa";
+import { zoneLabel } from "@/lib/zone";
 
-const MONTHS = [
-	"Jan",
-	"Feb",
-	"Mar",
-	"Apr",
-	"May",
-	"Jun",
-	"Jul",
-	"Aug",
-	"Sep",
-	"Oct",
-	"Nov",
-	"Dec",
-] as const;
-
-const two = (n: number) => String(n).padStart(2, "0");
-
-/** "11 Dec". */
-export function utcDay(iso: string): string {
-	const d = new Date(iso);
-	return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()] ?? ""}`;
+/** "11 Dec" on the clock of `zone`. */
+export function dayText(iso: string, zone: string): string {
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "numeric",
+		month: "short",
+		timeZone: zone,
+	}).format(new Date(iso));
 }
 
-/** "11 Dec, 00:00 UTC". */
-export function utcStamp(iso: string): string {
-	const d = new Date(iso);
-	return `${utcDay(iso)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
-}
-
-/** "11 Dec 2029". */
-export function utcDate(iso: string): string {
-	return `${utcDay(iso)} ${new Date(iso).getUTCFullYear()}`;
+/** "11 Dec, 08:00 SGT" on the clock of `zone`. */
+export function stampText(iso: string, zone: string): string {
+	const at = new Date(iso);
+	const time = new Intl.DateTimeFormat("en-GB", {
+		hour: "2-digit",
+		hourCycle: "h23",
+		minute: "2-digit",
+		timeZone: zone,
+	}).format(at);
+	return `${dayText(iso, zone)}, ${time} ${zoneLabel(at, zone)}`;
 }
 
 export interface Countdown {

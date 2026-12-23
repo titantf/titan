@@ -123,7 +123,7 @@ char g_sEventDetailDescription[][] =
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
 	"A quick start to increasing your lucky\ncoins after the weekly reset.",
-	"Collect them to complete contracts\nand challenges.",
+	"Collect them to complete contracts.",
 	"Answer a random question and receive\ngold in return."
 };
 char g_sEventDetailChanges[][] =

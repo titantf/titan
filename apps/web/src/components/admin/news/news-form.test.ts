@@ -5,15 +5,12 @@ import type { StaffNewsRow } from "@hype/contracts/staff-events-news";
 
 import {
 	blankNews,
-	DAY_MS,
 	moveStart,
 	NEWS_FIELD,
 	newsFormErrors,
 	newsFromRow,
 	newsInput,
 	newsRunAgain,
-	shiftUtcInput,
-	WEEK_MS,
 } from "./news-form";
 
 // 1 Dec 2026 07:59 in Singapore is still 30 Nov, 23:59 in UTC.
@@ -32,32 +29,45 @@ const row = (over: Partial<StaffNewsRow> = {}): StaffNewsRow => ({
 	...over,
 });
 
+const SINGAPORE = "Asia/Singapore";
+const NEW_YORK = "America/New_York";
+
 const errorsOf = (values: ReturnType<typeof blankNews>) =>
 	Object.fromEntries(
 		Object.entries(newsFormErrors(values)).filter(([, message]) => message)
 	);
 
 describe("in-game news form", () => {
-	test("a new entry starts now (UTC) and runs a week", () => {
-		expect(blankNews(NOW)).toEqual({
+	test("a new entry starts now and runs a week", () => {
+		expect(blankNews(NOW, "UTC")).toEqual({
 			body: "",
 			endsAt: "2026-12-07T23:59",
 			link: "",
 			startsAt: "2026-11-30T23:59",
 			title: "",
+			zone: "UTC",
+		});
+		expect(blankNews(NOW, SINGAPORE)).toMatchObject({
+			endsAt: "2026-12-08T07:59",
+			startsAt: "2026-12-01T07:59",
+			zone: SINGAPORE,
 		});
 	});
 
-	test("editing shows the stored times in UTC, whatever the browser's zone", () => {
-		expect(newsFromRow(row())).toMatchObject({
+	test("editing shows the stored times in the form's zone", () => {
+		expect(newsFromRow(row(), "UTC")).toMatchObject({
 			endsAt: "2026-11-20T18:30",
 			startsAt: "2026-11-13T18:30",
 			title: "Double XP",
 		});
+		expect(newsFromRow(row(), SINGAPORE)).toMatchObject({
+			endsAt: "2026-11-21T02:30",
+			startsAt: "2026-11-14T02:30",
+		});
 	});
 
 	test("run again: same text, from now, for as long as before", () => {
-		const again = newsRunAgain(row(), NOW);
+		const again = newsRunAgain(row(), NOW, "UTC");
 		expect(again).toMatchObject({
 			body: "Double XP all weekend.",
 			endsAt: "2026-12-07T23:59",
@@ -67,11 +77,32 @@ describe("in-game news form", () => {
 		});
 		// Ended straight after it started: a day instead of no time at all.
 		const brief = row({ endsAt: "2026-11-13T18:31:00.000Z" });
-		expect(newsRunAgain(brief, NOW).endsAt).toBe("2026-12-01T23:59");
+		expect(newsRunAgain(brief, NOW, "UTC").endsAt).toBe("2026-12-01T23:59");
+	});
+
+	test("a run keeps its length on the clock when summer time ends or starts", () => {
+		// 18:00 to 18:00 a week later: New York turned the clocks back in it.
+		const autumn = row({
+			endsAt: "2026-11-06T23:00:00.000Z",
+			startsAt: "2026-10-30T22:00:00.000Z",
+		});
+		expect(newsRunAgain(autumn, NOW, NEW_YORK)).toMatchObject({
+			endsAt: "2026-12-07T18:59",
+			startsAt: "2026-11-30T18:59",
+		});
+		const spring = moveStart(
+			blankNews(NOW, NEW_YORK),
+			"2027-03-10T18:00",
+			true
+		);
+		expect(newsInput(spring)).toMatchObject({
+			endsAt: "2027-03-17T22:00:00.000Z",
+			startsAt: "2027-03-10T23:00:00.000Z",
+		});
 	});
 
 	test("To follows From (a week on a new entry) until staff set To", () => {
-		const fresh = blankNews(NOW);
+		const fresh = blankNews(NOW, "UTC");
 		expect(moveStart(fresh, "2026-12-10T12:00", true)).toMatchObject({
 			endsAt: "2026-12-17T12:00",
 			startsAt: "2026-12-10T12:00",
@@ -79,7 +110,8 @@ describe("in-game news form", () => {
 		// Run again keeps the earlier run length (a day here).
 		const again = newsRunAgain(
 			row({ endsAt: "2026-11-14T18:30:00.000Z" }),
-			NOW
+			NOW,
+			"UTC"
 		);
 		expect(moveStart(again, "2026-12-10T12:00", true).endsAt).toBe(
 			"2026-12-11T12:00"
@@ -96,14 +128,8 @@ describe("in-game news form", () => {
 		});
 	});
 
-	test("quick buttons move a UTC value by a day or a week", () => {
-		expect(shiftUtcInput("2026-12-31T23:30", DAY_MS)).toBe("2027-01-01T23:30");
-		expect(shiftUtcInput("2026-12-01T00:00", WEEK_MS)).toBe("2026-12-08T00:00");
-		expect(shiftUtcInput("", DAY_MS)).toBe("");
-	});
-
 	test("errors sit on their fields: To after From, https link, title", () => {
-		const good = { ...blankNews(NOW), title: "Hello" };
+		const good = { ...blankNews(NOW, "UTC"), title: "Hello" };
 		expect(errorsOf(good)).toEqual({});
 		expect(errorsOf({ ...good, endsAt: good.startsAt })).toEqual({
 			[NEWS_FIELD.endsAt]: "To must be after From.",
@@ -133,7 +159,7 @@ describe("in-game news form", () => {
 
 	test("the request carries UTC instants; untouched dates keep their seconds", () => {
 		const values = {
-			...blankNews(NOW),
+			...blankNews(NOW, "UTC"),
 			link: " https://titan.tf ",
 			title: " Hello ",
 		};
@@ -145,9 +171,13 @@ describe("in-game news form", () => {
 			title: "Hello",
 		});
 		expect(newsInput({ ...values, endsAt: "" })).toBeNull();
+		expect(newsInput(blankNews(NOW, SINGAPORE))).toMatchObject({
+			endsAt: "2026-12-07T23:59:00.000Z",
+			startsAt: "2026-11-30T23:59:00.000Z",
+		});
 
 		const stored = row();
-		const edited = { ...newsFromRow(stored), title: "Triple XP" };
+		const edited = { ...newsFromRow(stored, SINGAPORE), title: "Triple XP" };
 		expect(newsInput(edited, stored)).toMatchObject({
 			endsAt: "2026-11-20T18:30:15.000Z",
 			startsAt: "2026-11-13T18:30:00.000Z",
@@ -156,6 +186,6 @@ describe("in-game news form", () => {
 		// A date staff changed is taken as typed.
 		expect(
 			newsInput({ ...edited, endsAt: "2026-11-21T10:00" }, stored)?.endsAt
-		).toBe("2026-11-21T10:00:00.000Z");
+		).toBe("2026-11-21T02:00:00.000Z");
 	});
 });

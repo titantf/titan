@@ -13,9 +13,8 @@ import {
 } from "@hype/ui/components/dialog";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { COMMENT_MAX_LENGTH } from "./comment-composer-parts";
+import type { CommentSource } from "./comment-source";
 import { errorToast } from "./feedback";
 import { MarkdownEditor } from "./markdown-editor";
 import type { FeedComment } from "./types";
@@ -24,40 +23,48 @@ function EditForm({
 	comment,
 	onClose,
 	onEdited,
+	source,
 }: {
 	comment: FeedComment;
 	onClose: () => void;
 	onEdited: (comment: FeedComment) => void;
+	source: CommentSource;
 }) {
 	const [content, setContent] = useState(comment.message);
 	const save = useMutation({
-		mutationFn: () =>
-			api.patch<{ comment: FeedComment }>(
-				`/api/social/comments/${comment.id}`,
-				{ content }
-			),
+		mutationFn: () => source.saveEdit(comment.id, content),
 		onError: (error) => errorToast(error),
-		onSuccess: (result) => {
+		onSuccess: (saved) => {
 			toast.success("Comment updated");
-			onEdited(result.comment);
+			onEdited(saved);
 			onClose();
 		},
 	});
 	const ready =
 		content.trim() !== "" &&
-		content.length <= COMMENT_MAX_LENGTH &&
+		content.length <= source.maxLength &&
 		content !== comment.message;
 	return (
 		<>
-			<MarkdownEditor
-				aria-label="Comment"
-				autoFocus
-				items
-				maxLength={COMMENT_MAX_LENGTH}
-				onChange={setContent}
-				rows={3}
-				value={content}
-			/>
+			{source.Editor ? (
+				<source.Editor
+					aria-label="Comment"
+					autoFocus
+					maxLength={source.maxLength}
+					onChange={setContent}
+					value={content}
+				/>
+			) : (
+				<MarkdownEditor
+					aria-label="Comment"
+					autoFocus
+					items
+					maxLength={source.maxLength}
+					onChange={setContent}
+					rows={3}
+					value={content}
+				/>
+			)}
 			<DialogFooter>
 				<Button onClick={onClose} variant="ghost">
 					Cancel
@@ -78,11 +85,13 @@ export function CommentEditDialog({
 	onEdited,
 	onOpenChange,
 	open,
+	source,
 }: {
 	comment: FeedComment;
 	onEdited: (comment: FeedComment) => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
+	source: CommentSource;
 }) {
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -97,6 +106,7 @@ export function CommentEditDialog({
 					comment={comment}
 					onClose={() => onOpenChange(false)}
 					onEdited={onEdited}
+					source={source}
 				/>
 			</DialogContent>
 		</Dialog>

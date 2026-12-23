@@ -153,6 +153,25 @@ async function summariesWithBackoff(
 	}
 }
 
+interface MissingAvatar {
+	steamId: string;
+	userId: mongoose.Types.ObjectId;
+}
+
+/**
+ * The random profiles of one run, picked in one read. A pick per batch read
+ * every profile 16 times an hour and pushed the rest out of the database's
+ * memory (#1516).
+ */
+async function pickMissing(): Promise<MissingAvatar[]> {
+	const profiles = await ProfileModel.aggregate<MissingAvatar>([
+		{ $match: MISSING },
+		{ $project: { steamId: 1, userId: 1 } },
+		{ $sample: { size: AVATAR_BATCHES * AVATAR_BATCH_SIZE } },
+	]);
+	return profiles.filter((p) => isSteamId64(p.steamId));
+}
+
 export async function backfillAvatars(
 	options: BackfillOptions
 ): Promise<AvatarRunResult> {
@@ -164,31 +183,20 @@ export async function backfillAvatars(
 		rateLimited: false,
 		updated: 0,
 	};
-	const tried = new Set<string>();
+	const picked = await pickMissing();
 	for (let batch = 1; batch <= AVATAR_BATCHES; batch += 1) {
-		if (signal?.aborted) {
+		const valid = picked.slice(
+			(batch - 1) * AVATAR_BATCH_SIZE,
+			batch * AVATAR_BATCH_SIZE
+		);
+		if (signal?.aborted || valid.length === 0) {
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: batches are sequential (Steam rate limits)
-		const profiles = await ProfileModel.aggregate<{
-			steamId: string;
-			userId: mongoose.Types.ObjectId;
-		}>([
-			{ $match: { ...MISSING, steamId: { $nin: [...tried] } } },
-			{ $sample: { size: AVATAR_BATCH_SIZE } },
-			{ $project: { steamId: 1, userId: 1 } },
-		]);
-		const valid = profiles.filter((p) => isSteamId64(p.steamId));
-		if (valid.length === 0) {
-			break;
-		}
 		if (batch > 1 && !(await wait(AVATAR_BATCH_GAP_MS, signal))) {
 			break;
 		}
 		result.batches += 1;
-		for (const p of valid) {
-			tried.add(p.steamId);
-		}
 		const players = await summariesWithBackoff(
 			valid.map((p) => p.steamId),
 			{ ...options, wait }

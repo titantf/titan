@@ -525,7 +525,7 @@ In-game bug report (`!report` → `!reportmsg`, legacy `titan/report.sp`): creat
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | yes | 60 s | player | 1 | 2/min per player | 14 d | titan-chat |
+| `social` | yes | 20 s | player | 1 | 2/min per player | 14 d | titan-chat |
 
 Payload:
 

@@ -158,6 +158,7 @@ export function titleRefOf(userId: unknown): TitleRef | null {
 		id: worn.itemId,
 		...(worn.key ? { key: worn.key } : {}),
 		name: worn.name,
+		...(worn.unusual ? { unusual: worn.unusual } : {}),
 	};
 }
 

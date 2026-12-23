@@ -1,29 +1,25 @@
 import { birthdayHatFor } from "@hype/contracts/flair-birthday";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { buttonVariants } from "@hype/ui/components/button";
-import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
+import { WearButton } from "./wear-button";
+
 /**
  * "Happy birthday, here's your hat": the year's birthday hat drawn on the
- * player's own avatar, its name, and a way to wear it. For the birthday band
- * on the home page (components/birthday on eng/birthdays) once the hat is
- * given. `avatar` is the player's avatar element, as everywhere flair wraps
- * one. Renders nothing for a year without a hat.
+ * player's own avatar, its name, and a button that wears it. For the birthday
+ * band on the home page (components/birthday on eng/birthdays) once the hat
+ * is given. `avatar` is the player's avatar element, as everywhere flair
+ * wraps one. Renders nothing for a year without a hat.
  */
 export function BirthdayGift({
 	avatar,
 	steamId,
-	worn,
 	year,
 }: {
 	avatar: ReactNode;
 	steamId: string;
-	/** True when the hat is already on: the button then says so. */
-	worn?: boolean;
 	year: number;
 }) {
 	const id = birthdayHatFor(year);
@@ -46,15 +42,7 @@ export function BirthdayGift({
 					<ColouredText text={item.name} /> is yours to keep. There's a new one
 					every year.
 				</p>
-				<Link
-					className={buttonVariants({
-						size: "sm",
-						variant: worn ? "ghost" : "default",
-					})}
-					href={"/loadout?tab=site#look" as Route}
-				>
-					{worn ? "Wearing it" : "Wear it"}
-				</Link>
+				<WearButton id={id} size="sm" />
 			</div>
 		</div>
 	);

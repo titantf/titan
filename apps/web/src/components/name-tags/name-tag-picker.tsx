@@ -13,10 +13,9 @@ import {
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { CircleAlertIcon, CircleSlashIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
 import {
@@ -41,6 +40,7 @@ import {
 } from "@/components/name-tags/types";
 import { TagPicture } from "./name-card";
 import { NamePreview } from "./name-preview";
+import { NameTagShelf } from "./name-tag-shelf";
 
 const WORN_NOTE: Record<NameSlot, string> = {
 	back: "Worn after",
@@ -100,7 +100,10 @@ function PickerBody({
 	self,
 	slots,
 }: PickerProps & { slot: NameSlot }) {
-	const [choice, setChoice] = useState<SlotValue>(slots[slot]);
+	// Not picked yet: what is saved, also when a tag bought here was put on.
+	const [picked, setPicked] = useState<SlotValue>();
+	const choice = picked === undefined ? slots[slot] : picked;
+	const shopItem = useItemDialog();
 	const [trying, setTrying] = useState<SlotValue>();
 	const other = otherSlot(slot);
 	const next = equipTag(slots, slot, choice);
@@ -108,7 +111,7 @@ function PickerBody({
 	const dirty = !sameValue(choice, slots[slot]);
 	const option = (value: SlotValue) => ({
 		disabled: saving,
-		onClick: () => setChoice(value),
+		onClick: () => setPicked(value),
 		onTry: (on: boolean) => setTrying(on ? value : undefined),
 		selected: sameValue(choice, value),
 	});
@@ -160,32 +163,11 @@ function PickerBody({
 			</div>
 			{loadError}
 			{owned?.length === 0 ? (
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint px-3 py-2.5">
-					<p className="text-sm">
-						You do not own a name tag yet.
-						<span className="block text-muted-foreground text-xs">
-							Buy one in the Shop, or from another player on the Market.
-						</span>
-					</p>
-					<div className="flex gap-2">
-						<Button
-							nativeButton={false}
-							render={<Link href={"/shop?category=Name%20Tag" as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							Name tags in the Shop
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/market" />}
-							size="sm"
-							variant="outline"
-						>
-							Market
-						</Button>
-					</div>
-				</div>
+				<NameTagShelf
+					note="Press one to see it and buy it here, or look for one from another player on the Market."
+					onOpen={shopItem.open}
+					title="You do not own a name tag yet."
+				/>
 			) : (
 				<p className="text-muted-foreground text-xs">
 					{moving && isTagItem(choice)
@@ -193,6 +175,7 @@ function PickerBody({
 						: "Pick a tag to see it on your name. Nothing changes until you save."}
 				</p>
 			)}
+			{shopItem.layer}
 			{saveError ? (
 				<Alert variant="destructive">
 					<CircleAlertIcon />

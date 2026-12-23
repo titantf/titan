@@ -1,6 +1,7 @@
 // "Fill for me" as pure functions: the order it takes items in, the picks
 // it makes, how many times a blueprint can be crafted and what is missing.
 import {
+	freeableLock,
 	lockOf,
 	matches,
 	type Picks,
@@ -210,10 +211,20 @@ export function needsOf(
 	return blueprint.inputs.map((input) => ({
 		have: slots.filter((s) => s.input === input && picks[s.key]).length,
 		input,
-		locked: inventory.filter((item) => {
-			const lock = lockOf(item);
-			return lock && lock !== "uncraftable" && matches(input, item);
-		}).length,
+		locked: inventory.filter(
+			(item) => freeableLock(item) && matches(input, item)
+		).length,
 		need: input.count,
 	}));
 }
+
+/** The locked items that would fit a row that is short, once they are free. */
+export const freeableFor = (
+	needs: readonly InputNeed[],
+	inventory: readonly OwnedItem[]
+): OwnedItem[] =>
+	inventory.filter(
+		(item) =>
+			freeableLock(item) &&
+			needs.some((need) => need.have < need.need && matches(need.input, item))
+	);

@@ -52,6 +52,8 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { steamConnectUrl } from "@/lib/steam-connect";
+import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type {
@@ -103,7 +105,7 @@ export function ServerBrowser({
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
 		if (connect && CONNECT_RE.test(connect)) {
-			window.location.href = `steam://connect/${connect}`;
+			window.location.href = steamConnectUrl(connect);
 		}
 	}, [connect]);
 
@@ -124,7 +126,7 @@ export function ServerBrowser({
 		<div className="space-y-4">
 			<RegionCards active={region} regions={data.regions} />
 			{data.dailyRaid ? (
-				<div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+				<div className="flex flex-wrap items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm">
 					<ZapIcon className="size-4" />
 					<span>
 						Play on servers running{" "}
@@ -189,7 +191,7 @@ function RegionCards({
 				return (
 					<Link
 						className={cn(
-							"group rounded-lg border p-3 transition-colors hover:bg-muted/50",
+							"group rounded-lg bg-tint p-3 transition-colors hover:bg-tint-strong",
 							isActive && "bg-brand/15 hover:bg-brand/20"
 						)}
 						href={(r.slug ? `/servers/${r.slug}` : "/servers") as Route}
@@ -313,7 +315,7 @@ function ServerRow({ server }: { server: ServerView }) {
 						<Tooltip>
 							<TooltipTrigger render={<span />}>
 								<Badge
-									className={cn(s.players - s.bots === 0 && "opacity-60")}
+									className={cn(s.players === 0 && "opacity-60")}
 									variant="outline"
 								>
 									+50% XP
@@ -326,10 +328,7 @@ function ServerRow({ server }: { server: ServerView }) {
 			</TableCell>
 			<TableCell className="whitespace-nowrap">
 				{s ? (
-					<Link
-						className="hover:underline"
-						href={`/maps/${encodeURIComponent(s.map)}` as Route}
-					>
+					<Link className="hover:underline" href={mapHref(s.map)}>
 						{s.mapName}
 					</Link>
 				) : (

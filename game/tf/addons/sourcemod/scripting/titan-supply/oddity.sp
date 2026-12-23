@@ -86,10 +86,8 @@ void Oddity_Spawn(const char[] model, const char[] particle, const float origin[
 	{
 		return;
 	}
-	float pos[3], vel[3], ang[3];
+	float pos[3], vel[3];
 	Util_ScatterPoint(origin, pos);
-	ang[0] = 90.0;
-	ang[1] = GetRandomFloat(0.0, 360.0);
 	vel[0] = GetRandomFloat(-200.0, 200.0);
 	vel[1] = GetRandomFloat(-200.0, 200.0);
 	vel[2] = GetRandomFloat(300.0, 500.0);
@@ -128,9 +126,7 @@ void Oddity_Spawn(const char[] model, const char[] particle, const float origin[
 	{
 		Titan_KillEntityIn(entity, 60.0);
 	}
-	char scale[16];
-	FloatToString(size, scale, sizeof(scale));
-	Util_CreateOutline(entity, model, scale, pos, ang, Hook_OutlineTransmit);
+	Outline_Create(entity, pos, Hook_AimedOutline);
 	SDKHook(entity, SDKHook_SetTransmit, Hook_OddityTransmit);
 }
 

@@ -5,6 +5,7 @@
 // in its own colour inside the item's colour. Only the viewer is in the box:
 // no made-up players. Pure (no React), tested in chat-lines.test.ts.
 import { firstColour } from "@hype/contracts/colour-codes";
+import { starTag } from "@hype/contracts/item-effects";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import {
 	isBackMade,
@@ -159,7 +160,7 @@ function effectScene(effect: ParsedEffectItem, name: string): ChatScene {
 		case "Dead Tag":
 			return {
 				lines: onBothTeams((team) => [
-					{ ...shown, text: `${shown.text} ` },
+					{ ...shown, text: `${starTag(shown.text, "*DEAD*")} ` },
 					run(team, name),
 					run(CHAT_WHITE, ` : ${MESSAGE}`),
 				]),
@@ -170,7 +171,7 @@ function effectScene(effect: ParsedEffectItem, name: string): ChatScene {
 			return {
 				lines: [
 					[
-						{ ...shown, text: `${shown.text} ` },
+						{ ...shown, text: `${starTag(shown.text, "*SPEC*")} ` },
 						run(CHAT_WHITE, `${name} : ${MESSAGE}`),
 					],
 				],

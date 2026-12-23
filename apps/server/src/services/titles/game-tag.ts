@@ -22,6 +22,7 @@ import {
 	REGION_OWNER_XP_BOOST_PCT,
 	titleDef,
 } from "@hype/contracts/titles-catalog";
+import { unusualGameSpec } from "@hype/contracts/unusual-effect-list";
 
 import { logEvent } from "../../lib/request-log";
 import { adminBadgesFor } from "../admin-xp/badge";
@@ -44,6 +45,8 @@ export interface GameTitle {
 	gradient?: string;
 	/** Text of the tag ("Gift Giver", "Admin"), "" without a title. */
 	name: string;
+	/** Effect of an Unusual title (#1449), as the plugin reads it; absent without one. */
+	unusual?: string;
 	/** XP bonus in percent while holding it (0 = none). */
 	xpBoostPct: number;
 }
@@ -139,12 +142,14 @@ export async function gameTitleOf(
 			? worn
 			: null;
 	const gradient = parseTitleGradient(shown?.gradient);
+	const unusual = unusualGameSpec(shown?.unusual?.id);
 	return {
 		color: shown?.gameColor ?? "",
 		...(gradient
 			? { gradient: formatTitleGradient(gameTitleGradient(gradient)) }
 			: {}),
 		name: shown?.name ?? "",
+		...(unusual ? { unusual } : {}),
 		xpBoostPct,
 	};
 }

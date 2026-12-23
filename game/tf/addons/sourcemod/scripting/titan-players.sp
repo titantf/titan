@@ -1,11 +1,12 @@
 // titan-players — player features of the players-chat domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Settings menu, profile viewer, rank / leaderboards / top nations, the today
-// hub and events browser, the help menu tree, MOTD pages with game sign-in
-// (one-time links), website notification reminders, the Discord invite, the
-// weekly playtime rewards display, the `playtime:*` counters (AFK aware), the
-// name-change sync, the MOTD ads of the old base plugin and the join messages
-// of core.sp ("is joining." / "joined from", setting `connectNotifications`),
+// hub and events browser, the help menu, MOTD pages with game sign-in
+// (one-time links), website notification reminders, the first join, the
+// weekly playtime rewards display, party invites from the website (party.sp),
+// the `playtime:*` counters (AFK aware), the name-change sync,
+// the MOTD ads of the old base plugin and the join messages of core.sp
+// ("is joining." / "joined from", setting `connectNotifications`),
 // the found-items inbox on join (`items.found.claim`, found.sp), the Titan+
 // join line / once-per-map chat tip (plus.sp) and the look report behind the
 // profile's "Worn in game" card (`players.look`, look.sp). Leaderboard and
@@ -52,6 +53,7 @@
 #include "titan-players/cache.sp"
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
+#include "titan-players/name_pure.sp"
 #include "titan-players/idle.sp"
 #include "titan-players/arena_afk.sp"
 #include "titan-players/name.sp"
@@ -60,6 +62,7 @@
 #include "titan-players/notifications.sp"
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
+#include "titan-players/party.sp"
 #include "titan-players/settings.sp"
 #include "titan-players/fov.sp"
 #include "titan-players/bhop.sp"
@@ -74,6 +77,7 @@
 #include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
+#include "titan-players/help_text.sp"
 #include "titan-players/help_guide.sp"
 #include "titan-players/help.sp"
 #include "titan-players/ads.sp"
@@ -93,6 +97,8 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Idle_CreateNatives();
+	Motd_CreateNatives();
+	Discord_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -180,6 +186,7 @@ public void OnMapStart()
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
+	HelpGuide_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
@@ -247,5 +254,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	if (client > 0 && StrEqual(kind, "players.weeklyReward"))
 	{
 		Weekly_OnReward(client, data);
+	}
+	else if (client > 0 && StrEqual(kind, "party.invite"))
+	{
+		Party_OnInvite(client, data);
 	}
 }

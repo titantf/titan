@@ -103,6 +103,43 @@ static void Player_GiveLight(int client)
 	SetVariantString("!activator");
 	AcceptEntityInput(light, "SetParent", client);
 	g_iLight[client] = EntIndexToEntRef(light);
+	if (Titan_IsHidden(client))
+	{
+		AcceptEntityInput(light, "TurnOff");
+	}
+}
+
+/** The dust is dark while its player is hidden (#1446): it would light up a cloaked Spy. */
+void Player_OnConditionAdded(int client, TFCond condition)
+{
+	int light = EntRefToEntIndex(g_iLight[client]);
+	if (light > MaxClients && Titan_HidesCondition(condition))
+	{
+		AcceptEntityInput(light, "TurnOff");
+	}
+}
+
+void Player_OnConditionRemoved(int client, TFCond condition)
+{
+	if (g_iLight[client] != INVALID_ENT_REFERENCE && Titan_HidesCondition(condition))
+	{
+		RequestFrame(Frame_LightBack, GetClientUserId(client));
+	}
+}
+
+/** A frame later, when every condition that ended together is gone: the light is back unless another still hides them. */
+public void Frame_LightBack(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client == 0 || !IsClientInGame(client) || Titan_IsHidden(client))
+	{
+		return;
+	}
+	int light = EntRefToEntIndex(g_iLight[client]);
+	if (light > MaxClients)
+	{
+		AcceptEntityInput(light, "TurnOn");
+	}
 }
 
 void Player_RemoveLight(int client)

@@ -1,8 +1,12 @@
 version: 2
+# rebase-strategy: main moves every minute here, and each automatic rebase of an
+# open pull request ran the whole CI again in front of main's own run (#991).
+# Ask for one with a `@dependabot rebase` comment before merging.
 updates:
   # Bun workspaces (root bun.lock) — grouped to keep PR volume manageable.
   - package-ecosystem: bun
     directory: /
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -49,10 +53,16 @@ updates:
       # (expo/bundledNativeModules.json, `bunx expo install --check`).
       - dependency-name: "@react-native-async-storage/async-storage"
         update-types: ["version-update:semver-major"]
+      # heroui-native 1.x wants tailwind-variants 3 and passes it `twMergeConfig`,
+      # which the main entry of version 4 rejects: the app opened on a blank
+      # screen (titantf/titan#1424). Move both together.
+      - dependency-name: "tailwind-variants"
+        update-types: ["version-update:semver-major"]
   # The stdio MCP servers (tools/mcp: own package.json + bun.lock, outside the
   # root workspaces; .mcp.json runs them from there).
   - package-ecosystem: bun
     directory: /tools/mcp
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -69,6 +79,7 @@ updates:
   # --frozen-lockfile --ignore-scripts next to the updater key).
   - package-ecosystem: bun
     directory: /scripts/release/signer
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -81,6 +92,7 @@ updates:
   # bumps the SHA and the comment together, in one grouped PR.
   - package-ecosystem: github-actions
     directory: /
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -92,6 +104,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -105,6 +118,18 @@ updates:
         patterns: ["tauri", "tauri-*", "tauri-plugin-*"]
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # The launcher passes Windows interfaces to Tauri, wry and WebView2, so
+      # these must be the versions Tauri itself builds with (Cargo.toml says
+      # which): a newer one is a second copy whose types do not match
+      # (titantf/titan#1393). Move them by hand with the Tauri update that
+      # moves its own. Below 1.0 a minor release is a breaking one.
+      - dependency-name: "windows-core"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "webview2-com"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
   # Base images (oven/bun in server, trade-bot and discord-bot, node in web
   # and fumadocs, mongo in the docker/ci-check server-side check),
   # pinned by tag + @sha256 digest; Dependabot bumps both together. Bump the
@@ -117,6 +142,7 @@ updates:
       - /apps/web
       - /apps/fumadocs
       - /docker/ci-check
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday
@@ -147,6 +173,7 @@ updates:
   # like the Dockerfiles: Dependabot bumps tag and digest together.
   - package-ecosystem: docker-compose
     directory: /
+    rebase-strategy: disabled
     schedule:
       interval: weekly
       day: monday

@@ -18,13 +18,13 @@ export const metadata: Metadata = {
 	title: "Post insights",
 };
 
-/** All insights of a post (#790): its author only, anyone else gets a 404. */
+/** All insights of a post (#790): its author and staff, else a 404. */
 export default async function PostInsightsRoute({ params }: Props) {
 	const { id } = await params;
 	const data = OBJECT_ID_RE.test(id)
 		? await apiGetOrNull<PostDetailResponse>(`/api/social/posts/${id}`)
 		: null;
-	if (!data?.post.canEdit) {
+	if (!data?.insights) {
 		notFound();
 	}
 	return (
@@ -32,7 +32,7 @@ export default async function PostInsightsRoute({ params }: Props) {
 			<BackLink className="mb-3" href={postHref(id)}>
 				Post
 			</BackLink>
-			<PostInsightsPage post={data.post} />
+			<PostInsightsPage own={data.insights === "author"} post={data.post} />
 		</PageContainer>
 	);
 }

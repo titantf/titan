@@ -20,9 +20,12 @@ export const redPacketRoutes = new Hono<AppEnv>()
 	.get(
 		"/red-packet",
 		describe({
+			description:
+				"`packetId` is an unopened Red Packet in your inventory once you took this year's, or null.",
 			response: z.object({
 				claimed: z.boolean(),
 				eligible: z.boolean(),
+				packetId: z.string().nullable(),
 				year: z.number().int().nullable(),
 			}),
 			summary:

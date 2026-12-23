@@ -14,17 +14,18 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 | Area | What it does |
 | --- | --- |
 | Game detection | Finds Steam via the registry + `libraryfolders.vdf` (Windows), `~/.steam`, `~/.local/share/Steam`, Flatpak and Snap (Linux), `~/Library/Application Support/Steam` and the Windows Steam inside CrossOver and Whisky bottles, Wine apps (Sikarugir, Kegworks, Wineskin, Porting Kit) and plain Wine (`~/.wine`, other `~/*wine*` folders and `~/Games`) (macOS; Play and Connect then go to the Steam in that bottle, see `src-tauri/src/steam/bottles.rs`); reads `appmanifest_440.acf`; validates `tf/gameinfo.txt`; manual override in Settings. |
-| Play | PLAY starts TF2 with your launch options. While Steam notes TF2 as running it reads PLAYING with a Stop button (Windows), which posts `WM_CLOSE` to the game's window, the same as its X (`src-tauri/src/play.rs`). The launcher never opens, reads or changes the game's process, except to stop Idle mode's TF2 (next row). |
-| Idle mode | Settings → Game (#1211): pick any live titan server without a password (the last pick is remembered) and Start runs TF2 text-only on it through the same Steam link, with Valve's own options only: `-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect <address>` (the address comes from the server list, never the UI; never `-insecure`, no game file changes). It refuses while TF2 runs. Stop (Windows) posts `WM_CLOSE` to every window of TF2's process (`tf_win64.exe`/`tf.exe`; a text-mode client may only have a hidden window or a console) and ends the process only if it is still there 10 s later; elsewhere, Steam's own Stop closes it. The row says plainly that Steam item drops don't happen in text mode (Valve, 2013) and that titan counts the player as AFK (`src-tauri/src/idle.rs`). Mock: `?mock=idle#settings`. |
-| Titan content | Packs from `GET /api/content/packs`; install / update / verify / repair / uninstall into `tf/custom/titan-<pack>/`. Per-file sha256, delta updates (only changed files), parallel downloads with HTTP Range resume and retry + exponential backoff, progress events, cancel, disk-space check (incl. copies on volumes without hard links), reused files re-hashed, atomic swap (stage in `tf/titan_staging/packs/<pack>`, then rename; an interrupted swap is recovered on the next run). |
-| HUDs and mods | mysthud, the Machine Attacks upgrade stations, Particle Reduction, the menu backgrounds and the Titan spray, downloaded from where their authors publish them and checked against known SHA-256 hashes (`src-tauri/src/content/mods/`), then unpacked into `tf/custom/titan-<key>/`. Same install, update, verify, repair and uninstall as the packs; mysthud follows its GitHub releases. A HUD asks before it turns another one off, waits while Steam says TF2 is running, and files a player edited are kept on update. |
+| Play | The sidebar's one PLAY button (#1505) opens a menu with Play, Servers and Idle mode (`play-menu.tsx`). Play starts TF2 with your launch options. While Steam notes TF2 as running it reads PLAYING with a Stop button (Windows), which posts `WM_CLOSE` to the game's window, the same as its X (`src-tauri/src/play.rs`). The launcher never opens, reads or changes the game's process, except to stop Idle mode's TF2 (next row). |
+| Idle mode | In PLAY's menu (#1505), also in Settings → Game (#1211), both on one state (`use-idle-mode.ts`): pick any live Titan server without a password (the last pick is remembered) and Start runs TF2 text-only on it through the same Steam link, with Valve's own options only: `-textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect <address>` (the address comes from the server list, never the UI; never `-insecure`, no game file changes). It refuses while TF2 runs. While it runs, PLAY itself reads IDLE MODE with the server and Stop. Stop (Windows) posts `WM_CLOSE` to every window of TF2's process (`tf_win64.exe`/`tf.exe`; a text-mode client may only have a hidden window or a console) and ends the process only if it is still there 10 s later; elsewhere, Steam's own Stop closes it. The row says plainly that Steam item drops don't happen in text mode (Valve, 2013) and that Titan counts the player as AFK (`src-tauri/src/idle.rs`). Mock: `?mock=idle#settings`. |
+| Titan content | Packs from `GET /api/content/packs`; install / update / verify / repair / uninstall into `tf/custom/titan-<pack>/`. Per-file sha256, delta updates (only changed files), parallel downloads with HTTP Range resume and retry + exponential backoff, progress events, cancel, disk-space check (incl. copies on volumes without hard links), reused files re-hashed, atomic swap (stage in `tf/titan_staging/packs/<pack>`, then rename; an interrupted swap is recovered on the next run). A file that two packs hold is downloaded once and stored once, as a hard link (`src-tauri/src/content/shared.rs`). Collections put the maps and the models and sounds of a game mode on one card: it installs only the parts that are missing, and suggests the other half once. |
+| HUDs and mods | mysthud, the Machine Attacks upgrade stations, Particle Reduction, the menu backgrounds and the Titan spray, downloaded from where their authors publish them and checked against known SHA-256 hashes (`src-tauri/src/content/mods/`), then unpacked into `tf/custom/titan-<key>/`. Same install, update, verify, repair and uninstall as the packs; mysthud follows its GitHub releases. Clear Payload Bar has no download: the launcher makes it from the player's own TF2 file (`content/mods/payload_bar/`), only next to TF2's default HUD. A HUD asks before it turns another one off, waits while Steam says TF2 is running, and files a player edited are kept on update. |
 | HUDs | The HUD in use and the parked ones, also those a player added by hand. "Use this" parks the one in use in `tf/custom_disabled` and swaps the other in, all or nothing: the moves are noted in `tf/titan_staging/hud-swap.json` first, so a switch that was cut off is put right at the next start. Save as a zip, show in folder, turn off, delete with a question. Whether TF2 runs comes from Steam's own note (registry, `registry.vdf`), never from the game's process. |
 | Files of a download | Every download's page lists its files as a branch tree with search, before and after install. |
 | Installations | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), where each one comes from (a Titan pack or mod from Downloads, TF2 itself, or added by hand), sizes, a branch tree with search of the files in each folder or VPK, read only when its row is opened (`src-tauri/src/custom/files.rs`), enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
-| Servers | The sidebar's Servers row is titan.tf's Play page (`/servers`) in the window (#944), with the real ping from this PC handed to it (`src-tauri/src/ping.rs`). Home's live servers and Quick connect use the list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
+| Servers | Servers in PLAY's menu is titan.tf's Play page (`/servers`) in the window (#944), with the real ping from this PC handed to it (`src-tauri/src/ping.rs`). Home's live servers and Quick connect use the list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
 | Feed and profiles | titan.tf pages inside the window: the feed in the sidebar, and profiles, notifications and other site links wherever the launcher opens one. It is the site itself in its own webview (`src-tauri/src/site_view.rs`), signed in with the launcher's session, with no access to the launcher's commands. Windows and macOS; on Linux these pages open in the browser. |
 | Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service; portable mode: a DPAPI-sealed file); balances and unread notifications from `/api/core/me`. |
-| App | Settings (TF2 path, launch options, concurrency, auto-update content on start, close to tray — off by default on Linux, where many desktops show no tray icon —, Quit), system tray, auto-updater, rotating logs. |
+| Windows notifications | What is new in the bell as a Windows notification with the same icon and text, also while the launcher is minimized or in the tray (#1532, `src-tauri/src/notices/`). Several of one kind make one with a count. A click opens the page inside the launcher. Quiet while TF2 runs (what came meanwhile stays in the bell), nothing old at the start, and reading one anywhere takes it away; so does signing out. Settings → Notifications has the switches of the titan.tf account: on or off, quiet in a game, message text (off) and one per category. Mock: `?mock=signed-in#settings`, with `notices-off`, `notices-blocked` or `notice-clicked`. |
+| App | Settings (TF2 path, launch options, concurrency, auto-update content while TF2 is closed, close to tray — off by default on Linux, where many desktops show no tray icon —, Quit), system tray, auto-updater, rotating logs. |
 
 ## Development
 
@@ -112,7 +113,13 @@ GitHub-hosted runners, which are free for a public repository.
    launchers and https://titan.tf/downloads read. The run checks that the tag is
    the app version, that the commit is on `main`, that the version is newer than
    the one live, and that the live feed and every file it points at answer.
-4. A manual run (Actions, Desktop release) builds both platforms and keeps the
+4. Free Mac machines are often short. When GitHub has none for the Mac build
+   (the job ends without ever starting), the release goes out for Windows alone
+   and the run says so in a warning; the Mac build comes with the next version.
+   titan.tf/downloads keeps the last Mac disk image with its own version, and
+   installed Macs stay on theirs. A Mac build that ran and failed, or a failed
+   update test, still stops the release (`scripts/release/mac-gate.ts`).
+5. A manual run (Actions, Desktop release) builds both platforms and keeps the
    bundles as workflow artifacts for 7 days, without signing or publishing.
 
 Secrets live only in the `release` environment of this repository:
@@ -146,7 +153,11 @@ The updater (tauri-plugin-updater) verifies every update with a minisign key.
    instead of failing. Updates come from the static `latest.json` on the
    downloads origin (`https://downloads.titan.tf/launcher/latest.json`, the
    endpoint in `tauri.conf.json`, written by `scripts/release/desktop-assets.ts`;
-   optional `TITAN_UPDATER_ENDPOINT` overrides it, empty = unset).
+   optional `TITAN_UPDATER_ENDPOINT` overrides it, empty = unset). Mac builds
+   from 0.2.25 on read `latest-mac.json` beside it: a feed has one version for
+   every system, and only a release with a Mac build writes that file. Older
+   Macs read `latest.json`; a release without a Mac build keeps the last Mac
+   files in it, so they get that version once and are up to date from then on.
 4. `tauri.conf.json` turns `bundle.createUpdaterArtifacts` on; the release
    builds turn it off and the `sign` job signs the finished installers with the
    pinned signer in `scripts/release/signer` (own lockfile), then checks each
@@ -168,7 +179,8 @@ named `portable` and a `README.txt` for players (`scripts/release/portable-READM
   (a folder of that name does not). Without it the same exe is the installed app.
 - **Data folder:** everything goes to `data\` next to the exe: `config`
   (settings.json), `data`, `logs`, `cache` and `webview` (the WebView2 profile). Nothing
-  goes to AppData or the registry, there is no Start menu entry or uninstaller;
+  goes to AppData or, but for the two switches below, the registry; there is no
+  Start menu entry or uninstaller;
   deleting the folder removes it. TF2 content still goes into TF2's folder.
 - **Sign-in:** no `titan-desktop://` link is needed. The browser comes back to
   `http://127.0.0.1:<port>/auth` on a port the launcher opened for that one
@@ -179,6 +191,10 @@ named `portable` and a `README.txt` for players (`scripts/release/portable-READM
   Settings turns them on, which registers `HKCU\Software\Classes\titan-desktop`
   for this exe; turning it off removes that key again, only while it still points
   at this exe. Off by default.
+- **Windows notifications:** off until Settings turns them on, since Windows
+  shows them only for an app with a key in the registry:
+  `HKCU\Software\Classes\AppUserModelId\tf.titan.desktop.portable` (name and
+  icon). Turning them off removes the key again.
 - **Updates in place:** the launcher reads
   `https://downloads.titan.tf/launcher/latest-portable.json`
   (`{version, notes, pub_date, url, signature}`, written by
@@ -212,6 +228,7 @@ src-tauri/src/
   launcher.rs   servers, steam:// connect + launch
   favorites.rs  saved favourite servers, repaired from the server list
   live.rs       live stream (GET /api/live, with the session cookie) passed to the UI over a channel
+  notices/      Windows notifications: own live stream, what to show, toasts, switches
   tray.rs       tray menu (open, quick connect, launch, quit)
   updater.rs    update check/install
 src/
@@ -232,7 +249,12 @@ Security notes:
   `GET /api/live` in Rust and hands the webview only the event text (hints such
   as "servers changed", never data or the cookie); the UI refetches through the
   normal commands. It runs while the window is shown, pauses while it is hidden
-  in the tray, and reconnects on sign-in and sign-out.
+  in the tray, and reconnects on sign-in and sign-out. On Windows `notices/`
+  keeps a second one (`?launcher=1`) while somebody is signed in and
+  notifications are allowed.
+- A Windows notification's link holds only a random key
+  (`titan-desktop://notice/<key>`) that works once. The page it opens comes
+  from the server's answer and must be a path of titan.tf.
 - Manifests are re-validated client-side: paths (no `..`, absolute paths, drive
   letters, hidden files, Windows device names, `.part`/`.tmp`, file/folder
   clashes, odd characters), https CDN URLs (no IP literals, ports or
@@ -283,10 +305,11 @@ instead); symlinks are reported, not followed.
 
 A pack can also be built from what a game server loads instead of from folders:
 `mode-ff2=ff2:<server>/tf/addons/sourcemod` is the Freak Fortress pack, and
-`<key>=mode:<server>/tf/addons/sourcemod` a game-mode pack (`mode-vsh`,
-`mode-szf`, …, or `all`) from `src/services/content/mode-packs.ts`. A game-mode
-pack holds the mode's maps plus the models, materials, sounds and particles its
-plugins and configs name, with each model's companion files and textures:
+`<key>=mode:<server>/tf/addons/sourcemod` a game-mode pack (`mode-mvm`,
+`mode-vsh`, `mode-szf`, …, or `all`) from `src/services/content/mode-packs.ts`.
+A game-mode pack holds the mode's maps plus the models, materials, sounds and
+particles its plugins, configs, plugin sources and file lists in this repo
+name, with each model's companion files and textures:
 
 ```sh
 bun apps/server/scripts/build-content-manifest.ts \
@@ -296,10 +319,13 @@ bun apps/server/scripts/build-content-manifest.ts \
 ```
 
 Stock TF2 files and files of `core`, `mode-mvm` and (for `mode-vsh`) `mode-ff2`
-are left out; with `--dry-run`, pass those packs' live manifests and the pack's
+are left out (`mode-mvm` itself leaves out only `core`); with `--dry-run`, pass those packs' live manifests and the pack's
 own with `--published <file>`. The run lists the files that are named but not
 under the root. `modes.json` lists what to upload for each pack. Maps that the
-root lacks stay as published.
+root lacks stay as published. `mode-mvm` has no maps (they are `maps-mvm` and
+`maps-ma`), and keeps every published file the root lacks, unless `core` has the
+same file. Its file lists are in `game/custom/mvm/`; an MvM server's `tf` folder
+has their files in `custom/`, where the build looks too.
 
 Every pack has a `target`: `tf` (default, `tf/custom/titan-<key>/`) or
 `pictures` (the player's Pictures folder, never TF2). `GET /api/content/packs`
@@ -312,6 +338,11 @@ from the gallery database with:
 bun apps/server/scripts/build-weare-pack.ts [--dry-run] [--out pack.json] \
   [--limit n] [--concurrency 1-32] [--cache file] [--allow-missing]
 ```
+
+The same answer has `collections`: which packs belong to one game mode
+(`src/services/content/collections.ts`). A pack that is not published is left
+out, so a collection can be listed before its packs are. A new collection needs
+no launcher release, and launchers that predate them show the plain list.
 
 The manifest endpoint answers `If-None-Match` from a small projection (the
 ETag is the hash of the exact JSON body), caches serialized manifests in

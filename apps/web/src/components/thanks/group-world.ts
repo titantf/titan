@@ -5,6 +5,10 @@
 // name is pressed, and now and then on their own. Name tags are DOM, placed
 // each frame from the heads `frame` answers (group-scene.tsx). The page
 // loads this module on demand, so three.js stays out of its first bundle.
+//
+// The ready-made picture stands everyone in full detail. The live view keeps
+// that for the front rows (`front`); behind them stand light copies of the
+// stock mercs (crowd.ts), which hop when they cheer (#1471).
 
 import {
 	CLASS_HEIGHTS,
@@ -15,6 +19,7 @@ import {
 	type TfClass,
 } from "@hype/tf-stage";
 
+import { createSquad, type Squad } from "./crowd";
 import { buildGroupSet, type GroupSet } from "./group-set";
 import { cheerClip, standClip, type Team } from "./guest-look";
 
@@ -44,8 +49,13 @@ export interface GroupWorld {
 	dispose: () => void;
 	/** Turns the camera by a sideways drag (pixels). */
 	drag: (dx: number) => void;
+	/** Stands a light copy at every mark behind the front rows, telling how
+	 * many of them are in. */
+	fill: (onStood?: (guests: number) => void) => Promise<void>;
 	/** Draws one frame; `calm` holds the sway, snow and cheers. */
 	frame: (dt: number, calm: boolean) => Head[];
+	/** The guests in the front rows, whom `add` stands in full detail. */
+	front: ReadonlySet<string>;
 	resize: (width: number, height: number) => void;
 }
 
@@ -58,12 +68,22 @@ const STEP = 0.42;
 const PITCH = 0.16;
 const SWAY = 0.2;
 const DRAG_LIMIT = 0.7;
+/** How far (m) a foot may stand before its mark: a Scout's does. */
+const STRIDE = 0.6;
 /** A three-quarter turn, as TF2's loadout stands a merc. */
 const TURN = -0.22;
 const HEAVY_TURN = -0.5;
 const POP = 0.55;
 const CHEER_SECONDS = 2.8;
 const IDLE_CHEER = 3.2;
+/** How high (metres) and how often (a second) a light copy hops. */
+const HOP = 0.22;
+const HOPS = 2.4;
+/** Light copies of one class and team stand at two moments of the clip, so
+ * neighbours are not twins. */
+const MOMENTS = [0.3, 1.7] as const;
+/** The live view draws at most this many pixels to a CSS pixel. */
+const LIVE_PIXELS = 1.5;
 /** A merc's height in metres at CLASS_HEIGHTS 1, until he is measured. */
 const MERC_METRES = 2.1;
 
@@ -74,6 +94,9 @@ interface Placed {
 	height: number;
 	key: string;
 	merc: PlayMerc | null;
+	/** His place among the light copies, behind the front rows. */
+	squad: { index: number; of: Squad } | null;
+	team: Team;
 	x: number;
 	y: number;
 	z: number;
@@ -102,18 +125,30 @@ function easeOutBack(k: number): number {
 
 export async function createGroupWorld(
 	canvas: HTMLCanvasElement,
-	guests: readonly Guest[]
+	guests: readonly Guest[],
+	/** How many stand in full detail, from the front. */
+	detailed = guests.length
 ): Promise<GroupWorld> {
 	const [stage, kit] = await Promise.all([
 		createPlayStage(canvas, { fov: FOV }),
 		loadStageKit(),
 	]);
 	const { camera, THREE } = stage;
+	const light = detailed < guests.length;
+	if (light) {
+		stage.renderer.setPixelRatio(
+			Math.min(window.devicePixelRatio, LIVE_PIXELS)
+		);
+	}
 
 	// Tallest first: the back row fills first, the front row keeps the rest.
 	const order = [...guests].sort(
 		(a, b) => CLASS_HEIGHTS[b.cls] - CLASS_HEIGHTS[a.cls]
 	);
+	const front = new Set(
+		order.slice(Math.max(0, order.length - detailed)).map(({ key }) => key)
+	);
+	const squads: Squad[] = [];
 	const marks = new Map<string, Placed>(
 		order.map((guest) => [
 			guest.key,
@@ -124,6 +159,8 @@ export async function createGroupWorld(
 				height: MERC_METRES * CLASS_HEIGHTS[guest.cls],
 				key: guest.key,
 				merc: null,
+				squad: null,
+				team: guest.team,
 				x: 0,
 				y: 0,
 				z: 0,
@@ -141,14 +178,18 @@ export async function createGroupWorld(
 	let nextCheer = IDLE_CHEER;
 	let gone = false;
 
-	function placeMerc(placed: Placed) {
-		if (!placed.merc) {
-			return;
+	/** Stands a guest on their mark, `lift` metres off it. */
+	function placeMerc(placed: Placed, lift = 0) {
+		const turn =
+			Math.atan2(-placed.x, fit.distance) +
+			(placed.cls === "heavy" ? HEAVY_TURN : TURN);
+		const at = { x: placed.x, y: placed.y + lift, z: placed.z };
+		placed.squad?.of.place(placed.squad.index, at, turn);
+		if (placed.merc) {
+			const { group } = placed.merc;
+			group.position.set(at.x, at.y, at.z);
+			group.rotation.y = turn;
 		}
-		const { group } = placed.merc;
-		group.position.set(placed.x, placed.y, placed.z);
-		const turn = placed.cls === "heavy" ? HEAVY_TURN : TURN;
-		group.rotation.y = Math.atan2(-placed.x, fit.distance) + turn;
 	}
 
 	/** Gives every guest a mark for `count` guests a row, and builds the set. */
@@ -203,7 +244,7 @@ export async function createGroupWorld(
 			);
 		};
 		for (const { height, x, y, z } of marks.values()) {
-			see(Math.abs(x) + 0.7, y, z);
+			see(Math.abs(x) + 0.7, y, z + STRIDE);
 			see(Math.abs(x) + 0.7, y + height + 0.3, z);
 		}
 		see(0, frameBox.top + 1.4, frameBox.back);
@@ -251,12 +292,57 @@ export async function createGroupWorld(
 		placeMerc(placed);
 	}
 
+	/** One stock merc of a class and team, copied to each of these marks. */
+	async function standSquad(members: readonly Placed[], moment: number) {
+		const [{ cls, team }] = members as [Placed];
+		const merc = await stage.merc({ clip: standClip(cls), cls, team });
+		merc.group.visible = false;
+		try {
+			await merc.pose(standClip(cls), moment);
+			if (gone) {
+				return;
+			}
+			const squad = createSquad(THREE, stage.scene, merc.group, members.length);
+			squads.push(squad);
+			for (const [index, placed] of members.entries()) {
+				placed.squad = { index, of: squad };
+				placed.height = squad.height;
+				placeMerc(placed);
+			}
+		} finally {
+			merc.dispose();
+		}
+	}
+
+	async function fill(onStood?: (count: number) => void) {
+		const groups = new Map<string, Placed[]>();
+		for (const placed of marks.values()) {
+			if (!front.has(placed.key)) {
+				const kind = `${placed.cls} ${placed.team}`;
+				const group = groups.get(kind) ?? [];
+				group.push(placed);
+				groups.set(kind, group);
+			}
+		}
+		await Promise.all(
+			[...groups.values()].flatMap((group) =>
+				MOMENTS.map(async (moment, turn) => {
+					const members = group.filter((_, i) => i % MOMENTS.length === turn);
+					if (members.length > 0) {
+						await standSquad(members, moment);
+						onStood?.(members.length);
+					}
+				})
+			)
+		);
+	}
+
 	function cheer(key: string) {
 		const placed = marks.get(key);
-		if (!placed?.merc || placed.cheerUntil > time) {
+		if (!(placed?.merc || placed?.squad) || placed.cheerUntil > time) {
 			return;
 		}
-		placed.merc.play(cheerClip(placed.cls), { loop: false });
+		placed.merc?.play(cheerClip(placed.cls), { loop: false });
 		placed.cheerUntil = time + CHEER_SECONDS;
 	}
 
@@ -266,7 +352,9 @@ export async function createGroupWorld(
 			return;
 		}
 		nextCheer = time + IDLE_CHEER * (0.6 + Math.random() * 0.8);
-		const ready = [...marks.values()].filter((placed) => placed.merc);
+		const ready = [...marks.values()].filter(
+			(placed) => placed.merc || placed.squad
+		);
 		const pick = ready[Math.floor(Math.random() * ready.length)];
 		if (pick) {
 			cheer(pick.key);
@@ -276,6 +364,13 @@ export async function createGroupWorld(
 	/** Grows a merc in as he arrives and stands him back after a cheer. */
 	function animate(placed: Placed, calm: boolean) {
 		const { merc } = placed;
+		if (placed.squad && placed.cheerUntil > 0) {
+			const left = Math.max(0, placed.cheerUntil - time);
+			placeMerc(placed, Math.abs(Math.sin(left * HOPS * Math.PI)) * HOP);
+			if (left === 0) {
+				placed.cheerUntil = 0;
+			}
+		}
 		if (!merc) {
 			return;
 		}
@@ -300,6 +395,8 @@ export async function createGroupWorld(
 			target.z + Math.cos(yaw) * Math.cos(pitch) * distance
 		);
 		camera.lookAt(target);
+		// The heads below are placed by this frame's camera, not the last one's.
+		camera.updateMatrixWorld();
 		set?.tick(dt, time, calm);
 		if (!calm) {
 			idleCheer();
@@ -313,7 +410,7 @@ export async function createGroupWorld(
 			heads.push({
 				cheering: placed.cheerUntil > time,
 				key: placed.key,
-				shown: placed.merc !== null && point.z < 1,
+				shown: (placed.merc ?? placed.squad) !== null && point.z < 1,
 				tall: ((point.y - foot.y) / 2) * size.height,
 				x: ((point.x + 1) / 2) * size.width,
 				y: ((1 - point.y) / 2) * size.height,
@@ -332,6 +429,9 @@ export async function createGroupWorld(
 			for (const placed of marks.values()) {
 				placed.merc?.dispose();
 			}
+			for (const squad of squads) {
+				squad.dispose();
+			}
 			marks.clear();
 			stage.dispose();
 		},
@@ -339,7 +439,9 @@ export async function createGroupWorld(
 			const turn = (dx / Math.max(320, size.width)) * 1.6;
 			dragYaw = Math.max(-DRAG_LIMIT, Math.min(DRAG_LIMIT, dragYaw - turn));
 		},
+		fill,
 		frame,
+		front,
 		resize,
 	};
 }

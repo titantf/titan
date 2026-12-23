@@ -154,7 +154,7 @@ void AdminBadge_Icons(int client, char[] out, int maxlen)
 public Action AdminBadge_Command(int client, int args)
 {
 	int shown;
-	char badge[ADMIN_BADGE_MAX];
+	char badge[ADMIN_BADGE_MAX], player[MAX_NAME_LENGTH];
 	for (int target = 1; target <= MaxClients; target++)
 	{
 		if (!Chat_IsHuman(target) || g_Cache[target].adminRank[0] == '\0')
@@ -162,7 +162,8 @@ public Action AdminBadge_Command(int client, int args)
 			continue;
 		}
 		AdminBadge_Format(target, true, badge, sizeof(badge));
-		ReplyToCommand(client, "%s %s%N", CHAT_TAG, badge, target);
+		Titan_CleanClientName(target, player, sizeof(player));
+		ReplyToCommand(client, "%s %s%s", CHAT_TAG, badge, player);
 		shown++;
 	}
 	if (shown == 0)

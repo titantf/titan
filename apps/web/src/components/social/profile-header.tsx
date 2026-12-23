@@ -5,10 +5,10 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CalendarDaysIcon,
+	ChartColumnIcon,
 	LinkIcon,
 	MapPinIcon,
 	MessageSquareIcon,
-	SettingsIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,7 +18,8 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
-import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
+import { ViewerDate } from "@/components/core/viewer-date";
+import { ProfilePictureChange } from "@/components/flair/avatar-change";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
@@ -39,6 +40,11 @@ import {
 } from "@/components/social/donor-level-chip";
 import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
+import { ProfileViewCounter } from "@/components/social/profile-view-counter";
+import {
+	RoleLevelChips,
+	roleLevelsOf,
+} from "@/components/social/role-level-chip";
 import type {
 	Presence,
 	PrivateProfile,
@@ -46,9 +52,9 @@ import type {
 	ProfileView,
 } from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
-import { fmtDate } from "./content-cards";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
+import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
@@ -72,10 +78,15 @@ function presenceLabel(presence: Presence): string {
 		: PRESENCE[presence.state].label;
 }
 
-function enlistedText(view: ProfileView): string {
-	return view.enlisted.at
-		? `Enlisted on ${fmtDate(view.enlisted.at)} (2nd Gen)`
-		: "Enlisted sometime very long ago (1st Gen)";
+/** One element: the row around it spaces its children apart. */
+function Enlisted({ at }: { at: ProfileView["enlisted"]["at"] }) {
+	return at ? (
+		<span>
+			Enlisted on <ViewerDate at={at} /> (2nd Gen)
+		</span>
+	) : (
+		<span>Enlisted sometime very long ago (1st Gen)</span>
+	);
 }
 
 function Meta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -104,6 +115,7 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 				<a
 					aria-label={`GitHub: ${links.github.login}`}
 					className={cn(CHIP, "hover:bg-muted")}
+					data-profile-link="github"
 					href={links.github.url}
 					rel="noopener noreferrer nofollow"
 					target="_blank"
@@ -120,6 +132,60 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 				</span>
 			) : null}
 		</>
+	);
+}
+
+/** The buttons under the banner: the owner's own, or what a visitor can do. */
+function HeaderActions({
+	canEdit,
+	name,
+	own,
+	serverIp,
+	steamId,
+}: {
+	canEdit: boolean;
+	name: string;
+	own: boolean;
+	serverIp: string;
+	steamId: string;
+}) {
+	return (
+		<div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">
+			{own ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={"/insights" as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					<ChartColumnIcon /> Insights
+				</Button>
+			) : null}
+			{canEdit ? (
+				<ProfileEdit />
+			) : (
+				<>
+					<ProfileMoreMenu name={name} serverIp={serverIp} steamId={steamId} />
+					{/* No direct messages on Titan: a message goes on the player's wall. */}
+					<Button
+						nativeButton={false}
+						render={
+							<Link
+								href={`/u/${steamId}?tab=comments#profile-tabs` as Route}
+								title={`Leave ${name} a message on their profile`}
+							/>
+						}
+						size="sm"
+						variant="outline"
+					>
+						<MessageSquareIcon />
+						{/* Icon only on phones, like X, so the row stays one line. */}
+						<span className="max-sm:sr-only">Message</span>
+					</Button>
+					<ProfileFollow name={name} steamId={steamId} />
+				</>
+			)}
+		</div>
 	);
 }
 
@@ -150,6 +216,8 @@ export function ProfileHeader({
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
+	const roleLevels = roleLevelsOf(view);
+	const who = view?.isOwner ? "You" : user.name;
 	const presence = view?.presence;
 	const face = (
 		<AuthorAvatar
@@ -161,6 +229,7 @@ export function ProfileHeader({
 	return (
 		// Edge to edge on phones, like X; a rounded banner from md up.
 		<header className="-mx-[calc(1rem+var(--page-side,0rem))] md:mx-0">
+			{view?.isOwner ? null : <ProfileViewCounter steamId={user.steamId} />}
 			<ProfileBanner
 				background={view?.background}
 				className="h-32 sm:h-44 md:h-56 md:rounded-xl"
@@ -181,15 +250,10 @@ export function ProfileHeader({
 					>
 						<StreakFire days={streak}>
 							{view?.isOwner ? (
-								// Your own picture opens the Loadout's avatar picker (#434).
-								<Link
-									aria-label="Change your avatar"
-									className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-									href={AVATAR_PICKER_HREF as Route}
-									title="Change your avatar"
-								>
+								// Your own picture changes it (#434, #1335).
+								<ProfilePictureChange name={user.name} steamId={user.steamId}>
 									{face}
-								</Link>
+								</ProfilePictureChange>
 							) : (
 								face
 							)}
@@ -213,45 +277,13 @@ export function ProfileHeader({
 							</span>
 						) : null}
 					</div>
-					<div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">
-						{view?.canEdit ? (
-							<Button
-								nativeButton={false}
-								render={<Link href="/settings" />}
-								size="sm"
-								variant="outline"
-							>
-								<SettingsIcon /> Edit profile
-							</Button>
-						) : (
-							<>
-								<ProfileMoreMenu
-									name={user.name}
-									serverIp={presence?.serverIp ?? ""}
-									steamId={user.steamId}
-								/>
-								{/* No direct messages on Titan: a message goes on the player's wall. */}
-								<Button
-									nativeButton={false}
-									render={
-										<Link
-											href={
-												`/u/${user.steamId}?tab=comments#profile-tabs` as Route
-											}
-											title={`Leave ${user.name} a message on their profile`}
-										/>
-									}
-									size="sm"
-									variant="outline"
-								>
-									<MessageSquareIcon />
-									{/* Icon only on phones, like X, so the row stays one line. */}
-									<span className="max-sm:sr-only">Message</span>
-								</Button>
-								<ProfileFollow name={user.name} steamId={user.steamId} />
-							</>
-						)}
-					</div>
+					<HeaderActions
+						canEdit={Boolean(view?.canEdit)}
+						name={user.name}
+						own={Boolean(view?.isOwner)}
+						serverIp={presence?.serverIp ?? ""}
+						steamId={user.steamId}
+					/>
 				</div>
 				<div className="mt-3 min-w-0 space-y-3">
 					<div className="min-w-0">
@@ -280,16 +312,21 @@ export function ProfileHeader({
 					</div>
 					{/* Career, season and collector levels, then a staff member's
 					    admin rank and level from admin XP (#1164, #1203) and the
-					    contributor level from GitHub work and the donor level
-					    (#676). A private profile shows only the career level. */}
+					    contributor level from GitHub work, the donor level (#676)
+					    and Hero, YouTube and Twitch levels (#1431). A private
+					    profile shows only the career level. */}
 					<PlayerLevels
 						career={user.level}
 						extra={
-							adminBadge || contributorLevel || donorLevel ? (
+							adminBadge ||
+							contributorLevel ||
+							donorLevel ||
+							roleLevels.length > 0 ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
-									<ProfileAdminXpChip badge={adminBadge} />
-									<ContributorLevelChip level={contributorLevel} />
-									<DonorLevelChip level={donorLevel} />
+									<ProfileAdminXpChip badge={adminBadge} who={who} />
+									<ContributorLevelChip level={contributorLevel} who={who} />
+									<DonorLevelChip level={donorLevel} who={who} />
+									<RoleLevelChips levels={roleLevels} who={who} />
 								</span>
 							) : null
 						}
@@ -308,7 +345,9 @@ export function ProfileHeader({
 						/>
 					) : null}
 					{view?.bio.html ? (
-						<Prose className="max-w-2xl" html={view.bio.html} />
+						<div data-profile-bio="">
+							<Prose className="max-w-2xl" html={view.bio.html} />
+						</div>
 					) : null}
 					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
 						<MemberCardBadge card={card} own={Boolean(view?.isOwner)} />
@@ -326,12 +365,15 @@ export function ProfileHeader({
 							</Meta>
 						) : null}
 						{view ? (
-							<Meta icon={<CalendarDaysIcon />}>{enlistedText(view)}</Meta>
+							<Meta icon={<CalendarDaysIcon />}>
+								<Enlisted at={view.enlisted.at} />
+							</Meta>
 						) : null}
 						{view?.customUrl ? (
 							<Meta icon={<LinkIcon />}>
 								<Link
 									className={LINK}
+									data-profile-link="custom"
 									href={`/profiles/${view.customUrl}` as Route}
 								>
 									titan.tf/profiles/{view.customUrl}
@@ -341,6 +383,7 @@ export function ProfileHeader({
 						<Meta icon={<SteamIcon />}>
 							<a
 								className={LINK}
+								data-profile-link="steam"
 								href={steamProfileUrl(user.steamId)}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -358,7 +401,13 @@ export function ProfileHeader({
 						name={user.name}
 						steamId={user.steamId}
 					/>
-					{view ? <BadgeShelf profile={view} steamId={user.steamId} /> : null}
+					{view ? (
+						<BadgeShelf
+							levels={{ adminBadge, contributorLevel, donorLevel, roleLevels }}
+							profile={view}
+							steamId={user.steamId}
+						/>
+					) : null}
 				</div>
 			</div>
 		</header>

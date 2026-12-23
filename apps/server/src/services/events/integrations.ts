@@ -10,9 +10,11 @@ import {
 	GameServerModel,
 	mongoose,
 	PatchModel,
+	UserChallengeModel,
 } from "@hype/db";
 
 import { challengeRewards, setRewards } from "../challenges/views";
+import { sharesLeft } from "../item-rewards/campaign";
 import { liveRowOf } from "../servers/live-state/read";
 
 export interface ChallengeSetRef {
@@ -41,7 +43,11 @@ export interface PatchRef {
 }
 
 export interface EventIntegrations {
-	challengeSet: (id: string) => Promise<EventChallenge | null>;
+	/** `viewerId`: with how far this player is. */
+	challengeSet: (
+		id: string,
+		viewerId?: string | null
+	) => Promise<EventChallenge | null>;
 	challengeSets: () => Promise<ChallengeSetOption[]>;
 	patch: (id: string, includeHidden: boolean) => Promise<PatchRef | null>;
 	serverStatus: (ip: string) => Promise<ServerStatus | null>;
@@ -63,17 +69,41 @@ const OFFLINE: ServerStatus = {
 	slots: 0,
 };
 
+/** How far a player is with a pack, by challenge id. Empty: not started. */
+async function progressOf(
+	setId: mongoose.Types.ObjectId,
+	viewerId: string | null | undefined
+): Promise<Map<string, { done: boolean; progress: number }>> {
+	if (!(viewerId && mongoose.isValidObjectId(viewerId))) {
+		return new Map();
+	}
+	const rows = await UserChallengeModel.find(
+		{ setId, userId: viewerId },
+		{ challengeId: 1, progress: 1, status: 1 }
+	).lean();
+	return new Map(
+		rows.map((r) => [
+			String(r.challengeId),
+			{ done: r.status === "completed", progress: Math.max(0, r.progress) },
+		])
+	);
+}
+
 const defaults: EventIntegrations = {
-	async challengeSet(id) {
+	async challengeSet(id, viewerId) {
 		if (!mongoose.isValidObjectId(id)) {
 			return null;
 		}
 		const doc = await ChallengeSetModel.findById(id, {
 			code: 1,
 			description: 1,
+			eventId: 1,
 			expiresAt: 1,
+			image: 1,
 			name: 1,
+			rewardPlayers: 1,
 			rewardRequirement: 1,
+			rewardsFrom: 1,
 			unlockAt: 1,
 		}).lean();
 		if (!doc) {
@@ -83,36 +113,53 @@ const defaults: EventIntegrations = {
 			{ setId: doc._id },
 			{ description: 1, name: 1, points: 1 }
 		)
-			.sort({ _id: 1 })
+			.sort({ position: 1, _id: 1 })
 			.limit(EVENT_PACK_TASKS)
 			.lean();
-		const [taskRewards, packRewards] = await Promise.all([
+		const [taskRewards, packRewards, mine] = await Promise.all([
 			challengeRewards(tasks.map((t) => t._id)),
 			setRewards([doc._id]),
+			progressOf(doc._id, viewerId),
 		]);
+		// The host gives their own items: how many players they still pay.
+		const left = doc.rewardsFrom
+			? await sharesLeft(new Map([...taskRewards, ...packRewards]))
+			: new Map<string, number>();
+		const rewardsLeft = (rewardId: unknown) => {
+			const n = left.get(String(rewardId));
+			return n === undefined
+				? {}
+				: { rewardsLeft: { left: n, players: doc.rewardPlayers ?? 0 } };
+		};
 		const iso = (d: Date | null | undefined) =>
 			d ? new Date(d).toISOString() : null;
 		return {
+			campaign: doc.eventId ? { joined: mine.size > 0 } : null,
 			code: orNull(doc.code),
 			description: doc.description ?? "",
 			expiresAt: iso(doc.expiresAt),
 			id: String(doc._id),
+			image: doc.image ?? "",
 			name: doc.name,
 			required: Math.max(0, doc.rewardRequirement ?? 0),
 			rewards: packRewards.get(String(doc._id)) ?? [],
+			...rewardsLeft(doc._id),
 			tasks: tasks.map((t) => ({
+				...mine.get(String(t._id)),
 				description: t.description ?? "",
 				goal: t.points ?? 1,
 				id: String(t._id),
 				name: t.name,
 				rewards: taskRewards.get(String(t._id)) ?? [],
+				...rewardsLeft(t._id),
 			})),
 			unlockAt: iso(doc.unlockAt),
 		};
 	},
 	async challengeSets() {
 		const docs = await ChallengeSetModel.find(
-			{},
+			// The campaign of an event belongs to that event only (#1495).
+			{ eventId: null },
 			{ categoryId: 1, code: 1, description: 1, name: 1 }
 		)
 			.sort({ _id: -1 })

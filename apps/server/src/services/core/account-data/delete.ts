@@ -8,6 +8,7 @@ import {
 	AccountModel,
 	ChatMessageModel,
 	DeviceSessionModel,
+	EventModel,
 	GalleryImageModel,
 	type mongoose,
 	ProfileModel,
@@ -145,6 +146,19 @@ async function clearWallCredit(
 	bump(tally.anonymised, "gallery_images", modifiedCount);
 }
 
+/** Take the player off the events they co-host; those belong to their host. */
+async function leaveCoHosted(
+	userId: mongoose.Types.ObjectId,
+	tally: Tally
+): Promise<void> {
+	const { modifiedCount } = await EventModel.updateMany(
+		{ coHostIds: userId },
+		{ $pull: { coHostIds: userId } },
+		{ timestamps: false }
+	);
+	bump(tally.anonymised, "events", modifiedCount);
+}
+
 /** Sign the player out everywhere: site sessions and app/device sessions. */
 async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 	await Promise.all([
@@ -182,6 +196,11 @@ export async function eraseAccount(
 		await clearWallCredit(subject.userId, tally);
 	} catch {
 		tally.failed.push("gallery_images");
+	}
+	try {
+		await leaveCoHosted(subject.userId, tally);
+	} catch {
+		tally.failed.push("events");
 	}
 	const ownedFailed = tally.failed.length > 0;
 	if (subject.steamId) {

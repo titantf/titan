@@ -11,6 +11,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { PriceNote, PriceTag, priceWords } from "./item-price";
 import { qualityColor, specNotes } from "./qualities";
 import { TradeTile } from "./trade-tile";
 
@@ -40,13 +41,15 @@ export function TradeItem({
 	const tone = qualityColor(item.spec.quality);
 	const notes = specNotes(item.spec);
 	const name = countedName(item.name, quantity);
-	const label = [name, ...notes].join(", ");
+	const { price } = item;
+	const worth = price ? [`worth ${priceWords(price, quantity)}`] : [];
+	const label = [name, ...notes, ...worth].join(", ");
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					// A button so the keyboard reaches the item's name: it is
-					// only written in the tooltip.
+					// A button so the keyboard reaches the item's name and full
+					// price: they are only written in the tooltip.
 					<button
 						aria-label={onChange ? `Change ${label}` : label}
 						className={cn(
@@ -66,6 +69,7 @@ export function TradeItem({
 					src={item.iconUrl}
 					tone={tone}
 				/>
+				{price ? <PriceTag price={price} quantity={quantity} /> : null}
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64">
 				<p className="font-semibold" style={{ color: tone }}>
@@ -74,6 +78,7 @@ export function TradeItem({
 				{notes.length > 0 ? (
 					<p className="text-xs opacity-80">{notes.join(" · ")}</p>
 				) : null}
+				{price ? <PriceNote price={price} quantity={quantity} /> : null}
 			</TooltipContent>
 		</Tooltip>
 	);
@@ -104,18 +109,18 @@ export function WantTile({ want }: { want: Want }) {
 export function TradeSide({
 	children,
 	name,
+	total,
 }: {
 	children: ReactNode;
 	name: string;
+	/** What the side comes to, under its items. */
+	total?: ReactNode;
 }) {
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields
-		<div
-			aria-label={name}
-			className="flex min-w-0 flex-wrap items-center gap-1.5"
-			role="group"
-		>
-			{children}
+		<div aria-label={name} className="min-w-0" role="group">
+			<div className="flex flex-wrap items-start gap-1.5">{children}</div>
+			{total}
 		</div>
 	);
 }

@@ -65,6 +65,19 @@ function showClock(bar: HTMLDivElement | null, run: Run) {
 	bar.dataset.low = String(run.clock < 0.3 && run.alive && run.started);
 }
 
+/** Knows when the stage can rest: scrolled away, with no climb under way. */
+function watchRest(canvas: HTMLCanvasElement) {
+	let seen = true;
+	const watcher = new IntersectionObserver((entries) => {
+		seen = entries.at(-1)?.isIntersecting ?? true;
+	});
+	watcher.observe(canvas);
+	return {
+		resting: (g: Game) => !seen && g.phase !== "playing",
+		stop: () => watcher.disconnect(),
+	};
+}
+
 /** Runs the 3D stage, the clock and the input for one climb. */
 export function useClimb(opts: {
 	clockRef: React.RefObject<HTMLDivElement | null>;
@@ -124,6 +137,7 @@ export function useClimb(opts: {
 		let frame = 0;
 		let gone = false;
 		let disposeStage: (() => void) | null = null;
+		const rest = watchRest(canvas);
 
 		const boot = async () => {
 			const tf = await import("@hype/tf-stage");
@@ -183,7 +197,7 @@ export function useClimb(opts: {
 			const loop = (now: number) => {
 				frame = requestAnimationFrame(loop);
 				const g = game.current;
-				if (!g) {
+				if (!g || rest.resting(g)) {
 					return;
 				}
 				const dt = Math.min(0.05, (now - last) / 1000);
@@ -221,6 +235,7 @@ export function useClimb(opts: {
 		return () => {
 			gone = true;
 			cancelAnimationFrame(frame);
+			rest.stop();
 			world.current?.dispose();
 			world.current = null;
 			disposeStage?.();

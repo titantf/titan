@@ -8,6 +8,7 @@ import type { ChangeEvent } from "../lib/change-stream";
 import { type Dispatcher, startDispatcher } from "./queue/dispatcher";
 import { armRules } from "./stream/arm-rules";
 import { armRoute } from "./stream/arming";
+import { medalRoutes } from "./stream/medal-routes";
 import { triggerRoute, triggerRules } from "./stream/triggers";
 import {
 	type JobStream,
@@ -44,7 +45,7 @@ export function queueRoute(dispatcher: Dispatcher): StreamRoute {
 	};
 }
 
-/** Every route of the job stream. */
+/** Every route of the job stream but the medals' (./stream/medal-routes.ts). */
 export const jobStreamRoutes = (dispatcher: Dispatcher): StreamRoute[] => [
 	queueRoute(dispatcher),
 	...armRules.map(armRoute),
@@ -70,7 +71,8 @@ export async function startLiveJobs(
 	const dispatcher = startDispatcher();
 	let stream: JobStream | null = null;
 	try {
-		stream = await startJobStream(jobStreamRoutes(dispatcher), {
+		const routes = [...jobStreamRoutes(dispatcher), ...(await medalRoutes())];
+		stream = await startJobStream(routes, {
 			...options,
 			onState: (up) => dispatcher.setStreamUp(up),
 		});

@@ -1,14 +1,15 @@
 # Machine Attacks only server
 
-The DE and VA servers on titan-mm-eu-1 and titan-mm-us-1 run Machine Attacks only since 21 Dec 2026
-(titantf/titan#1193). Before that they ran the old Multi-Mod modes as "x1000". They are set up like
-HK 2 MvM ([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_PLUGINS`, `TITAN_SM_STOCK`,
-`TITAN_HUB_PLUGINS`, 32 slots and 10 defenders. Their copies of the MvM hub plugins (`comcycle`,
+The DE server on titan-mm-eu-1 runs Machine Attacks only since 21 Dec 2026 (titantf/titan#1193); before
+that it ran the old Multi-Mod modes as "x1000". Its US twin, titan-mm-us-1, is
+[closed](CLOSED-SERVERS.md) since 23 Dec 2026. It is set up like HK 2 MvM
+([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_PLUGINS`, `TITAN_SM_STOCK`,
+`TITAN_HUB_PLUGINS`, 32 slots and 10 defenders. Its copies of the MvM hub plugins (`comcycle`,
 `mvm_mobileupgrades` ...) sit in `plugins/disabled/archive/hub-aot/` and `hub-dev/`, which setup also
 searches; they are the same builds as HK 2's `plugins/disabled/hub/`. These lines of `server.env` differ:
 
 ```bash
-TITAN_HOSTNAME="titan.tf DE | Machine Attacks"   # "titan.tf US | Machine Attacks" on titan-mm-us-1
+TITAN_HOSTNAME="titan.tf DE | Machine Attacks"
 TITAN_MAP=mvm_ma_ep1_3_v4
 TITAN_GAMEMODES=mvm
 TITAN_MVM_DEFENDERS=10
@@ -30,7 +31,7 @@ the unit from `setup.sh` starts on `TITAN_MAP` through `boot-map.sh`. A copy is 
 `/srv/titan/state/backup-1193-20261221/`.
 
 `TITAN_PLUGINS` must list `titan-revives` (#901). The release follower only updates plugins a server
-already has, and setup moves every titan plugin it is not told to load into `plugins/disabled/`, so
+already has, and setup moves every Titan plugin it is not told to load into `plugins/disabled/`, so
 without it a setup run turns revive markers off. The line was added to `server.env` on all seven servers
 on 21 Dec (they had the hand-copied file only).
 
@@ -62,7 +63,7 @@ reason for each, and the plugin `ma-weapon-bans` live in the public repo
 [titantf/Machine-Attacks](https://github.com/titantf/Machine-Attacks); change the list there. The map
 configs (`game/custom/mvm/map-cfg`) load it from `plugins/disabled/`, `setup-addons.sh` installs its first
 release, and `plugin-pull` keeps it on the newest one: every Machine Attacks server's sources file has
-the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, More help, and on
+the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, This server, and on
 titan.tf (rules page and the server's page), which reads `weapon-bans.json` from the repo.
 
 On titan.tf the two servers have an empty registry `alias` and the tag `mvm` (admin servers page). The

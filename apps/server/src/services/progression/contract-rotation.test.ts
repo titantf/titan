@@ -25,7 +25,12 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { pickTurns, TURNS_PER_DAY } from "./contract-rotation";
+import {
+	MACHINE_ATTACKS_TURNS,
+	pickAtRandom,
+	pickTurns,
+	TURNS_PER_DAY,
+} from "./contract-rotation";
 import { restockContracts } from "./contracts";
 
 setDefaultTimeout(60_000);
@@ -53,7 +58,8 @@ async function makeContracts(
 	count: number,
 	name: string,
 	extra: Record<string, unknown> = {},
-	category?: "class" | "job" | "side"
+	category?: "class" | "job" | "side",
+	map?: string
 ) {
 	const rows = await ContractModel.insertMany(
 		Array.from({ length: count }, (_, i) => ({
@@ -65,7 +71,12 @@ async function makeContracts(
 		}))
 	);
 	await ContractTaskModel.insertMany(
-		rows.map((r) => ({ contractId: r._id, description: "Kills", goal: 5 }))
+		rows.map((r) => ({
+			contractId: r._id,
+			description: "Kills",
+			goal: 5,
+			...(map ? { data: { map } } : {}),
+		}))
 	);
 	if (category) {
 		await GameContractMetaModel.insertMany(
@@ -103,6 +114,72 @@ describe("pickTurns", () => {
 	test("nothing new once the day is full", () => {
 		const waiting = [at("a", 5), at("b", 5), at("c", null)];
 		expect(pickTurns(waiting, 2, midnight(5), asIs).fresh).toEqual([]);
+	});
+});
+
+describe("pickAtRandom", () => {
+	const at = (id: string, day: number | null) => ({
+		id,
+		lastOfferedAt: day === null ? null : midnight(day),
+	});
+	const asIs = <T>(items: readonly T[]) => [...items];
+
+	test("yesterday's come last, however long the others waited", () => {
+		const waiting = [at("a", 4), at("b", 3), at("c", 1), at("d", null)];
+		const { fresh } = pickAtRandom(waiting, 3, midnight(5), asIs);
+		expect(fresh.map((c) => c.id)).toEqual(["b", "c", "d"]);
+		const all = pickAtRandom(waiting, 4, midnight(5), asIs);
+		expect(all.fresh.map((c) => c.id)).toEqual(["b", "c", "d", "a"]);
+	});
+
+	test("today's picks stay and use up the turns", () => {
+		const waiting = [at("a", 5), at("b", null), at("c", 5)];
+		const { fresh, kept } = pickAtRandom(waiting, 2, midnight(5), asIs);
+		expect(kept.map((c) => c.id)).toEqual(["a", "c"]);
+		expect(fresh).toEqual([]);
+	});
+});
+
+describe("Machine Attacks jobs (#1482)", () => {
+	test("every day has at least two, none of the day before, no more jobs in all", async () => {
+		await makeContracts(TURNS_PER_DAY.job * 2, "Pool", {}, "job");
+		const episodes = new Set([
+			...(await makeContracts(5, "Any", {}, "job", "mvm_ma_ep*")),
+			...(await makeContracts(4, "One", {}, "job", "mvm_ma_ep3_*")),
+		]);
+		let before: string[] = [];
+		for (const day of [0, 1, 2, 3, 4]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one day after the other
+			await restock(midnight(day));
+			const board = await onBoard(midnight(day));
+			expect(board).toHaveLength(TURNS_PER_DAY.job);
+			const today = board.filter((id) => episodes.has(id));
+			expect(today).toHaveLength(MACHINE_ATTACKS_TURNS);
+			expect(today.length).toBeGreaterThanOrEqual(2);
+			expect(today.filter((id) => before.includes(id))).toEqual([]);
+			before = today;
+		}
+	});
+
+	test("a job for an episode out of play is never offered", async () => {
+		const gone = "mvm_ma_ep99_*";
+		const out = [
+			...(await makeContracts(3, "Gone", {}, "job", gone)),
+			...(await makeContracts(
+				1,
+				"Festive",
+				{ event: "christmas" },
+				"job",
+				gone
+			)),
+		];
+		const [playable] = await makeContracts(1, "One", {}, "job", "mvm_ma_ep3_*");
+		await makeContracts(3, "Pool", {}, "job");
+		await restock(midnight(0));
+		const board = await onBoard(midnight(0));
+		expect(board).toContain(playable ?? "");
+		expect(board.filter((id) => out.includes(id))).toEqual([]);
+		expect(board).toHaveLength(4);
 	});
 });
 

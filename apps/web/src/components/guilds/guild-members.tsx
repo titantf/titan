@@ -33,7 +33,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Num } from "@/components/core/num";
-import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -73,7 +73,11 @@ function Player({
 			>
 				{name}
 			</span>
-			{showLevel ? <PlayerLevel steamId={steamId} /> : null}
+			{showLevel ? (
+				<PlayerLevel marks={false} steamId={steamId} />
+			) : (
+				<PlayerRole steamId={steamId} />
+			)}
 		</PlayerLink>
 	);
 }

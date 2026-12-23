@@ -1,3 +1,5 @@
+import { roleMarkFor } from "@hype/contracts/role-marks";
+import { RoleMark } from "@hype/site/components/social/role-mark";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { LogOutIcon, SquareUserIcon, WifiOffIcon } from "lucide-react";
@@ -10,6 +12,7 @@ import { LevelChip } from "../components/level-chip";
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
+import { accountRole } from "../lib/account-role";
 import { needsAge } from "../lib/age";
 import {
 	formatCredits,
@@ -19,13 +22,6 @@ import {
 } from "../lib/format";
 import { keys, useAccount, useCommand } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
-
-/** Staff role names; the owner (root) is called Admin too (#767). */
-const ROLE_LABEL: Record<string, string> = {
-	admin: "Admin",
-	mod: "Mod",
-	root: "Admin",
-};
 
 const BALANCES = [
 	{
@@ -129,8 +125,7 @@ export function AccountPage() {
 
 	const { balances } = me;
 	const { steamId } = me.user;
-	const role =
-		me.user.role === "user" ? null : (ROLE_LABEL[me.user.role] ?? me.user.role);
+	const mark = roleMarkFor(accountRole(me), me.plus);
 	return (
 		<>
 			<PageHeader
@@ -158,16 +153,7 @@ export function AccountPage() {
 							<h2 className="truncate font-display font-extrabold text-2xl leading-tight tracking-tight">
 								{me.user.name}
 							</h2>
-							{me.plus ? (
-								<span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand-text text-xs">
-									Titan+
-								</span>
-							) : null}
-							{role ? (
-								<span className="shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-background text-xs">
-									{role}
-								</span>
-							) : null}
+							{mark ? <RoleMark className="size-4.5" kind={mark} /> : null}
 						</div>
 						<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
 							<LevelChip level={me.level} long />

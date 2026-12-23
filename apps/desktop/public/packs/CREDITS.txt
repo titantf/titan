@@ -134,6 +134,10 @@ mode-ff2
   cover.webp: Titan site art, cover-freak.webp
   logo.webp: TF2 Wiki, File:FF2_GROUP_PHOTO.png (wiki.teamfortress.com/wiki/File:FF2_GROUP_PHOTO.png)
 
+mode-sf2, maps-slender
+  cover.webp: Titan site art, cover-slender.webp
+  logo.webp: Titan site art, slender-disc.webp
+
 extras/mvm-hud/logo.webp: Machine Attacks site art, logo.webp
 
 Team Fortress 2 pictures and icons are property of Valve. Map menu photos belong to each map's authors.

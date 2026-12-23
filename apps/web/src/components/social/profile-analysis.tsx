@@ -25,6 +25,7 @@ import type {
 	AnalysisRange,
 	ProfileAnalysis,
 } from "@/components/social/types";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 
@@ -135,12 +136,14 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 /** profiles.php Analysis tab: sessions + hours by time window, favourite servers, team split. */
 export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 	const [range, setRange] = useState<AnalysisRange>("week");
+	const timezone = useViewerZone();
 	const analysis = useQuery({
 		queryFn: () =>
 			api.get<ProfileAnalysis>(`/api/social/profiles/${steamId}/analysis`, {
 				range,
+				timezone,
 			}),
-		queryKey: ["social", "profile-analysis", steamId, range],
+		queryKey: ["social", "profile-analysis", steamId, range, timezone],
 	});
 	return (
 		<div className="space-y-3">
@@ -186,7 +189,7 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 						<Card size="sm">
 							<CardHeader>
 								<CardTitle>Sessions</CardTitle>
-								<CardDescription>Server connects (UTC)</CardDescription>
+								<CardDescription>Server connects</CardDescription>
 							</CardHeader>
 							<CardContent>
 								<Bars
@@ -199,7 +202,7 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 						<Card size="sm">
 							<CardHeader>
 								<CardTitle>Playtime</CardTitle>
-								<CardDescription>Hours played (UTC)</CardDescription>
+								<CardDescription>Hours played</CardDescription>
 							</CardHeader>
 							<CardContent>
 								<Bars

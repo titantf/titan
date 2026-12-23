@@ -13,6 +13,7 @@ import {
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 
 import { SAMPLE_LEDGER_CHART } from "./exchange-sample";
@@ -284,7 +285,7 @@ function Plot({
 					<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
-								{label} balance, in and out per day (UTC)
+								{label} balance, in and out per day
 							</caption>
 							<thead className="sticky top-0 bg-muted">
 								<tr>
@@ -351,9 +352,19 @@ export function LedgerChartPanel({
 }) {
 	const headingId = useId();
 	const [active, setActive] = useState<number | null>(null);
+	const timezone = useViewerZone();
 	const { data, error, isPending, refetch } = useQuery({
-		queryFn: () => api.get<LedgerChart>(path, { currency, from, to }),
-		queryKey: ["commerce", "ledger", "chart", path, currency, from, to],
+		queryFn: () => api.get<LedgerChart>(path, { currency, from, timezone, to }),
+		queryKey: [
+			"commerce",
+			"ledger",
+			"chart",
+			path,
+			currency,
+			from,
+			to,
+			timezone,
+		],
 	});
 	return (
 		<section

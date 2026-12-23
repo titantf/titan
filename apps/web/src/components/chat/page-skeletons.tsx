@@ -55,7 +55,7 @@ export function TablePageSkeleton({
 		<SampleSkeleton id={id} label={label}>
 			<PageHeader description={description} title={title} />
 			{toolbar ? <div className="mb-4">{toolbar}</div> : null}
-			<div className="overflow-x-auto rounded-lg border">
+			<div className="overflow-x-auto rounded-lg bg-tint">
 				<Table>
 					<TableHeader>
 						<TableRow>

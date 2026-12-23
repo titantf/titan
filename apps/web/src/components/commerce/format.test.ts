@@ -2,7 +2,12 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { billingAction, goalSummary } from "./format";
+import {
+	billingAction,
+	cardPrice,
+	goalSummary,
+	subscriptionText,
+} from "./format";
 import type { BillingHistory } from "./types";
 
 describe("goalSummary", () => {
@@ -48,11 +53,56 @@ describe("billingAction", () => {
 				slug: "titan-plus",
 				status: "fulfilled",
 			})),
+			subscription: null,
 		}) as unknown as BillingHistory;
 
 	test("the Polar portal only for accounts with card payments", () => {
-		expect(billingAction(history(1))).toBe("portal");
+		expect(billingAction(history(1))).toBe("receipts");
+		expect(
+			billingAction({
+				...history(1),
+				subscription: {
+					cancelAtPeriodEnd: false,
+					currentPeriodEnd: null,
+					status: "active",
+				},
+			})
+		).toBe("subscription");
 		expect(billingAction(history(0))).toBe("plus");
 		expect(billingAction(null)).toBe("plus");
+	});
+});
+
+describe("cardPrice", () => {
+	const plan = {
+		amountCents: 239,
+		currency: "USD",
+		interval: "month",
+		intervalCount: 1,
+	};
+
+	test("names the price and how often it is paid", () => {
+		expect(cardPrice(plan)).toBe("$2.39 per month");
+		expect(cardPrice({ ...plan, amountCents: 699, intervalCount: 3 })).toBe(
+			"$6.99 every 3 months"
+		);
+	});
+});
+
+describe("subscriptionText", () => {
+	const sub = {
+		cancelAtPeriodEnd: false,
+		currentPeriodEnd: "2027-01-23T12:00:00.000Z",
+		status: "active",
+	};
+
+	test("says when it renews, when it ends, or that a payment failed", () => {
+		expect(subscriptionText(sub)).toStartWith("Titan+ renews on Jan 23, 2027.");
+		expect(subscriptionText({ ...sub, cancelAtPeriodEnd: true })).toBe(
+			"Cancelled: your card is not charged again. Your paid month runs until Jan 23, 2027."
+		);
+		expect(subscriptionText({ ...sub, status: "past_due" })).toContain(
+			"did not go through"
+		);
 	});
 });

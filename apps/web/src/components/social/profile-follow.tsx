@@ -10,18 +10,15 @@ import { FollowButton } from "@/components/social/follow-button";
 
 import { useBlockStatus, useSetBlock } from "./block-queries";
 
-export function ProfileFollow({
+/** Unblock this player: in the header and in place of their posts. */
+export function UnblockButton({
 	name,
 	steamId,
 }: {
 	name: string;
 	steamId: string;
 }) {
-	const status = useBlockStatus(steamId);
 	const setBlock = useSetBlock(steamId, name);
-	if (!status.data?.blocked) {
-		return <FollowButton prompt steamId={steamId} />;
-	}
 	return (
 		<Button
 			aria-label={`Unblock ${name}`}
@@ -35,5 +32,20 @@ export function ProfileFollow({
 			<CircleSlashIcon />
 			Unblock
 		</Button>
+	);
+}
+
+export function ProfileFollow({
+	name,
+	steamId,
+}: {
+	name: string;
+	steamId: string;
+}) {
+	const status = useBlockStatus(steamId);
+	return status.data?.blocked ? (
+		<UnblockButton name={name} steamId={steamId} />
+	) : (
+		<FollowButton prompt steamId={steamId} />
 	);
 }

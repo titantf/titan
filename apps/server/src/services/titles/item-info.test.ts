@@ -55,6 +55,48 @@ describe("title item backfill (#1281)", () => {
 		);
 	});
 
+	test("a title of the day takes its new name, unless staff renamed it (#1432)", () => {
+		const done = {
+			description: "Won for gifting.",
+			quality: "Mythic",
+			titleKey: "leaderboard.daily.gift-giver",
+		};
+		const fix = titleItemFix(row({ ...done, name: "Title: Gift Giver" }), 0);
+		expect(fix).toEqual({
+			name: "Title: Secret Saxton",
+			searchName: itemSearchName("Mythic", "Title: Secret Saxton"),
+		});
+		expect(
+			titleItemFix(row({ ...done, name: "Title: Secret Saxton" }), 0)
+		).toBeNull();
+		expect(titleItemFix(row({ ...done, name: "Title: Santa" }), 0)).toBeNull();
+		// The same words on another title are not the title of the day.
+		expect(
+			titleItemFix(
+				row({
+					...done,
+					name: "Title: Gift Giver",
+					quality: "Legendary",
+					titleKey: null,
+				}),
+				0
+			)
+		).toBeNull();
+	});
+
+	test("a region owner takes its region's colour, unless staff chose one (#1432)", () => {
+		const done = {
+			description: "Won for a week.",
+			quality: "Legendary",
+			titleKey: "leaderboard.region.sea",
+		};
+		expect(titleItemFix(row({ ...done, function: "E7B53B" }), 0)).toEqual({
+			function: "35D6BE",
+		});
+		expect(titleItemFix(row({ ...done, function: "35D6BE" }), 0)).toBeNull();
+		expect(titleItemFix(row({ ...done, function: "FFFFFF" }), 0)).toBeNull();
+	});
+
 	test("a title that has both changes nothing (idempotent)", () => {
 		const done = row({
 			description: "Staff wrote this.",

@@ -12,7 +12,6 @@ import type { CursorPage } from "@hype/contracts/pagination";
 import type { ProfileTrades as Trades } from "@hype/contracts/profile-trades";
 import type { Listing } from "@hype/contracts/tf2-trading";
 import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
-import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyContent,
@@ -36,13 +35,11 @@ import { TRADES_KEY } from "@/components/tf2/outpost/use-trades";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 
+import { OwnTradeButtons } from "./own-trade-buttons";
 import { ForSale, RecentTrades, TradesSection } from "./profile-trades-market";
 
 /** Titan trade posts read for the tab (the board's largest page is 30). */
 const TITAN_POSTS = 20;
-
-const POST_HREF = "/market?tab=tf2&show=post" as Route;
-const SELL_HREF = "/market?tab=mine" as Route;
 
 type OutpostRow = ReturnType<typeof mergeByBump>[number];
 
@@ -107,12 +104,12 @@ function OutpostTrades({
 						href={`/market?tab=tf2&kind=titan&user=${steamId}` as Route}
 						prefetch={false}
 					>
-						All their titan trades
+						All their Titan trades
 					</Link>
 				) : null
 			}
 			count={more ? `${rows.length}+` : String(rows.length)}
-			note="Open trades for titan items and TF2 items, last bumped first."
+			note="Open trades for Titan items and TF2 items, last bumped first."
 			title="On the Outpost"
 		>
 			{tf2.error ? (
@@ -128,7 +125,7 @@ function OutpostTrades({
 					className="rounded-xl bg-card"
 					error={titan.error}
 					onRetry={() => titan.refetch()}
-					title="Couldn't load the titan trades"
+					title="Couldn't load the Titan trades"
 				/>
 			) : null}
 			{rows.length > 0 ? (
@@ -184,7 +181,7 @@ function PrivateTrades({ message }: { message: string }) {
 	);
 }
 
-function NoTrades({ own }: { own: boolean }) {
+function NoTrades({ own, steamId }: { own: boolean; steamId: string }) {
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
@@ -200,20 +197,7 @@ function NoTrades({ own }: { own: boolean }) {
 			</EmptyHeader>
 			{own ? (
 				<EmptyContent className="flex-row flex-wrap justify-center">
-					<Link
-						className={buttonVariants({ size: "sm" })}
-						href={POST_HREF}
-						prefetch={false}
-					>
-						Post a trade
-					</Link>
-					<Link
-						className={buttonVariants({ size: "sm", variant: "secondary" })}
-						href={SELL_HREF}
-						prefetch={false}
-					>
-						Sell on the Market
-					</Link>
+					<OwnTradeButtons steamId={steamId} />
 				</EmptyContent>
 			) : null}
 		</Empty>
@@ -254,10 +238,15 @@ export function ProfileTrades({ steamId }: { steamId: string }) {
 		Boolean(outpost.tf2.error) ||
 		Boolean(outpost.titan.error);
 	if (!outpostShown && listings.length === 0 && recent.length === 0) {
-		return <NoTrades own={own} />;
+		return <NoTrades own={own} steamId={steamId} />;
 	}
 	return (
 		<div className="space-y-8">
+			{own ? (
+				<div className="flex flex-wrap gap-2">
+					<OwnTradeButtons steamId={steamId} />
+				</div>
+			) : null}
 			{outpostShown ? (
 				<OutpostTrades
 					meId={me.data?.user.id ?? null}

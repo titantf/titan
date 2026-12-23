@@ -1,8 +1,9 @@
 // server-admin reads: GET /server/welcome, /server/commands, /server/content
 // and the bootstrap server sections (server, version, sponsor, welcome,
-// commands, content).
+// commands, content, applications).
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
+import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
 	GameContentFileModel,
 	GameServerModel,
@@ -161,6 +162,20 @@ describe("GET /server/content", () => {
 });
 
 describe("bootstrap server sections", () => {
+	test("applications: the card designer switch, as titan-chat reads it", async () => {
+		const sim = await createSimServer(app);
+		const boot = await getJson<{
+			flat: Record<string, string>;
+			sections: Record<string, Record<string, unknown>>;
+		}>(sim, "/bootstrap");
+		expect(boot.body.sections.applications).toEqual({
+			cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN,
+		});
+		expect(boot.body.flat["applications.cardDesigner"]).toBe(
+			CARD_DESIGNER_APPLICATIONS_OPEN ? "1" : "0"
+		);
+	});
+
 	test("server, version and sponsor", async () => {
 		const sim = await createSimServer(app, {
 			address: "203.0.113.7:27015",

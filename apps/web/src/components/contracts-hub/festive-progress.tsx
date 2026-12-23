@@ -11,7 +11,9 @@ import { Badge } from "@hype/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { SnowflakeIcon } from "lucide-react";
 import Link from "next/link";
+import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
 import {
@@ -45,34 +47,44 @@ export function FestiveMark({
 	);
 }
 
-/** One line of progress for a given GET /api/flair/mine answer. */
+/**
+ * One line of progress for a given GET /api/flair/mine answer, beside a
+ * picture of the reward. `steamId` is the viewer's, so "Show other players'
+ * flair" never hides the picture.
+ */
 export function FestiveProgressView({
 	mine,
 	reward,
+	steamId,
 }: {
 	mine: Pick<FlairMine, "owned" | "seasonProgress"> | undefined;
 	reward: FlairItem;
+	steamId?: string;
 }) {
 	const count = festiveProgress(reward, mine);
 	if (!count) {
 		return null;
 	}
 	return (
-		<p
-			className="flex items-start gap-2 text-sm"
+		<div
+			className="flex items-center gap-3 text-sm"
 			data-festive-progress={count.earned ? "earned" : "open"}
 		>
-			<SnowflakeIcon
+			<span
 				aria-hidden="true"
-				className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-			/>
+				className="grid h-12 w-10 shrink-0 place-items-end justify-center pb-1"
+			>
+				<PlayerAvatar flair={{ [reward.kind]: reward.id }} steamId={steamId}>
+					<span className="block size-8 rounded-full bg-muted" />
+				</PlayerAvatar>
+			</span>
 			<Link
 				className="min-w-0 font-medium underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
 				href={SEASON_REWARD_HREF}
 			>
 				{count.text}
 			</Link>
-		</p>
+		</div>
 	);
 }
 
@@ -89,6 +101,7 @@ export function FestiveProgress({
 	nowMs: number;
 }) {
 	const reward = hubFestiveReward(contracts, nowMs);
+	const { data: me } = useMe();
 	const { data } = useQuery({
 		enabled: reward !== null,
 		queryFn: () => api.get<FlairMine>("/api/flair/mine"),
@@ -97,5 +110,11 @@ export function FestiveProgress({
 	if (!reward) {
 		return null;
 	}
-	return <FestiveProgressView mine={data} reward={reward} />;
+	return (
+		<FestiveProgressView
+			mine={data}
+			reward={reward}
+			steamId={me?.profile?.steamId}
+		/>
+	);
 }

@@ -51,8 +51,6 @@ import lotteryWeekDark from "../../../../fumadocs/public/figures/lottery-week.da
 import lotteryWeekLight from "../../../../fumadocs/public/figures/lottery-week.light.svg";
 import marketListingLifecycleDark from "../../../../fumadocs/public/figures/market-listing-lifecycle.dark.svg";
 import marketListingLifecycleLight from "../../../../fumadocs/public/figures/market-listing-lifecycle.light.svg";
-import progressSyncDark from "../../../../fumadocs/public/figures/progress-sync.dark.svg";
-import progressSyncLight from "../../../../fumadocs/public/figures/progress-sync.light.svg";
 import progressionDark from "../../../../fumadocs/public/figures/progression.dark.svg";
 import progressionLight from "../../../../fumadocs/public/figures/progression.light.svg";
 import reportEvidenceDark from "../../../../fumadocs/public/figures/report-evidence.dark.svg";
@@ -132,7 +130,6 @@ export const figureFiles: Record<FigureName, FigureFiles> = {
 		dark: marketListingLifecycleDark,
 		light: marketListingLifecycleLight,
 	},
-	"progress-sync": { dark: progressSyncDark, light: progressSyncLight },
 	progression: { dark: progressionDark, light: progressionLight },
 	"report-evidence": { dark: reportEvidenceDark, light: reportEvidenceLight },
 	rules: { dark: rulesDark, light: rulesLight },

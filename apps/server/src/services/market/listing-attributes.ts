@@ -1,10 +1,10 @@
 // What one listed copy carries beyond its catalogue item, read from the
 // listing's `snapshot` (the inventory row the listing was made from). Pure.
 //
-// A Titan inventory row has no level, custom name, effect or killstreak of its
-// own: `favourite`, `loadoutSlot` and `paidPrice` are the seller's private
-// state and are never shown; what is left is the stack size and the copy
-// number the row kept from the old site.
+// `favourite`, `loadoutSlot` and `paidPrice` are the seller's private state
+// and are never shown; what is left is the stack size and the copy number the
+// row kept from the old site. The effect of an Unusual title (#1449) is on the
+// listing's `item` (./listing-views.ts).
 import type { ListingAttributes } from "@hype/contracts/market-browse";
 
 /** Stacks above this are treated as broken data and shown as a single copy. */

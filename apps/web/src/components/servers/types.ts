@@ -44,6 +44,8 @@ export interface ServerState {
 	pingId: string;
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ members and staff (#1479). */
+	reserved?: number;
 	seeding: boolean;
 	slots: number;
 	smVersion: string;

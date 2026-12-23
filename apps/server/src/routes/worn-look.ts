@@ -29,7 +29,6 @@ export const wornLookRoutes = new Hono<AppEnv>()
 	.get(
 		"/players/:steamId",
 		describe({
-			errors: [{ code: "NOT_FOUND", status: 404 }],
 			response: wornLooksSchema,
 			summary: "What a player last wore in game, per class",
 			tags: ["social"],

@@ -40,6 +40,16 @@
 #define TITAN_EV_SIDEQUESTS_START_CLASS "progress"
 #define TITAN_EV_SIDEQUESTS_START_FLAGS (TitanEmit_ServerScoped)
 
+// teamcontracts.complete [value] server-scoped, v1
+#define TITAN_EV_TEAMCONTRACTS_COMPLETE "teamcontracts.complete"
+#define TITAN_EV_TEAMCONTRACTS_COMPLETE_CLASS "value"
+#define TITAN_EV_TEAMCONTRACTS_COMPLETE_FLAGS (TitanEmit_ServerScoped)
+
+// teamcontracts.start [progress] server-scoped, v1
+#define TITAN_EV_TEAMCONTRACTS_START "teamcontracts.start"
+#define TITAN_EV_TEAMCONTRACTS_START_CLASS "progress"
+#define TITAN_EV_TEAMCONTRACTS_START_FLAGS (TitanEmit_ServerScoped)
+
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
 #define TITAN_COUNTER_MISSION "mission"
 #define TITAN_COUNTER_QUEST "quest"
@@ -82,4 +92,54 @@ stock int TitanMission_Goal(int base, int humans)
 stock int TitanMission_PlayingTo(int humans)
 {
 	return TitanMission_Goal(TITAN_MISSION_SCALE_SCORE_PER_HUMAN * TITAN_MISSION_SCALE_REFERENCE_HUMANS, humans);
+}
+
+// ---- tuning TEAM_CONTRACT_REWARDS (shared with the server and the docs) ----
+#define TITAN_TEAM_CONTRACT_REWARDS_EASY_ITEM_PERCENT 10
+#define TITAN_TEAM_CONTRACT_REWARDS_EASY_XP 500
+#define TITAN_TEAM_CONTRACT_REWARDS_EPIC_ITEM_PERCENT 100
+#define TITAN_TEAM_CONTRACT_REWARDS_EPIC_XP 3500
+#define TITAN_TEAM_CONTRACT_REWARDS_HARD_ITEM_PERCENT 50
+#define TITAN_TEAM_CONTRACT_REWARDS_HARD_XP 2000
+#define TITAN_TEAM_CONTRACT_REWARDS_NORMAL_ITEM_PERCENT 25
+#define TITAN_TEAM_CONTRACT_REWARDS_NORMAL_XP 1000
+
+/** Difficulty of a team contract entry: 0 easy, 1 normal, 2 hard, 3 epic (an unknown entry is easy). */
+stock int TitanTeamContract_Difficulty(const char[] entry)
+{
+	char key[40];
+	FormatEx(key, sizeof(key), ",%s,", entry);
+	if (StrContains(",escort,protect,defend,destroy,extract,line,buster,medic,wanted,king,wager,heist,cart,defuse,sniper,", key) != -1)
+	{
+		return 1;
+	}
+	if (StrContains(",noupgrades,nest,tank,laststand,fort,", key) != -1)
+	{
+		return 2;
+	}
+	return StrContains(",goal,", key) != -1 ? 3 : 0;
+}
+
+/** Base XP each contributor of a won `entry` gets; the server pays it. */
+stock int TitanTeamContract_Xp(const char[] entry)
+{
+	switch (TitanTeamContract_Difficulty(entry))
+	{
+		case 1: return TITAN_TEAM_CONTRACT_REWARDS_NORMAL_XP;
+		case 2: return TITAN_TEAM_CONTRACT_REWARDS_HARD_XP;
+		case 3: return TITAN_TEAM_CONTRACT_REWARDS_EPIC_XP;
+	}
+	return TITAN_TEAM_CONTRACT_REWARDS_EASY_XP;
+}
+
+/** Percent chance of one random item for each contributor of a won `entry`. */
+stock int TitanTeamContract_ItemPercent(const char[] entry)
+{
+	switch (TitanTeamContract_Difficulty(entry))
+	{
+		case 1: return TITAN_TEAM_CONTRACT_REWARDS_NORMAL_ITEM_PERCENT;
+		case 2: return TITAN_TEAM_CONTRACT_REWARDS_HARD_ITEM_PERCENT;
+		case 3: return TITAN_TEAM_CONTRACT_REWARDS_EPIC_ITEM_PERCENT;
+	}
+	return TITAN_TEAM_CONTRACT_REWARDS_EASY_ITEM_PERCENT;
 }

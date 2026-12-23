@@ -5,6 +5,7 @@
 // fragments) and quests-law (`alterQuest`). Every consumed row goes through
 // inventory `consumeAndRelease`, which also unequips the definition when the
 // last copy is gone (`pruneLoadout`).
+import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	GameEventModel,
 	InventoryItemModel,
@@ -169,13 +170,17 @@ async function openChestUse(
 	const items: GrantedItem[] = reward
 		? [toGranted(reward, opened.inventoryId, owner.steamId)]
 		: [];
+	// "Unusual Title: Boss (Burning Flames)" (#1449).
+	const kept = opened.unusual
+		? `${unusualName(opened.unusual, opened.item.name)} (${opened.unusual.name})`
+		: opened.item.name;
 	return {
 		...emptyResult(
 			item,
 			"chest",
 			opened.goldenKey
-				? `Golden Key: rolled ${opened.item.name} and ${opened.goldenKey.other.name}, kept ${opened.item.name}`
-				: `You have unboxed: ${opened.item.name}`
+				? `Golden Key: rolled ${kept} and ${opened.goldenKey.other.name}, kept ${kept}`
+				: `You have unboxed: ${kept}`
 		),
 		items,
 		upgraded: opened.upgraded,
@@ -312,7 +317,7 @@ export async function applyUse(
 			return emptyResult(
 				item,
 				kind,
-				"Your quest replace timer has been reset."
+				"Your daily contract replace timer has been reset."
 			);
 		case "cheatCode": {
 			const def = cheatDefOf(ctx, item);

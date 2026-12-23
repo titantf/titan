@@ -197,7 +197,7 @@ export function HubPanel({
 			aria-labelledby="hub-panel"
 			className={cn("flex flex-col gap-3", className)}
 		>
-			<section className="overflow-hidden rounded-2xl border bg-card">
+			<section className="overflow-hidden rounded-2xl bg-card">
 				<h2
 					className="border-b px-4 py-3 font-display font-extrabold text-lg uppercase leading-none"
 					id="hub-panel"

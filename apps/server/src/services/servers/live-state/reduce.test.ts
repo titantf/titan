@@ -6,7 +6,7 @@ import { mongoose } from "@hype/db";
 
 import { applyA2sAnswer, applyA2sMiss } from "./reduce-a2s";
 import { applyPluginChange } from "./reduce-plugin";
-import { emptyLive, isLive, visibleDigest } from "./state";
+import { awayMs, emptyLive, isLive, visibleDigest } from "./state";
 import { a2sInfo, heartbeatInput } from "./testing";
 import type { LiveState, PluginChange, Stamp } from "./types";
 
@@ -73,6 +73,20 @@ describe("A2S liveness", () => {
 		expect(doc.online).toBe(true);
 		expect(doc.since).toEqual(at(60));
 		expect(doc.misses).toBe(0);
+	});
+
+	test("how long a server was away: while down and just after it came back", () => {
+		const doc = applyA2sAnswer(fresh(), answer(), at(0));
+		expect(awayMs(fresh(), at(0))).toBe(0);
+		expect(awayMs(doc, at(10))).toBe(0);
+		for (const s of [15, 30, 45]) {
+			applyA2sMiss(doc, "x", at(s));
+		}
+		expect(doc.downSince).toEqual(at(0));
+		expect(awayMs(doc, at(400))).toBe(400_000);
+		applyA2sAnswer(doc, answer(), at(600));
+		expect(awayMs(doc, at(610))).toBe(600_000);
+		expect(awayMs(doc, at(600 + 121))).toBe(0);
 	});
 
 	test("an answer between misses resets the count", () => {
@@ -276,6 +290,54 @@ describe("plugin events", () => {
 	test("an update without a known join lists the player (lost join)", () => {
 		const doc = apply(fresh(), player("update", C, { team: 3 }), mark(1));
 		expect(doc.playerList).toMatchObject([{ steamId: C, team: 3 }]);
+	});
+});
+
+describe("reserved slots (#1479)", () => {
+	const snapshot = (reserved?: number): PluginChange => ({
+		kind: "snapshot",
+		...heartbeatInput(reserved === undefined ? {} : { reserved }),
+	});
+
+	test("a snapshot sets them while A2S is fresh, and readers see the change", () => {
+		const doc = applyA2sAnswer(fresh(), answer(), at(0));
+		const before = visibleDigest(doc);
+		apply(doc, snapshot(2), mark(1, 5), 5);
+		expect(doc.reserved).toBe(2);
+		expect(visibleDigest(doc)).not.toBe(before);
+	});
+
+	test("an older snapshot changes nothing; a plugin without them means none", () => {
+		const doc = fresh();
+		apply(doc, snapshot(2), mark(5), 5);
+		apply(doc, snapshot(1), mark(4), 5);
+		expect(doc.reserved).toBe(2);
+		apply(doc, snapshot(), mark(6), 6);
+		expect(doc.reserved).toBe(0);
+	});
+
+	test("a map start brings the number of the new map", () => {
+		const doc = fresh();
+		apply(doc, snapshot(2), mark(1), 1);
+		apply(
+			doc,
+			{
+				gameVersion: "",
+				hostname: "",
+				kind: "map",
+				locked: false,
+				map: "mvm_decoy",
+				mission: "",
+				pluginVersion: "",
+				reserved: 1,
+				slots: 10,
+				smVersion: "",
+				totalWaves: 6,
+			},
+			mark(2),
+			2
+		);
+		expect(doc).toMatchObject({ map: "mvm_decoy", reserved: 1 });
 	});
 });
 

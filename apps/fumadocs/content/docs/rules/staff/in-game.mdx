@@ -3,7 +3,7 @@ title: In game
 description: The admin menu, moderation commands, player calls and cheaters on titan.tf servers. Player numbers, chat and server commands and permanent cheat bans.
 ---
 
-Your staff role on the website gives you your admin rights on every titan server as soon as
+Your staff role on the website gives you your admin rights on every Titan server as soon as
 you join. Type `!admin` to open the **admin menu**: it lists the main moderation actions your role can use,
 so you can pick players from a list instead of typing names.
 
@@ -23,7 +23,8 @@ Use the player's number instead of their name:
 | Command | Description |
 | --- | --- |
 | `!kick <player> [reason]` | Kicks a player from the server. |
-| `!ban <player> <minutes> [reason]` | Bans a player. `0` minutes is permanent. The ban is recorded on the website and covers every titan server. Follow the [punishment ladder](/docs/rules/staff/punishments). |
+| `!strike <player> <reason>` | Gives a player a [strike](/docs/rules/staff/punishments) and tells them the count. The third one is a permanent ban. Also in the admin menu: **Player Commands**, then **Give a strike**. |
+| `!ban <player> <minutes> [reason]` | Bans a player. `0` minutes is permanent. The ban is recorded on the website and covers every Titan server. A ban is not a [strike](/docs/rules/staff/punishments): give that with `!strike`. |
 | `!mute <player>` | Stops a player's voice chat. `!unmute` undoes it. |
 | `!gag <player>` | Stops a player's text chat. `!ungag` undoes it. |
 | `!silence <player>` | Mute and gag together. `!unsilence` undoes it. |
@@ -75,7 +76,7 @@ that server at the time are notified in game. Look into the call before you act:
 player, ask the people involved and warn before you punish.
 
 Calling a moderator for no reason is against the [rules](/docs/rules). The first time, warn
-the player. Abusing `!call` again is punished by the [ladder](/docs/rules/staff/punishments).
+the player. Abusing `!call` again is a [strike](/docs/rules/staff/punishments).
 
 ## Cheaters
 

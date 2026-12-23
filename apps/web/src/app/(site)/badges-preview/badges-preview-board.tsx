@@ -234,7 +234,7 @@ export function BadgesPreviewBoard() {
 
 			<Section shot="context" title="In context">
 				<div className="grid gap-4 lg:grid-cols-2">
-					<div className="space-y-2 rounded-xl border p-4 text-sm">
+					<div className="space-y-2 rounded-xl bg-tint p-4 text-sm">
 						<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 							Chat
 						</p>
@@ -250,7 +250,7 @@ export function BadgesPreviewBoard() {
 							</p>
 						))}
 					</div>
-					<div className="rounded-xl border p-4 text-sm">
+					<div className="rounded-xl bg-tint p-4 text-sm">
 						<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
 							Season leaderboard
 						</p>
@@ -274,7 +274,7 @@ export function BadgesPreviewBoard() {
 							</div>
 						))}
 					</div>
-					<div className="flex items-center gap-4 rounded-xl border p-4 lg:col-span-2">
+					<div className="flex items-center gap-4 rounded-xl bg-tint p-4 lg:col-span-2">
 						<div className="grid size-16 place-items-center rounded-full bg-muted font-bold text-xl">
 							K
 						</div>

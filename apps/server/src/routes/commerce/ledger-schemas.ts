@@ -16,6 +16,8 @@ import { LEDGER_CURRENCIES, LEDGER_GROUPS } from "@hype/contracts/ledger";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
 
+import { timezoneQuery } from "../../services/core/zone-days";
+
 const currency = z.enum(LEDGER_CURRENCIES);
 
 /** GET …/ledger?currency&kind&from&to&cursor&limit */
@@ -52,10 +54,11 @@ export const ledgerResponse = z.object({
 	nextCursor: z.string().nullable(),
 });
 
-/** GET …/ledger/chart?currency&from&to */
+/** GET …/ledger/chart?currency&from&to&timezone */
 export const ledgerChartQuerySchema = z.object({
 	currency: currency.default("credits"),
 	from: isoDateTimeSchema.optional(),
+	timezone: timezoneQuery,
 	to: isoDateTimeSchema.optional(),
 });
 

@@ -28,7 +28,7 @@ static const char s_BuiltinTypes[][] =
 	"Trading Card", "Chest", "Battle Pass", "Badge", "Event Coin", "Trash",
 	"Prefix Divider", "Hud Title", "Join Message", "Join Team Message",
 	"Leave Message", "Death Card", "Spectator Tag", "Dead Tag", "Chat Bubble",
-	"Gravestone Message"
+	"Gravestone Message", "Death Ragdoll"
 };
 static const char s_BuiltinLabels[][] =
 {
@@ -39,7 +39,7 @@ static const char s_BuiltinLabels[][] =
 	"", "", "", "", "", "",
 	"", "", "", "",
 	"", "", "", "", "",
-	""
+	"", ""
 };
 
 static void Categories_Push(ArrayList list, const char[] type, const char[] label)

@@ -1,11 +1,13 @@
 // MvM mission challenges (#934 Machine Attacks, #950 30 Waves): data-driven
 // bonus goals that titan-mvm-challenges detects from each map's
 // `game/custom/mvm/challenges/<map>.cfg`. A completed challenge is reported
-// once per run as `mvm.challenge.complete`; the server records it per player
-// (the profile checklist) and grants challenge XP through the reward kernel,
-// capped per player and hour. Challenges never change the MvM round result.
+// once per run as `mvm.challenge.complete`. Each one is a step of a normal
+// campaign pack (#1482: Machine Attacks, Machine Attacks: Hard and 30 Waves,
+// apps/server/src/services/challenges/mvm-packs.ts), so it is tracked, shown
+// and paid like any other step, once per player. Challenges never change the
+// MvM round result.
 //
-// The catalogue below is the website's checklist and the server's allow-list.
+// The catalogue below is where the packs' steps come from.
 // Every challenge in a map config must be listed here with the same name
 // (mvm-challenges.test.ts checks both ways), so adding a challenge is a config
 // line plus a catalogue line, never a plugin change.
@@ -21,6 +23,8 @@ export interface MvmChallengeDef {
 	auto?: boolean;
 	desc: string;
 	name: string;
+	/** An ordinary step of the episode: playing it through normally does it. */
+	normal?: boolean;
 	/** The mission's win condition: a bonus win on top of finishing the map. */
 	win?: boolean;
 }
@@ -30,6 +34,8 @@ export interface MvmChallengeMission {
 	/** Map name prefixes this mission is played on (any version). */
 	maps: readonly string[];
 	name: string;
+	/** Part of the popfile name it needs, when the map has other missions too. */
+	popfile?: string;
 }
 
 export interface MvmChallengePack {
@@ -47,12 +53,6 @@ export const MVM_CHALLENGE_PACK_IDS = Object.keys(
 	MVM_CHALLENGE_PACKS
 ) as MvmChallengePackId[];
 
-/** Base XP of a challenge and of a win condition. */
-export const MVM_CHALLENGE_XP = 150;
-export const MVM_CHALLENGE_WIN_XP = 400;
-/** Challenge rewards per player and hour (completions beyond it are recorded, not paid). */
-export const MVM_CHALLENGE_REWARDS_PER_HOUR = 6;
-
 /** The challenge, or null when the pack, mission or id is unknown. */
 export function mvmChallenge(
 	pack: string,
@@ -68,7 +68,7 @@ const Key = z.string().regex(/^[a-z0-9_]{1,48}$/, "Invalid key");
 export const mvmChallengeComplete = defineEvent({
 	class: "value",
 	description:
-		"An MvM mission challenge (#934, #950) was completed: every listed RED player gets it on their checklist and the challenge XP through the reward kernel (win conditions pay more), capped per player and hour. Unknown pack / mission / challenge ids are rejected.",
+		"An MvM mission challenge (#934, #950) was completed: it is the step of a campaign pack (#1482), completed and paid once for every listed RED player. `first` lists the players it was new for. Unknown pack / mission / challenge ids are rejected.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm-challenges"],
 	limits: { perServerPerMinute: 20 },
@@ -80,26 +80,7 @@ export const mvmChallengeComplete = defineEvent({
 		players: z.array(SteamId64).min(1).max(100),
 	}),
 	referencedPlayers: (p) => p.players,
-	result: z.object({
-		capped: z.array(z.string()),
-		first: z.array(z.string()),
-		rewarded: z.array(z.string()),
-		xp: z.number().int(),
-	}),
+	result: z.object({ first: z.array(z.string()) }),
 	serverScoped: true,
 	type: "mvm.challenge.complete",
 });
-
-/** One player's completed challenges (`GET /profiles/:key/mvm-challenges`). */
-export const MvmChallengeProgress = z.object({
-	completed: z.array(
-		z.object({
-			at: z.string(),
-			challenge: z.string(),
-			count: z.number().int(),
-			mission: z.string(),
-			pack: z.string(),
-		})
-	),
-});
-export type MvmChallengeProgress = z.infer<typeof MvmChallengeProgress>;

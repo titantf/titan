@@ -1,8 +1,11 @@
 // Text of the public GitHub issue a bug ticket opens (#972): title, body,
 // labels, and the "same bug again" test for the 24 h dedupe. Pure: no I/O.
-// The issue is public, so player text loses Steam IDs, IP addresses, e-mail
-// addresses, profile links and Discord ids, and its @mentions and #references
-// can not ping or link anything on GitHub.
+// The issue is public, so player text loses the author's name, Steam IDs, IP
+// addresses, e-mail addresses, links to people and Discord ids, and it can not
+// ping anyone, link issues or people, or show pictures on GitHub. A plain web
+// link (a screenshot, a clip) stays as the player typed it.
+import { escapeRegex } from "@hype/db/lib/text";
+
 import { categoryGroup } from "./categories";
 import { parseTicketMap } from "./ticket-maps";
 
@@ -24,7 +27,7 @@ const GAME_CATEGORIES = new Set([
 ]);
 const WEB_CATEGORIES = new Set(["Forum Bug", "Website Bug"]);
 
-export const BASE_LABELS = ["type:bug", "needs-repro"] as const;
+const BASE_LABELS = ["type:bug", "needs-repro"] as const;
 
 /** What the issue needs to know about the ticket. */
 export interface IssueTicket {
@@ -33,6 +36,8 @@ export interface IssueTicket {
 	createdAt: Date;
 	message: string;
 	number: number;
+	/** The author's name, taken out of their text; null = unknown. */
+	playerName?: string | null;
 	/** Absent = the website. */
 	source?: string | null;
 	subject: string;
@@ -50,60 +55,101 @@ export function issueLabels(t: Pick<IssueTicket, "category" | "source">) {
 }
 
 const SCRUBS: readonly [RegExp, string][] = [
-	// Links that name a player: Steam community profiles and ids.
+	// Links that name a person: Steam profiles and trade links, Discord,
+	// Titan profiles, GitHub (which also links back from the other side).
 	[
-		/https?:\/\/(?:www\.)?steamcommunity\.com\/(?:profiles|id)\/[^\s)\]>]*/gi,
+		/(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(?:profiles|id|user|tradeoffer)\/[^\s)\]>]*/gi,
 		"[steam profile]",
 	],
+	[/(?:https?:\/\/)?\bs\.team\/[^\s)\]>]*/gi, "[steam profile]"],
+	[
+		/(?:https?:\/\/)?(?:www\.)?\b(?:discord\.gg|discord(?:app)?\.com\/(?:channels|invite|users))\/[^\s)\]>]*/gi,
+		"[discord link]",
+	],
+	[
+		/(?:https?:\/\/)?(?:www\.)?\btitan\.tf\/(?:profiles|u)\/[^\s)\]>]*/gi,
+		"[profile link]",
+	],
+	[/(?:https?:\/\/)?(?:[\w-]+\.)*\bgithub\.com\/[^\s)\]>]*/gi, "[github link]"],
 	[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]"],
 	[/\b7656119\d{10}\b/g, "[steam id]"],
 	[/\bSTEAM_[0-5]:[01]:\d+\b/gi, "[steam id]"],
 	[/\[?\bU:[01]:\d+\]?/g, "[steam id]"],
 	// IPv4 (with port), IPv6.
 	[/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g, "[ip]"],
+	[/\b(?:[0-9a-f]{1,4}:){1,6}(?::[0-9a-f]{1,4}){1,6}\b/gi, "[ip]"],
 	[/\b(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b/gi, "[ip]"],
 	// Discord user / role mentions and other long numeric ids (snowflakes).
 	[/<@[!&]?\d+>/g, "[user]"],
 	[/\b\d{17,20}\b/g, "[id]"],
 ];
 
-/** Player text without personal data (Steam IDs, IPs, e-mail, profile links). */
-export function scrubPersonalData(text: string): string {
+/** A shorter name is too often an ordinary word ("me", "it"). */
+const NAME_MIN = 3;
+
+/** Text without this player's name, where it stands as a word of its own. */
+function withoutName(text: string, name: string | null | undefined): string {
+	const known = name?.trim() ?? "";
+	if (known.length < NAME_MIN) {
+		return text;
+	}
+	const whole = `(?<![\\p{L}\\p{N}])${escapeRegex(known)}(?![\\p{L}\\p{N}])`;
+	return text.replace(new RegExp(whole, "giu"), "[player]");
+}
+
+/**
+ * Player text without personal data: Steam IDs, IPs, e-mail, links to people
+ * and, when given, the author's name.
+ */
+export function scrubPersonalData(text: string, name?: string | null): string {
 	let out = text;
 	for (const [pattern, replacement] of SCRUBS) {
 		out = out.replace(pattern, replacement);
 	}
-	return out;
+	return withoutName(out, name);
 }
 
 const ZWSP = "\u200b";
 
-/** No @mention pings, no #123 cross-links, no HTML from player text. */
+/**
+ * No @mention pings, no #123 or GH-123 cross-links, and no HTML, Markdown
+ * links or pictures from player text, also not written as "&#64;" entities.
+ */
 const neutralize = (text: string): string =>
 	text
+		.replace(/\r\n?/g, "\n")
+		.replace(/\\/g, "\\\\")
+		.replace(/&(?=#|[a-z][a-z0-9]*;)/gi, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/[[\]]/g, "\\$&")
 		.replace(/@(?=[\w-])/g, `@${ZWSP}`)
 		.replace(/#(?=\d)/g, `#${ZWSP}`)
-		.replace(/</g, "&lt;");
+		.replace(/\bGH-(?=\d)/gi, `$&${ZWSP}`);
 
 /** Public form of player text: scrubbed, neutralized. */
-export const publicText = (text: string): string =>
-	neutralize(scrubPersonalData(text));
+export const publicText = (text: string, name?: string | null): string =>
+	neutralize(scrubPersonalData(text, name));
 
 const PLACE = /\(([^()@]+?)(?: Wave (\d+))? @ ([^)]*)\)\s*$/;
 const DETAILS = /\*\*Details\*\*\s*([\s\S]*)$/;
 const NOT_WORD = /[^a-z0-9]+/;
+/** Extension of a stored file name. */
+const FILE_TYPE = /\.([a-z0-9]{1,5})$/i;
 const TEST_WORD = /\btest(s|ed|ing)?\b/i;
 
-/** Map, wave and server address of an in-game subject ("Map Bug (map Wave 3 @ ip:port)"). */
+/**
+ * Map, wave and server (its name, or the address of one without a name) of an
+ * in-game subject: "Map Bug (map Wave 3 @ titan.tf HK | x1000)".
+ */
 export function subjectPlace(subject: string): {
-	address: string | null;
 	map: string | null;
+	server: string | null;
 	wave: number | null;
 } {
 	const where = PLACE.exec(subject);
 	return {
-		address: where?.[3]?.trim() || null,
 		map: parseTicketMap(subject),
+		server: where?.[3]?.trim() || null,
 		wave: where?.[2] ? Number(where[2]) : null,
 	};
 }
@@ -122,8 +168,8 @@ const clip = (text: string, max: number): string =>
 
 export function issueTitle(t: IssueTicket): string {
 	const { map } = subjectPlace(t.subject);
-	const head = map ? `${t.category} on ${map}` : t.category;
-	const summary = scrubPersonalData(reportText(t.message))
+	const head = map ? `${t.category} on ${scrubPersonalData(map)}` : t.category;
+	const summary = scrubPersonalData(reportText(t.message), t.playerName)
 		.replace(/[*_`#>[\]]/g, "")
 		.replace(/\s+/g, " ")
 		.trim();
@@ -150,7 +196,7 @@ export const ticketMarker = (number: number): string =>
 	`<!-- titan-ticket:${number} -->`;
 
 export interface IssueContext {
-	/** Server display name for the subject's address; null = left out. */
+	/** Server display name, already public text; null = left out. */
 	serverName?: string | null;
 	/** Staff ticket page (absolute). */
 	staffUrl: string;
@@ -161,10 +207,10 @@ function facts(t: IssueTicket, ctx: IssueContext): string[] {
 	const lines = [`**Category:** ${t.category}`];
 	if (place.map) {
 		const wave = place.wave ? ` (wave ${place.wave})` : "";
-		lines.push(`**Map:** ${place.map}${wave}`);
+		lines.push(`**Map:** ${publicText(place.map)}${wave}`);
 	}
 	if (ctx.serverName) {
-		lines.push(`**Server:** ${publicText(ctx.serverName)}`);
+		lines.push(`**Server:** ${ctx.serverName}`);
 	}
 	const via = SOURCE_LABELS[t.source ?? ""] ?? "website";
 	lines.push(`**Reported:** ${utc(t.createdAt)} via ${via}`);
@@ -173,10 +219,14 @@ function facts(t: IssueTicket, ctx: IssueContext): string[] {
 }
 
 function report(t: IssueTicket): string {
-	const text = clip(publicText(t.message.trim()), MAX_TEXT);
+	const text = clip(publicText(t.message.trim(), t.playerName), MAX_TEXT);
 	return text ? quote(text) : "_No text._";
 }
 
+/**
+ * Links to the ticket's files, which only its author and staff can open. File
+ * names stay on the ticket: they are the player's own words.
+ */
 function attachments(t: IssueTicket): string[] {
 	if (!t.attachments?.length) {
 		return [];
@@ -184,9 +234,10 @@ function attachments(t: IssueTicket): string[] {
 	return [
 		"",
 		"### Attachments (staff only)",
-		...t.attachments.map(
-			(a) => `- [${publicText(a.name).replace(/[[\]]/g, "")}](${a.url})`
-		),
+		...t.attachments.map((a, i) => {
+			const type = FILE_TYPE.exec(a.name)?.[1] ?? "file";
+			return `- [File ${i + 1} (${type})](${a.url})`;
+		}),
 	];
 }
 

@@ -15,6 +15,8 @@ void Loadout_Init()
 	RegConsoleCmd("sm_preset", Command_Preset, "Switch loadout preset: sm_preset <A-H|1-8>");
 	RegConsoleCmd("sm_titles", Command_Titles, "Pick the title you show, or None");
 	RegConsoleCmd("sm_title", Command_Titles, "Pick the title you show, or None");
+	RegConsoleCmd("sm_ragdoll", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
+	RegConsoleCmd("sm_ragdolls", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
 }
 
 public Action Command_Loadout(int client, int args)
@@ -40,6 +42,16 @@ public Action Command_Titles(int client, int args)
 		g_Menu[client].fromLoadout = true;
 		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), "title");
 		Backpack_Open(client, View_Type, "Player Title");
+	}
+	return Plugin_Handled;
+}
+
+/** !ragdoll (#1485): the loadout page with the two Death Ragdoll slots. */
+public Action Command_Ragdoll(int client, int args)
+{
+	if (Items_IsHuman(client))
+	{
+		Ragdolls_Menu(client);
 	}
 	return Plugin_Handled;
 }

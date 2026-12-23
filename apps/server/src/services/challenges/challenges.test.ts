@@ -175,10 +175,17 @@ describe("rules", () => {
 		};
 		expect(setBuckets(live, [], now)).toEqual(["available"]);
 		expect(setBuckets({ ...live, code: "X" }, [], now)).toEqual([]);
+		expect(setBuckets({ ...live, eventId: "e" }, [], now)).toEqual([]);
 		expect(setBuckets(live, ["active", "completed"], now)).toEqual(["active"]);
 		expect(setBuckets(live, ["completed", "completed"], now)).toEqual([
 			"completed",
 		]);
+		// One of four done, and no rows for the other three yet (#1482).
+		expect(setBuckets(live, ["completed"], now, 4)).toEqual(["active"]);
+		expect(setBuckets(live, ["completed"], now, 1)).toEqual(["completed"]);
+		expect(
+			setBuckets({ ...live, enabled: false }, ["completed"], now, 4)
+		).toEqual(["completed"]);
 		expect(setBuckets(live, ["disabled", "completed"], now)).toEqual([
 			"disabled",
 		]);

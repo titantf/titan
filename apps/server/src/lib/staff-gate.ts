@@ -6,13 +6,20 @@
 // - `requireRole` calls `closedGateError` to say why (set it up, or confirm
 //   it's you) and `confirmCritical` before a critical action
 //   (lib/critical-actions.ts).
+// - A handler behind `requireUser` that lets staff do more refuses them as a
+//   player while the gate is closed; `staffRefusal` turns that into the same
+//   answer, so the site can open the setup or the check and send it again.
 // - Automated jobs come in with their own key (JOBS_SECRET, game server
 //   tokens) and never reach this: it is about people's sessions only.
+import { createHash } from "node:crypto";
 import { hasRole, type Role } from "@hype/auth";
+import { isMutation } from "@hype/contracts/idempotency";
 import {
 	type ConfirmReason,
 	TWO_STEP_CONFIRM_CODE,
+	TWO_STEP_EMAIL_CODE,
 	TWO_STEP_QUIET_MINUTES,
+	TWO_STEP_REFUSALS,
 	TWO_STEP_SETUP_CODE,
 } from "@hype/contracts/two-step";
 import type { Context, MiddlewareHandler } from "hono";
@@ -20,7 +27,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { gateClosed, type StaffGate } from "../services/two-step/policy";
 import { takeOnce } from "../services/two-step/proofs";
 import { actionClassOf } from "./critical-actions";
-import { forbidden, HttpError, unauthorized } from "./errors";
+import { DomainError, forbidden, HttpError, unauthorized } from "./errors";
 import type { AppEnv } from "./http";
 import { routePattern } from "./request-context";
 import { tagRoute } from "./route-meta";
@@ -30,7 +37,15 @@ export const setupRequired = () =>
 	new HttpError(
 		403,
 		TWO_STEP_SETUP_CODE,
-		"Set up two-step sign-in in your security settings to use staff tools."
+		"Set up two-step sign-in to use staff tools."
+	);
+
+/** A first method of an account with a confirmed email. */
+export const emailNeeded = () =>
+	new HttpError(
+		403,
+		TWO_STEP_EMAIL_CODE,
+		"Use the code we send to your email first."
 	);
 
 export const confirmRequired = (
@@ -58,6 +73,49 @@ export function closedGateError(
 		: confirmRequired(gate, "session");
 }
 
+/**
+ * 403s that mean the same for staff and players, so a second step changes
+ * nothing about them.
+ */
+const SAME_FOR_STAFF = new Set([
+	...TWO_STEP_REFUSALS,
+	"BANNED",
+	"BLOCKED",
+	"CSRF",
+	"EMPTY",
+	"FACTION_INVITE_ONLY",
+	"GUILD_INVITE_ONLY",
+	"NOT_ELIGIBLE",
+	"NOT_ENOUGH_GEMS",
+	"OFFERS_DISABLED",
+	"OWN_SUBMISSION",
+	"PRIVATE_INVENTORY",
+	"REAUTH_REQUIRED",
+	"REPLY_LIMITED",
+	"REQUIREMENTS_UNMET",
+	"SANTA_BANNED",
+	"SCOPE",
+	"SECRET_MISMATCH",
+	"STAT_PRIVATE",
+	"STEAM_ACCOUNT_REQUIRED",
+	"SUSPENDED",
+]);
+
+/**
+ * The error to answer with. A staff member whose gate is closed was refused
+ * like a player inside a handler: say what opens it. Actions only: a page that
+ * loads shows what a player sees.
+ */
+export function staffRefusal(err: Error, c: Context<AppEnv>): Error {
+	const refused =
+		err instanceof DomainError &&
+		err.status === 403 &&
+		isMutation(c.req.method) &&
+		!c.get("staffRoleTooLow") &&
+		!SAME_FOR_STAFF.has(err.code);
+	return (refused && closedGateError(c.get("staffGate") ?? null, "mod")) || err;
+}
+
 /** The last check on this session is still inside the quiet time. */
 export const recentlyConfirmed = (
 	gate: Pick<StaffGate, "confirmedAt">,
@@ -66,8 +124,30 @@ export const recentlyConfirmed = (
 	gate.confirmedAt !== null &&
 	now - gate.confirmedAt.getTime() < TWO_STEP_QUIET_MINUTES * 60_000;
 
-/** One action on one target, as the confirmation names it. */
-export const actionOf = (c: Context): string => `${c.req.method} ${c.req.path}`;
+async function bodyOf(c: Context): Promise<Uint8Array> {
+	if (c.req.raw.bodyUsed) {
+		// Hono keeps the copy of whoever read it first.
+		return new Uint8Array(await c.req.arrayBuffer());
+	}
+	// Clone so the route can still read the body.
+	return c.req.raw.body
+		? new Uint8Array(await c.req.raw.clone().arrayBuffer())
+		: new Uint8Array();
+}
+
+/**
+ * One action on one target, as the confirmation names it. The body is part of
+ * it (as a hash): a check for one role does not open another role.
+ */
+export async function actionOf(c: Context): Promise<string> {
+	const action = `${c.req.method} ${c.req.path}`;
+	const body = await bodyOf(c);
+	if (body.length === 0) {
+		return action;
+	}
+	const hash = createHash("sha256").update(body).digest("base64url");
+	return `${action} #${hash.slice(0, 22)}`;
+}
 
 /** Ask every time: only a check made for exactly this request opens it. */
 export async function confirmAlways(
@@ -75,7 +155,7 @@ export async function confirmAlways(
 	gate: StaffGate
 ): Promise<void> {
 	const session = c.get("session");
-	const action = actionOf(c);
+	const action = await actionOf(c);
 	if (!(session && (await takeOnce(session.id, action)))) {
 		throw confirmRequired(gate, "always", action);
 	}
@@ -88,9 +168,7 @@ export async function confirmAlways(
  */
 export async function confirmCritical(c: Context<AppEnv>): Promise<void> {
 	const gate = c.get("staffGate");
-	// Not switched on, or a staff member still in the notice time: they have
-	// nothing to confirm with yet.
-	if (!gate?.enforceAt || c.get("staffConfirmed") || gate.state === "notice") {
+	if (!gate?.enforceAt || c.get("staffConfirmed")) {
 		return;
 	}
 	const kind = actionClassOf(c.req.method, routePattern(c));
@@ -100,6 +178,25 @@ export async function confirmCritical(c: Context<AppEnv>): Promise<void> {
 		throw confirmRequired(gate, "critical");
 	}
 	c.set("staffConfirmed", true);
+}
+
+/**
+ * For one choice of a route that is critical by itself (deleting tickets in
+ * bulk, another email on a staff account): asks like a critical action, quiet
+ * for 30 minutes. Players pass.
+ */
+export function confirmQuiet(c: Context<AppEnv>): void {
+	const gate = c.get("staffGate");
+	if (!gate?.enforceAt) {
+		return;
+	}
+	const closed = closedGateError(gate, "mod");
+	if (closed) {
+		throw closed;
+	}
+	if (!recentlyConfirmed(gate)) {
+		throw confirmRequired(gate, "critical");
+	}
 }
 
 /**
@@ -130,7 +227,7 @@ export const staffConfirmAlways: MiddlewareHandler<AppEnv> = async (
 	next
 ) => {
 	const gate = c.get("staffGate");
-	if (gate?.enforceAt && gate.state !== "notice") {
+	if (gate?.enforceAt) {
 		if (gate.state === "setup") {
 			throw setupRequired();
 		}

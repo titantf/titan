@@ -28,12 +28,19 @@ import type { PostKind } from "@hype/db";
  * (user text, news items, a new safe).
  */
 export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
+	achievement: ["payload.goals"],
+	battlepass_done: ["payload.name"],
 	blog: ["refId", "payload.blogId", "payload.legacyBlogId"],
+	coinflip_win: ["payload.valueCents"],
 	community_challenge_completed: ["payload.challengeId", "payload.name"],
 	community_challenge_started: ["payload.challengeId", "payload.name"],
 	daily_raid: ["payload.gamemode"],
 	giveaway: ["payload.giveawayId", "payload.title", "payload.hostName"],
 	guild_founded: ["payload.tag", "payload.name"],
+	guild_joined: ["payload.tag", "payload.name"],
+	guild_owner: ["payload.tag", "payload.name"],
+	jackpot_win: ["payload.valueCents"],
+	level_up: ["payload.level"],
 	lfg: ["payload.partyName"],
 	lottery_contribution: ["payload.items"],
 	lottery_status: ["payload.lotteryId"],
@@ -43,12 +50,15 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	news: [],
 	patch: ["refId", "payload.patchId", "payload.legacyPatchId"],
 	plus_donation: ["payload.months"],
+	rare_drop: ["payload.items"],
+	rebirth: ["payload.to"],
 	safe_exploded: ["payload.safeNumber"],
 	safe_new: [],
 	safe_status: ["payload.safeNumber"],
 	safe_unlocked: ["payload.safeNumber"],
 	season_top: ["payload.season"],
 	secret_santa: ["payload.year"],
+	title_won: ["payload.titles"],
 	user: [],
 };
 

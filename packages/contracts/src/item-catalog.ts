@@ -44,6 +44,8 @@ export type CatalogTradable = (typeof CATALOG_TRADABLE)[number];
 
 export const CATALOG_PAGE_SIZE = 48;
 export const CATALOG_PAGE_MAX = 100;
+/** Owners a page of the item page's list shows. */
+export const CATALOG_OWNERS_PAGE = 20;
 
 const NON_WORD = /[^a-z0-9]+/g;
 const EDGE_DASH = /^-+|-+$/g;

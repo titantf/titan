@@ -2,14 +2,17 @@
 // because it turns a server token into a web session. Rules:
 // - capability `sso` (official servers only; enforced by the route);
 // - the player has an open session on the CALLING server seen < 2 min ago;
-// - never for a user with role >= mod;
+// - staff sign in too, with player rights only (#1507): the scope below drops
+//   the role on every request (`withPlayerRights` in `lib/http.ts`), so staff
+//   work always needs the normal Steam sign-in;
 // - at most one token per steamId per 30 s; TTL 60 s; single use;
-// - the minted Better Auth session is scoped (`game-motd`, 2 h, read-only
-//   allow-list in `lib/http.ts`);
+// - the minted Better Auth session is scoped (`game-motd`, 2 h, and only
+//   the routes `lib/in-game` allows);
 // - only for the account already linked to that SteamID (`user.steamId`),
 //   checked when the token is made and again when it is used. Nothing here
 //   creates an account or links a SteamID;
-// - every refusal is logged (`motd.signin.refused`); the token never is;
+// - every sign-in (`motd.signin.ok`) and every refusal (`motd.signin.refused`)
+//   is logged; the token never is;
 // - a token is bound to the server key that made it: when that key is
 //   revoked, or the server is suspended, disabled or loses `sso`, its open
 //   tokens stop at once (checked in MongoDB at every landing).
@@ -58,7 +61,6 @@ export type MotdRefusal =
 	| "not_present"
 	| "rate_limited"
 	| "server"
-	| "staff"
 	| "steam_mismatch"
 	| "unknown_or_used";
 
@@ -72,6 +74,21 @@ export function logMotdRefusal(
 		reason,
 		...(fields.serverId ? { serverId: String(fields.serverId) } : {}),
 		...(fields.steamId ? { steamId: fields.steamId } : {}),
+	});
+}
+
+/** Log one sign-in from the game; `staff` says the account has a staff role. */
+export function logMotdSignIn(fields: {
+	serverId: unknown;
+	staff: boolean;
+	steamId: string;
+}): void {
+	logEvent("info", {
+		action: "motd.signin.ok",
+		rights: "player",
+		serverId: String(fields.serverId),
+		staff: fields.staff,
+		steamId: fields.steamId,
 	});
 }
 
@@ -95,44 +112,45 @@ export function motdAccountRefusal(
 	if (user.banned) {
 		return "banned";
 	}
-	if (hasRole(user.role ?? "user", "mod")) {
-		return "staff";
-	}
 	return null;
 }
 
+/** Whether an account may sign in from the game, and whether it is staff. */
+export interface MotdStanding {
+	refusal: MotdRefusal | null;
+	/** For the log only: a staff account gets the same session as a player. */
+	staff: boolean;
+}
+
 /**
- * Why the account `userId` may not sign in as `steamId`, or null. Bans and
- * staff grants are also read at their source: they reach `User.banned` and
+ * Why the account `userId` may not sign in as `steamId` (null: it may). Bans
+ * and staff grants are also read at their source: they reach `User.banned` and
  * `User.role` at a Steam sign-in, which a player first seen in game never had.
  */
 export async function checkMotdAccount(
 	userId: unknown,
 	steamId: string,
 	now = new Date()
-): Promise<MotdRefusal | null> {
+): Promise<MotdStanding> {
 	const user = await UserModel.findById(userId)
 		.select("role banned steamId")
 		.lean<MotdAccount>();
 	const refusal = motdAccountRefusal(user, steamId);
 	if (refusal) {
-		return refusal;
+		return { refusal, staff: false };
 	}
 	const [ban, grant] = await Promise.all([
 		getActiveBan(steamId, now),
 		RoleGrantModel.findOne({ steamId }).select("expiresAt flags").lean(),
 	]);
-	if (ban) {
-		return "banned";
-	}
-	if (
-		grant &&
+	const granted =
+		!!grant &&
 		isGrantActive(grant, now) &&
-		hasRole(roleFromFlags(grant.flags), "mod")
-	) {
-		return "staff";
-	}
-	return null;
+		hasRole(roleFromFlags(grant.flags), "mod");
+	return {
+		refusal: ban ? "banned" : null,
+		staff: granted || hasRole(user?.role ?? "user", "mod"),
+	};
 }
 
 const ACCOUNT_REJECTIONS: Record<
@@ -141,7 +159,6 @@ const ACCOUNT_REJECTIONS: Record<
 > = {
 	banned: ["FORBIDDEN", "User cannot sign in", 403],
 	no_account: ["NO_ACCOUNT", "No account is linked to this SteamID", 404],
-	staff: ["ROLE", "Staff accounts must sign in with Steam", 403],
 	steam_mismatch: ["NO_ACCOUNT", "No account is linked to this SteamID", 404],
 };
 
@@ -213,7 +230,7 @@ export async function mintMotdToken(
 			404
 		);
 	}
-	const refusal = await checkMotdAccount(presence.userId, steamId);
+	const { refusal } = await checkMotdAccount(presence.userId, steamId);
 	if (refusal) {
 		logMotdRefusal(refusal, where);
 		const [code, message, status] = ACCOUNT_REJECTIONS[refusal] ?? [
@@ -258,7 +275,7 @@ export const webOrigin = () =>
  * `mintMotdToken` + the one-time landing URL handed to the plugin
  * (`POST /players/:id/motd-token`, `GET /players/:id/motd-link`).
  * Rejections carry their HTTP status (404 NOT_PRESENT/NO_ACCOUNT,
- * 403 FORBIDDEN/ROLE, 429 RATE_LIMITED); the plugin then opens
+ * 403 FORBIDDEN, 429 RATE_LIMITED); the plugin then opens
  * the public page signed out.
  */
 export async function mintMotdLink(

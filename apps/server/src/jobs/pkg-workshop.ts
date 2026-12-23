@@ -1,5 +1,6 @@
 // Work package: workshop — extra scheduled jobs owned by this package (append here).
 import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
+import { checkCreatorCopies } from "../services/inventory/staff-items/workshop-creator-copy";
 import { regenerateWorkshopItemImages } from "../services/inventory/staff-items/workshop-item-images";
 import { runWorkshopPublishes } from "../services/workshop/publish/run";
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
@@ -95,6 +96,31 @@ const workshopItemImages = defineJob({
 });
 
 /**
+ * Did every creator get a copy of their accepted item (#473)? An accept gives
+ * it; this counts the accepted items whose creator has none, the ones from
+ * before that included (services/inventory/staff-items/workshop-creator-copy).
+ * Reads only: scripts/workshop-creator-copies.ts gives what is missing. On
+ * each deploy and daily.
+ */
+const workshopCreatorCopies = defineJob({
+	name: "workshop-creator-copies",
+	async run(ctx) {
+		const counts = await checkCreatorCopies({
+			apply: false,
+			signal: ctx.signal,
+		});
+		if (counts.missing.length || counts.unclear.length) {
+			ctx.log("accepted workshop items whose creator has no copy", {
+				...counts,
+			});
+		}
+		return counts;
+	},
+	runOnStart: true,
+	schedule: "53 5 * * *", // daily 05:53 UTC
+});
+
+/**
  * Accepted items reach players, removed ones are taken out (#679): file
  * check, FastDL, the game servers' file list, the launcher pack, the shop
  * price (services/workshop/publish). An accept or a retry triggers it
@@ -119,5 +145,6 @@ export const workshopJobs: Job[] = [
 	workshopUploadSweep,
 	workshopShopListing,
 	workshopItemImages,
+	workshopCreatorCopies,
 	workshopPublish,
 ];

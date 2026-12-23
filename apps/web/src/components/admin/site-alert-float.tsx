@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCarousel } from "@/components/core/step-player/use-carousel";
+import { fillsWindow } from "@/components/site/full-window";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { focusMainContent } from "@/lib/a11y";
 import {
@@ -37,9 +38,6 @@ function DeckLoading() {
 	);
 }
 
-/** Pages whose own controls fill the bottom of the window. */
-const FULL_WINDOW = ["/chat", "/arcade/farm", "/arcade/fortune"] as const;
-
 const AnnouncementDeck = dynamic(
 	() => loadDeck().then((m) => m.AnnouncementDeck),
 	{ loading: DeckLoading, ssr: false }
@@ -51,11 +49,9 @@ const AnnouncementDeck = dynamic(
  * tab bar) that opens the card over the page. Nothing sits on top of the page
  * any more. Mounted once, in the site shell; on `/` it carries the home
  * announcement too. Pages that fill the window down to their own controls have
- * none (FULL_WINDOW): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
- * On phones a page with the floating reply bar (posts, forum threads) lifts the
- * pill above the bar, and hides it while the bar is open, so it never covers it.
- * On Home it stands beside the side panel's round button (`--corner-shift`,
- * components/site/side-panel-drawer.css).
+ * none (site/full-window.ts): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
+ * It stands left of the round buttons in that corner, above a page's reply bar,
+ * and is hidden while that bar is open (components/site/corner.css).
  * The right column's own slot is SiteAlertRail (site-alert-rail.tsx).
  */
 export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
@@ -85,7 +81,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 		return () => document.removeEventListener("keydown", onKey);
 	}, [open]);
 
-	if (!current || FULL_WINDOW.some((path) => pathname.startsWith(path))) {
+	if (!current || fillsWindow(pathname)) {
 		return null;
 	}
 	const dismiss = (item: Announcement) => {
@@ -101,7 +97,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	};
 	return (
 		<div
-			className="pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden max-md:[:root:has([data-panel-button])_&]:bottom-[calc(6rem+env(safe-area-inset-bottom))]"
+			className="corner-float corner-pill pointer-events-none fixed right-[calc(0.75rem+var(--corner-shift,0rem))] z-30 flex max-w-[calc(100vw-1.5rem-var(--corner-shift,0rem))] flex-col items-end gap-2 md:right-[calc(max(1rem,var(--rail-pad))+var(--corner-shift,0rem))] xl:group-has-data-announcement-rail/shell:hidden print:hidden"
 			data-announcement-float
 		>
 			{open ? (

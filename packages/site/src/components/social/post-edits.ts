@@ -1,0 +1,124 @@
+import type { PostOptionsResponse } from "@hype/contracts/social";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { FeedPage, FeedPost } from "./types";
+
+/** What an edit changes of a post; its likes and the rest stay as they are. */
+const editedPart = (post: FeedPost) => ({
+	approveReplies: post.approveReplies,
+	attachments: post.attachments,
+	canReply: post.canReply,
+	editedAt: post.editedAt,
+	event: post.event,
+	guild: post.guild,
+	html: post.html,
+	linkCard: post.linkCard,
+	message: post.message,
+	replyAudience: post.replyAudience,
+});
+
+/** Changes when the server sends another version of the post. */
+const versionOf = (post: FeedPost) => JSON.stringify(editedPart(post));
+
+/**
+ * The post as its card shows it: an edit made here counts at once (#1574),
+ * until the server sends the post in another version.
+ */
+export function useShownEdit(sentPost: FeedPost) {
+	const sent = versionOf(sentPost);
+	const [shown, setShown] = useState<{ post: FeedPost | null; sent: string }>({
+		post: null,
+		sent,
+	});
+	if (shown.sent !== sent) {
+		setShown({ post: null, sent });
+	}
+	return {
+		onEdited: (post: FeedPost) => setShown({ post, sent }),
+		post:
+			shown.post && shown.sent === sent
+				? { ...sentPost, ...editedPart(shown.post) }
+				: sentPost,
+	};
+}
+
+/** A loaded feed with `post` in its new version, wherever it is listed. */
+export function withEditedPost(
+	data: InfiniteData<FeedPage> | undefined,
+	post: FeedPost
+): InfiniteData<FeedPage> | undefined {
+	if (!data?.pages) {
+		return data;
+	}
+	const swap = (items: FeedPost[]) =>
+		items.map((item) =>
+			item.id === post.id ? { ...item, ...editedPart(post) } : item
+		);
+	return {
+		...data,
+		pages: data.pages.map((page) => ({
+			...page,
+			items: swap(page.items),
+			...(page.pinned ? { pinned: swap(page.pinned) } : {}),
+		})),
+	};
+}
+
+/** The post after its reply settings, or who reads it, were saved. */
+export const withPostOptions = (
+	post: FeedPost,
+	options: PostOptionsResponse["options"]
+): FeedPost => ({
+	...post,
+	approveReplies: options.approveReplies,
+	guild:
+		post.guild && options.guildOnly !== null
+			? { ...post.guild, only: options.guildOnly }
+			: post.guild,
+	replyAudience: options.replyAudience,
+});
+
+/**
+ * What an edit says about the link card: nothing unless the author changed
+ * it. `wasOff`: the post went without its link's card before.
+ */
+export function linkCardEdit({
+	off,
+	url,
+	wasOff,
+}: {
+	off: boolean;
+	/** The link the card is for, null without one. */
+	url: string | null;
+	wasOff: boolean;
+}): { linkCard?: boolean } {
+	return url === null || off === wasOff ? {} : { linkCard: !off };
+}
+
+/**
+ * Puts an edited post into every loaded feed, and has the lists and pages
+ * that hold it another way read again.
+ */
+export function useApplyEdit() {
+	const queryClient = useQueryClient();
+	const router = useRouter();
+	return (post: FeedPost) => {
+		queryClient.setQueriesData<InfiniteData<FeedPage>>(
+			{ queryKey: ["social", "feed"] },
+			(data) => withEditedPost(data, post)
+		);
+		const stale: string[][] = [
+			["social", "comments", post.id],
+			["social", "edit-history", "post", post.id],
+		];
+		if (post.guild) {
+			stale.push(["guilds", post.guild.tag, "posts"]);
+		}
+		for (const queryKey of stale) {
+			queryClient.invalidateQueries({ queryKey });
+		}
+		// The pages the server drew: the post's own, and the dialog over a feed.
+		router.refresh();
+	};
+}

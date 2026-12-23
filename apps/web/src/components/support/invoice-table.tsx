@@ -31,7 +31,7 @@ export function InvoiceTable({
 	words?: readonly string[];
 }) {
 	return (
-		<div className="overflow-hidden rounded-lg border">
+		<div className="overflow-hidden rounded-lg bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>

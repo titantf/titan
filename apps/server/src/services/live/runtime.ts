@@ -10,6 +10,7 @@ import { wakeAllGamePolls } from "../game/long-poll/wake";
 import { type LiveFeed, startLiveFeed } from "./feed";
 import { gameWakeRoutes } from "./game-wake";
 import { liveHub } from "./hub";
+import { startLauncherPresence } from "./launcher-presence";
 import { startLivePresence } from "./presence";
 import { liveControlRoutes, startSessionSweep } from "./session-watch";
 import { closeLiveStreams, liveStreamCount } from "./streams";
@@ -63,11 +64,13 @@ export async function startLive(
 		});
 		const stopSweep = startSessionSweep();
 		const stopPresence = startLivePresence();
+		const stopLaunchers = startLauncherPresence();
 		registry.__hypeLiveRuntime = {
 			feed,
 			stop: () => {
 				stopSweep();
 				stopPresence();
+				stopLaunchers();
 			},
 		};
 	}

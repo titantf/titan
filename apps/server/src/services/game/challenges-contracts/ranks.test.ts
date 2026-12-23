@@ -208,7 +208,7 @@ describe("contracts.accept on a ranked contract", () => {
 		const noClears = await accept(A, s.offerId);
 		expect(noClears?.code).toBe("RANK_LOCKED");
 		expect(noClears?.message).toBe(
-			"Finish 10 job contracts first. You have 0."
+			"Finish 10 market contracts first. You have 0."
 		);
 
 		const job = await contract({ category: "job" });

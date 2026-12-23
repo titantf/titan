@@ -20,6 +20,10 @@ export function BanSignOut() {
 			const { authClient } = await import("@/lib/auth-client");
 			const { error } = await authClient.signOut();
 			signedOut = !error;
+			if (signedOut) {
+				const { dropPushOnSignOut } = await import("@/lib/browser-push");
+				await dropPushOnSignOut();
+			}
 		} catch {
 			signedOut = false;
 		}

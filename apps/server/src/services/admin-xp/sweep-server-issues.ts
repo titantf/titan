@@ -21,8 +21,8 @@ import {
 
 import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
+import { ISSUES_REPO } from "../support/github-issue-api";
 import { issueLabels } from "../support/github-issue-text";
-import { ISSUES_REPO } from "../support/github-issues";
 import {
 	adminXpKey,
 	grantAdminXpSafely,

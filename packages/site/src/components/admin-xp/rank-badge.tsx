@@ -23,14 +23,14 @@ function RankArt({ badge, size }: { badge: AdminBadge; size: number }) {
 }
 
 /**
- * "Warden, admin level 7" (staff see the level) or "Warden admin rank", and
+ * "Warden, team level 7" (staff see the level) or "Warden team rank", and
  * the XP total when the payload has it (the public profile, #1203).
  */
 export function adminBadgeLabel(badge: AdminBadge): string {
 	const label =
 		badge.level === undefined
-			? `${badge.rankName} admin rank`
-			: `${badge.rankName}, admin level ${badge.level}`;
+			? `${badge.rankName} team rank`
+			: `${badge.rankName}, team level ${badge.level}`;
 	return badge.xp === undefined
 		? label
 		: `${label}, ${formatNumberFull(badge.xp)} team XP`;
@@ -38,7 +38,7 @@ export function adminBadgeLabel(badge: AdminBadge): string {
 
 /**
  * The admin level as a chip in the profile's levels row (#1203), laid out
- * like the career chip: symbol, "Admin", the rank's name, then "Lv" and the
+ * like the career chip: symbol, "Team", the rank's name, then "Lv" and the
  * level.
  */
 function AdminLevelChip({
@@ -62,7 +62,7 @@ function AdminLevelChip({
 				aria-hidden="true"
 				className="whitespace-nowrap text-muted-foreground"
 			>
-				Admin
+				Team
 			</span>
 			<span
 				aria-hidden="true"

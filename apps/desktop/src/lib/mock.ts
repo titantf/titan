@@ -4,6 +4,7 @@
 
 import { createAccountMock } from "./mock-account";
 import { createBanMock } from "./mock-ban";
+import { mockCollections } from "./mock-collections";
 import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
@@ -79,7 +80,8 @@ export function mockListen<E extends keyof Events>(
  * - `legacy-dlc`: see mock-legacy.ts;
  * - `update-downloading`, `update-ready`: see mock-updates.ts;
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
- * - `settings-on-site`: see mock-settings.ts;
+ * - `settings-on-site`: see mock-settings.ts; `notices-off`,
+ *   `notices-blocked`, `notice-clicked`: see mock-notices.ts;
  * - `site-offline`, `site-sign-in`: see mock-site.ts;
  * - `offline`, `titan-down`, `nothing-saved`: see mock-connection.ts;
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
@@ -125,7 +127,7 @@ if (scenarios.has("signed-in") || scenarios.has("account-offline")) {
 }
 
 const TF2_NOT_FOUND =
-	"Team Fortress 2 wasn't found. Choose its folder in Settings.";
+	"Team Fortress 2 wasn't found. Choose its folder, then try again.";
 
 /** Mirrors the Rust job registry: one operation per pack at a time. */
 const running = new Set<string>();
@@ -402,6 +404,7 @@ const impl: Impl = {
 	live_events: () =>
 		scenarios.has("live-none") ? noLiveEvents : mockLiveEvents,
 	list_content_packs: () => ({
+		collections: mockCollections(scenarios),
 		freeSpace: 84 * 1024 * MB,
 		offlineReason: connection.reason(),
 		packs: scenarios.has("no-packs") ? [] : packs,

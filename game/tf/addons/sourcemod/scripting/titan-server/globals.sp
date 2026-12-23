@@ -234,5 +234,5 @@ void Server_OpenWeb(int client, const char[] pathOrUrl)
 		g_cvWebUrl.GetString(url, sizeof(url));
 		StrCat(url, sizeof(url), pathOrUrl);
 	}
-	Titan_ShowMOTD(client, "Titan", url);
+	Titan_ShowSite(client, "Titan", url);
 }

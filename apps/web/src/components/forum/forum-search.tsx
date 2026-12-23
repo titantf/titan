@@ -1,6 +1,7 @@
 "use client";
 
 import { FORUM_SEARCH_SORTS } from "@hype/contracts/forum";
+import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon } from "lucide-react";
@@ -31,7 +32,8 @@ const DATE_OPTIONS = SEARCH_DATES.map((value) => ({
 /**
  * The Search tab's box with its category, date and order filters (#1234).
  * A filter picked after a search runs it again at once; the menus open as
- * bottom drawers on phones (OptionSelect).
+ * bottom drawers on phones (OptionSelect). Those menus put text inputs of
+ * their own in the form, so Enter only searches while it has a submit button.
  */
 export function ForumSearch({
 	initial,
@@ -71,17 +73,22 @@ export function ForumSearch({
 				}
 			}}
 		>
-			<div className="relative">
-				<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					aria-label="Search threads and replies"
-					autoFocus
-					className="h-10 pl-9"
-					maxLength={100}
-					onChange={(e) => setValue(e.target.value)}
-					placeholder="Type 5 or more characters to search…"
-					value={value}
-				/>
+			<div className="flex gap-2">
+				<div className="relative min-w-0 flex-1">
+					<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+					<Input
+						aria-label="Search threads and replies"
+						autoFocus
+						className="h-10 pl-9"
+						maxLength={100}
+						onChange={(e) => setValue(e.target.value)}
+						placeholder="Type 5 or more characters to search…"
+						value={value}
+					/>
+				</div>
+				<Button className="h-10 px-4" disabled={tooShort} type="submit">
+					Search
+				</Button>
 			</div>
 			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
 				<div className="col-span-2 sm:col-span-1">

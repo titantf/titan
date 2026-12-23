@@ -39,6 +39,10 @@ describe("merchants.json", () => {
 			class: "sniper",
 			page: "contracts",
 		});
+		expect(merchantById("vaultkeeper")).toMatchObject({
+			class: "heavy",
+			page: "bank",
+		});
 	});
 
 	test("has lines for every event, using only its placeholders", () => {
@@ -74,6 +78,11 @@ describe("merchants.json", () => {
 			expect(weapon).toBeNumber();
 			expect(items.includes(weapon ?? -1)).toBe(true);
 		}
+	});
+
+	test("gives each merchant a class of his own", () => {
+		const classes = MERCHANTS.map((merchant) => merchant.class);
+		expect(new Set(classes).size).toBe(classes.length);
 	});
 
 	test("has no repeated lines", () => {

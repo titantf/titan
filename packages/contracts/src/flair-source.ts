@@ -157,7 +157,7 @@ export function flairSourceText(source: FlairSource): string {
 		case "shop":
 			return `Sold in the Shop for ${formatFlairCredits(source.cents)}.`;
 		case "playtime":
-			return `Play ${count(source.hours)} hours on titan servers in total and it is yours, free.`;
+			return `Play ${count(source.hours)} hours on Titan servers in total and it is yours, free.`;
 		case "battlepass":
 			return `Reach level ${source.level} in the battle pass that is running.`;
 		case "achievement": {

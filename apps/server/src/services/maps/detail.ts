@@ -1,12 +1,14 @@
 // GET /api/maps/:name: one map's page, the same for everybody. A map is
-// known when staff added it to the library (new_maps) or our servers
-// reported it (its record in `maps`); any other name is unknown (404).
+// known when staff added it to the library (new_maps), our servers reported
+// it (its record in `maps`) or a server has it in rotation (its map pool);
+// any other name is unknown (404).
 // Every part is measured or set by staff; see MapDetail in
 // @hype/contracts/maps for where each number comes from.
 import type { MapDetail } from "@hype/contracts/maps";
 import { MapEntryModel } from "@hype/db";
 import type { Types } from "mongoose";
 
+import { loadRotations } from "../servers/rotations";
 import { cached } from "../stats/cache";
 import { loadPeople } from "./detail-people";
 import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
@@ -15,7 +17,7 @@ import { readHeat } from "./heat";
 import { mapKey } from "./keys";
 import { liveMapCounts, mapCatalog, toSummary } from "./list";
 import {
-	type LibraryMap,
+	type KnownMap,
 	type LiveCounts,
 	loadEntryFacts,
 	type MapEntryFacts,
@@ -28,11 +30,11 @@ const RECORD_TTL_MS = 60_000;
 /** Play, people and heat: the player samples they read come every 5 minutes. */
 const PLAY_TTL_MS = 5 * 60_000;
 
-/** A known map: its library row (or its record as one) and its record facts. */
+/** A known map: its library row (or its record or pool entry as one) and facts. */
 export interface FoundMap {
 	facts: MapEntryFacts | undefined;
 	library: boolean;
-	map: LibraryMap;
+	map: KnownMap;
 }
 
 interface EntryRow {
@@ -40,6 +42,20 @@ interface EntryRow {
 	addedAt?: Date | null;
 	createdAt?: Date | null;
 	name: string;
+}
+
+/** The map `key` as a server's rotation spells it; null when none has it. */
+async function rotationMap(key: string): Promise<string | null> {
+	const rotations = await loadRotations();
+	for (const { groups } of rotations.values()) {
+		for (const { maps } of groups) {
+			const found = maps.find((map) => mapKey(map) === key);
+			if (found) {
+				return found;
+			}
+		}
+	}
+	return null;
 }
 
 /** The map named `name` (any case), or null when nobody knows it. */
@@ -54,7 +70,8 @@ export async function findMap(name: string): Promise<FoundMap | null> {
 		{ name: key },
 		{ addedAt: 1, createdAt: 1, name: 1 }
 	).lean<EntryRow>();
-	if (!entry) {
+	const known = entry?.name ?? (await rotationMap(key));
+	if (!known) {
 		return null;
 	}
 	const own = await loadEntryFacts([key]);
@@ -62,9 +79,11 @@ export async function findMap(name: string): Promise<FoundMap | null> {
 		facts: own.get(key),
 		library: false,
 		map: {
-			addedAt: entry.addedAt ?? entry.createdAt ?? entry._id.getTimestamp(),
-			id: String(entry._id),
-			name: entry.name,
+			addedAt: entry
+				? (entry.addedAt ?? entry.createdAt ?? entry._id.getTimestamp())
+				: null,
+			id: entry ? String(entry._id) : key,
+			name: known,
 			thumbnailUrl: "",
 		},
 	};

@@ -16,7 +16,7 @@ export function Fade({ color, id }: { color: string; id: string }) {
 }
 
 /**
- * Tooltip body for a chart of UTC days: the full date, then exact values.
+ * Tooltip body for a chart of days: the full date, then exact values.
  * Recharts hands it the hovered point's props.
  */
 export function DayTooltip(props: ComponentProps<typeof ChartTooltipContent>) {

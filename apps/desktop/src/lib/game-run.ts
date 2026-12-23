@@ -95,6 +95,14 @@ export function useGameRunWatch() {
 	useEffect(() => setPlaying(running), [running]);
 }
 
+/** Whether TF2 runs, as the poll above last saw it. */
+export const useTf2Open = () =>
+	useQuery({
+		queryFn: readRun,
+		queryKey: keys.gameRun,
+		staleTime: Number.POSITIVE_INFINITY,
+	}).data?.running ?? false;
+
 /** Everything the PLAY button needs, shared by the sidebar and Home. */
 export function usePlay() {
 	const client = useQueryClient();

@@ -298,16 +298,17 @@ export const profileRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => {
+			const viewer = viewerOf(c);
 			const profile = await assertViewable(
 				c.req.valid("param").steamId,
-				viewerOf(c)
+				viewer
 			);
 			return c.json(
-				await listUserThreads(profile.userId, c.req.valid("query"))
+				await listUserThreads(profile.userId, c.req.valid("query"), viewer)
 			);
 		}
 	)
-	/** GET /profiles/:steamId/analysis?range=day|week|month|all (legacy Analysis tab). */
+	/** GET /profiles/:steamId/analysis?range=day|week|month|all&timezone= (legacy Analysis tab). */
 	.get(
 		"/:steamId/analysis",
 		validate("param", steamIdParam),
@@ -315,7 +316,10 @@ export const profileRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { steamId } = c.req.valid("param");
 			await assertViewable(steamId, viewerOf(c));
-			return c.json(await profileAnalysis(steamId, c.req.valid("query").range));
+			const { range, timezone } = c.req.valid("query");
+			return c.json(
+				await profileAnalysis(steamId, range, new Date(), timezone)
+			);
 		}
 	)
 	/** GET /profiles/:steamId/activity: play per UTC day for the last 53 weeks (profile graph). */

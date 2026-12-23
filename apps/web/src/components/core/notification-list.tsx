@@ -23,6 +23,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
 import type { CoreNotification } from "@/components/core/types";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
@@ -257,6 +258,7 @@ function NotificationRow({
 							text={(text) => <Highlight query={query} text={text} />}
 						/>
 						<GuildInviteAnswer notice={n} onAnswered={onOpen} />
+						<PartyInviteAnswer notice={n} onAnswered={onOpen} />
 					</div>
 				</div>
 			</div>

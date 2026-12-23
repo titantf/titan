@@ -1,5 +1,7 @@
 /** Pure helpers for `LineChart` (unit-tested; no React). */
 
+import { zonedFormat } from "@/lib/zone";
+
 export interface ChartGeometry {
 	/** SVG path of the filled area under the line. */
 	area: string;
@@ -66,7 +68,7 @@ const UTC_TIME = new Intl.DateTimeFormat("en-GB", {
 	minute: "2-digit",
 	timeZone: "UTC",
 });
-const LOCAL_TIME = new Intl.DateTimeFormat(undefined, {
+const VIEWER_TIME = zonedFormat(undefined, {
 	hour: "2-digit",
 	minute: "2-digit",
 });
@@ -74,9 +76,10 @@ const LOCAL_TIME = new Intl.DateTimeFormat(undefined, {
 /**
  * Hour:minute chart label. Before hydration (`local = false`) it is the same
  * on the server and in the browser (explicit locale + UTC, so no #418 text
- * mismatch); after mount the viewer's own locale and time zone are used.
+ * mismatch); after mount the browser's locale and the viewer's time zone
+ * (the one from Settings) are used.
  */
 export function chartTimeLabel(date: string | number | Date, local: boolean) {
 	const d = new Date(date);
-	return local ? LOCAL_TIME.format(d) : `${UTC_TIME.format(d)} UTC`;
+	return local ? VIEWER_TIME.format(d) : `${UTC_TIME.format(d)} UTC`;
 }

@@ -61,12 +61,43 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 	);
 }
 
+/** The player as the preview card shows them. */
+function posterFrom(
+	me: ReturnType<typeof useMe>["data"]
+): TradePostUser | null {
+	if (!me) {
+		return null;
+	}
+	const { profile, user } = me;
+	return {
+		avatar: profile?.avatar ?? user.image ?? "",
+		flair: null,
+		legacyId: profile?.legacyId ?? null,
+		level: me.level,
+		name: profile?.name ?? user.name,
+		nameColor: profile?.nameColor ?? "",
+		rebirths: me.rebirths,
+		steamId: user.steamId ?? "",
+		userId: user.id,
+		username: profile?.username ?? null,
+	};
+}
+
 /**
  * New trade post, or the edit of an open one (`initialPost`). Four steps and
  * a live preview of the card exactly as the board will show it. Posting
- * holds nothing: the copy says so before the button.
+ * holds nothing: the copy says so before the button. In a dialog, `onCancel`
+ * and `onPosted` close it instead of going to another page.
  */
-export function PostForm({ initialPost }: { initialPost?: TradePost }) {
+export function PostForm({
+	initialPost,
+	onCancel,
+	onPosted,
+}: {
+	initialPost?: TradePost;
+	onCancel?: () => void;
+	onPosted?: () => void;
+}) {
 	const router = useRouter();
 	const { data: me } = useMe();
 	const id = useId();
@@ -131,29 +162,18 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 		{
 			onSuccess: (post) => {
 				attempt.reset();
-				router.push(postHref(post));
+				if (onPosted) {
+					onPosted();
+				} else {
+					router.push(postHref(post));
+				}
 			},
 			success: () =>
 				initialPost ? "Changes saved." : "Posted. Your post is on the board.",
 		}
 	);
 
-	const user: TradePostUser | null =
-		initialPost?.user ??
-		(me
-			? {
-					avatar: me.profile?.avatar ?? me.user.image ?? "",
-					flair: null,
-					legacyId: me.profile?.legacyId ?? null,
-					level: me.level,
-					name: me.profile?.name ?? me.user.name,
-					nameColor: me.profile?.nameColor ?? "",
-					rebirths: me.rebirths,
-					steamId: me.user.steamId ?? "",
-					userId: me.user.id,
-					username: me.profile?.username ?? null,
-				}
-			: null);
+	const user = initialPost?.user ?? posterFrom(me);
 
 	const openPosts = usage.data?.openPosts ?? 0;
 	if (!initialPost && usage.data && openPosts >= usage.data.maxOpenPosts) {
@@ -349,16 +369,22 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 					<Button disabled={save.isPending} type="submit">
 						{initialPost ? "Save changes" : "Post"}
 					</Button>
-					<Link
-						className={buttonVariants({ variant: "ghost" })}
-						href={
-							(initialPost
-								? (postHref(initialPost) as string)
-								: BOARD_HREF) as Route
-						}
-					>
-						Cancel
-					</Link>
+					{onCancel ? (
+						<Button onClick={onCancel} type="button" variant="ghost">
+							Cancel
+						</Button>
+					) : (
+						<Link
+							className={buttonVariants({ variant: "ghost" })}
+							href={
+								(initialPost
+									? (postHref(initialPost) as string)
+									: BOARD_HREF) as Route
+							}
+						>
+							Cancel
+						</Link>
+					)}
 					{initialPost ? null : (
 						<span className="text-muted-foreground text-xs tabular-nums">
 							{openPosts} of {usage.data?.maxOpenPosts ?? TRADE_POST_MAX_OPEN}{" "}

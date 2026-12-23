@@ -206,9 +206,9 @@ export const marketPulseSchema = z.object({
 export type MarketPulse = z.infer<typeof marketPulseSchema>;
 
 /**
- * What one listed copy carries beyond its catalogue item. A Titan inventory
- * row has no level, custom name or effect of its own: a copy differs only by
- * how many it stacks and by the copy number it kept from the old site.
+ * What one listed copy carries beyond its catalogue item: how many it stacks
+ * and the copy number it kept from the old site. The effect of an Unusual
+ * title (#1449) is on the listing's `item`.
  */
 export const listingAttributesSchema = z.object({
 	/** Items in the stack the listing sells as one (1 for a single copy). */

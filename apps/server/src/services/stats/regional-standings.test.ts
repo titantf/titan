@@ -19,7 +19,12 @@ import {
 import { getProfileView, type ProfileView } from "../social/profiles";
 import { clearCache } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
-import { playerStanding, standingRanks } from "./player-standing";
+import {
+	playerStanding,
+	ranksFromTable,
+	standingRanks,
+} from "./player-standing";
+import { loadRankTable } from "./rank-table";
 import { countryStandings, describeScope, regionStandings } from "./standings";
 
 let seq = 0;
@@ -225,6 +230,19 @@ describe("a player's own ranks", () => {
 		const ranks = await standingRanks(b);
 		expect(ranks.region).toMatchObject({ id: "sea", rank: 3, total: 3 });
 		expect(ranks.country).toMatchObject({ code: "VN", rank: 1, total: 1 });
+	});
+
+	test("the shared rank table gives the same ranks as counting (#1481)", async () => {
+		const players = Object.values(await seedPlayers());
+		players.push(await makePlayer("level", "MY", 700));
+		players.push(await makePlayer("legacy-name", "Atlantis", 50));
+		const table = await loadRankTable();
+		const counted = await Promise.all(players.map((p) => standingRanks(p)));
+		expect(players.map((p) => ranksFromTable(table, p))).toEqual(counted);
+		// XP won since the table was read: first, never place 0.
+		expect(
+			ranksFromTable(table, { country: "SG", score: 9000 }).overall
+		).toEqual({ rank: 1, total: players.length });
 	});
 
 	test("GET /leaderboards/me body: country, region and plain ranks", async () => {

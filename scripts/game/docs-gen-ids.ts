@@ -79,7 +79,7 @@ function familyPages(): Page[] {
 function indexPage(pages: Page[]): Page {
 	return {
 		body: [
-			"Every ID that the titan game plugins and the API accept, one page per family. The tables are generated from the code (the plugins and their data tables, the game contract shared by the plugins and the API, and SourceMod's TF2 enums), and CI fails when one goes stale, so they always match what runs.",
+			"Every ID that the Titan game plugins and the API accept, one page per family. The tables are generated from the code (the plugins and their data tables, the game contract shared by the plugins and the API, and SourceMod's TF2 enums), and CI fails when one goes stale, so they always match what runs.",
 			table(
 				"ID families",
 				["Page", "What it lists", "Entries"],
@@ -91,7 +91,7 @@ function indexPage(pages: Page[]): Page {
 			),
 		],
 		description:
-			"Every ID that titan plugins and the API accept: conditions, items, attributes, effects, particles, contracts and more.",
+			"Every ID that Titan plugins and the API accept: conditions, items, attributes, effects, particles, contracts and more.",
 		slug: "index",
 		title: "Supported IDs",
 	};

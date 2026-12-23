@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDateTime } from "@/lib/format";
+import { steamConnectUrl } from "@/lib/steam-connect";
 
 /** Legacy localStorage key: "H\nM\nS". */
 const STORAGE_KEY = "titan_randomserverjoin";
@@ -81,7 +82,7 @@ export function RandomJoin() {
 				},
 				...prev,
 			]);
-			window.location.href = `steam://connect/${address}`;
+			window.location.href = steamConnectUrl(address);
 		};
 		join();
 		const id = window.setInterval(join, intervalMs);

@@ -94,10 +94,12 @@ describe("save-server-stat job", () => {
 		expect(rows.find((r) => r.ip === "all")).toMatchObject({
 			bots: 2,
 			map: "-",
-			players: 15,
+			players: 17,
 		});
 		const sg = rows.find((r) => r.ip === "sg:1");
 		expect(sg?.name).toBe("SG - MvM SG");
+		// A sample counts everyone: 10 people and 2 bots (#1526).
+		expect(sg).toMatchObject({ bots: 2, players: 12 });
 		expect(String(sg?.serverId)).toBe(String(n1));
 	});
 

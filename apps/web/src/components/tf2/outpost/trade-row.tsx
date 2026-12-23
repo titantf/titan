@@ -23,6 +23,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { SideTotal } from "./item-price";
 import { tradeHref } from "./outpost-address";
 import { ReportDialog } from "./report-dialog";
 import { TradeItem, TradeSide, WantTile } from "./trade-items";
@@ -52,6 +53,14 @@ function wantKey(want: Listing["wants"][number], index: number): string {
 		? `item-${want.item.spec.defindex}-${index}`
 		: `${want.kind}-${index}`;
 }
+
+/** The items of the wants, as the total of the side counts them. */
+const wantedLines = (wants: Listing["wants"]) =>
+	wants.flatMap((want) =>
+		want.kind === "item"
+			? [{ price: want.item.price, quantity: want.quantity }]
+			: []
+	);
 
 /** Says that a trade is closed or hidden; nothing on an open one. */
 function StateChips({ listing }: { listing: Listing }) {
@@ -160,20 +169,41 @@ export function TradeRow({
 				</span>
 			</header>
 			<div className="space-y-3 p-3 sm:p-4">
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-					<TradeSide name="Has">
+				<div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+					<TradeSide
+						name="Has"
+						total={
+							<SideTotal
+								lines={listing.haves.map(({ price }) => ({
+									price,
+									quantity: 1,
+								}))}
+							/>
+						}
+					>
 						{listing.haves.map((item) => (
 							<TradeItem item={item} key={item.assetId} />
 						))}
 					</TradeSide>
-					<div className="flex min-w-0 items-center gap-3">
+					<div className="flex min-w-0 items-start gap-3">
+						{/* As tall as a tile, so the arrow points at the pictures. */}
 						<span
 							aria-hidden
-							className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
+							className="flex h-14 shrink-0 items-center sm:h-16"
 						>
-							<ArrowRightIcon className="size-5" />
+							<span className="flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
+								<ArrowRightIcon className="size-5" />
+							</span>
 						</span>
-						<TradeSide name="Wants">
+						<TradeSide
+							name="Wants"
+							total={
+								<SideTotal
+									lines={wantedLines(listing.wants)}
+									offers={listing.wants.some((want) => want.kind === "offers")}
+								/>
+							}
+						>
 							{listing.wants.map((want, index) => (
 								<WantTile key={wantKey(want, index)} want={want} />
 							))}

@@ -43,6 +43,32 @@ static bool Cache_GetBool(int client, int index, const char[] field)
 	return value;
 }
 
+/**
+ * On the player's tracked list (#748), so ★ is what the side panel shows
+ * on a map where it can progress (#1419);
+ * the `pinned` field before the `tracking` section is there.
+ */
+static bool Cache_Tracked(int client, int index, const char[] id)
+{
+	if (TitanTracking_Count(client) >= 0)
+	{
+		return TitanTracking_Is(client, "challenge", id);
+	}
+	return Cache_GetBool(client, index, "pinned");
+}
+
+/** The tracked list changed (the site or another menu): the stars follow it. */
+void Cache_OnTrackingUpdated(int client)
+{
+	for (int i = 0; g_bApi && i < Cache_Count(client); i++)
+	{
+		ChallengeSlot slot;
+		g_hSlots[client].GetArray(i, slot, sizeof(slot));
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		g_hSlots[client].SetArray(i, slot, sizeof(slot));
+	}
+}
+
 /** Rebuild every objective of `client` from the snapshot (filters compiled once). */
 void Cache_Load(int client)
 {
@@ -72,7 +98,8 @@ void Cache_Load(int client)
 		slot.goal = Cache_GetInt(client, i, "goal");
 		slot.progress = Cache_GetInt(client, i, "progress");
 		slot.expiresAt = Cache_GetInt(client, i, "expiresAt");
-		slot.pinned = Cache_GetBool(client, i, "pinned");
+		slot.pinned = Cache_Tracked(client, i, slot.id);
+		slot.completing = Titan_GoalWaiting(client, slot.id);
 		slot.filter = -1;
 		slot.local = false;
 
@@ -80,6 +107,7 @@ void Cache_Load(int client)
 		Cache_Path(i, "filter", path, sizeof(path));
 		JSONObject filter = view_as<JSONObject>(TitanAPI_GetJSON(client, path));
 		// Loaded from cache (no live JSON): shown, but not progressed until the snapshot arrives.
+		slot.ruled = filter != null;
 		if (filter != null)
 		{
 			Objective_ReadState(filter, slot.st);
@@ -99,17 +127,31 @@ void Cache_Load(int client)
 	}
 }
 
+/**
+ * The live section now has the rule of a slot built without one: a load from
+ * the SQLite cache has no live JSON, and progress patches alone would leave
+ * the objective not counting (#1501, like #1097).
+ */
+static bool Cache_RuleArrived(int client, const ChallengeSlot slot)
+{
+	if (slot.ruled)
+	{
+		return false;
+	}
+	char path[64];
+	Cache_Path(slot.index, "filter", path, sizeof(path));
+	JSON filter = TitanAPI_GetJSON(client, path);
+	if (filter == null)
+	{
+		return false;
+	}
+	delete filter;
+	return true;
+}
+
 /** Same objectives in the same order: patch progress/pinned only (hot patches). */
 void Cache_OnSectionUpdated(int client)
 {
-	if (g_bSyncRequested[client])
-	{
-		g_bSyncRequested[client] = false;
-		if (Challenges_Setting(client, "syncNotifications"))
-		{
-			PrintHintText(client, "Challenges Synced.");
-		}
-	}
 	if (g_hSlots[client] == null)
 	{
 		Cache_Load(client);
@@ -127,14 +169,14 @@ void Cache_OnSectionUpdated(int client)
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(i, slot, sizeof(slot));
 		Cache_GetString(client, slot.index, "id", id, sizeof(id));
-		if (!StrEqual(id, slot.id))
+		if (!StrEqual(id, slot.id) || Cache_RuleArrived(client, slot))
 		{
 			Cache_Load(client);
 			return;
 		}
 		slot.progress = Cache_GetInt(client, slot.index, "progress");
-		slot.pinned = Cache_GetBool(client, slot.index, "pinned");
-		if (slot.progress < slot.goal)
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		if (slot.progress < slot.goal && !Titan_GoalWaiting(client, slot.id))
 		{
 			slot.completing = false;
 		}

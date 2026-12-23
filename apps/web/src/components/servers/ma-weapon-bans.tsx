@@ -28,7 +28,7 @@ export function MaWeaponBansSection() {
 	return (
 		<section
 			aria-labelledby="ma-weapon-bans"
-			className="mt-8 rounded-2xl border bg-card p-4 sm:p-6"
+			className="mt-8 rounded-2xl bg-card p-4 sm:p-6"
 		>
 			<h2 className="font-semibold text-lg" id="ma-weapon-bans">
 				Banned weapons on Machine Attacks

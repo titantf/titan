@@ -96,7 +96,7 @@ export function SignInPrompt() {
 					{waiting ? "Waiting for titan.tf" : "Titan account"}
 				</p>
 				<h2 className="mt-3 max-w-[16rem] font-display font-extrabold text-[2.25rem] uppercase leading-[0.95] tracking-tight">
-					{waiting ? "Finish in your browser" : "Sign in to titan"}
+					{waiting ? "Finish in your browser" : "Sign in to Titan"}
 				</h2>
 			</div>
 			{waiting ? (

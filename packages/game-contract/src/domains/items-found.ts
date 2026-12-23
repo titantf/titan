@@ -14,6 +14,7 @@
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
+import { LIMITS } from "../envelope/limits";
 import { defineEvent } from "../registry";
 
 /**
@@ -44,6 +45,7 @@ export const itemsFoundClaim = defineEvent({
 	emitters: ["titan-players"],
 	immediate: true,
 	limits: { perPlayerPerMinute: 6 },
+	maxLatencyMs: LIMITS.defaultMaxLatencyMs,
 	payload: z.object({}).strict(),
 	result: z.object({
 		items: z.array(FoundClaimItem).max(FOUND_CLAIM_MAX),

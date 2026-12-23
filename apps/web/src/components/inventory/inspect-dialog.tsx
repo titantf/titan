@@ -1,7 +1,10 @@
 "use client";
 
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { medalIdOfFunction } from "@hype/contracts/medal-items";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -12,7 +15,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -29,13 +31,12 @@ import {
 	HeartOffIcon,
 	PackageOpenIcon,
 	ShirtIcon,
-	StoreIcon,
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
+import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CreditsIcon } from "@/components/core/currency-icon";
@@ -45,15 +46,8 @@ import {
 	type RevealOptions,
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
-import { GiftGlyph } from "@/components/items/gift-badge";
-import { giftLine } from "@/components/items/gift-line";
 import { ItemHistoryLink } from "@/components/items/history/history-link";
-import { itemFrame } from "@/components/items/item-image";
-import {
-	itemKindLabel,
-	TypeExplanation,
-} from "@/components/items/item-type-info";
-import { MvmOnlyBadge } from "@/components/items/mvm-only";
+import { TypeExplanation } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
@@ -63,7 +57,7 @@ import {
 import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
-import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
+import { ShareInventoryButton } from "@/components/items/share/share-inventory";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -76,12 +70,27 @@ import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { InspectBadges } from "./inspect-badges";
+import { InspectPicture } from "./inspect-picture";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
-import { ItemImage } from "./item-tile";
+import { ListOnMarket } from "./list-on-market";
 import { redeemReveal } from "./redeem-reveal";
-import { SiteLookLink } from "./site-look-link";
+import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
+
+/** Medals only (#1546): the medals and their art load with it. */
+const MedalInspectButton = dynamic(
+	() => import("./medal-inspect-button").then((m) => m.MedalInspectButton),
+	{
+		loading: () => (
+			<Button disabled size="sm">
+				Inspect
+			</Button>
+		),
+		ssr: false,
+	}
+);
 
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
@@ -100,7 +109,10 @@ async function runAction(
 	kind: ActionKind,
 	item: InventoryRow
 ): Promise<{ message: string; credits?: boolean }> {
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = unusualName(
+		item.unusual,
+		`${item.quality} ${plainText(item.name)}`
+	);
 	const base = `/api/inventory/items/${item.id}`;
 	if (kind === "sell") {
 		const { payout } = await api.post<{ payout: number }>(`${base}/sell`);
@@ -164,6 +176,7 @@ export function InspectDialog({
 							item={asPresent(data.item)}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
+							owner={data.owner}
 						/>
 					) : (
 						<div className="space-y-3">
@@ -179,6 +192,18 @@ export function InspectDialog({
 	);
 }
 
+/** The Inspect button of a medal, when its owner is known. */
+function medalInspect(
+	item: InventoryRow,
+	owner: InspectResult["owner"] | undefined,
+	onOpen: () => void
+): ReactNode {
+	const id = medalIdOfFunction(item.function);
+	return id && owner ? (
+		<MedalInspectButton id={id} onOpen={onOpen} owner={owner} />
+	) : null;
+}
+
 /** The window's content (exported for its test). */
 export function InspectBody({
 	item,
@@ -186,6 +211,7 @@ export function InspectBody({
 	chests,
 	onDone,
 	onRedeemed,
+	owner,
 }: {
 	item: InventoryRow;
 	actions: InspectResult["actions"];
@@ -193,6 +219,8 @@ export function InspectBody({
 	chests?: ChestActions;
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
+	/** Whose item it is: a medal opens with their levels. */
+	owner?: InspectResult["owner"];
 }) {
 	const [equipping, setEquipping] = useState(false);
 	// No opening for a player under 18.
@@ -210,41 +238,24 @@ export function InspectBody({
 		preview.kind === "none" ? null : (
 			<PreviewToggle onToggle={() => setPreviewing((on) => !on)} open={shown} />
 		);
+	const medalButton = medalInspect(item, owner, onDone);
 	return (
 		<>
 			<DialogHeader>
 				<DialogTitle style={{ color: qualityColor(item.quality) }}>
-					{item.quality} <ColouredText text={item.name} />
+					{unusualName(item.unusual, item.quality)}{" "}
+					<ColouredText text={item.name} />
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
-					<Badge variant="outline">{itemKindLabel(item)}</Badge>
-					<MvmOnlyBadge item={item} />
-					{item.limited ? <Badge>Limited</Badge> : null}
-					{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
-					{item.gift ? (
-						<Badge className="gap-1" variant="secondary">
-							<GiftGlyph className="text-brand-text" />
-							{giftLine(item.gift)}
-						</Badge>
-					) : null}
+					<InspectBadges item={item} />
 				</DialogDescription>
 			</DialogHeader>
 			{shown ? (
 				<LazyItemPreview item={preview.item} />
 			) : (
-				<div
-					className="item-frame mx-auto flex size-40 items-center justify-center p-3"
-					{...itemFrame(item.quality)}
-				>
-					<ItemImage
-						alt={plainText(item.name)}
-						item={item}
-						// The dialog already shows this item in full: no preview card.
-						preview={null}
-						src={item.image}
-					/>
-				</div>
+				<InspectPicture item={item} />
 			)}
+			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}
@@ -253,18 +264,8 @@ export function InspectBody({
 			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
 			<ItemHistoryLink className="w-fit" serial={item.serial} />
-			{item.wrap ? null : (
-				<ShareToFeedButton
-					className="w-fit"
-					name={item.name}
-					target={
-						item.serial
-							? { place: "copy", ref: String(item.serial) }
-							: { place: "catalog", ref: item.itemId }
-					}
-				/>
-			)}
-			{actions ? <ChemistryInventoryLink item={item} /> : null}
+			<ShareInventoryButton item={item} />
+			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			{item.wrap ? null : (
 				<PaintPanel item={item} onDone={onDone} owned={Boolean(actions)} />
@@ -272,7 +273,9 @@ export function InspectBody({
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
-					itemId={item.id}
+					copyId={item.id}
+					framed
+					itemId={item.itemId}
 					onDone={onDone}
 					slots={actions.equipSlots}
 				/>
@@ -290,14 +293,18 @@ export function InspectBody({
 					chests={openable}
 					equipping={equipping}
 					item={item}
+					medalButton={medalButton}
 					onDone={onDone}
 					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
 					previewToggle={previewToggle}
 				/>
 			) : null}
-			{!actions && previewToggle ? (
-				<DialogFooter className={ACTION_ROWS}>{previewToggle}</DialogFooter>
+			{!actions && (medalButton || previewToggle) ? (
+				<DialogFooter className={ACTION_ROWS}>
+					{medalButton}
+					{previewToggle}
+				</DialogFooter>
 			) : null}
 		</>
 	);
@@ -354,6 +361,7 @@ function ActionBar({
 	actions,
 	chests,
 	equipping,
+	medalButton,
 	onToggleEquip,
 	onDone,
 	onRedeemed,
@@ -363,6 +371,8 @@ function ActionBar({
 	actions: Actions;
 	chests?: ChestActions;
 	equipping: boolean;
+	/** Inspect, on a medal. */
+	medalButton: ReactNode;
 	onToggleEquip: () => void;
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
@@ -389,10 +399,13 @@ function ActionBar({
 		},
 	});
 	const protectedItem = item.favourite;
+	// A trophy (#52): nothing sells it, so it has no selling buttons at all.
+	const trophy = isBountyHeadType(item.type);
 
 	return (
 		<DialogFooter className={ACTION_ROWS}>
-			{protectedItem ? null : (
+			{medalButton}
+			{protectedItem || trophy ? null : (
 				<>
 					{/* Selling to the shop is instant and final: hold to confirm. */}
 					{actions.sellable ? (
@@ -410,14 +423,9 @@ function ActionBar({
 							Cannot be sold to the shop
 						</Button>
 					)}
-					<Button
-						render={<Link href={`/market?sell=${item.id}` as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						<StoreIcon />
-						List on Market
-					</Button>
+					{actions.marketLocked ? null : (
+						<ListOnMarket id={item.id} onDone={onDone} />
+					)}
 				</>
 			)}
 			<PrimaryAction
@@ -437,7 +445,7 @@ function ActionBar({
 					Equip
 				</Button>
 			) : null}
-			<SiteLookLink fn={item.function} />
+			<SiteLookButton item={item} />
 			{previewToggle}
 			{actions.preview ? (
 				<CopyCommandButton command={previewCommand(item)} />
@@ -467,8 +475,9 @@ function ActionBar({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
 						<AlertDialogDescription>
-							{item.quality} <ColouredText text={item.name} /> will be
-							permanently removed from your inventory.
+							{unusualName(item.unusual, item.quality)}{" "}
+							<ColouredText text={item.name} /> will be permanently removed from
+							your inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

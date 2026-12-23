@@ -5,7 +5,9 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
-import { chipsFold, shownChips } from "./category-chips-model";
+import { formatNumber } from "@/lib/format";
+
+import { chipsFold, foldAt, shownChips } from "./category-chips-model";
 
 interface CategoryChipsProps {
 	/** Every category, "Any" first. */
@@ -14,7 +16,12 @@ interface CategoryChipsProps {
 	category: string;
 	/** Display and spacing of the row, e.g. "hidden md:flex". */
 	className?: string;
-	/** Fold a long row behind "Show all" (off in the phone filter sheet). */
+	/** How many items each category lists; those with none belong last. */
+	counts?: Readonly<Record<string, number>>;
+	/**
+	 * Fold a long row behind "Show all". Off in the phone filter sheet, where
+	 * only the categories with nothing in them fold.
+	 */
 	fold?: boolean;
 	/** A chip before the categories (the shop's Favourites). */
 	lead?: ReactNode;
@@ -29,28 +36,38 @@ export function CategoryChips({
 	categories,
 	category,
 	className,
+	counts,
 	fold = true,
 	lead,
 	onChange,
 }: CategoryChipsProps) {
 	const [open, setOpen] = useState(false);
-	const folds = fold && chipsFold(categories.length);
-	const shown = folds ? shownChips(categories, category, open) : categories;
+	const folded = foldAt(categories, counts, fold);
+	const folds = chipsFold(categories.length, folded);
+	const shown = shownChips(categories, category, open, folded);
 	return (
 		<div className={cn("flex-wrap gap-1.5", className)}>
 			{lead}
-			{shown.map((c) => (
-				<Button
-					aria-pressed={category === c}
-					className={cn(category !== c && "text-muted-foreground")}
-					key={c}
-					onClick={() => onChange(c)}
-					size="xs"
-					variant={category === c ? "default" : "outline"}
-				>
-					{itemTypeName(c)}
-				</Button>
-			))}
+			{shown.map((c) => {
+				const count = counts?.[c];
+				return (
+					<Button
+						aria-pressed={category === c}
+						className={cn(category !== c && "text-muted-foreground")}
+						key={c}
+						onClick={() => onChange(c)}
+						size="xs"
+						variant={category === c ? "default" : "outline"}
+					>
+						{itemTypeName(c)}
+						{count === undefined ? null : (
+							<span className="tabular-nums opacity-70">
+								{formatNumber(count)}
+							</span>
+						)}
+					</Button>
+				);
+			})}
 			{folds ? (
 				<Button
 					aria-expanded={open}

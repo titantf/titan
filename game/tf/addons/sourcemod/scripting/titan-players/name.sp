@@ -2,10 +2,14 @@
 // A Steam name change is sent as `players.name` (clan tags masked, the
 // "AFK | " tag of the idle handler removed). Changes are coalesced: only the
 // last name of a 5 s window is sent; the server keeps the newest by occurredAt.
+// The tag cuts a long name, so a tagged name is always read back through the
+// full name remembered when the tag went on (name_pure.sp, #1451).
 
 static char g_sSynced[MAXPLAYERS + 1][MAX_NAME_LENGTH];
 static char g_sPending[MAXPLAYERS + 1][MAX_NAME_LENGTH];
 static Handle g_hNameTimer[MAXPLAYERS + 1];
+static char g_sFull[MAXPLAYERS + 1][MAX_NAME_LENGTH];
+static int g_iFullOf[MAXPLAYERS + 1];   // userid g_sFull belongs to
 
 void Name_Init()
 {
@@ -41,12 +45,19 @@ public Action Hook_NameChangeLine(UserMsg id, BfRead msg, const int[] players, i
 	{
 		return Plugin_Handled;
 	}
-	if (StrContains(from, AFK_PREFIX) != 0 && StrContains(to, AFK_PREFIX) != 0)
+	if (!Name_HasTag(from) && !Name_HasTag(to))
 	{
 		return Plugin_Continue;
 	}
-	Name_Clean(from, sizeof(from));
-	Name_Clean(to, sizeof(to));
+	char full[MAX_NAME_LENGTH];
+	Name_Remembered(author, full, sizeof(full));
+	Name_Resolve(from, sizeof(from), full);
+	Name_Resolve(to, sizeof(to), full);
+	// A Legend title can sit behind the AFK tag.
+	if (Name_IsLegendTitle(from) || Name_IsLegendTitle(to))
+	{
+		return Plugin_Handled;
+	}
 	return StrEqual(from, to) ? Plugin_Handled : Plugin_Continue;
 }
 
@@ -67,98 +78,27 @@ static bool Name_IsLegendTitle(const char[] name)
 	return StrContains(name, "Legend ") == 0 && StrContains(name, " · ") != -1;
 }
 
-static void Name_Clean(char[] name, int maxlen)
-{
-	ReplaceString(name, maxlen, AFK_PREFIX, "");
-	Name_DropInvalidUtf8(name);
-	TrimString(name);
-}
-
 /**
- * Drop every byte that is not part of a whole, valid UTF-8 character. A name
- * cut at the buffer end or with stray bytes can not go into JSON: SetString
- * then fails and `players.name` went out with no name (#825).
+ * The player's name before the AFK tag went on: TF2 cuts "AFK | name" at 31
+ * bytes, so the tagged name can not give it back (#1451). Kept with the userid
+ * and not cleared on disconnect, because the userid and the tag can both live
+ * through a map change.
  */
-static void Name_DropInvalidUtf8(char[] name)
+void Name_Remember(int client, const char[] full)
 {
-	int read = 0;
-	int write = 0;
-	while (name[read] != '\0')
-	{
-		int len = Name_Utf8Length(name, read);
-		if (len == 0)
-		{
-			read++;
-			continue;
-		}
-		for (int i = 0; i < len; i++)
-		{
-			name[write] = name[read];
-			write++;
-			read++;
-		}
-	}
-	name[write] = '\0';
+	strcopy(g_sFull[client], sizeof(g_sFull[]), full);
+	g_iFullOf[client] = GetClientUserId(client);
 }
 
-/** Bytes of the valid UTF-8 character at `at`, or 0 when it is not one. */
-static int Name_Utf8Length(const char[] text, int at)
+/** The remembered name of this player, or "" when there is none. */
+void Name_Remembered(int client, char[] full, int maxlen)
 {
-	int c = text[at] & 0xFF;
-	if (c < 0x80)
+	full[0] = '\0';
+	if (client > 0 && client <= MaxClients && IsClientConnected(client)
+		&& g_iFullOf[client] == GetClientUserId(client))
 	{
-		return 1;
+		strcopy(full, maxlen, g_sFull[client]);
 	}
-	int len = 0;
-	int low = 0x80;
-	int high = 0xBF;
-	if (c >= 0xC2 && c <= 0xDF)
-	{
-		len = 2;
-	}
-	else if (c >= 0xE0 && c <= 0xEF)
-	{
-		len = 3;
-		// No overlong forms and no UTF-16 surrogates.
-		if (c == 0xE0)
-		{
-			low = 0xA0;
-		}
-		else if (c == 0xED)
-		{
-			high = 0x9F;
-		}
-	}
-	else if (c >= 0xF0 && c <= 0xF4)
-	{
-		len = 4;
-		// No overlong forms and nothing above U+10FFFF.
-		if (c == 0xF0)
-		{
-			low = 0x90;
-		}
-		else if (c == 0xF4)
-		{
-			high = 0x8F;
-		}
-	}
-	else
-	{
-		return 0;
-	}
-	int second = text[at + 1] & 0xFF;
-	if (second < low || second > high)
-	{
-		return 0;
-	}
-	for (int i = 2; i < len; i++)
-	{
-		if ((text[at + i] & 0xC0) != 0x80)
-		{
-			return 0;
-		}
-	}
-	return len;
 }
 
 /** The name sent with session.start is the baseline (no event for it). */
@@ -166,8 +106,10 @@ void Name_OnPlayerLoaded(int client)
 {
 	if (g_sSynced[client][0] == '\0')
 	{
+		char full[MAX_NAME_LENGTH];
+		Name_Remembered(client, full, sizeof(full));
 		GetClientName(client, g_sSynced[client], sizeof(g_sSynced[]));
-		Name_Clean(g_sSynced[client], sizeof(g_sSynced[]));
+		Name_Resolve(g_sSynced[client], sizeof(g_sSynced[]), full);
 	}
 }
 
@@ -178,9 +120,10 @@ public void Event_ChangeName(Event event, const char[] eventName, bool dontBroad
 	{
 		return;
 	}
-	char name[MAX_NAME_LENGTH];
+	char name[MAX_NAME_LENGTH], full[MAX_NAME_LENGTH];
 	event.GetString("newname", name, sizeof(name));
-	Name_Clean(name, sizeof(name));
+	Name_Remembered(client, full, sizeof(full));
+	Name_Resolve(name, sizeof(name), full); // never the cut name (#1451)
 	if (name[0] == '\0' || StrEqual(name, g_sSynced[client]))
 	{
 		g_sPending[client][0] = '\0';

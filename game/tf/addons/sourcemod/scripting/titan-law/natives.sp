@@ -4,6 +4,7 @@ void Natives_Register()
 {
 	CreateNative("Law_Progress", Native_LawProgress);
 	CreateNative("Law_GetEventWeapon", Native_GetEventWeapon);
+	CreateNative("Law_GetEventCrit", Native_GetEventCrit);
 }
 
 /** native bool Law_Progress(int client, int client2, const char[] code, int points = 1, int additional = -1); */

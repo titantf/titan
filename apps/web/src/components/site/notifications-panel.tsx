@@ -21,6 +21,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
 import {
 	ActorFace,
 	NotificationBody,
@@ -370,6 +371,7 @@ function NotificationRow({
 						size="popover"
 					/>
 					<GuildInviteAnswer notice={n} onAnswered={onOpen} />
+					<PartyInviteAnswer notice={n} onAnswered={onOpen} />
 				</div>
 				{entry.read ? null : (
 					<span

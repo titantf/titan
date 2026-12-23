@@ -100,7 +100,11 @@ export const factoryRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/sets",
-		describe({ status: 201, summary: "Create a challenge pack", tags: TAGS }),
+		describe({
+			status: 201,
+			summary: "Create a campaign contract",
+			tags: TAGS,
+		}),
 		rateLimit({ key: "challenges.factory", max: 30, windowMs: 60_000 }),
 		idempotent(),
 		validate("json", createSetSchema),
@@ -116,7 +120,7 @@ export const factoryRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/challenges",
-		describe({ status: 201, summary: "Create a challenge", tags: TAGS }),
+		describe({ status: 201, summary: "Create a campaign goal", tags: TAGS }),
 		rateLimit({ key: "challenges.factory", max: 30, windowMs: 60_000 }),
 		idempotent(),
 		validate("json", createChallengeSchema),
@@ -131,7 +135,7 @@ export const factoryRoutes = new Hono<AppEnv>()
 	)
 	.patch(
 		"/sets/:id",
-		describe({ summary: "Enable or disable a challenge pack", tags: TAGS }),
+		describe({ summary: "Enable or disable a campaign contract", tags: TAGS }),
 		requireRole("root"),
 		idempotent(),
 		validate("param", idParam),

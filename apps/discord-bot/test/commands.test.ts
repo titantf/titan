@@ -85,7 +85,7 @@ describe("rank", () => {
 		const res = await run(command("rank", ID.alpha));
 		const [embed] = res.data.embeds;
 		expect(embed.title).toBe("Alpha");
-		expect(embed.url).toBe(`${SITE}/u/76561198300000001`);
+		expect(embed.url).toBe(`${SITE}/u/76561198300000001?from=discord`);
 		expect(embed.fields.find((f: any) => f.name === "Rank").value).toMatch(
 			RANK_1
 		);
@@ -107,7 +107,9 @@ describe("rank", () => {
 		const { run, calls } = setup();
 		const res = await run(command("rank", ID.nobody, user(ID.bravo)));
 		expect(res.data.embeds[0].fields[0].value).toMatch(RANK_3);
-		expect(res.data.embeds[0].url).toBe(`${SITE}/u/76561198300000002`);
+		expect(res.data.embeds[0].url).toBe(
+			`${SITE}/u/76561198300000002?from=discord`
+		);
 		expect(calls.at(-1)).toBe(`linked:${ID.bravo}:false`);
 		expect(res.data.allowed_mentions).toEqual({ parse: [] });
 	});

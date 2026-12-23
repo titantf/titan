@@ -13,7 +13,7 @@
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
-import { SteamId64 } from "../common";
+import { cleanString, SteamId64 } from "../common";
 import { defineEvent } from "../registry";
 import { TemplateRef } from "./template-ref";
 
@@ -37,6 +37,15 @@ export const MAP_KILLS_PER_EVENT = 32;
 export const MAP_ROUND_PLAYERS_MAX = 64;
 /** Heatmap points kept per map and calendar month (UTC), across kinds. */
 export const MAP_HEAT_POINTS_PER_MONTH = 5000;
+
+/** Characters kept of one `!feedback` message. */
+export const MAP_FEEDBACK_MAX = 250;
+/** Seconds between two `!feedback` messages of one player. */
+export const MAP_FEEDBACK_GAP_SECONDS = 120;
+/** Most `!feedback` messages of one player in 24 hours. */
+export const MAP_FEEDBACK_PER_DAY = 10;
+export const MAP_FEEDBACK_OUTCOMES = ["stored", "wait", "not-counted"] as const;
+export type MapFeedbackOutcome = (typeof MAP_FEEDBACK_OUTCOMES)[number];
 
 /** Source world coordinates, rounded to whole units by the plugin. */
 export const MAP_COORD_MAX = 32_768;
@@ -282,6 +291,26 @@ export const mapsRatePrompt = defineEvent({
 	}),
 	result: z.object({ applied: z.boolean() }),
 	type: "maps.rate.prompt",
+});
+
+export const mapsFeedback = defineEvent({
+	class: "social",
+	description:
+		"The player's written feedback about the map (`!feedback <text>`), for staff on the map's page. The server cleans the text to `MAP_FEEDBACK_MAX` characters and limits each player to one message per `MAP_FEEDBACK_GAP_SECONDS` and `MAP_FEEDBACK_PER_DAY` per 24 hours; over that the outcome is `wait` with the seconds left and nothing is stored. A community or dev server's feedback is `not-counted`.",
+	domain: "maps",
+	emitters: ["titan-maps"],
+	immediate: true,
+	limits: { perPlayerPerMinute: 6 },
+	payload: z.object({
+		map: MapName,
+		text: cleanString(MAP_FEEDBACK_MAX).pipe(z.string().min(1)),
+	}),
+	result: z.object({
+		outcome: z.enum(MAP_FEEDBACK_OUTCOMES),
+		/** Seconds until the player may send again (`wait` only, else 0). */
+		waitSeconds: z.number().int(),
+	}),
+	type: "maps.feedback",
 });
 
 /* ------------------------------ read endpoints ----------------------------- */

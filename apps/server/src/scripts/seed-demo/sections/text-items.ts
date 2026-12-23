@@ -1,7 +1,7 @@
 // Text items and Chat Bubbles (owner seq 2119, 2286): the starter bubbles and
-// one item of each text type in the catalogue, then the demo players take
-// their free bubbles, buy text items, write their own text on the blank ones
-// and equip everything, all through the API as each player.
+// one item of each text type in the catalogue, then the demo players buy
+// bubbles and text items, write their own text on the blank ones and equip
+// everything, all through the API as each player.
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { StoreItemModel } from "@hype/db";
 
@@ -94,7 +94,6 @@ export async function seedTextItems(s: Seeder): Promise<void> {
 
 	for (const key of PLAYERS) {
 		const u = s.user(key);
-		await s.attempt(u, "POST", "/inventory/chat-bubbles/starters");
 		for (const [n, item] of [...texts, ...bubbles.slice(0, 4)].entries()) {
 			await s.attempt(
 				u,

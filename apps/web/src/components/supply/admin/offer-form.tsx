@@ -34,6 +34,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
+import { zonePlace } from "@/lib/zone";
 
 import { linesLabel } from "../format";
 import {
@@ -100,7 +101,7 @@ export function OfferForm({
 
 	const save = useMutation({
 		mutationFn: () => {
-			const payload = offerBody(draft, editing);
+			const payload = offerBody(draft, editing, offer ?? undefined);
 			const init = { idempotencyKey: attempt.keyFor(payload) };
 			return editing
 				? api.patch<SupplyAdminOffer>(
@@ -307,7 +308,7 @@ export function OfferForm({
 						) : null}
 						<Row
 							hint={editing ? undefined : "Leave empty to open at once."}
-							label="Opens (UTC)"
+							label={`Opens (${zonePlace(draft.zone)})`}
 						>
 							{(id) => (
 								<Input
@@ -319,7 +320,7 @@ export function OfferForm({
 							)}
 						</Row>
 						<div className="space-y-1">
-							<Label htmlFor={endsId}>Ends (UTC)</Label>
+							<Label htmlFor={endsId}>Ends ({zonePlace(draft.zone)})</Label>
 							<Input
 								id={endsId}
 								onChange={(e) => {

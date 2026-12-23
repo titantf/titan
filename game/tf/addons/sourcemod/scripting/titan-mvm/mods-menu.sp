@@ -36,7 +36,7 @@ static void Mods_Refusal(int client, char[] out, int maxlen)
 	}
 	else if (!Mods_Allowed())
 	{
-		strcopy(out, maxlen, Run_Quiet() ? "Run modifiers wait until the run is over." : "Run modifiers are for the normal mvm_ maps only.");
+		strcopy(out, maxlen, "Run modifiers are for the normal mvm_ maps only.");
 	}
 	else if (!Mission_BetweenWaves())
 	{

@@ -5,9 +5,11 @@ import type { MediaUpload } from "@hype/contracts/media-uploads";
 import type { UploadOptions } from "@/lib/media-upload";
 import {
 	createAttachments,
+	editedContent,
 	MAX_ATTACHED,
 	picturesLength,
 	splitPictures,
+	storedUrl,
 	withPictures,
 } from "@/lib/picture-attachments";
 
@@ -18,7 +20,7 @@ const photo = (name: string) => new File(["x"], name, { type: "image/png" });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** A store with a server that answers when the test says so. */
-function setup() {
+function setup(posted: readonly string[] = []) {
 	const sending: {
 		fail: (reason: unknown) => void;
 		finish: () => void;
@@ -27,28 +29,31 @@ function setup() {
 	}[] = [];
 	const removed: string[] = [];
 	const released: string[] = [];
-	const store = createAttachments({
-		errorText: (error) => (error as Error).message,
-		preview: (file) => `blob:${file.name}`,
-		release: (preview) => released.push(preview),
-		remove: (id, leaving) => {
-			removed.push(leaving ? `${id} (leaving)` : id);
-			return Promise.reject(new Error("nobody hears of this"));
+	const store = createAttachments(
+		{
+			errorText: (error) => (error as Error).message,
+			preview: (file) => `blob:${file.name}`,
+			release: (preview) => released.push(preview),
+			remove: (id, leaving) => {
+				removed.push(leaving ? `${id} (leaving)` : id);
+				return Promise.reject(new Error("nobody hears of this"));
+			},
+			upload: (file, options) =>
+				new Promise<MediaUpload>((resolve, reject) => {
+					sending.push({
+						fail: reject,
+						finish: () =>
+							resolve({
+								id: file.name,
+								url: `https://media.example.com/${file.name}`,
+							} as MediaUpload),
+						name: file.name,
+						options,
+					});
+				}),
 		},
-		upload: (file, options) =>
-			new Promise<MediaUpload>((resolve, reject) => {
-				sending.push({
-					fail: reject,
-					finish: () =>
-						resolve({
-							id: file.name,
-							url: `https://media.example.com/${file.name}`,
-						} as MediaUpload),
-					name: file.name,
-					options,
-				});
-			}),
-	});
+		posted
+	);
 	const states = () => store.get().map(({ state }) => state);
 	/** Add pictures and let the server take them all. */
 	const stored = async (...names: string[]) => {
@@ -311,5 +316,82 @@ describe("pictures in the text", () => {
 		}
 		// One inside the words stays there.
 		expect(splitPictures(`![](${A}) hi`).urls).toEqual([]);
+	});
+});
+
+describe("the pictures of a post that is edited (#1574)", () => {
+	const urlsOf = (store: ReturnType<typeof setup>["store"]) =>
+		store.get().map(storedUrl);
+
+	test("are there at once, in the post's order, and can be moved", () => {
+		const { sending, states, store } = setup([A, B]);
+		expect(states()).toEqual(["done", "done"]);
+		expect(urlsOf(store)).toEqual([A, B]);
+		store.move(store.get()[1]?.id ?? "", 0);
+		expect(urlsOf(store)).toEqual([B, A]);
+		expect(sending).toHaveLength(0);
+	});
+
+	test("a new one goes below them, and only that one is uploaded", async () => {
+		const { sending, store, stored } = setup([A]);
+		await stored("new");
+		expect(sending.map(({ name }) => name)).toEqual(["new"]);
+		expect(urlsOf(store)).toEqual([A, "https://media.example.com/new"]);
+	});
+
+	test("their files are never deleted, whatever happens to the edit", async () => {
+		const { first, removed, released, store, stored } = setup([A, B]);
+		await stored("new");
+		store.leaving();
+		expect(removed).toEqual(["new (leaving)"]);
+		store.failed(store.send(), false);
+		store.remove(first());
+		expect(urlsOf(store)).toEqual([B, "https://media.example.com/new"]);
+		store.clear();
+		expect(removed).toEqual(["new (leaving)", "new"]);
+		expect(released).toEqual(["blob:new"]);
+	});
+
+	test("they are still there when a hidden page comes back", () => {
+		const { sending, store } = setup([A, B]);
+		store.close();
+		store.open();
+		store.returned();
+		expect(urlsOf(store)).toEqual([A, B]);
+		expect(sending).toHaveLength(0);
+	});
+});
+
+describe("an edited post (#1574)", () => {
+	const reopen = (message: string) => {
+		const { text, urls } = splitPictures(message);
+		return editedContent(message, text, urls);
+	};
+
+	test("saved again without a change it is the same, letter for letter", () => {
+		for (const message of [
+			"just words",
+			`words\n\n![](${A})\n\n![](${B})`,
+			`![](${A})`,
+			`above\n\n![](${A})\n\nbelow`,
+			`above ![](${A}) beside\n\n![](${B})`,
+			`odd  spacing \n\n\n\n![](${A})\n\n\n![](${B})`,
+			"look: https://example.com/page",
+		]) {
+			expect(reopen(message)).toBe(message);
+		}
+	});
+
+	test("a new order keeps the words, and pictures between them stay", () => {
+		const message = `above ![](${A})\n\nbelow\n\n![](${A})\n\n![](${B})`;
+		const { text, urls } = splitPictures(message);
+		expect(editedContent(message, text, urls.toReversed())).toBe(
+			`above ![](${A})\n\nbelow\n\n![](${B})\n\n![](${A})`
+		);
+	});
+
+	test("without its pictures only the words are left", () => {
+		const message = `words\n\n![](${A})`;
+		expect(editedContent(message, "words", [])).toBe("words");
 	});
 });

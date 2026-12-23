@@ -10,11 +10,13 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { GiftIcon, HelpCircleIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { docsUrl } from "@/components/core/docs-link";
 import { Credits } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -67,13 +69,13 @@ export function MysteryboxGrid({
 
 	return (
 		<div className="space-y-3">
-			<a
+			<Link
 				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
-				href="https://universe.titan.tf/items/black-market/mystery-boxes"
+				href={docsUrl("economy/market#mystery-boxes") as Route}
 			>
 				<HelpCircleIcon className="size-3.5" />
 				What are mystery boxes?
-			</a>
+			</Link>
 			<QueryState
 				empty={
 					<Empty className="border border-dashed">

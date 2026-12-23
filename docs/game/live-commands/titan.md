@@ -81,6 +81,7 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | `sm_equip` | `sm_loadout`, `sm_lo` | player |  | Your loadout |
 | `sm_ref` | `sm_refresh` | player |  | Re-roll random slots and reload your loadout |
 | `sm_preset` |  | player |  | Switch loadout preset: sm_preset <A-H\|1-8> |
+| `sm_ragdoll` | `sm_ragdolls` | player |  | Pick how your body looks when you die, and those of your kills |
 | `sm_titles` | `sm_title` | player |  | Pick the title you show, or None |
 | `sm_pre` | `sm_preview` | player |  | Preview an item: sm_preview <item id> |
 | `sm_store` |  | player |  | The store hub |
@@ -265,9 +266,3 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | Command | Aliases | Type | Flag | Description |
 | --- | --- | --- | --- | --- |
 | `sm_smug` |  | player |  | Does the Smug Dance. |
-
-## [TF2] Special Ragdolls
-
-| Command | Aliases | Type | Flag | Description |
-| --- | --- | --- | --- | --- |
-| `sm_ragdoll` |  | admin | `t` | Pick how the players you kill fall |

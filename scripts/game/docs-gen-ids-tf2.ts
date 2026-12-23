@@ -66,8 +66,8 @@ export function conditionsPage(): Page {
 	return {
 		body: [
 			`Every TF2 player condition (\`TFCond\`), numbered as SourceMod's \`tf2.inc\` numbers it: ${text(snapshotSource(TFCOND_SNAPSHOT))}. The numbers are the ones \`addcond <id>\` takes in the game console. Each ID links to the TF2 wiki's [addcond](${WIKI_ADDCOND}) cheat, whose conditions list describes every condition.`,
-			"Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the titan plugins that check or apply the condition by name.",
-			`${conditions.length} conditions, ${used} of them used by titan plugins.`,
+			"Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the Titan plugins that check or apply the condition by name.",
+			`${conditions.length} conditions, ${used} of them used by Titan plugins.`,
 			table(
 				"TF2 conditions",
 				["ID", "Name in SourceMod", "Effect", "Used by"],
@@ -75,7 +75,7 @@ export function conditionsPage(): Page {
 			),
 		],
 		description:
-			"Every TF2 player condition (TFCond) with its number, its effect and the titan plugins that use it.",
+			"Every TF2 player condition (TFCond) with its number, its effect and the Titan plugins that use it.",
 		slug: "conditions",
 		title: "TF2 conditions",
 	};
@@ -210,12 +210,12 @@ export function attributesPage(): Page {
 	]);
 	return {
 		body: [
-			`TF2 item attributes (tf2attributes) that titan plugins set, read or remove by a fixed name or attribute ID. Where the code gives only one of the two, the other comes from ${text(snapshotSource(ATTRIBUTES_SNAPSHOT))}. Each ID links to the TF2 wiki's [list of item attributes](${WIKI_ATTRIBUTES}).`,
+			`TF2 item attributes (tf2attributes) that Titan plugins set, read or remove by a fixed name or attribute ID. Where the code gives only one of the two, the other comes from ${text(snapshotSource(ATTRIBUTES_SNAPSHOT))}. Each ID links to the TF2 wiki's [list of item attributes](${WIKI_ATTRIBUTES}).`,
 			"Legend stat blocks (titan-legends content) also accept any attribute of the game, by name or by ID, and apply it as written; those come from content, not from a fixed list.",
 			table("attributes", ["ID", "Name", "Action", "Used by"], rows),
 		],
 		description:
-			"TF2 item attributes that titan plugins set, read or remove, by ID and name.",
+			"TF2 item attributes that Titan plugins set, read or remove, by ID and name.",
 		slug: "attributes",
 		title: "Item attributes",
 	};

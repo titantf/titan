@@ -2,6 +2,7 @@ import type { AdminRank } from "@hype/contracts/admin-xp";
 import { COLLECTOR_RANKS } from "@hype/contracts/collector-levels";
 import { donorStep } from "@hype/contracts/donor-levels";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
+import { type CommunityRole, roleLevelStep } from "@hype/contracts/role-levels";
 
 import { kitMedal } from "@/components/badges-3d/medal-kit";
 import {
@@ -29,12 +30,12 @@ import { formatNumber } from "@/lib/format";
  *   career:<grade 0-5>:<tier 1-8>        prestige:<metal 0-4>:<stars 1-5>
  *   season:<rim>:<stars 0-5>             pass:<number|star>
  *   collector:<items|cards>:<rank 0-5>:<complete 0/1>
- *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2>
+ *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2|3>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
  *   admin:<rank>[:<step>]                contributor-level:<1-5>
- *   donor-level:<1-5>
+ *   donor-level:<1-5>                    <hero|youtube|twitch>-level:<1-5>
  *
- * The admin, contributor and donor level badges (#1240, #676) have no models
+ * The admin and role level badges (#1240, #676, #1431) have no models
  * yet: their keys also pick the designer's art (staff-badge-art.ts).
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
@@ -147,8 +148,8 @@ export const seasonRankMetal = (place: number): RankMetal =>
 export const seasonRankBadgeKey = (place: number, xmas = false): BadgeKey =>
 	`season-rank:${seasonRankMetal(place)}${xmas ? ":xmas" : ""}`;
 
-/** A legacy medal (legacy-medal.tsx): Titan 1 or Titan 2. */
-export const legacyBadgeKey = (generation: 1 | 2): BadgeKey =>
+/** A legacy medal (legacy-medal.tsx): Titan 1, 2 or 3. */
+export const legacyBadgeKey = (generation: 1 | 2 | 3): BadgeKey =>
 	`legacy:${generation}`;
 
 /**
@@ -169,6 +170,12 @@ export const contributorLevelBadgeKey = (level: number): BadgeKey =>
 /** A donor level badge (1 to 5). Not `donor:`, the #769 medals. */
 export const donorLevelBadgeKey = (level: number): BadgeKey =>
 	`donor-level:${donorStep(level)}`;
+
+/** A Hero, YouTube or Twitch level badge (1 to 5). */
+export const communityLevelBadgeKey = (
+	role: CommunityRole,
+	level: number
+): BadgeKey => `${role}-level:${Math.max(1, roleLevelStep(level))}`;
 
 /* ------------------------------ key -> model ------------------------------ */
 
@@ -228,7 +235,7 @@ const FAMILY_FILES: Record<string, (parts: Parts) => string | null> = {
 		return ok ? `collector-${a}-${rank}${complete ? "-complete" : ""}` : null;
 	},
 	legacy: ([a, b]) =>
-		(a === "1" || a === "2") && b === undefined ? `legacy-titan-${a}` : null,
+		int(a, 1, 3) && b === undefined ? `legacy-titan-${int(a, 1, 3)}` : null,
 	pass: ([a, b]) =>
 		(a === "number" || a === "star") && b === undefined ? `pass-${a}` : null,
 	prestige: ([a, b, c]) => {

@@ -58,7 +58,14 @@ const FULL: LoadoutLink = {
 	kit: {
 		cosmetic1: { defindex: 378, paint: 0xb8_38_3b, unusual: 13 },
 		cosmetic2: { defindex: 999, style: 1, unusual: 3001 },
-		primary: { defindex: 18, skin: 0, unusual: 701, wear: 5 },
+		primary: {
+			defindex: 18,
+			killstreak: 3,
+			sheen: 7,
+			skin: 0,
+			unusual: 701,
+			wear: 5,
+		},
 		taunt: { defindex: 1118, unusual: 3002 },
 	},
 	name: "Full",
@@ -67,7 +74,7 @@ const FULL: LoadoutLink = {
 describe("loadout link: skins, wears, effects and the taunt", () => {
 	test("each comes back from the link", () => {
 		const link = writeLoadout(FULL);
-		expect(link).toContain("primary=18-k0-w5-u701");
+		expect(link).toContain("primary=18-k0-w5-u701-t3-h7");
 		expect(link).toContain("cosmetic1=378-pb8383b-u13");
 		expect(link).toContain("taunt=1118-u3002");
 		expect(readLoadout(link)).toEqual(FULL);
@@ -91,6 +98,20 @@ describe("loadout link: skins, wears, effects and the taunt", () => {
 		expect(hatted).toEqual({
 			effect: "",
 			kit: { cosmetic1: { defindex: 378, unusual: 17 } },
+		});
+	});
+
+	test("a killstreak is a weapon's, and only a Specialized one shines", () => {
+		const kitOf = (search: string) => readLoadout(`c=soldier&${search}`)?.kit;
+		expect(kitOf("primary=18-t1")).toEqual({
+			primary: { defindex: 18, killstreak: 1 },
+		});
+		expect(kitOf("primary=18-t1-h7")).toEqual({
+			primary: { defindex: 18, killstreak: 1 },
+		});
+		expect(kitOf("primary=18-h7")).toEqual({ primary: { defindex: 18 } });
+		expect(kitOf("cosmetic1=378-t3-h7")).toEqual({
+			cosmetic1: { defindex: 378 },
 		});
 	});
 
@@ -128,7 +149,7 @@ describe("loadout kit", () => {
 			paint: 1,
 			unusual: 13,
 		});
-		const gun = { defindex: 18, skin: 3, wear: 1 } as const;
+		const gun = { defindex: 18, killstreak: 2, skin: 3, wear: 1 } as const;
 		expect(nextItem("primary", 205, gun)).toEqual({ defindex: 205 });
 	});
 
@@ -157,7 +178,7 @@ describe("loadout kit", () => {
 
 	test("what 3D doesn't show yet is named", () => {
 		expect(notDrawn(WITH_TAUNTS, FULL.kit ?? {})).toEqual([
-			"Rocket Launcher (skin, effect)",
+			"Rocket Launcher (skin, effect, sheen)",
 			"Newest Hat",
 			"Conga",
 		]);

@@ -38,6 +38,8 @@ export const ServerMapPayload = z
 		/** MvM popfile mission ("" elsewhere). */
 		mission: optionalText(128),
 		pluginVersion: optionalText(32),
+		/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+		reserved: z.number().int().min(0).max(1000).optional(),
 		slots: count,
 		smVersion: optionalText(32),
 		totalWaves: count,
@@ -55,6 +57,29 @@ export const serverMap = defineEvent({
 	result: EmptyResult,
 	serverScoped: true,
 	type: "server.map",
+});
+
+export const ServerChangingPayload = z
+	.object({
+		/** Humans in game when the change was asked for (0 = nobody was playing). */
+		humans: count,
+		/** The map the server is changing to. */
+		map: optionalText(128),
+	})
+	.strict();
+
+export const serverChanging = defineEvent({
+	class: "session",
+	description:
+		"The server leaves its map for another one (`OnMapEnd` after a `changelevel`). Other servers' chat says `is changing to` (titantf/titan#1513); `server.map` follows once the new map runs. Not sent for a reload of the same map, a crash or a shutdown. One that arrives late is kept but not shown.",
+	domain: "server-admin",
+	emitters: ["titan-api"],
+	immediate: true,
+	limits: { perServerPerMinute: 12 },
+	payload: ServerChangingPayload,
+	result: EmptyResult,
+	serverScoped: true,
+	type: "server.changing",
 });
 
 export const ServerRoundPayload = z

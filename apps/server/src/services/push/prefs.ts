@@ -1,5 +1,5 @@
-// Push preferences (Profile.notificationPrefs): per-category switches, master
-// switch and quiet hours. Pure helpers — unit-tested without a database.
+// Push preferences (Profile.notificationPrefs): one switch per place, one per
+// category (shared by all places) and quiet hours. Pure helpers — unit-tested without a database.
 import {
 	type NotificationPreferences,
 	PUSH_CATEGORIES,
@@ -12,8 +12,12 @@ const DEFAULT_QUIET_END = 8 * 60;
 
 /** Shape stored on the Profile (every field optional: old profiles lack it). */
 export interface StoredNotificationPrefs {
+	/** The Activity switch once the player set it (see the db schema). */
+	activity?: boolean | null;
 	categories?: Partial<Record<PushCategory, boolean | null>> | null;
 	eventReminders?: boolean | null;
+	launcher?: boolean | null;
+	launcherQuietInGame?: boolean | null;
 	push?: boolean | null;
 	quietHours?: {
 		enabled?: boolean | null;
@@ -21,6 +25,7 @@ export interface StoredNotificationPrefs {
 		start?: number | null;
 		timezone?: string | null;
 	} | null;
+	showPrivateText?: boolean | null;
 }
 
 export interface ProfilePrefsSource {
@@ -31,17 +36,67 @@ export interface ProfilePrefsSource {
 const isPushCategory = (value: string): value is PushCategory =>
 	(PUSH_CATEGORIES as readonly string[]).includes(value);
 
-/** Effective preferences with defaults filled in (everything on, quiet hours off). */
+/** Likes: they obey the Activity switch, whichever category their row has. */
+const LIKE_TYPES: ReadonlySet<string> = new Set([
+	"forum.comment.like",
+	"forum.reaction",
+	"social.comment_like",
+	"social.like",
+]);
+/** Invites: with the Team switch, next to guild and faction invites. */
+const PARTY_INVITE = "lfg.invite";
+/** Rewards are stored as activity but belong to the Items switch. */
+const REWARD_TYPES: ReadonlySet<string> = new Set([
+	"flair.season-reward",
+	"season.reward",
+	"title.awarded",
+	"title.granted",
+]);
+/**
+ * Asked for one by one (the event reminder switch, a server's own bell), so
+ * no category switch applies. ./alerts.ts creates them only when wanted.
+ */
+const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
+	"event.starting_soon",
+	"server.seeding",
+]);
+
+interface NotificationKind {
+	category?: string | null;
+	type: string;
+}
+
+/** The category whose switch a notification obeys (also its group on a device). */
+export function switchCategoryOf(row: NotificationKind): PushCategory {
+	if (LIKE_TYPES.has(row.type)) {
+		return "activity";
+	}
+	if (row.type === PARTY_INVITE) {
+		return "team";
+	}
+	if (REWARD_TYPES.has(row.type)) {
+		return "items";
+	}
+	return row.category && isPushCategory(row.category) ? row.category : "system";
+}
+
+/**
+ * Effective preferences with defaults filled in: everything on except Activity
+ * (likes, follows, comments), quiet hours off, no quoted text.
+ */
 export function resolvePrefs(
 	stored: StoredNotificationPrefs | null | undefined
 ): NotificationPreferences {
 	const categories = Object.fromEntries(
 		PUSH_CATEGORIES.map((c) => [c, stored?.categories?.[c] ?? true])
 	) as Record<PushCategory, boolean>;
+	categories.activity = stored?.activity ?? false;
 	const q = stored?.quietHours;
 	return {
 		categories,
 		eventReminders: stored?.eventReminders ?? true,
+		launcher: stored?.launcher ?? true,
+		launcherQuietInGame: stored?.launcherQuietInGame ?? true,
 		push: stored?.push ?? true,
 		quietHours: {
 			enabled: q?.enabled ?? false,
@@ -49,23 +104,36 @@ export function resolvePrefs(
 			start: q?.start ?? DEFAULT_QUIET_START,
 			timezone: q?.timezone ?? "",
 		},
+		showPrivateText: stored?.showPrivateText ?? false,
 	};
 }
+
+/** Switches that are one stored field each. */
+const FLAGS = [
+	"eventReminders",
+	"launcher",
+	"launcherQuietInGame",
+	"push",
+	"showPrivateText",
+] as const;
 
 /** `$set` paths for a PATCH (partial nested update, unknown categories ignored). */
 export function prefsUpdate(
 	body: UpdateNotificationPreferencesRequest
 ): Record<string, unknown> {
 	const $set: Record<string, unknown> = {};
-	if (body.push !== undefined) {
-		$set["notificationPrefs.push"] = body.push;
-	}
-	if (body.eventReminders !== undefined) {
-		$set["notificationPrefs.eventReminders"] = body.eventReminders;
+	for (const flag of FLAGS) {
+		if (body[flag] !== undefined) {
+			$set[`notificationPrefs.${flag}`] = body[flag];
+		}
 	}
 	for (const [category, value] of Object.entries(body.categories ?? {})) {
 		if (isPushCategory(category) && typeof value === "boolean") {
-			$set[`notificationPrefs.categories.${category}`] = value;
+			$set[
+				category === "activity"
+					? "notificationPrefs.activity"
+					: `notificationPrefs.categories.${category}`
+			] = value;
 		}
 	}
 	for (const [key, value] of Object.entries(body.quietHours ?? {})) {
@@ -110,21 +178,20 @@ export function isQuietTime(
 		: minute >= start || minute < end;
 }
 
-export type PushDecision =
+export type DeliveryDecision =
 	| { allowed: true }
-	| { allowed: false; reason: "disabled" | "category" | "quiet_hours" };
+	| { allowed: false; reason: "category" | "quiet_hours" };
 
-/** Whether a notification of `category` may be pushed to this profile now. */
-export function pushDecision(
+/** Whether `row` may be shown now in any place (category switch, quiet hours). */
+export function deliveryDecision(
 	source: ProfilePrefsSource | null | undefined,
-	category: string,
+	row: NotificationKind,
 	now: Date
-): PushDecision {
+): DeliveryDecision {
 	const prefs = resolvePrefs(source?.notificationPrefs);
-	if (!prefs.push) {
-		return { allowed: false, reason: "disabled" };
-	}
-	if (isPushCategory(category) && !prefs.categories[category]) {
+	if (
+		!(OWN_SWITCH_TYPES.has(row.type) || prefs.categories[switchCategoryOf(row)])
+	) {
 		return { allowed: false, reason: "category" };
 	}
 	if (isQuietTime(prefs, now, source?.settings?.timezone)) {

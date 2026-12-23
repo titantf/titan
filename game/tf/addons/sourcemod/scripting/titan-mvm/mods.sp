@@ -1,6 +1,6 @@
 // titan-mvm: run modifiers (#883, ported from Renown's playlist.inc, playlist_effects.inc and
 // playlist_no_respawn.inc, AGPL-3.0). On mvm_ maps (not Machine Attacks or the other special
-// maps, and not during an Escort, Raid or other run) the defenders may turn modifiers on for the
+// maps) the defenders may turn modifiers on for the
 // rest of the mission, between waves: an admin at once, anyone else by a vote (mods-menu.sp).
 //
 //   Glass Cannon: defender hits on robots and tanks do titan_mvm_mods_glass (1.5x) damage, and
@@ -15,7 +15,7 @@
 // on, which has a Low Gravity of its own for the defenders.
 //
 // Modifiers end when the mission is won, another mission loads, the mission starts over (a lower
-// wave than before), a run starts, and at the map's end.
+// wave than before) and at the map's end.
 //
 // titan-mvm.sp calls Mods_Init, Mods_OnMapStart, Mods_OnMapEnd, Mods_OnPluginEnd,
 // Mods_OnDisconnect and Mods_OnEntityCreated.
@@ -99,10 +99,10 @@ void Mods_OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-/** Modifiers may run here now: the convar, a normal mvm_ map, MvM on and no run. */
+/** Modifiers may run here now: the convar, a normal mvm_ map and MvM on. */
 bool Mods_Allowed()
 {
-	return g_cvMods.BoolValue && Mvm_MapContains("mvm_") && !Mvm_IsSpecial() && Mvm_Playing() && !Run_Quiet();
+	return g_cvMods.BoolValue && Mvm_MapContains("mvm_") && !Mvm_IsSpecial() && Mvm_Playing();
 }
 
 bool Mods_Has(int mod)
@@ -232,12 +232,12 @@ public Action Timer_Mods(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Ends the modifiers when a run starts, another mission loads or the mission starts over. */
+/** Ends the modifiers when another mission loads or the mission starts over. */
 static void Mods_CheckMission()
 {
 	if (!Mods_Allowed())
 	{
-		Mods_EndAll(Run_Quiet() ? "a run started" : "they cannot run here");
+		Mods_EndAll("they cannot run here");
 		return;
 	}
 	if (Mvm_ObjectiveResource() == -1)

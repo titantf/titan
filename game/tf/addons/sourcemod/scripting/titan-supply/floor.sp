@@ -224,7 +224,7 @@ void Floor_SpawnBadges(const float origin[3], int count, int source)
 
 public Action Hook_BadgeTouch(int entity, int client)
 {
-	if (!Floor_CanPickup(entity, client))
+	if (!Floor_CanPickup(entity, client) || Loot_MedalsPaused(client))
 	{
 		return Plugin_Handled;
 	}
@@ -317,12 +317,10 @@ public Action Hook_CrumpkinTouch(int entity, int client)
 }
 
 // ---- gold ingots (legacy SpawnGold): cosmetic, law progress only ----
+// No pickup text: a gold bar pays nothing, so "picked up 30 gold" read as a lost reward (#931).
 // Tiers use the item rarity names, and the ingot is tinted in that rarity colour (#131).
 
-static const char g_sGoldTypes[4][] = { "Common", "Uncommon", "Rare", "Epic" };
-static const int g_iGoldAmounts[4] = { 10, 30, 50, 100 };
 static const int g_iGoldColors[4][3] = { { 126, 126, 126 }, { 0, 170, 76 }, { 0, 142, 193 }, { 172, 0, 230 } };
-int g_iGoldTier[TITAN_ENTITY_SLOTS];
 
 void Floor_SpawnGold(const float origin[3], int count, float offset = 20.0)
 {
@@ -346,7 +344,6 @@ void Floor_SpawnGold(const float origin[3], int count, float offset = 20.0)
 		{
 			return;
 		}
-		g_iGoldTier[entity] = tier;
 		g_flSpawnedAt[entity] = GetEngineTime();
 		DispatchKeyValueVector(entity, "origin", pos);
 		DispatchKeyValue(entity, "pickup_sound", "vo/null.mp3");
@@ -386,8 +383,6 @@ public Action Hook_GoldTouch(int entity, int client)
 	{
 		Law_Progress(client, 0, LAW_PICKUP_GOLD);
 	}
-	int tier = g_iGoldTier[entity];
-	PrintHintText(client, "You have picked up %d gold (%s).", g_iGoldAmounts[tier], g_sGoldTypes[tier]);
 	return Plugin_Continue;
 }
 

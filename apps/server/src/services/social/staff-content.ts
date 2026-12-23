@@ -252,7 +252,7 @@ export async function getStaffContentRow(
 
 export interface StaffContentQuery {
 	author?: string;
-	/** Written on or after this UTC date (YYYY-MM-DD). */
+	/** Written on or after this date in `timezone` (YYYY-MM-DD). */
 	from?: string;
 	kind: StaffContentKind;
 	limit: number;
@@ -260,7 +260,9 @@ export interface StaffContentQuery {
 	q?: string;
 	sort: StaffContentSort;
 	state: StateFilter;
-	/** Written on or before this UTC date (YYYY-MM-DD). */
+	/** Zone of the two dates; UTC without one. */
+	timezone?: string;
+	/** Written on or before this date in `timezone` (YYYY-MM-DD). */
 	to?: string;
 }
 
@@ -269,7 +271,7 @@ const EMPTY_COUNTS = { removed: 0, visible: 0 };
 /** What the list shows, without its page, order and state. */
 type MatchQuery = Pick<
 	StaffContentQuery,
-	"author" | "from" | "kind" | "q" | "to"
+	"author" | "from" | "kind" | "q" | "timezone" | "to"
 >;
 
 interface ContentMatch {
@@ -281,7 +283,7 @@ interface ContentMatch {
 /** The filter of a search, author and dates; null when nobody is the author. */
 async function contentMatch(query: MatchQuery): Promise<ContentMatch | null> {
 	const { kind } = query;
-	const bounds = createdBounds(query.from, query.to);
+	const bounds = createdBounds(query.from, query.to, query.timezone);
 	const base: Filter = {};
 	let filterAuthor: StaffPersonRef | null = null;
 	if (query.author) {

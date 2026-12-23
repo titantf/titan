@@ -28,6 +28,8 @@
 // Any other name goes straight to nominations.smx, which refuses it. A player's fetch is
 // announced only to that player; admin, console and vote fetches are announced to everyone.
 //
+// Maps on hold (titan-mapfetch/held.sp, titantf/titan#1453) are refused with the reason, whoever asks.
+//
 // Workshop maps (titan-mapfetch/workshop.sp, titantf/titan#719) are never fetched from FastDL: a
 // command that names one by its map name runs again with its Workshop id, and the game downloads it.
 //
@@ -44,6 +46,7 @@
 #include <titan/version>
 #include <sdktools>
 #include <ripext>
+#include <titan/common/map-trial>
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
 #include <mapchooser>
@@ -71,6 +74,7 @@ char g_sCurrent[MAP_LEN];
 
 #include "titan-mapfetch/state.sp"
 #include "titan-mapfetch/queue.sp"
+#include "titan-mapfetch/held.sp"
 #include "titan-mapfetch/nextmap.sp"
 #include "titan-mapfetch/change.sp"
 #include "titan-mapfetch/workshop.sp"
@@ -87,6 +91,8 @@ public void OnPluginStart()
 	g_cvNextmap.AddChangeHook(OnNextmapChanged);
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
 	AddCommandListener(Listen_Changelevel, "changelevel");
+	AddCommandListener(Listen_Map, "map");
+	AddCommandListener(Listen_Map, "changelevel2");
 	AddCommandListener(Listen_Admin, "sm_map");
 	AddCommandListener(Listen_Admin, "sm_setnextmap");
 	AddCommandListener(Listen_Admin, "sm_votemap");
@@ -277,6 +283,10 @@ static void Submit(Job job, int client)
 // closed after this call.
 public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, const char[] display)
 {
+	if (HeldAt(map) != -1)
+	{
+		return; // OnNextmapChanged put the old next map back
+	}
 	if (!NeedsFetch(map))
 	{
 		g_sVoted[0] = '\0'; // on disk: SetNextMap took it; an older winner's download no longer matters
@@ -304,7 +314,7 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	if (Workshop_Redirect(client, command, argc))
+	if (HeldChange(argc) || Workshop_Redirect(client, command, argc))
 	{
 		return Plugin_Stop;
 	}
@@ -327,6 +337,12 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 	return Plugin_Continue;
 }
 
+// map, changelevel2: only a map on hold is stopped.
+public Action Listen_Map(int client, const char[] command, int argc)
+{
+	return client == 0 && RefuseHeld(client, argc) ? Plugin_Stop : Plugin_Continue;
+}
+
 // sm_map, sm_setnextmap, sm_votemap: admins only (the command itself checks the flags again).
 public Action Listen_Admin(int client, const char[] command, int argc)
 {
@@ -334,7 +350,7 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	if (Workshop_Redirect(client, command, argc))
+	if (RefuseHeld(client, argc) || Workshop_Redirect(client, command, argc))
 	{
 		return Plugin_Stop;
 	}
@@ -377,7 +393,7 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	if (Workshop_Redirect(client, command, argc))
+	if (RefuseHeld(client, argc) || Workshop_Redirect(client, command, argc))
 	{
 		return Plugin_Stop;
 	}

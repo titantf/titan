@@ -34,7 +34,11 @@ describe("AFK rules in the plugins", () => {
 		expect(awards).toContain(
 			"Economy_XpCounterKey(reason, key, sizeof(key), afkVictim);"
 		);
-		expect(awards).not.toContain("Gamemode_IsIdle(client)");
+		// The one question who is AFK only counts for the map's log line (#72).
+		expect(awards.split("Gamemode_IsIdle(")).toHaveLength(2);
+		expect(awards).toContain(
+			"if (Gamemode_IsIdle(client))\n\t{\n\t\tg_iAwardsAfkEarner++;\n\t}"
+		);
 		expect(awards).not.toContain("% AFK)");
 	});
 

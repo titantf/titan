@@ -3,6 +3,7 @@
 // random-from-favourites choices come from `GameLoadoutRoll`) and emit keys in
 // a fixed order, so the snapshot ETag is stable. A painted name tag or title
 // slot (#1357) shows its paint: `function` its colour, `gradient` its spec.
+// An Unusual title or building title (#1449) has its effect in `unusual`.
 import {
 	type ItemPaint,
 	isPaintableItemType,
@@ -10,6 +11,8 @@ import {
 	paintGradient,
 } from "@hype/contracts/item-paint";
 import { formatTitleGradient } from "@hype/contracts/title-gradient";
+import { unusualGameSpec } from "@hype/contracts/unusual-effect-list";
+import { canBeUnusual } from "@hype/contracts/unusual-effects";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -150,32 +153,59 @@ function painted(
 	};
 }
 
+/** What one copy adds to its item: its paint (#1357) and Unusual effect (#1449). */
+interface CopyMarks {
+	paint?: ItemPaint | null;
+	unusual?: number | null;
+}
+
+/** A slot as the worn copy shows it: painted, and with its Unusual effect. */
+function marked(
+	view: LoadoutSlotView,
+	marks: CopyMarks | undefined
+): LoadoutSlotView {
+	const shown = painted(view, marks?.paint);
+	const unusual = canBeUnusual(view.type)
+		? unusualGameSpec(marks?.unusual)
+		: null;
+	return unusual ? { ...shown, unusual } : shown;
+}
+
 /**
- * The paint each worn name tag or title definition shows (#1357): the most
- * recently painted copy the owner holds unwrapped, like the site's name tags.
+ * The copy each worn name tag, title or building title shows: an Unusual one
+ * first, then the most recently painted, of those the owner holds unwrapped,
+ * like the site's name tags.
  */
-async function paintsByDef(
+async function marksByDef(
 	userId: ObjectId,
 	defs: { _id: ObjectId; type?: string | null }[]
-): Promise<Map<string, ItemPaint>> {
-	const ids = defs.filter((d) => isPaintableItemType(d.type)).map((d) => d._id);
-	const paints = new Map<string, ItemPaint>();
+): Promise<Map<string, CopyMarks>> {
+	const ids = defs
+		.filter((d) => isPaintableItemType(d.type) || canBeUnusual(d.type))
+		.map((d) => d._id);
+	const marks = new Map<string, CopyMarks>();
 	if (ids.length === 0) {
-		return paints;
+		return marks;
 	}
 	const rows = await InventoryItemModel.find(
-		{ itemId: { $in: ids }, paint: { $ne: null }, userId, ...NOT_WRAPPED },
-		{ itemId: 1, paint: 1 }
+		{
+			$or: [{ paint: { $ne: null } }, { unusual: { $gt: 0 } }],
+			itemId: { $in: ids },
+			userId,
+			...NOT_WRAPPED,
+		},
+		{ itemId: 1, paint: 1, unusual: 1 }
 	)
 		.sort({ "paint.at": -1 })
 		.lean();
 	for (const row of rows) {
 		const key = String(row.itemId);
-		if (row.paint && !paints.has(key)) {
-			paints.set(key, row.paint);
+		const seen = marks.get(key);
+		if (!seen || (row.unusual && !seen.unusual)) {
+			marks.set(key, { paint: row.paint, unusual: row.unusual });
 		}
 	}
-	return paints;
+	return marks;
 }
 
 export async function loadLoadoutSection(
@@ -201,10 +231,12 @@ export async function loadLoadoutSection(
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1 }
+		{ itemId: 1, paint: 1, unusual: 1 }
 	).lean();
 	const rollItemOf = new Map(rollRows.map((r) => [String(r._id), r.itemId]));
-	const rollPaintOf = new Map(rollRows.map((r) => [String(r._id), r.paint]));
+	const rollMarksOf = new Map<string, CopyMarks>(
+		rollRows.map((r) => [String(r._id), { paint: r.paint, unusual: r.unusual }])
+	);
 	const itemIds = [
 		...rows.map((r) => r.itemId).filter(Boolean),
 		...rollRows.map((r) => r.itemId),
@@ -219,7 +251,7 @@ export async function loadLoadoutSection(
 		).lean()
 	);
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
-	const paintOf = await paintsByDef(userId, defs);
+	const marksOf = await marksByDef(userId, defs);
 	const rollBySlot = new Map(rolls.map((r) => [r.slot, r]));
 	const bySlot = new Map<string, LoadoutSlotView>();
 	for (const row of rows) {
@@ -235,9 +267,9 @@ export async function loadLoadoutSection(
 			if (def) {
 				bySlot.set(
 					key,
-					painted(
+					marked(
 						{ ...itemFields(def), random: false },
-						paintOf.get(String(def._id))
+						marksOf.get(String(def._id))
 					)
 				);
 			}
@@ -255,8 +287,8 @@ export async function loadLoadoutSection(
 			...(def ? itemFields(def) : EMPTY_ITEM_FIELDS),
 			random: true,
 		};
-		// An empty roll reads no paint ("undefined" is no copy's id).
-		bySlot.set(key, painted(view, rollPaintOf.get(String(roll?.inventoryId))));
+		// An empty roll reads no marks ("undefined" is no copy's id).
+		bySlot.set(key, marked(view, rollMarksOf.get(String(roll?.inventoryId))));
 	}
 	const slots: Record<string, LoadoutSlotView> = {};
 	for (const key of LOADOUT_SLOT_KEYS) {

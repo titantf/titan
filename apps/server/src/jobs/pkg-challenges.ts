@@ -7,14 +7,17 @@ import {
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
+import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
+import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
+import { ensureMvmPacks } from "../services/challenges/mvm-packs";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
-import { keepChosenPanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
+import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -69,6 +72,23 @@ const communityChallengePayout = defineJob({
 });
 
 /**
+ * Puts the code-defined weekly goals (healing, critical damage: #360) in the
+ * pool the refresh job picks from, each one once. A no-op once they exist.
+ */
+const communityChallengePool = defineJob({
+	name: "community-challenge-pool",
+	async run(ctx) {
+		const result = await ensureCommunityPool();
+		if (result.created.length > 0) {
+			ctx.log("community pool", result);
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/10 * * * *",
+});
+
+/**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
  * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989) once
  * each one is on. A no-op for a pack that exists.
@@ -92,6 +112,35 @@ const ensureSeasonPackJob = defineJob({
 		}
 		return results;
 	},
+	schedule: "*/10 * * * *",
+});
+
+/**
+ * Machine Attacks and 30 Waves as normal challenge packs (#1482): makes the
+ * sets and steps of the mission catalogue, hides a set while its mission is
+ * out of play, and carries what players finished in the old checklist over to
+ * their challenges (never paid again). A no-op once all is in place.
+ */
+const ensureMvmPacksJob = defineJob({
+	name: "challenges-ensure-mvm-packs",
+	async run(ctx) {
+		const packs = await ensureMvmPacks();
+		const changed =
+			packs.created.length +
+			packs.parked.length +
+			packs.unparked.length +
+			packs.addedSteps +
+			packs.missing.length;
+		if (changed > 0) {
+			ctx.log("mvm packs", { ...packs });
+		}
+		const carried = await carryOverMvmChallenges();
+		if (carried.rows > 0) {
+			ctx.log("old mvm challenges carried over", { ...carried });
+		}
+		return { carried, packs };
+	},
+	runOnStart: true,
 	schedule: "*/10 * * * *",
 });
 
@@ -171,17 +220,17 @@ const unlockPastPacksJob = defineJob({
 });
 
 /**
- * The side panel's Auto mode is on by default (#1419): players who had chosen
- * what they track by then stay on Manual. A one-time step at the first deploy
+ * The side panel is on Auto for everyone who did not pick Manual by hand
+ * (#1419). A one-time step at the first deploy
  * (services/game/challenges-contracts/side-panel-backfill.ts), a single marker
  * read after that.
  */
-const keepChosenPanelsJob = defineJob({
-	name: "side-panel-keep-chosen",
+const autoSidePanelsJob = defineJob({
+	name: "side-panel-auto-default",
 	async run(ctx) {
-		const result = await keepChosenPanelsOnce(new Date());
+		const result = await resetSidePanelsOnce(new Date());
 		if (result) {
-			ctx.log("chosen side panels kept on manual", { ...result });
+			ctx.log("side panels back on auto", { ...result });
 		}
 		return result;
 	},
@@ -193,10 +242,12 @@ export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	communityChallengePayout,
+	communityChallengePool,
 	ensureSeasonPackJob,
+	ensureMvmPacksJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,
 	unlockPastPacksJob,
-	keepChosenPanelsJob,
+	autoSidePanelsJob,
 	autoStartJob,
 ];

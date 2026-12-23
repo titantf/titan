@@ -2,7 +2,7 @@
 // library (new_maps) and map records (maps), the staff map pools, the server
 // rotation files (game/server/rotations, MvM missions included) and the
 // Hub's UMC map cycle. Workshop ids come from the records, `workshop/<map>.ugc<id>`
-// names and the cycle's `workshop_<id>` entries.
+// names, `workshop_<id>` names and the cycle's `workshop_<id>` entries.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -52,7 +52,12 @@ export async function loadTargets(root: string): Promise<MapRef[]> {
 	}
 	for (const entry of entries) {
 		const ref = mapRef(entry.name);
-		add(ref && { ...ref, workshopId: entry.workshopId?.trim() || null });
+		add(
+			ref && {
+				...ref,
+				workshopId: entry.workshopId?.trim() || ref.workshopId,
+			}
+		);
 	}
 	for (const ref of repo.refs) {
 		add(ref);

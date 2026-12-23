@@ -35,16 +35,21 @@ export function connectTarget(server: Pick<Server, "address" | "alias">) {
 	return alias && isValidHost(alias) ? alias : server.address.trim();
 }
 
-/** Whether a `steam://connect/` address belongs to a server in the list. */
+/**
+ * Whether a `steam://connect/` address belongs to a server in the list. The
+ * site's links carry the numeric address, which the list has in `connectUrl`
+ * when the server goes by a name (#1457).
+ */
 export function isListedAddress(
-	servers: readonly Pick<Server, "address" | "alias">[],
+	servers: readonly Pick<Server, "address" | "alias" | "connectUrl">[],
 	address: string
 ) {
 	const asked = address.trim().toLowerCase();
 	return servers.some(
 		(s) =>
 			s.address.trim().toLowerCase() === asked ||
-			connectTarget(s).toLowerCase() === asked
+			connectTarget(s).toLowerCase() === asked ||
+			s.connectUrl?.trim().toLowerCase() === `steam://connect/${asked}`
 	);
 }
 

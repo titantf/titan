@@ -53,10 +53,10 @@ enum TitanEventStatus {
 // Bit flags (explicit values: spcomp 1.12 deprecates enum multipliers such as `(<<= 1)`).
 enum TitanEmitFlags {
 	TitanEmit_Default = 0,
-	TitanEmit_Immediate = 1,      // flush now, a player is waiting for the result (gets a 60 s deadline)
+	TitanEmit_Immediate = 1,      // flush now, a player is waiting for the result (gets a deadline: 15 s for a player's action)
 	TitanEmit_FailIfOffline = 2,  // do not queue while degraded/misconfigured; fail fast
 	TitanEmit_ServerScoped = 4,   // no steamId (client must be 0)
-	TitanEmit_NoDeadline = 8      // the effect already ran: no 60 s deadline, also for an immediate type
+	TitanEmit_NoDeadline = 8      // the effect already ran: no deadline, also for an immediate type
 };
 
 typeset TitanResultCallback {
@@ -115,6 +115,12 @@ native void TitanAPI_FlushNow();
 // unlike TitanEmit_Immediate the events keep their normal lifetime. For lines that are
 // read live elsewhere (chat); callers debounce it themselves.
 native void TitanAPI_RequestFlush();
+// titan-api shows a line at the top of the screen while a player's action waits for its result
+// (titan-api/wait.sp, #1467): no plugin needs a loader of its own. This names the action the
+// client started last ("Opening Chest", dots are added) and shows the line `showAfter` seconds
+// after the press. Call it right after the emit. Newer than some titan-api builds: check
+// GetFeatureStatus(FeatureType_Native, "TitanAPI_SetWaitText") before the call.
+native void TitanAPI_SetWaitText(int client, const char[] text, float showAfter = 0.0);
 // ---- hot counters ----------------------------------------------------------
 native void TitanAPI_AddCounter(int client, const char[] key, int delta);    // key grammar: see §6; delta > 0 unless the prefix allows negatives
 native int  TitanAPI_GetPendingCounter(int client, const char[] key);        // unflushed + in-flight (not yet reflected in the snapshot)
@@ -211,6 +217,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_EmitWithCallback");
 	MarkNativeAsOptional("TitanAPI_FlushNow");
 	MarkNativeAsOptional("TitanAPI_RequestFlush");
+	MarkNativeAsOptional("TitanAPI_SetWaitText");
 	MarkNativeAsOptional("TitanAPI_AddCounter");
 	MarkNativeAsOptional("TitanAPI_GetPendingCounter");
 	MarkNativeAsOptional("TitanAPI_FlushCounters");

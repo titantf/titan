@@ -27,6 +27,7 @@ import { causeServer } from "../core/item-cause";
 import { registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { ownerOf } from "./common";
+import { keptWeaponPicture } from "./weapon-picture";
 
 type QualityBySource = Readonly<Record<KeptWeaponSource, ItemQuality>>;
 
@@ -75,17 +76,19 @@ export function keptWeaponDescription(weapon: KeptWeapon): string {
 
 interface KeptWeaponDef {
 	_id: ObjectId;
+	image?: string;
 	name: string;
 	quality: string;
 }
 
-const DEF_FIELDS = { _id: 1, name: 1, quality: 1 };
+const DEF_FIELDS = { _id: 1, image: 1, name: 1, quality: 1 };
 
 /**
  * The definition of a kept weapon, made on its first keep, in the event
  * transaction (an aborted event leaves no definition behind). Two first
  * keeps of one weapon racing on the unique key conflict as transactions: the
- * loser re-runs and finds the winner's definition.
+ * loser re-runs and finds the winner's definition. One made while its picture
+ * could not be read gets it on a later keep.
  */
 export async function ensureKeptWeaponDef(
 	weapon: KeptWeapon,
@@ -98,14 +101,26 @@ export async function ensureKeptWeaponDef(
 		DEF_FIELDS,
 		{ session }
 	).lean<KeptWeaponDef>();
+	if (existing?.image) {
+		return existing;
+	}
+	const image = await keptWeaponPicture(weapon);
 	if (existing) {
+		if (image) {
+			await StoreItemModel.updateOne(
+				{ _id: existing._id },
+				{ $set: { image } },
+				{ session }
+			);
+			invalidateItemCaches();
+		}
 		return existing;
 	}
 	const [doc] = await StoreItemModel.create(
 		[
 			{
 				description: keptWeaponDescription(weapon),
-				image: "",
+				image,
 				isGiftable: false,
 				isMarketable: false,
 				isTradable: false,

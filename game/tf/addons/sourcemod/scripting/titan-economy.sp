@@ -149,6 +149,11 @@ public void OnMapStart()
 	Stats_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	Awards_OnMapEnd();
+}
+
 public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);

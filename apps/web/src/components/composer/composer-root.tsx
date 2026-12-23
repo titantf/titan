@@ -26,9 +26,9 @@ const FloatingComposer = lazy(() =>
 	import("./floating-composer").then((m) => ({ default: m.FloatingComposer }))
 );
 
-function BarPlaceholder({ className }: { className?: string }) {
+function BarPlaceholder() {
 	return (
-		<div aria-hidden="true" className={cn(BAR_POSITION, className)}>
+		<div aria-hidden="true" className={BAR_POSITION}>
 			<div className={cn(BAR_SURFACE, "rounded-full")}>
 				<div className="h-11" />
 			</div>
@@ -37,24 +37,21 @@ function BarPlaceholder({ className }: { className?: string }) {
 }
 
 /**
- * The floating reply bar of a post or forum thread page: wrap the page's
- * content in it, inside its `PageContainer`. The bar is the container's last
- * child and sticks to the bottom of the screen (above the phone bar and the
- * keyboard) while the page scrolls; it takes its own room at the end, so it
- * never covers the last reply. The comment list draws its reply box into
- * the bar with `ComposerReply` (composer-context.tsx). `replyable`: the page
+ * The floating reply bar of a post or forum thread page: wrap the content
+ * column in it, not a column beside it. The bar is that column's last child,
+ * as wide as it and right under its last reply (#1221), and sticks to the
+ * bottom of the screen (above the phone bar and the keyboard) while the page
+ * scrolls; it takes its own room at the end, so it never covers that reply.
+ * The comment list draws its reply box into the bar with `ComposerReply` (composer-context.tsx). `replyable`: the page
  * takes replies (a signed-out viewer gets the sign-in there instead);
  * without it there is no bar. `replyTo`: the name on the folded pill.
  */
 export function ComposerRoot({
 	children,
-	className,
 	replyable,
 	replyTo,
 }: {
 	children: ReactNode;
-	/** The bar's width on desktop (the content column, beside an aside). */
-	className?: string;
 	replyable: boolean;
 	replyTo?: string | null;
 }) {
@@ -78,8 +75,8 @@ export function ComposerRoot({
 		<ComposerContext.Provider value={value}>
 			{children}
 			{replyable ? (
-				<Suspense fallback={<BarPlaceholder className={className} />}>
-					<FloatingComposer className={className} replyTo={replyTo} />
+				<Suspense fallback={<BarPlaceholder />}>
+					<FloatingComposer replyTo={replyTo} />
 				</Suspense>
 			) : null}
 		</ComposerContext.Provider>

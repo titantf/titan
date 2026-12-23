@@ -6,7 +6,7 @@
 import {
 	CLASS_TIERS,
 	type ClassTier,
-	priorName,
+	priorContract,
 	RANK_LIMITS,
 	RANK_NAMES,
 	type RankRule,
@@ -106,7 +106,7 @@ export function ContractRanksAdmin() {
 							<TableCell>
 								<div className="font-medium">{RANK_NAMES[tier].name}</div>
 								<div className="text-muted-foreground text-xs">
-									after {priorName(rankPrior(tier))} contracts
+									after {priorContract(rankPrior(tier))}s
 								</div>
 							</TableCell>
 							{FIELDS.map(({ key, label, unit }) => (

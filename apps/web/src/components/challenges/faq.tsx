@@ -13,11 +13,11 @@ const FAQ = [
 		q: "Do I need to start a campaign?",
 	},
 	{
-		a: "The servers and this website sync once every minute. It will therefore take up to 1 minute for your updated progress to be reflected here and vice-versa.",
+		a: "Progress updates on its own. New progress can take up to a minute to show here.",
 		q: "My campaign isn't showing any new progress here!",
 	},
 	{
-		a: "Check the step's rules first: some steps only count on certain maps, modes or classes, or once an earlier campaign is done. The servers and this website sync once every minute, and you can force a sync through the !campaign menu in-game. If a step still does not count, please report it as a bug.",
+		a: "Check the step's rules first: some steps only count on certain maps, modes or classes, or once an earlier campaign is done. Progress updates on its own and can take up to a minute to show here. If a step still does not count, please report it as a bug.",
 		q: "A step isn't tracking!",
 		report: true,
 	},

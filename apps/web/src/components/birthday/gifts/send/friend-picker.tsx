@@ -94,7 +94,7 @@ export function FriendPicker({
 					<li key={friend.steamId}>
 						{friend.canSend ? (
 							<Link
-								className="flex items-center justify-between gap-3 rounded-2xl border p-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+								className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-3 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 								href={birthdayGiftHref(friend.steamId) as Route}
 								prefetch={false}
 							>
@@ -105,7 +105,7 @@ export function FriendPicker({
 								</span>
 							</Link>
 						) : (
-							<div className="flex items-center justify-between gap-3 rounded-2xl border p-3">
+							<div className="flex items-center justify-between gap-3 rounded-2xl bg-tint p-3">
 								<FriendSummary friend={friend} />
 								<span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground text-sm">
 									<CheckIcon aria-hidden="true" className="size-4" />

@@ -2,12 +2,9 @@ import type { PlayerTitles } from "@hype/contracts/titles";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { formatDate } from "@/lib/format";
+import { formatDayUtc } from "@/lib/format";
 
 import { TitleChip } from "./title-chip";
-
-/** Noon of a UTC day key, so the date reads the same in the time zones around it. */
-const dayDate = (day: string) => `${day}T12:00:00Z`;
 
 const timesText = (times: number): string => {
 	if (times === 1) {
@@ -18,8 +15,9 @@ const timesText = (times: number): string => {
 
 /**
  * A profile's titles: the ones held right now as labelled chips with the
- * number that won them, and one quiet line of history ("Gift Giver 3 times,
- * last on Nov 28, 2026"). Renders nothing for a player who never held one.
+ * number that won them, and one quiet line of history ("Secret Saxton 3 times,
+ * last on Nov 28, 2026", a UTC day: the same for everybody). Renders nothing
+ * for a player who never held one.
  */
 export function ProfileTitles({ titles }: { titles: PlayerTitles | null }) {
 	if (!titles || titles.current.length + titles.history.length === 0) {
@@ -46,7 +44,7 @@ export function ProfileTitles({ titles }: { titles: PlayerTitles | null }) {
 						<span key={row.id}>
 							{i > 0 ? ". " : ""}
 							<span className="font-medium text-foreground">{row.name}</span>{" "}
-							{timesText(row.times)}, last on {formatDate(dayDate(row.lastDay))}
+							{timesText(row.times)}, last on {formatDayUtc(row.lastDay)}
 						</span>
 					))}
 					.{" "}

@@ -7,12 +7,9 @@ import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KINDS,
 } from "@hype/contracts/staff-item-kinds";
+import { isStockSound } from "@hype/contracts/stock-sounds";
 
-import {
-	isStockSound,
-	type SoundClipGroup,
-	voicePack,
-} from "./item-sound-packs";
+import { type SoundClipGroup, voicePack } from "./item-sound-packs";
 
 export type { SoundClipGroup } from "./item-sound-packs";
 
@@ -67,7 +64,7 @@ export const isItemSoundName = (name: string): boolean => SOUND_NAME.test(name);
 
 /**
  * The sound file of an item, or null when the item plays no sound or only a
- * stock TF2 sound the site cannot serve (lib/item-sound-packs.ts).
+ * stock TF2 sound the site cannot serve (contracts stock-sounds.ts).
  */
 export function itemSound(
 	type: string | null | undefined,

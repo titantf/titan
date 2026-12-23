@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Join Titan's Team Fortress 2 servers in one press: the live server list with your ping, map and player counts, parties looking for players and a random server.",
+		"Pick a playlist and press PLAY: Titan joins the best Team Fortress 2 server for your ping. Live player counts, maps, friends playing, parties and every server.",
 	path: "/servers",
 	title: "Play",
 });
@@ -17,18 +17,15 @@ export default async function Page({
 }: {
 	searchParams: Promise<{
 		connect?: string;
-		lobby?: string;
 		region?: string;
 	}>;
 }) {
-	const { connect, lobby, region } = await searchParams;
+	const { connect, region } = await searchParams;
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Play", path: "/servers" }])} />
 			<ServersPage
 				connect={connect}
-				// The playlist lobby (#994) while it is being built: /servers?lobby=playlists.
-				playlists={lobby === "playlists"}
 				region={region && REGION_SLUGS.has(region) ? region : ""}
 			/>
 		</>

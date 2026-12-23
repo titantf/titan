@@ -10,7 +10,8 @@
 //   `titan-api` exposes no POST to other plugins, so `titan-server` emits them;
 //   the handlers call the same `services/servers/game.ts` functions;
 // - snapshot sections `roles` and `bans` (private);
-// - server sections `server`, `version`, `sponsor`, `welcome`, `commands`, `content`;
+// - server sections `server`, `version`, `sponsor`, `welcome`, `commands`, `content`,
+//   `applications`;
 // - read endpoints `GET /server/welcome`, `GET /server/commands`,
 //   `GET /server/content` (heartbeat, rcon, seed, news and version keep their
 //   v1 aliases of `/api/servers/game/*`).
@@ -388,6 +389,18 @@ export const contentSection = defineServerSection({
 	domain: "server-admin",
 	name: "content",
 	schema: ContentSection,
+});
+
+export const ApplicationsSection = z
+	.object({ cardDesigner: z.boolean() })
+	.strict();
+
+export const applicationsSection = defineServerSection({
+	description:
+		"Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.",
+	domain: "server-admin",
+	name: "applications",
+	schema: ApplicationsSection,
 });
 
 /* ------------------------------ read endpoints ----------------------------- */

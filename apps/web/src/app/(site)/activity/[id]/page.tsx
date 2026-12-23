@@ -1,15 +1,17 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ComposerRoot } from "@/components/composer/composer-root";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
+import { hasInsights } from "@/components/social/post-view";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { redirectReply } from "@/lib/reply-page";
 import { describe, pageMetadata } from "@/lib/seo";
 import { postTitle, socialPostingNode } from "@/lib/seo-schema-social";
 
@@ -58,6 +60,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 	const { edit, source } = await searchParams;
 	const data = await load(id);
 	if (!data) {
+		await redirectReply(id);
 		notFound();
 	}
 	let mode: "view" | "edit" | "source" = "view";
@@ -75,33 +78,27 @@ export default async function PostPage({ params, searchParams }: Props) {
 		{ name: "Activity", path: "/activity" },
 		{ name: postTitle(data.post), path },
 	]);
-	// The author's Insights column (#1156) needs the wide page; everyone else
-	// gets one centred reading column, not a post stuck to the left of a
+	// The Insights column (#1156) needs the wide page; readers without it
+	// get one centred reading column, not a post stuck to the left of a
 	// wide empty page (#1221).
-	const insights = data.post.canEdit && mode === "view";
+	const insights = hasInsights(data, mode);
 	return (
-		<PageContainer className={insights ? "max-w-5xl" : "max-w-3xl"}>
+		<PageContainer
+			// Its rows reach out by their own side padding: the post, the comments
+			// and the reply box share one edge (post-inset.ts).
+			className={cn(
+				"[--post-bleed:1rem]",
+				insights ? "max-w-5xl" : "max-w-3xl"
+			)}
+		>
 			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
 			<h1 className="sr-only">
 				{data.post.author
 					? `Post by ${plainPlayerName(data.post.author.name)}`
 					: "Post"}
 			</h1>
-			<ComposerRoot
-				// Wide screens: the author's post column, beside their Insights
-				// (post-detail.tsx). Below xl the page is one column.
-				className={insights ? "xl:mr-[calc(280px+1.5rem)]" : undefined}
-				replyable={
-					data.post.deleted === 0 &&
-					mode === "view" &&
-					// Patch notes are an archive: their comments are closed.
-					data.post.kind !== "patch"
-				}
-				replyTo={data.post.author?.name}
-			>
-				<BackLink href="/activity">Feed</BackLink>
-				<PostDetail data={data} mode={mode} />
-			</ComposerRoot>
+			<BackLink href="/activity">Feed</BackLink>
+			<PostDetail data={data} mode={mode} />
 		</PageContainer>
 	);
 }

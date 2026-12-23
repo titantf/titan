@@ -8,6 +8,7 @@ import type {
 	ChestContentsPool,
 } from "@hype/contracts/chest-contents";
 import { plainText } from "@hype/contracts/colour-codes";
+import type { ChestKind } from "@hype/contracts/inventory";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -24,7 +25,6 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { qualityColor } from "./constants";
 import { ItemImage } from "./item-tile";
-import type { ItemDef } from "./types";
 
 /** Chests whose contents the server can list ("Chest", "Chest_<season>"). */
 const CHEST_FN_RE = /^Chest(_|$)/;
@@ -68,10 +68,10 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 			{pool.items.length === 0 ? (
 				<p className="text-muted-foreground text-sm">No items right now.</p>
 			) : (
-				<ul className="max-h-56 divide-y overflow-y-auto rounded-md border">
+				<ul className="max-h-56 overflow-y-auto rounded-lg bg-muted py-1">
 					{pool.items.map((item) => (
 						<li
-							className="flex items-center gap-2 px-2 py-1.5 text-sm"
+							className="flex items-center gap-2 px-3 py-1.5 text-sm"
 							key={item.itemId}
 						>
 							<div className="size-8 shrink-0">
@@ -121,7 +121,7 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 		) : null;
 	}
 	return (
-		<section aria-label="Possible contents" className="space-y-3">
+		<section aria-label="Possible contents" className="min-w-0 space-y-3">
 			<h3 className="font-medium text-sm">Possible contents</h3>
 			{contents.data.pools.map((pool) => (
 				<PoolList key={pool.kind} pool={pool} />
@@ -130,27 +130,31 @@ export function ChestContentsPanel({ itemId }: { itemId: string }) {
 				One item per chest; every item in a group is equally likely. A Golden
 				Key rolls twice and keeps the better item.
 			</p>
+			{contents.data.unusual ? (
+				<p className="text-muted-foreground text-xs">
+					A title or building title has a{" "}
+					<span className="font-medium text-foreground">
+						{formatChance(contents.data.unusual.chancePct)} chance
+					</span>{" "}
+					to come out Unusual, with one of {contents.data.unusual.effects}{" "}
+					effects.
+				</p>
+			) : null}
 		</section>
 	);
 }
 
-/** "What's inside" for each kind of chest in `chests` (one button per kind). */
-export function ChestKindsBar({ chests }: { chests: ItemDef[] }) {
-	const [open, setOpen] = useState<ItemDef | null>(null);
-	const kinds = [
-		...new Map(
-			chests
-				.filter((chest) => hasChestContents(chest.function))
-				.map((chest) => [chest.itemId, chest])
-		).values(),
-	];
-	if (kinds.length === 0) {
+/** "What's inside" for each kind of chest the player holds. */
+export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
+	const [open, setOpen] = useState<ChestKind | null>(null);
+	const listed = kinds.filter((kind) => hasChestContents(kind.function));
+	if (listed.length === 0) {
 		return null;
 	}
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<span className="text-muted-foreground text-sm">What's inside:</span>
-			{kinds.map((chest) => (
+			{listed.map((chest) => (
 				<Button
 					key={chest.itemId}
 					onClick={() => setOpen(chest)}

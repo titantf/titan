@@ -10,6 +10,8 @@ import {
 } from "@hype/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { LayoutGridIcon, ListIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api-client";
@@ -21,7 +23,7 @@ import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";
 import { prettyMap } from "../rotation-model";
 import { ModeTag, SeatCount } from "../server-card";
-import { serverName } from "../utils";
+import { regionName, serverHref, serverName } from "../utils";
 import {
 	type Playlist,
 	type PlaylistLive,
@@ -40,13 +42,11 @@ const PICK_KEY = "titan.play.playlist";
  * the stage: your pick, else where you are in game, else the busiest.
  */
 export function usePlaylistLobby({
-	enabled,
 	rows,
 	seed,
 	thumbnails,
 	playingOn,
 }: {
-	enabled: boolean;
 	rows: readonly Row[];
 	seed: PlayLive | null;
 	thumbnails: ReadonlyMap<string, string>;
@@ -54,7 +54,6 @@ export function usePlaylistLobby({
 	playingOn: string | null;
 }) {
 	const feed = useQuery({
-		enabled,
 		initialData: seed ?? undefined,
 		queryFn: () => api.get<PlayLive>(PLAY_LIVE_PATH),
 		queryKey: ["play", "live", PLAY_LIVE_PATH],
@@ -63,21 +62,18 @@ export function usePlaylistLobby({
 	const [picked, setPicked] = useState<string | null>(null);
 	// Read after mount, so the server HTML and the first client render agree.
 	useEffect(() => {
-		if (!enabled) {
-			return;
-		}
 		try {
 			setPicked(window.localStorage.getItem(PICK_KEY));
 		} catch {
 			// Storage blocked: the stage opens on the busiest playlist.
 		}
-	}, [enabled]);
+	}, []);
 	const data = feed.data ?? null;
 	const live: PlaylistLive = {
 		legend: data?.legend?.status === "awake" ? data.legend.name : null,
 		raidMultiplier: data?.raid?.multiplier ?? null,
 	};
-	const list = enabled ? playlistsOf(rows, live, thumbnails) : [];
+	const list = playlistsOf(rows, live, thumbnails);
 	const pick = (key: string) => {
 		setPicked(key);
 		try {
@@ -279,6 +275,17 @@ export function PlaylistRail({
 }
 
 /**
+ * The server PLAY joins, in the card's one line: its name, or where it is
+ * when the server is called what its playlist is called.
+ */
+function placeName(target: Row, playlist: string): string {
+	const name = serverName(target.server);
+	return name === playlist
+		? (target.location?.label ?? regionName(target.server.region))
+		: name;
+}
+
+/**
  * The picked playlist on the stage's card: its tags, name and line, the map
  * on now and next, the server PLAY joins (best for you by ping and room),
  * the big PLAY, and the server list one tap away.
@@ -299,7 +306,7 @@ export function PlaylistCard({
 			data-mode={playlist.mode.key}
 		>
 			<div className="flex flex-wrap items-center gap-1.5">
-				<ModeTag row={playlist.lead} />
+				<ModeTag row={{ ...playlist.lead, mode: playlist.mode }} />
 				<Tags tags={playlist.tags} />
 			</div>
 			<h2 className="mt-2 font-display font-extrabold text-3xl uppercase leading-none">
@@ -321,9 +328,12 @@ export function PlaylistCard({
 				) : null}
 			</dl>
 			<div className="mt-3 flex items-center justify-between gap-3 text-sm">
-				<span className="min-w-0 truncate opacity-85">
-					{serverName(target.server)}
-				</span>
+				<Link
+					className="lobby-link min-w-0 truncate"
+					href={serverHref(target.server) as Route}
+				>
+					{placeName(target, playlist.name)}
+				</Link>
 				<PingMeter ping={target.ping} />
 			</div>
 			{s ? <SeatCount className="mt-2" row={target} /> : null}

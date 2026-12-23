@@ -1,12 +1,11 @@
 import {
-	presetTitleGradient,
+	catalogueTitleGradient,
 	titleGradientStyle,
 } from "@hype/contracts/title-gradient";
 import type {
 	TitleCard,
 	TitlePlayer,
 	TitleRaceRow,
-	TitleStanding,
 } from "@hype/contracts/titles";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
@@ -17,19 +16,9 @@ import { TAG_FILL_DARK, themed } from "@/components/name-tags/tag-style";
 import { PlayerLevel } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
+
+import { ChangesHands } from "./moves-in";
 import { TitleGlyph, titleToneClass } from "./title-chip";
-
-const ORDINAL_RULES = new Intl.PluralRules("en-US", { type: "ordinal" });
-const ORDINAL_SUFFIX: Record<string, string> = {
-	few: "rd",
-	one: "st",
-	other: "th",
-	two: "nd",
-};
-
-/** 1 → "1st", 22 → "22nd". */
-export const ordinal = (n: number): string =>
-	`${n}${ORDINAL_SUFFIX[ORDINAL_RULES.select(n)] ?? "th"}`;
 
 /** A face and a linked name, or the stand-in for a private profile. */
 function Player({
@@ -76,31 +65,47 @@ function Player({
 			>
 				{player.name}
 			</PlayerName>
-			<PlayerLevel steamId={player.steamId} />
+			<PlayerLevel marks={large ? true : "icon"} steamId={player.steamId} />
 		</PlayerLink>
 	);
 }
 
 const RESTING: Record<Exclude<TitleCard["state"], "held">, string> = {
 	pending: "Being decided right now. Check back in a few minutes.",
-	resting: "Resting. Nobody reached the minimum, so nobody holds it.",
+	resting: "Nobody reached the minimum, so it is up for grabs.",
 	revoked: "Taken away by staff. It rests until it moves on.",
 };
 
-function Holder({ action, card }: { action?: ReactNode; card: TitleCard }) {
-	if (card.state !== "held" || !card.holder) {
+function Heading({ children }: { children: ReactNode }) {
+	return (
+		<h4 className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
+			{children}
+		</h4>
+	);
+}
+
+/** Who holds it now, with the number that won it. */
+function HoldsNow({ action, card }: { action?: ReactNode; card: TitleCard }) {
+	const holder = card.state === "held" ? card.holder : null;
+	if (!holder) {
 		return (
-			<p className="rounded-xl bg-tint px-3 py-3 text-[13px] text-muted-foreground">
-				{RESTING[card.state === "held" ? "resting" : card.state]}
-			</p>
+			<div className="rounded-xl bg-tint px-3 py-2.5">
+				<Heading>Holds it now</Heading>
+				<p className="mt-1.5 text-[13px] text-muted-foreground">
+					{RESTING[card.state === "held" ? "resting" : card.state]}
+				</p>
+			</div>
 		);
 	}
 	return (
 		<div className="flex items-center gap-3 rounded-xl bg-tint px-3 py-2.5">
 			<div className="min-w-0 flex-1">
-				<Player large player={card.holder.player} />
+				<Heading>Holds it now</Heading>
+				<div className="mt-1.5">
+					<Player large player={holder.player} />
+				</div>
 				<p className="mt-1 text-[13px] text-muted-foreground">
-					{card.holder.text}
+					{holder.text}
 					{card.boostPct > 0 ? `, earns ${card.boostPct}% more XP in game` : ""}
 				</p>
 			</div>
@@ -109,51 +114,142 @@ function Holder({ action, card }: { action?: ReactNode; card: TitleCard }) {
 	);
 }
 
-function RaceRow({ card, row }: { card: TitleCard; row: TitleRaceRow }) {
+/** Who has held it the most, and how often. Nothing before its first holder. */
+function HeldMost({ card }: { card: TitleCard }) {
+	const most = card.mostHeld;
+	if (!most) {
+		return null;
+	}
 	return (
-		<li className="flex items-center gap-2.5 py-1 text-sm">
-			<span className="w-4 shrink-0 text-center font-display font-extrabold text-muted-foreground tabular-nums">
-				{row.place}
-			</span>
-			<span className="min-w-0 flex-1">
-				<Player player={row.player} />
-			</span>
-			<span className="shrink-0 text-right tabular-nums">
-				{row.text}
-				{row.qualified ? null : (
-					<span className="block text-[11px] text-muted-foreground">
-						{card.region ? "needs 5 hours played" : "below the minimum"}
-					</span>
-				)}
-			</span>
+		<div className="px-3">
+			<Heading>Held it most</Heading>
+			<div className="mt-1 flex items-center gap-2.5 text-sm">
+				<span className="min-w-0 flex-1">
+					<Player player={most.player} />
+				</span>
+				<span className="shrink-0 tabular-nums">
+					{most.times === 1 ? "once" : `${most.times} times`}
+				</span>
+			</div>
+		</div>
+	);
+}
+
+const shortOf = (card: TitleCard): string =>
+	card.region ? "needs 5 hours played" : "below the minimum";
+
+/** A line of the race; `mine` marks the signed-in player's own. */
+function RaceLine({
+	children,
+	mine = false,
+	note,
+	place,
+	text,
+}: {
+	children: ReactNode;
+	mine?: boolean;
+	/** The small line under the number. */
+	note?: string | null;
+	place?: number;
+	text?: string;
+}) {
+	return (
+		<li
+			className={cn(
+				"flex items-center gap-2.5 px-3 py-1 text-sm",
+				mine && "rounded-lg bg-brand/10 py-1.5"
+			)}
+		>
+			{place === undefined ? null : (
+				<span className="min-w-4 shrink-0 text-center font-display font-extrabold text-muted-foreground tabular-nums">
+					{place}
+				</span>
+			)}
+			<span className="min-w-0 flex-1">{children}</span>
+			{mine ? (
+				<span className="shrink-0 rounded-full bg-brand/15 px-1.5 font-semibold text-[11px] text-brand-text">
+					You
+				</span>
+			) : null}
+			{text ? (
+				<span className="shrink-0 text-right tabular-nums">
+					{text}
+					{note ? (
+						<span className="block text-[11px] text-muted-foreground">
+							{note}
+						</span>
+					) : null}
+				</span>
+			) : null}
 		</li>
 	);
 }
 
-function Mine({ card, me }: { card: TitleCard; me: TitleStanding }) {
-	let text: string;
-	if (me.place === null) {
-		text = "You: nothing counted yet";
-	} else if (me.qualified) {
-		text = `You: ${ordinal(me.place)} with ${me.text}`;
-	} else {
-		text = `You: ${ordinal(me.place)} with ${me.text}, ${card.region ? "play 5 hours to qualify" : "below the minimum"}`;
-	}
+/**
+ * The running race: the three in front, and the signed-in player with their
+ * face and name, marked among the three or on a line of their own. With
+ * nothing counted yet, their line says what puts them on the board.
+ */
+function Race({
+	card,
+	viewer,
+}: {
+	card: TitleCard;
+	viewer: TitlePlayer | null;
+}) {
+	const { me } = card;
+	const isMine = (row: TitleRaceRow) =>
+		me !== null && me.place !== null && row.place === me.place;
+	const ownLine = me && !card.race.some(isMine);
 	return (
-		<p className="mt-1.5 rounded-lg bg-brand/10 px-2.5 py-1.5 text-[13px] tabular-nums">
-			{text}
-		</p>
+		<>
+			{card.race.length === 0 ? (
+				<p className="mt-1 px-3 text-[13px] text-muted-foreground">
+					Nobody yet. The first number counted takes the lead.
+				</p>
+			) : null}
+			<ol className="mt-1">
+				{card.race.map((row) => (
+					<RaceLine
+						key={row.place}
+						mine={isMine(row)}
+						note={row.qualified ? null : shortOf(card)}
+						place={row.place}
+						text={row.text}
+					>
+						<Player
+							player={isMine(row) ? (viewer ?? row.player) : row.player}
+						/>
+					</RaceLine>
+				))}
+				{ownLine ? (
+					<RaceLine
+						mine
+						note={me.qualified ? null : shortOf(card)}
+						place={me.place ?? undefined}
+						text={me.place === null ? undefined : me.text}
+					>
+						{viewer ? <Player player={viewer} /> : null}
+						{me.place === null ? (
+							<span className="mt-0.5 block text-[13px] text-muted-foreground">
+								{card.start}
+							</span>
+						) : null}
+					</RaceLine>
+				) : null}
+			</ol>
+		</>
 	);
 }
 
 /**
- * The title's name in the gradient it has beside a player's name (#1343:
- * each title of the day has its own; worn-title.tsx). The stops are light,
- * so the light theme puts it on TF2's dark chat fill. Region titles have no
- * gradient and stay plain.
+ * The title's name in the gradient it has beside a player's name (#1343,
+ * #1432: each title has its own; worn-title.tsx). The stops are light, so
+ * the light theme puts it on TF2's dark chat fill. A title without a gradient
+ * stays plain.
  */
 function TitleName({ card }: { card: TitleCard }) {
-	const gradient = presetTitleGradient(`leaderboard.daily.${card.id}`);
+	const gradient = catalogueTitleGradient(card.id);
 	if (!gradient) {
 		return card.label;
 	}
@@ -174,21 +270,42 @@ function TitleName({ card }: { card: TitleCard }) {
 	);
 }
 
+/** The title's drawing on its own colours, moving like its name. */
+function Medal({ card }: { card: TitleCard }) {
+	const gradient = catalogueTitleGradient(card.id);
+	const look = gradient ? titleGradientStyle(gradient) : null;
+	return (
+		<span
+			className={cn("title-fill title-medal size-14", look?.className)}
+			style={look?.style as CSSProperties | undefined}
+		>
+			<TitleGlyph className="size-8" icon={card.icon} />
+		</span>
+	);
+}
+
 /**
- * One title on /titles: a medal in its tone, its name, who holds it now with
- * the number that won it in plain words, and under it the running race: the
- * three who are leading for the next period, and the viewer's own place.
+ * One title on /titles: a medal and its name in its own colours, who holds it
+ * now with the number that won it in plain words, who has held it the most,
+ * and the running race with the viewer's own place, down to when it changes
+ * hands.
  */
 export function TitlePlaque({
 	action,
 	card,
+	movesAt,
 	nextLabel,
+	viewer,
 }: {
 	/** Staff: the control that takes the title away. */
 	action?: ReactNode;
 	card: TitleCard;
+	/** ISO time it goes to its next holder. */
+	movesAt: string;
 	/** "tomorrow" for daily titles, "next week" for region owners. */
 	nextLabel: string;
+	/** The signed-in player, for their own line in the race. */
+	viewer: TitlePlayer | null;
 }) {
 	return (
 		<article
@@ -201,9 +318,7 @@ export function TitlePlaque({
 			id={card.id}
 		>
 			<header className="flex items-center gap-3">
-				<span className="title-fill title-medal size-11">
-					<TitleGlyph className="size-5" icon={card.icon} />
-				</span>
+				<Medal card={card} />
 				<div className="min-w-0">
 					<h3 className="text-balance font-display font-extrabold text-[22px] uppercase leading-[0.95]">
 						<TitleName card={card} />
@@ -213,27 +328,20 @@ export function TitlePlaque({
 					</p>
 				</div>
 			</header>
-			<Holder action={action} card={card} />
-			<div>
-				<h4 className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
-					Leading now for {nextLabel}
-				</h4>
-				{card.race.length > 0 ? (
-					<ol className="mt-1">
-						{card.race.map((row) => (
-							<RaceRow card={card} key={row.place} row={row} />
-						))}
-					</ol>
-				) : (
-					<p className="mt-1 text-[13px] text-muted-foreground">
-						Nobody yet. The first number counted takes the lead.
-					</p>
-				)}
-				{card.me ? <Mine card={card} me={card.me} /> : null}
-				<p className="mt-2 text-[12px] text-muted-foreground">
-					Minimum to win: {card.minimumText}
-				</p>
+			<HoldsNow action={action} card={card} />
+			<HeldMost card={card} />
+			<div className="flex-1">
+				<div className="px-3">
+					<Heading>Leading now for {nextLabel}</Heading>
+				</div>
+				<Race card={card} viewer={viewer} />
 			</div>
+			<p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 px-3 text-[12px] text-muted-foreground tabular-nums">
+				<span>Minimum to win: {card.minimumText}</span>
+				<span>
+					<ChangesHands at={movesAt} />
+				</span>
+			</p>
 		</article>
 	);
 }

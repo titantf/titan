@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { TF_CLASSES } from "./tf2-creations/common";
 import {
+	killstreakFor,
 	type LoadoutItem,
 	loadoutItemSchema,
 } from "./tf2-creations/loadout-item";
@@ -168,8 +169,6 @@ export const equippedItemSchema = z.object({
 	customName: equippedNameSchema.optional(),
 	/** Backpack icon as the item data names it (the stage's iconUrl reads it). */
 	icon: z.string().min(1).max(CATALOG_TEXT_MAX).optional(),
-	/** 1 Killstreak, 2 Specialized, 3 Professional. */
-	killstreak: z.number().int().min(1).max(3).optional(),
 	/** The item's name, as TF2 shows it. */
 	name: z.string().min(1).max(CATALOG_TEXT_MAX),
 	/** The BLU colour of a team paint; absent when both teams wear `paint`. */
@@ -177,7 +176,7 @@ export const equippedItemSchema = z.object({
 	position: z.enum(EQUIPPED_POSITIONS),
 	/** TF2's quality number: 6 Unique, 11 Strange, 5 Unusual and so on. */
 	quality: z.number().int().min(0),
-	/** Killstreak sheen id. */
+	/** Killstreak sheen id as Steam has it, known to the loadouts or not. */
 	sheen: z.number().int().min(1).optional(),
 	/** The name of the `unusual` effect. */
 	unusualName: z.string().min(1).max(CATALOG_TEXT_MAX).optional(),
@@ -205,7 +204,8 @@ export type PlayerEquipped = z.infer<typeof playerEquippedSchema>;
 
 /**
  * `?refresh=true` on the signed-in player's own read asks Steam again unless
- * the last read is under a minute old. Reads of other players take no
+ * the last read is under a minute old (ten seconds when it was private, so a
+ * player who just opened their backpack is seen). Reads of other players take no
  * refresh: they are answered from the server's copy while it is fresh.
  */
 export const ownEquippedQuerySchema = z.strictObject({
@@ -223,6 +223,7 @@ export function toLoadoutItems(items: readonly EquippedItem[]): LoadoutItem[] {
 		...(item.australium ? { australium: true } : {}),
 		...(item.festive ? { festive: true } : {}),
 		...(item.paint === undefined ? {} : { paint: item.paint }),
+		...killstreakFor(item.slot, item),
 		...(item.style === undefined ? {} : { style: item.style }),
 		...(item.unusual === undefined ? {} : { unusual: item.unusual }),
 	}));

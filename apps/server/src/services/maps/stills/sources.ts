@@ -1,6 +1,7 @@
-// Map stills (titantf/titan#969): what the backfill reads from Steam and the
-// TF2 Wiki. Each site is asked one page or picture a second, like Renown's
-// tools/map-stills.ts, and a busy answer (429, 5xx) is tried again later.
+// Map stills (titantf/titan#969): what the backfill reads from Steam, the TF2
+// Wiki and GameBanana. Steam's API and pictures and GameBanana are asked once a
+// second, the Wiki once in 8 seconds (it answered 429 to one a second on the
+// backfill of 22 Dec 2026), and a busy answer (429, 5xx) is tried again later.
 // Workshop pages are the exception: steamcommunity.com also serves the Steam
 // sign-in of the same server and answers 429 after about 25 pages at that
 // speed. They go one a minute, and its first 429 ends them for this run; the
@@ -9,7 +10,12 @@
 /** A plain client name: no contact details of anyone. */
 const USER_AGENT = "titan-map-stills/1.0 (+https://titan.tf)";
 /** The wait between two requests to a site. */
-const GAP_MS = { community: 60_000, steam: 1000, wiki: 1000 } as const;
+const GAP_MS = {
+	community: 60_000,
+	gamebanana: 1000,
+	steam: 1000,
+	wiki: 8000,
+} as const;
 const RETRY_WAIT_MS = 15_000;
 const RETRIES = 2;
 const TIMEOUT_MS = 60_000;
@@ -218,7 +224,7 @@ export async function wikiContents(
 ): Promise<Map<string, string>> {
 	const out = new Map<string, string>();
 	for (let at = 0; at < titles.length; at += WIKI_BATCH) {
-		// biome-ignore lint/performance/noAwaitInLoops: one request a second.
+		// biome-ignore lint/performance/noAwaitInLoops: one request in 8 seconds.
 		const reply = await fetchJson<ContentReply>(
 			"wiki",
 			wikiUrl({
@@ -290,3 +296,40 @@ export async function wikiFile(file: string): Promise<WikiFile | null> {
 			}
 		: null;
 }
+
+/* -------------------------------------------------------------------------- */
+/* GameBanana (#1557)                                                         */
+/* -------------------------------------------------------------------------- */
+
+const GAMEBANANA_PICTURES = "https://images.gamebanana.com/img/ss/mods/";
+
+interface ModReply {
+	_aPreviewMedia?: { _aImages?: { _sFile?: string }[] };
+	_aSubmitter?: { _sName?: string };
+}
+
+/** Who put a GameBanana mod up, and the file names of its screenshots. */
+export async function gamebananaMod(
+	id: string
+): Promise<{ author: string; files: string[] }> {
+	const reply = await fetchJson<ModReply>(
+		"gamebanana",
+		`https://gamebanana.com/apiv11/Mod/${id}?_csvProperties=_aSubmitter,_aPreviewMedia`
+	);
+	const author = reply._aSubmitter?._sName?.trim();
+	if (!author) {
+		throw new Error(`GameBanana mod ${id}: no author to credit`);
+	}
+	const files = (reply._aPreviewMedia?._aImages ?? []).flatMap((image) =>
+		image._sFile ? [image._sFile] : []
+	);
+	return { author, files };
+}
+
+/** The mod's page: the credit link of its screenshots. */
+export const gamebananaPageUrl = (id: string) =>
+	`https://gamebanana.com/mods/${id}`;
+
+/** A screenshot in full size. */
+export const gamebananaPicture = (file: string) =>
+	fetchBytes("gamebanana", `${GAMEBANANA_PICTURES}${file}`, MAX_PICTURE_BYTES);

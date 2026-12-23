@@ -93,6 +93,7 @@ describe("arcade section per account", () => {
 			await linkedUser(steamId, { role });
 			expect(await arcadeBody(steamId, `staff-${role}-no-answer`)).toEqual({
 				adult: false,
+				answer: "none",
 				enabled: true,
 			});
 		}
@@ -102,6 +103,7 @@ describe("arcade section per account", () => {
 		await linkedUser(STAFF, { ageBracket: "18plus", role: "admin" });
 		expect(await arcadeBody(STAFF, "staff-admin-18plus")).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -110,6 +112,7 @@ describe("arcade section per account", () => {
 		expect(await UserModel.countDocuments({ steamId: UNLINKED })).toBe(0);
 		expect(await arcadeBody(UNLINKED, "unlinked")).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 		const user = await UserModel.findOne({ steamId: UNLINKED }).lean();
@@ -127,6 +130,7 @@ describe("arcade section per account", () => {
 		);
 		expect(await read(sim, NO_USER, "profile-without-user")).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 	});
@@ -135,6 +139,7 @@ describe("arcade section per account", () => {
 		await linkedUser(ADULT, { ageBracket: "under18" });
 		expect(await arcadeBody(ADULT, "linked-under18")).toEqual({
 			adult: false,
+			answer: "under18",
 			enabled: true,
 		});
 	});
@@ -143,6 +148,7 @@ describe("arcade section per account", () => {
 		await linkedUser(ADULT, { ageBracket: "18plus" });
 		expect(await arcadeBody(ADULT, "linked-18plus")).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});

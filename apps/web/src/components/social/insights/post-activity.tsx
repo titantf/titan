@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { BarChart3Icon, ChevronRightIcon, HeartIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
@@ -33,13 +34,23 @@ const SORT_LABEL: Record<PostActivitySort, string> = {
 	oldest: "Oldest",
 };
 
-function Preview({ post }: { post: FeedPost }) {
-	const text = htmlToPlainText(post.html);
+/** The post or reply the list is about; `html` or its plain `text`. */
+export type ActivityPost = Pick<FeedPost, "id" | "likeCount"> &
+	Partial<Pick<FeedPost, "author" | "html">> & {
+		/** Its insights page, when that isn't the post's own. */
+		insights?: string;
+		text?: string;
+	};
+
+function Preview({ post }: { post: ActivityPost }) {
+	const text = post.text ?? htmlToPlainText(post.html ?? "");
 	return (
-		<div className="flex gap-2.5 rounded-xl border p-3">
+		<div className="flex gap-2.5 rounded-xl bg-tint p-3">
 			{post.author ? <AuthorAvatar author={post.author} size="sm" /> : null}
 			<div className="min-w-0">
-				<p className="font-semibold text-sm">{post.author?.name}</p>
+				{post.author ? (
+					<p className="font-semibold text-sm">{post.author.name}</p>
+				) : null}
 				<p className="line-clamp-2 text-muted-foreground text-sm">
 					{text || "Photo"}
 				</p>
@@ -68,12 +79,13 @@ function Row({
 	);
 }
 
-function ActivityBody({ post }: { post: FeedPost }) {
+function ActivityBody({ post }: { post: ActivityPost }) {
 	const [sort, setSort] = useState<PostActivitySort>("newest");
 	const activity = usePostActivity(post.id, sort, true);
 	const pages = activity.data?.pages ?? [];
 	const [first] = pages;
 	const items = pages.flatMap((p) => p.items);
+	const ownInsights: string = insightsHref(post.id);
 	return (
 		<div className="space-y-3">
 			<div className="flex justify-end">
@@ -90,7 +102,10 @@ function ActivityBody({ post }: { post: FeedPost }) {
 				<Row icon={<HeartIcon aria-hidden className="size-4" />} label="Likes">
 					<Num value={first?.likes ?? post.likeCount} />
 				</Row>
-				<Link className="block hover:bg-muted/50" href={insightsHref(post.id)}>
+				<Link
+					className="block hover:bg-muted/50"
+					href={(post.insights ?? ownInsights) as Route}
+				>
 					<Row
 						icon={<BarChart3Icon aria-hidden className="size-4" />}
 						label="Insights"
@@ -166,7 +181,7 @@ export function PostActivitySheet({
 	open,
 	onOpenChange,
 }: {
-	post: FeedPost;
+	post: ActivityPost;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {

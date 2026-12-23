@@ -1,6 +1,7 @@
 import type { BountyBoard } from "@hype/contracts/stats";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { TrophyWall, wallRows } from "@/components/bounty-heads/trophy-wall";
 import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
@@ -47,6 +48,7 @@ export default async function BountiesPage() {
 		"/api/stats/leaderboards/bounties"
 	);
 	const { totals } = board;
+	const heads = wallRows(board.recent);
 	return (
 		<>
 			<JsonLd
@@ -85,6 +87,13 @@ export default async function BountiesPage() {
 					value={<Num value={totals.hunters} />}
 				/>
 			</StatGrid>
+			{heads.length > 0 ? (
+				<div className="mb-6">
+					<BoardSection id="bounties-heads" title="Trophy wall">
+						<TrophyWall rows={heads} />
+					</BoardSection>
+				</div>
+			) : null}
 			<div className="grid gap-6 lg:grid-cols-2">
 				<BoardSection id="bounties-wanted" title="Most wanted">
 					<WantedTable rows={board.wanted} />

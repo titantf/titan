@@ -35,8 +35,9 @@ function Mark({ guild }: { guild: GuildTagRef }) {
  * The guild tag shown next to a player's name: the guild's emblem in its
  * colour, then the tag (text stays muted, so every palette colour keeps its
  * contrast). `compact` keeps only the emblem on phones, so a name row stays
- * on one line before the name is cut (#766); its hover text and accessible
- * name then carry the full tag. It links to the guild page only
+ * on one line before the name is cut (#766), and "always" keeps only the
+ * emblem at every width, for a tile or a narrow list; its hover text and
+ * accessible name then carry the full tag. It links to the guild page only
  * when `link` is true: pass false inside another link (leaderboard rows),
  * where links cannot nest.
  */
@@ -47,7 +48,7 @@ export function GuildTag({
 	link,
 }: {
 	className?: string;
-	compact?: boolean;
+	compact?: boolean | "always";
 	guild: GuildTagRef | null | undefined;
 	link: boolean;
 }) {
@@ -60,7 +61,13 @@ export function GuildTag({
 	const body = (
 		<>
 			<Mark guild={guild} />
-			<span className={cn(compact && "max-sm:sr-only")}>{guild.tag}</span>
+			<span
+				className={cn(
+					compact && (compact === "always" ? "sr-only" : "max-sm:sr-only")
+				)}
+			>
+				{guild.tag}
+			</span>
 		</>
 	);
 	if (!link) {

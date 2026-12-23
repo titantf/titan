@@ -9,6 +9,7 @@ import {
 import { ensureDefaultBots } from "../services/social/news/default-bots";
 import { runDueChecks } from "../services/social/news/run-checks";
 import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
+import { rollUpProfileInsights } from "../services/social/profile-insights/rollup";
 import { birthdayGiftJobs } from "./birthday-gifts";
 import { discordFeedJobs } from "./discord-feeds";
 import { defineJob, type Job } from "./types";
@@ -113,12 +114,29 @@ export const socialReindexJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * Daily totals of profile insights (services/social/profile-insights): adds up
+ * yesterday's views per player, and any day a missed night left out. The rows
+ * they are made of are deleted after 30 days; the totals stay.
+ */
+export const profileInsightsJob = defineJob({
+	name: "profile-insights-rollup",
+	async run(ctx) {
+		const result = await rollUpProfileInsights(ctx.startedAt, ctx.signal);
+		ctx.log("days added up", { ...result });
+		return result;
+	},
+	schedule: "20 0 * * *", // daily 00:20 UTC
+	timeoutMs: 30 * 60_000,
+});
+
 export const socialJobs: Job[] = [
 	temperatureOfLoveJob,
 	activityBridgeJob,
 	newsFeedsJob,
 	ownerFollowJob,
 	socialReindexJob,
+	profileInsightsJob,
 	...birthdayGiftJobs,
 	...discordFeedJobs,
 ];

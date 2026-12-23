@@ -7,6 +7,7 @@
  * accepts, how a rotation file is read). No zod here: the web editor imports
  * this file to check a paste before it is sent.
  */
+import { heldMap, heldMapMessage } from "./held-maps";
 import type { StaffServerPlace } from "./staff-server-place";
 import { looksLikeUmc, umcGroups } from "./umc-cycle";
 
@@ -294,6 +295,10 @@ export function poolMapsProblem(
 		const { group, map, offMissions } = entry;
 		if (!isPoolMap(map)) {
 			return `"${map}" is not a map name. ${POOL_MAP_HINT}`;
+		}
+		const held = heldMap(map);
+		if (held) {
+			return `${map}: ${heldMapMessage(held)}`;
 		}
 		if (!isPoolGroup(group)) {
 			return `"${group}" is not a group name. ${POOL_GROUP_HINT}`;

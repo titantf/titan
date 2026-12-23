@@ -1,15 +1,12 @@
-import Link from "next/link";
-
 import { formatNumber } from "@/lib/format";
 
-import { LAW_MODULES_HREF } from "./hub-tabs";
 import { describeRule } from "./law-words";
 import type { HubContract } from "./types";
 
 /**
  * "How this is counted": the Titan Law rule behind every task, module code
- * first, then each parameter in words, with a link to the public module
- * list. This is what a player quotes when a quest looks broken.
+ * first, then each parameter in words. This is what a player quotes when a
+ * quest looks broken.
  */
 export function RuleDisclosure({ contract }: { contract: HubContract }) {
 	const score = contract.mode === "score";
@@ -45,13 +42,7 @@ export function RuleDisclosure({ contract }: { contract: HubContract }) {
 			</ul>
 			<p className="text-muted-foreground">
 				Progress is counted on the game servers and reaches this page in about
-				15 seconds.{" "}
-				<Link
-					className="font-medium text-brand-text underline-offset-4 hover:underline"
-					href={LAW_MODULES_HREF}
-				>
-					See every module
-				</Link>
+				15 seconds.
 			</p>
 		</div>
 	);

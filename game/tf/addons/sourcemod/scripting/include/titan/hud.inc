@@ -19,18 +19,19 @@ native void TitanHud_ClearPanel(int client, const char[] owner);
 
 /**
  * Whether the client's side panel is on Auto (setting `sidePanel`): titan-hud
- * picks and orders the blocks by what matters now. False on Manual, and while
- * the setting is not known. A titan-hud built before Auto lacks this native:
- * check it with GetFeatureStatus first.
+ * orders the blocks by itself, live events first, then the closest to complete.
+ * False on Manual, and while the setting is not known. A titan-hud built before
+ * Auto lacks this native: check it with GetFeatureStatus first.
  */
 native bool TitanHud_IsPanelAuto(int client);
 
 /**
- * Offer one contract, quest or challenge (`id`) of `owner` to an Auto panel,
- * for the next redraw only: call it from TitanHud_OnPanelRefresh. `rank` is its
- * place in the player's tracked list (-1 when not tracked), `percent` how far
- * it is (0 to 100), `here` whether it can progress in this mode, map and class.
- * `text` is one block that ends in a blank line. Does nothing on Manual.
+ * Offer one tracked contract, quest or challenge (`id`) of `owner` to an Auto
+ * panel, for the next redraw only: call it from TitanHud_OnPanelRefresh. `rank`
+ * is its place in the player's tracked list; one with -1 (not tracked) never
+ * shows. `percent` is how far it is (0 to 100), `here` whether it can progress
+ * in this mode and on this map, else it is left out. `text` is one block that
+ * ends in a blank line. Does nothing on Manual.
  */
 native void TitanHud_OfferPanelLine(int client, const char[] owner, const char[] id, int rank, int percent, bool here, const char[] text);
 

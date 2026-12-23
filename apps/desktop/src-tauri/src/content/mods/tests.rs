@@ -121,7 +121,9 @@ fn the_catalogue_is_complete() {
     let mut keys = HashSet::new();
     for m in MODS {
         assert!(manifest::is_valid_key(m.key) && keys.insert(m.key), "{}", m.key);
-        assert!(m.url.starts_with("https://") && m.sha256.len() == 64, "{}", m.key);
+        // Made here from TF2's own files: no archive, see `payload_bar`.
+        let built = matches!(m.contents, Contents::Built);
+        assert!(built || (m.url.starts_with("https://") && m.sha256.len() == 64), "{}", m.key);
         if let Some(files) = m.files() {
             assert!(files.len() >= 3, "{}", m.key);
             for file in files {
@@ -288,6 +290,20 @@ fn starts_later() -> Option<bool> {
 }
 
 #[tokio::test]
+async fn other_mods_go_in_any_time_but_change_only_while_tf2_is_closed() {
+    let player = Player::new();
+    let files: [(&str, &[u8]); 1] = [("materials/sign.vtf", b"a")];
+    let archive = zip(&files);
+    let m = listed("test-sign", None, Format::Zip { strip: "" }, &archive, &files);
+    let open = || Some(true);
+    assert!(player.install_when(m, &archive, InstallMode::Install, open).await.is_ok());
+    let refused = player.install_when(m, &archive, InstallMode::Repair, open).await;
+    assert!(matches!(refused, Err(AppError::GameRunning)));
+    assert_eq!(player.read("custom/titan-test-sign/materials/sign.vtf").as_deref(), Some("a"));
+    assert!(player.install(m, &archive, InstallMode::Repair).await.is_ok());
+}
+
+#[tokio::test]
 async fn a_new_hud_waits_until_tf2_is_closed() {
     let player = Player::new();
     player.write("custom/toonhud/resource/clientscheme.res", "x");
@@ -391,7 +407,7 @@ fn a_zips_file_list_is_read_from_its_end() {
 #[ignore = "uses the network"]
 async fn real_mods_install_from_their_sources() {
     let player = Player::new();
-    for m in MODS {
+    for m in MODS.iter().filter(|m| !matches!(m.contents, Contents::Built)) {
         let before = files(&player.state, m).await.expect(m.key);
         let report = install(
             player.app.handle(),

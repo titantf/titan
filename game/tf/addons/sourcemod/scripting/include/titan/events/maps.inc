@@ -10,6 +10,11 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// maps.feedback [social] immediate, v1
+#define TITAN_EV_MAPS_FEEDBACK "maps.feedback"
+#define TITAN_EV_MAPS_FEEDBACK_CLASS "social"
+#define TITAN_EV_MAPS_FEEDBACK_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // maps.kills [progress] server-scoped, v1
 #define TITAN_EV_MAPS_KILLS "maps.kills"
 #define TITAN_EV_MAPS_KILLS_CLASS "progress"

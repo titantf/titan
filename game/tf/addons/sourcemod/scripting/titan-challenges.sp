@@ -30,16 +30,22 @@
 // Individual common headers: the aggregate pulls handle.inc, whose unused menu
 // stock fails spcomp 1.12's unused-parameter check (-E) when not referenced.
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/chat>
-#include <titan/common/motd>
+#include <titan/common/complete>
+#include <titan/site>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/events/foundation>
 #include <titan/tracking>
 #include <titan/perf>
+#include <titan/menu>
+#include <titan/common/wrap>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -152,6 +158,7 @@ public void OnClientDisconnect(int client)
 	Rewards_Flush(client);
 	Cache_Clear(client);
 	Globals_ResetClient(client);
+	Titan_GoalReset(client);
 }
 
 /* ------------------------------- titan-api -------------------------------- */
@@ -179,6 +186,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	}
 	else if (StrEqual(section, "tracking"))
 	{
+		Cache_OnTrackingUpdated(client);
 		Panel_Refresh(client);
 	}
 }
@@ -212,6 +220,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 			TitanAPI_RefreshPlayer(client, "challenges,tracking");
 			TitanTracking_Refused(client, code);
 		}
+	}
+	else if (StrEqual(type, TITAN_EV_COUNTERS_DELTA) && status != TitanEvent_Retry)
+	{
+		Progress_CheckGoalsSoon(TitanAPI_FindClientBySteamId64(steamId64));
 	}
 }
 

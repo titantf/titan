@@ -38,3 +38,16 @@ export async function seriousViolations(page: Page, within = "html") {
 		.filter((v) => v.impact === "serious" || v.impact === "critical")
 		.map((v) => `${v.id} (${v.nodes.length})`);
 }
+
+/** What the sidebar's PLAY opens (#1505): Play, Servers and Idle mode. */
+export const playMenu = (page: Page) =>
+	page.getByRole("dialog", { name: "Play menu" });
+
+/** Starts TF2 the way a player does: PLAY, then Play in its menu. */
+export async function startTf2(page: Page) {
+	await page
+		.locator("#app-sidebar")
+		.getByRole("button", { name: "Play Team Fortress 2" })
+		.click();
+	await playMenu(page).getByRole("button", { name: /^Play/u }).click();
+}

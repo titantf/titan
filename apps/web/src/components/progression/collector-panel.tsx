@@ -55,7 +55,7 @@ export function CollectorPanel({
 		<section
 			aria-label={`${w.title} level`}
 			className={cn(
-				"flex items-center gap-4 rounded-xl border p-3 sm:p-4",
+				"flex items-center gap-4 rounded-xl bg-tint p-3 sm:p-4",
 				className
 			)}
 		>

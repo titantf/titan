@@ -336,7 +336,7 @@ Payload:
     "remaining": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 200000
+      "maximum": 10000000
     }
   },
   "required": [
@@ -389,7 +389,7 @@ Payload:
           "damage": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 200000
+            "maximum": 10000000
           },
           "steamId": {
             "type": "string"
@@ -593,7 +593,7 @@ Result:
 
 ### `mvm.challenge.complete`
 
-An MvM mission challenge (#934, #950) was completed: every listed RED player gets it on their checklist and the challenge XP through the reward kernel (win conditions pay more), capped per player and hour. Unknown pack / mission / challenge ids are rejected.
+An MvM mission challenge (#934, #950) was completed: it is the step of a campaign pack (#1482), completed and paid once for every listed RED player. `first` lists the players it was new for. Unknown pack / mission / challenge ids are rejected.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -650,42 +650,22 @@ Result:
 {
   "type": "object",
   "properties": {
-    "capped": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "first": {
       "type": "array",
       "items": {
         "type": "string"
       }
-    },
-    "rewarded": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "xp": {
-      "type": "integer",
-      "minimum": -9007199254740991,
-      "maximum": 9007199254740991
     }
   },
   "required": [
-    "capped",
-    "first",
-    "rewarded",
-    "xp"
+    "first"
   ]
 }
 ```
 
 ### `mvm.mission.complete`
 
-An MvM mission was completed: one `NovusMissionCompletion` row per present player (time = mission duration).
+An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves. `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -697,7 +677,16 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "creditsAcquired": {
+      "type": "number"
+    },
+    "creditsDropped": {
+      "type": "number"
+    },
     "durationSec": {
+      "type": "number"
+    },
+    "fightSec": {
       "type": "number"
     },
     "map": {
@@ -720,10 +709,25 @@ Payload:
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{8,64}$"
     },
+    "unranked": {
+      "type": "string",
+      "enum": [
+        "",
+        "cheats",
+        "skipped",
+        "admin",
+        "cash",
+        "settings",
+        "late"
+      ]
+    },
     "waves": {
       "type": "integer",
       "minimum": 1,
       "maximum": 100
+    },
+    "x1000": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -742,6 +746,51 @@ Result:
 {
   "type": "object",
   "properties": {
+    "best": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "record": {
+      "type": "boolean"
+    },
+    "bonus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "steamId": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "steamId",
+          "xp"
+        ]
+      }
+    },
+    "creditGrade": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "A+",
+            "A",
+            "B",
+            "C",
+            "D",
+            "F"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "rows": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -749,11 +798,57 @@ Result:
     },
     "sessionId": {
       "type": "string"
+    },
+    "stars": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "times": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
     }
   },
   "required": [
+    "best",
+    "record",
+    "bonus",
+    "creditGrade",
     "rows",
-    "sessionId"
+    "sessionId",
+    "stars",
+    "times"
   ]
 }
 ```
@@ -854,10 +949,25 @@ Payload:
     "success": {
       "type": "boolean"
     },
+    "unranked": {
+      "type": "string",
+      "enum": [
+        "",
+        "cheats",
+        "skipped",
+        "admin",
+        "cash",
+        "settings",
+        "late"
+      ]
+    },
     "wave": {
       "type": "integer",
       "minimum": 1,
       "maximum": 100
+    },
+    "x1000": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -877,6 +987,15 @@ Result:
 {
   "type": "object",
   "properties": {
+    "best": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "record": {
+      "type": "boolean"
+    },
     "missionId": {
       "type": [
         "string",
@@ -893,6 +1012,8 @@ Result:
     }
   },
   "required": [
+    "best",
+    "record",
     "missionId",
     "rows",
     "sessionId"

@@ -39,6 +39,19 @@ export const RAISED_SOURCE_KEYS = [
 ] as const;
 
 /**
+ * GET /api/servers/now: how many people are around, for the Play button
+ * (titantf/titan#1560). `online` is on the website or on a game server, each
+ * person once. `playing` is on a game server, bots left out; null when the
+ * servers' state is unknown.
+ */
+export const serversNowSchema = z.object({
+	online: z.number().int().nonnegative(),
+	playing: z.number().int().nonnegative().nullable(),
+});
+
+export type ServersNow = z.infer<typeof serversNowSchema>;
+
+/**
  * GET /api/servers/costs — supporter money this month vs what the game
  * servers cost a month (Azure list prices, titantf/titan#954).
  * Every amount is in US dollars.

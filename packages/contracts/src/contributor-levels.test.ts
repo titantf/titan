@@ -6,6 +6,7 @@ import {
 	contributorLevelFor,
 	contributorLevelLabel,
 	contributorPoints,
+	raiseContributorLevel,
 } from "./contributor-levels";
 
 const IMPORT_RE = /^import\s/m;
@@ -65,6 +66,26 @@ describe("contributor levels", () => {
 		const one = contributorLevelFor({ completedIssues: 1, mergedPrs: 0 });
 		expect(one && contributorLevelLabel(one)).toBe(
 			"Contributor, contributor level 1: 1 completed issue (1 point)"
+		);
+	});
+
+	test("a level staff set raises the counted one and never lowers it (#1431)", () => {
+		const one = contributorLevelFor({ completedIssues: 1, mergedPrs: 0 });
+		expect(raiseContributorLevel(one, 3)).toEqual({
+			completedIssues: 1,
+			level: 3,
+			mergedPrs: 0,
+			name: "Builder",
+			next: { name: "Engineer", points: 40 },
+			points: 1,
+		});
+		expect(raiseContributorLevel(one, 1)).toBe(one);
+		expect(raiseContributorLevel(one, 0)).toBe(one);
+		expect(raiseContributorLevel(null, 0)).toBeNull();
+		const byHand = raiseContributorLevel(null, 5);
+		expect(byHand?.next).toBeNull();
+		expect(byHand && contributorLevelLabel(byHand)).toBe(
+			"Architect, contributor level 5"
 		);
 	});
 

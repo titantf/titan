@@ -9,13 +9,16 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HeadStage } from "@/components/bounty-heads/head-art";
+import { HeadFacts } from "@/components/bounty-heads/head-facts";
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { Num } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDate } from "@/lib/format";
 
 import { HistoryPlayerChip, QualityChip, qualityVar } from "./history-parts";
 
@@ -58,11 +61,7 @@ const STATES: Record<
 
 /** An absolute date. The server and the browser may sit in different time zones. */
 export function DateText({ iso }: { iso: string }) {
-	return (
-		<time dateTime={iso} suppressHydrationWarning>
-			{formatDate(iso)}
-		</time>
-	);
+	return <ViewerDate at={iso} />;
 }
 
 /** One number of the papers. `wide` text (a time like "6 years ago") wraps
@@ -170,17 +169,25 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 			/>
 			<div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-7">
 				<div
-					className="item-frame flex size-28 shrink-0 items-center justify-center p-3 sm:size-44"
+					className={cn(
+						"item-frame flex shrink-0 items-center justify-center p-3",
+						history.head ? "size-52 sm:size-60" : "size-28 sm:size-44"
+					)}
 					{...itemFrame(item.quality)}
 				>
-					<ItemImg
-						alt={plainText(item.name)}
-						image={item.image}
-						preview={false}
-						priority
-						quality={item.quality}
-						size={176}
-					/>
+					{history.head ? (
+						<HeadStage label={headLabel(history.head)} look={history.head} />
+					) : (
+						<ItemImg
+							alt={plainText(item.name)}
+							effect={{ fn: item.effect, type: item.type }}
+							image={item.image}
+							preview={false}
+							priority
+							quality={item.quality}
+							size={176}
+						/>
+					)}
 				</div>
 				<div className="min-w-0 flex-1 space-y-3">
 					<div>
@@ -202,6 +209,9 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 							</span>
 						) : null}
 					</div>
+					{history.head ? (
+						<HeadFacts className="max-w-md" head={history.head} />
+					) : null}
 					<StateLine history={history} />
 					{history.gift ? <GiftLine gift={history.gift} /> : null}
 					<ItemSoundPlayer

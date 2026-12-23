@@ -83,6 +83,10 @@ void Players_FireLoaded(int client, bool fromCache)
 	Call_PushCell(client);
 	Call_PushCell(fromCache);
 	Call_Finish();
+	if (!fromCache)
+	{
+		Wait_ShowLate(client);
+	}
 }
 
 /** OnClientPutInServer: fire a parked load on the next frame. */

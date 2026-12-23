@@ -1,4 +1,5 @@
 // Notification centre (legacy notifications.php, mark_read.php, read_notification.php).
+import { MAX_SHOWN_IDS } from "@hype/contracts/push";
 import { mongoose, NOTIFICATION_CATEGORIES, NotificationModel } from "@hype/db";
 import {
 	cursorFilter,
@@ -8,6 +9,7 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { errorMessage } from "../../lib/errors";
 import {
 	type AppEnv,
 	currentUser,
@@ -15,6 +17,7 @@ import {
 	requireUser,
 	validate,
 } from "../../lib/http";
+import { logEvent } from "../../lib/request-log";
 import { describe } from "../../lib/route-meta";
 import { toNotificationDto } from "../../services/core/dto";
 import {
@@ -23,9 +26,13 @@ import {
 	notificationViewQuery,
 } from "../../services/core/notifications";
 import { loadProfileCards } from "../../services/core/user-cards";
+import { launcherFeed, readOrGone } from "../../services/push/launcher-feed";
+import { clearReadInBrowsers } from "../../services/push/web-dispatch";
 import {
+	launcherNotifications,
 	notificationPage,
 	notificationSummary,
+	readStateResponse,
 	updatedResponse,
 } from "./schemas";
 
@@ -47,6 +54,15 @@ const viewSchema = z.object({
 	unread: z.enum(["0", "1"]).optional(),
 	year: z.coerce.number().int().min(2000).max(2100).optional(),
 });
+
+/** `id,id,…`: at most MAX_SHOWN_IDS notification ids. */
+const idListSchema = z
+	.string()
+	.regex(/^[a-f0-9]{24}(?:,[a-f0-9]{24})*$/u, "Not a list of ids")
+	.max(MAX_SHOWN_IDS * 25)
+	.optional();
+
+const idsOf = (list: string | undefined): string[] => list?.split(",") ?? [];
 
 type ViewInput = z.infer<typeof viewSchema>;
 
@@ -181,6 +197,49 @@ export const notificationsRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
+	/**
+	 * GET /api/core/notifications/launcher?shown=<ids> → LauncherNotifications
+	 * (`@hype/contracts/push`): what the launcher shows as Windows
+	 * notifications, and which of its shown ones to close.
+	 */
+	.get(
+		"/launcher",
+		describe({
+			response: launcherNotifications,
+			summary: "New notifications for the launcher",
+		}),
+		requireUser,
+		validate("query", z.object({ shown: idListSchema })),
+		async (c) => {
+			const user = currentUser(c);
+			return c.json(
+				await launcherFeed(
+					{
+						id: String(user.id),
+						steamId: (user.steamId as string | undefined) ?? null,
+					},
+					idsOf(c.req.valid("query").shown)
+				)
+			);
+		}
+	)
+	/** GET /api/core/notifications/read-state?ids=<ids> → { read }: those read or gone. */
+	.get(
+		"/read-state",
+		describe({
+			response: readStateResponse,
+			summary: "Which of these notifications are read",
+		}),
+		requireUser,
+		validate("query", z.object({ ids: idListSchema })),
+		async (c) =>
+			c.json({
+				read: await readOrGone(
+					String(currentUser(c).id),
+					idsOf(c.req.valid("query").ids)
+				),
+			})
+	)
 	/** POST /api/core/notifications/viewed — opening the centre clears the bell badge (legacy viewed = 1). */
 	.post(
 		"/viewed",
@@ -224,6 +283,21 @@ export const notificationsRoutes = new Hono<AppEnv>()
 			const result = await NotificationModel.updateMany(filter, {
 				$set: markUnread ? { read: false } : { read: true, viewed: true },
 			});
+			if (!markUnread && result.modifiedCount > 0) {
+				// Not awaited: the answer never waits for a push service.
+				clearReadInBrowsers(
+					{
+						sessionId: c.get("session")?.id ?? null,
+						userId: String(user.id),
+					},
+					"ids" in body ? body.ids : "all"
+				).catch((error: unknown) =>
+					logEvent("warn", {
+						action: "webpush.clear_failed",
+						error: errorMessage(error),
+					})
+				);
+			}
 			return c.json({ updated: result.modifiedCount });
 		}
 	);

@@ -45,10 +45,20 @@
 #define TITAN_EV_ADMIN_PRESENCE_CLASS "admin"
 #define TITAN_EV_ADMIN_PRESENCE_FLAGS (TitanEmit_ServerScoped)
 
+// admin.strike [admin], v1
+#define TITAN_EV_ADMIN_STRIKE "admin.strike"
+#define TITAN_EV_ADMIN_STRIKE_CLASS "admin"
+#define TITAN_EV_ADMIN_STRIKE_FLAGS TitanEmit_Default
+
 // admin.unban [admin], v1
 #define TITAN_EV_ADMIN_UNBAN "admin.unban"
 #define TITAN_EV_ADMIN_UNBAN_CLASS "admin"
 #define TITAN_EV_ADMIN_UNBAN_FLAGS TitanEmit_Default
+
+// server.changing [session] immediate server-scoped, v1
+#define TITAN_EV_SERVER_CHANGING "server.changing"
+#define TITAN_EV_SERVER_CHANGING_CLASS "session"
+#define TITAN_EV_SERVER_CHANGING_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline | TitanEmit_ServerScoped)
 
 // server.heartbeat [session] server-scoped, v1
 #define TITAN_EV_SERVER_HEARTBEAT "server.heartbeat"

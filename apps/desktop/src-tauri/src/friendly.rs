@@ -21,7 +21,7 @@ impl AppError {
             Self::Json(_) => "The launcher got data it couldn't read. Try again.".into(),
             Self::Api { status, code, message } => api(*status, code, message),
             Self::SteamNotFound => "Steam wasn't found on this computer. Install Steam, then try again.".into(),
-            Self::Tf2NotFound => "Team Fortress 2 wasn't found. Choose its folder in Settings.".into(),
+            Self::Tf2NotFound => "Team Fortress 2 wasn't found. Choose its folder, then try again.".into(),
             Self::InvalidTf2Path(_) => "That isn't a Team Fortress 2 folder. Choose the folder named Team Fortress 2.".into(),
             Self::UnsafePath(_) => "One of the files has a name that isn't safe to use.".into(),
             Self::Checksum { .. } => DAMAGED.into(),

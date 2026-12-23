@@ -31,6 +31,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/tag>
+#include <titan/hidden>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
@@ -232,14 +233,14 @@ public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-/** Cloak / dead ringer / stealth hides the trails (legacy TF2_OnConditionAdded). */
+/** A hidden player (titan/hidden.inc, #1446) has no trails; both timers check again before they bring one back. */
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	if (!Plus_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
-	if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	if (Titan_HidesCondition(condition))
 	{
 		Trail_Remove(client);
 		Lost_Remove(client);
@@ -252,7 +253,7 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	{
 		return;
 	}
-	if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	if (Titan_HidesCondition(condition))
 	{
 		if (g_Plus[client].trailType > 0)
 		{

@@ -39,6 +39,8 @@ const deviceSchema = z.object({
 const prefsSchema = z.object({
 	categories: z.record(z.string(), z.boolean()),
 	eventReminders: z.boolean(),
+	launcher: z.boolean(),
+	launcherQuietInGame: z.boolean(),
 	push: z.boolean(),
 	quietHours: z.object({
 		enabled: z.boolean(),
@@ -46,6 +48,7 @@ const prefsSchema = z.object({
 		start: z.number().int(),
 		timezone: z.string(),
 	}),
+	showPrivateText: z.boolean(),
 });
 
 const deviceParam = z.object({
@@ -145,18 +148,25 @@ export const notificationPrefsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/settings/notifications → NotificationPreferences */
 	.get(
 		"/",
-		describe({ response: prefsSchema, summary: "Push preferences" }),
+		describe({
+			response: prefsSchema,
+			summary: "Notification preferences",
+		}),
 		requireUser,
 		async (c) => c.json(await loadPrefs(currentUser(c).id))
 	)
 	/**
-	 * PATCH /api/core/settings/notifications { push?, categories?: { <category>: bool },
-	 * quietHours?: { enabled?, start?, end?, timezone? } } → NotificationPreferences.
+	 * PATCH /api/core/settings/notifications { push?, launcher?,
+	 * launcherQuietInGame?, showPrivateText?, eventReminders?,
+	 * categories?: { <category>: bool }, quietHours?: { enabled?, start?, end?, timezone? } } → NotificationPreferences.
 	 * Explicit target values, so a retry is harmless.
 	 */
 	.patch(
 		"/",
-		describe({ response: prefsSchema, summary: "Update push preferences" }),
+		describe({
+			response: prefsSchema,
+			summary: "Update notification preferences",
+		}),
 		requireUser,
 		rateLimit({
 			key: "core.notification-prefs",

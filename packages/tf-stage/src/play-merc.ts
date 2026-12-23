@@ -43,6 +43,13 @@ export interface PlayMerc {
 	/** Plays a clip from its start (or from `at` seconds), looping or held on
 	 * its last frame. A clip the class lacks leaves him as he was. */
 	play: (clip: string, options?: { at?: number; loop?: boolean }) => void;
+	/** Poses him at second `at` of a clip now, before any frame is drawn, for
+	 * a still taken of him. A clip the class lacks leaves him as he was. */
+	pose: (clip: string, at: number) => Promise<void>;
+	/** How much of his shadow shows from the next frame on, 0 to 1. A game
+	 * that lifts his group off the floor turns it down: the shadow lies at
+	 * the group's origin and would hang in the air with him. */
+	shade: (strength: number) => void;
 }
 
 export interface PlayMercDeps {
@@ -129,6 +136,7 @@ export async function createPlayMerc(
 		: null;
 	let time = 0;
 	let token = 0;
+	let shade = 1;
 	const ticker = {
 		tick(dt: number) {
 			time += dt;
@@ -138,6 +146,7 @@ export async function createPlayMerc(
 			const { clip, loop } = current;
 			const at = loop ? time % clip.duration : Math.min(time, clip.duration);
 			poser.pose([{ clip, time: at, weight: 1 }]);
+			actor.ground(shade);
 		},
 	};
 	tickers.add(ticker);
@@ -188,6 +197,19 @@ export async function createPlayMerc(
 					time = playOptions.at ?? 0;
 				})
 				.catch(() => undefined);
+		},
+		async pose(name, at) {
+			token += 1;
+			const mine = token;
+			const loaded = await library.clip(spec.cls, name);
+			if (loaded && mine === token) {
+				current = { clip: loaded.clip, loop: true };
+				time = at;
+				ticker.tick(0);
+			}
+		},
+		shade(strength) {
+			shade = strength;
 		},
 	};
 }

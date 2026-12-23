@@ -57,6 +57,30 @@ describe("LawFilterSchema is strict", () => {
 		expect(LawFilterSchema.safeParse(filter).success).toBe(false);
 	});
 
+	it("reads a mission time limit in whole seconds from 1 (#357)", () => {
+		const limit = (maxDuration: unknown) =>
+			LawFilterSchema.safeParse({ maxDuration, v: 1 }).success;
+		expect(limit(1200)).toBe(true);
+		for (const bad of [0, -1, 1.5, "1200", null]) {
+			expect(limit(bad)).toBe(false);
+		}
+	});
+
+	it("reads critical hits only as true or not at all (#360)", () => {
+		const reads = (crit: unknown) =>
+			LawFilterSchema.safeParse({ crit, v: 1 }).success;
+		expect(reads(true)).toBe(true);
+		for (const bad of [false, 1, "true", null]) {
+			expect(reads(bad)).toBe(false);
+		}
+		expect(readLegacyLaw("alive,crit").filter).toEqual({
+			crit: true,
+			self: { state: "alive" },
+			v: 1,
+		});
+		expect(readLegacyLaw("crit!NOT").ok).toBe(false);
+	});
+
 	it("still reads what the legacy parser writes", () => {
 		const read = readLegacyLaw(
 			"alive,robot!ENEMY,soldier!SELF,cond;16!SELF,weaponclass;tf_weapon_rocketlauncher,cond;5!ENEMY!NOT",

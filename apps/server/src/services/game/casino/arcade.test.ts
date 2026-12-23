@@ -56,15 +56,38 @@ describe("arcade section", () => {
 			arcadeOf((await sim.snapshot(A, { sections: ["arcade"] })).body);
 
 		// A game-created account has no answer: refused.
-		expect(await read()).toEqual({ adult: false, enabled: true });
+		expect(await read()).toEqual({
+			adult: false,
+			answer: "none",
+			enabled: true,
+		});
+		// 16 or older says nothing about 18: the game may still ask.
+		await setAnswer(A, "16plus");
+		expect(await read()).toEqual({
+			adult: false,
+			answer: "none",
+			enabled: true,
+		});
 		await setAnswer(A, "under18");
-		expect(await read()).toEqual({ adult: false, enabled: true });
+		expect(await read()).toEqual({
+			adult: false,
+			answer: "under18",
+			enabled: true,
+		});
 		await setAnswer(A, "18plus");
-		expect(await read()).toEqual({ adult: true, enabled: true });
+		expect(await read()).toEqual({
+			adult: true,
+			answer: "18plus",
+			enabled: true,
+		});
 	});
 
 	test("enabled is always true (no kill switch since #1377)", async () => {
-		expect(await arcadeSection(null)).toEqual({ adult: false, enabled: true });
+		expect(await arcadeSection(null)).toEqual({
+			adult: false,
+			answer: "none",
+			enabled: true,
+		});
 	});
 
 	test("community servers get the hidden body, never the answer", async () => {
@@ -72,7 +95,11 @@ describe("arcade section", () => {
 		await join(community, [A]);
 		await setAnswer(A, "18plus");
 		const res = await community.snapshot(A);
-		expect(arcadeOf(res.body)).toEqual({ adult: false, enabled: false });
+		expect(arcadeOf(res.body)).toEqual({
+			adult: false,
+			answer: "none",
+			enabled: false,
+		});
 	});
 
 	test("another official server without the player gets NOT_PRESENT", async () => {

@@ -94,7 +94,7 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 		}
 	});
 
-	test("every challenge in a file is in the catalogue with the same name and win flag", () => {
+	test("every challenge in a file is in the catalogue with the same name, win and normal flag", () => {
 		for (const c of configs) {
 			const mission = missionOf(c.pack, c.mission);
 			for (const [id, block] of c.challenges) {
@@ -108,6 +108,9 @@ describe("titan-mvm-challenges (#934, #950)", () => {
 				expect(block.name, `${c.file}: ${id}`).toBe(def?.name);
 				expect(block.win === "1", `${c.file}: ${id} win`).toBe(
 					Boolean(def?.win)
+				);
+				expect(block.normal === "1", `${c.file}: ${id} normal`).toBe(
+					Boolean(def?.normal)
 				);
 			}
 		}

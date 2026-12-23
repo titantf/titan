@@ -72,11 +72,11 @@ export function PastCodes({
 						{rows.map((attempt) => (
 							<li className="flex items-center gap-3 text-sm" key={attempt.id}>
 								<CodeDigits code={attempt.code} />
-								<span className="min-w-0 flex-1">
-									<UserChip user={attempt.user} />
-								</span>
-								<span className="shrink-0 text-muted-foreground text-xs">
-									<LiveTimeAgo date={attempt.createdAt} />
+								<span className="flex min-w-0 flex-1 flex-col">
+									<UserChip marks={false} user={attempt.user} />
+									<span className="text-muted-foreground text-xs">
+										<LiveTimeAgo date={attempt.createdAt} />
+									</span>
 								</span>
 							</li>
 						))}

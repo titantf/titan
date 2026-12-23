@@ -13,9 +13,17 @@ name: Desktop release
 # installed launchers and https://titan.tf/downloads read. A manual run
 # (workflow_dispatch) builds both platforms and stops at the artifacts.
 #
+# Free Mac machines are often short. When GitHub has none for the Mac build,
+# the release goes out for Windows alone and Mac follows with the next one; a
+# Mac build that ran and failed still stops it (scripts/release/mac-gate.ts).
+# Installed Macs read https://downloads.titan.tf/launcher/latest-mac.json,
+# which only a release with a Mac build writes. Macs before 0.2.25 read
+# latest.json, which keeps the last Mac files (scripts/release/mac-feed.ts).
+#
 # Who holds what:
 #   build    no secret, read-only token. Installs packages and compiles; the
 #            bundles leave as workflow artifacts, unsigned.
+#   gate     no secret, read-only token. Which systems this release has.
 #   update   no secret. Puts the bundles over the last Titan Desktop release on a
 #            clean Windows and Mac, and expects one app and one shortcut. First
 #            runs the portable zip, which must write only into its own folder.
@@ -59,6 +67,8 @@ jobs:
       ui-e2e-blocks: false
 
   build:
+    # The gate finds the jobs by this name.
+    name: build (${{ matrix.updater-key }})
     needs: test
     timeout-minutes: 90
     permissions:
@@ -69,12 +79,14 @@ jobs:
         include:
           - platform: windows-latest
             updater-key: windows-x86_64
+            feed: latest.json
           - platform: macos-latest
             updater-key: darwin-aarch64
+            feed: latest-mac.json
     runs-on: ${{ matrix.platform }}
     env:
       CI: "true"
-      TITAN_UPDATER_ENDPOINT: https://downloads.titan.tf/launcher/latest.json
+      TITAN_UPDATER_ENDPOINT: https://downloads.titan.tf/launcher/${{ matrix.feed }}
       # What a portable launcher (#961) reads instead: the zip, not an installer.
       TITAN_PORTABLE_UPDATER_ENDPOINT: https://downloads.titan.tf/launcher/latest-portable.json
       TITAN_SITE_URL: https://titan.tf
@@ -193,21 +205,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Red unless Windows is built and Mac is built or never got a machine.
+  # always(): a job without a machine counts as cancelled, which skips the rest.
+  gate:
+    needs: build
+    if: ${{ always() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      mac: ${{ steps.gate.outputs.mac }}
+      matrix: ${{ steps.gate.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+            package.json
+          sparse-checkout-cone-mode: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/release/mac-gate.ts
+
   # Installs the last Titan Desktop release on a throwaway runner and puts the
   # new files over it: one app, one shortcut, in the same folder (#723).
   update:
-    needs: build
+    needs: gate
+    if: ${{ always() && needs.gate.result == 'success' }}
     timeout-minutes: 30
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: windows-latest
-            updater-key: windows-x86_64
-          - platform: macos-latest
-            updater-key: darwin-aarch64
+      matrix: ${{ fromJSON(needs.gate.outputs.matrix) }}
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -242,19 +280,23 @@ jobs:
           version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
           bash scripts/release/update-test-mac.sh bundles "$version"
 
-  # A failed update test stops the release. One that GitHub never starts ends
-  # cancelled, not failed: macOS arm64 runners are often short ("not acquired
-  # by Runner of type hosted ... capacity constraints"), which held 0.2.23 for
-  # hours, so a cancelled update leg doesn't block signing (always() is needed
-  # for that, as the default success() check skips on a cancelled need).
+  # A failed update test stops the release: the "Update tests passed" step
+  # reads each test's own result before anything is signed. A Mac test that
+  # GitHub never starts doesn't: macOS arm64 runners are often short ("not
+  # acquired by Runner of type hosted ... capacity constraints"). The result of
+  # the whole update job can't tell the two apart, and with one test passed and
+  # one never started it kept 0.2.26 from being signed (#1564), so it isn't
+  # asked here. always(): the default check skips on a cancelled need.
   sign:
-    needs: [build, update]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.build.result == 'success' && (needs.update.result == 'success' || needs.update.result == 'cancelled') }}
+    needs: [gate, update]
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.gate.result == 'success' && needs.update.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
     permissions:
       contents: read
+      actions: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -305,6 +347,11 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Update tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAC: ${{ needs.gate.outputs.mac }}
+        run: bun scripts/release/mac-gate.ts --updates
       # The only code that runs next to the key: the exact tauri-cli of the
       # lockfile, no install scripts.
       - name: Install the pinned signer
@@ -318,6 +365,7 @@ jobs:
           name: desktop-windows-x86_64
           path: ${{ runner.temp }}/assets/desktop-windows-x86_64
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.mac == 'true'
         with:
           name: desktop-darwin-aarch64
           path: ${{ runner.temp }}/assets/desktop-darwin-aarch64
@@ -325,6 +373,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          WANT: ${{ needs.gate.outputs.mac == 'true' && 5 || 3 }}
         run: |
           shopt -s nullglob
           signer="$PWD/scripts/release/signer/node_modules/.bin/tauri"
@@ -336,22 +385,12 @@ jobs:
               signed=$((signed + 1))
             done
           done
-          [ "$signed" -eq 5 ] || { echo "::error::signed $signed bundles, expected 5 (NSIS, MSI, portable zip, DMG, updater tarball)"; exit 1; }
+          [ "$signed" -eq "$WANT" ] || { echo "::error::signed $signed bundles, expected $WANT (NSIS, MSI, portable zip; with Mac also DMG, updater tarball)"; exit 1; }
       - name: latest.json, latest-portable.json, sidecars and SHA256SUMS
         env:
           VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          bun scripts/release/desktop-assets.ts fragment --dir "$RUNNER_TEMP/assets/desktop-windows-x86_64" --key windows-x86_64
-          bun scripts/release/desktop-assets.ts fragment --dir "$RUNNER_TEMP/assets/desktop-darwin-aarch64" --key darwin-aarch64
-          bun scripts/release/desktop-assets.ts manifest --dir "$RUNNER_TEMP/assets" \
-            --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" --version "$VERSION" \
-            --base-url "$DOWNLOADS_ORIGIN" --notes "$(cat "$RUNNER_TEMP/meta/notes.md")"
-          rm -rf "$RUNNER_TEMP/publish"
-          mkdir -p "$RUNNER_TEMP/publish"
-          cp -R "$RUNNER_TEMP/assets/release" "$RUNNER_TEMP/publish/release"
-          cp "$RUNNER_TEMP/meta/notes.md" "$RUNNER_TEMP/publish/notes.md"
-          jq '{version, platforms: (.platforms | keys)}' "$RUNNER_TEMP/publish/release/latest.json"
-          jq '{version, url}' "$RUNNER_TEMP/publish/release/latest-portable.json"
+          MAC: ${{ needs.gate.outputs.mac }}
+        run: bash scripts/release/release-files.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
@@ -427,6 +466,10 @@ jobs:
         run: |
           aws s3 cp "$RUNNER_TEMP/out/release/latest-portable.json" "s3://$R2_BUCKET/launcher/latest-portable.json" \
             --endpoint-url "$R2_ENDPOINT" --cache-control "no-cache, max-age=0" --content-type application/json --only-show-errors
+          if [ -f "$RUNNER_TEMP/out/latest-mac.json" ]; then
+            aws s3 cp "$RUNNER_TEMP/out/latest-mac.json" "s3://$R2_BUCKET/launcher/latest-mac.json" \
+              --endpoint-url "$R2_ENDPOINT" --cache-control "no-cache, max-age=0" --content-type application/json --only-show-errors
+          fi
           aws s3 cp "$RUNNER_TEMP/out/release/latest.json" "s3://$R2_BUCKET/launcher/latest.json" \
             --endpoint-url "$R2_ENDPOINT" --cache-control "no-cache, max-age=0" --content-type application/json --only-show-errors
       - name: The live feed and every file it points at
@@ -440,6 +483,13 @@ jobs:
             [ "$got" = "$size" ] || { echo "::error::$key: $url is $got bytes, the feed says $size"; exit 1; }
             echo "ok $key $url"
           done < <(jq -r '.platforms | to_entries[] | [.key, .value.url, .value.size] | @tsv' <<< "$live")
+          if [ -f "$RUNNER_TEMP/out/latest-mac.json" ]; then
+            # Its files are latest.json's, checked above.
+            curl -fsS -H 'Cache-Control: no-cache' "$DOWNLOADS_ORIGIN/launcher/latest-mac.json" | cmp - "$RUNNER_TEMP/out/latest-mac.json" ||
+              { echo "::error::the live Mac feed is not this release's"; exit 1; }
+          else
+            echo "::warning::$VERSION is out for Windows only: GitHub had no free Mac machine"
+          fi
           portable=$(curl -fsS -H 'Cache-Control: no-cache' "$DOWNLOADS_ORIGIN/launcher/latest-portable.json")
           [ "$(jq -r .version <<< "$portable")" = "$VERSION" ] || { echo "::error::the live portable feed is not $VERSION"; exit 1; }
           url=$(jq -r .url <<< "$portable")

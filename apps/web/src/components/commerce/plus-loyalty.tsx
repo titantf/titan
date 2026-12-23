@@ -31,7 +31,7 @@ export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 	return (
 		<section
 			aria-labelledby="plus-loyalty-title"
-			className="overflow-hidden rounded-xl border"
+			className="overflow-hidden rounded-xl bg-tint"
 			data-testid="plus-loyalty"
 		>
 			<div className="grid md:grid-cols-[250px_1fr]">
@@ -250,7 +250,7 @@ function PhoneList({ loyalty: p }: { loyalty: PlusLoyaltyState }) {
 	return (
 		<ol
 			aria-label="Loyalty crests"
-			className="mt-5 divide-y rounded-lg border md:hidden"
+			className="mt-5 divide-y rounded-lg bg-tint md:hidden"
 		>
 			{PLUS_TIERS.map((t) => {
 				const reached = p.months >= t.months;

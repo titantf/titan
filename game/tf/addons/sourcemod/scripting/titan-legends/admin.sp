@@ -302,7 +302,7 @@ public Action Command_SpawnLegend(int client, int args)
 			if (health < 0 || scale < 0.0)
 			{
 				ReplyToCommand(client, "[Legends] %s must be %s (0 or - for the default).", numbers == 0 ? "Health" : "Size",
-					numbers == 0 ? "a whole number up to 200000" : "a model scale from 0.5 to 3.0");
+					numbers == 0 ? "a whole number up to 10000000" : "a model scale from 0.5 to 3.0");
 				return Plugin_Handled;
 			}
 			numbers++;

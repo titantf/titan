@@ -20,8 +20,14 @@ export type AttachedState = "waiting" | "uploading" | "done" | "failed";
 export interface AttachedPicture {
 	/** Why it could not be sent (state "failed"). */
 	error: string | null;
-	file: File;
+	/** Null for a picture the post had before it was edited (`posted`). */
+	file: File | null;
 	id: string;
+	/**
+	 * Its address in a post that is being edited (#1574): already stored, not
+	 * uploaded by this draft, so never deleted by it.
+	 */
+	posted: string | null;
 	/** An address of the picked file in this page, for the preview. */
 	preview: string;
 	/** How much has been sent, from 0 to 1. */
@@ -71,8 +77,44 @@ export function splitPictures(content: string): {
 	}
 }
 
-export function createAttachments(deps: AttachmentDeps) {
-	let items: readonly AttachedPicture[] = [];
+/** Where the picture is stored, or null while it is not. */
+export const storedUrl = ({ posted, upload }: AttachedPicture) =>
+	posted ?? upload?.url ?? null;
+
+const samePictures = (a: readonly string[], b: readonly string[]) =>
+	a.length === b.length && a.every((url, index) => url === b[index]);
+
+/**
+ * What an edited post says (#1574): `message` itself, letter for letter,
+ * while neither its words nor its pictures changed.
+ */
+export function editedContent(
+	message: string,
+	text: string,
+	urls: readonly string[]
+): string {
+	const was = splitPictures(message);
+	return text === was.text && samePictures(urls, was.urls)
+		? message
+		: withPictures(text, urls);
+}
+
+/** `posted`: the pictures of the post that is being edited, in its order. */
+export function createAttachments(
+	deps: AttachmentDeps,
+	posted: readonly string[] = []
+) {
+	let items: readonly AttachedPicture[] = posted.map((url, index) => ({
+		error: null,
+		file: null,
+		id: `posted-${index + 1}`,
+		posted: url,
+		preview: url,
+		progress: 1,
+		state: "done",
+		upload: null,
+		used: true,
+	}));
 	/** The one upload that runs, and how to stop it. */
 	let running: { controller: AbortController; id: string } | null = null;
 	let closed = false;
@@ -97,7 +139,9 @@ export function createAttachments(deps: AttachmentDeps) {
 	};
 	/** The picture leaves the draft: its upload stops and its file goes. */
 	const drop = (item: AttachedPicture, leaving = false) => {
-		deps.release(item.preview);
+		if (!item.posted) {
+			deps.release(item.preview);
+		}
 		if (running?.id === item.id && item.progress < 1) {
 			running.controller.abort();
 		}
@@ -108,7 +152,7 @@ export function createAttachments(deps: AttachmentDeps) {
 
 	const next = async (): Promise<void> => {
 		const item = items.find(({ state }) => state === "waiting");
-		if (running || !item) {
+		if (running || !item?.file) {
 			return;
 		}
 		const controller = new AbortController();
@@ -163,6 +207,7 @@ export function createAttachments(deps: AttachmentDeps) {
 							error: null,
 							file,
 							id: `picture-${made}`,
+							posted: null,
 							preview: deps.preview(file),
 							progress: 0,
 							state: "waiting",
@@ -180,7 +225,13 @@ export function createAttachments(deps: AttachmentDeps) {
 		/** The composer is gone from the page. */
 		close() {
 			closed = true;
+			const kept = items.filter((item) => item.posted);
 			clear();
+			// A page the router only hides comes back with its edit: without these
+			// a save would take the post's own pictures out.
+			if (kept.length > 0) {
+				set(kept);
+			}
 		},
 		/**
 		 * The post with `sent` was refused: the pictures are the draft's again.
@@ -224,8 +275,10 @@ export function createAttachments(deps: AttachmentDeps) {
 		/** The post with `sent` is there: they are its pictures now. */
 		posted(sent: readonly AttachedPicture[]) {
 			const ids = new Set(sent.map(({ id }) => id));
-			for (const { preview } of sent) {
-				deps.release(preview);
+			for (const item of sent) {
+				if (!item.posted) {
+					deps.release(item.preview);
+				}
 			}
 			set(items.filter(({ id }) => !ids.has(id)));
 		},

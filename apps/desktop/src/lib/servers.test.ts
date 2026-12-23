@@ -104,6 +104,18 @@ describe("isListedAddress", () => {
 		expect(isListedAddress(list, "SEA3.titan.tf:27015")).toBe(true);
 		expect(isListedAddress(list, "203.0.113.9:27015")).toBe(true);
 	});
+	test("the site's numeric link to a server listed by name (#1457)", () => {
+		const named = [
+			server({
+				address: "mvm.titan.tf:27015",
+				connectUrl: "steam://connect/203.0.113.5:27015",
+			}),
+		];
+		expect(isListedAddress(named, "203.0.113.5:27015")).toBe(true);
+		expect(isListedAddress(named, "mvm.titan.tf:27015")).toBe(true);
+		expect(isListedAddress(named, "203.0.113.5:27016")).toBe(false);
+	});
+
 	test("nothing else, not even another port on the same machine", () => {
 		expect(isListedAddress(list, "20.205.106.123:27016")).toBe(false);
 		expect(isListedAddress(list, "20.205.106.123")).toBe(false);

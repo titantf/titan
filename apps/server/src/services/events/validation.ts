@@ -1,12 +1,22 @@
 // zod input schemas shared by the events routes and services.
 import { isoDateTimeSchema } from "@hype/contracts/dates";
-import { EVENT_CONTRACTS_MAX } from "@hype/contracts/events";
+import {
+	eventCampaignForEditSchema,
+	eventCampaignInputSchema,
+} from "@hype/contracts/event-campaign";
+import {
+	type DiscordEventValues,
+	EVENT_CO_HOSTS_MAX,
+	EVENT_CONTRACTS_MAX,
+	type PastEventContractsResult,
+} from "@hype/contracts/events";
+import { playerContractSummarySchema } from "@hype/contracts/player-contracts";
 import { EVENT_REPEAT_INTERVALS, EVENT_RSVP_RESPONSES } from "@hype/db";
 import { z } from "zod";
 
 const objectIdRe = /^[a-f0-9]{24}$/i;
 /** host:port or host — IPv4 / hostname, optional port. */
-const SERVER_ADDRESS_RE =
+export const SERVER_ADDRESS_RE =
 	/^(?:(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)(?::\d{1,5})?$/i;
 /** Legacy font-awesome / css class names, e.g. "fas fa-star", "bg-purple". */
 const CSS_CLASSES_RE = /^[a-z0-9 _-]{0,64}$/i;
@@ -40,8 +50,18 @@ export const eventInputSchema = z
 		/** Image URL (https only). Empty → default background. */
 		banner: httpUrl(["https:"]).default(""),
 		boosts: z.array(boostInputSchema).max(8).default([]),
+		/**
+		 * The event's own contracts (#1495). Left out: an edit keeps them. null:
+		 * the event has none.
+		 */
+		campaign: eventCampaignInputSchema.nullable().optional(),
 		canRegister: z.boolean().default(false),
 		challengeSetId: z.string().regex(objectIdRe).nullable().default(null),
+		/** User ids of the co-hosts. Left out: an edit keeps the stored ones. */
+		coHostIds: z
+			.array(z.string().regex(objectIdRe))
+			.max(EVENT_CO_HOSTS_MAX)
+			.optional(),
 		/** Workshop contracts of the event. Left out: an edit keeps the linked ones. */
 		contractIds: z
 			.array(z.string().regex(objectIdRe))
@@ -109,6 +129,33 @@ export const rangeQuerySchema = z
 			v.to.getTime() - v.from.getTime() <= 100 * 86_400_000,
 		{ message: "Range must be positive and at most 100 days" }
 	);
+
+/* Answers, for the API description only. */
+
+export const pastEventContractsSchema: z.ZodType<PastEventContractsResult> =
+	z.object({
+		items: z.array(
+			z.object({
+				campaign: eventCampaignForEditSchema.nullable().optional(),
+				contracts: z.array(playerContractSummarySchema),
+				id: z.string(),
+				startAt: z.string(),
+				title: z.string(),
+			})
+		),
+	});
+
+export const discordEventValuesSchema: z.ZodType<DiscordEventValues> = z.object(
+	{
+		banner: z.string(),
+		description: z.string(),
+		endAt: z.string().nullable(),
+		link: z.string(),
+		serverIp: z.string(),
+		startAt: z.string(),
+		title: z.string(),
+	}
+);
 
 export const calendarInputSchema = z.object({
 	banner: httpUrl(["https:"]).default(""),

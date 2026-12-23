@@ -1,17 +1,24 @@
-// Legacy medals: the two flair badges of players who were on Titan 2, the
-// legacy PHP site, before this one (Titan 3). Zod free, for client bundles.
+// Legacy medals: one flair badge for each Titan a player was on. Zod free, for
+// client bundles.
 //
-// Nobody buys or is given a medal: the server reads it from the legacy roster
+// Nobody buys or is given a medal. The first two are for players of Titan 2,
+// the legacy PHP site before this one: the server reads them from its roster
 // (`LegacyVeteran` in packages/db, filled from Titan 2's `user` table by
 // packages/migrate). Titan 2 kept no join date for the accounts it inherited
 // from Titan 1 (`joined = 0`), so those players wear the Titan 1 medal; every
 // other Titan 2 account wears the Titan 2 Legacy medal with its join year.
+//
+// The Titan 3 medal follows the same rule for this Titan (#1430): every player
+// of Titan 3 holds it, from its launch on, by their Titan 3 number.
 
 /** Titan 2 accounts with no join date: they came over from Titan 1. */
 export const LEGACY_BADGE_TITAN1 = "badge-titan1";
 
 /** Every other Titan 2 account; the medal carries the year they joined. */
 export const LEGACY_BADGE_TITAN2 = "badge-titan2-legacy";
+
+/** Every player with a Titan 3 number: they signed in or played since its launch. */
+export const LEGACY_BADGE_TITAN3 = "badge-titan3";
 
 /** The first year Titan 2 recorded join dates (the first dated join is 13 June 2018). */
 export const TITAN2_FIRST_YEAR = 2018;

@@ -1,11 +1,6 @@
 // Read side of the inventory package (inventory grid, inspect).
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import {
-	itemTypeSearchTexts,
-	storedItemType,
-} from "@hype/contracts/item-type-names";
 import {
 	BankItemModel,
 	type CollectionSlotModel,
@@ -14,8 +9,8 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { staysWithOwner } from "../medals/locked";
 import {
-	type InventoryMode,
 	type ItemDefView,
 	isPreviewableType,
 	isSellable,
@@ -35,6 +30,7 @@ import {
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { keptLevel } from "./levels";
+import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -57,13 +53,12 @@ export interface InventoryRow extends ItemDefView, CopyMarks {
 	unseen?: boolean;
 }
 
-export interface ListInventoryInput {
-	category?: string;
+export interface ListInventoryInput extends PageFilters {
+	/** Also count what each filter would list (the first page asks). */
+	facets?: boolean;
 	limit: number;
-	mode: InventoryMode;
 	order: number;
 	page: number;
-	search?: string;
 	/** Only the copies their owner has not looked at yet (#226). */
 	unseen?: boolean;
 }
@@ -125,18 +120,6 @@ const cmpId = (a: string, b: string): number => {
 	}
 	return a < b ? -1 : 1;
 };
-
-/**
- * In-memory legacy search (UPPER(quality name) LIKE / name ILIKE). A new type
- * name also finds the stored one (#846: "Battle Cry: X", "Battle Call: X").
- */
-function matchesSearch(item: CatalogItem, search: string): boolean {
-	return itemTypeSearchTexts(search).some(
-		(text) =>
-			item.searchName.includes(text.toUpperCase()) ||
-			item.name.toLowerCase().includes(text.toLowerCase())
-	);
-}
 
 interface OwnedDef {
 	count: number;
@@ -200,6 +183,7 @@ function classCopies(
 	}
 	let query = InventoryItemModel.find(filter, {
 		_id: 1,
+		bountyHead: 1,
 		favourite: 1,
 		itemId: 1,
 		level: 1,
@@ -207,6 +191,7 @@ function classCopies(
 		paint: 1,
 		serial: 1,
 		unseen: 1,
+		unusual: 1,
 		wrap: 1,
 	})
 		.sort({ _id: dir })
@@ -217,7 +202,7 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial, Unusual effect and Gift Wrap: copies view only. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -343,6 +328,7 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 				paint: copy.paint ?? null,
 				serial: copy.serial ?? null,
 				unseen: copy.unseen === true,
+				unusual: copy.unusual ?? null,
 				wrap: copy.wrap ?? null,
 			});
 		}
@@ -375,20 +361,8 @@ export async function listInventory(
 	if (input.unseen) {
 		match.unseen = true;
 	}
-	const category =
-		input.category && input.category !== "Any"
-			? storedItemType(input.category)
-			: null;
-	const search = input.search?.trim() ?? "";
 	const { defs: owned, orphans } = await ownedDefs(match);
-	const defs = owned.filter(
-		({ item }) =>
-			(!category || item.type === category) &&
-			(!sellOrDelete || item.price > 0) &&
-			// Badges and medals are never deleted (#1469).
-			!(input.mode === "delete" && isKeepsakeItemType(item.type)) &&
-			(!search || matchesSearch(item, search))
-	);
+	const defs = pageDefs(owned, input);
 	const q: PageQuery = {
 		match,
 		order: input.order,
@@ -413,6 +387,7 @@ export async function listInventory(
 		...newMark(row, userId, viewer),
 	}));
 	return {
+		...(input.facets ? { facets: pageFacets(owned, input) } : {}),
 		items,
 		limit: input.limit,
 		page: input.page,
@@ -450,6 +425,7 @@ export async function inspectItem(
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
+			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: isGiftWrap(view) ? null : primaryAction(view),
 			sellable: isSellable(item),
@@ -460,10 +436,12 @@ export async function inspectItem(
 			count: 1,
 			favourite: row.favourite,
 			gift: marks?.gift ?? null,
+			head: marks?.head ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
+			unusual: marks?.unusual ?? null,
 			wrap: marks?.wrap ?? null,
 			...newMark(row, row.userId, viewer),
 		} satisfies InventoryRow,
@@ -476,9 +454,11 @@ export async function inspectItem(
 export async function ownedCounts(
 	model: typeof InventoryItemModel | typeof CollectionSlotModel,
 	userId: Id,
-	itemIds?: ObjectId[]
+	itemIds?: ObjectId[],
+	/** Counts only the copies that also match this. */
+	only: Record<string, unknown> = {}
 ): Promise<Map<string, number>> {
-	const match: Record<string, unknown> = { userId: oid(userId) };
+	const match: Record<string, unknown> = { ...only, userId: oid(userId) };
 	if (itemIds) {
 		match.itemId = { $in: itemIds };
 	}

@@ -7,7 +7,9 @@ import { GuildMemberModel, mongoose, PostModel, ReplyModel } from "@hype/db";
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
+import { setBlock } from "./blocks";
 import { addComment } from "./comments";
+import { listFeed } from "./feed";
 import { createPost } from "./posts";
 import { listProfileReplies } from "./profile-replies";
 
@@ -113,6 +115,31 @@ describe("profile replies", () => {
 			10
 		);
 		expect(messages(signedOut)).toEqual(["public reply"]);
+	});
+
+	test("nothing by a player the viewer blocked, nor under their posts", async () => {
+		const writer = await viewer("replier-5");
+		const op = await viewer("op-5");
+		const other = await viewer("op-6");
+		const reader = await viewer("reader");
+		const { postId } = await createPost(op, "by a blocked player");
+		const { postId: kept } = await createPost(other, "by someone else");
+		await reply(writer.userId, postId, "under a blocked post", 2);
+		await reply(writer.userId, kept, "kept", 1);
+		const read = (who: typeof reader | null) =>
+			listProfileReplies(writer.userId, who, undefined, 10);
+
+		await setBlock(reader.userId, op.steamId, true);
+		expect(messages(await read(reader))).toEqual(["kept"]);
+		expect(messages(await read(null))).toHaveLength(2);
+
+		// Their own profile: no replies and no posts, until the unblock.
+		await setBlock(reader.userId, writer.steamId, true);
+		expect(await read(reader)).toEqual({ items: [], nextCursor: null });
+		const posts = () => listFeed({ authorId: op.id, limit: 10 }, reader);
+		expect((await posts()).items).toEqual([]);
+		await setBlock(reader.userId, op.steamId, false);
+		expect((await posts()).items).toHaveLength(1);
 	});
 
 	test("the cursor walks every reply once, skipping own posts", async () => {

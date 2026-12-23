@@ -25,7 +25,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/common/chat>
 #include <titan/common/loading>
 

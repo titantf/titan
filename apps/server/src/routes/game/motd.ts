@@ -1,6 +1,6 @@
 // MOTD single sign-on (ARCHITECTURE.md §9.5). The token rules live in
 // services/game/core/motd.ts; the exchange mints a SCOPED Better Auth session
-// (`game-motd`, 2 h, read-only allow-list enforced by lib/http.ts) (#481).
+// (`game-motd`, 2 h, only the routes lib/in-game allows) (#481, #1561).
 import { rateLimitSubjectIp } from "@hype/contracts/client-ip";
 import { INGAME_COOKIE } from "@hype/contracts/ingame";
 import { SteamId64 } from "@hype/game-contract";
@@ -16,6 +16,7 @@ import {
 	checkMotdAccount,
 	claimMotdToken,
 	logMotdRefusal,
+	logMotdSignIn,
 	MOTD_SESSION_SECONDS,
 	mintMotdLink,
 	motdServerAllowed,
@@ -92,7 +93,10 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 			return c.redirect(expired, 302);
 		}
 		// The account may have changed since the token was made.
-		const refusal = await checkMotdAccount(claimed.userId, claimed.steamId);
+		const { refusal, staff } = await checkMotdAccount(
+			claimed.userId,
+			claimed.steamId
+		);
 		if (refusal) {
 			logMotdRefusal(refusal, {
 				serverId: claimed.serverId,
@@ -136,6 +140,11 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 		if (!session) {
 			throw new HttpError(500, "SESSION_FAILED", "Could not sign in");
 		}
+		logMotdSignIn({
+			serverId: claimed.serverId,
+			staff,
+			steamId: claimed.steamId,
+		});
 		const cookie = ctx.authCookies.sessionToken;
 		const attrs = cookie.attributes;
 		setCookie(c, cookie.name, signCookieValue(session.token, ctx.secret), {

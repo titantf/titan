@@ -102,8 +102,18 @@ function reasonsFor(
 
 /** Why `s` may not post a job (empty: allowed). */
 export const authorReasons = (s: Standing): string[] =>
-	reasonsFor(s, L.authorMinLevel, L.authorMinAccountDays, "post a job");
+	reasonsFor(
+		s,
+		L.authorMinLevel,
+		L.authorMinAccountDays,
+		"post a workshop contract"
+	);
 
 /** Why `s` may not take a job (empty: allowed). */
 export const completerReasons = (s: Standing): string[] =>
-	reasonsFor(s, L.completerMinLevel, L.completerMinAccountDays, "take a job");
+	reasonsFor(
+		s,
+		L.completerMinLevel,
+		L.completerMinAccountDays,
+		"take a workshop contract"
+	);

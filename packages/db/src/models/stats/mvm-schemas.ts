@@ -16,7 +16,7 @@ const { ObjectId } = Schema.Types;
  * Compound index spec with an explicit key order (object-literal keys get
  * alphabetised by the linter, but index key order is semantic).
  */
-const ordered = (...keys: [string, 1 | -1][]): Record<string, 1 | -1> =>
+export const ordered = (...keys: [string, 1 | -1][]): Record<string, 1 | -1> =>
 	Object.fromEntries(keys);
 
 /** Model names a wave or completion row references. */
@@ -114,11 +114,25 @@ export function missionSchema(
 	return schema;
 }
 
+/**
+ * What a time is compared within (#1443, Novus only): the mission by name (the
+ * catalogue only has the stock ones), the team size and x1000. `unranked` is ""
+ * for a ranked time, else the reason; rows from before the rules have no value.
+ */
+const timeFields = {
+	map: { type: String },
+	popfile: { type: String },
+	teamSize: { type: Number },
+	unranked: { type: String },
+	x1000: { type: Boolean },
+};
+
 /** Per-player per-wave stats (`wave` / `novus_wave`). */
 export function waveSchema(collection: string, refs: PlayRefs) {
 	const schema = new Schema(
 		{
 			...legacyField, // id (novus_wave only; classic `wave` has no PK)
+			...timeFields,
 			assists: { default: 0, type: Number },
 			canteens: { default: 0, type: Number },
 			cash: { default: 0, type: Number },
@@ -160,14 +174,23 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 	const schema = new Schema(
 		{
 			...legacyField,
+			...timeFields,
+			bonusXp: { type: Number }, // XP paid for the rating, boosts included (novus only, #1483)
 			class: { default: 0, type: Number }, // class (classic only)
 			completedAt: { required: true, type: Date }, // date
+			creditGrade: { type: String }, // "A+", "A", "B" … "F" for the team's credits (novus only)
+			creditsAcquired: { type: Number }, // robots' credits the team picked up (novus only)
+			creditsDropped: { type: Number }, // credits the robots dropped (novus only)
+			fightTime: { type: Number }, // seconds in won waves only (novus only)
 			missionId: { ref: refs.mission, type: ObjectId }, // mission (classic only)
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic)
+			stars: { max: 5, min: 1, type: Number }, // stars for the time (novus only, #1483)
 			steamId: { required: true, type: String }, // steamid (SteamID64)
 			time: { required: true, type: Number }, // time (seconds)
 			tourId: { ref: refs.tour, type: ObjectId }, // tour (classic only)
+			waves: { type: Number }, // waves of the mission (novus only)
+			wavesPlayed: { type: Number }, // the run's won waves this player was in (novus only)
 		},
 		{ collection, timestamps: true }
 	);

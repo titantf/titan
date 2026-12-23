@@ -5,7 +5,7 @@ import {
 } from "@hype/contracts/admin-overview";
 import { fullNumber } from "@hype/contracts/number-format";
 
-// The console's dates are UTC (the series days are UTC days).
+// A day of the series is a date on the viewer's clock, written as its UTC midnight.
 const SHORT_DAY = new Intl.DateTimeFormat("en", {
 	day: "numeric",
 	month: "short",

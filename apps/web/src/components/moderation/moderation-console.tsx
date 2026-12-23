@@ -296,7 +296,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 
 	if (loadError) {
 		return (
-			<div className="rounded-xl border p-8 text-center">
+			<div className="rounded-xl bg-tint p-8 text-center">
 				<p className="font-semibold">The moderation queue did not load</p>
 				<p className="mt-1 text-muted-foreground text-sm">{loadError}</p>
 			</div>
@@ -364,7 +364,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 					) : null}
 
 					{list.length === 0 ? (
-						<div className="rounded-xl border">
+						<div className="rounded-xl bg-tint">
 							<EmptyList
 								clear={
 									view === "queue" && kind === "any" && reason === "any" && !q
@@ -372,7 +372,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 							/>
 						</div>
 					) : (
-						<div className="grid overflow-hidden rounded-xl border lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+						<div className="grid overflow-hidden rounded-xl bg-tint lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
 							<div className="lg:max-h-[calc(100svh-14rem)] lg:overflow-y-auto lg:border-r">
 								<ModerationList
 									activeId={active?.id ?? null}

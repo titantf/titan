@@ -1,14 +1,18 @@
-// Accepted Workshop items whose shop picture is the submission's Workshop
-// thumbnail, or no picture at all, get the picture an accept gives them now
-// (#1364): the drawn art of their kind (a name tag, a sound, a dye, music),
-// none for a text item (drawn from its function), or the submission's own
+// Accepted Workshop items whose shop picture came from the submission (its
+// Workshop thumbnail, or its item picture on a kind that is drawn), or that
+// have no picture, get the one an accept gives them now (#1364): the drawn art
+// of their kind (a name tag, a sound, a dye, music), none for a text item
+// (drawn from its function), or, for every other kind, the submission's own
 // item picture. The thumbnail stays on the Workshop page only. An item is
 // found through the history row its accept wrote (item_changes.submissionId),
 // or, for one made by hand, by its submission's name and type. A picture
 // staff set by hand is left alone. One that cannot be made is counted in
 // `failed` for the `workshop-item-images` job (jobs/pkg-workshop.ts) to
 // alert on. Safe to run again: a fixed item no longer matches.
-import { workshopItemImage } from "@hype/contracts/workshop-item-image";
+import {
+	isSubmissionPicture,
+	workshopItemImage,
+} from "@hype/contracts/workshop-item-image";
 import {
 	type mongoose,
 	StoreItemChangeModel,
@@ -104,15 +108,14 @@ export async function regenerateWorkshopItemImages(): Promise<WorkshopImageCount
 	for (const { item, sub } of await itemsOfSubmissions(subs)) {
 		counts.checked += 1;
 		const current = item.image ?? "";
-		const thumbnail = clean(sub.thumbnail);
-		const isThumbnail = thumbnail !== "" && clean(current) === thumbnail;
+		const fromSubmission = isSubmissionPicture(clean(item.type), current, sub);
 		const isMissing = clean(current) === "" || NO_PICTURE.test(clean(current));
-		if (!(isThumbnail || isMissing)) {
+		if (!(fromSubmission || isMissing)) {
 			continue;
 		}
 		const picture = workshopItemImage(clean(item.type), sub.itemImage);
 		if (picture.image === null) {
-			if (isThumbnail) {
+			if (fromSubmission) {
 				counts.failed.push({
 					itemId: String(item._id),
 					name: clean(item.name),

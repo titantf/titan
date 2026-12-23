@@ -109,7 +109,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 	}
 
 	function rankEmbed(p: PlayerCard, ephemeral = false): InteractionResponse {
-		const profileUrl = site(`/u/${p.steamId}`);
+		const profileUrl = site(`/u/${p.steamId}?from=discord`);
 		const fields = [
 			{
 				inline: true,
@@ -174,7 +174,9 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 			const p = found.player;
 			return reply(
 				{
-					components: [linkButton("View profile", site(`/u/${p.steamId}`))],
+					components: [
+						linkButton("View profile", site(`/u/${p.steamId}?from=discord`)),
+					],
 					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. Use /unlink to remove the link.`,
 				},
 				true

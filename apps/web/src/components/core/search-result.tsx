@@ -39,7 +39,6 @@ export function SearchResultBody({
 							</AvatarFallback>
 						)
 					}
-					hat={steamId !== undefined}
 					player={{ avatar: item.image, name: item.title, steamId }}
 				/>
 			)}

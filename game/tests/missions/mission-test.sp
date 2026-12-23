@@ -393,7 +393,8 @@ void Robots()
 		if (support ? age > 20.0 : (g_walked[c] && age > 3.0) || age > wait) Kill(c, by);
 	}
 	Tanks(by);
-	char boss[][] = { "base_boss", "headless_hatman", "eyeball_boss", "merasmus", "tf_zombie" };
+	// The destruction robots are walkers of the map itself; each one that gets through costs a life (#708: sanctum_fortress).
+	char boss[][] = { "base_boss", "headless_hatman", "eyeball_boss", "merasmus", "tf_zombie", "tf_robot_destruction_robot" };
 	for (int k = 0; k < sizeof(boss); k++)
 	{
 		int e = -1;

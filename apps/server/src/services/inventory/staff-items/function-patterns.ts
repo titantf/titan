@@ -64,6 +64,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 		source: "game-contract CONSUMABLE_FUNCTIONS",
 	},
 	deathCry: { example: "1395", source: "titan-effects/deathcry.sp" },
+	deathRagdoll: { example: "Burning", source: "titan-cosmetics/ragdolls.sp" },
 	dispenserTheme: { example: "2040,184", source: "titan-effects/dispenser.sp" },
 	emote: { example: "kappa", source: "titan-effects/emote.sp" },
 	expPack: { example: "Item_EXPPack1000", source: "services/inventory/use.ts" },

@@ -1,9 +1,9 @@
 import { ADMIN_RANKS } from "@hype/contracts/admin-xp";
 import {
 	ADMIN_RANK_BADGES,
-	CONTRIBUTOR_LEVEL_BADGES,
-	DONOR_LEVEL_BADGES,
+	ROLE_LEVEL_BADGES,
 } from "@hype/contracts/level-badges";
+import { LEVEL_ROLES } from "@hype/contracts/role-levels";
 
 import type { BadgeKey } from "@/components/badges-3d/badge-keys";
 
@@ -11,9 +11,9 @@ import type { BadgeKey } from "@/components/badges-3d/badge-keys";
  * The art of the admin and contributor level badges (#1240), by badge key
  * (badge-keys.ts): Designer 2's SVGs in apps/web/public/level-badges, one per
  * admin rank (`admin:<rank>`) and per contributor level
- * (`contributor-level:<1-5>`) and per donor level (`donor-level:<1-5>`,
- * #676), listed in @hype/contracts/level-badges. A
- * single admin level can take its own art under `admin:<rank>:<step>`; a
+ * (`contributor-level:<1-5>`), donor level (`donor-level:<1-5>`, #676) and
+ * Hero, YouTube and Twitch level (#1431), listed in
+ * @hype/contracts/level-badges. A single admin level can take its own art under `admin:<rank>:<step>`; a
  * level's own key wins over its rank's.
  */
 export const STAFF_BADGE_ART: Readonly<Record<BadgeKey, string>> = {
@@ -21,13 +21,12 @@ export const STAFF_BADGE_ART: Readonly<Record<BadgeKey, string>> = {
 		ADMIN_RANKS.map((rank) => [`admin:${rank}`, ADMIN_RANK_BADGES[rank].src])
 	),
 	...Object.fromEntries(
-		CONTRIBUTOR_LEVEL_BADGES.map((art, i) => [
-			`contributor-level:${i + 1}`,
-			art.src,
-		])
-	),
-	...Object.fromEntries(
-		DONOR_LEVEL_BADGES.map((art, i) => [`donor-level:${i + 1}`, art.src])
+		LEVEL_ROLES.flatMap((role) =>
+			ROLE_LEVEL_BADGES[role].map((art, i) => [
+				`${role}-level:${i + 1}`,
+				art.src,
+			])
+		)
 	),
 };
 

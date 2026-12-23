@@ -174,7 +174,7 @@ bool SupplyDrop_Create(const float origin[3], const float ang[3])
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", drop);
-	Util_CreateOutline(drop, g_SupplyDrop[holiday].model, g_SupplyDrop[holiday].scale, pos, ang, Hook_SupplyDropOutline, skin);
+	Outline_Create(drop, pos, Hook_LootOutline);
 	g_hSupplyDrops.Push(EntIndexToEntRef(parent));
 
 	Event annotation = CreateEvent("show_annotation");
@@ -196,16 +196,6 @@ bool SupplyDrop_Create(const float origin[3], const float ang[3])
 		CreateTimer(1.0, Timer_SupplyDropBomb, EntIndexToEntRef(drop), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 	return true;
-}
-
-public Action Hook_SupplyDropOutline(int outline, int client)
-{
-	if (!Titan_IsValidClient(client) || !IsPlayerAlive(client))
-	{
-		return Plugin_Handled;
-	}
-	int owner = EntRefToEntIndex(g_iOutline[outline]);
-	return owner > 0 && Util_GetAimTarget(client, LOOTING_DISTANCE_SUPPLY_DROP) == owner ? Plugin_Continue : Plugin_Handled;
 }
 
 /** April Fools bomb: beeps for 5 minutes, then detonates (legacy Timer_SupplyDropDespawn). */
@@ -269,12 +259,6 @@ public Action Hook_SupplyDropDamage(int victim, int &attacker, int &inflictor, f
 	if (damage >= 300.0)
 	{
 		damage = 100.0;
-	}
-	int outline = GetEntPropEnt(victim, Prop_Data, "m_hEffectEntity");
-	if (Titan_IsValidEnt(outline))
-	{
-		SetEntityRenderMode(outline, RENDER_TRANSCOLOR);
-		SetEntityRenderColor(outline, 255, 255, 255, 255);
 	}
 	SetEntityRenderMode(victim, RENDER_TRANSCOLOR);
 	SetEntityRenderColor(victim, 255, 255, 255, 255);
@@ -423,7 +407,7 @@ void SupplyDrop_RemoveAll()
 			AcceptEntityInput(entity, "KillHierarchy");
 		}
 	}
-	Util_RemoveOrphanOutlines();
+	Outline_RemoveOrphans();
 }
 
 /** Speed boost for players near a destroyed supply (legacy: distance / 20 ≤ 30). */

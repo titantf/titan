@@ -18,76 +18,13 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { formatNumber } from "@/lib/format";
 
-import { type Facet, type PickerItem, SORT_LABELS } from "./model";
+import { FacetSelect, FilterField } from "./facet-select";
+import { type PickerItem, SORT_LABELS } from "./model";
 import type { ItemPickerState } from "./use-item-picker";
-
-const ANY = "any";
-
-function FacetSelect({
-	label,
-	anyLabel,
-	facets,
-	value,
-	onChange,
-	display = (v) => v,
-}: {
-	/** The name players read for a stored value (item types were renamed). */
-	display?: (value: string) => string;
-	label: string;
-	anyLabel: string;
-	facets: Facet[];
-	value: string;
-	onChange: (value: string) => void;
-}) {
-	return (
-		<Select
-			onValueChange={(v) => onChange(!v || v === ANY ? "" : String(v))}
-			value={value || ANY}
-		>
-			<SelectTrigger aria-label={label} className="w-full min-w-0">
-				<SelectValue>
-					{(v: string) => (v === ANY ? anyLabel : display(v))}
-				</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				<SelectItem value={ANY}>{anyLabel}</SelectItem>
-				{facets.map((f) => (
-					<SelectItem key={f.value} value={f.value}>
-						{display(f.value)}
-						<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
-							{formatNumber(f.count)}
-						</span>
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
-	);
-}
-
-/** A filter, with its name above it in the phone drawer. */
-function Field({
-	children,
-	label,
-	show,
-}: {
-	children: ReactNode;
-	label: string;
-	show: boolean;
-}) {
-	if (!show) {
-		return children;
-	}
-	return (
-		<div className="flex flex-col gap-1.5">
-			<span className="font-medium text-muted-foreground text-xs">{label}</span>
-			{children}
-		</div>
-	);
-}
 
 /** Sort, rarity, and type and class when the data has them. */
 function PickerFilters<T extends PickerItem>({
@@ -100,7 +37,7 @@ function PickerFilters<T extends PickerItem>({
 	const { facets, query, set } = picker;
 	return (
 		<>
-			<Field label="Sort" show={labelled}>
+			<FilterField label="Sort" show={labelled}>
 				<Select
 					onValueChange={(v) =>
 						v ? set({ sort: v as typeof query.sort }) : undefined
@@ -122,8 +59,8 @@ function PickerFilters<T extends PickerItem>({
 						))}
 					</SelectContent>
 				</Select>
-			</Field>
-			<Field label="Rarity" show={labelled}>
+			</FilterField>
+			<FilterField label="Rarity" show={labelled}>
 				<FacetSelect
 					anyLabel="All rarities"
 					facets={facets.qualities}
@@ -131,9 +68,9 @@ function PickerFilters<T extends PickerItem>({
 					onChange={(quality) => set({ quality })}
 					value={query.quality}
 				/>
-			</Field>
+			</FilterField>
 			{facets.types.length > 0 ? (
-				<Field label="Type" show={labelled}>
+				<FilterField label="Type" show={labelled}>
 					<FacetSelect
 						anyLabel="All types"
 						display={itemTypeName}
@@ -142,10 +79,10 @@ function PickerFilters<T extends PickerItem>({
 						onChange={(type) => set({ type })}
 						value={query.type}
 					/>
-				</Field>
+				</FilterField>
 			) : null}
 			{facets.classes.length > 0 ? (
-				<Field label="Class" show={labelled}>
+				<FilterField label="Class" show={labelled}>
 					<FacetSelect
 						anyLabel="All classes"
 						facets={facets.classes}
@@ -153,7 +90,7 @@ function PickerFilters<T extends PickerItem>({
 						onChange={(cls) => set({ cls })}
 						value={query.cls}
 					/>
-				</Field>
+				</FilterField>
 			) : null}
 		</>
 	);
@@ -189,7 +126,7 @@ export function PickerToolbar<T extends PickerItem>({
 					/>
 					<Input
 						aria-label="Search items"
-						className="pr-8 pl-8"
+						className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
 						enterKeyHint="search"
 						onChange={(e) => set({ search: e.target.value })}
 						onKeyDown={(e) => {
@@ -199,7 +136,7 @@ export function PickerToolbar<T extends PickerItem>({
 								e.preventDefault();
 							}
 						}}
-						placeholder="Search by name or type"
+						placeholder="Search name or type"
 						type="search"
 						value={query.search}
 					/>

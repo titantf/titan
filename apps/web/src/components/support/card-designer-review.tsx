@@ -107,7 +107,7 @@ export function CardDesignerReviewPanel({
 		const missing =
 			query.error instanceof ApiError && query.error.status === 404;
 		return (
-			<p className="rounded-lg border p-3 text-muted-foreground text-sm">
+			<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 				{missing
 					? "No card designer application is linked to this ticket."
 					: errorMessage(query.error)}
@@ -117,7 +117,7 @@ export function CardDesignerReviewPanel({
 	const review = query.data;
 	const accepted = review.status === "accepted";
 	return (
-		<section className="space-y-3 rounded-lg border p-4">
+		<section className="space-y-3 rounded-lg bg-tint p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<h2 className="font-medium text-sm">Card designer application</h2>

@@ -78,7 +78,17 @@ static void Contents_Menu(int client, JSONObject body)
 	}
 
 	Menu menu = new Menu(Contents_Handler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Backpack -> Possible contents\n%s: %s\n \n", label, size);
+	// #1449: the chance of a title from this chest to come out Unusual.
+	char unusual[48];
+	if (body.HasKey("unusual") && body.GetString("unusual", unusual, sizeof(unusual)))
+	{
+		Format(unusual, sizeof(unusual), "\nTitles: %s to be Unusual", unusual);
+	}
+	else
+	{
+		unusual[0] = '\0';
+	}
+	Titan_MenuTitle(menu, "Backpack -> Possible contents\n%s: %s%s\n \n", label, size, unusual);
 	JSONArray rows = view_as<JSONArray>(body.Get("items"));
 	int count = rows == null ? 0 : rows.Length;
 	char name[ITEM_NAME_LEN], quality[32], chance[16], display[256];

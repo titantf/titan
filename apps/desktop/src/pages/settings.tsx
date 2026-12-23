@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AccountNote } from "../components/account-note";
 import { IdleModeRow } from "../components/idle-mode";
 import { LicensesDialog } from "../components/licenses-dialog";
+import { NoticeSettingsSection } from "../components/notice-settings";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { SeasonNote, SeasonPreview } from "../components/season-settings";
 import {
@@ -29,6 +30,12 @@ import { useSettingsSearch } from "../components/settings-search";
 import { ThemePill } from "../components/theme-choice";
 import { keepOnPc } from "../lib/account-settings";
 import { setCustomising } from "../lib/nav-layout-store";
+import {
+	type NoticeSettings,
+	noticeRowShown,
+	noticesHere,
+} from "../lib/notice-settings";
+import { useNoticeSettings } from "../lib/notices";
 import {
 	keys,
 	useAccount,
@@ -44,7 +51,7 @@ import type { PcSetting } from "../lib/types";
 import { updateDescription, useUpdateStatus } from "../lib/updates";
 
 /**
- * One column up to 64rem of page width; beyond it Game and Content sit on
+ * One column up to 64rem of page width; beyond it Game to Notifications sit on
  * the left and App on the right, so rows never stretch across the window.
  * The search in the header stands in for both while something is typed.
  */
@@ -78,7 +85,9 @@ export function SettingsPage() {
 
 	const twoInstalls = Boolean(g?.install && g.candidates.length > 1);
 	const portable = Boolean(info.data?.portable);
-	const search = useShownSearch(twoInstalls, portable);
+	const notices = useNoticeSettings();
+	const here = noticesHere(portable, s?.windowsNotifications);
+	const search = useShownSearch(twoInstalls, portable, notices, here);
 
 	const accountNote = (key: PcSetting, label: string) =>
 		s && signedIn ? (
@@ -226,6 +235,14 @@ export function SettingsPage() {
 						/>
 					</Row>
 					<Separator />
+
+					<NoticeSettingsSection
+						here={here}
+						onHere={(on) =>
+							update.mutate({ patch: { windowsNotifications: on } })
+						}
+						settings={notices}
+					/>
 				</section>
 				<section aria-labelledby="settings-app" hidden={search.searching}>
 					<SectionTitle className="@5xl:mt-0 mt-6" id="settings-app">
@@ -345,12 +362,18 @@ function FolderNote({
 }
 
 /** The settings search, without rows this launcher does not have. */
-function useShownSearch(twoInstalls: boolean, portable: boolean) {
+function useShownSearch(
+	twoInstalls: boolean,
+	portable: boolean,
+	notices: NoticeSettings | undefined,
+	here: boolean | null
+) {
 	const shown = useCallback(
 		(key: SettingKey) =>
 			(key !== "tf2-install" || twoInstalls) &&
-			(key !== "link-handler" || portable),
-		[twoInstalls, portable]
+			(key !== "link-handler" || portable) &&
+			noticeRowShown(key, notices, here),
+		[twoInstalls, portable, notices, here]
 	);
 	return useSettingsSearch(shown);
 }

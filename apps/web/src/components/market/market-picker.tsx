@@ -26,6 +26,7 @@ export const marketPickerItem = (id: string, item: MarketItem): PickerItem => ({
 	name: item.name,
 	quality: item.quality,
 	type: item.type,
+	unusual: item.unusual ?? null,
 	valueCents: item.price > 0 ? item.price : null,
 });
 

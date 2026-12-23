@@ -7,7 +7,7 @@ import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatDateTime } from "@/lib/format";
 
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { EmoteImage } from "./emote-text";
 
 export function When({ iso }: { iso: string }) {
@@ -54,6 +54,7 @@ export function Submitter({ emote }: { emote: EmoteItem }) {
 		<span className="flex items-center gap-2">
 			<AuthorAvatar author={emote.creator} size="sm" />
 			<AuthorName author={emote.creator} className="truncate" />
+			<RoleBadge badge={emote.creator.badge} />
 			<LevelPill author={emote.creator} />
 		</span>
 	);
@@ -79,7 +80,7 @@ export function Section({
 	return (
 		<section className="space-y-2">
 			<h2 className={cn("font-semibold text-sm", className)}>{title}</h2>
-			<div className="overflow-x-auto rounded-lg border">{children}</div>
+			<div className="overflow-x-auto rounded-lg bg-tint">{children}</div>
 		</section>
 	);
 }

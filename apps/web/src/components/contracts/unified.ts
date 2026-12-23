@@ -94,12 +94,12 @@ export interface ContractsFeed {
 
 export const SOURCE_LABEL: Record<ContractSource, string> = {
 	board: "Board",
-	challenge: "Challenge",
+	challenge: "Campaign",
 	community: "Community",
 	daily: "Daily",
 	gem: "Gem task",
 	mission: "Mission",
-	quest: "Quest",
+	quest: "Daily contract",
 	weekly: "Weekly",
 };
 
@@ -202,9 +202,9 @@ export type HubTab = (typeof HUB_TABS)[number];
 
 export const TAB_LABEL: Record<HubTab, string> = {
 	all: "All",
-	challenges: "Challenges",
+	challenges: "Campaign",
 	missions: "Missions",
-	quests: "Quests",
+	quests: "Daily contracts",
 	today: "Today",
 	week: "This week",
 };

@@ -90,7 +90,7 @@ void Trail_OnLoadoutChanged(int client)
 bool Trail_Equip(int client)
 {
 	if (!IsPlayerAlive(client) || Effects_IsGhost(client) || !Trail_IsValidMaterial(g_sTrail[client])
-		|| !Titan_CanSpawnEntity())
+		|| Titan_IsHidden(client) || !Titan_CanSpawnEntity())
 	{
 		return false;
 	}

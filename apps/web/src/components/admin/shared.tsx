@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { ApiError } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
-import { formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDateTime } from "@/lib/utc";
 import { StaffTime } from "./kit/staff-time";
 
 const STATUS: Record<
@@ -67,16 +67,16 @@ export function UserAvatar({
 }
 
 /**
- * UTC date and time with "x ago" underneath (the staff console's one clock;
- * the viewer's own time is in the tooltip). Same as the kit's `StaffTime`.
+ * Date and time on the viewer's clock with "x ago" underneath (UTC is in the
+ * tooltip). Same as the kit's `StaffTime`.
  */
 export function When({ date }: { date: string | null | undefined }) {
 	return <StaffTime className="text-xs" date={date} empty="Never" />;
 }
 
-/** "1 Dec 2026, 03:41 UTC"; "None" when empty. */
+/** "1 Dec 2026, 11:41 SGT" on the viewer's clock; "None" when empty. */
 export const formatDate = (date: string | null | undefined) =>
-	formatUtcDateTime(date) || "None";
+	formatViewerDateTime(date) || "None";
 
 export function StatCard({
 	label,

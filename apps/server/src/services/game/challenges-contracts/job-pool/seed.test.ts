@@ -31,6 +31,8 @@ import { ARCADE_SIDE_CONTRACTS } from "../arcade-contracts-data";
 import { RANK_CONTRACTS } from "../rank-contracts-data";
 import { SIDE_CONTRACTS } from "../side-contracts-data";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
+import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
+import { JOB_POOL_MIGRATION_ID } from "./seed";
 
 setDefaultTimeout(120_000);
 
@@ -133,4 +135,22 @@ test("waits for a missing goal code and leaves staff edits alone", async () => {
 	expect(await ContractModel.countDocuments({})).toBe(ALL.length);
 	const mine = await ContractModel.find({ name: taken?.name }).lean();
 	expect(mine.map((c) => c.enabled)).toEqual([false]);
+});
+
+test("a pool written before #1482 gets the Machine Attacks jobs, once", async () => {
+	await needs();
+	await mongoose.connection
+		.collection<{ _id: string }>("data_migrations")
+		.insertOne({ _id: JOB_POOL_MIGRATION_ID });
+	expect(await run()).toMatchObject({
+		created: NEW_MACHINE_ATTACKS_JOBS.length,
+		done: true,
+		skipped: [],
+	});
+	// Staff delete one: it stays gone.
+	await ContractModel.deleteOne({ name: NEW_MACHINE_ATTACKS_JOBS[0]?.name });
+	expect(await run()).toEqual({ done: true, stocked: 0 });
+	expect(await ContractModel.countDocuments({})).toBe(
+		NEW_MACHINE_ATTACKS_JOBS.length - 1
+	);
 });

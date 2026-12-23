@@ -16,12 +16,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useSubmit } from "@/components/support/use-submit";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
-import {
-	formatUtcDateTime,
-	fromUtcInputValue,
-	toUtcInputValue,
-} from "@/lib/utc";
+import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
 
 const STATUSES: [ServerStatus, string][] = [
 	["active", "Active"],
@@ -52,7 +51,9 @@ export function ServerEditForm({
 		slots: String(server.slots || ""),
 		status: server.status,
 	});
-	const [next, setNext] = useState(toUtcInputValue(server.nextPaymentAt));
+	const next = useZonedInput(server.nextPaymentAt);
+	// UTC first, so the server's text and the first one here are the same.
+	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
 	const set = (k: keyof typeof v) => (value: string) =>
 		setV((s) => ({ ...s, [k]: value }));
 	const base = `/api/support/admin/startups/servers/${server.number}`;
@@ -64,7 +65,7 @@ export function ServerEditForm({
 	const billing = useSubmit(
 		() =>
 			api.post(`${base}/billing`, {
-				nextPaymentAt: fromUtcInputValue(next) ?? "",
+				nextPaymentAt: next.iso ?? "",
 			}),
 		{ onSuccess: refresh, success: "Next payment date updated." }
 	);
@@ -77,7 +78,7 @@ export function ServerEditForm({
 			}),
 		{
 			onSuccess: (r) => {
-				setNext(toUtcInputValue(r.nextPaymentAt));
+				next.setInstant(r.nextPaymentAt);
 				refresh();
 			},
 			success: "Advanced to the next billing cycle.",
@@ -178,25 +179,27 @@ export function ServerEditForm({
 				<FieldLegend>Billing</FieldLegend>
 				<FieldGroup>
 					<Field>
-						<FieldLabel htmlFor="s-next">Next payment (UTC)</FieldLabel>
+						<FieldLabel htmlFor="s-next">
+							Next payment ({zonePlace(next.zone)})
+						</FieldLabel>
 						<div className="flex flex-wrap gap-2">
 							<Input
 								className="max-w-64"
 								id="s-next"
-								onChange={(e) => setNext(e.target.value)}
+								onChange={(e) => next.onChange(e.target.value)}
 								required
 								type="datetime-local"
-								value={next}
+								value={next.value}
 							/>
 							<Button
-								onClick={() => setNext(toUtcInputValue(new Date()))}
+								onClick={() => next.setInstant(new Date())}
 								type="button"
 								variant="outline"
 							>
 								Now
 							</Button>
 							<Button
-								disabled={billing.isPending || !next}
+								disabled={billing.isPending || !next.iso}
 								onClick={() => billing.mutate(undefined)}
 								type="button"
 							>
@@ -204,10 +207,10 @@ export function ServerEditForm({
 							</Button>
 						</div>
 						<FieldDescription>
-							Currently {formatUtcDateTime(server.nextPaymentAt)}.
+							Currently {dateTime(server.nextPaymentAt)}.
 						</FieldDescription>
 					</Field>
-					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3 text-sm">
 						<span className="text-muted-foreground">
 							Mark the current cycle as paid: push the next payment by one{" "}
 							{server.plan.toLowerCase()} period (

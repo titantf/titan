@@ -11,8 +11,8 @@ import {
 } from "@hype/ui/components/card";
 import Link from "next/link";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { banWhereLabel, playerBansHref } from "@/lib/ban-board";
-import { formatDayUtc } from "@/lib/format";
 
 import { BanLength } from "./ban-cells";
 import { BanStatusBadge } from "./ban-status-badge";
@@ -60,7 +60,9 @@ export function ProfileBanHistory({
 								<BanStatusBadge status={ban.status} />
 							</div>
 							<div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-xs">
-								<span>Issued {formatDayUtc(ban.createdAt)}</span>
+								<span>
+									Issued <ViewerDate at={ban.createdAt} />
+								</span>
 								<span>{banWhereLabel(ban)}</span>
 							</div>
 							<div className="text-xs">

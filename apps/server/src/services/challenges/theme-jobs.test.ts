@@ -252,9 +252,10 @@ describe("job convert-ended-themes", () => {
 		expect(await ContractOfferModel.countDocuments({})).toBeGreaterThan(0);
 	});
 
-	test("coded, player-made, switched-off and running packs stay out", async () => {
+	test("coded, event, player-made, switched-off and running packs stay out", async () => {
 		const sets = await Promise.all([
 			pack("Community Event", { code: "EVENT1" }),
+			pack("Event Campaign", { eventId: new mongoose.Types.ObjectId() }),
 			pack("Player Pack", { authorId: new mongoose.Types.ObjectId() }),
 			pack("Switched Off", { enabled: false }),
 			pack("Running", { expiresAt: new Date(NOW.getTime() + DAY) }),

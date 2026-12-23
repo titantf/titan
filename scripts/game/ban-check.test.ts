@@ -77,9 +77,9 @@ describe("titan-admin ban check", () => {
 			"API unreachable (timeout or 5xx)"
 		);
 		// titan-api's breaker: failed or hung lane requests make it Degraded.
-		const sync = read("titan-api/sync.sp");
-		expect(fn(sync, "void Sync_Failure(")).toContain(
-			"SetApiState(TitanApi_Degraded);"
+		const breaker = read("titan-api/breaker.sp");
+		expect(fn(breaker, "void Sync_Failure(")).toContain(
+			"SetApiState(TitanApi_Degraded, reason);"
 		);
 	});
 
@@ -87,8 +87,8 @@ describe("titan-admin ban check", () => {
 		expect(byState.get("TitanApi_Misconfigured")).toBe(
 			"API refused the server (401/403)"
 		);
-		const sync = read("titan-api/sync.sp");
-		expect(fn(sync, "void Sync_OnAuthFailure(int status)")).toContain(
+		const breaker = read("titan-api/breaker.sp");
+		expect(fn(breaker, "void Sync_OnAuthFailure(int status)")).toContain(
 			"SetApiState(TitanApi_Misconfigured, reason);"
 		);
 		// A 5xx is a failure like a timeout: Degraded, the case above.

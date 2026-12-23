@@ -91,6 +91,7 @@ public void Hook_TankSpawn(int entity)
 {
 	SDKUnhook(entity, SDKHook_SpawnPost, Hook_TankSpawn);
 	Novus_HookTank(entity);
+	ScaleX1000_OnTank(entity);
 	CreateTimer(1.1, Timer_TankSpawned, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 }
 

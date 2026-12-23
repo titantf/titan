@@ -9,6 +9,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
 import { withFolds } from "../support/reported-comments";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
@@ -55,7 +56,7 @@ async function serializeWall(docs: WallLean[], viewer: Viewer | null) {
 		loadAuthors(docs.map((d) => d.authorId)),
 		loadContentRenderContext(docs),
 	]);
-	const moderator = Boolean(viewer && hasRole(viewer.role, "mod"));
+	const moderator = Boolean(viewer && hasRole(shownRole(viewer.role), "mod"));
 	return docs.map((d) => {
 		const authorId = String(d.authorId);
 		return {

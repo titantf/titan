@@ -526,7 +526,7 @@ bool LoadBossProfile(KeyValues kv, const char[] profile, char[] loadFailReasonBu
 		{
 			for (int i = 0; i < 10; i++)
 			{
-				for (int j = 1; j < Difficulty_Max; j--)
+				for (int j = 1; j < Difficulty_Max; j++)
 				{
 					TF2_GetClassName(view_as<TFClassType>(i), className, sizeof(className));
 					if (i == 0)

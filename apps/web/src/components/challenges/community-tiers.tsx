@@ -9,15 +9,19 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { useId } from "react";
 
+import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
+
 /**
  * What each place of the community week earns (#1406), from the table the
- * payout uses, with the viewer's own tier marked. In a week from before the
- * places it says when they start.
+ * payout uses, in pictures and words, with the viewer's own tier marked. In a
+ * week from before the places it says when they start.
  */
 export function CommunityTiers({
+	art,
 	byPlace,
 	rank,
 }: {
+	art: RewardArt;
 	byPlace: boolean;
 	/** The viewer's place now; null without points or signed out. */
 	rank: number | null;
@@ -38,23 +42,26 @@ export function CommunityTiers({
 				{COMMUNITY_REWARD_TIERS.map((tier) => (
 					<li
 						className={cn(
-							"min-w-0 rounded-xl border bg-card p-3 text-sm",
-							tier === mine && "border-primary ring-1 ring-primary"
+							"min-w-0 space-y-2 rounded-xl p-3 text-sm",
+							tier === mine ? "bg-brand/20" : "bg-tint"
 						)}
 						key={tier.from}
 					>
-						<p className="text-muted-foreground tabular-nums">
-							{communityPlacesText(tier)}
-						</p>
+						<div className="flex flex-wrap items-center justify-between gap-x-3">
+							<p className="text-muted-foreground tabular-nums">
+								{communityPlacesText(tier)}
+							</p>
+							{tier === mine ? (
+								<p className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
+									<CheckIcon aria-hidden="true" className="size-3" />
+									Your place now
+								</p>
+							) : null}
+						</div>
+						<CommunityRewardTiles art={art} reward={tier} />
 						<p className="font-semibold tabular-nums">
 							{communityRewardText(tier)}
 						</p>
-						{tier === mine ? (
-							<p className="mt-0.5 inline-flex items-center gap-1 font-semibold text-emerald-600 text-xs dark:text-emerald-400">
-								<CheckIcon aria-hidden="true" className="size-3" />
-								Your place now
-							</p>
-						) : null}
 					</li>
 				))}
 			</ul>

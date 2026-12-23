@@ -13,6 +13,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ItemTile } from "@/components/inventory/item-tile";
@@ -25,7 +26,14 @@ import { Flask } from "./flask";
 import { useAbandonSet, useCompleteSet } from "./hooks";
 
 /** The bench: each running set is a flask that fills as copies go in. */
-export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
+export function Bench({
+	className,
+	runs,
+}: {
+	/** The grid of flasks. */
+	className?: string;
+	runs: ChemistryProgressView[];
+}) {
 	const [adding, setAdding] = useState<ChemistryProgressView | null>(null);
 	const [abandoning, setAbandoning] = useState<ChemistryProgressView | null>(
 		null
@@ -36,7 +44,12 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 
 	return (
 		<div>
-			<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+			<ul
+				className={cn(
+					"grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5",
+					className
+				)}
+			>
 				{runs.map((run) => {
 					const full = run.added >= run.needed;
 					return (

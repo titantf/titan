@@ -158,10 +158,19 @@ export interface NotificationPreferences {
 	 * Going or Maybe. Off = no reminder at all, in-app or push.
 	 */
 	eventReminders: boolean;
-	/** Master switch for push on every device. */
+	/** Notifications of the launcher (#1532). */
+	launcher: boolean;
+	/** The launcher shows nothing while a game runs. */
+	launcherQuietInGame: boolean;
+	/** The phone app: master switch for push on every device. */
 	push: boolean;
 	/** No pushes are sent in this window (they still appear in-app). */
 	quietHours: QuietHours;
+	/**
+	 * Browser and launcher notifications repeat what somebody wrote (a quoted
+	 * comment or message). Off: only who wrote. The phone app never repeats it.
+	 */
+	showPrivateText: boolean;
 }
 
 /** `PATCH /api/core/settings/notifications` body — every field optional. */
@@ -169,6 +178,8 @@ export const updateNotificationPreferencesSchema = z
 	.object({
 		categories: z.partialRecord(z.enum(PUSH_CATEGORIES), z.boolean()),
 		eventReminders: z.boolean(),
+		launcher: z.boolean(),
+		launcherQuietInGame: z.boolean(),
 		push: z.boolean(),
 		quietHours: z
 			.object({
@@ -178,11 +189,134 @@ export const updateNotificationPreferencesSchema = z
 				timezone: timeZoneSchema,
 			})
 			.partial(),
+		showPrivateText: z.boolean(),
 	})
 	.partial();
 export type UpdateNotificationPreferencesRequest = z.infer<
 	typeof updateNotificationPreferencesSchema
 >;
+
+/* ------------------------------- web push (#1532) ------------------------- */
+
+/** Browsers one account keeps; one more drops the least recently used. */
+export const MAX_WEB_PUSH_PER_USER = 10;
+
+/**
+ * The push services of the browsers that support web push. An endpoint is a
+ * URL our server posts to, so it is only accepted on one of these hosts.
+ */
+export const WEB_PUSH_HOSTS = [
+	"fcm.googleapis.com",
+	"android.googleapis.com",
+	"push.services.mozilla.com",
+	"push.apple.com",
+	"notify.windows.com",
+] as const;
+
+/** True for an https URL on a known push service (or a subdomain of one). */
+export function isWebPushEndpoint(value: string): boolean {
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return false;
+	}
+	return (
+		url.protocol === "https:" &&
+		url.port === "" &&
+		url.username === "" &&
+		url.password === "" &&
+		WEB_PUSH_HOSTS.some(
+			(host) => url.hostname === host || url.hostname.endsWith(`.${host}`)
+		)
+	);
+}
+
+const webPushEndpointSchema = z
+	.string()
+	.max(1024)
+	.refine(isWebPushEndpoint, "Not a known push service");
+
+/** `POST /api/core/web-push` body: `PushSubscription.toJSON()` plus the device. */
+export const registerWebPushSchema = z.object({
+	endpoint: webPushEndpointSchema,
+	keys: z.object({
+		/** 16 bytes, base64url. */
+		auth: z.string().regex(/^[\w-]{22}={0,2}$/, "Not a push secret"),
+		/** Uncompressed P-256 point (65 bytes), base64url. */
+		p256dh: z.string().regex(/^B[\w-]{86}=?$/, "Not a push key"),
+	}),
+	/** A phone or tablet: never kept quiet for a launcher on the same network. */
+	phone: z.boolean(),
+});
+export type RegisterWebPushRequest = z.infer<typeof registerWebPushSchema>;
+
+/** `POST /api/core/web-push/remove` body. */
+export const removeWebPushSchema = z.object({
+	endpoint: webPushEndpointSchema,
+});
+export type RemoveWebPushRequest = z.infer<typeof removeWebPushSchema>;
+
+/** `GET /api/core/web-push` → 200 */
+export interface WebPushConfig {
+	/** VAPID public key (base64url); null while the server has no keys. */
+	publicKey: string | null;
+}
+
+/** One notification as a browser or the launcher shows it. */
+export interface DeviceNotification {
+	body: string;
+	id: string;
+	title: string;
+	/** Same-site path to open. */
+	url: string;
+}
+
+/**
+ * What the service worker (`apps/web/public/sw.js`) receives. `show` carries
+ * one group: a single notification with its text, or only the ids of several.
+ * `clear` closes notifications that were read somewhere else.
+ */
+export type WebPushMessage =
+	| {
+			/** Grouping key (the switch the notifications belong to). */
+			group: string;
+			/** Name of the group: "3 new Trading notifications". */
+			groupLabel: string;
+			ids: string[];
+			kind: "show";
+			/** The text; absent when several arrived together. */
+			single?: Omit<DeviceNotification, "id">;
+	  }
+	| { ids: string[]; kind: "clear" };
+
+/** One item of {@link LauncherNotifications}. */
+export interface LauncherNotification {
+	body: string;
+	category: string;
+	createdAt: string;
+	group: string;
+	groupLabel: string;
+	href: string | null;
+	id: string;
+	title: string;
+	type: string;
+}
+
+/** `GET /api/core/notifications/launcher?shown=<ids>` → 200 */
+export interface LauncherNotifications {
+	/** The "Launcher" switch. Off: `items` is empty. */
+	enabled: boolean;
+	/** Unread, last 10 minutes, oldest first. */
+	items: LauncherNotification[];
+	/** "Quiet while a game runs". */
+	quietInGame: boolean;
+	/** Of the `shown` ids: read or deleted since. */
+	read: string[];
+}
+
+/** Notification ids one `shown` / `ids` query may name. */
+export const MAX_SHOWN_IDS = 50;
 
 /* ------------------------------ push payloads ----------------------------- */
 

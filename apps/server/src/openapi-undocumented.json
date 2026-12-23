@@ -209,6 +209,7 @@
   "GET /api/servers/game/news",
   "GET /api/servers/game/rcon",
   "GET /api/servers/game/version",
+  "GET /api/servers/join",
   "GET /api/servers/maps",
   "GET /api/servers/maps/info/{map}",
   "GET /api/servers/maps/requests/mine",

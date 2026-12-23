@@ -18,9 +18,10 @@
 //                       key=mode:<sourcemod dir> is a game-mode pack from
 //                       mode-packs.ts, or all of them with the key `all`: its
 //                       maps, plus the assets its plugins and configs under
-//                       <dir> and its plugin sources in this repo's
-//                       game/server/plugins name (mode-sf2: slender/). Maps
-//                       the root lacks stay as published.
+//                       <dir> and its plugin sources and file lists in this
+//                       repo's game/ name (mode-sf2: slender/). Maps the root
+//                       lacks stay as published, and so do all other files of
+//                       mode-mvm.
 //                       Also left out of the folder packs of the same run.
 //   --stock <dir>       with mode: packs: a folder with the stock *_dir.vpk
 //                       files (repeatable; a server has them in tf/ and hl2/)
@@ -70,6 +71,7 @@ import {
 } from "../src/services/content/mode-build";
 import {
 	type ModePack,
+	MVM_PACK,
 	selectModePacks,
 } from "../src/services/content/mode-packs";
 import { formatModeBuild } from "../src/services/content/mode-report";
@@ -87,11 +89,9 @@ import {
 
 const DEFAULT_ROOT = resolve(import.meta.dir, "../../../game/tf");
 const DEFAULT_SOURCEMOD = join(DEFAULT_ROOT, "addons/sourcemod");
-const MAP_CONFIGS = resolve(
-	import.meta.dir,
-	"../../../game/custom/hub/map-cfg"
-);
-const PLUGIN_SOURCES = resolve(import.meta.dir, "../../../game/server/plugins");
+const GAME_DIR = resolve(import.meta.dir, "../../../game");
+const MAP_CONFIGS = join(GAME_DIR, "custom/hub/map-cfg");
+const PLUGIN_SOURCES = join(GAME_DIR, "server/plugins");
 const FF2_SPEC = "ff2:";
 const MODE_SPEC = "mode:";
 const DEFAULT_DB = "mongodb://127.0.0.1:27017/hype?replicaSet=rs0";
@@ -103,12 +103,11 @@ const DESCRIPTIONS: Record<string, string> = {
 	core: "Materials, models and sounds used on every Titan server.",
 	maps: "Custom maps played on Titan servers.",
 	[FF2_PACK.key]: FF2_PACK.description,
+	[MVM_PACK.key]: MVM_PACK.description,
 	"maps-ma":
 		"Machine Attacks campaign maps (Episodes 1–16b) for Mann vs Machine.",
 	"maps-mvm":
 		"Custom Mann vs Machine maps from Titan's map library (excluding Machine Attacks).",
-	"mode-mvm":
-		"Icons, robot models, materials and sounds for Titan's custom Mann vs Machine missions.",
 };
 const PACK_SPEC_RE = /^([a-z0-9][a-z0-9-]*)(?::([^=]+))?=(.+)$/;
 
@@ -259,6 +258,7 @@ async function scanModePack(
 	const build = await buildModeFiles(pack, {
 		...options,
 		baseUrl: packBaseUrl(options.baseUrl, pack.key),
+		game: GAME_DIR,
 		mapConfigs: MAP_CONFIGS,
 		pluginSources: PLUGIN_SOURCES,
 		sourcemod,
@@ -273,7 +273,12 @@ async function scanModePack(
 			`${pack.key}: plugins or configs are missing under ${sourcemod}, so its assets would be incomplete (pass --allow-missing to publish anyway)`
 		);
 	}
-	return [...build.keptMaps, ...build.maps, ...build.assets];
+	return [
+		...build.keptMaps,
+		...build.maps,
+		...build.keptAssets,
+		...build.assets,
+	];
 }
 
 /** Finds a pack's files, printing what was skipped or missing. */

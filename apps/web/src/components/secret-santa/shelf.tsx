@@ -5,8 +5,9 @@ import type {
 	SantaIncomingView,
 } from "@hype/contracts/secret-santa";
 import Link from "next/link";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 
-import { countdownText, countdownTo, utcStamp } from "./format";
+import { countdownText, countdownTo, stampText } from "./format";
 import type { OpenedGift } from "./opening-parts";
 import { OpeningStage } from "./opening-stage";
 import { Parcel3D } from "./parcel-3d";
@@ -59,6 +60,7 @@ export function IncomingShelf({
 	actions: SantaActions;
 	now: number;
 }) {
+	const zone = useShownZone();
 	if (!incoming) {
 		return (
 			<p className="rounded-2xl bg-tint p-5 text-muted-foreground">
@@ -96,8 +98,8 @@ export function IncomingShelf({
 				A parcel is waiting for you
 			</p>
 			<p className="sd-desk-soft mt-2 max-w-sm text-center text-sm">
-				From your Secret Santa. It opens on {utcStamp(event.schedule.opensAt)},
-				in {left}.
+				From your Secret Santa. It opens on{" "}
+				{stampText(event.schedule.opensAt, zone)}, in {left}.
 			</p>
 			<Parcel3D
 				className="mt-4"

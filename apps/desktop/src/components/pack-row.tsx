@@ -11,7 +11,7 @@ import {
 	XIcon,
 } from "lucide-react";
 
-import { packFigures, packTeam } from "../lib/pack-look";
+import { packFigures, packSize, packTeam, sizeText } from "../lib/pack-look";
 import { cardArt } from "../lib/pictures-art";
 import type { PackView, ProgressEvent } from "../lib/types";
 import type { ViewMode } from "../lib/view-mode";
@@ -113,6 +113,7 @@ function PackAction({
 
 export function PackRow({
 	big,
+	inside,
 	onOpen,
 	pack,
 	progress,
@@ -120,6 +121,8 @@ export function PackRow({
 	view,
 }: {
 	big?: boolean;
+	/** What it holds, said instead of how many files. */
+	inside?: string;
 	onOpen: (key: string) => void;
 	pack: PackView;
 	progress?: ProgressEvent;
@@ -136,8 +139,11 @@ export function PackRow({
 				big={big && view === "grid"}
 				className="ln-pack"
 				description={pack.description}
+				hint={controls.waits}
 				icon={<PackIcon name={pack.name} pack={pack.key} />}
-				meta={packFigures(pack)}
+				meta={
+					inside ? `${inside} · ${sizeText(packSize(pack))}` : packFigures(pack)
+				}
 				name={pack.name}
 				note={controls.state.kind === "failed" ? progress?.message : null}
 				onContextMenu={menuFor(controls.menu, pack.name)}

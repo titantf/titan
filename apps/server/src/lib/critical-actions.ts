@@ -38,14 +38,18 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// One player at a time.
 	"DELETE /api/admin/users/:id/creator/:platform",
 	"PATCH /api/admin/users/:id/creator",
+	"POST /api/admin/strikes/:id/confirm",
+	"POST /api/admin/strikes/:id/remove",
 	"POST /api/admin/users/:id/ban",
 	"POST /api/admin/users/:id/revoke-sessions",
 	"POST /api/admin/users/:id/season-excluded",
+	"POST /api/admin/users/:id/strikes",
 	"POST /api/admin/users/:id/unban",
 	"POST /api/birthday-gifts/admin/gifts/:id/return",
 	// Recounting and checking: changes no balance.
 	"POST /api/admin/economy/snapshot",
 	"POST /api/admin/ledger-check/run",
+	"POST /api/servers/admin/mission-pools/check",
 	"POST /api/stats/statistics/refresh",
 	// Chat, forum and social posts, one at a time.
 	"DELETE /api/chat/messages/:id",
@@ -72,7 +76,6 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/player-contracts/admin/:id/reject",
 	"POST /api/player-contracts/admin/:id/takedown",
 	// News, patch notes, events and help pages.
-	"PATCH /api/admin/event-dates/:key",
 	"PATCH /api/events/calendar/:id",
 	"PATCH /api/servers/admin/map-requests/:id",
 	"PATCH /api/servers/admin/news/:id",
@@ -83,6 +86,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/support/admin/help/categories/:id",
 	"PATCH /api/support/help/articles/:number",
 	"POST /api/admin/seasonal-events",
+	"POST /api/admin/sponsor-lines",
+	"POST /api/admin/sponsor-lines/:id/remove",
 	"POST /api/events/:id/approve",
 	"POST /api/events/:id/restore",
 	"POST /api/events/calendar",
@@ -93,6 +98,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/help/categories",
 	"POST /api/support/help/articles/:number/moderate",
 	"PUT /api/admin/seasonal-events/:id",
+	"PUT /api/admin/sponsor-lines/:id",
 	"DELETE /api/servers/admin/news/:id",
 	// Support tickets and bug reports.
 	"PATCH /api/support/admin/bug-reports/:number",
@@ -105,12 +111,15 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/tickets/:number/report/restore",
 	"POST /api/support/admin/tickets/:number/report/reverse",
 	"POST /api/support/admin/tickets/:number/sponsorship/approve",
+	// Deleting asks: the handler calls `confirmQuiet` for that one action.
 	"POST /api/support/admin/tickets/bulk",
 	// Gallery and workshop reviews.
 	"DELETE /api/gallery/submissions/admin/bans/:userId",
 	"DELETE /api/workshop/filters/:id",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
+	"POST /api/servers/admin/mission-submissions/:id/changes",
+	"POST /api/servers/admin/mission-submissions/:id/decline",
 	"POST /api/workshop/collections/:id/takedown",
 	"POST /api/workshop/filters",
 	"POST /api/workshop/submissions/:id/accept",
@@ -137,6 +146,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/admin/ip-bans",
 		"POST /api/admin/ip-bans/*",
 		"PUT /api/admin/ban-reviews/settings",
+		"PUT /api/admin/strikes/settings",
 	],
 	"deleting content": [
 		"DELETE /api/admin/applications/:id",
@@ -154,10 +164,12 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"giving or removing items, credits and titles": [
 		"* /api/inventory/admin/*",
+		"DELETE /api/admin/users/:id/levels/:role",
 		"POST /api/admin/tickets/users/:id/adjust",
 		"POST /api/admin/users/:id/balance",
 		"POST /api/chemistry/admin/grants",
 		"POST /api/titles/admin/:id/revoke",
+		"PUT /api/admin/users/:id/levels/:role",
 	],
 	"keys, mailboxes and webhooks": [
 		"* /api/admin/email/*",
@@ -175,6 +187,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/progression/admin/*",
 		"* /api/support/admin/startups/*",
 		"* /api/tradebot/admin/*",
+		// Moving the end of a season pays its prizes when that moment passes.
+		"PATCH /api/admin/event-dates/:key",
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
 	],
@@ -182,6 +196,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		"POST /api/admin/sponsor-lines/:id/approve",
 		"POST /api/jobs/*",
 		"PUT /api/admin/alerts/:key",
 		"PUT /api/admin/flags/:key",

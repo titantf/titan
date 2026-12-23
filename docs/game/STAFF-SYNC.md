@@ -2,7 +2,7 @@
 
 Staff manage server admins and bans on titan.tf only. Every game server takes them from the API,
 so nobody edits `admins_simple.ini` or `admins.cfg` on a server again. Same data rules as
-renown.tf (shared spec `staff-sync-spec.md`, titan section); titan keeps its own per-player
+renown.tf (shared spec `staff-sync-spec.md`, Titan section); Titan keeps its own per-player
 transport (snapshot sections), Renown mirrors the shape below with `GET /api/game/staff`.
 
 Code: website `apps/server/src/routes/admin/staff.ts`, `routes/admin/users.ts` (ban),
@@ -144,7 +144,7 @@ Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` p
 
 ## Partner servers (Renown, AOT)
 
-titan's staff are SourceMod admins on partner servers titan trusts too (#57), without a hand-edited
+Titan's staff are SourceMod admins on partner servers Titan trusts too (#57), without a hand-edited
 `admins_simple.ini`. Staff set `titanStaff: true` on the server's row
 (`PATCH /api/admin/partner-servers/:id`); its titan-partner plugin then pulls
 `GET /api/partner/v1/staff` (signed with the partner key like the XP reports, empty payload) at
@@ -152,7 +152,7 @@ every map start and every 5 minutes, and adds the list in `OnRebuildAdminCache`,
 admin cache when it changed. The list is the site's mods, admins and root with the `roles` flags
 of a server in no mode (`services/partner-xp/titan-staff.ts`): grants limited to some servers or
 modes give nothing there, admins and root get `a` to `t`, never `z`, Titan+ is left out. A staff
-change reaches a partner within 5 minutes (no RCON queue: titan has no RCON on those servers).
+change reaches a partner within 5 minutes (no RCON queue: Titan has no RCON on those servers).
 titan.tf down keeps the last list; a revoked key (401) or `titanStaff: false` empties it. Proof
 on the server: the log line `titan-partner: N titan.tf staff are SourceMod admins on this server`
 and `sm_titan_partner`. Test: `apps/server/src/services/partner-xp/titan-staff.test.ts`.

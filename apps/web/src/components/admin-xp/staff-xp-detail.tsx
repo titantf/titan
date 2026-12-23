@@ -8,6 +8,7 @@ import {
 
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { ViewProfileButton } from "@/components/admin/kit/view-profile-button";
 import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
 import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
@@ -45,20 +46,23 @@ function SummaryPanels({
 					sub={sub}
 				/>
 				{/* The level's own badge (#1240), its number inside. */}
-				<div className="flex items-center gap-3">
-					<StaffLevelBadge
-						kind="admin"
-						level={summary.level}
-						rank={summary.rank}
-						size={56}
-					/>
-					<AdminRankBadge
-						badge={{
-							level: summary.level,
-							rank: summary.rank,
-							rankName: summary.rankName,
-						}}
-					/>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div className="flex items-center gap-3">
+						<StaffLevelBadge
+							kind="admin"
+							level={summary.level}
+							rank={summary.rank}
+							size={56}
+						/>
+						<AdminRankBadge
+							badge={{
+								level: summary.level,
+								rank: summary.rank,
+								rankName: summary.rankName,
+							}}
+						/>
+					</div>
+					<ViewProfileButton steamId={summary.steamId} />
 				</div>
 			</Panel>
 			<Panel className="space-y-2">

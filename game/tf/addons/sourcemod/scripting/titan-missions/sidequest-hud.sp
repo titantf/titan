@@ -28,7 +28,7 @@ int g_iSqHudRobots;               // last robot markers shown at the last refres
 /** The settings; called once from the plugin start. */
 void SideQuestHud_Init()
 {
-	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).", _, true, 0.0, true, 1.0);
+	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Team contract markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).", _, true, 0.0, true, 1.0);
 	g_cvSqHudLastRobots = CreateConVar("titan_sidequests_last_robots", "3", "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).", _, true, 0.0, true, 8.0);
 }
 
@@ -155,25 +155,6 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 	SideQuestHud_Sound(SQ_SOUND_WIN);
 }
 
-/** The private reward line from the `sidequests.rewarded` notice. */
-void SideQuestHud_Rewarded(int client, JSONObject data)
-{
-	if (!QL_IsHuman(client) || data == null)
-	{
-		return;
-	}
-	char xp[16];
-	QL_Number(data.GetInt("xp"), xp, sizeof(xp));
-	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the team contract.", QL_COLOR_MYTHIC, xp);
-	LogMessage("Team contract reward paid: %L got %d XP", client, data.GetInt("xp"));
-	// A finished team contract is a finished contract (#1251): it counts for
-	// "finish N contracts" objectives like titan-contracts' own completions
-	// (a one-task, level 1 contract finished on time).
-	Law_Progress(client, 0, LAW_FINISH_JOB);
-	Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
-	Law_Progress(client, 0, LAW_FINISH_JOB_LVL1);
-}
-
 /** The kind's title as a contract name: "DEFUSE THE BOMB" reads "Defuse the Bomb". */
 static void SideQuestHud_Title(int kind, char[] out, int maxlen)
 {
@@ -187,6 +168,12 @@ static void SideQuestHud_Title(int kind, char[] out, int maxlen)
 	}
 	ReplaceString(out, maxlen, " The ", " the ");
 	ReplaceString(out, maxlen, " And ", " and ");
+}
+
+/** The name of the contract that runs now (contract.sp). */
+void SideQuestHud_RunningTitle(char[] out, int maxlen)
+{
+	SideQuestHud_Title(g_iSqKind, out, maxlen);
 }
 
 /**
@@ -209,8 +196,8 @@ void SideQuestHud_Tick(const char[] status)
 	char label[8] = "";
 	char title[48] = "";
 	char goal[96] = "";
-	char block[320] = "";
-	char xp[16] = "";
+	char block[352] = "";
+	char reward[48] = "";
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(when, sizeof(when), "This wave"); // not on a clock
@@ -221,18 +208,18 @@ void SideQuestHud_Tick(const char[] status)
 		FormatEx(when, sizeof(when), "%s left", clock);
 	}
 	SideQuestHud_Title(g_iSqKind, title, sizeof(title));
-	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
+	Contract_RewardText(g_sSqKindIds[g_iSqKind], reward, sizeof(reward));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 	// The objective on its own short lines, like a contract's objective (#1251).
 	Titan_Wrap(g_sSqGoal, goal, sizeof(goal), 34, 2);
 	if (g_bSqRace)
 	{
 		// Both scores are in `status` ("RED 12 s / BLU 7 s").
-		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n \n%s\n%s\nReward: %s XP each\n \n", title, goal, when, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n \n%s\n%s\nReward: %s\n \n", title, goal, when, status, reward);
 	}
 	else
 	{
-		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n \n%s\n%s\nReward: %s XP each\n \n", title, label, goal, when, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n \n%s\n%s\nReward: %s\n \n", title, label, goal, when, status, reward);
 	}
 	Titan_HintSafe(block, sizeof(block));
 	for (int client = 1; client <= MaxClients; client++)

@@ -38,7 +38,11 @@ export interface ReleasedItemDef {
 }
 
 /** Any released item ensureReleasedItems writes (also the sound items of meme-sounds.ts). */
-export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & { type: string };
+export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & {
+	/** Stays with its player: never given, listed or traded. */
+	locked?: boolean;
+	type: string;
+};
 
 /** Legacy id of the Encore Ticket, well clear of the trading card ranges. */
 export const ENCORE_TICKET_ID = 3990;
@@ -179,7 +183,7 @@ export const PARTY_PACK: ReleasedItemDef = {
 /** Contract Booster (#1066): the boost lives on the API (challenges-contracts). */
 export const CONTRACT_BOOSTER: ReleasedItemDef = {
 	description:
-		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on player-made jobs. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on workshop contracts. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_ContractBooster",
 	image: "art/items/contract-booster.webp",
 	legacyId: CONTRACT_BOOSTER_ID,
@@ -439,14 +443,16 @@ export async function ensureReleasedItems(
 		).map((d) => d.legacyId)
 	);
 	let added = 0;
-	for (const item of items.filter((i) => !have.has(i.legacyId))) {
+	for (const { locked = false, ...item } of items.filter(
+		(i) => !have.has(i.legacyId)
+	)) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: a handful of inserts, each may lose a race on its own
 			await StoreItemModel.create({
 				...item,
-				isGiftable: true,
-				isMarketable: true,
-				isTradable: true,
+				isGiftable: !locked,
+				isMarketable: !locked,
+				isTradable: !locked,
 				maxLevel: 100,
 				minLevel: 1,
 			});

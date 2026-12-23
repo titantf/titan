@@ -64,7 +64,7 @@ export function SignInPanel({
 				<p className="text-muted-foreground text-sm">
 					{linking
 						? `Sign in with the Steam account you are connecting ${linking} to, and it finishes here.`
-						: "titan uses your Steam account. We never see your password."}
+						: "Titan uses your Steam account. We never see your password."}
 				</p>
 			</div>
 			{error ? (

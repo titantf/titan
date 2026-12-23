@@ -6,6 +6,7 @@ import type {
 	CatalogBrief,
 	CatalogDetail,
 	CatalogItem,
+	CatalogMine,
 	CatalogPage,
 	CatalogQuery,
 } from "@hype/contracts/item-catalog-schemas";
@@ -20,6 +21,8 @@ import {
 	listedByItem,
 	rewardItemIds,
 } from "../inventory/staff-items/facts";
+import { sellableCopyId } from "../market/sellable-copy";
+import type { TradableDef } from "../market/tradable";
 import { cached } from "../stats/cache";
 import {
 	type CatalogEntry,
@@ -204,12 +207,18 @@ export async function catalogDetail(
 export async function ownedCopies(
 	ref: string,
 	userId: ObjectId
-): Promise<number | null> {
+): Promise<CatalogMine | null> {
 	const doc = await StoreItemModel.findOne(itemRefFilter(ref), {
 		_id: 1,
-	}).lean<{ _id: ObjectId }>();
+		function: 1,
+		type: 1,
+	}).lean<TradableDef & { _id: ObjectId }>();
 	if (!doc) {
 		return null;
 	}
-	return InventoryItemModel.countDocuments({ itemId: doc._id, userId });
+	const [copies, sellableId] = await Promise.all([
+		InventoryItemModel.countDocuments({ itemId: doc._id, userId }),
+		sellableCopyId(doc, userId),
+	]);
+	return { copies, sellableId };
 }

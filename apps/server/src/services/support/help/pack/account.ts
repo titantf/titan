@@ -62,7 +62,7 @@ Choose carefully:
 - After that, your birthday is locked for a year.
 - Removing it does not remove the lock.
 
-Your birthday runs from midnight to midnight in the **Timezone** you pick under Preferences. **Automatic (browser)** counts as UTC for your birthday.
+Your birthday runs from midnight to midnight in the **Timezone** you pick under Preferences. On **Auto** that is the zone your browser reported last.
 
 ## Steam name and avatar
 

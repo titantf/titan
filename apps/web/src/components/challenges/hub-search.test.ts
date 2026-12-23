@@ -2,7 +2,13 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { searchHub, setCount, setSearchText } from "./hub-search";
+import {
+	searchHub,
+	setCount,
+	setSearchText,
+	setsIn,
+	waitsForEvent,
+} from "./hub-search";
 import type { Hub, HubCategory, HubChallenge, HubSet } from "./types";
 
 const challenge = (name: string, locked = false): HubChallenge => ({
@@ -108,6 +114,23 @@ describe("searchHub", () => {
 		expect(setCount(base, "live")).toBe(3);
 		ghost.expired = true;
 		expect(setCount(base, "live")).toBe(2);
+	});
+
+	test("live: an event's campaign shows before the player joins", () => {
+		const gathering = {
+			...set("gathering", "The Gathering", []),
+			event: { id: "e", title: "The Gathering" },
+		};
+		const events = category("events", "Events", [
+			gathering,
+			// Not theirs and no event: a pack they were never offered.
+			set("other", "Other", []),
+			// The same event, over.
+			{ ...gathering, expired: true, id: "over" },
+		]);
+		expect(setsIn(events, "live").map((s) => s.id)).toEqual(["gathering"]);
+		expect(waitsForEvent(gathering)).toBe(true);
+		expect(waitsForEvent({ ...gathering, buckets: ["active"] })).toBe(false);
 	});
 
 	test("reads the host name", () => {

@@ -103,7 +103,7 @@ export function TopContributors({
 										<span className="truncate font-semibold text-sm">
 											{name}
 										</span>
-										<PlayerLevel steamId={steamId} />
+										<PlayerLevel marks="icon" steamId={steamId} />
 									</span>
 									<span aria-hidden="true" className="cg-share" />
 								</span>

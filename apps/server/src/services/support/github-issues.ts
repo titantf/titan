@@ -18,13 +18,17 @@ import { hasRole } from "@hype/auth";
 import type { TicketGithub } from "@hype/contracts/support";
 import { GameServerModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
 
-import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { membersOf } from "./categories";
 import { SITE_URL } from "./constants";
 import { supportConflict, supportNotFound } from "./errors";
 import {
-	BASE_LABELS,
+	GithubError,
+	github,
+	type IssueDeps,
+	issueFilingEnabled,
+} from "./github-issue-api";
+import {
 	duplicateComment,
 	type IssueContext,
 	type IssueTicket,
@@ -33,6 +37,7 @@ import {
 	issueLabels,
 	issueTitle,
 	looksLikeTest,
+	publicText,
 	sameBug,
 	subjectPlace,
 	ticketMarker,
@@ -41,29 +46,20 @@ import { loadPeople, personOrUnknown } from "./people";
 import { ticketAttachmentView } from "./ticket-attachments";
 import { adminTicketHref } from "./ticket-replies";
 
-const API = "https://api.github.com";
-export const ISSUES_REPO = "titantf/titan";
 /** A claim older than this was a crash: the ticket may be tried again. */
 const CLAIM_MS = 5 * 60_000;
-/** Failed tries before the job gives up on a ticket (staff can still file it). */
+/** Failed tries, one a minute, before the job slows down on a ticket. */
 export const MAX_ATTEMPTS = 5;
+/**
+ * Then one try per SLOW_RETRY_MS, so a GitHub outage or an expired token of
+ * about a day loses no ticket. After that only staff can still file it.
+ */
+export const SLOW_ATTEMPTS = 12;
+export const SLOW_RETRY_MS = 2 * 3_600_000;
 /** Window of the "same bug again" check. */
 export const DEDUPE_MS = 24 * 3_600_000;
-const FETCH_TIMEOUT_MS = 15_000;
 /** Clock slack when looking for what a lost try posted. */
-const POSTED_SLACK_MS = 60_000;
-/** Labels every filed issue starts with (the lost-try lookup filters on them). */
-const FILED_LABELS = BASE_LABELS.join(",");
-
-export interface IssueDeps {
-	fetch?: typeof fetch;
-	now?: Date;
-	/** owner/name (tests); ISSUES_REPO by default. */
-	repo?: string;
-	signal?: AbortSignal;
-	/** GITHUB_ISSUES_TOKEN by default; unset = filing is off. */
-	token?: string;
-}
+const POSTED_SLACK_MS = 10 * 60_000;
 
 export type FileOutcome =
 	| { state: "off" }
@@ -72,56 +68,6 @@ export type FileOutcome =
 	| { state: "filed"; issue: number; url: string }
 	| { state: "duplicate"; issue: number; url: string; of: number }
 	| { state: "error"; error: string };
-
-const tokenOf = (deps: IssueDeps) => deps.token ?? ENV.GITHUB_ISSUES_TOKEN;
-const repoOf = (deps: IssueDeps) => deps.repo ?? ISSUES_REPO;
-
-export const issueFilingEnabled = (deps: IssueDeps = {}): boolean =>
-	Boolean(tokenOf(deps));
-
-/** GitHub answered with an error (it did not take the post when 4xx). */
-class GithubError extends Error {
-	readonly status: number;
-	constructor(status: number, message: string) {
-		super(message);
-		this.status = status;
-	}
-}
-
-/** POST with a body, GET without one. */
-async function github<T>(
-	deps: IssueDeps,
-	path: string,
-	body?: Record<string, unknown>
-): Promise<T> {
-	const doFetch = deps.fetch ?? fetch;
-	const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-	const res = await doFetch(`${API}/repos/${repoOf(deps)}${path}`, {
-		body: body ? JSON.stringify(body) : undefined,
-		headers: {
-			accept: "application/vnd.github+json",
-			authorization: `Bearer ${tokenOf(deps)}`,
-			"content-type": "application/json",
-			"user-agent": "titan.tf",
-			"x-github-api-version": "2022-11-28",
-		},
-		method: body ? "POST" : "GET",
-		signal: deps.signal ? AbortSignal.any([deps.signal, timeout]) : timeout,
-	});
-	if (!res.ok) {
-		// GitHub's message only (never the request, which holds the token).
-		const detail = await res
-			.json()
-			.then((j) => (j as { message?: string } | null)?.message ?? "")
-			.catch(() => "");
-		const [where] = path.split("?");
-		throw new GithubError(
-			res.status,
-			`GitHub ${res.status} on ${where} ${detail}`.trim()
-		);
-	}
-	return (await res.json()) as T;
-}
 
 type TicketDoc = NonNullable<
 	Awaited<ReturnType<typeof SupportTicketModel.findOne>>
@@ -179,19 +125,29 @@ async function earlierSameBug(ticket: TicketDoc, now: Date) {
 }
 
 /**
- * Public server label: the server browser's id and region (never its address).
- * No "#" before the id: GitHub would link "#12" to issue 12.
+ * Public server label: its name in the server browser, else its id and region
+ * there, never its address. In-game subjects hold the name, or the address of
+ * a server without one (and of every server before 19 Dec 2026).
  */
 async function serverName(subject: string): Promise<string | null> {
-	const { address } = subjectPlace(subject);
-	if (!address) {
+	const { server: at } = subjectPlace(subject);
+	if (!at) {
 		return null;
 	}
-	const server = await GameServerModel.findOne({ address })
-		.select({ legacyId: 1, region: 1 })
-		.lean<{ legacyId?: number | string | null; region?: string }>();
+	const server = await GameServerModel.findOne({
+		$or: [{ address: at }, { alias: at }],
+	})
+		.select({ alias: 1, legacyId: 1, region: 1 })
+		.lean<{
+			alias?: string;
+			legacyId?: number | string | null;
+			region?: string;
+		}>();
 	if (!server) {
 		return null;
+	}
+	if (server.alias) {
+		return publicText(server.alias);
 	}
 	const region = server.region || null;
 	const id = String(server.legacyId ?? "");
@@ -201,7 +157,20 @@ async function serverName(subject: string): Promise<string | null> {
 	return region ? `${id} (${region})` : id;
 }
 
-function issueTicket(ticket: TicketDoc): IssueTicket {
+/** What ./people.ts calls an account it can not find. */
+const UNKNOWN_NAME = "Unknown";
+
+/** The author's name, to leave it out of the public text; null = no account. */
+async function authorName(ticket: TicketDoc): Promise<string | null> {
+	const people = await loadPeople([ticket.userId]);
+	const { name } = personOrUnknown(people, ticket.userId);
+	return name === UNKNOWN_NAME ? null : name;
+}
+
+function issueTicket(
+	ticket: TicketDoc,
+	playerName: string | null
+): IssueTicket {
 	return {
 		attachments: (ticket.attachments ?? []).map((a) => {
 			const view = ticketAttachmentView(ticket.number, a);
@@ -211,6 +180,7 @@ function issueTicket(ticket: TicketDoc): IssueTicket {
 		createdAt: ticket.createdAt,
 		message: ticket.message ?? "",
 		number: ticket.number,
+		playerName,
 		source: ticket.source,
 		subject: ticket.subject,
 	};
@@ -225,7 +195,8 @@ interface Posted {
 /**
  * What an earlier try of this ticket posted although it failed (its answer
  * was lost): the issue, or the comment on `onIssue`, with the ticket's marker.
- * Null when no earlier try got as far as posting.
+ * Null when no earlier try got as far as posting. New issues are listed newest
+ * first and not by label, so triage in between does not hide one.
  */
 async function lostPost(
 	ticket: TicketDoc,
@@ -239,7 +210,7 @@ async function lostPost(
 	const since = new Date(postedAt.getTime() - POSTED_SLACK_MS).toISOString();
 	const path = onIssue
 		? `/issues/${onIssue}/comments?since=${since}&per_page=100`
-		: `/issues?state=all&labels=${encodeURIComponent(FILED_LABELS)}&since=${since}&per_page=100`;
+		: `/issues?state=all&since=${since}&per_page=100`;
 	const marker = ticketMarker(ticket.number);
 	const found = await github<Posted[]>(deps, path);
 	return found.find((p) => p.body?.includes(marker)) ?? null;
@@ -276,7 +247,7 @@ async function post(
 	deps: IssueDeps,
 	now: Date
 ): Promise<FileOutcome> {
-	const t = issueTicket(ticket);
+	const t = issueTicket(ticket, await authorName(ticket));
 	const ctx: IssueContext = {
 		serverName: await serverName(t.subject),
 		staffUrl: `${SITE_URL}${adminTicketHref(t.number)}`,
@@ -374,11 +345,18 @@ export function queueTicketIssue(number: number, category: string): void {
 	);
 }
 
-/** Bug tickets the job still has to file: open, no issue, not skipped, tries left. */
-export function pendingIssueFilter() {
+/** Bug tickets the job still has to file: open, no issue, not skipped, a try due. */
+function pendingIssueFilter(now: Date) {
 	return {
+		$or: [
+			{ "github.attempts": { $not: { $gte: MAX_ATTEMPTS } } },
+			{
+				"github.attempts": { $lt: MAX_ATTEMPTS + SLOW_ATTEMPTS },
+				// Every try touches the ticket.
+				updatedAt: { $lt: new Date(now.getTime() - SLOW_RETRY_MS) },
+			},
+		],
 		category: { $in: membersOf(["bugs", "map-bugs"]).names },
-		"github.attempts": { $not: { $gte: MAX_ATTEMPTS } },
 		"github.issue": { $exists: false },
 		"github.skip": { $exists: false },
 		status: { $ne: TICKET_STATUS.closed },
@@ -397,7 +375,9 @@ export async function filePendingIssues(
 	if (!issueFilingEnabled(deps)) {
 		return { off: 1 };
 	}
-	const pending = await SupportTicketModel.find(pendingIssueFilter())
+	const pending = await SupportTicketModel.find(
+		pendingIssueFilter(deps.now ?? new Date())
+	)
 		.sort({ number: 1 })
 		.limit(limit)
 		.select({ number: 1 })

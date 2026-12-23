@@ -4,26 +4,30 @@
 // (titan_robotweapons_giant_chance). Legend robots drop their own signature
 // weapon (titan-legends, #863) and Sentry Busters drop nothing. The drop is
 // the weapon's stock model, turning and glowing, with a marker and a chat
-// line; the first RED human of the robot's class to walk over it takes it.
+// line for the players who can take it (#1454); the first RED human of the
+// robot's class who presses TF2's pickup key (H by default) at it takes it
+// (#1348). It takes the place of their own weapon of that slot and goes into
+// their titan inventory once.
 //
-// The weapon keeps the robot's helpful attributes (damage, fire rate, clip,
-// reload...), capped, plus a base boost by source (pure.sp) and a killstreak
-// sheen, and a giant's weapon its giant size (#1422). It wears out with use,
-// Minecraft style: shots, hits and time held
+// The weapon has exactly the stats it had on the robot (#1348), good and bad,
+// plus a killstreak sheen, and a giant's weapon its giant size (#1422) and
+// sounds (#1520). It wears out with use, Minecraft style: shots, hits and time held
 // cost durability, giant weapons last longer, the side panel shows the TF2
 // wear name (Factory New ... Battle Scarred) and the durability left, with
 // warnings at 25% and 10%. At zero it breaks and the player gets their own
 // weapon back. It stays the player's for the map: a death or resupply gives
 // it back (same class), a class change keeps it for when they return. Map
-// change or leaving the server ends it.
+// change or leaving the server ends it. TF2's drop key or !dropweapon puts it
+// back on the ground as it is, for anyone, and the player has their own weapon
+// again (#1468).
 //
 // Server side only: a stock weapon entity with item attributes
-// (tf2attributes), a prop with the stock model, a tf_glow and an annotation.
-// No client file, command or setting is involved. Keeping the weapons in the
-// shared inventory across maps and servers is the next step of #894.
+// (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.
+// No client file or setting is involved.
 //
 // Modules (titan-robotweapons/*.sp): pure (rules, tested), drop (the weapon
-// on the ground), hold (the weapon in a player's hands, durability).
+// on the ground), hold (the weapon in a player's hands), wear (durability, the
+// side panel), pickup (the pickup key, the titan inventory), letgo (the drop key and !dropweapon).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -37,42 +41,30 @@
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/giant>
+#include <titan/letgo>
 #undef REQUIRE_PLUGIN
+#include <titan/api>
 #include <titan/chat>
+#include <titan/found-weapon>
 #include <titan/hud>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
 
 #include "titan-robotweapons/pure.sp"
 
-/** One robot weapon: what it is, its stats and the durability left. */
-enum struct RobotWeaponItem
-{
-	int defindex;
-	/** Weapon slot (GetPlayerWeaponSlot) it takes, the same for the robot and the player. */
-	int slot;
-	int classType;
-	RobotWeaponSource source;
-	/** Size it had on the robot (1.0 normal, #1422). */
-	float scale;
-	int attrCount;
-	int attrs[ROBOTWEAPON_ATTRS_MAX];
-	float values[ROBOTWEAPON_ATTRS_MAX];
-	int durability;
-	int maxDurability;
-	char classname[64];
-	char title[96];
-}
-
 ConVar g_cvEnabled;
 ConVar g_cvChance;
 ConVar g_cvGiantChance;
 ConVar g_cvLifetime;
+bool g_bApi;
 bool g_bAttrib;
 bool g_bHud;
 
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
+#include "titan-robotweapons/wear.sp"
+#include "titan-robotweapons/pickup.sp"
+#include "titan-robotweapons/letgo.sp"
 
 public Plugin myinfo =
 {
@@ -82,6 +74,13 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	Pickup_RegisterNatives();
+	LetGo_MarkOptional();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -95,10 +94,12 @@ public void OnPluginStart()
 		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
 	AutoExecConfig(true, "titan-robotweapons");
 
+	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bAttrib = LibraryExists("tf2attributes");
 	g_bHud = LibraryExists("titan-hud");
 	Drop_Start();
 	Hold_Start();
+	LetGo_Start();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -106,6 +107,10 @@ public void OnLibraryAdded(const char[] name)
 	if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = true;
+	}
+	else if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = true;
 	}
 	else if (StrEqual(name, "titan-hud"))
 	{
@@ -118,6 +123,10 @@ public void OnLibraryRemoved(const char[] name)
 	if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = false;
+	}
+	else if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = false;
 	}
 	else if (StrEqual(name, "titan-hud"))
 	{
@@ -140,6 +149,11 @@ public void OnPluginEnd()
 {
 	Drop_ClearAll();
 	Hold_LoseAll();
+}
+
+public void OnClientPutInServer(int client)
+{
+	Hold_OnPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)

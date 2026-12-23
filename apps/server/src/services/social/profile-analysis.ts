@@ -18,7 +18,9 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
-const DAY_MS = 86_400_000;
+import { chartZone, DAY_MS, dayIn, dayKey, dayStart } from "../core/zone-days";
+import { zoneOffsetMinutes } from "../game/core/zone";
+
 /** Legacy month window (2629746 s). */
 const MONTH_MS = 2_629_746_000;
 const SERVER_LIMIT = 20;
@@ -36,43 +38,48 @@ export const WEEKDAYS = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Bucket labels (UTC) for a range, oldest first. */
-export function bucketLabels(range: AnalysisRange, now: Date): string[] {
+/** Bucket labels on the clock of `zone` for a range, oldest first. */
+export function bucketLabels(
+	range: AnalysisRange,
+	now: Date,
+	zone = "UTC"
+): string[] {
 	if (range === "day") {
 		return Array.from({ length: 24 }, (_, h) => `${pad(h)}:00`);
 	}
 	if (range === "week") {
+		const today = dayIn(now.getTime(), zone);
 		return Array.from({ length: 7 }, (_, i) =>
-			new Date(now.getTime() - (6 - i) * DAY_MS).toISOString().slice(0, 10)
+			dayKey(today - (6 - i) * DAY_MS)
 		);
 	}
 	return [...WEEKDAYS];
 }
 
-/** Bucket label (UTC) of one timestamp. */
-export function bucketOf(range: AnalysisRange, at: Date): string {
+/** Bucket label of one timestamp on the clock of `zone`. */
+export function bucketOf(range: AnalysisRange, at: Date, zone = "UTC"): string {
+	// The wall clock of the zone, read through the UTC getters.
+	const wall = new Date(
+		at.getTime() + zoneOffsetMinutes(zone, at.getTime()) * 60_000
+	);
 	if (range === "day") {
-		return `${pad(at.getUTCHours())}:00`;
+		return `${pad(wall.getUTCHours())}:00`;
 	}
 	if (range === "week") {
-		return at.toISOString().slice(0, 10);
+		return wall.toISOString().slice(0, 10);
 	}
 	// getUTCDay: 0 = Sunday → index 6.
-	return WEEKDAYS[(at.getUTCDay() + 6) % 7] ?? "Monday";
+	return WEEKDAYS[(wall.getUTCDay() + 6) % 7] ?? "Monday";
 }
 
-function since(range: AnalysisRange, now: Date): Date | null {
+function since(range: AnalysisRange, now: Date, zone: string): Date | null {
 	switch (range) {
 		case "day":
 			return new Date(now.getTime() - DAY_MS);
 		case "week": {
-			// Start of the UTC day six days ago (the 7 labelled days).
-			const today = Date.UTC(
-				now.getUTCFullYear(),
-				now.getUTCMonth(),
-				now.getUTCDate()
-			);
-			return new Date(today - 6 * DAY_MS);
+			// Start of the zone's day six days ago (the 7 labelled days).
+			const today = dayIn(now.getTime(), zone);
+			return new Date(dayStart(today - 6 * DAY_MS, zone));
 		}
 		case "month":
 			return new Date(now.getTime() - MONTH_MS);
@@ -81,11 +88,11 @@ function since(range: AnalysisRange, now: Date): Date | null {
 	}
 }
 
-/** Mongo expression producing the same label as `bucketOf` (UTC). */
-function bucketExpr(range: AnalysisRange) {
+/** Mongo expression producing the same label as `bucketOf`. */
+function bucketExpr(range: AnalysisRange, zone: string) {
 	if (range === "day") {
 		return {
-			$dateToString: { date: "$createdAt", format: "%H:00", timezone: "UTC" },
+			$dateToString: { date: "$createdAt", format: "%H:00", timezone: zone },
 		};
 	}
 	if (range === "week") {
@@ -93,12 +100,12 @@ function bucketExpr(range: AnalysisRange) {
 			$dateToString: {
 				date: "$createdAt",
 				format: "%Y-%m-%d",
-				timezone: "UTC",
+				timezone: zone,
 			},
 		};
 	}
 	// $isoDayOfWeek: 1 = Monday … 7 = Sunday.
-	return { $isoDayOfWeek: { date: "$createdAt", timezone: "UTC" } };
+	return { $isoDayOfWeek: { date: "$createdAt", timezone: zone } };
 }
 
 const labelOf = (range: AnalysisRange, key: string | number) =>
@@ -156,24 +163,26 @@ async function servers(steamId: string): Promise<AnalysisServer[]> {
 export async function profileAnalysis(
 	steamId: string,
 	range: AnalysisRange,
-	now = new Date()
+	now = new Date(),
+	timezone?: string
 ): Promise<ProfileAnalysis> {
-	const from = since(range, now);
+	const zone = chartZone(timezone);
+	const from = since(range, now, zone);
 	const match = { steamId, ...(from ? { createdAt: { $gte: from } } : {}) };
 	const [connects, disconnects, serverRows, playtime] = await Promise.all([
 		ServerConnectModel.aggregate<{ _id: string | number; n: number }>([
 			{ $match: match },
-			{ $group: { _id: bucketExpr(range), n: { $sum: 1 } } },
+			{ $group: { _id: bucketExpr(range, zone), n: { $sum: 1 } } },
 		]),
 		ServerDisconnectModel.aggregate<{ _id: string | number; n: number }>([
 			{ $match: match },
-			{ $group: { _id: bucketExpr(range), n: { $sum: "$sessionTime" } } },
+			{ $group: { _id: bucketExpr(range, zone), n: { $sum: "$sessionTime" } } },
 		]),
 		servers(steamId),
 		playtimeOf(steamId),
 	]);
 	const buckets = new Map<string, AnalysisBucket>(
-		bucketLabels(range, now).map((label) => [
+		bucketLabels(range, now, zone).map((label) => [
 			label,
 			{ label, seconds: 0, sessions: 0 },
 		])

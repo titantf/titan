@@ -140,10 +140,7 @@ export function InviteWaiting({
 					seat={them}
 				/>
 			</div>
-			<div
-				className="space-y-3 rounded-2xl border bg-card p-4"
-				data-team={them}
-			>
+			<div className="space-y-3 rounded-2xl bg-card p-4" data-team={them}>
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0 space-y-0.5">
 						<p className="font-medium" role="status">
@@ -187,7 +184,7 @@ export function IncomingInvite({
 	return (
 		<section
 			aria-label={`Live trade invite from ${from.name}`}
-			className="trade-notice-in fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl border bg-card shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+			className="trade-notice-in fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl bg-card shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
 			data-team={otherSeat(session.you)}
 		>
 			<div className="trade-team-fill h-1" />

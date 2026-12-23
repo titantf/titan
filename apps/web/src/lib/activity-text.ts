@@ -79,13 +79,13 @@ const DESCRIBE: Record<string, Describe> = {
 		text: `Cracked safe${numbered(p.number)}${pot(p.pot)}`,
 	}),
 	"challenges.community.completed": (p) => ({
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		text: str(p.name)
 			? `Community goal reached: ${str(p.name)}`
 			: "Community goal reached",
 	}),
 	"challenges.community.started": (p) => ({
-		href: "/contracts/campaign",
+		href: "/contracts/community",
 		text: str(p.name)
 			? `New community goal: ${str(p.name)}`
 			: "New community goal",

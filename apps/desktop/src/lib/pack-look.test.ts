@@ -7,6 +7,7 @@ import {
 	packState,
 	runningSummary,
 	sizeText,
+	waitNote,
 } from "./pack-look";
 import type { PackSummary, ProgressEvent } from "./types";
 
@@ -23,6 +24,30 @@ const event = (over: Partial<ProgressEvent>): ProgressEvent => ({
 	message: null,
 	phase: "downloading",
 	...over,
+});
+
+describe("an update that waits for TF2", () => {
+	const old = { status: "outdated", target: "tf" } as const;
+
+	test("says when it goes in", () => {
+		expect(waitNote(old, { auto: true, playing: true })).toBe(
+			"Updates when you close TF2"
+		);
+		expect(waitNote(old, { auto: false, playing: true })).toBe(
+			"Close TF2 to update"
+		);
+	});
+
+	test("says nothing when nothing waits", () => {
+		expect(waitNote(old, { auto: true, playing: false })).toBeNull();
+		expect(
+			waitNote({ ...old, status: "installed" }, { auto: true, playing: true })
+		).toBeNull();
+		// Pictures are not in TF2's folder: Update works while it runs.
+		expect(
+			waitNote({ ...old, target: "pictures" }, { auto: false, playing: true })
+		).toBeNull();
+	});
 });
 
 describe("pack figures", () => {

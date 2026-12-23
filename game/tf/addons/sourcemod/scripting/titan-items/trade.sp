@@ -299,7 +299,7 @@ public void Trade_OnLinks(TitanEventStatus status, const char[] eventId, const c
 	{
 		case TradeLink_Titan:
 		{
-			Titan_ShowMOTD(client, "Trade", titanUrl);
+			Titan_ShowSite(client, "Trade", titanUrl);
 			PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, titanUrl);
 		}
 		case TradeLink_Steam:

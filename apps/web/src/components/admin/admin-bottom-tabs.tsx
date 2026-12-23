@@ -19,6 +19,7 @@ import {
 	sectionHref,
 	waitingIn,
 } from "@/config/admin-nav-bar";
+import { consoleName } from "@/config/console-name";
 import { useFlags } from "@/hooks/use-flags";
 
 import { useStaffQueues } from "./admin-sidebar";
@@ -72,7 +73,7 @@ export function AdminBottomTabs({ role }: { role: string }) {
 	const menuWaiting = waitingIn(bar.more, queues);
 
 	return (
-		<PhoneBar label="Staff console">
+		<PhoneBar label={consoleName(role)}>
 			{bar.tabs.map((section) => {
 				const isActive = section.title === active;
 				const waiting = waitingIn([section], queues);

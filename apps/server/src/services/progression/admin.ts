@@ -183,7 +183,7 @@ export async function updateQuest(
 		{ returnDocument: "after", runValidators: true }
 	).lean<QuestDoc>();
 	if (!quest) {
-		throw notFound("Quest");
+		throw notFound("Daily contract");
 	}
 	return toQuestDto(quest);
 }

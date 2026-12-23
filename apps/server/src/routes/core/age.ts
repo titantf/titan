@@ -6,19 +6,22 @@
 // (`ageRestrictedAt`); nothing is deleted. A limited in-game session (scope
 // `game-motd`, #481) may only confirm 16+. Every other answer needs the full
 // Steam sign-in: "under 16" is final and ends every session, "under 18" is
-// final too, and "18 or older" is an adult declaration.
+// final too, and "18 or older" is an adult declaration. The game servers ask
+// the 18+ question themselves for the Steam account that is playing
+// (services/game/casino/arcade.ts, #1447).
 import {
 	AGE_ANSWERS,
 	AGE_NEEDS_FULL_SIGN_IN_CODE,
-	type AgeBracket,
 	type AgeStatus,
 	isAgeBracket,
 	nextAgeBracket,
+	storedAgeBracket,
 } from "@hype/contracts/age";
 import { SessionModel, UserModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { ageAnswerFields } from "../../lib/age-answer";
 import {
 	type AppEnv,
 	currentUser,
@@ -48,19 +51,6 @@ export const ageStatusOf = (user: AgeFields | null | undefined): AgeStatus => ({
 	bracket: isAgeBracket(user?.ageBracket) ? user.ageBracket : null,
 	confirmedAt: iso(user?.ageConfirmedAt),
 });
-
-/** What moving to `next` writes on the user row. */
-function fieldsFor(next: AgeBracket, now: Date): Record<string, unknown> {
-	switch (next) {
-		case "under16":
-			return { ageBracket: next, ageRestrictedAt: now };
-		case "16plus":
-		case "under18":
-			return { ageBracket: next, ageConfirmedAt: now };
-		default:
-			return { adultConfirmedAt: now, ageBracket: next, ageConfirmedAt: now };
-	}
-}
 
 const ageLimit = rateLimit({ key: "core.age", max: 20, windowMs: 60_000 });
 
@@ -102,7 +92,7 @@ export const ageRoutes = new Hono<AppEnv>().post(
 			ageBracket: 1,
 			ageConfirmedAt: 1,
 		}).lean<AgeFields>();
-		const current = isAgeBracket(row?.ageBracket) ? row.ageBracket : null;
+		const current = storedAgeBracket(row?.ageBracket);
 		const next = nextAgeBracket(current, answer);
 		if (!next) {
 			throw new HttpError(
@@ -115,7 +105,7 @@ export const ageRoutes = new Hono<AppEnv>().post(
 			return c.json({ age: ageStatusOf(row), signedOut: false });
 		}
 		const now = new Date();
-		const fields = fieldsFor(next, now);
+		const fields = ageAnswerFields(next, now);
 		// Only from the bracket read above: two answers sent at once cannot
 		// both land (the loser re-reads and gets the rules again).
 		const updated = await UserModel.findOneAndUpdate(

@@ -10,7 +10,7 @@ import {
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { UsersIcon } from "lucide-react";
 
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 
 /**
  * Header button of an open channel: how many players are in it, and who
@@ -49,6 +49,7 @@ export function ChannelPlayers({ players }: { players: ChatAuthor[] }) {
 								>
 									<AuthorAvatar author={player} size="sm" />
 									<AuthorName author={player} className="min-w-0 truncate" />
+									<RoleBadge badge={player.badge} />
 									<LevelPill author={player} />
 								</li>
 							))}

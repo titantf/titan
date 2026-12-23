@@ -5,29 +5,35 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@/lib/api-client";
 
 import {
+	changedCoHosts,
 	editEventValues,
+	eventLength,
 	eventRequestBody,
 	isAllDay,
 	MAX_EVENT_TAGS,
 	newEventValues,
 	saveErrorMessage,
 	withAllDay,
+	withDiscordEvent,
+	withStart,
 	withTag,
 } from "./event-form-values";
 
-// Local times throughout: the form edits `datetime-local` values.
+// Local times throughout: the form edits `datetime-local` values, and without
+// a zone the helpers use this machine's.
 const NOW = new Date(2026, 0, 2, 10, 30, 45);
 
 describe("newEventValues", () => {
-	test("starts this minute and lasts an hour, everything else empty", () => {
+	test("starts at a full hour, lasts two hours, everything else empty", () => {
 		const values = newEventValues(NOW);
-		expect(values.startAt).toBe("2026-01-02T10:30");
-		expect(values.endAt).toBe("2026-01-02T11:30");
+		expect(values.startAt).toBe("2026-01-02T12:00");
+		expect(values.endAt).toBe("2026-01-02T14:00");
 		expect(values).toMatchObject({
 			banner: "",
 			boosts: [],
 			canRegister: false,
 			challengeSetId: null,
+			coHostIds: [],
 			contractIds: [],
 			hostId: null,
 			repeatEnd: null,
@@ -36,6 +42,12 @@ describe("newEventValues", () => {
 			tags: [],
 			title: "",
 		});
+	});
+
+	test("late in the evening it starts the next day", () => {
+		const values = newEventValues(new Date(2026, 0, 2, 22, 5));
+		expect(values.startAt).toBe("2026-01-03T00:00");
+		expect(values.endAt).toBe("2026-01-03T02:00");
 	});
 
 	test("does not change the date it is given", () => {
@@ -62,6 +74,28 @@ describe("editEventValues", () => {
 		});
 	});
 
+	test("a hand-picked zone fills the inputs on its own clock and saves the same instants", () => {
+		const zone = "Asia/Singapore";
+		const saved = {
+			...newEventValues(NOW),
+			endAt: "2026-01-03T18:00:00.000Z",
+			repeatEnd: "2026-06-01T15:59:59.000Z",
+			repeatInterval: "week" as const,
+			startAt: "2026-01-03T15:30:00.000Z",
+		};
+		const values = editEventValues(saved, zone);
+		expect(values).toMatchObject({
+			endAt: "2026-01-04T02:00",
+			repeatEnd: "2026-06-01",
+			startAt: "2026-01-03T23:30",
+		});
+		expect(eventRequestBody(values, zone)).toMatchObject({
+			endAt: saved.endAt,
+			repeatEnd: saved.repeatEnd,
+			startAt: saved.startAt,
+		});
+	});
+
 	test("keeps an empty repeat end empty", () => {
 		expect(editEventValues(newEventValues(NOW)).repeatEnd).toBeNull();
 	});
@@ -76,9 +110,13 @@ describe("eventRequestBody", () => {
 
 	test("sends ISO times and ends the repeat at the last second of its day", () => {
 		const body = eventRequestBody(values);
-		expect(body.startAt).toBe(new Date("2026-01-02T10:30").toISOString());
-		expect(body.endAt).toBe(new Date("2026-01-02T11:30").toISOString());
+		expect(body.startAt).toBe(new Date("2026-01-02T12:00").toISOString());
+		expect(body.endAt).toBe(new Date("2026-01-02T14:00").toISOString());
 		expect(body.repeatEnd).toBe(new Date("2026-03-01T23:59:59").toISOString());
+	});
+
+	test("sends a time that is no date empty, for the API to refuse", () => {
+		expect(eventRequestBody({ ...values, startAt: "" }).startAt).toBe("");
 	});
 
 	test("drops the repeat end when the event does not repeat", () => {
@@ -111,6 +149,48 @@ describe("all-day", () => {
 	});
 });
 
+describe("moving the start", () => {
+	const values = newEventValues(NOW);
+
+	test("keeps the event's length", () => {
+		const moved = withStart(values, "2026-01-05T23:00", eventLength(values));
+		expect(moved.startAt).toBe("2026-01-05T23:00");
+		expect(moved.endAt).toBe("2026-01-06T01:00");
+	});
+
+	test("keeps an all-day event all-day", () => {
+		const day = withAllDay(values, true);
+		const moved = withStart(day, "2026-01-05T18:30", eventLength(day));
+		expect(moved.startAt).toBe("2026-01-05T00:00");
+		expect(isAllDay(moved)).toBe(true);
+	});
+
+	test("leaves the end alone while the start is empty or half-typed", () => {
+		for (const startAt of ["", "0002-01-05T18:30"]) {
+			const moved = withStart(values, startAt, eventLength(values));
+			expect(moved.startAt).toBe(startAt);
+			expect(moved.endAt).toBe(values.endAt);
+		}
+	});
+
+	test("an end before the start has no length to keep", () => {
+		const wrong = { ...values, endAt: "2026-01-01T10:00" };
+		expect(eventLength(wrong)).toBeNull();
+		expect(eventLength({ ...values, endAt: "" })).toBeNull();
+		expect(withStart(wrong, "2026-01-05T18:30", null).endAt).toBe(wrong.endAt);
+	});
+});
+
+describe("changedCoHosts", () => {
+	test("sends the list only when it is not the saved one", () => {
+		expect(changedCoHosts([])).toBeUndefined();
+		expect(changedCoHosts(["a", "b"], ["b", "a"])).toBeUndefined();
+		expect(changedCoHosts(["a"])).toEqual(["a"]);
+		expect(changedCoHosts([], ["a"])).toEqual([]);
+		expect(changedCoHosts(["a", "c"], ["a", "b"])).toEqual(["a", "c"]);
+	});
+});
+
 describe("withTag", () => {
 	test("adds the trimmed tag without a trailing comma", () => {
 		expect(withTag(["mge"], "  jump, ")).toEqual(["mge", "jump"]);
@@ -125,6 +205,53 @@ describe("withTag", () => {
 	test("stops at the tag limit", () => {
 		const full = Array.from({ length: MAX_EVENT_TAGS }, (_, i) => `t${i}`);
 		expect(withTag(full, "one-more")).toBe(full);
+	});
+});
+
+describe("withDiscordEvent", () => {
+	const typed = {
+		...newEventValues(NOW),
+		banner: "https://example.org/old.png",
+		description: "Old details",
+		serverIp: "192.0.2.1:27015",
+		tags: ["mge"],
+		title: "Old",
+	};
+	const fromDiscord = {
+		banner: "https://example.org/new.png",
+		description: "New details",
+		endAt: new Date(2026, 0, 5, 21, 30).toISOString(),
+		link: "https://discord.gg/example?event=200000000000000002",
+		serverIp: "",
+		startAt: new Date(2026, 0, 5, 19, 0).toISOString(),
+		title: "Example Night",
+	};
+
+	test("fills in what Discord has and keeps the rest", () => {
+		expect(withDiscordEvent(typed, fromDiscord)).toEqual({
+			...typed,
+			banner: "https://example.org/new.png",
+			description: "New details",
+			endAt: "2026-01-05T21:30",
+			link: fromDiscord.link,
+			startAt: "2026-01-05T19:00",
+			title: "Example Night",
+		});
+		const bare = { ...fromDiscord, banner: "", description: "" };
+		expect(withDiscordEvent(typed, bare)).toMatchObject({
+			banner: typed.banner,
+			description: "Old details",
+		});
+	});
+
+	test("without an end it keeps the length, and is never all-day", () => {
+		const open = { ...fromDiscord, endAt: null };
+		const long = { ...typed, endAt: "2026-01-02T15:00" };
+		expect(withDiscordEvent(long, open).endAt).toBe("2026-01-05T22:00");
+		expect(withDiscordEvent(withAllDay(typed, true), open)).toMatchObject({
+			endAt: "2026-01-05T21:00",
+			startAt: "2026-01-05T19:00",
+		});
 	});
 });
 

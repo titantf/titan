@@ -71,7 +71,7 @@ export const hubRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
 		describe({
-			description: `Every contract run (open and the 20 most recent) and active quest of the signed-in player, the live job board (offered, or locked with the reason), the server clock, the side contract count and the quest drop timer. Visitors get the board only. Filters are comma lists in the query (${HUB_FACETS.join(", ")}; OR inside one, AND across them), \`q\` searches the text and \`sort\` is one of ${HUB_SORTS.join(", ")}. \`status\` defaults to new,active,ready (\`any\` for all). \`use=saved\` applies the view saved with PUT /view instead. \`view\` in the answer holds the matching ids in order and the count of every filter value; \`contracts\` always holds them all.`,
+			description: `Every contract run (open and the 20 most recent) and active daily contract of the signed-in player, the live Contract market (offered, or locked with the reason), the server clock, the side contract count and the daily contract drop timer. Visitors get the market only. Filters are comma lists in the query (${HUB_FACETS.join(", ")}; OR inside one, AND across them), \`q\` searches the text and \`sort\` is one of ${HUB_SORTS.join(", ")}. \`status\` defaults to new,active,ready (\`any\` for all). \`use=saved\` applies the view saved with PUT /view instead. \`view\` in the answer holds the matching ids in order and the count of every filter value; \`contracts\` always holds them all.`,
 			response: ContractsHubSchema,
 			summary: "Contracts hub",
 			tags: TAGS,
@@ -102,7 +102,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/contracts/:id/take",
 		describe({
 			description:
-				"Take a job, side contract or class contract off the board (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the board goes to one player.",
+				"Take a market contract, side contract or class contract off the market (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the market goes to one player.",
 			errors: errors(
 				[409, "ALREADY_ACTIVE", "You already have an open contract"],
 				[409, "OFFER_GONE", "No copy of this contract is left on the board"],
@@ -114,7 +114,7 @@ export const hubRoutes = new Hono<AppEnv>()
 				[404, "PROFILE_NOT_FOUND", "No game profile"]
 			),
 			response: HubTakeResultSchema,
-			summary: "Take a contract from the job board",
+			summary: "Take a contract from the Contract market",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -179,7 +179,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/contracts/:id/pin",
 		describe({
 			description:
-				"Track (pin) or untrack an open job, side contract or class contract the player holds (`:id` is the run id of a running or finished, unclaimed card). Tracked cards come first and show in the tracked list.",
+				"Track (pin) or untrack an open market contract, side contract or class contract the player holds (`:id` is the run id of a running or finished, unclaimed card). Tracked cards come first and show in the tracked list.",
 			errors: errors([404, "NOT_FOUND", "Not one of your open contracts"]),
 			response: HubResultSchema,
 			summary: "Pin or unpin an open contract",
@@ -203,9 +203,13 @@ export const hubRoutes = new Hono<AppEnv>()
 	.put(
 		"/quests/:id/pin",
 		describe({
-			errors: errors([404, "NOT_FOUND", "Not one of your active quests"]),
+			errors: errors([
+				404,
+				"NOT_FOUND",
+				"Not one of your active daily contracts",
+			]),
 			response: HubResultSchema,
-			summary: "Pin or unpin an active quest",
+			summary: "Pin or unpin an active daily contract",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -227,11 +231,11 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/quests/:id/report",
 		describe({
 			errors: errors(
-				[404, "NOT_FOUND", "Not one of your active quests"],
-				[409, "ALREADY_REPORTED", "You already reported this quest"]
+				[404, "NOT_FOUND", "Not one of your active daily contracts"],
+				[409, "ALREADY_REPORTED", "You already reported this daily contract"]
 			),
 			response: HubResultSchema,
-			summary: "Report a problem with an active quest",
+			summary: "Report a problem with an active daily contract",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -253,14 +257,18 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/challenges/:id/start",
 		describe({
 			errors: errors(
-				[404, "SET_UNAVAILABLE", "No live pack with this id"],
-				[409, "ALREADY_ACCEPTED", "The pack is already running"],
-				[409, "LIMIT_EXCEEDED", "Over the 60 active challenges"],
-				[403, "REQUIREMENTS_UNMET", "Another pack must be finished first"],
+				[404, "SET_UNAVAILABLE", "No live campaign contract with this id"],
+				[409, "ALREADY_ACCEPTED", "The campaign contract is already running"],
+				[409, "LIMIT_EXCEEDED", "Over the 60 active goals"],
+				[
+					403,
+					"REQUIREMENTS_UNMET",
+					"Another campaign contract must be finished first",
+				],
 				[404, "PROFILE_NOT_FOUND", "No game profile"]
 			),
 			response: HubPackResultSchema,
-			summary: "Start a challenge pack, or resume a dropped one",
+			summary: "Start a campaign contract, or resume a dropped one",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -281,12 +289,12 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/challenges/:id/drop",
 		describe({
 			errors: errors(
-				[409, "NOT_ACCEPTED", "The pack is not running"],
-				[409, "ALREADY_DISABLED", "The pack is already dropped"],
-				[409, "ALREADY_COMPLETED", "The pack is finished"]
+				[409, "NOT_ACCEPTED", "The campaign contract is not running"],
+				[409, "ALREADY_DISABLED", "The campaign contract is already dropped"],
+				[409, "ALREADY_COMPLETED", "The campaign contract is finished"]
 			),
 			response: HubPackResultSchema,
-			summary: "Drop a challenge pack (progress is kept)",
+			summary: "Drop a campaign contract (progress is kept)",
 			tags: TAGS,
 		}),
 		requireUser,

@@ -5,10 +5,12 @@
 //! Pipeline: resolve the version → download the archive (SHA-256 checked) →
 //! unpack it ([`unpack`]) → compare with the known file list → carry over the
 //! player's changes ([`edits`]) → turn off a HUD that would clash → swap.
+//! [`payload_bar`] has no archive: its files are made here instead.
 
 mod catalog;
 mod edits;
 pub mod gamebanana;
+pub mod payload_bar;
 pub mod release;
 #[cfg(test)]
 mod tests;
@@ -28,8 +30,9 @@ pub use self::unpack::join;
 use super::manifest::{
     self, pack_dir_name, InstallMode, LocalFile, LocalPack, ManifestFile, PackSummary, PackTarget,
 };
+use super::staged::is_staged;
 use super::{
-    available_space, emit, fetch, is_staged, job_key, local_info, now_secs, read_local, remove_dir_if_exists,
+    available_space, emit, fetch, job_key, local_info, now_secs, read_local, remove_dir_if_exists,
     swap_into_place, write_state, InstallReport, PackFile, PackPaths, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
 };
 use crate::custom::swap::{Incoming, Swap};
@@ -76,10 +79,12 @@ fn known(m: &Mod) -> Offer {
     }
 }
 
-/// The newest version. `None`: GitHub gave no answer about mysthud.
+/// The newest version. `None`: GitHub gave no answer about mysthud, or TF2's
+/// own file can't be used.
 async fn newest(state: &AppState, m: &Mod) -> Option<Offer> {
     match m.contents {
         Contents::Release { .. } => release::latest(state).await,
+        Contents::Built => payload_bar::offer(state, m).await,
         _ => Some(known(m)),
     }
 }
@@ -107,6 +112,10 @@ pub async fn views(state: &AppState, locals: &[(LocalPack, bool)], running: &Has
     let mut out = Vec::new();
     for m in MODS {
         let local = locals.iter().find(|(l, _)| l.key == m.key);
+        let mut off = local.is_some_and(|(_, off)| *off);
+        if matches!(m.contents, Contents::Built) && local.is_some() && !off {
+            off = payload_bar::step_aside(state, tf2_running).await;
+        }
         let offer = match (newest(state, m).await, local) {
             (Some(offer), _) => offer,
             (None, None) => known(m),
@@ -121,6 +130,7 @@ pub async fn views(state: &AppState, locals: &[(LocalPack, bool)], running: &Has
             Contents::Release { files } if offer.tree_hash == m.sha256 => files,
             // Unknown until it is installed.
             Contents::Release { .. } => 0,
+            Contents::Built => payload_bar::FILES,
             _ => m.files().map_or(0, |files| files.len() as u64),
         };
         let remote = PackSummary {
@@ -138,11 +148,7 @@ pub async fn views(state: &AppState, locals: &[(LocalPack, bool)], running: &Has
             key: m.key.to_owned(),
             name: m.name.to_owned(),
             description: m.description.to_owned(),
-            status: manifest::status(
-                Some(&remote),
-                local.map(|(l, _)| l),
-                local.is_some_and(|(_, off)| *off),
-            ),
+            status: manifest::status(Some(&remote), local.map(|(l, _)| l), off),
             local: local.map(|(l, _)| local_info(l)),
             remote: Some(remote),
             busy: running.contains(&job_key(m.key)),
@@ -155,6 +161,9 @@ pub async fn views(state: &AppState, locals: &[(LocalPack, bool)], running: &Has
 
 /// The files that installing `m` would bring.
 pub async fn files(state: &AppState, m: &Mod) -> AppResult<Vec<PackFile>> {
+    if matches!(m.contents, Contents::Built) {
+        return payload_bar::list(state).await;
+    }
     if let Some(files) = m.files() {
         return Ok(files.into_iter().map(PackFile::from).collect());
     }
@@ -268,6 +277,7 @@ async fn install_when<R: Runtime>(
     paths.recover().await?;
     let target = paths.current().0.to_path_buf();
     let recorded = read_local(&target).await.filter(|l| l.key == key);
+    let built = payload_bar::prepare(&tf2, m, paths.current().1).await?;
     let mut report = InstallReport {
         key: key.to_owned(),
         version: String::new(),
@@ -285,9 +295,10 @@ async fn install_when<R: Runtime>(
         return Ok(report);
     };
     report.version.clone_from(&offer.version);
-    // TF2 may have its files open: a HUD waits until the game is closed. One
-    // that is turned off can be updated any time.
-    let waits = m.group.is_some() && !paths.current().1;
+    // TF2 may have its files open: a HUD, and any mod that is already in,
+    // waits until the game is closed. One that is turned off can be updated
+    // any time.
+    let waits = !paths.current().1 && (m.group.is_some() || target.is_dir());
     if waits {
         check_closed(running)?;
     }
@@ -307,23 +318,15 @@ async fn install_when<R: Runtime>(
         return Err(AppError::DiskSpace { needed, available });
     }
 
-    let archive = ManifestFile {
-        path: "archive".to_owned(),
-        size: offer.size,
-        sha256: offer.sha256.clone(),
-        url: offer.url.clone(),
-    };
-    let archive_path = paths.staging.join(&archive.path);
-    if !is_staged(&archive_path, &archive, cancel).await? {
-        let pending = std::slice::from_ref(&archive);
-        fetch::download_pending(app, state, key, pending, &paths.staging, cancel).await?;
-        report.downloaded_files = 1;
-        report.downloaded_bytes = offer.size;
-    }
-
     let next = paths.staging.join("files");
     remove_dir_if_exists(&next).await?;
-    let files = unpack_staged(app, m, archive_path, next.clone(), cancel).await?;
+    let files = if let Some(built) = built {
+        let to = next.clone();
+        tokio::task::spawn_blocking(move || payload_bar::write(&to, &built)).await??
+    } else {
+        let archive = fetch_archive(app, state, &offer, &paths.staging, &mut report, cancel).await?;
+        unpack_staged(app, m, archive, next.clone(), cancel).await?
+    };
     check_contents(m, &files)?;
     if target.is_dir() {
         let (from, to, new) = (target.clone(), next.clone(), files.clone());
@@ -369,6 +372,31 @@ async fn install_when<R: Runtime>(
         log::warn!("could not remove {}: {e}", paths.staging.display());
     }
     Ok(report)
+}
+
+/// Downloads the archive, unless an earlier try already did.
+async fn fetch_archive<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    offer: &Offer,
+    staging: &Path,
+    report: &mut InstallReport,
+    cancel: &CancellationToken,
+) -> AppResult<PathBuf> {
+    let archive = ManifestFile {
+        path: "archive".to_owned(),
+        size: offer.size,
+        sha256: offer.sha256.clone(),
+        url: offer.url.clone(),
+    };
+    let path = staging.join(&archive.path);
+    if !is_staged(&path, &archive, cancel).await? {
+        let pending = std::slice::from_ref(&archive);
+        fetch::download_pending(app, state, &report.key, pending, staging, cancel).await?;
+        report.downloaded_files = 1;
+        report.downloaded_bytes = offer.size;
+    }
+    Ok(path)
 }
 
 async fn unpack_staged<R: Runtime>(

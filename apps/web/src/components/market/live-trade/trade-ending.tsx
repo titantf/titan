@@ -210,7 +210,7 @@ export function TradeEnded({
 	const Icon = ICON[trade.end?.reason ?? "cancelled"];
 	const partner = session.players[otherSeat(session.you)].name;
 	return (
-		<div className="rounded-2xl border bg-card px-4 py-10 text-center sm:py-14">
+		<div className="rounded-2xl bg-card px-4 py-10 text-center sm:py-14">
 			<span className="mx-auto flex size-12 items-center justify-center rounded-full bg-tint text-muted-foreground">
 				<Icon aria-hidden="true" className="size-6" />
 			</span>

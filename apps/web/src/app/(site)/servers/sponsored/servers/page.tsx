@@ -20,9 +20,10 @@ import {
 import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { formatDate, usd } from "@/components/support/format";
+import { usd } from "@/components/support/format";
 import { CopyButton } from "@/components/support/server-actions";
 import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
@@ -118,7 +119,9 @@ export default async function MyServersPage() {
 									{s.billing ? (
 										<>
 											<dt className="text-muted-foreground">Next billing</dt>
-											<dd>{formatDate(s.billing.nextPaymentAt)}</dd>
+											<dd>
+												<ViewerDate at={s.billing.nextPaymentAt} />
+											</dd>
 										</>
 									) : null}
 								</dl>

@@ -22,6 +22,26 @@ export const BAN_OPEN_PAGES: readonly string[] = [
 export const isBanOpenPage = (pathname: string): boolean =>
 	BAN_OPEN_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+const BAN_TOKEN_RE = /^\d{17}\.(\d{1,12})\.[A-Za-z0-9_-]{43}$/;
+
+/**
+ * The ban token of a refused Steam sign-in (`/banned?ban=<token>`), good for
+ * an hour. An expired one is dropped and reported, so the page can ask for a
+ * new sign-in; the API checks the signature.
+ */
+export function readBanToken(
+	raw: string | undefined,
+	now = Date.now()
+): { expired: boolean; token?: string } {
+	const match = raw ? BAN_TOKEN_RE.exec(raw) : null;
+	if (!match) {
+		return { expired: false };
+	}
+	return Number(match[1]) * 1000 <= now
+		? { expired: true }
+		: { expired: false, token: raw };
+}
+
 /** The API's answer to a banned account: 403 with the code BANNED. */
 export const isBannedError = (error: unknown): boolean =>
 	error instanceof ApiError &&

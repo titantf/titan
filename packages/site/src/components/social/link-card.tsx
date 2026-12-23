@@ -183,9 +183,9 @@ function CardBody({
 	return (
 		<CardLink
 			className={cn(
-				"flex overflow-hidden rounded-2xl border border-border bg-background text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				"flex overflow-hidden rounded-2xl bg-tint text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				large ? "flex-col" : "flex-row",
-				inert ? "" : "hover:bg-muted/60"
+				inert ? "" : "hover:bg-tint-strong"
 			)}
 			href={href}
 			inert={inert}
@@ -288,14 +288,17 @@ export function useDraftCardLink(text: string): string | null {
 /**
  * A draft's card with its remove button. The author's choice is kept per
  * address: removing one card does not hide the card of another link.
+ * `start`: the link whose card a post that is edited goes without.
  */
-export function useDraftLinkCard(text: string) {
+export function useDraftLinkCard(text: string, start: string | null = null) {
 	const url = useDraftCardLink(text);
-	const [removed, setRemoved] = useState<string | null>(null);
+	const [removed, setRemoved] = useState<string | null>(start);
 	const off = url !== null && url === removed;
 	return {
 		/** Send with the new post: false when the author removed the card. */
 		choice: off ? { linkCard: false as const } : {},
+		/** The author removed the card of the draft's link. */
+		off,
 		/** The composer's card (null without one). */
 		preview:
 			url && !off ? (
@@ -308,5 +311,7 @@ export function useDraftLinkCard(text: string) {
 			) : null,
 		/** Forget the choice (after posting or cancelling). */
 		reset: () => setRemoved(null),
+		/** The link the card is for (null without one). */
+		url,
 	};
 }

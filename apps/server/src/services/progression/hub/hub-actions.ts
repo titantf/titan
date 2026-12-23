@@ -228,7 +228,10 @@ export async function reportHubQuest(
 				{ projection: { questId: 1 }, session: ctx.session }
 			).lean<{ questId: mongoose.Types.ObjectId }>();
 			if (!held) {
-				return ctx.reject("NOT_FOUND", "Not one of your active quests.");
+				return ctx.reject(
+					"NOT_FOUND",
+					"Not one of your active daily contracts."
+				);
 			}
 			const already = await QuestReportModel.exists({
 				$or: [{ userId: owner.userId }, { steamId: owner.steamId }],
@@ -237,7 +240,7 @@ export async function reportHubQuest(
 			if (already) {
 				return ctx.reject(
 					"ALREADY_REPORTED",
-					"You have already reported this quest."
+					"You have already reported this daily contract."
 				);
 			}
 			return await reportQuest(ctx, {

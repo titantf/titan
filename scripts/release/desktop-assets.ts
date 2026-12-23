@@ -16,7 +16,7 @@
  *     were signed after the build (the sign job of desktop.yml): the updater
  *     bundle and its `.sig`.
  *
- *   bun scripts/release/desktop-assets.ts manifest --dir <dir> --repo owner/name --tag <tag> --version <v> [--base-url <origin>]
+ *   bun scripts/release/desktop-assets.ts manifest --dir <dir> --repo owner/name --tag <tag> --version <v> [--base-url <origin>] [--keep-mac <live latest.json>]
  *     Flattens every staged platform directory into <dir>/release and writes:
  *     - `<file>.sha256` beside every installer (exe, msi, AppImage, deb, rpm,
  *       dmg) and the portable zip: one sha256sum line, `<hash>  <file>`;
@@ -29,6 +29,7 @@
  *     - SHA256SUMS over every release file, sidecars and feeds included.
  *     Entry urls are GitHub release downloads of <tag>; with --base-url
  *     `<origin>/launcher/releases/<version>/<file>` (launcher-feed.ts).
+ *     --keep-mac is for a release without a Mac build (mac-feed.ts).
  *     <dir>/release must be missing or empty. Only real directories of
  *     regular, non-empty, release-safe files are taken (symlinks fail). Duplicate asset names, staged files named
  *     like a generated file or a sidecar, duplicate keys, empty
@@ -49,6 +50,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
+import { arg, optionalArg } from "./args";
 import {
 	isInstaller,
 	releaseUrls,
@@ -56,6 +58,7 @@ import {
 	sha256sumLine,
 	signedBundles,
 } from "./launcher-feed";
+import { keepMacFiles } from "./mac-feed";
 import { PORTABLE_FEED, writePortableFeed } from "./portable-feed";
 
 /** Updater platform keys built by desktop.yml's matrix. */
@@ -380,6 +383,8 @@ function digests(
 export function manifest(input: {
 	baseUrl?: string;
 	dir: string;
+	/** The live latest.json, whose Mac files a Windows-only release keeps. */
+	liveFeed?: unknown;
 	notes: string;
 	now: Date;
 	repo: string;
@@ -425,6 +430,9 @@ export function manifest(input: {
 			),
 		]);
 		const latest = buildLatestJson({ ...input, entries });
+		if (input.liveFeed !== undefined) {
+			keepMacFiles(latest.platforms, input.liveFeed, input.baseUrl);
+		}
 		writeFileSync(
 			join(release, "latest.json"),
 			`${JSON.stringify(latest, null, 2)}\n`
@@ -438,27 +446,6 @@ export function manifest(input: {
 	}));
 	writeFileSync(join(release, "SHA256SUMS"), sha256sums(files));
 	return [...names, "SHA256SUMS"].sort();
-}
-
-/** A flag's value; undefined when the flag is absent, an error when its value is. */
-function optionalArg(args: string[], name: string): string | undefined {
-	const index = args.indexOf(`--${name}`);
-	if (index === -1) {
-		return undefined;
-	}
-	const value = args[index + 1];
-	if (value === undefined) {
-		throw new Error(`missing value for --${name}`);
-	}
-	return value;
-}
-
-function arg(args: string[], name: string, fallback?: string): string {
-	const value = optionalArg(args, name) ?? fallback;
-	if (value === undefined) {
-		throw new Error(`missing --${name}`);
-	}
-	return value;
 }
 
 if (import.meta.main) {
@@ -478,12 +465,14 @@ if (import.meta.main) {
 		}
 		console.log(writeFragment(arg(args, "dir"), key));
 	} else if (command === "manifest") {
+		const live = optionalArg(args, "keep-mac");
 		const names = manifest({
 			dir: arg(args, "dir"),
 			repo: arg(args, "repo"),
 			tag: arg(args, "tag"),
 			version: arg(args, "version"),
 			baseUrl: optionalArg(args, "base-url"),
+			liveFeed: live && JSON.parse(readFileSync(live, "utf8")),
 			notes: arg(
 				args,
 				"notes",

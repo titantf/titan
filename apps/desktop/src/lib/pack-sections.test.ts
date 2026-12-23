@@ -18,6 +18,7 @@ describe("pack sections", () => {
 		expect(packSection("weare-titan", "pictures")).toBe("pictures");
 		expect(packSection("mysthud")).toBe("mods");
 		expect(packSection("mvm-upgrades-premium")).toBe("mods");
+		expect(packSection("payload-bar")).toBe("mods");
 	});
 
 	test("groups keep section order and drop empty sections", () => {

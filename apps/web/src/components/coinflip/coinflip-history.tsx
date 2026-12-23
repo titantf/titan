@@ -31,7 +31,7 @@ export function CoinflipHistory({
 			list={list}
 		>
 			{(items) => (
-				<ul className="divide-y rounded-lg border">
+				<ul className="divide-y rounded-lg bg-tint">
 					{items.map((cf) => (
 						<li
 							className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center"

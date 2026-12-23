@@ -45,8 +45,8 @@ import { cached } from "../stats/cache";
 
 import { titleItemColour } from "./equipped";
 import { currentHolders } from "./holders";
-import { holderPlayers } from "./page";
 import { utcDayKey, weekStartKey } from "./periods";
+import { holderPlayers } from "./players";
 import { RACE_TTL_MS, TITLES_CACHE } from "./race";
 
 /** The key families listed: results and events, not statuses. */

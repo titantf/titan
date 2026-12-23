@@ -7,16 +7,18 @@ import type {
 } from "@hype/contracts/staff-profile";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 
 const KEY = ["staff-profile"] as const;
 const path = (userId: string) => `/api/admin/staff-profile/${userId}`;
 
-/** GET /api/admin/staff-profile/:userId: the Staff view's numbers and charts. */
+/** GET /api/admin/staff-profile/:userId: the Staff view's numbers and charts, in the viewer's days. */
 export function useStaffProfile(userId: string) {
+	const timezone = useViewerZone();
 	return useQuery({
-		queryFn: () => api.get<StaffProfileView>(path(userId)),
-		queryKey: [...KEY, userId],
+		queryFn: () => api.get<StaffProfileView>(path(userId), { timezone }),
+		queryKey: [...KEY, userId, timezone],
 	});
 }
 

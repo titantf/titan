@@ -15,6 +15,7 @@ import {
 	MYSTERYBOX_NAME_MAX,
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
+import { unusualEffectSchema } from "./unusual-schemas";
 
 export {
 	LISTING_PRICE_MULTIPLIER,
@@ -112,6 +113,8 @@ export const marketItemSchema = z.object({
 	price: z.number(),
 	quality: z.string(),
 	type: z.string(),
+	/** The effect of an Unusual title (#1449): set on that one copy only. */
+	unusual: unusualEffectSchema.nullable().optional(),
 });
 export type MarketItem = z.infer<typeof marketItemSchema>;
 

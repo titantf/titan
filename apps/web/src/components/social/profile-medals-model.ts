@@ -18,6 +18,7 @@ import {
 import {
 	type Medal,
 	type MedalFamily,
+	type MedalGroup,
 	type MedalSources,
 	medalCollection,
 } from "@/components/inventory/medals/medal-catalog";
@@ -36,6 +37,8 @@ export const SHELF_SHOWN = 8;
 /** One family's earned medals, the newest (highest) first. */
 export interface MedalShelf {
 	family: MedalFamily;
+	/** Every medal of the family, earned or not, as the collection has it. */
+	group: MedalGroup;
 	medals: Medal[];
 	title: string;
 }
@@ -68,22 +71,44 @@ export function profileMedalSources({
 	};
 }
 
-/** Every family with a medal earned, in the collection's order. */
+/**
+ * Every family with a medal earned, in the collection's order. The rebirth
+ * badges are left out: the Badges card shows the rebirths (#1430).
+ */
 export function earnedShelves(sources: MedalSources): MedalShelf[] {
 	return medalCollection(sources)
+		.filter((g) => g.family !== "rebirth")
 		.map((g) => ({
 			family: g.family,
+			group: g,
 			medals: g.medals.filter((m) => m.earned).reverse(),
 			title: g.title,
 		}))
 		.filter((s) => s.medals.length > 0);
 }
 
+/** A medal the player has, with the whole family it is one of. */
+export interface EarnedMedal {
+	group: MedalGroup;
+	medal: Medal;
+}
+
 /**
- * The badge family (#773) of a medal, whose steps it is one of, or null when
- * the medal opens on its own (the medal viewer). A medal of a badge family
- * opens a popover on that one medal (#1331); the window with every badge of
- * the family opens from the level chips in the profile header.
+ * Every medal earned, the rebirth badges too, family by family, the highest
+ * first: what a player can feature in the header (#1430).
+ */
+export const earnedMedals = (sources: MedalSources): EarnedMedal[] =>
+	medalCollection(sources).flatMap((group) =>
+		group.medals
+			.filter((m) => m.earned)
+			.reverse()
+			.map((medal) => ({ group, medal }))
+	);
+
+/**
+ * The badge family (#773) of a medal, whose steps it is one of, or null for a
+ * medal that is not a level. The badge window (#1430) shows the player's
+ * level among the medals of such a family.
  */
 export function windowFamily(family: MedalFamily): BadgeFamily | null {
 	switch (family) {
@@ -99,7 +124,7 @@ export function windowFamily(family: MedalFamily): BadgeFamily | null {
 	}
 }
 
-/** One medal of a badge family, inspected in its popover (#1331). */
+/** One medal of a badge family in words (#1331). */
 export interface MedalInspection {
 	/** "38 levels to Assassin VII.", or the top step's words. */
 	next: string;

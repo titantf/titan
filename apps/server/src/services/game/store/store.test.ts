@@ -280,7 +280,8 @@ describe("store.use", () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);
 		await join(sim, A, 0, sim.now() - 60);
-		const t0 = sim.now() - 50;
+		// The server drops a player's action after 20 s; the rest is inside the clock skew.
+		const t0 = sim.now() - 10;
 		const uses = [GIFT_CARD, REFUND, EXP_PACK, EXPANDER, PLUS_GIFT];
 		const rows: ReturnType<SimServer["emit"]>[] = [];
 		for (const [i, id] of uses.entries()) {
@@ -319,7 +320,7 @@ describe("store.use", () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);
 		await join(sim, A, 0, sim.now() - 60);
-		const t0 = sim.now() - 40;
+		const t0 = sim.now() - 10;
 		const [frag] = await give(A, ids.get(FRAGMENT));
 		const [hat] = await give(A, ids.get(6001));
 		const [alter] = await give(A, ids.get(QUEST_ALTER));

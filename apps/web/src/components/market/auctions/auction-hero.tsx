@@ -58,6 +58,7 @@ export function AuctionHero({
 						<ItemImg
 							alt={plainText(item.name)}
 							className="p-1.5"
+							effect={{ fn: item.effect, type: item.type }}
 							image={item.image}
 							preview={false}
 							priority

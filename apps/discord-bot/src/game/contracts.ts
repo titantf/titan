@@ -11,11 +11,11 @@ type Board = Extract<ContractsView, { status: "ok" }>;
 type Contract = Board["contracts"][number];
 
 const KIND: Record<string, string> = {
-	challenge: "Challenge",
-	class: "Class",
-	job: "Job",
-	quest: "Quest",
-	side: "Side job",
+	challenge: "Campaign contract",
+	class: "Class contract",
+	job: "Market contract",
+	quest: "Daily contract",
+	side: "Side contract",
 };
 
 const PATH = "/contracts";
@@ -42,11 +42,11 @@ function blocksOf(board: Board, now: number): PanelBlock[] {
 			items: [
 				{ label: "Running", value: num(held) },
 				{
-					label: "Quests",
+					label: "Daily contracts",
 					value: `${num(quests.active)} / ${num(quests.max)}`,
 				},
 				{
-					label: "Side jobs today",
+					label: "Side contracts today",
 					value: `${num(side.today)} / ${num(side.perDay)}`,
 				},
 			],

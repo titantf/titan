@@ -335,6 +335,10 @@ pub fn spawn_watch(app: &AppHandle) {
                 focused: w.is_focused().unwrap_or(true),
             });
             let running = crate::steam::running::tf2_running();
+            // Idle mode's TF2 is told apart also while no page asks (#1532).
+            if let Some(running) = running {
+                crate::idle::observe(running);
+            }
             let hide = locked(&app.state::<Unload>().game).tick(running, seen);
             if let (true, Some(window)) = (hide, window) {
                 log::info!("TF2 is running: the window goes to the tray");

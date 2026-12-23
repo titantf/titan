@@ -20,7 +20,13 @@
 //   (./staff-item-kind-title).
 
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
+import {
+	DEATH_RAGDOLL_FUNCTION_FORMAT,
+	DEATH_RAGDOLL_ITEM_TYPE,
+} from "./death-ragdolls";
 import { TITLE_ITEM_TYPE } from "./player-titles";
+import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
+import { DEATH_RAGDOLL_ITEM_KIND } from "./staff-item-kind-ragdoll";
 import {
 	BUILDING_TITLE_ITEM_KIND,
 	TITLE_ITEM_KIND,
@@ -51,6 +57,7 @@ export const ITEM_KIND_IDS = [
 	"chatDye",
 	"title",
 	"buildingTitle",
+	"deathRagdoll",
 	"trail",
 	"emote",
 	"battleCall",
@@ -78,6 +85,7 @@ export type ItemKindInput =
 	| "soundSeconds"
 	| "sprite"
 	| "material"
+	| "ragdoll"
 	| "consumable"
 	| "chest"
 	| "giftCard"
@@ -129,6 +137,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	TITLE_ITEM_KIND,
 	BUILDING_TITLE_ITEM_KIND,
+	DEATH_RAGDOLL_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -199,33 +208,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		soundDir: 24,
 		types: ["REM"],
 	},
-	{
-		group: "sound",
-		hint: "Music looped by the player's dispenser. The length is how long one loop lasts.",
-		id: "dispenserTheme",
-		input: "soundSeconds",
-		label: "Dispenser music",
-		soundDir: 22,
-		types: ["Dispenser Theme"],
-	},
-	{
-		group: "sound",
-		hint: "Music looped for the player while they are in their team's spawn room. The length is how long one loop lasts.",
-		id: "spawnMusic",
-		input: "soundSeconds",
-		label: "Spawn music",
-		soundDir: 78,
-		types: ["Spawn Music"],
-	},
-	{
-		group: "sound",
-		hint: "Music looped for the player while they are in an MvM upgrade station. The length is how long one loop lasts.",
-		id: "upgradeMusic",
-		input: "soundSeconds",
-		label: "Upgrade station music",
-		soundDir: 81,
-		types: ["Upgrade Station Music"],
-	},
+	...MUSIC_ITEM_KINDS,
 	{
 		group: "consumable",
 		hint: "An effect the player triggers in the game. Only effects the plugin knows can be picked.",
@@ -294,6 +277,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	expPack: /^Item_EXPPack([1-9]\d{0,6})$/,
 	giftCard: /^Item_Gift([1-9]\d{0,3})$/,
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
+	ragdoll: DEATH_RAGDOLL_FUNCTION_FORMAT,
 	sound: new RegExp(`^${SAFE_NAME}$`),
 	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`),
 	special: null,
@@ -370,6 +354,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Badge",
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
+	DEATH_RAGDOLL_ITEM_TYPE,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */

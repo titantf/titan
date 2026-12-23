@@ -122,14 +122,24 @@ export function renderServerCommands(
 		.join("\n")}\n`;
 }
 
-/** Every player and staff command, in plugin order, for the /commands sync. */
+/**
+ * Every player and staff command, in plugin order, for the /commands sync. A
+ * command two plugins answer (game/collisions.allow.json) is listed once,
+ * under the first: the stored list is keyed by the command.
+ */
 export function siteCommands(
 	commands: CommandSource[],
 	usage: Usage
 ): SiteCommand[] {
-	return commands.map((c) =>
-		c.admin === null ? playerRow(c, usage) : staffRow(c, usage)
-	);
+	const rows = new Map<string, SiteCommand>();
+	for (const c of commands) {
+		const row = c.admin === null ? playerRow(c, usage) : staffRow(c, usage);
+		const key = row.command.toLowerCase();
+		if (!rows.has(key)) {
+			rows.set(key, row);
+		}
+	}
+	return [...rows.values()];
 }
 
 export const renderSiteCommands = (commands: CommandSource[], usage: Usage) =>

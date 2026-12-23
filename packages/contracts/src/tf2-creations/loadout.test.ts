@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import { creationNameSchema } from "./common";
 import { type Loadout, loadoutContract } from "./loadout";
-import { findLoadoutItemProblems } from "./loadout-item";
+import {
+	findLoadoutItemProblems,
+	type LoadoutItem,
+	loadoutItemSchema,
+} from "./loadout-item";
 
 /** Stock Scout weapons: a loadout every rule here accepts. */
 const STOCK_SCOUT_PAYLOAD: Loadout["Payload"] = {
@@ -65,6 +69,39 @@ describe("findLoadoutItemProblems", () => {
 			{ index: 1, message: "Only weapons can be Australium or Festive" },
 			{ index: 2, message: "Only weapons can be Australium or Festive" },
 		]);
+	});
+});
+
+describe("killstreaks on a loadout", () => {
+	const problems = (item: Partial<LoadoutItem>) =>
+		findLoadoutItemProblems([{ defindex: 18, slot: "primary", ...item }]).map(
+			({ message }) => message
+		);
+
+	test("a weapon and a sapper can have one, with a sheen", () => {
+		expect(problems({ killstreak: 1 })).toEqual([]);
+		expect(problems({ killstreak: 3, sheen: 7 })).toEqual([]);
+		expect(problems({ killstreak: 2, sheen: 1, slot: "building" })).toEqual([]);
+	});
+
+	test("a cosmetic can't, and a sheen needs a Specialized one", () => {
+		expect(problems({ killstreak: 3, slot: "cosmetic" })).toEqual([
+			"Only weapons can have a killstreak",
+		]);
+		const needs = ["A sheen needs a Specialized or Professional Killstreak"];
+		expect(problems({ killstreak: 1, sheen: 2 })).toEqual(needs);
+		expect(problems({ sheen: 2 })).toEqual(needs);
+	});
+
+	test("only the sheens TF2 has are read", () => {
+		const reads = (sheen: number) =>
+			loadoutItemSchema.safeParse({
+				defindex: 18,
+				killstreak: 3,
+				sheen,
+				slot: "primary",
+			}).success;
+		expect([0, 1, 7, 8].map(reads)).toEqual([false, true, true, false]);
 	});
 });
 

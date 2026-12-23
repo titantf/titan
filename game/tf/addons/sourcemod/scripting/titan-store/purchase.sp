@@ -8,8 +8,10 @@
 // raised back when the server refused (nothing was charged).
 
 #define ITEMS_EQUIP_EVENT "items.equip"
-/** The event deadline is 60 s: a result that never came frees the guard after this. */
+/** A result that never came (sent, but the server is down) frees the guard after this. */
 #define PURCHASE_GUARD_SECONDS 65.0
+/** A result later than this opens no menu: the player may be in a fight by now (#1467). */
+#define PURCHASE_LATE_SECONDS 6.0
 
 StringMap g_PendingPurchases;   // eventId → userid (purchases this plugin is waiting for)
 
@@ -137,24 +139,22 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
                        const char[] code, JSONObject result)
 {
 	Purchase_Init();
-	bool pending = g_PendingPurchases.Remove(eventId);
+	if (status == TitanEvent_Retry)
+	{
+		return; // still queued: keep waiting (and the guard)
+	}
+	g_PendingPurchases.Remove(eventId);
 	int client = Store_ClientOf(steamId64);
 	if (client == 0)
 	{
 		return;
 	}
-	// A duplicate we were not waiting for was already shown before a reload.
-	if (status == TitanEvent_Duplicate && !pending)
-	{
-		return;
-	}
-	if (status == TitanEvent_Retry)
-	{
-		return; // still queued: keep waiting (and the guard)
-	}
+	// A duplicate is shown too: it was bought, but the first answer never arrived.
+	bool late = true;
 	if (s_iBuyUser[client] == GetClientUserId(client) && StrEqual(s_sBuyEvent[client], eventId))
 	{
 		TitanPerf_Log("buy", "api", s_fBuyStarted[client]);
+		late = GetEngineTime() - s_fBuyStarted[client] > PURCHASE_LATE_SECONDS;
 		s_sBuyEvent[client][0] = '\0';
 		if (status == TitanEvent_Applied)
 		{
@@ -179,11 +179,15 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 	{
 		case TitanEvent_Applied, TitanEvent_Duplicate:
 		{
-			Purchase_Done(client, result);
+			Purchase_Done(client, result, late);
 		}
 		case TitanEvent_Expired:
 		{
-			Titan_PrintToChat(client, "The purchase timed out. You were not charged.");
+			Titan_PrintToChat(client, "The server did not answer in time. Nothing was bought and you were not charged. You can try again.");
+		}
+		case TitanEvent_Offline, TitanEvent_Dropped:
+		{
+			Titan_PrintToChat(client, "Service temporarily unavailable. You were not charged.");
 		}
 		case TitanEvent_Rejected:
 		{
@@ -191,7 +195,7 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 			{
 				Store_Hud(client, 2.0, "You do not have enough credits.");
 				Titan_PrintToChat(client, "You do not have enough credits.");
-				Menus_ShowMain(client);
+				Purchase_BackToShop(client, late);
 			}
 			else if (StrEqual(code, "PRICE_CHANGED"))
 			{
@@ -210,13 +214,22 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 	}
 }
 
-static void Purchase_Done(int client, JSONObject result)
+/** The shop again, unless the result came late. */
+static void Purchase_BackToShop(int client, bool late)
+{
+	if (!late)
+	{
+		Menus_ShowMain(client);
+	}
+}
+
+static void Purchase_Done(int client, JSONObject result, bool late)
 {
 	Store_Hud(client, 2.0, "Items Purchased.");
 	Titan_PrintToChat(client, "Item purchased.");
 	if (result == null || !result.HasKey("item"))
 	{
-		Menus_ShowMain(client);
+		Purchase_BackToShop(client, late);
 		return;
 	}
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
@@ -227,7 +240,12 @@ static void Purchase_Done(int client, JSONObject result)
 	Purchase_Announce(client, quality, name, result.HasKey("quantity") ? result.GetInt("quantity") : 1);
 	if (!result.GetBool("equippable"))
 	{
-		Menus_ShowMain(client);
+		Purchase_BackToShop(client, late);
+		return;
+	}
+	if (late)
+	{
+		Titan_PrintToChat(client, "Equip it from your loadout (/loadout).");
 		return;
 	}
 	JSONArray ids = view_as<JSONArray>(result.Get("inventoryIds"));
@@ -343,11 +361,11 @@ void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, cons
                            JSONObject result)
 {
 	int client = Store_ClientOf(steamId64);
-	if (client == 0 || status == TitanEvent_Duplicate)
+	if (client == 0)
 	{
 		return;
 	}
-	if (status == TitanEvent_Applied)
+	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
 		Store_Hud(client, 2.0, "Added to Cart.");
 		Titan_PrintToChat(client, "Added item to cart (%d in cart). Type /cart to check out.", result != null ? result.GetInt("cartCount") : 0);

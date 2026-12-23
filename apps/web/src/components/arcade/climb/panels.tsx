@@ -42,8 +42,10 @@ function GameButton({
 	);
 }
 
+/** On a phone the bottom quarter is solid: the scene is slid up there
+ * (climb-game.tsx), and its lower edge must not show. */
 const SCRIM =
-	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/55 to-transparent p-5 text-white sm:justify-center sm:bg-gradient-to-r sm:from-black/70 sm:via-black/30 sm:p-10";
+	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-25% from-[#0b1020] via-60% via-transparent to-transparent p-4 text-white sm:justify-center sm:bg-gradient-to-r sm:from-0% sm:from-black/70 sm:via-50% sm:via-black/30 sm:p-10";
 
 const TITLE =
 	"font-display font-extrabold text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.88]";
@@ -92,18 +94,26 @@ export function ReadyPanel({
 }) {
 	return (
 		<div className={SCRIM}>
-			<div className="max-w-md space-y-4 sm:space-y-5">
-				<div className="space-y-3">
+			{/* On a phone the rules stand at the top and the controls at the
+			    bottom, with the climber between them. */}
+			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none sm:gap-5">
+				<div className="-mx-4 -mt-4 mb-auto space-y-1.5 bg-gradient-to-b from-black/65 to-transparent p-4 pb-10 sm:m-0 sm:space-y-3 sm:bg-none sm:p-0">
 					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
 						Titan arcade, daily #{day}
 					</p>
-					<h2 className={TITLE} style={{ textShadow: titleShadow(look.team) }}>
+					{/* The page's own title stands right over the game on a phone. */}
+					<h2
+						className={cn(TITLE, "max-sm:sr-only")}
+						style={{ textShadow: titleShadow(look.team) }}
+					>
 						The Climb
 					</h2>
-					<p className="text-sm text-white/85 leading-relaxed sm:text-[15px]">
-						One tower, the same for everyone today. Step to the side the next
-						crate is on. Miss and you drop. Keep moving, the clock only refills
-						when you climb.
+					<p className="text-sm text-white/85 sm:text-[15px] sm:leading-relaxed">
+						<span className="hidden sm:inline">
+							One tower, the same for everyone today.{" "}
+						</span>
+						Step to the side the next crate is on. Miss and you drop. Keep
+						moving, the clock only refills when you climb.
 					</p>
 				</div>
 				<LookPicker look={look} onPick={onLook} />
@@ -116,7 +126,7 @@ export function ReadyPanel({
 					</p>
 				) : (
 					<>
-						<div className="flex flex-wrap gap-2">
+						<div className="flex gap-2 max-sm:[&>button]:flex-1">
 							<GameButton
 								busy={starting === "daily"}
 								onClick={() => onStart("daily")}
@@ -139,7 +149,12 @@ export function ReadyPanel({
 							)}
 						>
 							{bestToday > 0 ? `Your best today: floor ${bestToday}. ` : ""}
-							Arrow keys or A and D. On a phone, tap the left or right half.
+							<span className="sm:hidden">
+								Tap the left or right half to step.
+							</span>
+							<span className="hidden sm:inline">
+								Arrow keys or A and D, or tap the left or right half.
+							</span>
 						</p>
 					</>
 				)}

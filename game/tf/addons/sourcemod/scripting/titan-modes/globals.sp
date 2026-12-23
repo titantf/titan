@@ -20,6 +20,7 @@ enum struct ModeDef
 	char servertypes[256];   // separated by "|"
 	char plugins[128];       // separated by spaces
 	char maps[128];          // separated by spaces
+	char sets[128];          // sets of _sets.ini, separated by spaces
 }
 
 enum struct ModeObjective

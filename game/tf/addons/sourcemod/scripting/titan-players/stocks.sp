@@ -4,7 +4,7 @@
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/common/time>
-#include <titan/common/motd>
+#include <titan/site>
 
 enum Season
 {

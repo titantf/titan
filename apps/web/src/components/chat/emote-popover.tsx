@@ -9,14 +9,20 @@ import {
 } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { SettingsIcon, SmileIcon } from "lucide-react";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { type ReactElement, useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
 
 import { SAMPLE_EMOTES } from "./chat-samples";
 import { useEmotes } from "./emote-picker";
 import { EmoteImage } from "./emote-text";
+
+const EmotesDialog = dynamic(
+	() => import("./emotes-dialog").then((m) => m.EmotesDialog),
+	{ ssr: false }
+);
 
 function EmoteGrid({
 	title,
@@ -67,72 +73,82 @@ export function EmotePopover({
 	align: "start" | "end";
 }) {
 	const [open, setOpen] = useState(true);
+	const [managing, setManaging] = useState(false);
+	const dialog = useOpenedOnce(managing);
 	const emotes = useEmotes();
 	const pick = (name: string) => {
 		onPick(`:${name}:`);
 		setOpen(false);
 	};
 	return (
-		<Popover onOpenChange={setOpen} open={open}>
-			<PopoverTrigger render={trigger}>
-				<SmileIcon />
-			</PopoverTrigger>
-			<PopoverContent align={align} className="w-80 p-0">
-				<ScrollArea className="max-h-80">
-					<div className="space-y-3 p-3">
-						{emotes.isError ? (
-							<div className="space-y-2 text-center text-muted-foreground text-xs">
-								<p>Couldn't load emotes.</p>
-								<Button
-									onClick={() => emotes.refetch()}
-									size="xs"
-									variant="outline"
+		<>
+			<Popover onOpenChange={setOpen} open={open}>
+				<PopoverTrigger render={trigger}>
+					<SmileIcon />
+				</PopoverTrigger>
+				<PopoverContent align={align} className="w-80 p-0">
+					<ScrollArea className="max-h-80">
+						<div className="space-y-3 p-3">
+							{emotes.isError ? (
+								<div className="space-y-2 text-center text-muted-foreground text-xs">
+									<p>Couldn't load emotes.</p>
+									<Button
+										onClick={() => emotes.refetch()}
+										size="xs"
+										variant="outline"
+									>
+										Retry
+									</Button>
+								</div>
+							) : null}
+							{emotes.isError && !emotes.data ? null : (
+								<SkeletonOf
+									data={emotes.data?.items}
+									label="Loading emotes"
+									sample={SAMPLE_EMOTES}
 								>
-									Retry
-								</Button>
-							</div>
-						) : null}
-						{emotes.isError && !emotes.data ? null : (
-							<SkeletonOf
-								data={emotes.data?.items}
-								label="Loading emotes"
-								sample={SAMPLE_EMOTES}
-							>
-								{(items) => (
-									<div className="space-y-3">
-										<EmoteGrid
-											items={items.filter((e) => e.mine)}
-											onPick={pick}
-											title="My Emotes"
-										/>
-										<EmoteGrid
-											items={items.filter((e) => e.isFavourite)}
-											onPick={pick}
-											title="My Favourites"
-										/>
-										<EmoteGrid
-											items={items.filter((e) => !(e.mine || e.isFavourite))}
-											onPick={pick}
-											title="All Emotes"
-										/>
-									</div>
-								)}
-							</SkeletonOf>
-						)}
+									{(items) => (
+										<div className="space-y-3">
+											<EmoteGrid
+												items={items.filter((e) => e.mine)}
+												onPick={pick}
+												title="My Emotes"
+											/>
+											<EmoteGrid
+												items={items.filter((e) => e.isFavourite)}
+												onPick={pick}
+												title="My Favourites"
+											/>
+											<EmoteGrid
+												items={items.filter((e) => !(e.mine || e.isFavourite))}
+												onPick={pick}
+												title="All Emotes"
+											/>
+										</div>
+									)}
+								</SkeletonOf>
+							)}
+						</div>
+					</ScrollArea>
+					<div className="bg-tint p-1">
+						<Button
+							className="w-full justify-start"
+							onClick={() => {
+								setOpen(false);
+								setManaging(true);
+							}}
+							size="sm"
+							type="button"
+							variant="ghost"
+						>
+							<SettingsIcon /> Manage emotes
+						</Button>
 					</div>
-				</ScrollArea>
-				<div className="bg-tint p-1">
-					<Button
-						className="w-full justify-start"
-						nativeButton={false}
-						render={<Link href="/emotes" />}
-						size="sm"
-						variant="ghost"
-					>
-						<SettingsIcon /> Manage emotes
-					</Button>
-				</div>
-			</PopoverContent>
-		</Popover>
+				</PopoverContent>
+			</Popover>
+			{dialog ? (
+				<EmotesDialog onOpenChange={setManaging} open={managing} />
+			) : null}
+		</>
 	);
 }

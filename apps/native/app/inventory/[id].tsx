@@ -105,7 +105,7 @@ function ItemActions({ data }: { data: InspectResult }) {
 						<Button.Label>Equip · {slot.label}</Button.Label>
 					</Button>
 				))}
-				{item.favourite ? null : (
+				{item.favourite || actions.marketLocked ? null : (
 					<Button
 						onPress={() =>
 							router.push({

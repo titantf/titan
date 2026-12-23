@@ -13,6 +13,8 @@ import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { titleColourCode } from "@hype/contracts/player-titles";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	mongoose,
 	type NotificationCategory,
@@ -119,6 +121,19 @@ export const toItemView = (item: StoreItemLean): ItemView => ({
 	type: item.type ?? "",
 });
 
+/**
+ * `item` as one copy shows it: with the effect of an Unusual title (#1449,
+ * `InventoryItem.unusual`), else the item itself. The views are shared by
+ * every copy of an item, so the effect goes on a new object.
+ */
+export const asCopy = (
+	item: ItemView | null | undefined,
+	effectId: unknown
+): ItemView | null => {
+	const unusual = unusualView(effectId);
+	return item && unusual ? { ...item, unusual } : (item ?? null);
+};
+
 /** Load catalog items by id → Map(id → ItemView). */
 export async function loadItemViews(
 	ids: Iterable<Id>,
@@ -158,7 +173,7 @@ export const matchesSearch = (item: ItemView, search?: string): boolean => {
 		return true;
 	}
 	// A new type name also finds the stored one (#846).
-	const text = `${item.quality} ${item.name}`.toUpperCase();
+	const text = itemLabel(item).toUpperCase();
 	return itemTypeSearchTexts(search.trim()).some((s) =>
 		text.includes(s.toUpperCase())
 	);
@@ -273,6 +288,6 @@ export function parseDollars(value: unknown): number {
 	return cents;
 }
 
-/** "Rare Cool Hat" (legacy notification / toast copy). */
+/** "Rare Cool Hat", "Unusual Rare Title: Boss" (notification / toast copy). */
 export const itemLabel = (item: ItemView | null | undefined): string =>
-	item ? `${item.quality} ${item.name}` : "item";
+	item ? unusualName(item.unusual, `${item.quality} ${item.name}`) : "item";

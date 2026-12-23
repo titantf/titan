@@ -112,7 +112,7 @@ Cancel the active contract. The server charges the abandon fee (`contractAbandon
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 10/min per player | 400 d | titan-contracts |
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | titan-contracts |
 
 Payload:
 
@@ -169,7 +169,7 @@ Accept an offered contract (first come, first served). One transaction: the offe
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `progress` | yes | 60 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-contracts |
+| `progress` | yes | 20 s | player | 1 | 10/min per player | 30 d, payload 24 h | titan-contracts |
 
 Payload:
 
@@ -243,7 +243,7 @@ Turn in a completed contract: status `rewarded` and the contract's rewards (item
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | yes | 60 s | player | 1 | 10/min per player | 400 d | titan-contracts |
+| `value` | yes | 20 s | player | 1 | 10/min per player | 400 d | titan-contracts |
 
 Payload:
 
@@ -666,6 +666,10 @@ Hot paths: `challenges.items.*.progress`
                 },
                 "additionalProperties": false
               },
+              "crit": {
+                "type": "boolean",
+                "const": true
+              },
               "damageTypes": {
                 "type": "object",
                 "properties": {
@@ -813,6 +817,11 @@ Hot paths: `challenges.items.*.progress`
                   }
                 },
                 "additionalProperties": false
+              },
+              "maxDuration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
               },
               "placement": {
                 "type": "object",
@@ -1663,6 +1672,10 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         },
                         "additionalProperties": false
                       },
+                      "crit": {
+                        "type": "boolean",
+                        "const": true
+                      },
                       "damageTypes": {
                         "type": "object",
                         "properties": {
@@ -1810,6 +1823,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                           }
                         },
                         "additionalProperties": false
+                      },
+                      "maxDuration": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
                       },
                       "placement": {
                         "type": "object",
@@ -2317,7 +2335,7 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
 
 ### Section `tracking` (private)
 
-What the player tracks on the side panel: at most 4 open contracts, quests, challenges and the Team Contract (`team`), in the player's order. With the side panel on Manual (setting `sidePanel`) plugins draw only tracked items, on Auto they come first; untracked ones still count. Changed by `tracking.set`, the legacy pins and the website.
+What the player tracks on the side panel: at most 4 open contracts, quests, challenges and the Team Contract (`team`), in the player's order. Plugins draw only tracked items; with the side panel on Auto (setting `sidePanel`) the closest to complete comes first. Untracked ones still count. Changed by `tracking.set`, the legacy pins and the website.
 
 Hot paths: none
 
@@ -2608,6 +2626,10 @@ The current weekly community challenge (name, goal, progress at load time, law m
                   },
                   "additionalProperties": false
                 },
+                "crit": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "damageTypes": {
                   "type": "object",
                   "properties": {
@@ -2755,6 +2777,11 @@ The current weekly community challenge (name, goal, progress at load time, law m
                     }
                   },
                   "additionalProperties": false
+                },
+                "maxDuration": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
                 },
                 "placement": {
                   "type": "object",

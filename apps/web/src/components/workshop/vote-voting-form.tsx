@@ -18,7 +18,7 @@ import { errorMessage } from "./client";
 import type { CastVoteResult, VoteDetail } from "./types";
 
 const OPTION_ROW_CLASS =
-	"flex items-center gap-3 rounded-lg border p-3 font-normal";
+	"flex items-center gap-3 rounded-lg bg-tint p-3 font-normal";
 
 /**
  * The ballot: pick one option (radio) or several (checkboxes), optionally

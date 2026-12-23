@@ -18,8 +18,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
+import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
-import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
+import { zonePlace } from "@/lib/zone";
 
 const STATUSES: InvoiceStatus[] = [
 	"pending_payment",
@@ -47,7 +48,6 @@ export function InvoiceForm({
 		description: invoice?.description ?? "",
 		itemId: invoice?.itemId ?? "startup_monthly",
 		orderNumber: String(orders?.[0]?.number ?? ""),
-		paidAt: toUtcInputValue(invoice?.paidAt ?? null),
 		price: invoice
 			? (invoice.priceCents / 100).toFixed(2)
 			: priceOf(orders?.[0]),
@@ -56,12 +56,13 @@ export function InvoiceForm({
 		txGateway: invoice?.txGateway ?? "-",
 		txId: invoice?.txId ?? "",
 	});
+	const paid = useZonedInput(invoice?.paidAt);
 	const set = (k: keyof typeof v) => (value: string) =>
 		setV((s) => ({ ...s, [k]: value }));
 	const body = () => ({
 		description: v.description,
 		itemId: v.itemId,
-		paidAt: v.paidAt ? fromUtcInputValue(v.paidAt) : null,
+		paidAt: paid.iso,
 		price: Number(v.price),
 		status: v.status,
 		txAmount: v.txAmount,
@@ -163,16 +164,18 @@ export function InvoiceForm({
 				</Field>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Field>
-						<FieldLabel htmlFor="i-paid">Transaction date (UTC)</FieldLabel>
+						<FieldLabel htmlFor="i-paid">
+							Transaction date ({zonePlace(paid.zone)})
+						</FieldLabel>
 						<div className="flex gap-2">
 							<Input
 								id="i-paid"
-								onChange={(e) => set("paidAt")(e.target.value)}
+								onChange={(e) => paid.onChange(e.target.value)}
 								type="datetime-local"
-								value={v.paidAt}
+								value={paid.value}
 							/>
 							<Button
-								onClick={() => set("paidAt")(toUtcInputValue(new Date()))}
+								onClick={() => paid.setInstant(new Date())}
 								type="button"
 								variant="outline"
 							>

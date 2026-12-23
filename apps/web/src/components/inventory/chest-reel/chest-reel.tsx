@@ -13,6 +13,7 @@ import {
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { qualityColor } from "@/lib/items";
+import { playSfx } from "@/lib/sfx";
 
 import {
 	buildStrip,
@@ -24,6 +25,7 @@ import {
 	REEL_LAND_INDEX,
 	REEL_TILE,
 	type ReelItem,
+	tickTimes,
 } from "./reel-model";
 
 type Phase = "ready" | "rolling" | "landed";
@@ -33,7 +35,8 @@ type Phase = "ready" | "rolling" | "landed";
  * until the won item stops under the marker. The result is already decided
  * and in the inventory when this plays; `fillers` are other things the chest
  * could have given. With reduced motion, with `skip`, or without fillers the
- * won item is simply shown.
+ * won item is simply shown. It ticks as items pass the marker (silent for a
+ * player who turned the site's sounds off).
  */
 export function ChestReel<T extends ReelItem>({
 	fillers,
@@ -53,6 +56,7 @@ export function ChestReel<T extends ReelItem>({
 }) {
 	const viewport = useRef<HTMLDivElement>(null);
 	const landed = useRef<boolean>(false);
+	const ticks = useRef<number[]>([]);
 	const [phase, setPhase] = useState<Phase>("ready");
 	const [offset, setOffset] = useState(0);
 	const [tile, setTile] = useState<number>(REEL_TILE.lg);
@@ -81,15 +85,20 @@ export function ChestReel<T extends ReelItem>({
 		const width = node.clientWidth;
 		const size = width < 480 ? REEL_TILE.sm : REEL_TILE.lg;
 		setTile(size);
-		setOffset(
-			landingOffset({
-				gap: REEL_GAP,
-				jitter: jitterOf(seed),
-				landIndex: REEL_LAND_INDEX,
-				tile: size,
-				viewport: width,
-			})
-		);
+		const slide = landingOffset({
+			gap: REEL_GAP,
+			jitter: jitterOf(seed),
+			landIndex: REEL_LAND_INDEX,
+			tile: size,
+			viewport: width,
+		});
+		setOffset(slide);
+		ticks.current = tickTimes({
+			gap: REEL_GAP,
+			offset: slide,
+			tile: size,
+			viewport: width,
+		});
 		if (prefersReducedMotion()) {
 			finishRef.current();
 			return;
@@ -102,6 +111,21 @@ export function ChestReel<T extends ReelItem>({
 			clearTimeout(guard);
 		};
 	}, [seed, still]);
+
+	// The ticks of the roll; a skip or closing the window stops them.
+	useEffect(() => {
+		if (phase !== "rolling") {
+			return;
+		}
+		const timers = ticks.current.map((at) =>
+			setTimeout(() => playSfx("tick", { volume: 0.6 }), at)
+		);
+		return () => {
+			for (const timer of timers) {
+				clearTimeout(timer);
+			}
+		};
+	}, [phase]);
 
 	useEffect(() => {
 		if (skip) {

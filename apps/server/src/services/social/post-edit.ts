@@ -32,11 +32,16 @@ const cleanEdit = (raw: string, max: number) => {
 	return content;
 };
 
-/** posts.php submit_edits: owner edits a user post. */
+/**
+ * posts.php submit_edits: owner edits a user post. `linkCard` shows or hides
+ * its link preview (#1574); that alone is no edit of the words, so it leaves
+ * no version behind and no "edited" mark.
+ */
 export async function editPost(
 	viewer: Viewer,
 	postId: string,
-	rawContent: string
+	rawContent: string,
+	{ linkCard }: { linkCard?: boolean } = {}
 ): Promise<void> {
 	const content = cleanEdit(rawContent, POST_MAX_LENGTH);
 	if (!isObjectIdString(postId)) {
@@ -51,7 +56,22 @@ export async function editPost(
 	) {
 		throw socialNotFound("Post not found");
 	}
+	const card =
+		linkCard === undefined || linkCard !== Boolean(before.linkCardOff)
+			? {}
+			: { linkCardOff: !linkCard };
+	const own = {
+		_id: postId,
+		authorId: new ObjectId(viewer.id),
+		deleted: DELETED.visible,
+		kind: "user",
+	};
 	if (contentText(before) === content) {
+		if (Object.keys(card).length > 0) {
+			await PostModel.updateOne(own, {
+				$set: { ...card, updatedAt: new Date() },
+			});
+		}
 		return;
 	}
 	await assertItemsShareable(viewer.id, content, contentText(before));
@@ -66,14 +86,10 @@ export async function editPost(
 			targetType: "post",
 		});
 		const res = await PostModel.updateOne(
-			{
-				_id: postId,
-				authorId: new ObjectId(viewer.id),
-				deleted: DELETED.visible,
-				kind: "user",
-			},
+			own,
 			{
 				$set: {
+					...card,
 					...(quick ? {} : { editedAt: new Date() }),
 					// the edited text is clean even when the post came from the legacy site
 					legacyTextFixedAt: new Date(),

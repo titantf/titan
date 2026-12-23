@@ -71,7 +71,7 @@ export function StaffView({ userId }: { userId: string }) {
 	return (
 		<div className="space-y-4">
 			<p className="text-muted-foreground text-sm">
-				Numbers are for the last 30 days against the 30 before. Times in UTC.
+				Numbers are for the last 30 days against the 30 before.
 			</p>
 			<TeamLevelCard data={data} />
 			<StaffKpis data={data} />

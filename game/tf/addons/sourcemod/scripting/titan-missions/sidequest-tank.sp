@@ -221,7 +221,7 @@ bool SideQuestTank_Setup(char[] why, int maxlen)
 	g_flSqProgress = 0.0;
 	strcopy(g_sSqGoal, SQ_GOAL_LEN, "Destroy the rogue Tank before it reaches the supply cache");
 	s_hSqTankTimer = CreateTimer(SQ_TANK_STEP, SideQuestTank_StepTimer, _, TIMER_REPEAT);
-	LogMessage("Side quest tank: %d HP, %.0f units to drive at %.0f u/s", s_iSqTankMost, s_flSqTankDrive, s_flSqTankSpeed);
+	LogMessage("Team contract tank: %d HP, %.0f units to drive at %.0f u/s", s_iSqTankMost, s_flSqTankDrive, s_flSqTankSpeed);
 	return true;
 }
 
@@ -305,7 +305,7 @@ static void SideQuestTank_Blow(int tank)
 	s_iSqTankTracks[0] = SideQuestTank_Remove(s_iSqTankTracks[0]);
 	s_iSqTankTracks[1] = SideQuestTank_Remove(s_iSqTankTracks[1]);
 	s_iSqTankRef = SideQuestTank_Remove(s_iSqTankRef);
-	LogMessage("Side quest tank: destroyed %d%% of the way to the cache", SideQuest_Percent(s_flSqTankDone, s_flSqTankDrive));
+	LogMessage("Team contract tank: destroyed %d%% of the way to the cache", SideQuest_Percent(s_flSqTankDone, s_flSqTankDrive));
 }
 
 /** Every SQ_TANK_STEP: it drives on along its route (after SQ_TANK_DELAY), or blows up once destroyed. */

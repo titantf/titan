@@ -50,7 +50,7 @@ import {
 	staffGrantSet,
 	startSet,
 } from "../services/chemistry";
-import { countCopies } from "../services/chemistry/copies";
+import { countEligible } from "../services/chemistry/copies";
 import { postAdminDiscord } from "../services/game/server-admin/notify";
 import { toItemDefView } from "../services/inventory";
 import { me, ownerOf } from "./inventory/shared";
@@ -85,15 +85,15 @@ export const chemistryRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "chemistry.targets", max: 60, windowMs: 60_000 }),
 		validate("query", chemistryTargetsQuerySchema),
 		async (c) => {
-			const owner = me(c);
 			const defs = await searchTargets(c.req.valid("query").q);
-			const items: { item: ReturnType<typeof toItemDefView>; owned: number }[] =
-				[];
-			for (const def of defs) {
-				// biome-ignore lint/performance/noAwaitInLoops: at most 20 small counts
-				const { eligible } = await countCopies(owner, def._id);
-				items.push({ item: toItemDefView(def), owned: eligible });
-			}
+			const owned = await countEligible(
+				me(c),
+				defs.map((def) => def._id)
+			);
+			const items = defs.map((def) => ({
+				item: toItemDefView(def),
+				owned: owned.get(String(def._id)) ?? 0,
+			}));
 			return c.json({ items });
 		}
 	)

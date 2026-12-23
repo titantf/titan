@@ -1,7 +1,8 @@
 // titan-quests — quests in game (docs/game/ARCHITECTURE.md §10.1 "titan-quests",
 // §13 "quests-law").
 //
-// Up to five quests per player, read from the `quests` snapshot section. The
+// Up to five quests per player, eight with Titan+ (#1548), read from the
+// `quests` snapshot section; `quests.max` is the player's own limit. The
 // law engine (Titan_OnLaw) progresses them locally against the compiled
 // LawFilter; progress goes to the server as `quest:<playerQuestId>` hot
 // counters. The SERVER completes quests, grants the rewards (XP, gems,
@@ -16,7 +17,11 @@
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
 // actions, replace), actions (pin / replace / report events and results),
 // notices (completion / drop broadcasts), timer (drop tick, round end), panel
-// (titan-hud blocks on an Auto side panel, #1419).
+// (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
+// of an Auto side panel, #1419).
+//
+// Players see these as "Daily contracts" (#62): !quest, !quests, !q and
+// !mycontracts open the Daily page of the one contracts menu (!contracts).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -28,15 +33,18 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/common/chat>
 #include <titan/perf>
 #include <titan/events/quests-law>
+#include <titan/tracking>
 #include <titan/lawextra>
 #include <titan/modes>
 #include <titan/challenges>
-#include <titan/tracking>
+#include <titan/menu>
+#include <titan/common/wrap>
 #include <titan/common/utf8>
+#include <titan/common/contract-hint>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -67,6 +75,7 @@ public void OnPluginStart()
 	Menu_Init();
 	Actions_Init();
 	Timer_Init();
+	LogMessage("titan-quests: reads up to %d daily contracts (#1548)", QUESTS_MAX);
 
 	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
@@ -124,6 +133,11 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Cache_Load(client);
 		Panel_Forget(client);
 	}
+	else if (StrEqual(section, "tracking"))
+	{
+		Cache_OnTrackingUpdated(client);
+		Panel_Refresh(client);
+	}
 	else if (StrEqual(section, "settings"))
 	{
 		Cache_LoadSettings(client);
@@ -151,6 +165,8 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 {
 	Actions_OnResult(type, steamId64, status, code);
 }
+
+/* --------------------------------- titan-hud --------------------------------- */
 
 public void TitanHud_OnPanelRefresh(int client)
 {

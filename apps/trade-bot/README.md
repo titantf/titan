@@ -422,7 +422,7 @@ instead of flapping.
 
 ## Dependency audit
 
-`bun run audit:deps` (CI job "Dependency audit") prints every moderate/low
+`bun run audit:deps` (CI job "Lint & audit") prints every moderate/low
 advisory in this app's production dependency closure as a warning; the
 accepted high/critical ones are in `.github/audit-allowlist.txt` with
 `owner=trade-bot` and an expiry. Open follow-ups, owned here:

@@ -20,7 +20,7 @@ import {
 	unmetRequirements,
 } from "./eligibility";
 import { ChallengeError } from "./errors";
-import { isExpired, isUnlocked } from "./rules";
+import { isEventSet, isExpired, isUnlocked } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -44,8 +44,9 @@ export interface Actor {
  * set unlocked → capacity (≤ 60 active) → re-enable | already accepted →
  * prerequisites → insert one row per challenge.
  *
- * Hardening vs legacy: event-code sets cannot be accepted by id (legacy let
- * anyone bypass the code and its use limit), expired sets are rejected, and
+ * Hardening vs legacy: event sets cannot be accepted by id (legacy let anyone
+ * bypass the code and its use limit; the campaign of an event is unlocked on
+ * the event's server), expired sets are rejected, and
  * everything runs in one transaction fenced per user.
  */
 export async function acceptSet(
@@ -105,7 +106,7 @@ async function reenableRows(
 
 async function acceptNew(
 	actor: Actor,
-	set: { _id: Id; code: string; expiresAt?: Date | null },
+	set: { _id: Id; code: string; eventId?: Id | null; expiresAt?: Date | null },
 	owned: boolean,
 	now: Date,
 	session: ClientSession
@@ -113,7 +114,7 @@ async function acceptNew(
 	if (owned) {
 		throw new ChallengeError("ALREADY_ACCEPTED");
 	}
-	if (isExpired(set, now) || set.code !== "") {
+	if (isExpired(set, now) || isEventSet(set)) {
 		throw new ChallengeError("SET_UNAVAILABLE");
 	}
 	const challenges = await ChallengeModel.find({ setId: set._id }, { _id: 1 })

@@ -69,6 +69,7 @@ export interface OrderLean {
 	inventoryIds?: ObjectId[];
 	items: OrderLine[];
 	offerId: ObjectId;
+	offFeed?: boolean | null;
 	orderedAt: Date;
 	price: number;
 	purchaseId: ObjectId;

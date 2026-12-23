@@ -12,6 +12,7 @@ import {
 	VoteResultModel,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import { asShown } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 
@@ -316,7 +317,8 @@ export async function getVoteDetail(
 	const resultsHidden = Boolean(actor) && !responded && !expired;
 	const byText = [...opts].sort((a, b) => a.text.localeCompare(b.text));
 	const textOf = new Map(opts.map((o) => [o.id, o.text]));
-	const mod = isModerator(actor?.role);
+	const shown = asShown(actor);
+	const mod = isModerator(shown?.role);
 	const owner = Boolean(actor && String(vote.userId) === actor.id);
 	const result = (vote.result ?? "pending") as ReviewResult;
 	return {
@@ -336,7 +338,7 @@ export async function getVoteDetail(
 		permissions: {
 			canAccept: mod && result !== "accepted",
 			canClose: mod || (owner && result !== "accepted"),
-			canEdit: canEditVote(vote, actor),
+			canEdit: canEditVote(vote, shown),
 		},
 		results: resultsHidden
 			? null

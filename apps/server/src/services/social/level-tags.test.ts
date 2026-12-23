@@ -4,7 +4,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { LevelTags } from "@hype/contracts/social";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
-import { mongoose, ProfileModel } from "@hype/db";
+import {
+	AccountModel,
+	GuildMemberModel,
+	GuildModel,
+	mongoose,
+	ProfileModel,
+	UserModel,
+} from "@hype/db";
 import { Hono } from "hono";
 
 import { type AppEnv, onError } from "../../lib/http";
@@ -57,6 +64,61 @@ test("reads every player at once; an unknown player is left out", async () => {
 test("a private profile gives its level and nothing else", async () => {
 	expect(await readLevelTags([id(3)])).toEqual({
 		levels: { [id(3)]: { level: calculateLevel(30_000) } },
+	});
+});
+
+test("the Contributor mark and the guild tag come with it (#766)", async () => {
+	const userId = new mongoose.Types.ObjectId();
+	const guildId = new mongoose.Types.ObjectId();
+	const guild = {
+		color: "#aa3322",
+		emblem: "crown",
+		name: "Demo",
+		tag: "DEMO",
+	};
+	const repos = [{ commits: 2, repo: "titantf/titan" }];
+	await player(4, { score: 90_000, userId });
+	await GuildModel.collection.insertOne({ _id: guildId, ...guild });
+	await GuildMemberModel.collection.insertOne({
+		guildId,
+		steamId: id(4),
+		userId,
+	});
+	await AccountModel.collection.insertOne({
+		accountId: "4",
+		contributions: repos,
+		providerId: "github",
+		userId,
+		username: "demo",
+	});
+	const { levels } = await readLevelTags([id(1), id(4)]);
+	expect(levels).toEqual({
+		[id(1)]: LEVEL_1,
+		[id(4)]: { ...LEVEL_1, contributor: { repos }, guild },
+	});
+});
+
+test("the role badge comes with it; undercover staff have none (#1502)", async () => {
+	const plusUntil = new Date(Date.now() + 86_400_000);
+	const staff = async (n: number, fields: Record<string, unknown>) => {
+		const userId = new mongoose.Types.ObjectId();
+		await UserModel.collection.insertOne({
+			_id: userId,
+			email: `${id(n)}@example.test`,
+			name: `L${n}`,
+			role: "admin",
+		});
+		await player(n, { score: 90_000, userId, ...fields });
+	};
+	await player(5, { plusUntil, score: 90_000 });
+	await player(6, { plusUntil: new Date(0), score: 90_000 });
+	await staff(7, { plusUntil });
+	await staff(8, { settings: { undercover: true } });
+	expect((await readLevelTags([id(5), id(6), id(7), id(8)])).levels).toEqual({
+		[id(5)]: { ...LEVEL_1, badge: "plus" },
+		[id(6)]: LEVEL_1,
+		[id(7)]: { ...LEVEL_1, badge: "admin" },
+		[id(8)]: LEVEL_1,
 	});
 });
 

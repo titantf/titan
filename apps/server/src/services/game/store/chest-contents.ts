@@ -30,7 +30,7 @@ export async function chestContentsPage(
 			"This item does not exist."
 		);
 	}
-	const { pools } = await chestContents(String(chest._id));
+	const { pools, unusual } = await chestContents(String(chest._id));
 	const rows = pools.flatMap((pool) =>
 		pool.items.map((item) => ({
 			c: `${CHANCE.format(pool.chancePct / pool.total)}%`,
@@ -45,5 +45,6 @@ export async function chestContentsPage(
 		page: query.page,
 		pages: Math.ceil(rows.length / query.limit),
 		total: pools.reduce((sum, pool) => sum + pool.total, 0),
+		...(unusual ? { unusual: `${CHANCE.format(unusual.chancePct)}%` } : {}),
 	};
 }

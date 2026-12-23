@@ -77,6 +77,7 @@ function setup() {
 		channel: "global",
 		handlers: {
 			onDelete: ({ id }) => log.push(`delete ${id}`),
+			onMap: ({ item }) => log.push(`map ${item.id}`),
 			onMembers: ({ players }) =>
 				log.push(`members ${players.map((p) => p.steamId).join(",")}`),
 			onMessage: ({ item }) => log.push(`message ${item.id}`),
@@ -128,6 +129,17 @@ describe("chat stream", () => {
 		h?.onText('event: members\ndata: {"players":[]}\n\n');
 		h?.onText("event: members\ndata: {}\n\n");
 		expect(log).toEqual(["members 1,2", "members "]);
+	});
+
+	test("a map change arrives live; one without an item is skipped", () => {
+		const { log, net } = setup();
+		const h = net.last()?.handlers;
+		h?.onText(ready(true));
+		h?.onText(
+			'event: map\ndata: {"item":{"id":"c1","map":"pl_upward","mode":"Payload"}}\n\n'
+		);
+		h?.onText("event: map\ndata: {}\n\n");
+		expect(log).toEqual(["map c1"]);
 	});
 
 	test("a ready that could not resume asks for a resync", () => {

@@ -40,6 +40,19 @@ const DOOR_H = OH - 0.04;
 const DOOR_T = 0.22;
 const FRONT = D / 2;
 export const FLOOR_Y = -H / 2 - 0.12;
+/** The name plate on the door, from the middle of the door. */
+const PLATE = { h: 0.16, w: 0.72, x: 0.1, y: 0.8 } as const;
+const RIVET = 0.034;
+
+/** Whether a rivet here would poke out through the name plate or crowd its
+ * edge. */
+function underPlate(x: number, y: number): boolean {
+	const room = RIVET + 0.02;
+	return (
+		Math.abs(x - PLATE.x) < PLATE.w / 2 + room &&
+		Math.abs(y - PLATE.y) < PLATE.h / 2 + room
+	);
+}
 
 export interface SafeModel {
 	boltIn: number;
@@ -50,6 +63,8 @@ export interface SafeModel {
 	dispose: () => void;
 	/** Door pivot on the hinge line; turn it on y. */
 	door: Group;
+	/** Soft light on the floor, so the shadow shows on a dark card. */
+	glow: MeshBasicMaterial;
 	handle: Group;
 	inner: PointLight;
 	ledGreen: MeshToonMaterial;
@@ -222,7 +237,7 @@ export function buildSafe(): SafeModel {
 	);
 	panel.position.z = DOOR_T / 2 + 0.01;
 	const zf = DOOR_T / 2 + 0.035;
-	const rivetGeo = new SphereGeometry(0.034, 12, 8);
+	const rivetGeo = new SphereGeometry(RIVET, 12, 8);
 	const rx = (DOOR_W - 0.42) / 2;
 	const ry = (DOOR_H - 0.42) / 2;
 	for (let i = 0; i < 5; i += 1) {
@@ -233,12 +248,15 @@ export function buildSafe(): SafeModel {
 			[-rx, -ry + t * 2 * ry],
 			[rx, -ry + t * 2 * ry],
 		]) {
+			if (underPlate(x, y)) {
+				continue;
+			}
 			const rivet = add(face, new Mesh(rivetGeo, brass));
 			rivet.position.set(x, y, zf);
 		}
 	}
-	const plate = add(face, new Mesh(box(0.72, 0.16, 0.025, 0.02), brass));
-	plate.position.set(0.1, 0.8, zf);
+	const plate = add(face, new Mesh(box(PLATE.w, PLATE.h, 0.025, 0.02), brass));
+	plate.position.set(PLATE.x, PLATE.y, zf);
 	const label = add(
 		face,
 		new Mesh(
@@ -247,7 +265,7 @@ export function buildSafe(): SafeModel {
 		)
 	);
 	label.userData.noOutline = true;
-	label.position.set(0.1, 0.8, zf + 0.014);
+	label.position.set(PLATE.x, PLATE.y, zf + 0.014);
 
 	// Combination dial: numbered face, brass rim, knurled grip, fixed marker.
 	const dial = add(face, new Group());
@@ -349,8 +367,21 @@ export function buildSafe(): SafeModel {
 		return bolt;
 	});
 
-	// Soft contact shadow and smoke puffs.
+	// Soft contact shadow in a pool of light, and smoke puffs. The light is
+	// near white: a light card hides it, a dark one shows a lit floor.
 	const dot = softDot();
+	const glow = new MeshBasicMaterial({
+		color: "#fff8ee",
+		depthWrite: false,
+		map: dot,
+		opacity: 0.24,
+		transparent: true,
+	});
+	const lit = add(root, new Mesh(new PlaneGeometry(4.4, 2.6), glow));
+	lit.rotation.x = -Math.PI / 2;
+	lit.position.y = FLOOR_Y + 0.004;
+	lit.renderOrder = -2;
+	lit.userData.noOutline = true;
 	const shadow = new MeshBasicMaterial({
 		color: "#000000",
 		depthWrite: false,
@@ -361,6 +392,7 @@ export function buildSafe(): SafeModel {
 	const ground = add(root, new Mesh(new PlaneGeometry(3.3, 2.5), shadow));
 	ground.rotation.x = -Math.PI / 2;
 	ground.position.y = FLOOR_Y + 0.005;
+	ground.renderOrder = -1;
 	ground.userData.noOutline = true;
 	const puffGeo = new IcosahedronGeometry(0.32, 3);
 	const puffs = [toon("#f3efe6"), toon("#c9c2b5"), toon("#ffb347")];
@@ -385,6 +417,7 @@ export function buildSafe(): SafeModel {
 		dial,
 		dispose: () => disposeTree(root),
 		door,
+		glow,
 		handle,
 		inner,
 		ledGreen,

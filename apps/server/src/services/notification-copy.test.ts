@@ -63,7 +63,7 @@ describe("notification copy", () => {
 				kind: "completed",
 			}).message
 		).toBe(
-			'Medic Main completed your job "Rocket Practice" and was paid $20.00 from its escrow.'
+			'Medic Main completed your contract "Rocket Practice" and was paid $20.00 from its escrow.'
 		);
 	});
 

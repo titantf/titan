@@ -20,6 +20,7 @@ import { DocLink, getMDXComponents } from "@/components/mdx";
 import { SiteFooter } from "@/components/site-footer";
 import { docsPageJsonLd } from "@/lib/json-ld";
 import { pickOperations } from "@/lib/openapi-document";
+import { pagesToPrerender } from "@/lib/prerender";
 import { appName, getPageImageUrl, getPageMarkdownUrl } from "@/lib/shared";
 import { type DocsSourcePage, source } from "@/lib/source";
 
@@ -124,8 +125,10 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 	);
 }
 
-export async function generateStaticParams() {
-	return source.generateParams();
+export function generateStaticParams() {
+	return pagesToPrerender(source.getPages()).map((page) => ({
+		slug: page.slugs,
+	}));
 }
 
 export async function generateMetadata(

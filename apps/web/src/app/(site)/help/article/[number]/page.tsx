@@ -12,6 +12,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Num } from "@/components/core/num";
+import { PlayerRole } from "@/components/player/player-level";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
@@ -119,6 +120,7 @@ export default async function HelpArticlePage({ params }: Props) {
 									<span className="inline-flex items-center gap-2 text-foreground">
 										<PersonAvatar className="size-5" person={article.author} />
 										{article.author.name}
+										<PlayerRole steamId={article.author.steamId} />
 										<CareerLevelChip
 											level={article.author.level}
 											rebirths={article.author.rebirths}

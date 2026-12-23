@@ -6,6 +6,7 @@
 import { TITLE_ITEM_IMAGE } from "@hype/contracts/player-titles";
 import { StoreItemModel } from "@hype/db";
 
+import { invalidateStoreCatalog } from "./catalog-cache";
 import { STARTER_BUBBLES, starterItemFields } from "./chat-bubbles";
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 import { type StockQuality, TEXT_ITEM_STOCK } from "./text-item-stock-rows";
@@ -40,6 +41,10 @@ export const TEXT_STOCK_ITEMS: readonly CatalogItemDef[] =
 			})
 		)
 	);
+
+/** The text a Spectator Tag was listed with, before chat showed *SPEC* (#1535). */
+export const oldSpectatorTagText = (text: string): string =>
+	`Shows "${text}" in front of your name in chat while you spectate. Equip it in your loadout's Spectator Tag slot.`;
 
 /** The Chat Bubbles on sale, at the prices of chat-bubbles.ts. */
 export const BUBBLE_STOCK_ITEMS: readonly CatalogItemDef[] =
@@ -79,4 +84,27 @@ export async function ensureTextItemStock(): Promise<number> {
 		...TEXT_STOCK_ITEMS,
 		...BUBBLE_STOCK_ITEMS.filter((i) => !have.has(i.function)),
 	]);
+}
+
+/**
+ * The Spectator Tags already in the catalog say that they replace *SPEC*. Only
+ * the exact old text is replaced, so a staff edit stays. Returns how many items
+ * changed.
+ */
+export async function fixSpectatorTagText(): Promise<number> {
+	const tags = TEXT_STOCK_ITEMS.filter((i) => i.type === "Spectator Tag");
+	const results = await Promise.all(
+		tags.map((tag) => {
+			const text = tag.function.slice(tag.function.indexOf("|") + 1);
+			return StoreItemModel.updateMany(
+				{ description: oldSpectatorTagText(text), function: tag.function },
+				{ $set: { description: tag.description } }
+			);
+		})
+	);
+	const changed = results.reduce((sum, r) => sum + r.modifiedCount, 0);
+	if (changed > 0) {
+		invalidateStoreCatalog();
+	}
+	return changed;
 }

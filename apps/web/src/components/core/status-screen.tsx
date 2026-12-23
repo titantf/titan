@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 /** Full-page status / error layout (legacy 400–503, banned, maintenance pages). */
 export function StatusScreen({
 	code,
+	content,
 	title,
 	description,
 	icon,
@@ -10,6 +11,8 @@ export function StatusScreen({
 	errorBoundary,
 }: {
 	code?: ReactNode;
+	/** Wider, left-aligned content under the description (the ban appeal). */
+	content?: ReactNode;
 	title: ReactNode;
 	description?: ReactNode;
 	icon?: ReactNode;
@@ -38,6 +41,9 @@ export function StatusScreen({
 				<div className="max-w-md text-balance text-muted-foreground text-sm">
 					{description}
 				</div>
+			) : null}
+			{content ? (
+				<div className="w-full max-w-2xl pt-2 text-left">{content}</div>
 			) : null}
 			{children ? (
 				<div className="flex flex-wrap items-center justify-center gap-2 pt-2">

@@ -12,11 +12,13 @@
 // the next 15-minute run with no staff action. Donors from before these
 // titles existed get theirs in a one-time silent backfill of their own
 // (DONOR_LEVEL_TITLE_BACKFILL_ID): no "New title" notice. Until it ran, the
-// per-player sync leaves donor titles alone.
+// per-player sync leaves donor titles alone. A level staff set by hand
+// (./role-level-rows.ts, #1431) is the least a player has.
 import {
 	DONOR_LEVELS,
 	type DonorLevel,
 	donorLevelFor,
+	raiseDonorLevel,
 } from "@hype/contracts/donor-levels";
 import { donorTitleKey } from "@hype/contracts/title-keys";
 import {
@@ -29,6 +31,7 @@ import {
 
 import { dayOf } from "../commerce/fx-rates";
 import type { TitleDefinitionInput } from "./grants";
+import { handSetLevelOf, handSetLevels } from "./role-level-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -55,14 +58,6 @@ export const DONOR_LEVEL_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] =
 
 /** `data_migrations` marker of the donor titles' one-time backfill. */
 export const DONOR_LEVEL_TITLE_BACKFILL_ID = "titles-donor-level-backfill";
-
-/** The title of a lifetime total in US cents; null below the first level. */
-export function donorLevelTitleKeyFor(
-	cents: number
-): DonorLevelTitleKey | null {
-	const level = donorLevelFor(cents);
-	return level ? donorLevelTitleKey(level.level) : null;
-}
 
 interface PaymentRow {
 	amountCents?: number;
@@ -206,14 +201,21 @@ export async function donorTotals(
 	return totals;
 }
 
-/** Each donor with their level's title (players with a profile only). */
+/** Everyone with a donor level, with that level's title. */
 export async function donorLevelHolders(
 	only?: ObjectId[]
 ): Promise<(readonly [ObjectId, DonorLevelTitleKey])[]> {
-	const totals = await donorTotals(only);
-	return [...totals].flatMap(([userId, cents]) => {
-		const key = donorLevelTitleKeyFor(cents);
-		return key ? [[new mongoose.Types.ObjectId(userId), key] as const] : [];
+	const [totals, byHand] = await Promise.all([
+		donorTotals(only),
+		handSetLevels("donor", only),
+	]);
+	return [...new Set([...totals.keys(), ...byHand.keys()])].flatMap((id) => {
+		const level = raiseDonorLevel(
+			donorLevelFor(totals.get(id)),
+			byHand.get(id) ?? 0
+		);
+		const key = level ? donorLevelTitleKey(level.level) : null;
+		return key ? [[new mongoose.Types.ObjectId(id), key] as const] : [];
 	});
 }
 
@@ -226,6 +228,9 @@ export async function donorLevelOf(userId: string): Promise<DonorLevel | null> {
 		return null;
 	}
 	const id = new mongoose.Types.ObjectId(userId);
-	const totals = await donorTotals([id]);
-	return donorLevelFor(totals.get(String(id)) ?? 0);
+	const [totals, byHand] = await Promise.all([
+		donorTotals([id]),
+		handSetLevelOf("donor", id),
+	]);
+	return raiseDonorLevel(donorLevelFor(totals.get(String(id))), byHand);
 }

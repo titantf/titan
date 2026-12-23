@@ -22,18 +22,15 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 
 /**
  * Shared body of /servers and /servers/<region>: the one Play page, a stage
- * with you and PLAY, the server list, parties and the launcher
+ * with you, the playlists and PLAY, the server list, parties and the launcher
  * (play/play-view.tsx). It has no tabs.
  */
 export async function ServersPage({
 	region,
 	connect,
-	playlists = false,
 }: {
 	region: string;
 	connect?: string;
-	/** The playlist lobby on the stage (#994), /servers?lobby=playlists. */
-	playlists?: boolean;
 }) {
 	// The live cards on top (legend, raid, goal) paint from this first read
 	// of the shared live feed, then poll on their own (play/live-now.tsx).
@@ -53,7 +50,6 @@ export async function ServersPage({
 				// TF2_ASSETS_DIR points at them; elsewhere the class picture
 				// stands in and three.js is never loaded.
 				live3d={Boolean(ENV.TF2_ASSETS_DIR)}
-				playlists={playlists}
 				region={region}
 				stockClass={stockClass()}
 			/>

@@ -28,7 +28,7 @@ export function fromCommunityWeek(week: CommunityWeek): UnifiedContract {
 	return contract({
 		action: { kind: "open", label: "Details" },
 		completedAt: done ? week.completedAt : null,
-		detailHref: "/contracts/campaign",
+		detailHref: "/contracts/community",
 		expiresAt: week.expiresAt,
 		goal: week.goal,
 		id: unifiedId("community", week.id),

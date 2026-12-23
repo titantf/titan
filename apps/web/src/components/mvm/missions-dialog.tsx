@@ -1,9 +1,9 @@
 "use client";
 
 // The Missions dialog of the Mission Maker (#919): the player's saved
-// missions and everyone's public ones. Open puts one in a draft to edit; the
-// player's own can be deleted from the account here. On a phone it is a
-// bottom drawer, like every dialog of the site.
+// missions, everyone's public ones and Valve's own (#1436). Open puts one in
+// a draft to edit; the player's own can be deleted from the account here. On a
+// phone it is a bottom drawer, like every dialog of the site.
 
 import type { Visibility } from "@hype/contracts/tf2-creations/index";
 import { Button } from "@hype/ui/components/button";
@@ -22,6 +22,7 @@ import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { OwnerChip } from "@/components/tf2/loadouts/owner-chip";
+import type { Mission } from "@/lib/mvm/mission";
 import { deleteMission, getMission } from "@/lib/tf2/missions";
 import { toast } from "@/lib/toast";
 
@@ -34,18 +35,15 @@ import {
 	usePublicMissions,
 	useRefreshMissions,
 } from "./mission-account";
+import { PresetMissions, waveCount } from "./preset-missions";
 
-type Tab = "mine" | "public";
+type Tab = "mine" | "public" | "valve";
 
 export const VISIBILITY_NAMES: Readonly<Record<Visibility, string>> = {
 	private: "Only me",
 	public: "Everyone, in Public",
 	unlisted: "Anyone with the link",
 };
-
-function waveCount(waves: number): string {
-	return waves === 1 ? "1 wave" : `${waves} waves`;
-}
 
 function MissionRow({
 	mine,
@@ -186,6 +184,7 @@ export function MissionsDialog({
 	onDeleted,
 	onOpen,
 	onOpenChange,
+	onPreset,
 	open,
 	signedIn,
 }: {
@@ -193,6 +192,8 @@ export function MissionsDialog({
 	onDeleted: (slug: string) => void;
 	onOpen: (detail: MissionDetail) => void;
 	onOpenChange: (open: boolean) => void;
+	/** One of Valve's was picked: a copy of it to edit. */
+	onPreset: (mission: Mission) => void;
 	open: boolean;
 	signedIn: boolean;
 }) {
@@ -215,18 +216,17 @@ export function MissionsDialog({
 				<DialogHeader>
 					<DialogTitle>Missions</DialogTitle>
 					<DialogDescription>
-						Open a saved mission to edit it. Someone else's opens as your draft;
-						Save a copy keeps it in your missions.
+						Open a saved mission to edit it. Someone else's or Valve's opens as
+						your draft; Save a copy keeps it in your missions.
 					</DialogDescription>
 				</DialogHeader>
-				{signedIn ? (
-					<Tabs onValueChange={(value) => setPicked(value as Tab)} value={tab}>
-						<TabsList aria-label="Whose missions">
-							<TabsTrigger value="mine">Yours</TabsTrigger>
-							<TabsTrigger value="public">Public</TabsTrigger>
-						</TabsList>
-					</Tabs>
-				) : null}
+				<Tabs onValueChange={(value) => setPicked(value as Tab)} value={tab}>
+					<TabsList aria-label="Whose missions">
+						{signedIn ? <TabsTrigger value="mine">Yours</TabsTrigger> : null}
+						<TabsTrigger value="public">Public</TabsTrigger>
+						<TabsTrigger value="valve">Valve</TabsTrigger>
+					</TabsList>
+				</Tabs>
 				<div className="max-h-[60dvh] overflow-y-auto overscroll-contain">
 					{tab === "mine" && signedIn ? (
 						<MissionList
@@ -237,7 +237,8 @@ export function MissionsDialog({
 							onOpen={(slug) => fetchOne.mutate(slug)}
 							opening={opening}
 						/>
-					) : (
+					) : null}
+					{tab === "public" ? (
 						<MissionList
 							empty="No public missions yet. Save one for Everyone to list it here."
 							list={everyone}
@@ -246,7 +247,15 @@ export function MissionsDialog({
 							onOpen={(slug) => fetchOne.mutate(slug)}
 							opening={opening}
 						/>
-					)}
+					) : null}
+					{tab === "valve" ? (
+						<PresetMissions
+							onOpen={(mission) => {
+								onOpenChange(false);
+								onPreset(mission);
+							}}
+						/>
+					) : null}
 				</div>
 			</DialogContent>
 		</Dialog>

@@ -14,6 +14,7 @@ import {
 	hourSeries,
 	pickJoinServer,
 	serversOnMap,
+	serversRotating,
 } from "./view-model";
 
 const shot = (id: string, kind: MapShot["kind"]): MapShot => ({
@@ -55,9 +56,9 @@ const server = (
 describe("pickJoinServer", () => {
 	test("most humans, skipping full and dead servers", () => {
 		const picked = pickJoinServer([
-			server("a", 10, 8, 24),
+			server("a", 10, 0, 24),
 			server("full", 24, 0, 24),
-			server("b", 12, 0, 24),
+			server("b", 12, 8, 24),
 			server("dead", 0, 0, 24, false),
 		]);
 		expect(picked?.serverId).toBe("b");
@@ -83,11 +84,35 @@ describe("serversOnMap", () => {
 				on("a", "koth_lakeside_final"),
 				on("b", "KOTH_Lakeside_Final"),
 				on("c", "cp_badlands"),
+				on("d", "workshop/koth_lakeside_final.ugc12"),
 				on("dead", null),
 			],
 			"koth_lakeside_final"
 		);
-		expect(picked.map((s) => s.serverId)).toEqual(["a", "b"]);
+		expect(picked.map((s) => s.serverId)).toEqual(["a", "b", "d"]);
+	});
+});
+
+describe("serversRotating", () => {
+	test("servers whose rotation has the map, in the list's order", () => {
+		const servers = ["a", "b", "c"].map(
+			(serverId) => ({ serverId }) as unknown as ServerView
+		);
+		const plays = (serverId: string, maps: string[]) => ({
+			groups: [{ maps, name: null }],
+			name: "Pool",
+			serverId,
+		});
+		const picked = serversRotating(
+			servers,
+			[
+				plays("c", ["gg_badworks_v18"]),
+				plays("b", ["cp_badlands"]),
+				plays("a", ["cp_badlands", "GG_Badworks_v18"]),
+			],
+			"gg_badworks_v18"
+		);
+		expect(picked.map((s) => s.serverId)).toEqual(["a", "c"]);
 	});
 });
 
@@ -125,6 +150,17 @@ describe("hours and days", () => {
 			values: { players: 1.2 },
 		});
 		expect(points[23]?.values.players).toBe(0);
+	});
+
+	test("hourSeries and busiestHour follow the viewer's zone", () => {
+		const hours = Array.from({ length: 24 }, (_, h) => (h === 20 ? 18.5 : 2));
+		const now = Date.UTC(2026, 11, 22);
+		const points = hourSeries(hours, "Asia/Singapore", now);
+		expect(points[0]).toMatchObject({ key: "h16", label: "00:00 SGT" });
+		expect(points[4]).toMatchObject({ key: "h20", values: { players: 18.5 } });
+		expect(busiestHour(hours, "Asia/Singapore", now)?.hour).toBe("04:00 SGT");
+		expect(busiestHour(hours, "Asia/Kolkata", now)?.hour).toBe("01:30 IST");
+		expect(busiestHour(hours, "America/New_York", now)?.hour).toBe("15:00 EST");
 	});
 
 	test("busiestHour", () => {

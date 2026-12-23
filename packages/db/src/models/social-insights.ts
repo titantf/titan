@@ -1,11 +1,17 @@
 // Work package: social. Post insights (#790): who saw an activity post, who
-// opened its author's profile from it, and who followed the author from it.
+// opened its author's profile from it, who followed the author from it and
+// who copied its link (a share).
 // One row per (post, kind, reader, UTC day), so a reader counts once a day.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
-export const POST_INSIGHT_KINDS = ["view", "profile", "follow"] as const;
+export const POST_INSIGHT_KINDS = [
+	"view",
+	"profile",
+	"follow",
+	"share",
+] as const;
 export type PostInsightKind = (typeof POST_INSIGHT_KINDS)[number];
 
 const postInsightSchema = new Schema(
@@ -21,6 +27,8 @@ const postInsightSchema = new Schema(
 		follower: { default: false, type: Boolean },
 		kind: { enum: POST_INSIGHT_KINDS, required: true, type: String },
 		postId: { required: true, type: Schema.Types.ObjectId },
+		/** Where a view happened (PROFILE_VIEW_SOURCES, #924); unset before. */
+		source: { type: String },
 		/** Signed-in reader; left out for a signed-out one. */
 		userId: { type: Schema.Types.ObjectId },
 		/**
@@ -37,6 +45,10 @@ postInsightSchema.index(
 );
 postInsightSchema.index({ postId: 1, kind: 1, ageH: 1 });
 postInsightSchema.index({ userId: 1 }, { sparse: true });
+/** An author's insights page (#924): views per day, and per post. */
+postInsightSchema.index({ authorId: 1, kind: 1, day: 1, postId: 1 });
+/** The nightly daily totals of all authors. */
+postInsightSchema.index({ day: 1, kind: 1 });
 
 export const PostInsightModel = defineModel("PostInsight", postInsightSchema);
 export type PostInsight = InferSchemaType<typeof postInsightSchema>;

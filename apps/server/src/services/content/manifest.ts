@@ -60,7 +60,7 @@ const RESERVED_SUFFIX_RE = /\.(part|tmp)$/i;
 const IPV4_RE = /^\d+\.\d+\.\d+\.\d+$/;
 const BACKSLASH_RE = /\\/g;
 const WEAK_ETAG_RE = /^W\//;
-const VERSION_RE = /^[\w.+-]{1,40}$/;
+export const PACK_VERSION_RE = /^[\w.+-]{1,40}$/;
 
 /**
  * A manifest path must stay inside the pack folder and be writable on every
@@ -215,7 +215,7 @@ export const publishPackInput = z.object({
 	sort: z.number().int().default(0),
 	target: contentTargetSchema.default("tf"),
 	/** Optional explicit version; defaults to `YYYY.MM.DD-<treeHash[0:8]>`. */
-	version: z.string().trim().regex(VERSION_RE).optional(),
+	version: z.string().trim().regex(PACK_VERSION_RE).optional(),
 });
 export type PublishPackInput = z.input<typeof publishPackInput>;
 export type PublishPack = z.output<typeof publishPackInput>;

@@ -29,6 +29,9 @@ export const FIXED_TITLE_KEYS = [
 	"event.legend-of-titan",
 	"sponsor",
 	"card-designer",
+	"hero",
+	"youtube",
+	"twitch",
 ] as const;
 export type FixedTitleKey = (typeof FIXED_TITLE_KEYS)[number];
 
@@ -41,6 +44,18 @@ export const ROLE_TITLE_KEYS = [
 	"role.mod",
 ] as const satisfies readonly FixedTitleKey[];
 
+/**
+ * Titles that only say a role the symbol beside the name already says (#1502):
+ * they are never drawn as words beside a name (site name-tags/worn-title.tsx).
+ * By key, so a title a player named themselves is not one of them; neither are
+ * the contributor levels above 1 and the admin ranks, which say more.
+ */
+export const ROLE_MARK_TITLE_KEYS = [
+	...ROLE_TITLE_KEYS,
+	"plus",
+	"contributor",
+] as const satisfies readonly FixedTitleKey[];
+
 /** The part of a key before its first dot: "donor.3" is a donor title. */
 export const TITLE_KEY_FAMILIES = [
 	"role",
@@ -50,6 +65,9 @@ export const TITLE_KEY_FAMILIES = [
 	"event",
 	"sponsor",
 	"card-designer",
+	"hero",
+	"youtube",
+	"twitch",
 	"season",
 	"leaderboard",
 ] as const;
@@ -61,20 +79,21 @@ export type EarnedTitleBoard = (typeof EARNED_TITLE_BOARDS)[number];
 
 /** One part of a built key: lower case letters and digits, "-" or ":" inside. */
 const PART = "[a-z0-9](?:[a-z0-9:-]{0,30}[a-z0-9])?";
-/** "donor.<level>", such as "donor.3" or "donor.gold". */
-const DONOR_KEY = new RegExp(`^donor\\.${PART}$`);
+/** "donor.<level>" or "contributor.<level>": "donor.3", "contributor.2". */
+const LEVEL_KEY = new RegExp(`^(?:donor|contributor)\\.${PART}$`);
 /** "season.<id>[.<place>]" or "leaderboard.<board>[.<period>][.<place>]". */
 const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
 
 const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
 const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
+const ROLE_MARKED: ReadonlySet<string> = new Set(ROLE_MARK_TITLE_KEYS);
 
 /** Whether `key` is a title key of the registry. */
 export function isTitleKey(key: string): boolean {
 	if (key.length === 0 || key.length > TITLE_KEY_MAX_LENGTH) {
 		return false;
 	}
-	return FIXED.has(key) || DONOR_KEY.test(key) || EARNED_KEY.test(key);
+	return FIXED.has(key) || LEVEL_KEY.test(key) || EARNED_KEY.test(key);
 }
 
 /** The family of a registry key, or null when `key` is not one. */
@@ -90,6 +109,10 @@ export function titleKeyFamily(key: string): TitleKeyFamily | null {
 
 /** Whether `key` is a staff role title (admin or mod). */
 export const isRoleTitleKey = (key: string): boolean => ROLES.has(key);
+
+/** Whether the title with `key` only repeats a role symbol (#1502). */
+export const isRoleMarkTitleKey = (key: string | null | undefined): boolean =>
+	typeof key === "string" && ROLE_MARKED.has(key);
 
 /** `key` itself when it is a registry key; throws otherwise. */
 export function assertTitleKey(key: string): string {
@@ -120,6 +143,14 @@ export function donorTitleKey(level: number | string): string {
 }
 
 /**
+ * The key of a contributor level's title: `contributorTitleKey(3)` is
+ * "contributor.3". Level 1 has none: it is the Contributor title itself.
+ */
+export function contributorTitleKey(level: number): string {
+	return assertTitleKey(`contributor.${level}`);
+}
+
+/**
  * The key of a title earned on a board: `earnedTitleKey("season", "2026-s1",
  * "top1")` is "season.2026-s1.top1". One to three parts.
  */
@@ -137,6 +168,7 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"event.host": "Event host",
 	"event.legend-of-titan": "Beat all seven legends",
 	"event.legend-slayer": "Helped beat a legend",
+	hero: "Hero level",
 	plus: "Titan+",
 	"role.admin": "Admin role",
 	"role.mod": "Moderator role",
@@ -147,6 +179,8 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"role.rank.sentinel": "Admin rank Sentinel",
 	"role.rank.warden": "Admin rank Warden",
 	sponsor: "Sponsor",
+	twitch: "Twitch level",
+	youtube: "YouTube level",
 };
 
 /** What brings the title, for staff screens: "Admin role", "Donor 3"… */
@@ -164,6 +198,9 @@ export function titleKeyLabel(key: string): string | null {
 		.join(" ");
 	if (family === "donor") {
 		return `Donor ${rest}`;
+	}
+	if (family === "contributor") {
+		return `Contributor level ${rest}`;
 	}
 	return family === "season" ? `Season ${rest}` : `Leaderboard ${rest}`;
 }

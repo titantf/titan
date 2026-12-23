@@ -2,6 +2,7 @@
 // as { error: { code, message, details? } }, the retryable 503s for database
 // blips and transaction conflicts, wallet and zod errors, and internals hidden
 // in production. Re-exported by lib/http.ts.
+import { TWO_STEP_REFUSALS } from "@hype/contracts/two-step";
 import { isCommitOutcomeUnknown } from "@hype/db/lib/tx";
 import { InsufficientFunds, WalletError } from "@hype/db/lib/wallet";
 import { isAPIError } from "better-auth/api";
@@ -12,6 +13,7 @@ import { z } from "zod";
 import { ENV } from "../env.server";
 import { DomainError, errorBody } from "./errors";
 import type { AppEnv } from "./http";
+import { staffRefusal } from "./staff-gate";
 
 const MALFORMED_JSON_RE = /^Malformed JSON/;
 
@@ -42,7 +44,11 @@ function httpExceptionResponse(c: Context<AppEnv>, err: HTTPException) {
  * wallet/zod errors, hides internals of unexpected errors in production.
  * Route files should not need their own `.onError` adapters.
  */
-export const onError: ErrorHandler<AppEnv> = (err, c) => {
+export const onError: ErrorHandler<AppEnv> = (thrown, c) => {
+	const err = staffRefusal(thrown, c);
+	if (err instanceof DomainError && TWO_STEP_REFUSALS.includes(err.code)) {
+		c.set("twoStepRefused", true);
+	}
 	const transient = renderTransient(err, c);
 	if (transient) {
 		logExpectedError(err, c, transient.status);

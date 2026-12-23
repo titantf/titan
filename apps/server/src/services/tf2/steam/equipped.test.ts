@@ -235,13 +235,35 @@ describe("createEquippedReader", () => {
 	test("what each class wears is a loadout the creations accept", async () => {
 		const { classes } = await readEquipped([rocketLauncher, teamCaptain]);
 		expect(toLoadoutItems(classes.soldier)).toEqual([
-			{ defindex: DEFINDEX.rocketLauncher, slot: "primary" },
+			{
+				defindex: DEFINDEX.rocketLauncher,
+				killstreak: 3,
+				sheen: 4,
+				slot: "primary",
+			},
 			{
 				defindex: DEFINDEX.teamCaptain,
 				paint: TEAM_SPIRIT.red,
 				slot: "cosmetic",
 				unusual: EFFECT.burningFlames,
 			},
+		]);
+	});
+
+	test("a sheen the loadouts don't know is left off, its killstreak stays", async () => {
+		const { classes } = await readEquipped([
+			steamItem({
+				attributes: {
+					[ATTRIBUTE.killstreakTier]: 2,
+					[ATTRIBUTE.sheen]: 99,
+				},
+				defindex: DEFINDEX.rocketLauncher,
+				equipped: [["soldier", "primary"]],
+				id: 30,
+			}),
+		]);
+		expect(toLoadoutItems(classes.soldier)).toEqual([
+			{ defindex: DEFINDEX.rocketLauncher, killstreak: 2, slot: "primary" },
 		]);
 	});
 

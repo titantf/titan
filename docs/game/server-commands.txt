@@ -61,6 +61,7 @@
 !ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
 !preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout
 !titles|!title|Pick the title you show, or None|Backpack and loadout
+!ragdoll|!ragdolls|Pick how your body looks when you die, and those of your kills|Backpack and loadout
 !pre <item id>|!preview|Preview an item: sm_preview <item id>|Backpack and loadout
 !store||The store hub|Backpack and loadout
 !trade|!to, !trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout
@@ -86,10 +87,10 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
 !rq <message>||Report the contract chosen in the !mycontracts menu: !rq <message>|Your contracts (pool)
 !cqr||Cancel a contract report.|Your contracts (pool)
-!mycontracts|!q, !quest, !quests|Show your contracts.|Your contracts (pool)
+!mycontracts|!q, !quest, !quests|Open your daily contracts.|Your contracts (pool)
 !battlepass|!battlepasses|Show your battle pass.|Battle pass
-!challenges|!cha, !challenge|Open the challenges menu.|Challenges
-!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the ConTracker: take contracts for rewards.|Contracts
+!challenges|!cha, !challenge|Open your campaign contracts.|Challenges
+!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu.|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
 !jackpot <amount>|!dep, !deposit, !jp, !jack, !pot|Deposit credits into the jackpot: !jackpot <amount>|In-game casino
 !coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino
@@ -106,7 +107,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cmd|!cmds, !command|Open the command reference.|Server, links and fun
 !commands <words>||Open the command reference, or search it: !commands <words>.|Server, links and fun
 !ds|!disc, !discord|Join our Discord.|Server, links and fun
-!pu|!premium, !dl, !download, !downloads|Open the downloads page.|Server, links and fun
+!pu|!premium, !dl, !download, !downloads, !launcher|Open the downloads page.|Server, links and fun
 !forum|!forums|Open the forums.|Server, links and fun
 !gr|!group, !steam, !steamg, !community|Open the Steam group.|Server, links and fun
 !tiers|!ranks, !levels|Open the levels table.|Server, links and fun
@@ -157,15 +158,20 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !speak|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu|Cosmetics
 !radio|!stopradio, !listen|Open the radio|Cosmetics
 !radiovolume <percent 10-100>|!radiovol|Set the radio volume: <percent 10-100>|Cosmetics
+!footprints|!footsteps|Pick the footprints you leave behind|Cosmetics
+!ks <number 0-100>||Set the killstreak you spawn with: <number 0-100>|Cosmetics
+!sheen|!sheens|Pick your killstreak sheen and killstreaker|Cosmetics
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
-!autoupgrade||Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan|Mann vs. Machine
+!autoupgrade||Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you|Mann vs. Machine
+!upgradeorder||Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades|Mann vs. Machine
 !chaos||Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)|Mann vs. Machine
 !fastmode||Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own|Mann vs. Machine
 !spot||Mark the nearest robots of the wave for a few seconds (MvM)|Mann vs. Machine
 !mvmmod||MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)|Mann vs. Machine
-!mvmc|!machallenges|This map's MvM challenges and how far the team is|Mann vs. Machine
+!times||The times of this MvM run's waves, the best ones, and the run timer on your screen|Mann vs. Machine
+!mvmc|!machallenges|This map's bonus goals and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events
@@ -173,4 +179,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !farm||Open your Titan Farm: water, harvest and plant|Titan Farm
 !rate||Rate the current map (1 to 5 stars)|Maps
 !rating||Show the current map's rating|Maps
+!feedback <text>||Tell staff what you think of the current map: !feedback <text>|Maps
+!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|Defeat the 7 Legends
 !raids||List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect|Defeat the 7 Legends
+!dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons

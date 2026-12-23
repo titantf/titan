@@ -85,7 +85,7 @@ void Cards_OnDeath(Event event)
 	}
 	// HUD text takes no colour codes: the plain name.
 	char plain[MAX_NAME_LENGTH];
-	GetClientName(victim, plain, sizeof(plain));
+	Titan_CleanClientName(victim, plain, sizeof(plain));
 	int color = StringToInt(g_sCardColor[victim], 16);
 	SetHudTextParams(-1.0, CARD_HUD_Y, float(TITAN_FX_DEATH_CARD_SECONDS), (color >> 16) & 0xFF, (color >> 8) & 0xFF,
 		color & 0xFF, 255, 1, 0.2, 0.2, 0.5);

@@ -21,31 +21,40 @@ commands: type them in the developer console.
 
 ## New players
 
-`!help` opens a short guide in game, one screen per page: what titan.tf is, the key
-commands, the game modes, Titan+ and links. Its **Key commands** page lists these
-commands with the same descriptions as the [full list](#all-commands):
+`!help` opens the help menu in game. Each of its seven entries is one short screen:
+
+- **Start here**: what the server you are on is, and three things to do first.
+- **This server**: rules, maps and votes.
+- **Upgrades and loadout**: your weapons, items and settings.
+- **Earn and spend**: your level, credits and gems, contracts, the shop and the bank.
+- **Play with friends**: other servers, parties, trading and gifts.
+- **Something's wrong**: when you are stuck or a page stays blank, reports and staff.
+- **All commands**: the commands below, with the same descriptions as the
+  [full list](#all-commands).
 
 | Command | Description |
 | --- | --- |
 | `!today` | Open the today menu |
-| `!contract` | Open the ConTracker: take contracts for rewards |
+| `!contract` | Open the contracts menu |
 | `!shop` | Open the item shop |
 | `!settings` | Open the settings menu |
 | `!rank` | Show your rank |
 | `!hop` | Open the server hop menu: join another Titan server |
 | `!commands` | Open the command reference, or search it: !commands \<words\> |
 
-New players also get a chat line pointing to `!help` the first time they join.
+**Start here** opens by itself once, the first time you ever play on a titan.tf server. Press
+`0` to close it. `!help` brings it back.
 
 ## General
 
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Opens your in-game settings menu (see [in-game settings](/docs/getting-started/in-game-settings)). `!hud` takes no argument. |
-| `!challenges` | `!cha`, `!challenge` | Opens the challenges menu. Its **Force Sync** entry pushes your progress and reloads your challenges from the website right away. |
+| `!challenges` | `!cha`, `!challenge` | Opens your campaign contracts: the tracked ones, the ones that count on this map, all your packs and the community goal. |
 | `/preview <item_id>` | `!pre` | Previews an item in-game. The website copies this command for you when you click the preview button on an item in your inventory, in the shop, or in the results after opening a chest. |
 | `!boosts` | `!boost` | Shows the XP boosts in force for you right now. |
-| `!help` | `!h`, `!helpmenu` | Opens the [new-player guide](#new-players). Its **More help** entry has the full help menu (gems, voting, rank, map rotation, FAQ). `!commands` opens the command reference. |
+| `!dropweapon` | | Drops the robot, giant or Legend weapon in your hands and gives you your own weapon back. TF2's drop item key (`L` unless you changed it) does the same. |
+| `!help` | `!h`, `!helpmenu` | Opens the [help menu](#new-players). `!commands` opens the command reference. |
 
 ## Moderation and voting
 
@@ -57,7 +66,7 @@ These commands come from community plugins that ship with every titan.tf server.
 | `!votekick` | GameVoting | Starts a vote to kick a player. |
 | `!voteban` | GameVoting | Starts a vote to ban a player. |
 
-The **Vote** entry of the `!help` menu also lists a vote to mute a player.
+`!votemute` starts a vote to mute a player.
 
 <Callout type="warn">
   Abusing `/calladmin` or the voting commands is against the [rules](/docs/rules).
@@ -117,7 +126,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 176 commands, 463 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 185 commands, 476 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -201,6 +210,7 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | `!ref` | `!refresh` | Re-roll random slots and reload your loadout |
 | `!preset <A-H\|1-8>` |  | Switch loadout preset: sm_preset \<A-H\|1-8\> |
 | `!titles` | `!title` | Pick the title you show, or None |
+| `!ragdoll` | `!ragdolls` | Pick how your body looks when you die, and those of your kills |
 | `!pre <item id>` | `!preview` | Preview an item: sm_preview \<item id\> |
 | `!store` |  | The store hub |
 | `!trade` | `!to`, `!trader`, `!trading`, `!tradeoffer`, `!tradeoffers` | Send a trade request to a player on this server |
@@ -251,7 +261,7 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | --- | --- | --- |
 | `!rq <message>` |  | Report the contract chosen in the !mycontracts menu: !rq \<message\> |
 | `!cqr` |  | Cancel a contract report. |
-| `!mycontracts` | `!q`, `!quest`, `!quests` | Show your contracts. |
+| `!mycontracts` | `!q`, `!quest`, `!quests` | Open your daily contracts. |
 
 ### Battle pass
 
@@ -263,13 +273,13 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!challenges` | `!cha`, `!challenge` | Open the challenges menu. |
+| `!challenges` | `!cha`, `!challenge` | Open your campaign contracts. |
 
 ### Contracts
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the ConTracker: take contracts for rewards. |
+| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu. |
 
 ### In-game casino
 
@@ -301,7 +311,7 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | `!cmd` | `!cmds`, `!command` | Open the command reference. |
 | `!commands <words>` |  | Open the command reference, or search it: !commands \<words\>. |
 | `!ds` | `!disc`, `!discord` | Join our Discord. |
-| `!pu` | `!premium`, `!dl`, `!download`, `!downloads` | Open the downloads page. |
+| `!pu` | `!premium`, `!dl`, `!download`, `!downloads`, `!launcher` | Open the downloads page. |
 | `!forum` | `!forums` | Open the forums. |
 | `!gr` | `!group`, `!steam`, `!steamg`, `!community` | Open the Steam group. |
 | `!tiers` | `!ranks`, `!levels` | Open the levels table. |
@@ -367,6 +377,9 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | `!speak` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu |
 | `!radio` | `!stopradio`, `!listen` | Open the radio |
 | `!radiovolume <percent 10-100>` | `!radiovol` | Set the radio volume: \<percent 10-100\> |
+| `!footprints` | `!footsteps` | Pick the footprints you leave behind |
+| `!ks <number 0-100>` |  | Set the killstreak you spawn with: \<number 0-100\> |
+| `!sheen` | `!sheens` | Pick your killstreak sheen and killstreaker |
 
 ### Mann vs. Machine
 
@@ -375,17 +388,19 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | `!mission [popfile]` |  | Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile] |
 | `!missions` |  | Open the mission menu of this MvM map |
 | `!upgrades` |  | Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks) |
-| `!autoupgrade` |  | Turn MvM auto-upgrade on or off: it spends your cash on your class's upgrade plan |
+| `!autoupgrade` |  | Turn MvM auto-upgrade on or off: it spends your MvM cash on your class's upgrades for you |
+| `!upgradeorder` |  | Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades |
 | `!chaos` |  | Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla) |
 | `!fastmode` |  | Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own |
 | `!spot` |  | Mark the nearest robots of the wave for a few seconds (MvM) |
 | `!mvmmod` |  | MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins) |
+| `!times` |  | The times of this MvM run's waves, the best ones, and the run timer on your screen |
 
 ### Mann vs. Machine
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!mvmc` | `!machallenges` | This map's MvM challenges and how far the team is |
+| `!mvmc` | `!machallenges` | This map's bonus goals and how far the team is |
 
 ### Dodgeball
 
@@ -413,12 +428,20 @@ Every command the titan.tf server plugins register for players: 176 commands, 46
 | --- | --- | --- |
 | `!rate` |  | Rate the current map (1 to 5 stars) |
 | `!rating` |  | Show the current map's rating |
+| `!feedback <text>` |  | Tell staff what you think of the current map: !feedback \<text\> |
 
 ### Defeat the 7 Legends
 
 | Command | Aliases | Description |
 | --- | --- | --- |
+| `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |
 | `!raids` |  | List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect |
+
+### titan-robotweapons
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |
 
 {/* generated:commands:end */}
 

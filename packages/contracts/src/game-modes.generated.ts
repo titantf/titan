@@ -4,10 +4,11 @@
 /** Named sets of standard LAW codes, separated by spaces. */
 export const GAME_MODE_SETS: Record<string, string> = {
 	combat:
-		"kill kill_airborne kill_airborne_while kill_crit kill_environment kill_minicrit kill_rocketjump kill_silent kill_all outlive assist assist_crit assist_kill_airborne assist_kill_airborne_while assist_minicrit damage headshot_damage absorb_damage resist_damage deflect direct_projectile dominate ignite stun daze_end stomp backstab_block",
+		"kill kill_airborne kill_airborne_while kill_crit kill_environment kill_minicrit kill_rocketjump kill_silent kill_all assist assist_crit assist_kill_airborne assist_kill_airborne_while assist_minicrit damage headshot_damage absorb_damage resist_damage deflect direct_projectile dominate ignite stun daze_end stomp backstab_block",
 	engineer:
 		"kill_sentry assist_sentry heal_building destroy_building destroy_building_while sap_building teleport teleport_distance",
 	event: "kill_skeleton pumpkin_grab collect_soul",
+	lastlife: "outlive",
 	movement:
 		"rocket_jump rocket_jump_land sticky_jump sticky_jump_land jetpack jetpack_land",
 	mvm: "kill_bomb_carrier kill_bomb_carrier_lvl1 kill_bomb_carrier_lvl2 kill_bomb_carrier_lvl3 kill_deliver_bomb reset_bomb destroy_tank damage_tank use_powerup share_powerup play_wave win_wave complete_mission complete_ma_episode shield_damage sentrybuster_detonate collect_money revive_player top_damage top_damage_top1 top_damage_top2 top_damage_top3",
@@ -34,7 +35,7 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Battle Royale",
 		servertypes: "",
-		sets: "combat support movement round",
+		sets: "combat support movement round lastlife",
 	},
 	{
 		id: "boss-fight",
@@ -55,7 +56,8 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Class Wars",
 		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
+		sets:
+			"combat support engineer objective movement round worldboss event lastlife",
 	},
 	{
 		id: "combat-surf",
@@ -76,14 +78,14 @@ export const GAME_MODE_LIST = [
 		law: "kill assist damage",
 		name: "Deathrun",
 		servertypes: "",
-		sets: "movement round",
+		sets: "movement round lastlife",
 	},
 	{
 		id: "dodgeball",
 		law: "kill assist damage deflect dominate",
 		name: "Dodgeball",
 		servertypes: "",
-		sets: "round",
+		sets: "round lastlife",
 	},
 	{
 		id: "fort-wars",
@@ -97,14 +99,14 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Fortress Royale",
 		servertypes: "",
-		sets: "combat support movement round",
+		sets: "combat support movement round lastlife",
 	},
 	{
 		id: "freakfortress",
 		law: "",
 		name: "Freak Fortress x10",
 		servertypes: "*Freak Fortress*",
-		sets: "combat support engineer movement round",
+		sets: "combat support engineer movement round lastlife",
 	},
 	{
 		id: "glass-attack",
@@ -146,7 +148,7 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Jailbreak",
 		servertypes: "",
-		sets: "combat support movement round",
+		sets: "combat support movement round lastlife",
 	},
 	{
 		id: "jump",
@@ -216,7 +218,7 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Official VS Saxton Hale",
 		servertypes: "*VS Saxton Hale*",
-		sets: "combat support engineer movement round",
+		sets: "combat support engineer movement round lastlife",
 	},
 	{
 		id: "player-destruction",
@@ -230,7 +232,7 @@ export const GAME_MODE_LIST = [
 		law: "kill assist damage ignite",
 		name: "Prop Hunt",
 		servertypes: "",
-		sets: "movement round",
+		sets: "movement round lastlife",
 	},
 	{
 		id: "randomizer",
@@ -265,7 +267,7 @@ export const GAME_MODE_LIST = [
 		law: "sf_escape sf_finditem",
 		name: "Slender Fortress",
 		servertypes: "",
-		sets: "round",
+		sets: "round lastlife",
 	},
 	{
 		id: "slide",
@@ -314,14 +316,14 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "TF:GO",
 		servertypes: "",
-		sets: "combat support movement round",
+		sets: "combat support movement round lastlife",
 	},
 	{
 		id: "the-hidden",
 		law: "",
 		name: "The Hidden",
 		servertypes: "",
-		sets: "combat support movement round",
+		sets: "combat support movement round lastlife",
 	},
 	{
 		id: "the-hunted",

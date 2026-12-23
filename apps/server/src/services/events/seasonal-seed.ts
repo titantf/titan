@@ -28,13 +28,13 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 		],
 		published: true,
 		rewards: [
-			"1 year of Titan+ for finishing all five Smissmas challenges.",
+			"1 year of Titan+ for finishing all five Smissmas goals.",
 			"A door a day from 1 to 25 December on the Advent calendar, with 1 month of Titan+ behind door 25.",
 			"A gift from another player in Secret Santa, opened on 25 December.",
 		],
 		startsAt: new Date(CHRISTMAS_2026.from),
 		summary:
-			"Snow on the site, an Advent calendar, a gift exchange and five Smissmas challenges to finish on our servers.",
+			"Snow on the site, an Advent calendar, a gift exchange and five Smissmas goals to finish on our servers.",
 		title: "Smissmas 2026",
 	},
 	{
@@ -62,7 +62,7 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 		published: true,
 		rewards: [
 			"300 XP for every player on the server each time MONOCULUS or Merasmus falls on an Orange map.",
-			"Halloween jobs on the contract board.",
+			"Halloween contracts on the Contract market.",
 		],
 		startsAt: new Date(Date.UTC(2027, 9, 1)),
 		summary:

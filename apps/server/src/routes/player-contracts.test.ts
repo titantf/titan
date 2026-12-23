@@ -1,8 +1,9 @@
 // HTTP checks of /api/player-contracts: create funds the job once per
 // Idempotency-Key, every author gate and money limit answers with its own
 // code, text is cleaned and the blocklist refuses abuse, tasks outside the
-// allowlist or goal range are refused, pending jobs are private, and the
-// staff queue and actions need a moderator and are logged.
+// allowlist or goal range are refused, pending jobs are private, the staff
+// queue and actions need a moderator and are logged, and item rewards come
+// from the author's own items unless the author is staff.
 import {
 	afterAll,
 	beforeAll,
@@ -14,6 +15,7 @@ import {
 } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
+import type { RewardItems } from "@hype/contracts/item-rewards";
 import type {
 	PlayerContractCreateResult,
 	PlayerContractDetail,
@@ -23,10 +25,12 @@ import type {
 } from "@hype/contracts/player-contracts";
 import {
 	BanModel,
+	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
 	PlayerContractModel,
 	ServerLogModel,
+	StoreItemModel,
 } from "@hype/db";
 import { Hono } from "hono";
 
@@ -148,7 +152,7 @@ describe("POST /api/player-contracts", () => {
 		};
 		expect(err.error.code).toBe("PLAYER_CONTRACT_NOT_ELIGIBLE");
 		expect(err.error.message).toBe(
-			"You need level 10 to post a job. You are level 9."
+			"You need level 10 to post a workshop contract. You are level 9."
 		);
 		const young = await makeProfile({ credits: 10_000, days: 13 });
 		expect(await codeOf(await send("POST", "/", young.userId, design()))).toBe(
@@ -235,6 +239,64 @@ describe("POST /api/player-contracts", () => {
 			"heal",
 			"kill",
 		]);
+	});
+});
+
+describe("item rewards", () => {
+	test("a player offers and gives their own items", async () => {
+		const [hat, other] = await StoreItemModel.create([
+			{ name: "Party Hat", quality: "Rare", type: "Miscellaneous" },
+			{ name: "Party Horn", quality: "Rare", type: "Miscellaneous" },
+		]);
+		const { userId } = await makeProfile({ credits: 10_000 });
+		await InventoryItemModel.insertMany(
+			Array.from({ length: 6 }, () => ({ itemId: hat?._id, userId }))
+		);
+		expect((await send("GET", "/reward-items", null)).status).toBe(401);
+		const list = async (role: string, q = "") =>
+			(await (
+				await send("GET", `/reward-items?q=${q}`, userId, null, { role })
+			).json()) as RewardItems;
+		const own = await list("user", "party");
+		expect(own.source).toBe("inventory");
+		expect(own.items).toMatchObject([
+			{ available: 6, id: String(hat?._id), name: "Party Hat" },
+		]);
+		const staff = await list("mod", "party");
+		expect(staff.source).toBe("catalogue");
+		expect(staff.items.map((item) => item.available)).toEqual([null, null]);
+
+		const notOwned = design({
+			itemRewards: [{ itemId: String(other?._id), quantity: 1 }],
+		});
+		const refused = await send("POST", "/", userId, notOwned);
+		expect(refused.status).toBe(409);
+		expect(await codeOf(refused)).toBe("REWARD_ITEMS_SHORT");
+		const nothing = design({ rewardCents: 0 });
+		expect(await codeOf(await send("POST", "/", userId, nothing))).toBe(
+			"PLAYER_CONTRACT_INVALID"
+		);
+		expect(await creditsOf(userId)).toBe(10_000);
+
+		const res = await send(
+			"POST",
+			"/",
+			userId,
+			design({
+				itemRewards: [{ itemId: String(hat?._id), quantity: 2 }],
+				rewardCents: 0,
+			})
+		);
+		expect(res.status).toBe(201);
+		const { contract } = (await res.json()) as PlayerContractCreateResult;
+		expect(contract.itemRewards).toMatchObject([
+			{ label: "2 Rare Party Hats", quantity: 2 },
+		]);
+		expect(await InventoryItemModel.countDocuments({ userId })).toBe(0);
+		const detail = (await (
+			await send("GET", `/${contract.id}`, userId)
+		).json()) as PlayerContractDetail;
+		expect(detail.ledger).toMatchObject({ itemsHeld: 6, poolCents: 0 });
 	});
 });
 

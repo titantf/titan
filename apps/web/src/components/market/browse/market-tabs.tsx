@@ -5,6 +5,7 @@ import { MARKET_PAGES, type MarketPage } from "@/config/market-pages";
 import { isNavVisible } from "@/config/nav-rules";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { viewerOf } from "@/lib/staff-role";
 
 import { type MarketTab, type MarketView, marketViewQuery } from "./filters";
 
@@ -37,7 +38,7 @@ function tabItem(page: MarketPage, inPlace?: InPlace): SubNavItem {
  * new tab or shared. The row scrolls sideways on a narrow phone.
  */
 export function MarketTabs({ inPlace }: { inPlace?: InPlace }) {
-	const viewer = useMe().data?.user ?? null;
+	const viewer = viewerOf(useMe().data);
 	const flags = useFlags();
 	const items = MARKET_PAGES.filter((page) =>
 		isNavVisible(page, viewer, flags)

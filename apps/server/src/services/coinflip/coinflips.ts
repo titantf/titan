@@ -18,6 +18,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
 
 import { assertNotBanned } from "../core/bans";
+import { shareCoinflipWin } from "../social/moment-events";
 import { CoinflipError } from "./errors";
 import {
 	awardStake,
@@ -249,6 +250,11 @@ async function announceResult(
 			},
 		],
 		{ session }
+	);
+	await shareCoinflipWin(
+		winnerId,
+		{ number: cf.number, valueCents: joiner.total + cf.hostSum },
+		{ now, refId: String(cf._id), refType: "Coinflip", session }
 	);
 }
 

@@ -6,6 +6,7 @@
  * Used by every preview of the Item Designer and by the submission page.
  * No hooks: it renders on the server too.
  */
+import { starTag } from "@hype/contracts/item-effects";
 import type { TagSegment } from "@hype/contracts/workshop-tags";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -18,7 +19,7 @@ import {
 	teamColor,
 } from "./chat-colors";
 
-/** A chat line keeps its spaces (the plugin prints two after "(TEAM)"). */
+/** A chat line keeps the spaces of its text. */
 const LINE = "whitespace-pre-wrap break-words";
 
 /** A piece of a line in one colour. */
@@ -34,7 +35,7 @@ export function Ink({
 
 /** What a player's items change about their chat lines. */
 export interface ChatLook {
-	/** *DEAD* Tag: shown instead of `*DEAD*`. */
+	/** *DEAD* Tag: shown instead of `*DEAD*`, between the same stars. */
 	deadTag?: { color: string; text: string } | null;
 	/** Prefix Divider: shown instead of ` : ` between the name and the message. */
 	divider?: { color: string; text: string } | null;
@@ -42,7 +43,7 @@ export interface ChatLook {
 	messageColor?: string | null;
 	/** Name Dye: the colour of the name on this line's team. */
 	nameColor?: string | null;
-	/** Spectator Tag: in front of the name while spectating. */
+	/** Spectator Tag: shown instead of `*SPEC*`, between the same stars. */
 	specTag?: { color: string; text: string } | null;
 	/** Name Tag: coloured runs, and whether it goes after the name. */
 	tag?: { afterName: boolean; segments: readonly TagSegment[] } | null;
@@ -63,32 +64,38 @@ export function Runs({ segments }: { segments: readonly TagSegment[] }) {
 }
 
 /**
- * The state in front of a line (`Say_StateTag`): the *DEAD* Tag or `*DEAD* `
- * while dead, the Spectator Tag while spectating (nothing without one).
+ * The state in front of a line (`Titan_ChatState`): `*DEAD*` while dead,
+ * `*SPEC*` while spectating, or the equipped tag between the same stars, and
+ * `(TEAM)` right after it in team chat.
  */
 function StatePrefix({
 	dead,
 	look,
 	spectating,
+	teamOnly,
 }: {
 	dead: boolean;
 	look: ChatLook;
 	spectating: boolean;
+	teamOnly: boolean;
 }) {
-	if (dead && !spectating) {
-		return look.deadTag?.text ? (
-			<Ink color={look.deadTag.color}>{`${look.deadTag.text} `}</Ink>
-		) : (
-			<Ink color={TF2_DEFAULT}>*DEAD* </Ink>
-		);
-	}
-	return spectating && look.specTag?.text ? (
-		<Ink color={look.specTag.color}>{`${look.specTag.text} `}</Ink>
+	const own = spectating ? look.specTag : look.deadTag;
+	const state =
+		dead || spectating ? (
+			<Ink color={own?.text ? own.color : TF2_DEFAULT}>
+				{starTag(own?.text, spectating ? "*SPEC*" : "*DEAD*")}
+			</Ink>
+		) : null;
+	return state || teamOnly ? (
+		<>
+			{state}
+			<Ink color={TF2_DEFAULT}>{teamOnly ? "(TEAM) " : " "}</Ink>
+		</>
 	) : null;
 }
 
 /**
- * One chat line: `*DEAD* (TEAM) Tag Name : message`, in the order and
+ * One chat line: `*DEAD*(TEAM) Tag Name : message`, in the order and
  * spacing the plugin builds it (`titan-chat/say.sp`); a Prefix Divider takes
  * the place of the ` : `.
  */
@@ -112,8 +119,12 @@ export function Tf2ChatLine({
 	const spectating = team === "spec";
 	return (
 		<p className={LINE}>
-			<StatePrefix dead={dead} look={look} spectating={spectating} />
-			{teamOnly ? <Ink color={TF2_DEFAULT}>(TEAM) </Ink> : null}
+			<StatePrefix
+				dead={dead}
+				look={look}
+				spectating={spectating}
+				teamOnly={teamOnly}
+			/>
 			{tagRuns && !tag?.afterName ? <>{tagRuns} </> : null}
 			<Ink color={look.nameColor ?? teamColor(team)}>{name}</Ink>
 			{tagRuns && tag?.afterName ? <> {tagRuns}</> : null}

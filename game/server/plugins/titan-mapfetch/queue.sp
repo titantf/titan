@@ -157,7 +157,7 @@ public void OnEnsureResponse(HTTPResponse response, any value, const char[] erro
 	{
 		if (StrEqual(status, "not_found"))
 		{
-			strcopy(reason, sizeof(reason), "no map has that name on this server, the titan FastDL or the Workshop map list");
+			strcopy(reason, sizeof(reason), "no map has that name on this server, the Titan FastDL or the Workshop map list");
 		}
 		else if (StrEqual(status, "no_space"))
 		{

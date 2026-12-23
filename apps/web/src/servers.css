@@ -50,6 +50,7 @@
 	[data-mode="machineattacks"] {
 		--mode: var(--accent-cyan);
 	}
+	[data-mode="idle"],
 	[data-mode="chill"] {
 		--mode: var(--accent-brown);
 	}

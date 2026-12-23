@@ -7,12 +7,17 @@ import type { ReactNode } from "react";
  */
 export type Tone = "neutral" | "good" | "wait" | "bad" | "accent";
 
+/*
+ * On light, `good` and `wait` sit on their own opaque tint of the page colour:
+ * a see-through one on a card, or on a hovered row, takes the text under
+ * 4.5:1 (#1500). Like this it is 4.6:1 on every surface.
+ */
 const TONE: Record<Tone, string> = {
 	accent: "bg-brand/18 text-brand-text",
 	bad: "bg-destructive/14 text-destructive",
-	good: "bg-success/14 text-success",
+	good: "bg-[color-mix(in_srgb,var(--success)_14%,var(--background))] text-success dark:bg-success/14",
 	neutral: "bg-tint text-muted-foreground",
-	wait: "bg-warning/16 text-warning",
+	wait: "bg-[color-mix(in_srgb,var(--warning)_12%,var(--background))] text-warning dark:bg-warning/16",
 };
 
 const DOT: Record<Tone, string> = {

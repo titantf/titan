@@ -92,7 +92,7 @@ export function CommandsTable({
 				</Empty>
 			) : null}
 			{filtered.length > 0 ? (
-				<div className="rounded-lg border">
+				<div className="rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>

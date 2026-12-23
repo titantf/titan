@@ -305,7 +305,7 @@ export function Outpost() {
 			<PageHeader
 				actions={show === "post" && !address.trade ? null : post}
 				className="pb-0"
-				description="Trade titan and TF2 items with other players: say what you have and what you want, then swap item for item."
+				description="Trade Titan and TF2 items with other players: say what you have and what you want, then swap item for item."
 				title="The Outpost"
 			/>
 			<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">

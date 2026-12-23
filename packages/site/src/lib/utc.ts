@@ -1,11 +1,18 @@
 /**
- * UTC date helpers. Titan runs on one clock: every schedule, reset and staff
- * record is in UTC. The staff console prints times in UTC with the label, so
- * two staff members in different countries read the same line; the viewer's
- * own time goes in the tooltip.
+ * Date helpers of the staff console and the forms. Every schedule, reset and
+ * staff record is stored in UTC; staff read and type them on their own clock
+ * (`formatViewer…`, `toViewerInput`, `fromViewerInput`: the zone from
+ * Settings, #1476), each time with its zone beside it. The `Utc` helpers are
+ * for what stays in UTC: exports, day totals and text the server renders.
  */
 
-import { zonedFormat } from "./zone";
+import {
+	viewerZone,
+	wallToInstant,
+	zonedFormat,
+	zoneLabel,
+	zoneOffset,
+} from "./zone";
 
 export type DateInput = string | number | Date | null | undefined;
 
@@ -25,15 +32,18 @@ const UTC_WEEKDAY = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "UTC",
 	weekday: "short",
 });
-const LOCAL = zonedFormat("en-GB", {
+const VIEWER_DATE = zonedFormat("en-GB", {
 	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+const VIEWER_TIME = zonedFormat("en-GB", {
 	hour: "2-digit",
 	hourCycle: "h23",
 	minute: "2-digit",
-	month: "short",
-	timeZoneName: "short",
-	year: "numeric",
 });
+const VIEWER_WEEKDAY = zonedFormat("en-GB", { weekday: "short" });
+const MINUTE = 60_000;
 
 /**
  * A real date, or null for an empty or invalid value. The one check every
@@ -88,13 +98,29 @@ export function formatUtcLong(value: DateInput): string {
 	return date ? `${UTC_WEEKDAY.format(date)} ${formatUtcDateTime(date)}` : "";
 }
 
+/** "1 Dec 2026" on the viewer's clock. Empty or invalid → "". */
+export function formatViewerDate(value: DateInput): string {
+	const date = validDate(value);
+	return date ? VIEWER_DATE.format(date) : "";
+}
+
 /**
- * The same instant on the viewer's clock (their account's zone, else the
- * browser's), for tooltips: "1 Dec 2026, 11:41 GMT+8".
+ * "1 Dec 2026, 11:41 SGT" on the viewer's clock (the zone from Settings,
+ * else the browser's). Empty or invalid → "".
  */
 export function formatViewerDateTime(value: DateInput): string {
 	const date = validDate(value);
-	return date ? LOCAL.format(date) : "";
+	return date
+		? `${VIEWER_DATE.format(date)}, ${VIEWER_TIME.format(date)} ${zoneLabel(date)}`
+		: "";
+}
+
+/** "Tue 1 Dec 2026, 11:41 SGT", for schedule previews. */
+export function formatViewerLong(value: DateInput): string {
+	const date = validDate(value);
+	return date
+		? `${VIEWER_WEEKDAY.format(date)} ${formatViewerDateTime(date)}`
+		: "";
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -134,6 +160,33 @@ export function fromUtcInputValue(value: string): string | null {
 		return null;
 	}
 	return date.toISOString();
+}
+
+/**
+ * Value for `<input type="datetime-local">` on the viewer's clock (or in
+ * `zone`): "2026-12-01T11:41". Name the zone beside the field (`zonePlace`).
+ */
+export function toViewerInput(
+	value: DateInput,
+	zone: string = viewerZone()
+): string {
+	const date = validDate(value);
+	return date
+		? toUtcInputValue(
+				date.getTime() + zoneOffset(date.getTime(), zone) * MINUTE
+			)
+		: "";
+}
+
+/** Reads a `datetime-local` value typed on the viewer's clock → the ISO instant, or null. */
+export function fromViewerInput(
+	value: string,
+	zone: string = viewerZone()
+): string | null {
+	const wall = fromUtcInputValue(value);
+	return wall
+		? new Date(wallToInstant(Date.parse(wall), zone)).toISOString()
+		: null;
 }
 
 /** Start of the UTC day of `value` (00:00:00.000 UTC). */

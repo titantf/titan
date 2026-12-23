@@ -50,6 +50,27 @@ describe("the cookie", () => {
 		expect(value.length).toBeLessThan(600);
 	});
 
+	test("keeps the account menu and its submenus too", () => {
+		const moved: SavedNav = {
+			layout: {
+				...layout(),
+				sections: [
+					...layout().sections,
+					{ hidden: [], id: "menu", order: ["menu.help", "insights"] },
+					{ hidden: ["terms"], id: "legal", order: [] },
+				],
+			},
+			owner: "u1",
+		};
+		expect(parseNav(serializeNav(moved))).toEqual(moved);
+	});
+
+	test("an address elsewhere has an id a cookie can hold", () => {
+		expect(navId("https://github.com/titantf/titan/releases")).toBe(
+			"github.com.titantf.titan.releases"
+		);
+	});
+
 	test("anything else is no layout", () => {
 		for (const value of [
 			undefined,
@@ -57,6 +78,10 @@ describe("the cookie", () => {
 			"1~zz",
 			"2~abc~~chat~",
 			"1~abc~~chat~~extra",
+			"2~abc~",
+			"2~abc~~~chat~",
+			"2~abc~~menu~chat~~menu~forum~",
+			"2~abc~~not an id~chat~",
 			"1~~~chat~",
 			"1~-5~~chat~",
 			"1~abc~not an id~chat~",

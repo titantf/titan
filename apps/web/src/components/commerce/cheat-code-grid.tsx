@@ -14,10 +14,10 @@ import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
 import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemCard } from "./item-card";
+import { ITEM_TILES } from "./item-tiles";
 import type { GiftShop, PurchaseResult } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -76,7 +76,7 @@ export function CheatCodeGrid() {
 						game from your inventory. Personal codes change only how you look or
 						sound; shared codes give everyone on the server the same effect.
 					</p>
-					<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+					<div className={ITEM_TILES}>
 						{shop.cheatcodes.map((item) => (
 							<ItemCard
 								footer={

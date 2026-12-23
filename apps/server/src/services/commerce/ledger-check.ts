@@ -73,31 +73,45 @@ const totalsOf = (doc: TotalsDoc, currency?: LedgerCurrency): Totals => ({
 	userId: doc._id.userId,
 });
 
-/** The check of one currency. */
+/**
+ * How far `value` is from `other`, in whole numbers. Scores from the old site
+ * can hold a fraction of an XP, which every row since then carries along in
+ * its balance, and adding fractions up leaves rounding noise. That is no
+ * change of the balance, so less than half a point is no difference (#1556).
+ */
+const wholeGap = (value: number, other: number): number =>
+	Math.round(value - other) || 0;
+
+/**
+ * The check of one currency. Every number in the answer is whole, and the
+ * numbers differ by exactly the gap between them.
+ */
 export function checkLine(
 	currency: LedgerCurrency,
 	balance: number,
 	totals: Totals | undefined
 ): LedgerCheckLine {
+	const whole = Math.round(balance);
 	if (!totals) {
 		return {
-			balance,
+			balance: whole,
 			currency,
 			last: null,
-			ledger: balance,
+			ledger: whole,
 			ok: true,
-			opening: balance,
+			opening: whole,
 			rows: 0,
 		};
 	}
-	const ledger = totals.opening + totals.sum;
+	const off = wholeGap(balance, totals.opening + totals.sum);
+	const lastOff = wholeGap(balance, totals.last);
 	return {
-		balance,
+		balance: whole,
 		currency,
-		last: totals.last,
-		ledger,
-		ok: ledger === balance && totals.last === balance,
-		opening: totals.opening,
+		last: whole - lastOff,
+		ledger: whole - off,
+		ok: off === 0 && lastOff === 0,
+		opening: Math.round(totals.opening),
 		rows: totals.rows,
 	};
 }

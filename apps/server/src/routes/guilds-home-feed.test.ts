@@ -37,6 +37,8 @@ let left: TestUser;
 /** A public post older than every guild post (the `after` anchor). */
 let anchor: string;
 let founded: string;
+/** The feed's posts about who joined the guild (#755). */
+let joins: string[];
 /** Guild-only, by the member. */
 let only: string;
 /** For everyone, by the officer. */
@@ -80,6 +82,12 @@ beforeAll(async () => {
 		refId: guild.id,
 	}).lean();
 	founded = String(founding?._id);
+	const joined = await PostModel.find({
+		kind: "guild_joined",
+		refId: guild.id,
+	}).lean();
+	joins = joined.map((post) => String(post._id));
+	expect(joins).toHaveLength(3);
 	only = await write(member, `${SECRET} for the guild`, true);
 	open = await write(officer, "Hello everyone from the guild", false);
 	const res = await callApi("POST", "/api/social/posts", outsider, {
@@ -111,14 +119,14 @@ describe("members", () => {
 		expect(byId(mine, only)).toBeDefined();
 	});
 
-	test("the Guild scope is their guild's posts and its founding post", async () => {
+	test("the Guild scope is their guild's posts, its founding and who joined", async () => {
 		const items = await feed(member, "limit=50&scope=guild");
 		expect(new Set(items.map((p) => p.id))).toEqual(
-			new Set([only, open, founded])
+			new Set([only, open, founded, ...joins])
 		);
 		const newer = await feed(member, `after=${anchor}&scope=guild`);
 		expect(new Set(newer.map((p) => p.id))).toEqual(
-			new Set([only, open, founded])
+			new Set([only, open, founded, ...joins])
 		);
 	});
 
@@ -147,6 +155,10 @@ describe("members", () => {
 		expect(pin.status).toBe(200);
 		const pinned = byId(await feed(member, "limit=50"), only);
 		expect(pinned?.guild?.pinned).toBe(true);
+		// Read on its own (its page, the dialog) it says so too (#1575).
+		const own = await callApi("GET", `/api/social/posts/${only}`, member);
+		const { post } = (await own.json()) as { post: FeedPost };
+		expect(post.guild).toMatchObject({ pinned: true, tag: guild.tag });
 		const gone = await call("DELETE", `/${guild.tag}/posts/${open}`, owner);
 		expect(gone.status).toBe(200);
 		for (const scope of ["all", "guild"]) {

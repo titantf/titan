@@ -2,7 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import type { UserHit } from "@/components/core/types";
 import { PlayerName } from "@/components/flair/player-name";
-import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -55,7 +55,9 @@ export function UserChip({
 					rebirths={user.rebirths}
 					steamId={user.steamId}
 				/>
-			) : null}
+			) : (
+				<PlayerRole steamId={user.steamId} />
+			)}
 		</PlayerLink>
 	);
 }

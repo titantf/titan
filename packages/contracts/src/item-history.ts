@@ -3,6 +3,7 @@
 // and native import the inferred types.
 import { z } from "zod";
 
+import { bountyHeadSchema } from "./bounty-head";
 import {
 	DROP_HOWS,
 	type DropHow,
@@ -136,6 +137,8 @@ export const historyItemSchema = z.object({
 	name: z.string(),
 	quality: z.string(),
 	type: z.string(),
+	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
+	effect: z.string().nullable().optional(),
 });
 export type HistoryItem = z.infer<typeof historyItemSchema>;
 
@@ -236,6 +239,8 @@ export const itemHistorySchema = z.object({
 	events: z.array(historyEventSchema),
 	/** Set when the copy came as a gift, a giveaway prize or a staff grant. */
 	gift: itemGiftSchema.nullable().optional(),
+	/** Whose head this is, when the copy is a Bounty Head (#52). */
+	head: bountyHeadSchema.nullable().optional(),
 	item: historyItemSchema.extend({ description: z.string() }),
 	nextCursor: z.string().nullable(),
 	/** Owners newest first, the latest OWNERS_LIMIT (`stats.owners` counts them all). */

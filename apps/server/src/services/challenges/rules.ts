@@ -110,22 +110,29 @@ export type { SetBucket } from "@hype/contracts/challenges";
 export const isLive = (set: SetWindow, now: Date): boolean =>
 	isUnlocked(set, now) && !isExpired(set, now);
 
-/** An event set: players start it by redeeming its event code. */
-export const isEventSet = (set: { code?: string | null }): boolean =>
-	(set.code ?? "") !== "";
+/** What makes a set an event set. */
+export interface EventLink {
+	code?: string | null;
+	/** The event it is the campaign of (#1495). */
+	eventId?: unknown;
+}
+
+/**
+ * An event set: players start it by redeeming its event code, or the campaign
+ * of an event by joining the event's server.
+ */
+export const isEventSet = (set: EventLink): boolean =>
+	(set.code ?? "") !== "" || Boolean(set.eventId);
 
 /**
  * A set that starts on its own for every player (#644): enabled, past its
  * unlock time, not expired and not an event set. No player or staff action:
  * the `challenges-auto-start` job gives players its challenges.
  */
-export const startsOnItsOwn = (
-	set: SetWindow & { code?: string | null },
-	now: Date
-): boolean => isLive(set, now) && !isEventSet(set);
+export const startsOnItsOwn = (set: SetWindow & EventLink, now: Date) =>
+	isLive(set, now) && !isEventSet(set);
 
-export interface GameSlot {
-	code?: string | null;
+export interface GameSlot extends EventLink {
 	expiresAt?: Date | null;
 	pinned: boolean;
 	unlockAt?: Date | null;
@@ -157,21 +164,24 @@ export function gamePriority(a: GameSlot, b: GameSlot): number {
 /**
  * Which hub tabs a set appears in for a user, given the user's rows for the
  * set (load_challenges.php):
- * - available: no rows, live, no event code;
+ * - available: no rows, live, not an event set;
  * - active: has active rows, live, not all rows completed;
  * - disabled: has disabled rows, not all rows completed;
- * - completed: has rows and all are completed;
+ * - completed: has rows and all are completed. A live set with challenges the
+ *   player has no row for yet (`total`) is still active: the rows come when
+ *   they next join a server (auto-start.ts);
  * - expired: has active rows and the set expired.
  */
 export function setBuckets(
-	set: SetWindow & { code: string },
+	set: SetWindow & EventLink,
 	statuses: readonly UserChallengeStatus[],
-	now: Date
+	now: Date,
+	total = statuses.length
 ): SetBucket[] {
 	const buckets: SetBucket[] = [];
 	const live = isLive(set, now);
 	if (statuses.length === 0) {
-		if (live && set.code === "") {
+		if (live && !isEventSet(set)) {
 			buckets.push("available");
 		}
 		return buckets;
@@ -179,7 +189,7 @@ export function setBuckets(
 	const completed = statuses.filter((s) => s === "completed").length;
 	const allCompleted = completed === statuses.length;
 	if (allCompleted) {
-		buckets.push("completed");
+		buckets.push(live && statuses.length < total ? "active" : "completed");
 		return buckets;
 	}
 	const hasActive = statuses.includes("active");

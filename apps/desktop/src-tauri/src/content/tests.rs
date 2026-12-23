@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use super::staged::is_staged;
 use super::*;
 
 #[tokio::test]
@@ -33,6 +34,18 @@ async fn swap_rolls_back_when_staging_is_missing() {
     assert!(err.to_string().contains("core"), "error names the path: {err}");
     assert_eq!(std::fs::read_to_string(target.join("keep.txt")).expect("restored"), "installed");
     assert!(!old.exists());
+}
+
+#[test]
+fn a_pack_in_use_is_replaced_only_while_tf2_is_closed() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let there = dir.path();
+    let refused = check_replace(there, false, || Some(true));
+    assert!(matches!(refused, Err(AppError::GameRunning)));
+    assert!(check_replace(there, false, || Some(false)).is_ok());
+    assert!(check_replace(there, false, || None).is_ok(), "Steam doesn't say");
+    assert!(check_replace(there, true, || Some(true)).is_ok(), "turned off");
+    assert!(check_replace(&there.join("new"), false, || Some(true)).is_ok(), "a first install");
 }
 
 #[tokio::test]

@@ -8,6 +8,7 @@ import {
 	flairPriceCents,
 	formatFlairCredits,
 } from "@hype/contracts/flair-catalog";
+import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import {
 	formatPlay,
 	HOURS,
@@ -29,10 +30,11 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import {
+	lookItemId,
 	SITE_SHELF_HREF,
-	siteShopHref,
 } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
+import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { tryOn } from "@/components/flair/flair-model";
 import {
 	FlairPicture,
@@ -48,18 +50,24 @@ import { ChoiceTile } from "./look-tiles";
 
 /**
  * What a press on a locked (or not wearable) tile says: how to get the item
- * and, for one sold for credits, a link to its Shop entry. An earned item has
- * no link: its text says how to earn it.
+ * and, for one sold for credits, its shop item, bought here in the shop's own
+ * window. An earned item has neither: its text says how to earn it.
  */
 export interface LockedNote {
 	href?: string;
+	/** The shop item its button opens. */
+	itemId?: string;
 	label?: string;
 	text: string;
 }
 
-const SHOP_LINK = "View in the Shop";
+/** The button of an item sold for credits, or nothing. */
+const saleOf = (ref: string): Pick<LockedNote, "itemId" | "label"> => {
+	const itemId = lookItemId(ref);
+	return itemId === null ? {} : { itemId, label: "See and buy" };
+};
 
-/** The note of a locked Flair tile (lockedReason, and its Shop entry). */
+/** The note of a locked Flair tile (lockedReason, and its shop item). */
 export const flairLockedNote = (
 	item: FlairItem,
 	progress: Parameters<typeof lockedReason>[1]
@@ -67,10 +75,10 @@ export const flairLockedNote = (
 	text: lockedReason(item, progress),
 	...(flairPriceCents(item) === null
 		? {}
-		: { href: siteShopHref(siteShopRef("flair", item.id)), label: SHOP_LINK }),
+		: saleOf(siteShopRef("flair", item.id))),
 });
 
-/** The note of a Wardrobe tile: its Shop entry, or where an owned one is. */
+/** The note of a Wardrobe tile: its shop item, or where an owned one is. */
 export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 	owned
 		? {
@@ -79,8 +87,7 @@ export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 				text: `You own ${plainText(item.name)}. It is kept with your Cosmetics in the Loadout.`,
 			}
 		: {
-				href: siteShopHref(siteShopRef("wardrobe", item.id)),
-				label: SHOP_LINK,
+				...saleOf(siteShopRef("wardrobe", item.id)),
 				text: `${plainText(item.name)} is sold in the Shop for ${formatFlairCredits(priceCents(item))}.`,
 			};
 
@@ -91,14 +98,27 @@ const WARDROBE_HINT: LockedNote = {
 	text: "Wardrobe cosmetics are sold in the Shop for credits.",
 };
 
+/** The note, until the player owns the item it sells. */
+function openNote(
+	note: LockedNote | null,
+	owned: ReadonlySet<string>
+): LockedNote | null {
+	const sold = note?.itemId ? siteItemOfLegacyId(Number(note.itemId)) : null;
+	return sold && owned.has(sold.id) ? null : note;
+}
+
 /** The note under the tiles, pinned to the bottom of the phone drawer. */
 function NoteBar({
 	note,
 	hint = "",
+	onBuy,
 }: {
 	note: LockedNote | null;
 	hint?: string;
+	/** Opens the shop item of a note that sells one. */
+	onBuy: (itemId: string) => void;
 }) {
+	const itemId = note?.itemId;
 	return (
 		<div
 			className="flex flex-wrap items-center justify-between gap-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-popover max-sm:px-4 max-sm:pt-2 max-sm:pb-4"
@@ -118,6 +138,11 @@ function NoteBar({
 					render={<Link href={note.href as Route} />}
 					size="sm"
 				>
+					{note.label}
+				</Button>
+			) : null}
+			{note && itemId ? (
+				<Button onClick={() => onBuy(itemId)} size="sm">
 					{note.label}
 				</Button>
 			) : null}
@@ -240,6 +265,7 @@ export function LookPicker({
 		id: string | null;
 	}>();
 	const [note, setNote] = useState<LockedNote | null>(null);
+	const shopItem = useItemDialog();
 	const close = () => {
 		setTrying(undefined);
 		setNote(null);
@@ -267,7 +293,8 @@ export function LookPicker({
 				/>
 				<NoteBar
 					hint="Point at an item to try it on. Locked items say how to get them."
-					note={note}
+					note={openNote(note, owned)}
+					onBuy={shopItem.open}
 				/>
 			</>
 		);
@@ -295,7 +322,10 @@ export function LookPicker({
 						);
 					})}
 				</div>
-				<NoteBar note={note ?? WARDROBE_HINT} />
+				<NoteBar
+					note={openNote(note, wardrobeOwned) ?? WARDROBE_HINT}
+					onBuy={shopItem.open}
+				/>
 			</>
 		);
 	}
@@ -312,6 +342,7 @@ export function LookPicker({
 					</DialogDescription>
 				</DialogHeader>
 				{body}
+				{shopItem.layer}
 			</DialogContent>
 		</Dialog>
 	);

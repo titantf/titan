@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""Golden skin class models (titantf/titan#1346).
+"""Statue skin class models: Golden (titantf/titan#1346) and Ice (#1487).
 
-Makes the nine "models/titan/golden/<class>.mdl" from the stock class models in a TF2 install's
-tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl whose every material is
-"models/titan/golden/gold", a patch of the stock Saxxy statue material
-(materials/models/player/shared/gold_player.vmt, the one the gold ragdoll draws). No new textures
-and no recompile: the .mdl gets two strings appended and its texture and $cdmaterials offsets
-pointed at them, so bones, animations, hitboxes and the VVD/VTX checksum stay the stock ones.
+Makes "models/titan/gold/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
+models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl
+whose every material is ours. No new textures and no recompile: the .mdl gets two strings appended
+and its texture and $cdmaterials offsets pointed at them, so bones, animations, hitboxes and the
+VVD/VTX checksum stay the stock ones.
+
+Both use the textures of a stock statue material with their own values. Gold (the Saxxy's): the stock
+one has an almost black base, so it looks dark brown where the reflection is weak. Ice (the
+Spy-cicle's): the stock one has very strong white highlights and looks shiny white, not like ice, in
+sunlight. Both were compared on a client with HDR on and off (#1487).
+
+A client keeps a file it has, so a changed material or model needs a new folder (the first sets
+were models/titan/golden and models/titan/ice).
 
   python3 golden-models.py archives <tf/tf2_misc_dir.vpk>   VPK archive numbers holding the models
   python3 golden-models.py build <tf/tf2_misc_dir.vpk> <out>  writes <out>/models and <out>/materials
   python3 golden-models.py list <out>                         "<git blob sha1>\t<bytes>\t<path>" lines
 
 Run by .github/workflows/golden-models.yml, which uploads <out> to the FastDL; the game servers fetch
-the same files (game/server/golden-files.txt, setup-golden.sh) and titan-cosmetics (skin_apply.sp)
+the same files (game/server/golden-files.txt, setup-golden.sh) and titan-cosmetics (skin_statue.sp)
 puts them in the downloads table. The files are made from Valve's and never go into git.
 """
 
@@ -24,10 +31,47 @@ import sys
 
 CLASSES = ("scout", "soldier", "pyro", "demo", "medic", "heavy", "sniper", "spy", "engineer")
 PARTS = (".mdl", ".vvd", ".dx90.vtx", ".phy")
-OUT_DIR = "models/titan/golden"
-CD_MATERIALS = b"models\\titan\\golden\\\0"
-TEXTURE = b"gold\0"
-VMT = '"patch"\n{\n\t"include"\t"materials/models/player/shared/gold_player.vmt"\n}\n'
+GOLD_VMT = """"VertexlitGeneric"
+{
+	"$basetexture" "models/player/shared/gold_player"
+	"$color2" "[4 3.2 1.4]"
+
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "1"
+	"$phongtint" "[1 .62 .12]"
+	"$phongfresnelranges" "[.25 1 4]"
+	"$basemapalphaphongmask" "1"
+
+	"$envmap" "cubemaps/cubemap_gold001"
+	"$envmaptint" "[1.5 1.2 .2]"
+
+	"$rimlight" "1"
+	"$rimlightexponent" "4"
+	"$rimlightboost" "2"
+}
+"""
+ICE_VMT = """"VertexlitGeneric"
+{
+	"$basetexture" "models/player/shared/ice_player"
+	"$bumpmap" "models/weapons/c_items/c_xms_cold_shoulder_normal"
+	"$color2" "[.6 .85 1.1]"
+	"$phong" "1"
+	"$phongexponent" "200"
+	"$phongboost" "20"
+	"$phongtint" "[.45 .8 1]"
+	"$phongfresnelranges" "[.25 1 4]"
+	"$basemapalphaphongmask" "1"
+	"$lightwarptexture" "models/player/shared/ice_player_lightwarp"
+	"$envmap" "Effects/cubemapper"
+	"$envmaptint" "[.08 .17 .26]"
+	"$rimlight" "1"
+	"$rimlightexponent" "50"
+	"$rimlightboost" "6"
+}
+"""
+# Folder below models/titan and materials/models/titan, and the material's name -> the material.
+STATUES = {"gold": GOLD_VMT, "ice2": ICE_VMT}
 
 
 def vpk_tree(path):
@@ -73,8 +117,8 @@ def stock_paths():
     return [f"models/player/{c}{p}" for c in CLASSES for p in PARTS]
 
 
-def gold_mdl(mdl, cls):
-    """The stock class .mdl with every texture name "gold" and every $cdmaterials our folder."""
+def statue_mdl(mdl, cls, statue):
+    """The stock class .mdl with every texture name `statue` and every $cdmaterials its folder."""
     b = bytearray(mdl)
     ident, version = struct.unpack_from("<4si", b, 0)
     if ident != b"IDST" or not 44 <= version <= 49:
@@ -82,14 +126,14 @@ def gold_mdl(mdl, cls):
     if struct.unpack_from("<i", b, 76)[0] != len(b):
         sys.exit(f"{cls}.mdl: header length does not match the file")
     num_tex, tex_index, num_cd, cd_index = struct.unpack_from("<4i", b, 204)
-    name = f"titan/golden/{cls}.mdl".encode()
+    name = f"titan/{statue}/{cls}.mdl".encode()
     b[12:76] = name.ljust(64, b"\0")
     while len(b) % 4:
         b.append(0)
     cd_at = len(b)
-    b += CD_MATERIALS
+    b += f"models\\titan\\{statue}\\\0".encode()
     tex_at = len(b)
-    b += TEXTURE
+    b += f"{statue}\0".encode()
     while len(b) % 4:
         b.append(0)
     for i in range(num_cd):
@@ -106,19 +150,22 @@ def build(vpk, out):
     for path in stock_paths():
         if path not in tree:
             sys.exit(f"{path} is not in {vpk}")
-        data = vpk_read(vpk, tree[path])
+        stock = vpk_read(vpk, tree[path])
         cls, part = path[len("models/player/") :].split(".", 1)
-        if part == "mdl":
-            data, nt, ncd = gold_mdl(data, cls)
-            print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> gold")
-        dst = os.path.join(out, OUT_DIR, f"{cls}.{part}")
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "wb") as f:
-            f.write(data)
-    vmt = os.path.join(out, "materials", OUT_DIR, "gold.vmt")
-    os.makedirs(os.path.dirname(vmt), exist_ok=True)
-    with open(vmt, "w", newline="\n") as f:
-        f.write(VMT)
+        for statue in STATUES:
+            data = stock
+            if part == "mdl":
+                data, nt, ncd = statue_mdl(stock, cls, statue)
+                print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> {statue}")
+            write(os.path.join(out, "models/titan", statue, f"{cls}.{part}"), data)
+    for statue, vmt in STATUES.items():
+        write(os.path.join(out, "materials/models/titan", statue, f"{statue}.vmt"), vmt.encode())
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
 
 
 def listing(out):

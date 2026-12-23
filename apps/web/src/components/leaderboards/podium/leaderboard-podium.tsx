@@ -2,6 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { flagEmoji } from "@/components/stats/format";
 import { PodiumConfetti } from "./podium-confetti";
@@ -79,13 +80,16 @@ function PlaceName({
 }: Pick<PodiumEntry, "href" | "name" | "steamId">) {
 	if (steamId) {
 		return (
-			<PlayerLink
-				className="podium-name"
-				href={href as Route | undefined}
-				steamId={steamId}
-			>
-				{name}
-			</PlayerLink>
+			<span className="flex min-w-0 items-center justify-center gap-1">
+				<PlayerLink
+					className="podium-name"
+					href={href as Route | undefined}
+					steamId={steamId}
+				>
+					{name}
+				</PlayerLink>
+				<PlayerRole steamId={steamId} />
+			</span>
 		);
 	}
 	if (href) {

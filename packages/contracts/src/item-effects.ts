@@ -193,7 +193,8 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		maxLength: ITEM_TAG_MAX,
 		slots: one("spectatortag", "Spectator Tag", 67),
 		type: "Spectator Tag",
-		where: "In game chat, in front of your name while you spectate.",
+		where:
+			"In game chat, instead of *SPEC* in front of your name while you spectate.",
 	},
 	{
 		...TEXT,
@@ -255,6 +256,23 @@ export function itemEffectOf(
 /** The effect type a loadout slot holds, or null. */
 export const itemEffectBySlot = (slot: number): ItemEffectSpec | null =>
 	ITEM_EFFECT_SLOTS.find((s) => s.slot === slot)?.spec ?? null;
+
+const OUTER_STARS = /^\*+|\*+$/g;
+
+/**
+ * A Dead Tag or Spectator Tag as a chat line draws it: between stars, like
+ * TF2's own words (titantf/titan#1535). "GHOST" and "*GHOST*" both give
+ * "*GHOST*"; a tag without words gives `plain`. Only drawn: item names and
+ * saved texts have no added stars, and the stars don't count towards
+ * ITEM_TAG_MAX. In game: Titan_StarTag (titan/common/chat-state.inc).
+ */
+export function starTag(
+	tag: string | null | undefined,
+	plain: "*DEAD*" | "*SPEC*"
+): string {
+	const words = (tag ?? "").replace(OUTER_STARS, "");
+	return words ? `*${words}*` : plain;
+}
 
 /** The effect type of a snapshot key (`deadtag`, `chatbubble3`), or null. */
 export const itemEffectByKey = (key: string): ItemEffectSpec | null =>

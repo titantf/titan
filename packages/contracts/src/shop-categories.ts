@@ -50,6 +50,8 @@ export const SHOP_CATEGORIES = [
 	"Player Title",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).
 	"Building Title",
+	// How a dead body looks in game (./death-ragdolls, #1485).
+	"Death Ragdoll",
 	// Used on a name tag or title to recolour it (./item-paint, #1357).
 	"Paint Can",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).

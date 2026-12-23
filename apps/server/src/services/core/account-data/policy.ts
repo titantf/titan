@@ -137,12 +137,15 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_deletions",
 	"account_exports",
 	"idempotency_records",
+	"launcher_presence",
 	"rate_limits",
 	// Sign-in secrets of staff accounts (#484).
 	"two_step",
 	"two_step_challenges",
 	"two_step_proofs",
 	"verification",
+	// The address and keys that let a server notify a browser (#1532).
+	"web_push_subscriptions",
 ]);
 
 /** Owner paths besides `userId` / `authorId` / `steamId`. */
@@ -153,8 +156,19 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	referrals: ["referredId", "referrerId"],
 	social_blocks: ["blockerId", "blockedId"],
 	social_follows: ["followerId", "followeeId"],
+	// What others wrote on the player's guestbook goes with the profile (#1552).
+	social_posts: ["guestbookOfId"],
 	tf2_trade_posts: ["ownerId"],
 	workshop_uploads: ["ownerId"],
+};
+
+/**
+ * Lists of players' user ids (not of subdocuments), which the walk over the
+ * schemas does not see: whoever is on one is another party of that row. Each
+ * needs an index. ./delete.ts takes the player off them.
+ */
+export const USER_ID_LISTS: Record<string, string[]> = {
+	events: ["coHostIds"],
 };
 
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
@@ -207,6 +221,7 @@ const add = (list: string[], path: string) => {
 };
 
 function emptyPlan(collection: string, model: Model<unknown>): CollectionPlan {
+	const lists = USER_ID_LISTS[collection] ?? [];
 	return {
 		collection,
 		hidden: [],
@@ -217,10 +232,10 @@ function emptyPlan(collection: string, model: Model<unknown>): CollectionPlan {
 		nestedSteam: [],
 		ownerIds: [],
 		ownerSteam: [],
-		partyIds: [],
+		partyIds: [...lists],
 		partySteam: [],
 		requiredPaths: new Set(),
-		userRefs: [],
+		userRefs: [...lists],
 	};
 }
 

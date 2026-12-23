@@ -132,7 +132,7 @@ TITAN_MAPFETCH_PORT=27080
 # 1 = titan-lock holds sv_cheats, sv_allowupload, sv_allowdownload 0 and map server commands off
 # (titan-server turns uploads, downloads and point_servercommand on). 0 only for a production server.
 TITAN_LOCK=1
-# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000), 32-bit: its tf2attributes has no 64-bit build.
+# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000).
 TITAN_MODE=
 # 1 = the old Hub's game modes: titan-mapconfigs runs cfg/sourcemod/map-cfg/<mode>/<map prefix>.cfg
 # on every map; those load the archived game mode plugins from plugins/disabled/<mode>/ (installed
@@ -142,7 +142,7 @@ TITAN_MODE=
 # (/voterestart, /wave, /ready) with nativevotes from plugins/disabled/hub.
 TITAN_GAMEMODES=0
 # The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/, plugins/disabled/
-# or plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/ (server archive, not this repo), loaded with their configs from
+# or plugins/disabled/archive/{multi-mod,aot,hub-aot,hub-dev}/ (server archive, not this repo), loaded with their configs from
 # game/custom/hub/cfg. umc-core (Ultimate Mapchooser, game mode nominate) replaces mapchooser, nominations and rockthevote.
 TITAN_HUB_PLUGINS=
 # MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
@@ -256,7 +256,7 @@ rm -rf "$BUILD.new"; mkdir -p "$BUILD.new/plugins"
 bash "$G/scripts/vendor.sh" fetch compiler "$BUILD.new/sm" >>"$LOG" 2>&1
 SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
-own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
+own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000 tf2attributes)   # tf2attributes 1.7.5.1, unload fix (#885)
 [[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
@@ -265,9 +265,9 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 # titantf/titan#593: MvM headshots, Machine Attacks subtitles, next episode (#643), talk timing (#715); !fov; x10 for vsh_ maps.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
-# cash: Set Cash 1.1.1 (#829), the archive has 1.1.0, which errors when a player leaves right after spawning.
+# cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885).
-for p in unrestricted_fov addcond pets_tf2 specialragdolls cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
+for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
 # Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
@@ -318,7 +318,7 @@ for p in $TITAN_SM_STOCK; do
 	[[ -f $s ]] && { tf2_install "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
 done
 if [[ $TITAN_MODE == x1000 ]]; then
-	tf2_install "$X_GD" "$SM/gamedata/"
+	tf2_install "$X_GD" "$SM/gamedata/"; tf2_install "$G/tf/addons/sourcemod/configs/x1000.mvm.txt" "$SM/configs/"  # the MvM servers' list (#1517)
 	# weapon-config-pull.py (titan #60) keeps this file on the Weapon-Multipliers release: its copy wins over this one.
 	if [[ -f /var/lib/weapon-config-pull/installed.json && -f $SM/configs/x1000.default.txt ]]; then
 		say "x1000 weapon config: follows the Weapon-Multipliers release (weapon-config-pull), repo copy not installed"
@@ -333,7 +333,7 @@ hub=" $TITAN_HUB_PLUGINS "
 for p in $hub; do
 	# built from this repo above (titan-mapconfigs, the MvM votes): the archive's older build stays out
 	[[ $want == *" $p.smx "* ]] && { say "hub plugin $p: built from this repo, archive copy not used"; continue; }
-	s=; for d in hub . archive/multi-mod archive/aot archive/freak-fortress archive/hub-aot archive/hub-dev; do [[ -f $SM/plugins/disabled/$d/$p.smx ]] && { s=$SM/plugins/disabled/$d/$p.smx; break; }; done # old Hub first, then old Multi-Mod (#593); hub-aot/hub-dev: the MvM set on the DE/VA boxes (#1193)
+	s=; for d in hub . archive/multi-mod archive/aot archive/hub-aot archive/hub-dev; do [[ -f $SM/plugins/disabled/$d/$p.smx ]] && { s=$SM/plugins/disabled/$d/$p.smx; break; }; done # old Hub first, then old Multi-Mod (#593); hub-aot/hub-dev: the MvM set on the DE/VA boxes (#1193)
 	if [[ $p == nativevotes && -f $s ]]; then
 		pin=$(jq -r '.plugins[] | select(.path == "nativevotes.smx") | .sha256' "$G/vendor/plugins.json")
 		[[ $(as_tf2 sha256sum "$s" | cut -d' ' -f1) == "$pin" ]] \
@@ -353,7 +353,7 @@ done
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
-tf2_install "$G/tf/addons/sourcemod/configs/titan-mvm-autoupgrade.txt" "$SM/configs/"   # titan-mvm auto-upgrade plans (#817)
+as_tf2 rm -f "$SM/configs/titan-mvm-autoupgrade.txt"   # the auto-upgrade plans are built into titan-mvm, the old file is not read (#1327)
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000
@@ -446,8 +446,8 @@ sv_rcon_banpenalty 60
 sv_cheats 0
 sv_pausable 0
 tv_enable 0
-mp_timelimit 30
-mp_autoteambalance 1
+mp_timelimit 30; mp_autoteambalance 1
+titan_idle ${TITAN_IDLE:-0}                    // TITAN_IDLE=1: idle server (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
 titan_weather_snow 0; titan_weather_precipitation 0 // crash test: titan#1453, AOT#94

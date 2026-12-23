@@ -26,7 +26,7 @@ function nameOf(c: HubContract): string {
 	}
 	const [task] = c.tasks;
 	if (!task) {
-		return "Quest";
+		return "Daily contract";
 	}
 	return (
 		task.label?.trim() ||

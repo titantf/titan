@@ -5,7 +5,7 @@ import { fullNumber } from "@hype/contracts/number-format";
 import type { SantaState, SantaViewer } from "@hype/contracts/secret-santa";
 import type { Route } from "next";
 
-import { countdownText, countdownTo, utcDay, utcStamp } from "./format";
+import { countdownText, countdownTo, dayText, stampText } from "./format";
 
 export const SANTA_HREF = "/secret-santa" as Route;
 
@@ -33,7 +33,11 @@ const players = (n: number) =>
 	`${fullNumber(n)} ${n === 1 ? "player has" : "players have"}`;
 
 /** The viewer's track: gift in, matched, then open (or the day it opens). */
-export function santaSteps(viewer: SantaViewer, opensAt: string): SantaStep[] {
+export function santaSteps(
+	viewer: SantaViewer,
+	opensAt: string,
+	zone: string
+): SantaStep[] {
 	const { incoming, outgoing: out, entry } = viewer;
 	const giftIn =
 		Boolean(incoming) || (out !== null && out.state !== "returned");
@@ -41,7 +45,10 @@ export function santaSteps(viewer: SantaViewer, opensAt: string): SantaStep[] {
 		return [];
 	}
 	const matched = Boolean(incoming) || entry?.state === "matched";
-	let last: SantaStep = { label: `Opens ${utcDay(opensAt)}`, state: "next" };
+	let last: SantaStep = {
+		label: `Opens ${dayText(opensAt, zone)}`,
+		state: "next",
+	};
 	if (incoming?.state === "opened") {
 		last = { label: "Opened", state: "done" };
 	} else if (incoming?.canOpen) {
@@ -68,9 +75,13 @@ function openedLine(viewer: SantaViewer): string {
 type ViewerCard = Omit<SantaCardView, "shake" | "steps">;
 
 /** The card for a signed-in viewer (no shake or steps yet). */
-function viewerCard(state: SantaState, viewer: SantaViewer): ViewerCard {
+function viewerCard(
+	state: SantaState,
+	viewer: SantaViewer,
+	zone: string
+): ViewerCard {
 	const event = state.event as NonNullable<SantaState["event"]>;
-	const opens = utcStamp(event.schedule.opensAt);
+	const opens = stampText(event.schedule.opensAt, zone);
 	const see = { href: SANTA_HREF, label: "See Secret Santa" };
 	const { incoming, outgoing: out } = viewer;
 	if (incoming?.canOpen) {
@@ -125,9 +136,9 @@ function viewerCard(state: SantaState, viewer: SantaViewer): ViewerCard {
 }
 
 /** The card for a signed-out visitor. */
-function visitorCard(state: SantaState): ViewerCard {
+function visitorCard(state: SantaState, zone: string): ViewerCard {
 	const event = state.event as NonNullable<SantaState["event"]>;
-	const opens = utcStamp(event.schedule.opensAt);
+	const opens = stampText(event.schedule.opensAt, zone);
 	if (event.stage === "join") {
 		return {
 			action: "signin",
@@ -147,20 +158,24 @@ function visitorCard(state: SantaState): ViewerCard {
 
 /**
  * The card's text for the viewer, or null when there is nothing to show (no
- * event, or it is not running: not open yet, over or cancelled).
+ * event, or it is not running: not open yet, over or cancelled). Dates are on
+ * the clock of `zone`.
  */
-export function santaCardView(state: SantaState): SantaCardView | null {
+export function santaCardView(
+	state: SantaState,
+	zone = "UTC"
+): SantaCardView | null {
 	const { event, viewer } = state;
 	if (!(event && ["join", "waiting", "open"].includes(event.stage))) {
 		return null;
 	}
 	if (!viewer) {
-		return { ...visitorCard(state), shake: false, steps: [] };
+		return { ...visitorCard(state, zone), shake: false, steps: [] };
 	}
 	return {
-		...viewerCard(state, viewer),
+		...viewerCard(state, viewer, zone),
 		shake: Boolean(viewer.incoming?.canOpen),
-		steps: santaSteps(viewer, event.schedule.opensAt),
+		steps: santaSteps(viewer, event.schedule.opensAt, zone),
 	};
 }
 

@@ -1,7 +1,8 @@
 // Drop ticks (legacy Timer_DropQuests every 300 s and at round end, plus
 // Client_SyncQuests). The drop itself is server-side: the `quest:drop`
 // counter only asks the server to run its (idempotent) drop check, and the
-// flush pushes unsent quest progress.
+// flush pushes unsent quest progress. It runs quietly: players no longer see
+// a "Syncing Contracts.." hint every 5 minutes (#1250).
 
 #define QUESTS_TICK_SECONDS 300.0
 
@@ -12,7 +13,7 @@ void Timer_Init()
 	HookEvent("mvm_wave_complete", Timer_RoundEnd);
 }
 
-static void Timer_RequestDropCheck(bool announce)
+static void Timer_RequestDropCheck()
 {
 	char key[32];
 	Format(key, sizeof(key), "%s:drop", TITAN_COUNTER_QUEST);
@@ -23,21 +24,17 @@ static void Timer_RequestDropCheck(bool announce)
 			continue;
 		}
 		TitanAPI_AddCounter(client, key, 1);
-		if (announce && g_bSyncNotify[client])
-		{
-			PrintHintText(client, "Syncing Contracts..");
-		}
 	}
 	TitanAPI_FlushCounters();
 }
 
 public Action Timer_DropTick(Handle timer)
 {
-	Timer_RequestDropCheck(true);
+	Timer_RequestDropCheck();
 	return Plugin_Continue;
 }
 
 public void Timer_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
-	Timer_RequestDropCheck(false);
+	Timer_RequestDropCheck();
 }

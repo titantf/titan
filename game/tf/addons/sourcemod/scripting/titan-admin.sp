@@ -16,10 +16,13 @@
 //   banned address is refused at connect, also while the API is down (#673);
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction),
 //   with `action` set for mutes, gags, silences, kicks and `sm_warn` (#1164);
+// - strikes (`sm_strike`, "Give a strike" in the admin menu) become
+//   `admin.strike`; the website counts them and bans at the limit (#221);
 // - `admin.presence` every 5 minutes: the staff in game and their active
 //   seconds, for admin XP (#1164, presence.sp);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
+// - `sm_extendvote` starts a vote to extend the map (#176, extend.sp);
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
 //   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135).
 //
@@ -44,6 +47,7 @@
 #include <titan/common/motd>
 
 #undef REQUIRE_PLUGIN
+#include <adminmenu>
 #include <sourcebanspp>
 #include <titan/afk>
 #define REQUIRE_PLUGIN
@@ -59,6 +63,8 @@
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
 #include "titan-admin/warn.sp"
+#include "titan-admin/strike.sp"
+#include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"
 #if defined TITAN_LIVETEST
@@ -78,6 +84,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	RtdGuard_AskPluginLoad();
+	Extend_AskPluginLoad();
 	return APLRes_Success;
 }
 
@@ -90,6 +97,8 @@ public void OnPluginStart()
 	Plus_Init();
 	AdminCommands_Init();
 	Warn_Init();
+	Strike_Init();
+	Extend_Init();
 	Presence_Init();
 	RtdGuard_Init();
 #if defined TITAN_LIVETEST
@@ -103,6 +112,7 @@ public void OnAllPluginsLoaded()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bSbpp = LibraryExists(SBPP_LIBRARY);
 	g_bIdle = LibraryExists(IDLE_LIBRARY);
+	Strike_FindAdminMenu();
 	// Late load: players already in game get their roles and ban check now.
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -145,6 +155,10 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bIdle = false;
 	}
+	else if (StrEqual(name, ADMINMENU_LIBRARY))
+	{
+		Strike_AdminMenuGone();
+	}
 }
 
 public void OnClientConnected(int client)
@@ -152,6 +166,7 @@ public void OnClientConnected(int client)
 	Roles_Reset(client);
 	Bans_Reset(client);
 	Presence_Reset(client);
+	Strike_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -159,6 +174,7 @@ public void OnClientDisconnect(int client)
 	Roles_Reset(client);
 	Bans_Reset(client);
 	Presence_Reset(client);
+	Strike_Reset(client);
 }
 
 public void OnClientPostAdminCheck(int client)
@@ -188,6 +204,14 @@ public void OnRebuildAdminCache(AdminCachePart part)
 public void TitanAPI_OnBootstrap()
 {
 	IpBans_OnBootstrap();
+}
+
+public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
+{
+	if (StrEqual(kind, STRIKE_NOTICE))
+	{
+		Strike_OnNotice(client, data);
+	}
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

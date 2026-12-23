@@ -165,7 +165,7 @@ static void SideQuestFort_Grow()
 			g_flSqFortHealth[team] += float(most - g_iSqFortMost);
 		}
 	}
-	LogMessage("Side quest fort: %d defenders now, %d HP at most (was %d)", defenders, most, g_iSqFortMost);
+	LogMessage("Team contract fort: %d defenders now, %d HP at most (was %d)", defenders, most, g_iSqFortMost);
 	g_iSqFortMost = most;
 	g_iSqFortDefenders = defenders;
 }
@@ -195,7 +195,7 @@ static void SideQuestFort_Alert(int team)
 			EmitSoundToClient(client, SQ_FORT_ALERT_SOUND);
 		}
 	}
-	LogMessage("Side quest fort: team %d's fort under heavy attack, %d percent left", team, left);
+	LogMessage("Team contract fort: team %d's fort under heavy attack, %d percent left", team, left);
 }
 
 /** Defenders near their fort while it is under attack contribute. */
@@ -233,7 +233,7 @@ static void SideQuestFort_Fall(int team)
 	}
 	g_iSqFortGlow[team] = SideQuestFort_Remove(g_iSqFortGlow[team]);
 	g_iSqFortRef[team] = SideQuestFort_Remove(g_iSqFortRef[team]);
-	LogMessage("Side quest fort: team %d's fort fell", team);
+	LogMessage("Team contract fort: team %d's fort fell", team);
 }
 
 /** Every tick, in a race and alone: setup holds the clock, then the siege, the falls and the result. */
@@ -248,7 +248,7 @@ int SideQuestFort_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 	else if (!g_bSqFortLive && !setup)
 	{
 		g_bSqFortLive = true;
-		LogMessage("Side quest fort: setup is over, the fort can be hurt now (%d HP)", g_iSqFortMost);
+		LogMessage("Team contract fort: setup is over, the fort can be hurt now (%d HP)", g_iSqFortMost);
 	}
 	SideQuestFort_Grow();
 	bool down[4];
@@ -262,7 +262,7 @@ int SideQuestFort_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		if (g_flSqFortHealth[team] > 0.0 && EntRefToEntIndex(g_iSqFortRef[team]) <= MaxClients)
 		{
 			g_flSqFortHealth[team] = 0.0; // removed by the map or another plugin
-			LogMessage("Side quest fort: team %d's fort was removed", team);
+			LogMessage("Team contract fort: team %d's fort was removed", team);
 		}
 		if (g_bSqFortLive && QL_IsMvM() && g_flSqFortHealth[team] > 0.0)
 		{
@@ -365,7 +365,7 @@ void SideQuestFort_OnDeath(int victim, int attacker, int assister)
 			if (hit > 0)
 			{
 				SideQuestFort_Hurt(team, float(hit));
-				LogMessage("Side quest fort: a Sentry Buster blew up %.0f units from team %d's fort (-%d HP)", distance, team, hit);
+				LogMessage("Team contract fort: a Sentry Buster blew up %.0f units from team %d's fort (-%d HP)", distance, team, hit);
 			}
 			continue;
 		}

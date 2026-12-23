@@ -16,6 +16,7 @@ import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { registerRevWatch } from "./registry";
 import { applyChanges, type ChangeEvent } from "./rev-changes";
+import { enableBeforeImages } from "./rev-recovery";
 import { type RevWatcher, startRevWatcher } from "./rev-watcher";
 
 const COLL = "rev_watch_test_docs";
@@ -221,6 +222,29 @@ describe("beforeImage watches", () => {
 		expect((await owner(partner))?.revs?.inventory).toBeTruthy();
 		expect(errors).toEqual([]);
 	}, 60_000);
+
+	test("a transaction left open by a crash does not hold up the start", async () => {
+		const { db } = mongoose.connection;
+		if (!db) {
+			throw new Error("no db");
+		}
+		await enableBeforeImages();
+		const errors: string[] = [];
+		const session = await mongoose.connection.startSession();
+		try {
+			session.startTransaction();
+			await db
+				.collection(OWNED)
+				.insertOne({ steamId: "76561198000000914" }, { session });
+			const started = Date.now();
+			await enableBeforeImages((msg) => errors.push(msg));
+			expect(Date.now() - started).toBeLessThan(5000);
+		} finally {
+			await session.abortTransaction();
+			await session.endSession();
+		}
+		expect(errors).toEqual([]);
+	}, 30_000);
 });
 
 describe("startRevWatcher", () => {

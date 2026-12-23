@@ -26,8 +26,10 @@ import {
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
 import { searchedRows } from "../core/list-search-total";
+import { unusualCopies } from "../inventory/unusual";
 
 import {
+	asCopy,
 	cursorFilterEffect,
 	type Id,
 	loadItemViewsEffect,
@@ -78,7 +80,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			tradeId: { $in: ids },
 		}).lean()
 	);
-	const [items, users, presents] = yield* Effect.all(
+	const [items, users, presents, unusuals] = yield* Effect.all(
 		[
 			loadItemViewsEffect(tradeItems.map((t) => t.itemId)),
 			loadUserSummariesEffect(offers.flatMap((o) => [o.senderId, o.partnerId])),
@@ -88,6 +90,10 @@ const toOfferViews = Effect.fnUntraced(function* (
 					tradeItems.map((t) => t.inventoryItemId),
 					viewerId
 				)
+			),
+			// An Unusual title shows its effect (#1449).
+			fromPromise(() =>
+				unusualCopies(tradeItems.map((t) => t.inventoryItemId))
 			),
 		],
 		{ concurrency: "unbounded" }
@@ -113,7 +119,10 @@ const toOfferViews = Effect.fnUntraced(function* (
 							}
 						: {
 								inventoryItemId: String(r.inventoryItemId),
-								item: items.get(String(r.itemId)) ?? null,
+								item: asCopy(
+									items.get(String(r.itemId)),
+									unusuals.get(String(r.inventoryItemId))
+								),
 								serial: r.serial ?? null,
 							}
 				),

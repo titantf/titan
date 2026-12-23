@@ -1,0 +1,2516 @@
+{
+	"commands": [
+		{
+			"args": "",
+			"description": "Titan API state, outbox depth, breaker timers.",
+			"name": "sm_titanapi_status",
+			"plugin": "titan-api"
+		},
+		{
+			"args": "",
+			"description": "Flush counters and the outbox now.",
+			"name": "sm_titanapi_flush",
+			"plugin": "titan-api"
+		},
+		{
+			"args": "",
+			"description": "Re-read configs/titan/api.cfg and probe.",
+			"name": "sm_titanapi_reload",
+			"plugin": "titan-api"
+		},
+		{
+			"args": "",
+			"description": "Emit debug.echo events (dev servers) and check ordering.",
+			"name": "sm_titanapi_selftest",
+			"plugin": "titan-api"
+		},
+		{
+			"args": "",
+			"description": "sm_adminlevel - Team levels: rank and level of the staff in game",
+			"name": "sm_adminlevel",
+			"plugin": "titan-chat"
+		},
+		{
+			"args": "",
+			"description": "Show the next chat tip now",
+			"name": "sm_nexttip",
+			"plugin": "titan-chat"
+		},
+		{
+			"args": "",
+			"description": "Spawn a supply drop where you stand",
+			"name": "sm_supplydrop",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn a vault where you stand",
+			"name": "sm_vault",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn supply chests (first one where you stand)",
+			"name": "sm_supplychest",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "[tier 0-7]",
+			"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers)",
+			"name": "sm_supplyfaucet",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn an item drop box where you stand",
+			"name": "sm_itemdrop",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn gems where you stand",
+			"name": "sm_spawngems",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn gold where you stand",
+			"name": "sm_spawngold",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn XP badges where you stand",
+			"name": "sm_spawnbadges",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn an XP vial where you stand",
+			"name": "sm_spawnxp",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn random oddities (first one where you stand)",
+			"name": "sm_spawnoddities",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Spawn crumpkins where you stand",
+			"name": "sm_spawncrumpkins",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Destroy the supply drop you are looking at",
+			"name": "sm_destroydrop",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Destroy the vault you are looking at",
+			"name": "sm_destroyvault",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "",
+			"description": "Show where the spot finder would put drops now (20 s); optional count 1-16",
+			"name": "sm_spots",
+			"plugin": "titan-supply"
+		},
+		{
+			"args": "<inventoryId>",
+			"description": "Debug: use an inventory item by id: sm_store_use <inventoryId>",
+			"name": "sm_store_use",
+			"plugin": "titan-store"
+		},
+		{
+			"args": "",
+			"description": "Toggle printing of law events to your console.",
+			"name": "sm_lawdebug",
+			"plugin": "titan-law"
+		},
+		{
+			"args": "",
+			"description": "Start a goal team contract (any argument forces the scoring mode).",
+			"name": "sm_startmission",
+			"plugin": "titan-missions"
+		},
+		{
+			"args": "<key>",
+			"description": "Switch the goal team contract to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.",
+			"name": "sm_setmission",
+			"plugin": "titan-missions"
+		},
+		{
+			"args": "<escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]",
+			"description": "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|goal|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.",
+			"name": "sm_forcecontract",
+			"plugin": "titan-missions"
+		},
+		{
+			"args": "",
+			"description": "Show the detected game mode, why, and its own contract objectives.",
+			"name": "sm_titanmode",
+			"plugin": "titan-modes"
+		},
+		{
+			"args": "[kind 1-13]",
+			"description": "sm_qc [kind 1-13] — start a quick challenge now.",
+			"name": "sm_qc",
+			"plugin": "titan-challenges"
+		},
+		{
+			"args": "",
+			"description": "Start a target elimination round",
+			"name": "sm_te",
+			"plugin": "titan-minigames"
+		},
+		{
+			"args": "[mode: 1 normal, 2 flash]",
+			"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]",
+			"name": "sm_trivia",
+			"plugin": "titan-minigames"
+		},
+		{
+			"args": "<id>",
+			"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>",
+			"name": "sm_triviac",
+			"plugin": "titan-minigames"
+		},
+		{
+			"args": "",
+			"description": "Edicts in use, recently freed and free, and this map's peak.",
+			"name": "sm_edicts",
+			"plugin": "titan-server"
+		},
+		{
+			"args": "",
+			"description": "List the admins in game with their flags, immunity and website role, the admin commands each can use, and any command that still needs root (z)",
+			"name": "sm_adminflags",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <0|1>",
+			"description": "sm_god <target> <0|1>",
+			"name": "sm_god",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <url>",
+			"description": "sm_hiddenurl <target> <url>",
+			"name": "sm_hiddenurl",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "",
+			"description": "Reload the current map.",
+			"name": "sm_restartmap",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<command>",
+			"description": "sm_sc <command> - run a server command and show its output",
+			"name": "sm_sc",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "",
+			"description": "Remove the entity you are looking at.",
+			"name": "sm_destroy",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target>",
+			"description": "sm_respawn <target>",
+			"name": "sm_respawn",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<name>",
+			"description": "sm_goto <name>",
+			"name": "sm_goto",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target>",
+			"description": "sm_bring <target>",
+			"name": "sm_bring",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <class>",
+			"description": "sm_setclass <target> <class>",
+			"name": "sm_setclass",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <2 spec|3 blu|4 red>",
+			"description": "sm_move <target> <2 spec|3 blu|4 red>",
+			"name": "sm_move",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "",
+			"description": "Toggle noclip (not on idle/sandbox servers).",
+			"name": "sm_fly",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <reason>",
+			"description": "sm_warn <target> <reason> - warn a player",
+			"name": "sm_warn",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "<target> <reason>",
+			"description": "sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban)",
+			"name": "sm_strike",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "[minutes]",
+			"description": "sm_extendvote [minutes] - start a vote to extend the current map",
+			"name": "sm_extendvote",
+			"plugin": "titan-admin"
+		},
+		{
+			"args": "",
+			"description": "Print a fake item found message",
+			"name": "sm_fakeitem",
+			"plugin": "titan-plus"
+		},
+		{
+			"args": "[seconds]",
+			"description": "sm_overchargestorm [seconds]: start an Overcharge Storm on this MvM map (3x charged robots, 1.5x their XP); 0 or off ends it",
+			"name": "sm_overchargestorm",
+			"plugin": "titan-mvm"
+		},
+		{
+			"args": "[monoculus|merasmus|skeleton]",
+			"description": "Bring a Halloween boss into the running wave now: [monoculus|merasmus|skeleton]",
+			"name": "sm_mvmboss",
+			"plugin": "titan-mvm"
+		},
+		{
+			"args": "<0-11>",
+			"description": "Force a holiday: sm_fh <0-11>",
+			"name": "sm_fh",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Spawn rare spells where you stand",
+			"name": "sm_spawnspells",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Raise a zombie horde where you stand",
+			"name": "sm_spawnhorde",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Spawn a random boss where you stand",
+			"name": "sm_spawnboss",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Remove every boss on the map",
+			"name": "sm_deleteboss",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "<none|rain|snow|ash|fog|storm|auto>",
+			"description": "Set this map's weather: sm_weather <none|rain|snow|ash|fog|storm|auto>",
+			"name": "sm_weather",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Spawn the soldier statues where you stand",
+			"name": "sm_spawnstatues",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "[utc offset] [seconds]",
+			"description": "New Year countdown: sm_newyear [preview | info | test [utc offset] [seconds] | stop]",
+			"name": "sm_newyear",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "",
+			"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them",
+			"name": "sm_fireworks_test",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"args": "<legend number 1-7> <player>",
+			"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward)",
+			"name": "sm_legendweapon",
+			"plugin": "titan-legends"
+		},
+		{
+			"args": "[legend id, numeral or name] [health] [size] [test]",
+			"description": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool)",
+			"name": "sm_spawnlegend",
+			"plugin": "titan-legends"
+		},
+		{
+			"args": "[legend id, numeral or name, or #userid]",
+			"description": "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument",
+			"name": "sm_despawnlegend",
+			"plugin": "titan-legends"
+		},
+		{
+			"args": "",
+			"description": "List the legends: pool health and who is awake",
+			"name": "sm_legends",
+			"plugin": "titan-legends"
+		},
+		{
+			"args": "<player> [giant]",
+			"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test)",
+			"name": "sm_robotweapon",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"args": "",
+			"description": "titan-partner status: key, queued reports, last answer",
+			"name": "sm_titan_partner",
+			"plugin": "titan-partner"
+		},
+		{
+			"args": "",
+			"description": "Checks the report signature against the titan.tf test vector",
+			"name": "sm_titan_partner_selftest",
+			"plugin": "titan-partner"
+		}
+	],
+	"convars": [
+		{
+			"default": null,
+			"description": "Overrides base_url of configs/titan/api.cfg (not secret).",
+			"max": null,
+			"min": null,
+			"name": "titan_api_url",
+			"plugin": "titan-api"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "https://titan.tf",
+			"description": "Public website origin opened in MOTD pages (no trailing slash)",
+			"max": null,
+			"min": null,
+			"name": "titan_site_url",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "https://discord.gg/VxPwYfXduh",
+			"description": "Discord invite opened once for new players (\"\" = off)",
+			"max": null,
+			"min": null,
+			"name": "titan_discord_url",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "",
+			"description": "Primary MOTD ad page (hidden panel; \"\" = off)",
+			"max": null,
+			"min": null,
+			"name": "titan_motd_ad_url",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "",
+			"description": "Secondary MOTD ad page, 80 s after the primary (\"\" = off)",
+			"max": null,
+			"min": null,
+			"name": "titan_motd_ad_url2",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "100",
+			"description": "Seconds between MOTD ads",
+			"max": null,
+			"min": "30",
+			"name": "titan_motd_ad_interval",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "240",
+			"description": "Seconds after map start for the once-per-map Titan+ chat tip (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_plus_tip_delay",
+			"plugin": "titan-players"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "4",
+			"description": "Quick repeats of the same chat line after which further repeats are not sent (with a warning)",
+			"max": null,
+			"min": "1",
+			"name": "titan_chat_spam_warn",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "6",
+			"description": "Quick repeats of the same chat line that gag the player for 20 s",
+			"max": null,
+			"min": "1",
+			"name": "titan_chat_spam_gag",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "10",
+			"description": "Seconds: a copy sent later than this after the previous one starts the count again (0 = no limit)",
+			"max": null,
+			"min": "0",
+			"name": "titan_chat_spam_window",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "rtd,roll,rtv,rockthevote,nominate,timeleft,nextmap,currentmap,thetime,ff,motd",
+			"description": "Comma-separated words that run a command when typed without ! (RTD, map vote, info): a line starting with one never counts as spam",
+			"max": null,
+			"min": null,
+			"name": "titan_chat_spam_exempt",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "VxPwYfXduh",
+			"description": "Discord invite code used for the %DISCORD% tip (public invite, not a secret)",
+			"max": null,
+			"min": null,
+			"name": "titan_discord_invite_code",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "300",
+			"description": "Seconds between the Discord invite line in chat (invite code from titan_discord_invite_code; 0 = off, at least 60)",
+			"max": "3600",
+			"min": "0",
+			"name": "titan_discord_advert_interval",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "15",
+			"description": "Minutes before a player can read the sponsor line in chat again (0 = off)",
+			"max": "1440",
+			"min": "0",
+			"name": "titan_sponsor_line_minutes",
+			"plugin": "titan-chat"
+		},
+		{
+			"default": "0",
+			"description": "1 on the content-distributor server: joining marks the player's content pack as installed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_content_distributor",
+			"plugin": "titan-content"
+		},
+		{
+			"default": "255 215 0 255",
+			"description": "Glow colour of supply drops, chests, faucets, vaults, fragments, item drops and oddities (red green blue alpha, 0 to 255 each)",
+			"max": null,
+			"min": null,
+			"name": "titan_supply_glow_color",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "1500",
+			"description": "Distance in units from which a player sees the glow of loot on the ground, also through walls; 0 shows it only while they aim at it",
+			"max": null,
+			"min": "0",
+			"name": "titan_supply_glow_distance",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "5.0",
+			"description": "Seconds a player waits after picking up a supply drop fragment before they can pick up another one; 0 turns the wait off",
+			"max": "60",
+			"min": "0",
+			"name": "titan_supply_fragment_cooldown",
+			"plugin": "titan-supply"
+		},
+		{
+			"default": "https://titan.tf",
+			"description": "Website origin for item pages opened in the MOTD (no trailing slash).",
+			"max": null,
+			"min": null,
+			"name": "titan_items_web_url",
+			"plugin": "titan-items"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-items"
+		},
+		{
+			"default": "1",
+			"description": "0 turns off every spray on this server: TF2 sprays and Titan spray items",
+			"max": "1",
+			"min": "0",
+			"name": "titan_sprays_enabled",
+			"plugin": "titan-effects"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-store"
+		},
+		{
+			"default": "https://titan.tf",
+			"description": "Website base URL for MOTD pages (shop, cart, chests, market…).",
+			"max": null,
+			"min": null,
+			"name": "titan_store_web_url",
+			"plugin": "titan-store"
+		},
+		{
+			"default": "1",
+			"description": "Run sm_preview <item> (titan-items) when an item is inspected in the shop.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_store_preview",
+			"plugin": "titan-store"
+		},
+		{
+			"default": "1",
+			"description": "Reopen the inventory (sm_inventory) after using a gift card, refund or EXP pack.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_store_reopen_inventory",
+			"plugin": "titan-store"
+		},
+		{
+			"default": "1",
+			"description": "Register the web hand-off commands (cards, chests, lottery, market, …). Needs a map change.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_store_web_commands",
+			"plugin": "titan-store"
+		},
+		{
+			"default": "loadout.slots.consumable%d",
+			"description": "Snapshot path of consumable slot N (1-8) in the items `loadout` section; fields .itemRef .name .quality .function.",
+			"max": null,
+			"min": null,
+			"name": "titan_consumables_slot_path",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": null,
+			"description": "Server command run for Item_SSfSS with the player's Steam3 id as argument (legacy hidden command of another plugin). Empty = item disabled.",
+			"max": null,
+			"min": null,
+			"name": "titan_consumables_ssfss_command",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "1800",
+			"description": "Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_nuke_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "600",
+			"description": "Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_deflator_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
+			"description": "Seconds after a Medal Shower before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_medalshower_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
+			"description": "Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_pinata_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "60",
+			"description": "Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_megaphone_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
+			"description": "Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_hotpotato_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "0.25",
+			"description": "Share of the wave's cash an MvM Cash Pack gives: the credits the previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats), so it follows any money scaling.",
+			"max": "10",
+			"min": "0",
+			"name": "titan_cashpack_standard_share",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "500",
+			"description": "Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.",
+			"max": null,
+			"min": "0",
+			"name": "titan_cashpack_standard_min",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "0.5",
+			"description": "Share of the previous wave's cash a Large MvM Cash Pack gives.",
+			"max": "10",
+			"min": "0",
+			"name": "titan_cashpack_large_share",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "3000",
+			"description": "Fewest credits a Large MvM Cash Pack gives.",
+			"max": null,
+			"min": "0",
+			"name": "titan_cashpack_large_min",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "1.0",
+			"description": "Share of the previous wave's cash a Huge MvM Cash Pack gives.",
+			"max": "10",
+			"min": "0",
+			"name": "titan_cashpack_huge_share",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "10000",
+			"description": "Fewest credits a Huge MvM Cash Pack gives.",
+			"max": null,
+			"min": "0",
+			"name": "titan_cashpack_huge_min",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "2.0",
+			"description": "Share of the previous wave's cash a Jackpot MvM Cash Pack gives.",
+			"max": "10",
+			"min": "0",
+			"name": "titan_cashpack_jackpot_share",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "30000",
+			"description": "Fewest credits a Jackpot MvM Cash Pack gives.",
+			"max": null,
+			"min": "0",
+			"name": "titan_cashpack_jackpot_min",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "0",
+			"description": "Most credits the wave share of an MvM Cash Pack can give, any size (0 = no upper limit, so x10 and x1000 missions get their full share). The minimum of a size is always given.",
+			"max": null,
+			"min": "0",
+			"name": "titan_cashpack_max",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "1800",
+			"description": "Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_rtdall_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "1",
+			"description": "Allow shared cheat codes (Moonwalk, Big Heads, Tiny Town, Party Mode) on this server. Reported with every item use; the server refuses shared codes when 0.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_cheats_shared",
+			"plugin": "titan-cheats"
+		},
+		{
+			"default": "0",
+			"description": "Fire law progress on development servers (legacy: never).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_law_dev_progress",
+			"plugin": "titan-law"
+		},
+		{
+			"default": "0",
+			"description": "Log why each task counted an event or not (very chatty, for checks only).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_law_trace",
+			"plugin": "titan-law"
+		},
+		{
+			"default": "https://titan.tf/contracts?view=pool",
+			"description": "Website contracts page opened from the !mycontracts menu.",
+			"max": null,
+			"min": null,
+			"name": "titan_quests_web_url",
+			"plugin": "titan-quests"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-battlepass"
+		},
+		{
+			"default": "https://titan.tf/battlepass",
+			"description": "Website battle pass page opened from the !battlepass menu.",
+			"max": null,
+			"min": null,
+			"name": "titan_battlepass_web_url",
+			"plugin": "titan-battlepass"
+		},
+		{
+			"default": "2400",
+			"description": "Seconds from the end of a goal team contract until the next one may be drawn.",
+			"max": null,
+			"min": "60",
+			"name": "titan_missions_interval",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "40",
+			"description": "Percent chance that a team contract draw takes a goal contract once one is due.",
+			"max": "100",
+			"min": "0",
+			"name": "titan_missions_chance",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "6",
+			"description": "Humans on the server needed for a goal team contract.",
+			"max": null,
+			"min": "1",
+			"name": "titan_missions_min_players",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "1",
+			"description": "Team contracts on this server (0 turns the draws and sm_forcecontract off).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_sidequests",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "1",
+			"description": "Start team contracts, goal contracts too, at random during a match (1 on, 0 only by staff command).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_sidequests_random",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "600",
+			"description": "Seconds between two random team contract draws, and from the end of one to the next draw.",
+			"max": null,
+			"min": "60",
+			"name": "titan_sidequests_interval",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "50",
+			"description": "Percent chance that a random draw starts a team contract.",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_chance",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "2",
+			"description": "Humans on RED or BLU needed for a random team contract.",
+			"max": null,
+			"min": "1",
+			"name": "titan_sidequests_min_players",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "escort,protect,defend,destroy,capture,extract,line,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort",
+			"description": "Team contract kinds the random draws pick from (comma-separated; fort starts at setup).",
+			"max": null,
+			"min": null,
+			"name": "titan_sidequests_kinds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_",
+			"description": "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.",
+			"max": null,
+			"min": null,
+			"name": "titan_sidequests_blocked",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "240",
+			"description": "Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins).",
+			"max": "1800",
+			"min": "30",
+			"name": "titan_sidequests_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "models/player/civilian/civilian.mdl",
+			"description": "Model of the escorted Civilian. Without this file on the server the escort quest does not run.",
+			"max": null,
+			"min": null,
+			"name": "titan_sidequests_civilian_model",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Seconds on the escort team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_escort_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Seconds on the protect team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_protect_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Seconds on the defend team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_defend_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Seconds on the destroy team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_destroy_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Seconds on the capture team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_capture_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds on the extract team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_extract_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds on the hold the line team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_line_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "30",
+			"description": "Seconds of the crit window team contract (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_crits_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "1800",
+			"description": "Longest no upgrades round in seconds; it runs for one wave and fails only past this (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_noupgrades_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds on the giant hunt team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_giant_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds on the money magnet team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_money_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "45",
+			"description": "Seconds on the Sentry Buster team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_buster_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds of the hot zone race; the team that held it longest wins (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_hotzone_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds on the crate drop race's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_crate_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds of the wanted race; the WANTED player's team wins if they are not killed by then (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_wanted_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "180",
+			"description": "Seconds on the King's guard race's clock; no King killed by then fails it (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_king_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds of Merasmus' wager race; more kills of the called type wins (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_wager_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds of the pumpkin harvest race; a destroyed pumpkin scores 1, an enemy its blast kills 1 more, more points wins (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_pumpkin_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds of the gold rush race; the team with more Australium bars wins (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_goldrush_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds on the duck hunt race's clock; the team with more ducks wins (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_ducks_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "120",
+			"description": "Seconds on the intel heist race's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_heist_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "150",
+			"description": "Seconds on the cart race's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_cart_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds on the defuse the bomb team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_defuse_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds on the rogue Tank team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_tank_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds on the sniper nest team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_sniper_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds on the supply run team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_supply_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "60",
+			"description": "Seconds on the last stand team contract's clock (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_laststand_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "300",
+			"description": "Seconds on the Defend the Fort team contract's clock, counted from the end of setup (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_fort_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).",
+			"max": "20",
+			"min": "0",
+			"name": "titan_sidequests_line_crossings",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.",
+			"max": "2",
+			"min": "0",
+			"name": "titan_sidequests_crits_cond",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "12",
+			"description": "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_npc_damage_cap",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "10",
+			"description": "Most damage one hit does to the Civilian and the quest Engineers, in percent of their max health (0 turns the cap off).",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_npc_hit_cap",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "1",
+			"description": "Team contract markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_sidequests_markers",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "3",
+			"description": "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).",
+			"max": "8",
+			"min": "0",
+			"name": "titan_sidequests_last_robots",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Damage factor of the Defend the Fort contract's health (0: 11 on x1000 servers, times the robots' damage multiplier on MvM; 1 stock).",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_sidequests_fort_damage",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "2",
+			"description": "Most percent of the fort's max health one hit may take (0 off, #1091).",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_fort_hit_cap",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "5",
+			"description": "Most percent of the fort's max health it may lose in one second (0 off).",
+			"max": "100",
+			"min": "0",
+			"name": "titan_sidequests_fort_damage_cap",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds to revive the Medic in the revive the Medic team contract; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_medic_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "90",
+			"description": "Seconds to destroy the nest's teleporter before a giant comes out (0: titan_sidequests_seconds).",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_sidequests_nest_seconds",
+			"plugin": "titan-missions"
+		},
+		{
+			"default": "0",
+			"description": "Log every objective a game mode reports.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_modes_debug",
+			"plugin": "titan-modes"
+		},
+		{
+			"default": "https://titan.tf/challenges",
+			"description": "Website challenges page opened by the [Web UI] menu item.",
+			"max": null,
+			"min": null,
+			"name": "titan_challenges_web_url",
+			"plugin": "titan-challenges"
+		},
+		{
+			"default": "0",
+			"description": "Start quick challenges automatically (legacy timer was disabled).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_quickchallenge_auto",
+			"plugin": "titan-challenges"
+		},
+		{
+			"default": "6",
+			"description": "Humans needed for an automatic quick challenge.",
+			"max": null,
+			"min": "0",
+			"name": "titan_quickchallenge_min_players",
+			"plugin": "titan-challenges"
+		},
+		{
+			"default": "300",
+			"description": "Minimum seconds between automatic quick challenge attempts.",
+			"max": null,
+			"min": "30",
+			"name": "titan_quickchallenge_interval_min",
+			"plugin": "titan-challenges"
+		},
+		{
+			"default": "600",
+			"description": "Maximum seconds between automatic quick challenge attempts.",
+			"max": null,
+			"min": "30",
+			"name": "titan_quickchallenge_interval_max",
+			"plugin": "titan-challenges"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-contracts"
+		},
+		{
+			"default": "180",
+			"description": "Seconds after the first jackpot entry before a round nobody else joined is refunded (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_jackpot_refund_timeout",
+			"plugin": "titan-casino"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-bounty"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "Unknown",
+			"description": "Gamemode name of this server (welcome text, game description).",
+			"max": null,
+			"min": null,
+			"name": "sm_servertype",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "",
+			"description": "Map loaded by the daily restart (\"\" = reload the current map).",
+			"max": null,
+			"min": null,
+			"name": "titan_defaultmap",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "",
+			"description": "Region shown in the server name, e.g. HK or US (\"\" = the region of the hostname in server.cfg).",
+			"max": null,
+			"min": null,
+			"name": "titan_region",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "",
+			"description": "Where the machine runs, shown in the server name before titan_region, e.g. VA, DE or HK (\"\" = the titan_place line setup.sh writes in server.cfg).",
+			"max": null,
+			"min": null,
+			"name": "titan_place",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "1 = multi-mod server (keeps mp_match_end_at_timelimit / stalemate timelimit).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_multimod",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "",
+			"description": "sv_downloadurl override (\"\" = titan_fastdl_url).",
+			"max": null,
+			"min": null,
+			"name": "titan_custom_fastdl_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "https://titan.tf",
+			"description": "Website origin for MOTD links (no trailing slash).",
+			"max": null,
+			"min": null,
+			"name": "titan_server_web_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "https://zeus.titan.tf/tf/",
+			"description": "Default sv_downloadurl (titan_custom_fastdl_url wins).",
+			"max": null,
+			"min": null,
+			"name": "titan_fastdl_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "https://zeus.titan.tf/tf/maps",
+			"description": "sm_map_download_base of the map downloader plugin.",
+			"max": null,
+			"min": null,
+			"name": "titan_map_download_base",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "https://titan.tf/welcome?ingame=1",
+			"description": "dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (the welcome page, #1510; keep it light, #1262).",
+			"max": null,
+			"min": null,
+			"name": "titan_dynamicmotd_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "1 = idle server: no time limit, instant respawn, no bots, no AFK spawn protection, named Idle (the name goes back at the next map change).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_idle",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_fix_orphan_weapons",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = assign joining players a team and open the class menu (legacy core.sp).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_join_autoteam",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = change map 30 s after the last player left (legacy core.sp).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_empty_reload",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = open the welcome page in the MOTD once per connection, after the first class pick.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_join_welcome",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = replace stock connect/team/cvar/disconnect/buyback/canteen/autobalance broadcasts (legacy core.sp).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_custom_broadcasts",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom().",
+			"max": null,
+			"min": null,
+			"name": "titan_edicts_locked",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "1 = no saysound limit for anyone (events); 0 = the limits of the Say Sounds plugin.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_saysounds_unlimited",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "1 = before a team change or a leave, put back a team number that a script or plugin wrote without a real team change, so no team keeps a dead player entry (crash fix #1124).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_fix_team_lists",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "2",
+			"description": "Last free slots kept for Titan+ members and staff (0 = off).",
+			"max": "16",
+			"min": "0",
+			"name": "titan_reserved_slots",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "The same on MvM, out of the slots for people (0 = off).",
+			"max": "5",
+			"min": "0",
+			"name": "titan_reserved_slots_mvm",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-hop"
+		},
+		{
+			"default": "10",
+			"description": "Minutes between chat adverts naming the busiest other Titan server with free slots (0 = off).",
+			"max": "120",
+			"min": "0",
+			"name": "titan_hop_advert_minutes",
+			"plugin": "titan-hop"
+		},
+		{
+			"default": "1",
+			"description": "Tell everyone in chat when a player hops to another server (0 = off).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_hop_broadcast",
+			"plugin": "titan-hop"
+		},
+		{
+			"default": "1",
+			"description": "A StAC ban also bans the player's IP address on the website (staff see it on titan.tf/admin/ip-bans).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_anticheat_ban_ip",
+			"plugin": "titan-admin"
+		},
+		{
+			"default": "15",
+			"description": "Minutes that a passed sm_extendvote adds to the map's time limit, when staff name no other number",
+			"max": "120",
+			"min": "1",
+			"name": "titan_extend_vote_minutes",
+			"plugin": "titan-admin"
+		},
+		{
+			"default": "0.6",
+			"description": "Share of yes votes, of those who voted, that sm_extendvote needs to pass",
+			"max": "1",
+			"min": "0",
+			"name": "titan_extend_vote_percent",
+			"plugin": "titan-admin"
+		},
+		{
+			"default": "0",
+			"description": "Filter flags: 1 RED primary, 2 BLU primary, 4 RED action, 8 BLU action",
+			"max": null,
+			"min": "0",
+			"name": "sm_taunt_flags",
+			"plugin": "titan-cosmetics"
+		},
+		{
+			"default": "2",
+			"description": "Delay after normal taunts (-1 never allow)",
+			"max": null,
+			"min": "-1",
+			"name": "sm_taunt_primary",
+			"plugin": "titan-cosmetics"
+		},
+		{
+			"default": "2",
+			"description": "Delay after action taunts (-1 never allow)",
+			"max": null,
+			"min": "-1",
+			"name": "sm_taunt_action",
+			"plugin": "titan-cosmetics"
+		},
+		{
+			"default": "1",
+			"description": "Players may vote to switch the mission between waves (sm_mission); admins always switch at once",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_mission_vote",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0.6",
+			"description": "Share of yes votes, of those who voted, a mission vote needs to pass",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_mission_vote_percent",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "60",
+			"description": "Seconds without a new mission vote after one that failed",
+			"max": null,
+			"min": "0",
+			"name": "titan_mvm_mission_vote_cooldown",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Scale robots to the number of human defenders on mvm_ maps (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_scale",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent robot and tank health taken off per defender below 6",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_scale_health",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent robot damage taken off per defender below 6",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_scale_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent robot and tank health added per defender above 6",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_extra",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent fewer plain robots per wave per defender below 6 (giants, tanks, support and mission robots all stay)",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_scale_count",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent fewer robots alive at once (tf_mvm_max_invaders) per defender below 6",
+			"max": "10",
+			"min": "0",
+			"name": "titan_mvm_scale_alive",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "Tests: scale as if this many defenders were on RED (0 counts the humans)",
+			"max": "10",
+			"min": "0",
+			"name": "titan_mvm_scale_defenders",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map",
+			"max": "2",
+			"min": "0",
+			"name": "titan_mvm_scale_progress",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "5",
+			"description": "Percent robot and tank health added per titan_mvm_scale_progress_credits spent per defender",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_progress_step",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1000",
+			"description": "Credits spent per defender (on average) for one titan_mvm_scale_progress_step",
+			"max": "100000",
+			"min": "100",
+			"name": "titan_mvm_scale_progress_credits",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "Percent robot and tank health added per wave after the first",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_progress_wave",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "2",
+			"description": "Most the progress factor reaches (2 = double health)",
+			"max": "10",
+			"min": "1",
+			"name": "titan_mvm_scale_progress_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "20",
+			"description": "Robot and tank health factor on top of the defender scaling while TF2x1000 is on",
+			"max": "200",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_health",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "14",
+			"description": "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_scale_x1000_cut",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.75",
+			"description": "Robot damage factor on top of the defender scaling while TF2x1000 is on",
+			"max": "20",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "5",
+			"description": "Percent robot damage added per defender above 6 while TF2x1000 is on",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_extra_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Tank health factor on top of titan_mvm_scale_x1000_health while TF2x1000 is on",
+			"max": "20",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_tank",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "While TF2x1000 is on robot health also grows with the defenders' upgrade spend (needs titan_mvm_scale_progress 1 or 2)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_scale_progress_x1000",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.3",
+			"description": "Most the progress factor reaches while TF2x1000 is on",
+			"max": "10",
+			"min": "1",
+			"name": "titan_mvm_scale_progress_x1000_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.0",
+			"description": "Health factor of robots, tanks and Legends in a normal mission (robots and tanks only while TF2x1000 is on)",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_normal",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.15",
+			"description": "Health factor of robots, tanks and Legends in an intermediate mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_intermediate",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.3",
+			"description": "Health factor of robots, tanks and Legends in an advanced mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_advanced",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Health factor of robots, tanks and Legends in an expert mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_expert",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "2.0",
+			"description": "Health factor of robots, tanks and Legends in a 666 mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_666",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Machine Attacks features that need no Machine Attacks map also run on the other mvm_ maps: the Chaos mode vote on every mission (0 off: Machine Attacks maps and Nightmare missions only)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_ma_vanilla",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "Fewer robots per wave and alive at once below 6 defenders (titan_mvm_scale_count, titan_mvm_scale_alive) also on Machine Attacks maps (0 off: they keep every robot and the server's tf_mvm_max_invaders)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_scale_ma_count",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions, and every mvm_ mission with titan_mvm_ma_vanilla 1 (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_chaos",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0.6",
+			"description": "Chaos mode turns on or off with more than this share of yes votes, of every defender who could vote",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_chaos_vote_percent",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "60",
+			"description": "Seconds without a new Chaos vote after one that failed",
+			"max": "600",
+			"min": "0",
+			"name": "titan_mvm_chaos_vote_cooldown",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "60",
+			"description": "Seconds of wave time between two rounds of Chaos effects",
+			"max": "600",
+			"min": "30",
+			"name": "titan_mvm_chaos_cycle",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "15",
+			"description": "Seconds the defenders have to vote on the 3 Chaos effects (shorter than a round)",
+			"max": "25",
+			"min": "5",
+			"name": "titan_mvm_chaos_pick_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "MvM Fast mode: 30,000 starting cash and waves ready up on their own",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_fast",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Players may vote Fast mode on or off for the map (sm_fastmode)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_fast_vote",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Ready up AFK defenders between waves so the wave waits only on active players",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_afk_ready",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "Most MvM cash a defender can hold (0 = no cap; TF2's own cap is 30,000)",
+			"max": null,
+			"min": "0",
+			"name": "titan_mvm_cash_max",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "Set by titan-mvm, not by hand: 1 while TF2's 30,000 MvM cash cap is lifted",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_cash_uncapped",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Charged robots (#883): some robots of mvm_ maps spawn Overclocked, Australium or Cursed, with more health, damage and size (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "15",
+			"description": "Percent of robots charged on wave 1 with 6 or more defenders",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_charge_chance",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Percent more charged robots each wave after the first",
+			"max": "20",
+			"min": "0",
+			"name": "titan_mvm_charge_step",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "30",
+			"description": "Most percent of robots charged on a wave (an Overcharge Storm triples it, at most 60)",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_charge_max",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent fewer charged robots per defender below 6 (never under a quarter)",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_charge_defenders",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "5",
+			"description": "Base XP for destroying an Overclocked robot: Australium 3x, Cursed 6x, half to the assister (titan-economy giantKill and giantAssist)",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_charge_xp",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "150",
+			"description": "Most base XP one defender gets from charged robots a map (0 no cap)",
+			"max": "5000",
+			"min": "0",
+			"name": "titan_mvm_charge_xp_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Charged robots have an outline in their tier's colour, only while they are in view (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge_glow",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "4",
+			"description": "Most charged robots with fire over their whole body at once, strongest tiers first (0 off: the tint and outline stay)",
+			"max": "24",
+			"min": "0",
+			"name": "titan_mvm_charge_particles",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Charged robots have their name above their head in their tier's colour (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge_name",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Cursed robots (#883): a few charged robots are purple Cursed robots with two random traits (0 off: they are Australium)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge_chaos",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "25",
+			"description": "Volatile Cursed robots blow up for this percent of their max health at the centre, half at the edge",
+			"max": "100",
+			"min": "1",
+			"name": "titan_mvm_charge_volatile",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "75",
+			"description": "Most percent of a defender's max health one Volatile blast takes (0 no cap)",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_charge_volatile_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "200",
+			"description": "Radius in units of a Volatile Cursed robot's blast",
+			"max": "1000",
+			"min": "50",
+			"name": "titan_mvm_charge_volatile_radius",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Overcharge Storm (#883): a random wave with 3x the charged robots and 1.5x their kill XP (0 off; sm_overchargestorm still starts one)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_storm",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Percent chance that a wave from wave 2 on is an Overcharge Storm",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_storm_chance",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "300",
+			"description": "Seconds an Overcharge Storm started by sm_overchargestorm lasts when no time is given",
+			"max": "3600",
+			"min": "30",
+			"name": "titan_mvm_storm_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Halloween bosses (#883): MONOCULUS!, Merasmus or the Skeleton King joins a wave of mvm_ maps now and then, with a time limit (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_bosses",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "3",
+			"description": "A boss joins the next wave after this many cleared waves (3: waves 4, 7, 10...)",
+			"max": "20",
+			"min": "1",
+			"name": "titan_mvm_bosses_every",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "120",
+			"description": "Seconds the defenders get to take a boss down before it gets away",
+			"max": "600",
+			"min": "30",
+			"name": "titan_mvm_bosses_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "20",
+			"description": "Seconds after the wave starts before the boss comes",
+			"max": "120",
+			"min": "0",
+			"name": "titan_mvm_bosses_delay",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "100",
+			"description": "Percent of the seasonal boss health (base plus per defender)",
+			"max": "1000",
+			"min": "10",
+			"name": "titan_mvm_bosses_health",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "150",
+			"description": "Most damage one hit does to a boss (0 no cap)",
+			"max": "10000",
+			"min": "0",
+			"name": "titan_mvm_bosses_hit_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "2.6",
+			"description": "Boss health factor while TF2x1000 is on",
+			"max": "50",
+			"min": "1",
+			"name": "titan_mvm_bosses_x1000_health",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Last-robot callouts (#883): outlines on the last robots of a wave of mvm_ maps, and !spot (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_last",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "3",
+			"description": "Robots left in the wave when the outlines go on",
+			"max": "10",
+			"min": "1",
+			"name": "titan_mvm_last_robots",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "6",
+			"description": "Most robots outlined or spotted at once",
+			"max": "12",
+			"min": "1",
+			"name": "titan_mvm_last_max",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "8",
+			"description": "Seconds !spot marks the nearest robots",
+			"max": "30",
+			"min": "1",
+			"name": "titan_mvm_last_spot_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "15",
+			"description": "Seconds one defender waits between two !spot",
+			"max": "300",
+			"min": "0",
+			"name": "titan_mvm_last_spot_cooldown",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Robots stuck during a wave are moved out, or removed so the wave can end: inside a wall (#883), or trying to walk and getting nowhere (#1543) (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_unstick",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Run modifiers (#883): Glass Cannon, Low Gravity, Bloodlust, Hardcore and No Respawns for the rest of a mission on mvm_ maps (sm_mvmmod; 0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_mods",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Glass Cannon: damage scale of defender hits on robots and tanks, and of robot hits on defenders",
+			"max": "5",
+			"min": "1",
+			"name": "titan_mvm_mods_glass",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0.4",
+			"description": "Low Gravity: each player's share of the normal gravity",
+			"max": "1",
+			"min": "0.1",
+			"name": "titan_mvm_mods_gravity",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "10",
+			"description": "Bloodlust: percent of their max health a defender heals for each robot they destroy",
+			"max": "100",
+			"min": "1",
+			"name": "titan_mvm_mods_bloodlust",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "Defenders may vote a run modifier on or off (sm_mvmmod); admins set them without a vote",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_mods_vote",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0.5",
+			"description": "A run modifier vote passes with more than this share of yes votes, of every defender who could vote",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_mods_vote_percent",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-dodgeball"
+		},
+		{
+			"default": "0",
+			"description": "Force a holiday on this server (legacy TitanEvent value, 0 = calendar)",
+			"max": null,
+			"min": null,
+			"name": "titan_force_holiday",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "In Halloween, turn on TF2's skeleton mobs (tf_halloween_zombie_mob_enabled) where they fit (0 = off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_halloween_zombie_mob",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_weather_snow",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "32",
+			"description": "Most players with particle snow at once (one system each, sent to that player only).",
+			"max": "float(MAXPLAYERS)",
+			"min": "0",
+			"name": "titan_weather_snow_max",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "0",
+			"description": "1 = our map-wide func_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_weather_precipitation",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_orange_no_cap_win",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_newyear",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-farm"
+		},
+		{
+			"default": "300",
+			"description": "Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave)",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_single_wave_interval",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "3",
+			"description": "Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included",
+			"max": "float(MAX_LEGENDS_ACTIVE)",
+			"min": "1",
+			"name": "titan_legends_max_active",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "mvm_ma_ mvm_machine_attacks_ ma_",
+			"description": "Map prefixes (space separated, any case) whose story has its own boss: no wave, cadence or egg legend there, only sm_spawnlegend (#1155)",
+			"max": null,
+			"min": null,
+			"name": "titan_legends_story_maps",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1",
+			"description": "Legend hits, Law codes and kills send the attacker's class, weapon and team for the contribution ledger (#1118): 1 on (needs the API from dbf0fff5), 0 off",
+			"max": "1",
+			"min": "0",
+			"name": "titan_legends_ledger_detail",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "-1",
+			"description": "The Larper's mode for a test: -1 random, 0 normal, 1 mad, 2 death, 3 tryhard",
+			"max": "float(LARPER_MODES - 1)",
+			"min": "-1",
+			"name": "titan_legends_larper_mode",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1",
+			"description": "Legends use their signature skill (#867): 1 on, 0 off",
+			"max": "1",
+			"min": "0",
+			"name": "titan_legends_signatures",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "0.5",
+			"description": "Legend robot health added per human in a team, as a share of the roster's robot health (0.5: 1.5x alone, 6x with 10 players)",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_scale_per_human",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "32",
+			"description": "Most humans the legend robot's health and the spawn interval scale for",
+			"max": "100",
+			"min": "0",
+			"name": "titan_legends_scale_humans_cap",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1.0",
+			"description": "Legend robot health multiplier on Attack on Teufort",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_scale_aot",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1.0",
+			"description": "Legend robot health multiplier on a normal server (the neutral legend)",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_scale_normal",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "5",
+			"description": "Legend robot health for each point its pool loses while TF2x1000 is on (MvM, Attack on Teufort), with one human",
+			"max": "100",
+			"min": "1",
+			"name": "titan_legends_scale_x1000",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "0.6",
+			"description": "Added to titan_legends_scale_x1000 for each human in a team past the first",
+			"max": "20",
+			"min": "0",
+			"name": "titan_legends_scale_x1000_team",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "0.1",
+			"description": "Seconds between legends divided by (1 + this x humans past the first): more players, more legends",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_interval_per_human",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "120",
+			"description": "Fewest seconds between legends however many humans play (unless the base interval is lower)",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_interval_min",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "900",
+			"description": "Seconds between neutral legends on a normal (non-MvM) server, shorter with more humans (0 = none unless an admin spawns one)",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_normal_interval",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "6",
+			"description": "Fewest humans on RED and BLU together for a neutral legend to come on a normal server",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_normal_min_humans",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "x1000 class-wars randomizer halloween winter",
+			"description": "titan-modes ids (space separated) where the neutral legend also comes; with no mode it always may",
+			"max": null,
+			"min": null,
+			"name": "titan_legends_normal_modes",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1",
+			"description": "Legend Eggs (#1075) can hatch a legend on this server: 1 on, 0 off (refused, the egg is not spent)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_legends_eggs",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "600",
+			"description": "Seconds after a player's Legend Egg hatched before that player's next egg can hatch",
+			"max": null,
+			"min": "0",
+			"name": "titan_legends_egg_cooldown",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "gg_ dr_ deathrun_ vsh_ ff2_ tf2ware warioware mg_ minigame tfdb_ ph_ jb_ slender_ szf_ zf_ boss_ trade_ jump_ surf_ bhop_ mge_",
+			"description": "Map prefixes (space separated, any case) where a Legend Egg never hatches, whatever the game mode (#1125)",
+			"max": null,
+			"min": null,
+			"name": "titan_legends_egg_blocked_maps",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "2",
+			"description": "Legend kill feed (#864): 0 off, 1 its own text and icon in the kill feed, 2 also a chat line of its kills",
+			"max": "2",
+			"min": "0",
+			"name": "titan_legends_killfeed",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "1",
+			"description": "Revive markers (#901): 0 off, 1 on a normal server and the modes of titan_revive_modes (never boss modes or arena), 2 on every mode",
+			"max": "2",
+			"min": "0",
+			"name": "titan_revive_enabled",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "mvm machine-attacks mann-vs-mann stop-that-tank attack-on-teufort x1000 class-wars randomizer halloween winter uberupgrades player-destruction huntsman-hell",
+			"description": "titan-modes ids (space separated) where revive markers run with titan_revive_enabled 1; with no mode they always run",
+			"max": null,
+			"min": null,
+			"name": "titan_revive_modes",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "4.0",
+			"description": "Seconds one teammate needs to revive a player at their marker (two teammates take half as long)",
+			"max": "60",
+			"min": "0.5",
+			"name": "titan_revive_seconds",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "96.0",
+			"description": "How close (units) a teammate stands to a revive marker to revive",
+			"max": "512",
+			"min": "32",
+			"name": "titan_revive_radius",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "30",
+			"description": "Seconds a revive marker of this plugin stays (0 = until the player respawns); TF2's own MvM markers keep TF2's rules",
+			"max": null,
+			"min": "0",
+			"name": "titan_revive_marker_lifetime",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "0",
+			"description": "Tests: bots also leave revive markers (1); humans always revive",
+			"max": "1",
+			"min": "0",
+			"name": "titan_revive_bots",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "1",
+			"description": "Robots drop their weapons in Mann vs. Machine (#894): 0 off, 1 on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_enabled",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0.03",
+			"description": "Chance (0-1) that a regular robot drops its weapon when killed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0.25",
+			"description": "Chance (0-1) that a giant robot drops its weapon when killed",
+			"max": "1",
+			"min": "0",
+			"name": "titan_robotweapons_giant_chance",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "30",
+			"description": "Seconds a dropped robot weapon stays on the ground",
+			"max": "300",
+			"min": "5",
+			"name": "titan_robotweapons_lifetime",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "0",
+			"description": "A bot plays for AFK players (#1417): 0 off, 1 on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_autoplay_enabled",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": "",
+			"description": "Game modes without autoplay, by id with commas between them (jump,mge)",
+			"max": null,
+			"min": null,
+			"name": "titan_autoplay_modes_off",
+			"plugin": "titan-autoplay"
+		},
+		{
+			"default": null,
+			"description": "Partner key from titan.tf staff (tpk_...). Keep it secret",
+			"max": null,
+			"min": null,
+			"name": "titan_partner_key",
+			"plugin": "titan-partner"
+		},
+		{
+			"default": null,
+			"description": "Where XP reports go",
+			"max": null,
+			"min": null,
+			"name": "titan_partner_url",
+			"plugin": "titan-partner"
+		},
+		{
+			"default": "300",
+			"description": "Seconds between XP reports",
+			"max": "900",
+			"min": "60",
+			"name": "titan_partner_interval",
+			"plugin": "titan-partner"
+		},
+		{
+			"default": "1",
+			"description": "Tell players in chat what Titan XP they earned",
+			"max": "1",
+			"min": "0",
+			"name": "titan_partner_notify",
+			"plugin": "titan-partner"
+		},
+		{
+			"default": "1",
+			"description": "Make titan.tf staff SourceMod admins here when titan.tf staff turned it on for this server",
+			"max": "1",
+			"min": "0",
+			"name": "titan_partner_admins",
+			"plugin": "titan-partner"
+		}
+	]
+}

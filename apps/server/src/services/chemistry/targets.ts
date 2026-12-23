@@ -1,11 +1,13 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
-// staff-only, that are not chests, sets, trash or battle passes, are not
+// staff-only, that are not chests, sets, medals, trash or battle passes, are not
 // currency-like, whose function mints nothing (credits, gems, XP, other
 // items) and that are not meant to be used (consumables and anything a use
 // path accepts: a crafted rarity is a collectable, #821).
+import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
 import { CRAFTED_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
+import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
 	InventoryItemModel,
 	StoreItemModel,
@@ -21,9 +23,11 @@ import { cached } from "../stats/cache";
 /** Item types a set can never name. */
 export const EXCLUDED_TARGET_TYPES = [
 	"Battle Pass",
+	BOUNTY_HEAD_ITEM_TYPE,
 	"Chest",
 	CHEMISTRY_SET_TYPE,
 	"Display",
+	MEDAL_ITEM_TYPE,
 	"Trash",
 ] as const;
 

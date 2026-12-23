@@ -25,7 +25,7 @@ export const LEGEND_HIT_CAP = 150;
 /** Plausible damage per player and minute on one legend (10 capped hits a second). */
 export const LEGEND_DAMAGE_PER_MINUTE = 90_000;
 /** Largest robot a server may report as killed (the API's robot health bound). */
-export const LEGEND_ROBOT_MAX = 200_000;
+export const LEGEND_ROBOT_MAX = 10_000_000;
 
 /** Classes a hit or a kill may name (`TF2_GetPlayerClass`, lower case). */
 export const LEGEND_PLAYER_CLASSES = [

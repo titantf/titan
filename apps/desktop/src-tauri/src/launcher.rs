@@ -1,4 +1,5 @@
-//! Server browser data, favorites, `steam://connect` and TF2 launch.
+//! Server browser data, favorites and the `steam://` links; `join` uses them
+//! to join servers and start TF2.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -8,7 +9,7 @@ use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
-use crate::{api, favorite_sync, favorites, tf2};
+use crate::{api, favorite_sync, favorites, join, tf2};
 use crate::offline::{Keep, SERVERS_PATH};
 use crate::settings::{validate_launch_options, FavoriteServer};
 use crate::state::AppState;
@@ -45,6 +46,10 @@ pub struct Server {
     pub server_id: String,
     pub alias: String,
     pub address: String,
+    /// The site's `steam://connect/` link: the numeric address even when
+    /// `address` is a name. Empty from an older server.
+    #[serde(default)]
+    pub connect_url: String,
     #[serde(default)]
     pub region: String,
     /// The region's display name from the API's `region-<code>` section
@@ -186,17 +191,6 @@ pub(crate) async fn open(app: &AppHandle, state: &AppState, url: String) -> AppR
         .map_err(|e| AppError::open("Steam", e))
 }
 
-pub async fn connect(app: &AppHandle, state: &AppState, address: &str) -> AppResult<()> {
-    open(app, state, connect_url(address)?).await
-}
-
-pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
-    let options = state.settings.read().await.launch_options.clone();
-    // A TF2 started by PLAY is not Idle mode's, whatever ran before.
-    crate::idle::forget();
-    open(app, state, launch_url(&options)?).await
-}
-
 /// `GET /api/servers`: every listed server with its region's name. The last
 /// known list while titan.tf can't be reached (#1380).
 pub async fn fetch_servers(state: &AppState) -> AppResult<Vec<Server>> {
@@ -224,12 +218,12 @@ pub async fn list_servers(app: AppHandle, state: State<'_, AppState>) -> AppResu
 
 #[tauri::command]
 pub async fn connect_server(app: AppHandle, state: State<'_, AppState>, address: String) -> AppResult<()> {
-    connect(&app, &state, &address).await
+    join::connect(&app, &state, &address, join::Place::Window).await
 }
 
 #[tauri::command]
 pub async fn launch_tf2(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
-    launch(&app, &state).await
+    join::launch(&app, &state, join::Place::Window).await
 }
 
 /// Adds or removes a favorite (matched by server id or address); returns the

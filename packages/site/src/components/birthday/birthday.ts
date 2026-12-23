@@ -20,6 +20,7 @@ export interface Birthday {
 
 /** The yearly package, on the owner's own profile only. */
 export interface BirthdayPackage {
+	/** The package's own copy in their inventory (not the catalogue item). */
 	itemId: string;
 	status: "waiting" | "opened";
 }

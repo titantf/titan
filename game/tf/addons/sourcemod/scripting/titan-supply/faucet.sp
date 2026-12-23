@@ -140,7 +140,7 @@ void Faucet_Create(const float origin[3], int tier, const char[] rollId, const c
 	Util_WatchFall(parent);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", faucet);
 	Titan_SetParent(parent, faucet);
-	Util_CreateOutline(faucet, g_Faucet[tier].model, g_Faucet[tier].scale, pos, ang, Hook_OutlineTransmit, 1);
+	Outline_Create(faucet, pos, Hook_LootOutline);
 
 	float dir[3], loot[3];
 	TE_SetupSparks(pos, dir, 8, 3);

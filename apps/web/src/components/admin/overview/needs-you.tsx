@@ -18,8 +18,8 @@ interface Tile {
 
 /**
  * "Needs you": one tile per queue that waits on staff, each opening its
- * queue. A tile with work is tinted red; an empty one is plain. Sideways
- * scroll on a phone (two and a half tiles in view).
+ * queue. Tiles with work come first, tinted red; an empty one is plain.
+ * Sideways scroll on a phone (two and a half tiles in view).
  */
 export function NeedsYou({
 	banAppeals,
@@ -61,6 +61,12 @@ export function NeedsYou({
 			n: queue(data?.banReviews),
 		},
 		{
+			href: "/admin/mission-submissions" as Route,
+			key: "mission-reviews",
+			label: "Mission reviews",
+			n: queue(data?.missionSubmissions),
+		},
+		{
 			href: "/admin#activity" as Route,
 			key: "follow-ups",
 			label: "Your follow ups",
@@ -75,6 +81,10 @@ export function NeedsYou({
 			n: toReview,
 		});
 	}
+	// Work first: on a phone the last tiles are off screen. The sort is stable.
+	const ordered = tiles.toSorted(
+		(a, b) => Number(hasWork(b)) - Number(hasWork(a))
+	);
 	return (
 		<section aria-labelledby="needs-you" className="space-y-2">
 			<h2
@@ -83,8 +93,8 @@ export function NeedsYou({
 			>
 				Needs you
 			</h2>
-			<ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-				{tiles.map((tile) =>
+			<ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+				{ordered.map((tile) =>
 					tile.n === null ? null : (
 						<li
 							className="w-[38%] shrink-0 snap-start md:w-auto"
@@ -99,8 +109,10 @@ export function NeedsYou({
 	);
 }
 
+const hasWork = (tile: Tile) => (tile.n ?? 0) > 0;
+
 function QueueTile({ tile }: { tile: Tile }) {
-	const busy = (tile.n ?? 0) > 0;
+	const busy = hasWork(tile);
 	return (
 		<Link
 			className={cn(

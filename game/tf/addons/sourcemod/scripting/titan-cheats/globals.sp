@@ -1,7 +1,6 @@
 // titan-cheats: the cheat code table (same keys as the contract's
 // CHEAT_CODES), per-player and server state and small helpers.
 
-#define TITAN_CHEATS_LIBRARY "titan-cheats"
 #define CHEAT_COUNT 9
 #define CHEAT_NONE -1
 /** Tick of the expiry and Disco timer (seconds). */

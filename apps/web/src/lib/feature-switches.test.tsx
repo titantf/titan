@@ -1,8 +1,8 @@
 /// <reference types="bun" />
-// Factions and the HUD builder while the API's switches hold them off
+// Factions, the HUD builder and the mission times board while the API's switches hold them off
 // (GET /api/core/flags/switches, read by getFeatureSwitches through
 // switchesFrom): the nav, the footer and the sitemap have no entry to
-// /factions or /studio/hud, and the faction tag is plain text. Guilds, item
+// /factions, /studio/hud or /leaderboards/missions, and the faction tag is plain text. Guilds, item
 // history (/item) and the drops feed have no switch: their entries and the
 // guild tag's link always show. With a switch on, its entries and links are
 // back.
@@ -25,9 +25,19 @@ import { sitemapPaths } from "@/config/sitemap-paths";
 
 import { switchesAnswer } from "./testing/switches-answer";
 
-const OFF: FeatureSwitches = { factions: false, hud: false, servers: false };
-const ON: FeatureSwitches = { factions: true, hud: true, servers: true };
-const SWITCHED = /^\/(factions|studio\/hud)(\/|$)/;
+const OFF: FeatureSwitches = {
+	factions: false,
+	hud: false,
+	missionTimes: false,
+	servers: false,
+};
+const ON: FeatureSwitches = {
+	factions: true,
+	hud: true,
+	missionTimes: true,
+	servers: true,
+};
+const SWITCHED = /^\/(factions|studio\/hud|leaderboards\/missions)(\/|$)/;
 /** Sections with no switch: shown whatever the API answers. */
 const ALWAYS = ["/guilds", "/guilds/SAP", "/item/12045", "/drops"];
 
@@ -71,6 +81,7 @@ describe("switchesFrom", () => {
 		expect(await readSwitches()).toEqual({
 			factions: false,
 			hud: true,
+			missionTimes: false,
 			servers: true,
 		});
 		expect(reads).toEqual([FEATURE_SWITCHES_PATH]);
@@ -95,7 +106,12 @@ describe("switchesFrom", () => {
 describe("switches off", () => {
 	test("the nav and the footer have no entry to a switched section", async () => {
 		const switches = await readSwitches();
-		for (const href of ["/factions", "/factions/RED", "/studio/hud"]) {
+		for (const href of [
+			"/factions",
+			"/factions/RED",
+			"/studio/hud",
+			"/leaderboards/missions",
+		]) {
 			expect(navShows(href, switches)).toBe(false);
 		}
 		for (const href of ALWAYS) {
@@ -138,7 +154,10 @@ describe("switches on", () => {
 		expect(navShows("/factions/RED", switches)).toBe(true);
 		expect(navShows("/studio/hud", switches)).toBe(true);
 		expect(navShows("/drops", switches)).toBe(true);
+		expect(navShows("/leaderboards/missions", switches)).toBe(true);
 		expect(navHrefs()).toContain("/studio/hud");
+		expect(navHrefs()).toContain("/leaderboards/missions");
+		expect(sitemapPaths(switches)).toContain("/leaderboards/missions");
 		expect(sitemapPaths(switches)).toContain("/drops");
 	});
 

@@ -23,11 +23,10 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { siteShopHref } from "@/components/commerce/shop-filters";
+import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
+import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { wornId } from "@/components/flair/flair-model";
 import {
 	listedFlairOfKind,
@@ -197,6 +196,7 @@ export function BackdropPicker({
 	const phone = useIsMobile();
 	const still = useStill(spec);
 	const { equip, mine } = useMyFlair();
+	const shopItem = useItemDialog();
 	// What is tried on; undefined: what they wear.
 	const [trying, setTrying] = useState<string | null | undefined>();
 	const close = (next: boolean) => {
@@ -297,18 +297,13 @@ export function BackdropPicker({
 			{isWorn ? "Wearing" : "Wear"}
 		</Button>
 	);
-	if (item && locked && flairPriceCents(item) !== null) {
-		// Sold for credits: its Shop entry, where it is bought.
-		action = (
-			<Button
-				nativeButton={false}
-				render={
-					<Link href={siteShopHref(siteShopRef("flair", item.id)) as Route} />
-				}
-			>
-				Get it in the Shop
-			</Button>
-		);
+	const soldAs =
+		item && locked && flairPriceCents(item) !== null
+			? lookItemId(siteShopRef("flair", item.id))
+			: null;
+	if (soldAs !== null) {
+		// Sold for credits: its shop item, bought here. Then it can be worn.
+		action = <Button onClick={() => shopItem.open(soldAs)}>See and buy</Button>;
 	} else if (locked) {
 		action = (
 			<Button disabled>
@@ -336,6 +331,7 @@ export function BackdropPicker({
 					{about}
 					<div className="shrink-0">{action}</div>
 				</SheetFooter>
+				{shopItem.layer}
 			</BottomSheet>
 		);
 	}
@@ -363,6 +359,7 @@ export function BackdropPicker({
 						{grid}
 					</div>
 				</div>
+				{shopItem.layer}
 			</DialogContent>
 		</Dialog>
 	);

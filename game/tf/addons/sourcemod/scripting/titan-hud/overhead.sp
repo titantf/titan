@@ -2,8 +2,9 @@
 // loadout's Title slot (snapshot `profile.title.name`, cached in ranks) floats
 // over the head with a point_worldtext (include/titan/common/worldtext.inc),
 // like the legend names over Return of the Legends robots:
-// - "TF2 Build" with its outline, size 12, turned to the viewer, 92 units above
-//   the feet and parented to the player; one entity per player with a title;
+// - "TF2 Build" with its outline, turned to the viewer and parented to the
+//   player, one entity per title; its height and size follow the player's size
+//   and crouch (#1445, overhead-size.sp);
 // - the title's own colour (its first run), made lighter until it reads on
 //   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; a
 //   title with a gradient (#1343: the snapshot's `profile.title.gradient`,
@@ -16,7 +17,7 @@
 // - sent only to players within 2500 units (x1000 maps are wide), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
-//   eyes, and to nobody while they are cloaked, disguised or invisible;
+//   eyes; removed while they are cloaked, disguised or invisible (#1446);
 // - dimmed to alpha 170 for 3 s after dealing or taking damage, so it never
 //   hides a fight;
 // - removed on death, team change and disconnect, made again on spawn;
@@ -27,8 +28,6 @@
 // The host of an event running on this server shows "Event host" in the role's
 // blue here instead of their title while it runs (event-host.sp, #836).
 
-#define OVERHEAD_HEIGHT     92.0
-#define OVERHEAD_SIZE       12.0
 #define OVERHEAD_RANGE      2500.0
 #define OVERHEAD_TICK       0.2
 #define OVERHEAD_DIM_TIME   3.0
@@ -74,6 +73,7 @@ void Overhead_Remove(int client)
 	g_iOverhead[client] = INVALID_ENT_REFERENCE;
 	g_bOverheadShown[client] = false;
 	g_sOverheadText[client][0] = '\0';
+	Unusual_Remove(client);
 }
 
 void Overhead_ResetClient(int client)
@@ -118,7 +118,7 @@ void Overhead_LoadColor(int client)
 static bool Overhead_Wanted(int client)
 {
 	return Hud_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= 2
-		&& (g_Cache[client].ranks[0] != '\0' || EventHost_Is(client)) && !Hud_IsSF2();
+		&& (g_Cache[client].ranks[0] != '\0' || EventHost_Is(client)) && !Hud_IsSF2() && !Titan_IsHidden(client);
 }
 
 static int Overhead_Alpha(int client)
@@ -249,6 +249,10 @@ void Overhead_Update(int client)
 		Overhead_Remove(client);
 		text = -1;
 	}
+	if (text <= MaxClients)
+	{
+		OverheadSize_Read(client);
+	}
 	if (text <= MaxClients && sweep && OverheadLetters_Create(client, message, color[3]))
 	{
 		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
@@ -263,7 +267,7 @@ void Overhead_Update(int client)
 	}
 	if (text <= MaxClients)
 	{
-		text = Titan_CreateWorldText(client, message, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
+		text = Titan_CreateWorldText(client, message, OverheadSize_Height(client), OverheadSize_Text(client), color);
 		if (text <= 0 || !Titan_EntSlot(text))
 		{
 			if (text > 0)
@@ -304,7 +308,7 @@ public void Frame_OverheadSpawn(int userid)
 	}
 }
 
-/** player_death: gone while dead (a Dead Ringer fake death keeps it; the cloak hides it). */
+/** player_death: gone while dead (a Dead Ringer fake death: the cloak took it already). */
 void Overhead_OnDeath(Event event, int client)
 {
 	if (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)
@@ -331,10 +335,9 @@ void Overhead_OnHurt(Event event)
 }
 
 /**
- * Every 0.2 s: who may see each title (alive, not cloaked, disguised or
- * invisible; viewers within range and not watching through the wearer's
- * eyes), the combat dim and the next shimmer colour (#1256). The transmit
- * hook only reads these flags.
+ * Every 0.2 s: who may see each title (viewers within range and not watching
+ * through the wearer's eyes), the wearer's size (#1445), the combat dim and the
+ * next shimmer colour (#1256). The transmit hook only reads these flags.
  */
 public Action Timer_Overhead(Handle timer)
 {
@@ -357,14 +360,17 @@ public Action Timer_Overhead(Handle timer)
 			g_bOverheadShown[owner] = false;
 			continue;
 		}
-		g_bOverheadShown[owner] = viewer[owner] && IsPlayerAlive(owner)
-			&& !TF2_IsPlayerInCondition(owner, TFCond_Cloaked)
-			&& !TF2_IsPlayerInCondition(owner, TFCond_Disguised)
-			&& !TF2_IsPlayerInCondition(owner, TFCond_Stealthed);
+		g_bOverheadShown[owner] = viewer[owner] && IsPlayerAlive(owner);
 		if (!g_bOverheadShown[owner])
 		{
 			continue;
 		}
+		if (Titan_IsHidden(owner)) // the condition hook took it already; a net for a missed one
+		{
+			Overhead_Remove(owner);
+			continue;
+		}
+		OverheadSize_Follow(owner, text);
 		for (int v = 1; v <= MaxClients; v++)
 		{
 			if (v == owner)
@@ -390,6 +396,7 @@ public Action Timer_Overhead(Handle timer)
 			Overhead_Sent(owner, color);
 		}
 	}
+	Unusual_Tick(origin, viewer);
 	if (++g_iOverheadLogTick >= OVERHEAD_LOG_TICKS)
 	{
 		g_iOverheadLogTick = 0;

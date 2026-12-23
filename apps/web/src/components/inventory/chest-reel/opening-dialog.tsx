@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -14,7 +15,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { itemKindLabel } from "@/components/items/item-type-info";
+import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import {
 	ItemRevealCard,
@@ -115,7 +118,11 @@ export function OpeningDialog({
 							style={{ "--rar": color } as CSSProperties}
 						>
 							<ItemRevealCard
-								item={{ ...featured.item, level: featured.level ?? null }}
+								item={{
+									...featured.item,
+									level: featured.level ?? null,
+									unusual: featured.unusual ?? null,
+								}}
 								key={featured.inventoryId}
 								size="md"
 							/>
@@ -155,6 +162,7 @@ export function OpeningDialog({
 							Skip the roll
 							<span className={cn(landed && "max-sm:sr-only")}> next time</span>
 						</label>
+						<SfxToggle />
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{landed ? (
@@ -203,6 +211,7 @@ function OpeningStatus({
 					<p className="sr-only">
 						{featured.item.quality} {plainText(featured.item.name)},{" "}
 						{itemKindLabel({ ...featured.item, level: featured.level })}
+						{featured.unusual ? `, ${unusualLine(featured.unusual)}` : null}
 					</p>
 					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-sm:flex-col max-sm:items-start max-sm:gap-2">
 						{count > 1 ? <span>Best pull of {count}</span> : null}
@@ -230,7 +239,11 @@ function HaulGrid({ results }: { results: ChestResult[] }) {
 							</span>
 						) : null
 					}
-					item={{ ...r.item, level: r.level ?? null }}
+					item={{
+						...r.item,
+						level: r.level ?? null,
+						unusual: r.unusual ?? null,
+					}}
 					key={r.inventoryId}
 					onClick={() =>
 						copyToClipboard(previewCommand(r.item), "Preview command")
@@ -280,10 +293,11 @@ function LandedActions({
 	);
 }
 
-/** The pills after the landed item: a rarity upgrade, a Golden Key's second roll (#1050). */
+/** The pills after the landed item: its Unusual effect (#1449), a rarity upgrade, a Golden Key's second roll (#1050). */
 function ResultPills({ result }: { result: ChestResult }) {
 	return (
 		<>
+			{result.unusual ? <UnusualPill unusual={result.unusual} /> : null}
 			{result.upgraded ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
 					<ArrowUpIcon aria-hidden className="size-3" />

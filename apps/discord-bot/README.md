@@ -11,8 +11,8 @@ added the app to their own account (user install):
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |
 | `/profile [user] [player]` | Level and XP to the next one, playtime, guild and badges; same lookups and rules as `/rank` |
 | `/season` | The current season, your standing and next reward, the top players |
-| `/contracts` | Your running contracts, quests and challenge packs with progress, and the daily limits (needs a linked account) |
-| `/challenge` | This week's community challenge: progress to the goal, your points and place, the top players |
+| `/contracts` | Your running daily, market and campaign contracts with progress, and the daily limits (needs a linked account) |
+| `/challenge` | This week's community goal: progress, your points and place, the top players |
 | `/guild tag` | A guild by tag: members, XP, playtime, last week's place and the top members |
 | `/guild tag accept:True` | Join that guild with the invite it sent you (private; needs a linked account) |
 | `/item name` | An item found by name: shop price, cheapest listing, other matches |

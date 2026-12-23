@@ -173,7 +173,7 @@ int BackoffSeconds(int attempts)
  * still retrying (BLOCKED_BY_PREVIOUS) or another request of this install is
  * being applied (BATCH_IN_PROGRESS). They wait only their retryAfter and never
  * escalate the chain's exponential backoff (which would make an immediate
- * purchase behind a counters backlog miss its 60 s deadline).
+ * purchase behind a counters backlog miss its deadline).
  */
 bool Sync_IsBenignRetry(const char[] code)
 {

@@ -2,11 +2,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { formatDateTime } from "@/lib/format";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { clockText, timeLeftWords } from "./auction-clock";
 import { type AuctionPhase, closingShare } from "./auction-rules";
 
-/** "Ended Dec 3, 2026, 8:14 PM" in the viewer's time zone. */
+/** "Ended Dec 3, 2026, 8:14 PM SGT" in the viewer's time zone. */
 export function EndTime({
 	endsAt,
 	prefix,
@@ -18,11 +18,7 @@ export function EndTime({
 }) {
 	return (
 		<span className={className}>
-			{prefix}{" "}
-			{/* The server and the browser may sit in different time zones. */}
-			<time dateTime={endsAt} suppressHydrationWarning>
-				{formatDateTime(endsAt)}
-			</time>
+			{prefix} <ViewerDate at={endsAt} format="time" />
 		</span>
 	);
 }

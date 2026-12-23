@@ -262,7 +262,7 @@ describe("GET /content: filters, search and counts", () => {
 		expect(comments.page).toBe(1);
 	});
 
-	test("date range: From and To are UTC days, both included", async () => {
+	test("date range: From and To are days in the zone asked for, both included", async () => {
 		const hana = await makeUser();
 		const by = `author=${hana.id}&sort=oldest`;
 		const day = (iso: string, text: string) =>
@@ -290,6 +290,16 @@ describe("GET /content: filters, search and counts", () => {
 		expect(ids(await list(`${by}&from=2026-03-11`))).toEqual([last, after]);
 		expect(ids(await list(`${by}&to=2026-03-09`))).toEqual([before]);
 		expect(ids(await list(`${by}&from=&to=`))).toHaveLength(4);
+
+		// Mar 10 in Singapore runs from Mar 9, 16:00 to Mar 10, 16:00 UTC.
+		const day10 = `${by}&from=2026-03-10&to=2026-03-10`;
+		expect(ids(await list(day10))).toEqual([first]);
+		expect(ids(await list(`${day10}&timezone=Asia/Singapore`))).toEqual([
+			before,
+			first,
+		]);
+		// An unknown zone never fails the list: the days are UTC.
+		expect(ids(await list(`${day10}&timezone=Nowhere`))).toEqual([first]);
 
 		const backwards = await call(
 			"GET",

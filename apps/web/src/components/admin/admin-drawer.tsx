@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { IntentLink } from "@/components/site/intent-link";
-import { Logo } from "@/components/site/logo";
+import { LogoMark } from "@/components/site/logo";
 import { DrillButton } from "@/components/site/nav-drill";
 import { FOCUS, RowIcon, rowClass } from "@/components/site/nav-row";
 import type { AdminNavGroup } from "@/config/admin-nav";
@@ -114,10 +114,13 @@ function SectionStep({
 export function AdminDrawer({
 	activeHref,
 	groups,
+	name,
 	queues,
 }: {
 	activeHref: string | null;
 	groups: AdminNavGroup[];
+	/** "Owner Console": `consoleName` of the staff member's role. */
+	name: string;
 	queues: StaffQueues | undefined;
 }) {
 	const pathname = usePathname();
@@ -137,8 +140,21 @@ export function AdminDrawer({
 	return (
 		<Sidebar collapsible="offcanvas" side="right">
 			<div className="flex h-14 shrink-0 items-center justify-between gap-2 border-sidebar-border border-b pr-2 pl-4">
-				<IntentLink aria-label="Staff console" href="/admin" onClick={close}>
-					<Logo className="text-[2.25rem]" />
+				<IntentLink
+					aria-label={name}
+					className="flex min-w-0 items-center gap-2.5"
+					href="/admin"
+					onClick={close}
+				>
+					<LogoMark className="size-9 shrink-0" small />
+					<span aria-hidden="true" className="grid min-w-0 gap-1">
+						<span className="font-black font-display text-[1.25rem] text-foreground uppercase leading-none">
+							Titan
+						</span>
+						<span className="truncate font-bold font-display text-[11px] text-muted-foreground uppercase leading-none tracking-[0.1em]">
+							{name}
+						</span>
+					</span>
 				</IntentLink>
 				<Button
 					aria-label="Close menu"

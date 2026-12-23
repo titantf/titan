@@ -16,6 +16,7 @@ import {
 	STAFF_ONLY_EVENTS,
 } from "@hype/contracts/item-history";
 import {
+	InventoryItemModel,
 	ItemDropModel,
 	type ItemHistoryEntry,
 	ItemHistoryModel,
@@ -23,6 +24,7 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
 import { bannedUserIds } from "./drops-views";
 import { loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
 import {
@@ -190,7 +192,7 @@ export async function getItemHistory(
 		ownerDocs,
 		current.location === "gone" ? current.at : null
 	).slice(0, OWNERS_LIMIT);
-	const [players, items, gift] = await Promise.all([
+	const [players, items, gift, [head = null]] = await Promise.all([
 		loadHistoryPlayers(
 			[
 				current.holderId,
@@ -204,6 +206,10 @@ export async function getItemHistory(
 		originOfSerial(serial, current.location).then(
 			async (origin) => (await giftViews([origin], viewer))[0] ?? null
 		),
+		// A Bounty Head (#52) never leaves its inventory row.
+		InventoryItemModel.findOne({ serial }, { bountyHead: 1 })
+			.lean<{ bountyHead?: StoredBountyHead | null }>()
+			.then((row) => bountyHeadViews([row?.bountyHead])),
 	]);
 	const events = paged.items.map((d) =>
 		historyEventOf(d, players, items, staff)
@@ -212,6 +218,7 @@ export async function getItemHistory(
 	return {
 		events,
 		gift,
+		head,
 		item: item ?? { ...UNKNOWN_ITEM(first.itemId), description: "" },
 		nextCursor: paged.nextCursor,
 		owners: spans.map((o) => ({

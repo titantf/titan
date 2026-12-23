@@ -83,7 +83,7 @@ describe("rankLockReason", () => {
 				{ clears: 1, minLevel: 0, timeLimitDays: 7 },
 				{ clears: noClears(), level: 1 }
 			)
-		).toBe("Finish 1 job contract first. You have 0.");
+		).toBe("Finish 1 market contract first. You have 0.");
 	});
 
 	test("null when both are met", () => {
@@ -95,14 +95,14 @@ describe("rankLockReason", () => {
 
 test("rankRequirement says what any player needs, without a count", () => {
 	expect(rankRequirement("s", RANK_DEFAULTS.s)).toBe(
-		"Level 25 and 10 finished job contracts"
+		"Level 25 and 10 finished market contracts"
 	);
 	expect(rankRequirement("sss", RANK_DEFAULTS.sss)).toBe(
 		"Level 50 and 3 finished SS Class contracts"
 	);
 	// The contract's own level gate wins when it is higher.
 	expect(rankRequirement("year100", RANK_DEFAULTS.year100, 120)).toBe(
-		"Level 120 and 1 finished 10 Year Quest contract"
+		"Level 120 and 1 finished 10 Year Contract"
 	);
 	expect(
 		rankRequirement("ss", { clears: 0, minLevel: 0, timeLimitDays: 1 })
@@ -136,7 +136,7 @@ test("the player docs quote the default ladder", () => {
 		const prior = rankPrior(tier);
 		const first =
 			prior === "job"
-				? `${rule.clears} job contracts`
+				? `${rule.clears} market contracts`
 				: `${rule.clears} ${priorName(prior)}`;
 		expect(docs).toContain(
 			`| ${RANK_NAMES[tier].name} | ${rule.minLevel} | ${first} | ${rule.timeLimitDays} days |`

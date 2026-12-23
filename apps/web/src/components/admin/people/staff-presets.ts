@@ -47,6 +47,45 @@ export function roleFlagState(
 	return higher.includes(letter) ? "higher" : "free";
 }
 
+const ROLE_WORD = { admin: "admin", mod: "moderator" } as const;
+
+/** Titan+ comes with every staff role, so its two flags say nothing about the rights. */
+const PLUS_FLAGS = "rt";
+
+/**
+ * A grant's rights in a few words, against its role's preset: "Standard admin
+ * rights", "Standard admin rights and 2 more", or "Custom admin rights" when
+ * something of the preset is missing.
+ */
+export function staffRightsName(raw: string | null | undefined): string {
+	const { allows, root } = parseStaffFlags(raw);
+	if (root) {
+		return "All rights";
+	}
+	if (allows.length === 0) {
+		return "No game server rights";
+	}
+	const held = allows
+		.map((a) => a.letter)
+		.filter((l) => !PLUS_FLAGS.includes(l));
+	const role = (["admin", "mod"] as const).find((r) =>
+		held.includes(ROLE_FLAG[r])
+	);
+	if (!role) {
+		return "Custom rights";
+	}
+	const preset = ROLE_PRESETS[role].letters;
+	if (![...preset].every((l) => held.includes(l))) {
+		return `Custom ${ROLE_WORD[role]} rights`;
+	}
+	// An admin has a moderator's commands anyway.
+	const more = held.filter(
+		(l) => !preset.includes(l) && l !== ROLE_FLAG.mod
+	).length;
+	const name = `Standard ${ROLE_WORD[role]} rights`;
+	return more > 0 ? `${name} and ${more} more` : name;
+}
+
 /** The letters the server will store for `role` (own letter in, higher out). */
 export function lettersForRole(role: StaffRoleKey, letters: string): string {
 	const kept = FLAG_ORDER.filter(

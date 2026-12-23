@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { useIsMinor } from "@/components/age/use-minor";
+import { SteamTradeUrlForm } from "@/components/core/steam-trade-url-form";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { TradeTab } from "@/components/tradebot/panel/trade-tab";
@@ -131,13 +132,10 @@ export function ExchangeView() {
 				<Alert className="mb-4">
 					<AlertTitle>Set your Steam trade offer URL</AlertTitle>
 					<AlertDescription>
-						You have not submitted your Steam trade offer URL, which is required
-						to receive items from the Bank.{" "}
-						<Link className="underline" href="/settings/privacy">
-							Update it in settings
-						</Link>
-						.
+						Save it here and you can withdraw at once. You can also change it in
+						your <Link href="/settings/privacy">privacy settings</Link>.
 					</AlertDescription>
+					<SteamTradeUrlForm saved="" />
 				</Alert>
 			)}
 			<Tabs onValueChange={(next) => showTab(String(next))} value={tab}>

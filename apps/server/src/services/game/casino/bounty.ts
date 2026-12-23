@@ -13,6 +13,9 @@ import type {
 	BountySection,
 } from "@hype/game-contract";
 
+import { giveBountyHead } from "../../bounty-heads/give";
+import { headVictims, type StoredHeadItem } from "../../bounty-heads/view";
+import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
 import type { ClientSession } from "../core/types";
 import {
@@ -97,19 +100,25 @@ export async function applyBountyPlace(
 
 /** The victim's stored look for the class they died as. */
 interface LookAtKill {
-	items?: unknown[];
+	items?: StoredHeadItem[];
 	team?: "red" | "blu";
 }
 
 /**
  * The victim's head for a claim: the class they died as, in the cosmetics of
- * their last look as that class (none stored: the bare class head). Null when
- * the plugin did not send the class (an older plugin).
+ * their last look as that class (none stored, or the victim keeps their look
+ * to themselves: the bare class head). Null when the plugin did not send the
+ * class (an older plugin).
  */
 async function headOf(
 	ctx: EventCtx,
 	p: BountyClaimPayload
-): Promise<{ class: string; items: unknown[]; team: "red" | "blu" } | null> {
+): Promise<{
+	class: string;
+	items: StoredHeadItem[];
+	name: string;
+	team: "red" | "blu";
+} | null> {
 	if (!p.victimClass) {
 		return null;
 	}
@@ -120,9 +129,11 @@ async function headOf(
 		{ session: ctx.session }
 	).lean<{ looks?: Record<string, LookAtKill> }>();
 	const look = doc?.looks?.[p.victimClass];
+	const victims = await headVictims([p.victimSteamId], ctx.session);
 	return {
 		class: p.victimClass,
-		items: look?.items ?? [],
+		items: victims.hidden(p.victimSteamId) ? [] : (look?.items ?? []),
+		name: victims.name(p.victimSteamId) ?? "",
 		team: p.victimTeam ?? look?.team ?? "red",
 	};
 }
@@ -155,7 +166,12 @@ export async function applyBountyClaim(
 	if (open.length === 0) {
 		return ctx.reject("NO_BOUNTY", "There is no open bounty on this player");
 	}
-	const head = await headOf(ctx, p);
+	const taken = await headOf(ctx, p);
+	const head = taken && {
+		class: taken.class,
+		items: taken.items,
+		team: taken.team,
+	};
 	const res = await GameBountyModel.updateMany(
 		{ _id: { $in: open.map((b) => b._id) }, status: "open" },
 		{
@@ -179,6 +195,27 @@ export async function applyBountyClaim(
 		me,
 		claimedCents
 	);
+	if (taken && head) {
+		await giveBountyHead(
+			me,
+			{
+				...head,
+				amountCents: claimedCents,
+				claimedAt: ctx.occurredAt,
+				claimEventId: ctx.eventId,
+				serverId: ctx.server._id,
+				serverName: ctx.server.name,
+				victimName: taken.name,
+				victimSteamId: p.victimSteamId,
+			},
+			ctx.session,
+			{
+				ref: { id: ctx.gameEventId, type: "GameEvent" },
+				server: await causeServer(ctx),
+			}
+		);
+		ctx.touch(me.steamId, "inventory");
+	}
 	ctx.budget("p2pTransfersCents", claimedCents);
 	ctx.hot(p.victimSteamId, "bounty.openCents", 0);
 	ctx.touch(p.victimSteamId, "bounty");

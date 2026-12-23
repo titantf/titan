@@ -182,7 +182,7 @@ stock void Items_OpenWeb(int client, const char[] title, const char[] path)
 	}
 	char url[256];
 	Format(url, sizeof(url), "%s%s", base, path);
-	Titan_ShowMOTD(client, title, url);
+	Titan_ShowSite(client, title, url);
 }
 
 /** "/players/<steamid64>" prefix of the player's read endpoints. */

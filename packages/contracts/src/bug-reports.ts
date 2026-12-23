@@ -56,7 +56,7 @@ export const BUG_AREA_LABELS: Record<BugArea, string> = {
 	items: "Items and loot",
 	mvm: "Mann vs Machine",
 	other: "Other",
-	quests: "Quests",
+	quests: "Contracts",
 	servers: "Game servers",
 	website: "Website",
 };

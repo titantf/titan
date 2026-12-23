@@ -1,5 +1,5 @@
 //! The install queue behind Install all and Update all, and the update of
-//! outdated packs at start (#1101). Both run here, not in the page: the page
+//! outdated packs (`auto_update.rs`, #1101). Both run here, not in the page: the page
 //! is unloaded while the window is in the tray or TF2 runs (`unload.rs`), and
 //! a download keeps going without it.
 //!
@@ -8,16 +8,16 @@
 //! for the next one, which asks [`install_queue`] when it starts, with the
 //! progress of every running pack ([`content_progress`]).
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Mutex;
-use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
-use super::manifest::{is_valid_key, InstallMode, PackStatus};
+pub use super::auto_update::spawn_auto_update;
+use super::manifest::{is_valid_key, InstallMode};
 use super::moved::MovedPack;
-use super::{install_pack, list_content_packs_in, InstallReport, Phase, ProgressEvent, EVENT_PROGRESS};
+use super::{install_pack, InstallReport, Phase, ProgressEvent, EVENT_PROGRESS};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -25,8 +25,6 @@ use crate::state::AppState;
 pub const EVENT_QUEUE: &str = "content://queue";
 /// A queued pack finished ([`Outcome`]).
 pub const EVENT_INSTALLED: &str = "content://installed";
-/// An offline start asks for the pack list again this often.
-const AUTO_RETRY: Duration = Duration::from_secs(5 * 60);
 /// Results kept for a page that is not loaded; older ones are dropped.
 const MISSED_MAX: usize = 20;
 
@@ -56,11 +54,11 @@ pub fn content_progress() -> Vec<ProgressEvent> {
     BOARD.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
 }
 
-/// A pack in the queue; `auto` holds its name when the start-up update put it there.
+/// A pack in the queue; `auto` holds its name when auto-update put it there.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Item {
-    key: String,
-    auto: Option<String>,
+pub(super) struct Item {
+    pub key: String,
+    pub auto: Option<String>,
 }
 
 /// How a queued pack ended, for the page's toast.
@@ -68,7 +66,7 @@ struct Item {
 #[serde(rename_all = "camelCase")]
 pub struct Outcome {
     pub key: String,
-    /// The pack's name when the start-up update installed it (it says "updated").
+    /// The pack's name when auto-update installed it (it says "updated").
     pub auto_name: Option<String>,
     pub ok: bool,
     pub moved: Vec<MovedPack>,
@@ -112,6 +110,9 @@ struct Lane {
     /// A page is loaded and listening.
     page: bool,
     missed: Vec<Outcome>,
+    /// Packs whose install the player stopped: auto-update leaves them alone
+    /// until TF2 has closed once more or the player installs them.
+    declined: BTreeSet<String>,
 }
 
 impl Lane {
@@ -119,6 +120,11 @@ impl Lane {
     /// must start.
     fn push(&mut self, items: impl IntoIterator<Item = Item>) -> bool {
         for item in items {
+            if item.auto.is_none() {
+                self.declined.remove(&item.key);
+            } else if self.declined.contains(&item.key) {
+                continue;
+            }
             let known = self.running.as_deref() == Some(item.key.as_str()) || self.waiting.iter().any(|w| w.key == item.key);
             if !known {
                 self.waiting.push_back(item);
@@ -131,12 +137,13 @@ impl Lane {
         true
     }
 
-    /// Takes waiting packs out: all, or the given ones.
+    /// The player takes waiting packs out: all, or the given ones.
     fn drop_waiting(&mut self, keys: Option<&[String]>) {
-        match keys {
-            Some(keys) => self.waiting.retain(|item| !keys.contains(&item.key)),
-            None => self.waiting.clear(),
-        }
+        let (dropped, kept): (VecDeque<Item>, _) = std::mem::take(&mut self.waiting)
+            .into_iter()
+            .partition(|item| keys.is_none_or(|keys| keys.contains(&item.key)));
+        self.waiting = kept;
+        self.declined.extend(dropped.into_iter().map(|item| item.key));
     }
 
     /// The next pack to install; `None` ends the drain.
@@ -155,6 +162,8 @@ impl Lane {
         if self.page {
             return Some(outcome);
         }
+        // Auto-update tries a pack again: only its newest result counts.
+        self.missed.retain(|missed| missed.key != outcome.key);
         if self.missed.len() >= MISSED_MAX {
             self.missed.remove(0);
         }
@@ -183,6 +192,16 @@ impl Queue {
     pub fn page_gone(&self) {
         self.lane().page = false;
     }
+
+    /// The player stopped this pack's install.
+    pub(super) fn decline(&self, key: &str) {
+        self.lane().declined.insert(key.to_owned());
+    }
+
+    /// TF2 has closed: stopped updates may be tried again.
+    pub(super) fn forget_declined(&self) {
+        self.lane().declined.clear();
+    }
 }
 
 fn announce<R: Runtime>(app: &AppHandle<R>, view: QueueView) {
@@ -192,7 +211,7 @@ fn announce<R: Runtime>(app: &AppHandle<R>, view: QueueView) {
 }
 
 /// Queues `items` and starts installing if nothing was.
-fn push<R: Runtime>(app: &AppHandle<R>, items: Vec<Item>) -> QueueView {
+pub(super) fn push<R: Runtime>(app: &AppHandle<R>, items: Vec<Item>) -> QueueView {
     let queue = app.state::<Queue>();
     let (start, view) = {
         let mut lane = queue.lane();
@@ -270,43 +289,6 @@ pub fn install_queue(queue: State<'_, Queue>) -> QueueStart {
     }
 }
 
-/// Outdated packs, queued once per run when the player has auto-update on,
-/// as soon as the pack list can be had (once the account's settings are in,
-/// so a switch turned off on titan.tf counts).
-pub fn spawn_auto_update(app: &AppHandle) {
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<AppState>();
-        loop {
-            let on = crate::account_settings::settings_ready(app.state::<AppState>())
-                .await
-                .is_ok_and(|settings| settings.auto_update_content);
-            if !on {
-                return;
-            }
-            match list_content_packs_in(&state).await {
-                Ok(list) if list.offline_reason.is_none() => {
-                    let items: Vec<Item> = list
-                        .packs
-                        .into_iter()
-                        .filter(|pack| pack.status == PackStatus::Outdated)
-                        .map(|pack| Item { key: pack.key, auto: Some(pack.name) })
-                        .collect();
-                    if !items.is_empty() {
-                        log::info!("auto-update: {} outdated packs", items.len());
-                        push(&app, items);
-                    }
-                    return;
-                }
-                _ => tokio::select! {
-                    () = tokio::time::sleep(AUTO_RETRY) => {}
-                    () = state.offline.back_online() => {}
-                },
-            }
-        }
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,6 +340,28 @@ mod tests {
         }
         assert_eq!(lane.missed.len(), MISSED_MAX);
         assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p24"));
+        lane.settle(done("p23"));
+        assert_eq!(lane.missed.len(), MISSED_MAX, "a pack's newest result replaces its older one");
+        assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p23"));
+    }
+
+    #[test]
+    fn auto_update_leaves_stopped_packs_alone() {
+        let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()) };
+        let queue = Queue::default();
+        queue.lane().push([auto("core"), auto("maps"), auto("hud")]);
+        queue.lane().next();
+        queue.decline("core");
+        queue.lane().drop_waiting(Some(&["maps".to_owned()][..]));
+        assert_eq!(queue.lane().next(), Some(auto("hud")));
+        queue.lane().settle(done("hud"));
+        queue.lane().push([auto("core"), auto("maps")]);
+        assert_eq!(queue.lane().view().queued, Vec::<String>::new());
+        queue.lane().push([item("core")]);
+        assert_eq!(queue.lane().view().queued, ["core"], "the player asked for it");
+        queue.forget_declined();
+        queue.lane().push([auto("maps")]);
+        assert_eq!(queue.lane().view().queued, ["core", "maps"]);
     }
 
     #[test]

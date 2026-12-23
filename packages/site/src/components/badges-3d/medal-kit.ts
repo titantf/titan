@@ -270,12 +270,12 @@ export const CONTRACT_STAMPS: Record<ContractRank, string> = {
 	year100: "100Y",
 };
 const CONTRACT_NAMES: Record<ContractRank, string> = {
-	grand: "Grand Quest",
+	grand: "Grand Contract",
 	s: "S Class",
 	ss: "SS Class",
 	sss: "SSS Class",
-	year10: "10 Year Quest",
-	year100: "100 Year Quest",
+	year10: "10 Year Contract",
+	year100: "100 Year Contract",
 };
 const STAMP_SIZE: Record<number, number> = { 1: 19, 2: 15, 3: 11.5, 4: 9 };
 

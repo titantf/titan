@@ -15,13 +15,26 @@ export interface ModePack {
 	description: string;
 	/** Packs whose files this one leaves out. */
 	excludePacks: readonly string[];
+	/**
+	 * Keep the published files that the build does not find, except those a
+	 * pack in `excludePacks` holds with the same content. For a pack whose
+	 * files are not all named by a source in this repo.
+	 */
+	keepPublished?: boolean;
 	key: string;
+	/** Map names the pack must not hold, such as maps we may not re-share. */
+	leaveOutMaps?: readonly string[];
+	/**
+	 * File lists under `game/`, tab separated, one file a line (see
+	 * `extractListRefs`).
+	 */
+	lists?: readonly string[];
 	/**
 	 * Map configs under `game/custom/hub/map-cfg/`. The plugins they load are
 	 * read for assets.
 	 */
 	mapConfigs: readonly string[];
-	/** Maps in the pack: `maps/<prefix>*.bsp`. */
+	/** Maps in the pack: `maps/<prefix>*.bsp`. None: the pack has no maps. */
 	mapPrefixes: readonly string[];
 	name: string;
 	/** Plugins under `addons/sourcemod/` that no map config loads. */
@@ -35,9 +48,35 @@ export interface ModePack {
 	sources?: readonly string[];
 }
 
-const SHARED_PACKS = ["core", "mode-mvm"] as const;
+/** The Amplifier building: its model, gibs and skins. */
+const AMPLIFIER_SOURCES = ["Amplifier.sp", "Amplifier/"] as const;
+
+/**
+ * Mann vs Machine. The maps are the packs maps-mvm and maps-ma. The missions
+ * name most files, and the lists below follow them (scripts/game/
+ * mvm-assets.test.ts). The robot models of the old servers are in no list, so
+ * published files stay.
+ */
+export const MVM_PACK: ModePack = {
+	configs: [],
+	description:
+		"Icons, robot models, materials and sounds for Titan's custom Mann vs Machine missions.",
+	excludePacks: ["core"],
+	keepPublished: true,
+	key: "mode-mvm",
+	lists: ["custom/mvm/mission-assets.txt", "custom/mvm/mode-mvm-additions.txt"],
+	mapConfigs: [],
+	mapPrefixes: [],
+	name: "Mann vs Machine",
+	plugins: [],
+	sources: AMPLIFIER_SOURCES,
+};
+
+const SHARED_PACKS = ["core", MVM_PACK.key] as const;
 
 export const MODE_PACKS: readonly ModePack[] = [
+	// First: the other modes leave out what it holds.
+	MVM_PACK,
 	{
 		// The bosses' own files are the Freak Fortress pack (ff2-pack.ts).
 		configs: [],
@@ -49,6 +88,7 @@ export const MODE_PACKS: readonly ModePack[] = [
 		mapPrefixes: ["vsh_"],
 		name: "Versus Saxton Hale",
 		plugins: [],
+		sources: [...AMPLIFIER_SOURCES, "tf2x10.sp", "vshbots_move.sp"],
 	},
 	{
 		configs: [],
@@ -60,6 +100,7 @@ export const MODE_PACKS: readonly ModePack[] = [
 		mapPrefixes: ["dr_"],
 		name: "Deathrun",
 		plugins: [],
+		sources: ["tf2x1000.sp", "vshbots_move.sp"],
 	},
 	{
 		configs: [],
@@ -106,18 +147,37 @@ export const MODE_PACKS: readonly ModePack[] = [
 	{
 		// Every boss profile of every pack, so a boss pack vote never leaves
 		// a player without the boss (titantf/titan#43). The plugin source names
-		// the mode's own pages, traps, music and ambience (#554). Credits:
-		// docs/game/SLENDER.md.
+		// the mode's own pages, traps, music and ambience (#554). The maps are
+		// maps-slender (#1541). Credits: docs/game/SLENDER.md.
 		configs: ["configs/sf2/"],
 		description:
-			"Slender Fortress maps, the mode's pages, traps, music and sounds, and the models, materials and sounds of every boss in every boss pack.",
+			"Boss models, materials, sounds and particles for Slender Fortress, with the mode's pages, traps and music.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-sf2",
 		mapConfigs: ["slender/slender_.cfg"],
-		mapPrefixes: ["slender_"],
+		mapPrefixes: [],
 		name: "Slender Fortress",
 		plugins: [],
 		sources: ["slender/"],
+	},
+	{
+		// The maps of mode-sf2, a pack of their own (#1541).
+		configs: [],
+		description: "The Slender Fortress maps played on Titan servers.",
+		excludePacks: SHARED_PACKS,
+		key: "maps-slender",
+		// Their GameBanana pages say to ask before sharing them elsewhere
+		// (dust2: maybe the same map as one there). See docs/game/SLENDER.md.
+		leaveOutMaps: [
+			"slender_assault_final",
+			"slender_de_dust2_a1_fix1",
+			"slender_his_world_a3",
+			"slender_turbine_lz_b6b_fix1",
+		],
+		mapConfigs: [],
+		mapPrefixes: ["slender_"],
+		name: "Slender Fortress Maps",
+		plugins: [],
 	},
 	{
 		// No map config yet: the mode is not in the rotation (#110).

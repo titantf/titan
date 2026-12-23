@@ -66,6 +66,20 @@ stock void Titan_SetWorldTextMessage(int text, const char[] message)
 	AcceptEntityInput(text, "SetText");
 }
 
+/**
+ * New size and height on a parented point_worldtext from Titan_CreateWorldText
+ * (the player it belongs to changed size, #1445). The spacing of a text split
+ * into letters is in font units, so it stays right.
+ */
+stock void Titan_SetWorldTextLayout(int text, float height, float size)
+{
+	float pos[3];
+	pos[2] = height; // a parented entity is moved in its parent's space
+	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
+	SetVariantFloat(size);
+	AcceptEntityInput(text, "SetTextSize");
+}
+
 /** New r, g, b, a on a point_worldtext from Titan_CreateWorldText (a lower alpha dims it). */
 stock void Titan_SetWorldTextColor(int text, const int color[4])
 {

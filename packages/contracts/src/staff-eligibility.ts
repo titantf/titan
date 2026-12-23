@@ -14,6 +14,8 @@ import { STAFF_POSITIONS, type StaffPosition } from "./staff-applications";
 
 /** The signals an application can ask for, in checklist order. */
 export const ELIGIBILITY_CHECKS = [
+	"moderatorDays",
+	"staffCases",
 	"hours",
 	"activeDays",
 	"level",
@@ -39,13 +41,23 @@ export interface EligibilityRules {
 	hours?: number;
 	/** Level from all XP ever earned (a rebirth does not undo it). */
 	level?: number;
+	/** A moderator now, and for at least this many days (#1509). */
+	moderatorDays?: number;
+	/** Reports, tickets and appeals handled as staff in the last `window` days. */
+	staffCases?: { cases: number; window: number };
 }
 
 /**
  * What each position asks for. Moderator keeps the 100 hours its pledge
- * always named; admin asks for a long, steady record; Hero is a community
- * title, so a lighter bar; card designers are judged on their art, so only
- * a clean record.
+ * always named; admin comes after moderator, so it asks for a moderator's
+ * record on top of a longer, steadier one (#1509); Hero is a community title,
+ * so a lighter bar; card designers are judged on their art, so only a clean
+ * record. Moderator stays at or under admin on every line.
+ *
+ * Admin's numbers were checked on the live site in December 2026: every
+ * active player who meets moderator's numbers is over level 50, and the
+ * busiest staff handled 2 cases in 30 days (about 11 tickets came in). Raise
+ * `staffCases` when more tickets come in.
  */
 export const ELIGIBILITY_RULES: Record<StaffPosition, EligibilityRules> = {
 	admin: {
@@ -54,7 +66,9 @@ export const ELIGIBILITY_RULES: Record<StaffPosition, EligibilityRules> = {
 		cleanDays: 180,
 		discord: true,
 		hours: 300,
-		level: 25,
+		level: 50,
+		moderatorDays: 90,
+		staffCases: { cases: 2, window: 30 },
 	},
 	"card-designer": { cleanDays: 0 },
 	hero: {
@@ -88,7 +102,7 @@ export const eligibilityCheckSchema = z.object({
 	met: z.boolean(),
 	/** What the position asks for, in `unit`s. */
 	need: z.number(),
-	unit: z.enum(["hours", "days", "level", "yes"]),
+	unit: z.enum(["hours", "days", "level", "cases", "yes"]),
 });
 export type EligibilityCheck = z.infer<typeof eligibilityCheckSchema>;
 

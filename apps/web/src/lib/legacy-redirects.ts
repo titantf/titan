@@ -2,6 +2,7 @@
 // `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
 // sources themselves are listed in legacy-sources.ts.
 import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
+import { UNIVERSE_REDIRECTS } from "./legacy-redirects-universe";
 
 /** Off-site targets linked from the web app and the docs. */
 export const EXTERNAL_LINKS = {
@@ -9,11 +10,6 @@ export const EXTERNAL_LINKS = {
 	discord: "https://discord.gg/VxPwYfXduh",
 	/** Steam group. */
 	steamGroup: "https://steamcommunity.com/groups/titantf",
-	/**
-	 * The Titan Universe guide (game modes, items, events and history; GitBook
-	 * on our own host, so it opens in the same tab).
-	 */
-	universe: "https://universe.titan.tf",
 } as const;
 
 /**
@@ -54,7 +50,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/patches", "/updates?type=patch"],
 	["/home", "/activity"],
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
-	// and LAW modules addresses lead to its Daily and Campaign tabs.
+	// and LAW modules addresses lead to it and its tabs.
 	...CONTRACTS_PATH_REDIRECTS,
 	// Parties are a tab of Servers (13 Dec 2026); /lfg was their old address.
 	["/lfg", "/servers/parties"],
@@ -251,6 +247,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Desktop, both explained on /downloads.
 	["/dlc", "/downloads"],
 	["/ucp", "/downloads"],
+	// The word people type for it (#1441); the launcher is on /downloads.
+	["/launcher", "/downloads"],
+	// The old Titan Universe guide: the docs are the one guide (#1508).
+	...UNIVERSE_REDIRECTS,
 ];
 
 /**
@@ -270,7 +270,6 @@ export const EXTERNAL_REDIRECTS: [string, string][] = [
 	["/issue", SHORT_LINK_TARGETS.issues],
 	["/issues", SHORT_LINK_TARGETS.issues],
 	["/manual", SHORT_LINK_TARGETS.manual],
-	["/universe", EXTERNAL_LINKS.universe],
 	["/twt", SHORT_LINK_TARGETS.twitter],
 	["/twitter", SHORT_LINK_TARGETS.twitter],
 	["/yt", SHORT_LINK_TARGETS.youtube],

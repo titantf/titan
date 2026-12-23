@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckIcon, PencilIcon, XIcon } from "lucide-react";
 
 import type { ReviewResult } from "./types";
 
@@ -9,8 +9,8 @@ const isClosedResult = (result: ReviewResult) =>
 
 /**
  * The review outcome of a vote or submission: a notice when staff accepted
- * it, a destructive notice naming who closed it (and the reason), nothing
- * while it is pending.
+ * it, what staff want changed (a mission only), a destructive notice naming who
+ * closed it (and the reason), nothing while it is pending.
  */
 export function ReviewResultAlert({
 	accepted,
@@ -30,6 +30,19 @@ export function ReviewResultAlert({
 				<CheckIcon />
 				<AlertTitle>{accepted.title}</AlertTitle>
 				<AlertDescription>{accepted.description}</AlertDescription>
+			</Alert>
+		);
+	}
+	if (result === "changes") {
+		return (
+			<Alert>
+				<PencilIcon />
+				<AlertTitle>Needs changes</AlertTitle>
+				<AlertDescription>
+					{remarks
+						? `Staff wrote: ${remarks}`
+						: "Staff asked its maker for a new version."}
+				</AlertDescription>
 			</Alert>
 		);
 	}

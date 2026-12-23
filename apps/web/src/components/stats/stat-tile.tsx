@@ -25,7 +25,7 @@ export function StatTile({
 	className?: string;
 }) {
 	return (
-		<div className={cn("rounded-lg border bg-card px-3 py-2.5", className)}>
+		<div className={cn("rounded-lg bg-card px-3 py-2.5", className)}>
 			<div className="flex items-center gap-2 font-semibold text-lg tabular-nums tracking-tight">
 				{icon ? (
 					<span className={cn("inline-flex", STAT_INK)}>

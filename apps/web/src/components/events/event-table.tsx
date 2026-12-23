@@ -99,7 +99,7 @@ export function EventTable({
 	}
 	return (
 		<div className="space-y-3">
-			<div className="rounded-lg border">
+			<div className="rounded-lg bg-tint">
 				<Table>
 					<TableHeader>
 						<TableRow>

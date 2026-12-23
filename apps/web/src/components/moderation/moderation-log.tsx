@@ -72,13 +72,13 @@ const withArticle = (noun: string) =>
 export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 	if (entries.length === 0) {
 		return (
-			<p className="rounded-xl border px-4 py-12 text-center text-muted-foreground text-sm">
+			<p className="rounded-xl bg-tint px-4 py-12 text-center text-muted-foreground text-sm">
 				No moderation actions yet.
 			</p>
 		);
 	}
 	return (
-		<ol className="divide-y rounded-xl border">
+		<ol className="divide-y rounded-xl bg-tint">
 			{entries.map((e) => {
 				const a = ACTION[e.action];
 				const Icon = a.icon;

@@ -10,10 +10,11 @@ import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Num } from "@/components/core/num";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { utcStamp } from "./format";
+import { stampText } from "./format";
 import { GiftBuilder } from "./gift-builder";
 import { GiftItem } from "./gift-item";
 import { Note, Panel } from "./panel";
@@ -23,7 +24,11 @@ import { IncomingShelf } from "./shelf";
 import type { SantaActions } from "./use-santa";
 
 /** One line on where the viewer's gift is. */
-function giftStatus(event: SantaEventView, viewer: SantaViewer): string {
+function giftStatus(
+	event: SantaEventView,
+	viewer: SantaViewer,
+	zone: string
+): string {
 	const out = viewer.outgoing;
 	const name = viewer.recipient?.name;
 	if (out?.state === "opened") {
@@ -33,7 +38,7 @@ function giftStatus(event: SantaEventView, viewer: SantaViewer): string {
 		return `It goes to ${name}, who has not opened it yet.`;
 	}
 	if (viewer.entry?.state === "matched") {
-		return `You are matched. Who your gift goes to stays a secret until ${utcStamp(event.schedule.opensAt)}.`;
+		return `You are matched. Who your gift goes to stays a secret until ${stampText(event.schedule.opensAt, zone)}.`;
 	}
 	return "Waiting for a match. You are matched as soon as another player puts a gift in.";
 }
@@ -54,6 +59,7 @@ function OutgoingParcel({
 	justWrapped: boolean;
 	onChange: () => void;
 }) {
+	const zone = useShownZone();
 	return (
 		<div className="grid gap-5 sm:grid-cols-[11rem_1fr]">
 			<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4 pb-2">
@@ -65,7 +71,7 @@ function OutgoingParcel({
 			</div>
 			<div className="min-w-0 space-y-4">
 				<p className="font-medium" role="status">
-					{giftStatus(event, viewer)}
+					{giftStatus(event, viewer, zone)}
 				</p>
 				{viewer.recipient ? (
 					<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -76,7 +82,7 @@ function OutgoingParcel({
 				<p className="text-muted-foreground text-sm">
 					Wrapped in {SANTA_PAPER_LABELS[outgoing.paper].toLowerCase()}.
 					{outgoing.canChange
-						? ` You can swap items until ${utcStamp(event.schedule.signupClosesAt)}.`
+						? ` You can swap items until ${stampText(event.schedule.signupClosesAt, zone)}.`
 						: ""}
 					{outgoing.canUnwrap
 						? " You can take it back until you are matched."
@@ -151,6 +157,7 @@ function JoinPanel({
 	actions: SantaActions;
 	onWrapped: () => void;
 }) {
+	const zone = useShownZone();
 	return (
 		<Panel
 			aside={
@@ -165,7 +172,7 @@ function JoinPanel({
 				Pick 1 to 5 items from your inventory, each worth more than{" "}
 				{formatCredits(event.minItemValueCents)}. Once your gift is in, you are
 				matched with another player who put one in. You open the gift you get on{" "}
-				{utcStamp(event.schedule.opensAt)}.
+				{stampText(event.schedule.opensAt, zone)}.
 			</p>
 			<GiftBuilder
 				actions={actions}
@@ -192,6 +199,7 @@ export function GiftDesk({
 	actions: SantaActions;
 	now: number;
 }) {
+	const zone = useShownZone();
 	const [editing, setEditing] = useState(false);
 	const [justWrapped, setJustWrapped] = useState(false);
 	const live =
@@ -206,8 +214,8 @@ export function GiftDesk({
 		return (
 			<Note title="Not open yet">
 				<p>
-					Joining opens on {utcStamp(event.schedule.signupOpensAt)}. Come back
-					then to put in a gift.
+					Joining opens on {stampText(event.schedule.signupOpensAt, zone)}. Come
+					back then to put in a gift.
 				</p>
 			</Note>
 		);

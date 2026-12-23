@@ -55,6 +55,7 @@ const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"forum.reply": { reason: "Replied to you", weight: 10 },
 	"guild.invite": { reason: "Invited you to a guild", weight: 6 },
 	"guild.request": { reason: "Asked to join your guild", weight: 6 },
+	"lfg.invite": { reason: "Invited you to a party", weight: 6 },
 	"lfg.party": { reason: "Partied with you", weight: 12 },
 	"santa.matched": { reason: "Your Secret Santa match", weight: 12 },
 	"shop.gift.cart": { reason: "Sent you a gift", weight: 15 },

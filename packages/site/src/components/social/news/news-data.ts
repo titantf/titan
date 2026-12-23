@@ -3,7 +3,13 @@
 // The thin data layer of the news parts: the proposed endpoints, their query
 // keys and the two changes a player can make. Engineering builds the server
 // side; the preview page answers these addresses from sample data.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -30,23 +36,63 @@ export function useBotProfile(slug: string, initial?: BotProfile) {
 	});
 }
 
-/** Everything a news choice changes: the feed, the bot pages, the settings. */
-function useRefreshNews() {
+/** The lists a news choice changes: the feed and the bot pages. */
+const refreshLists = (queryClient: QueryClient) =>
+	Promise.all([
+		queryClient.invalidateQueries({ queryKey: ["social", "feed"] }),
+		queryClient.invalidateQueries({ queryKey: ["social", "bots"] }),
+	]);
+
+/**
+ * Everything a news choice changes: the lists and the settings. `onLists`
+ * takes over the lists: see `useListsAfterClose`.
+ */
+function useRefreshNews(onLists?: () => void) {
 	const queryClient = useQueryClient();
 	return () =>
 		Promise.all([
-			queryClient.invalidateQueries({ queryKey: ["social", "feed"] }),
-			queryClient.invalidateQueries({ queryKey: ["social", "bots"] }),
+			onLists ? onLists() : refreshLists(queryClient),
 			queryClient.invalidateQueries({ queryKey: NEWS_PREFS_KEY }),
 		]);
+}
+
+/**
+ * For the news settings opened from a post: the lists reload once they have
+ * closed. Sooner, and a post that is hidden now would take its open settings
+ * away with it. Use it in the part of the dialog that goes when it closes.
+ */
+export function useListsAfterClose() {
+	const queryClient = useQueryClient();
+	const state = useRef({ changed: false, closed: false });
+	useEffect(() => {
+		const now = state.current;
+		now.closed = false;
+		return () => {
+			now.closed = true;
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: a save below sets it while the dialog is open
+			if (now.changed) {
+				now.changed = false;
+				refreshLists(queryClient).catch(() => undefined);
+			}
+		};
+	}, [queryClient]);
+	return () => {
+		// A save, or the Undo in its toast, may land after the close.
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the cleanup above sets it when the dialog closes
+		if (state.current.closed) {
+			refreshLists(queryClient).catch(() => undefined);
+		} else {
+			state.current.changed = true;
+		}
+	};
 }
 
 /**
  * PUT /api/social/bots/<id>/mute { muted }. Muting says what happens and
  * offers Undo in the same toast; the feed reloads without the bot's posts.
  */
-export function useMuteBot() {
-	const refresh = useRefreshNews();
+export function useMuteBot(onLists?: () => void) {
+	const refresh = useRefreshNews(onLists);
 	const mutation = useMutation({
 		mutationFn: ({ bot, muted }: { bot: NewsBotSummary; muted: boolean }) =>
 			api.put<{ muted: boolean }>(`/api/social/bots/${bot.id}/mute`, {
@@ -72,8 +118,8 @@ export function useMuteBot() {
 }
 
 /** PATCH /api/social/news/prefs { hideAll }. */
-export function useHideAllNews() {
-	const refresh = useRefreshNews();
+export function useHideAllNews(onLists?: () => void) {
+	const refresh = useRefreshNews(onLists);
 	return useMutation({
 		mutationFn: (hideAll: boolean) =>
 			api.patch<NewsPrefs>("/api/social/news/prefs", { hideAll }),

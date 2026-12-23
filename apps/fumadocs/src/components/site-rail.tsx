@@ -3,6 +3,7 @@ import {
 	CircleHelpIcon,
 	CrownIcon,
 	Gamepad2Icon,
+	GiftIcon,
 	HammerIcon,
 	HouseIcon,
 	type LucideIcon,
@@ -39,6 +40,7 @@ const SITE_ITEMS: readonly RailItem[] = [
 	{ href: "/forum", icon: MessagesSquareIcon, title: "Community" },
 	{ href: "/market", icon: StoreIcon, title: "Market" },
 	{ href: "/arcade", icon: Gamepad2Icon, title: "Arcade" },
+	{ href: "/arcade/giveaways", icon: GiftIcon, title: "Giveaways" },
 	{ href: "/shop", icon: ShoppingBagIcon, title: "Shop" },
 	{ href: "/trading", icon: RepeatIcon, title: "Trade" },
 	{ href: "/plus", icon: CrownIcon, title: "Titan+" },
@@ -119,7 +121,7 @@ export function SiteRail() {
 						aria-hidden="true"
 						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-fd-foreground uppercase leading-none"
 					>
-						titan
+						Titan
 					</span>
 				</a>
 			</div>

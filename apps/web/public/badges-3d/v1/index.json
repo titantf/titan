@@ -1251,7 +1251,7 @@
 		"file": "challenges-1.glb",
 		"badge": "challenges:1",
 		"family": "challenges",
-		"grade": "Challenge sets",
+		"grade": "Campaigns",
 		"metal": "steel",
 		"name": "First Set",
 		"tier": 1,
@@ -1261,7 +1261,7 @@
 		"file": "challenges-10.glb",
 		"badge": "challenges:10",
 		"family": "challenges",
-		"grade": "Challenge sets",
+		"grade": "Campaigns",
 		"metal": "gold",
 		"name": "10 Sets",
 		"tier": 3,
@@ -1271,7 +1271,7 @@
 		"file": "challenges-25.glb",
 		"badge": "challenges:25",
 		"family": "challenges",
-		"grade": "Challenge sets",
+		"grade": "Campaigns",
 		"metal": "platinum",
 		"name": "25 Sets",
 		"tier": 4,
@@ -1281,7 +1281,7 @@
 		"file": "challenges-5.glb",
 		"badge": "challenges:5",
 		"family": "challenges",
-		"grade": "Challenge sets",
+		"grade": "Campaigns",
 		"metal": "silver",
 		"name": "5 Sets",
 		"tier": 2,
@@ -1291,7 +1291,7 @@
 		"file": "challenges-50.glb",
 		"badge": "challenges:50",
 		"family": "challenges",
-		"grade": "Challenge sets",
+		"grade": "Campaigns",
 		"metal": "diamond",
 		"name": "50 Sets",
 		"tier": 5,
@@ -1927,7 +1927,7 @@
 		"family": "contracts",
 		"grade": "Contract ranks",
 		"metal": "platinum",
-		"name": "Grand Quest",
+		"name": "Grand Contract",
 		"tier": 4,
 		"bytes": 304968
 	},
@@ -1967,7 +1967,7 @@
 		"family": "contracts",
 		"grade": "Contract ranks",
 		"metal": "diamond",
-		"name": "10 Year Quest",
+		"name": "10 Year Contract",
 		"tier": 5,
 		"bytes": 291080
 	},
@@ -1977,7 +1977,7 @@
 		"family": "contracts",
 		"grade": "Contract ranks",
 		"metal": "titan",
-		"name": "100 Year Quest",
+		"name": "100 Year Contract",
 		"tier": 6,
 		"bytes": 322848
 	},
@@ -2116,6 +2116,24 @@
 		"family": "legacy",
 		"name": "Titan 2 Legacy Medal",
 		"bytes": 400968
+	},
+	{
+		"file": "legacy-titan-3.glb",
+		"badge": "legacy:3",
+		"clasp": {
+			"at": [
+				0,
+				1.24,
+				0.1132
+			],
+			"color": "oklch(0.34 0.08 292)",
+			"font": "Mona Sans 800, width 120%",
+			"size": 0.2545,
+			"text": "TITAN 3"
+		},
+		"family": "legacy",
+		"name": "Titan 3 Medal",
+		"bytes": 400116
 	},
 	{
 		"file": "pass-number.glb",

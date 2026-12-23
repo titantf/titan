@@ -7,6 +7,7 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { CheckIcon, ClockIcon, LockIcon, TrophyIcon } from "lucide-react";
+import Link from "next/link";
 
 import { stepsLeft } from "@/components/steps/step-model";
 
@@ -20,6 +21,7 @@ import {
 	hasBonus,
 	segmentsOf,
 	timeLeft,
+	waitWords,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
@@ -76,7 +78,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 				/>
 				{bonus && first ? (
 					<span className="relative inline-flex shrink-0">
-						<RewardTile reward={first} size={32} tint />
+						<RewardTile amount reward={first} size={32} tint />
 						{earned ? (
 							<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-white">
 								<CheckIcon className="size-3" strokeWidth={3} />
@@ -113,7 +115,7 @@ export function CampaignHeader({
 	onLeaderboard: () => void;
 }) {
 	const { category, set } = campaign;
-	const art = artOf(category);
+	const art = artOf(category, set);
 	return (
 		<header className="space-y-4">
 			<div className="relative overflow-hidden rounded-xl">
@@ -140,7 +142,15 @@ export function CampaignHeader({
 			</div>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				{set.expiresAt ? <Expiry at={set.expiresAt} nowMs={nowMs} /> : null}
-				{set.hasCode ? (
+				{set.event ? (
+					<Link
+						className="text-sm underline-offset-4 hover:underline"
+						href={`/events/${set.event.id}`}
+					>
+						Go to the event
+					</Link>
+				) : null}
+				{set.hasCode && !set.event ? (
 					<span className="rounded-full bg-tint px-2 py-0.5 text-xs">
 						Event
 					</span>
@@ -159,7 +169,7 @@ export function CampaignHeader({
 			{campaign.locked ? (
 				<p className="flex items-center gap-1.5 text-destructive text-sm">
 					<LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-					Opens when you finish {set.lockedBy.join(" and ")}
+					{waitWords(set)}
 				</p>
 			) : null}
 			{campaign.steps.length > 0 ? <Glance campaign={campaign} /> : null}

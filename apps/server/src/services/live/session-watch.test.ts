@@ -61,7 +61,8 @@ const deps = (
 				new Set(alive.map(oid).filter((id) => ids.includes(id)))
 			);
 		},
-		stillAdmin: (ids) => {
+		stillAdmin: (streams) => {
+			const ids = streams.map((stream) => stream.sessionId);
 			asked.admins.push([...ids].sort());
 			return Promise.resolve(
 				new Set(admins.map(oid).filter((id) => ids.includes(id)))
@@ -84,14 +85,17 @@ describe("the session sweep", () => {
 		expect(anonymous.reason()).toBeNull();
 	});
 
-	test("ends a staff stream whose user is no longer an admin", async () => {
+	test("ends a staff stream that may no longer see admin hints", async () => {
 		const admin = user(1, 11, true);
 		const demoted = user(2, 12, true);
 		const plain = user(3, 13);
-		const check = deps([11, 12, 13], [1]);
-		expect(await sweepLiveSessions(new Date(), check)).toBe(1);
-		expect(check.asked.admins).toEqual([[oid(1), oid(2)]]);
+		// The same person on a device whose two-step check has run out.
+		const unchecked = user(1, 14, true);
+		const check = deps([11, 12, 13, 14], [11]);
+		expect(await sweepLiveSessions(new Date(), check)).toBe(2);
+		expect(check.asked.admins).toEqual([[oid(11), oid(12), oid(14)]]);
 		expect(demoted.reason()).toBe("session");
+		expect(unchecked.reason()).toBe("session");
 		expect(admin.reason()).toBeNull();
 		expect(plain.reason()).toBeNull();
 	});

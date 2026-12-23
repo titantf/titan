@@ -32,6 +32,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { timezoneQuery } from "../../services/core/zone-days";
 import { setHomePin } from "../../services/social/home-pins";
 import {
 	staffRemoveContent,
@@ -50,8 +51,8 @@ import {
 
 const TAGS = ["social"];
 
-/** A UTC date, `YYYY-MM-DD`; an empty value means no bound. */
-const utcDate = z
+/** A date, `YYYY-MM-DD`; an empty value means no bound. */
+const dayParam = z
 	.union([z.iso.date(), z.literal("")])
 	.optional()
 	.transform((v) => v || undefined);
@@ -59,8 +60,8 @@ const utcDate = z
 const listQuery = pageQuerySchema.extend({
 	/** A user id or a SteamID in any format. */
 	author: z.string().trim().max(64).optional(),
-	/** Written on or after this day (UTC). */
-	from: utcDate,
+	/** Written on or after this day (in `timezone`). */
+	from: dayParam,
 	kind: z.enum(STAFF_CONTENT_KINDS).default("post"),
 	limit: z.coerce.number().int().min(1).max(100).default(25),
 	/** Text search (see `listStaffContent` for what each kind searches). */
@@ -72,8 +73,10 @@ const listQuery = pageQuerySchema.extend({
 	sort: z.enum(STAFF_CONTENT_SORTS).default("newest"),
 	/** `removed` = deleted by the author or removed by staff. */
 	state: z.enum(STAFF_CONTENT_STATES).default("visible"),
-	/** Written on or before this day (UTC). */
-	to: utcDate,
+	/** Zone the From and To days are in; UTC without one. */
+	timezone: timezoneQuery,
+	/** Written on or before this day (in `timezone`). */
+	to: dayParam,
 });
 
 const targetParam = z.object({
@@ -89,10 +92,11 @@ const bulkBody = z
 		filter: z
 			.object({
 				author: listQuery.shape.author,
-				from: utcDate,
+				from: dayParam,
 				q: listQuery.shape.q,
 				state: z.enum(STAFF_CONTENT_STATES),
-				to: utcDate,
+				timezone: timezoneQuery,
+				to: dayParam,
 			})
 			.optional()
 			.describe("Every row the staff list filter matches"),

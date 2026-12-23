@@ -78,7 +78,7 @@ export function ReceivedPresents({
 		<section
 			aria-label={standalone ? undefined : "Presents from friends"}
 			aria-labelledby={standalone ? "birthday-presents-title" : undefined}
-			className={standalone ? "space-y-3 rounded-xl border p-4" : "space-y-2"}
+			className={standalone ? "space-y-3 rounded-xl bg-tint p-4" : "space-y-2"}
 		>
 			{standalone ? (
 				<h2 className="font-semibold" id="birthday-presents-title">

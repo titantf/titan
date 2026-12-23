@@ -69,6 +69,8 @@ enum struct LawCompiledFilter
 	LawPlayerFilter target;
 	LawIdSet killTypes;
 	LawIdSet damageTypes;
+	bool crit;            // critical hits only (Law_GetEventCrit)
+	int maxDuration;      // complete_mission within this many seconds, 0 = any
 	LawNameSet gamemodes;
 	char mapAny[LAW_MAPS_LEN];        // slot i at offset i * LAW_NAME_LEN
 	int mapAnyFlags[LAW_MAX_NAMES];   // bit0 contains, bit1 case-sensitive

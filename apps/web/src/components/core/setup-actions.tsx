@@ -23,18 +23,14 @@ export function SetupActions() {
 		<>
 			<Button
 				disabled={pending}
-				onClick={() => go("/")}
+				onClick={() => go("/settings/general")}
 				size="sm"
 				variant="ghost"
 			>
-				Skip
+				All settings
 			</Button>
-			<Button
-				disabled={pending}
-				onClick={() => go("/settings/general")}
-				size="sm"
-			>
-				Go to Settings
+			<Button disabled={pending} onClick={() => go("/")} size="sm">
+				Go to the site
 			</Button>
 		</>
 	);

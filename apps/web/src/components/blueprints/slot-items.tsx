@@ -4,8 +4,9 @@
 // picker (#937). A tap puts one copy in the slot and the workbench moves on
 // to the next open slot. Copies of one item are one tile with a count.
 // Items that fit but cannot go in (locked, every copy used, or another item
-// than the row holds) stay listed, greyed out with the reason. A phone opens
-// the picker as a bottom drawer.
+// than the row holds) stay listed, greyed out with the reason, and a locked
+// one has the button that frees it. A phone opens the picker as a bottom
+// drawer.
 
 import { Button } from "@hype/ui/components/button";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
@@ -18,13 +19,16 @@ import {
 } from "@/components/items/picker/item-picker";
 
 import { fillOrder } from "./fill";
+import { FreeButton, type OnFree } from "./free-lock";
 import { type CopyStack, stackCopies } from "./group";
 import { inputPhrase, LOCK_TEXT } from "./labels";
 import { Panel } from "./panel";
-import { lockOf, matches, type Picks, type Slot } from "./rules";
+import { freeableLock, lockOf, matches, type Picks, type Slot } from "./rules";
 import type { OwnedItem } from "./types";
 
 interface SlotItem extends PickerItem {
+	/** The locked copy its tile frees; null when there is nothing to free. */
+	free: OwnedItem | null;
 	/** Copies already in a slot. */
 	inUse: number;
 	/** The copy a tap puts in the slot; null when it cannot go in. */
@@ -54,6 +58,7 @@ function stackItem(
 		addedAt: sample.acquiredAt,
 		blocked,
 		count: stack.items.length - stack.inUse,
+		free: null,
 		id: stack.key,
 		image: sample.image,
 		inUse: stack.inUse,
@@ -66,11 +71,15 @@ function stackItem(
 	};
 }
 
-function lockedItem(item: OwnedItem): SlotItem {
-	const lock = lockOf(item) ?? "uncraftable";
+function lockedItem(item: OwnedItem, started: string | undefined): SlotItem {
+	const other = Boolean(started && item.itemId !== started);
+	const { why } = LOCK_TEXT[lockOf(item) ?? "uncraftable"];
+	const canFree = !other && freeableLock(item) !== null;
+	const reason = canFree ? `${why}.` : `${why}. This cannot be changed.`;
 	return {
 		addedAt: item.acquiredAt,
-		blocked: `${LOCK_TEXT[lock].why}. ${LOCK_TEXT[lock].fix}`,
+		blocked: other ? ONE_ITEM_ONLY : reason,
+		free: canFree ? item : null,
 		id: item.id,
 		image: item.image,
 		inUse: 0,
@@ -105,7 +114,7 @@ function slotItems(
 		...stackCopies(fits, pickedIds).map((stack) =>
 			stackItem(stack, pickedIds, started)
 		),
-		...locked.map(lockedItem),
+		...locked.map((item) => lockedItem(item, started)),
 	];
 }
 
@@ -142,12 +151,14 @@ export function SlotItems({
 	slot,
 	inventory,
 	picks,
+	onFree,
 	onPick,
 }: {
 	/** The slot being filled, or null when every slot holds an item. */
 	slot: Slot | null;
 	inventory: OwnedItem[];
 	picks: Picks;
+	onFree: OnFree;
 	onPick: (item: OwnedItem) => void;
 }) {
 	const mobile = useIsMobile();
@@ -165,6 +176,14 @@ export function SlotItems({
 	const items = slotItems(slot, inventory, picks);
 	const phrase = inputPhrase(slot.input, 1);
 	const common = {
+		blockedAction: (item: SlotItem) =>
+			item.free ? (
+				<FreeButton
+					className="h-auto min-h-6 w-full whitespace-normal py-1 leading-tight"
+					item={item.free}
+					onFree={onFree}
+				/>
+			) : null,
 		// Same order as "fill for me": the copies it would use come first.
 		defaultSort: "given" as const,
 		empty: <NothingFits slot={slot} />,

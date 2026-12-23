@@ -30,11 +30,17 @@ import { useOfferInventories } from "./use-offer-inventories";
 
 /** trade.php?partner=&secret=: build and send a trade offer. */
 export function OfferBuilder({
+	mine,
+	onSent,
 	partner,
 	partnerRef,
 	post,
 	secret,
 }: {
+	/** Inventory items on your side from the start. */
+	mine?: readonly string[];
+	/** The offer is out; without it the page goes to the sent offers. */
+	onSent?: () => void;
 	partner: MarketUser;
 	partnerRef: string;
 	/** Set when the offer is made from a trade post (no trade URL secret). */
@@ -46,7 +52,7 @@ export function OfferBuilder({
 	const [tab, setTab] = useState<Side>("mine");
 	const [message, setMessage] = useState("");
 	const [asGift, setAsGift] = useState(false);
-	const { add, draft, remove, setAmount } = useOfferDraft(post?.items);
+	const { add, draft, remove, setAmount } = useOfferDraft(post?.items, mine);
 	const {
 		byId,
 		mine: myInv,
@@ -62,7 +68,11 @@ export function OfferBuilder({
 		{
 			onSuccess: () => {
 				attempt.reset();
-				router.push("/trading?view=sent");
+				if (onSent) {
+					onSent();
+				} else {
+					router.push("/trading?view=sent");
+				}
 			},
 			success: () => "The trade offer was successfully sent.",
 		}

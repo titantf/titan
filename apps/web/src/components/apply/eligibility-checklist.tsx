@@ -2,21 +2,31 @@ import type {
 	Eligibility,
 	EligibilityCheck,
 } from "@hype/contracts/staff-eligibility";
-import { buttonVariants } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { cn } from "@hype/ui/lib/utils";
 import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
-import Link from "next/link";
+
+import { LinkDiscordButton } from "./link-discord-button";
 
 const UNIT: Record<EligibilityCheck["unit"], (n: number) => string> = {
+	cases: (n) => String(n),
 	days: (n) => `${n} ${n === 1 ? "day" : "days"}`,
 	hours: (n) => `${n} h`,
 	level: (n) => `Lv ${n}`,
 	yes: (n) => (n > 0 ? "Done" : "Not yet"),
 };
 
-/** One requirement: pass or fail, the numbers and a bar towards it. */
-function CheckRow({ check: c }: { check: EligibilityCheck }) {
+/**
+ * One requirement: pass or fail, the numbers and a bar towards it. `brief`
+ * leaves out the explanation (the profile card, #1480).
+ */
+export function CheckRow({
+	brief = false,
+	check: c,
+}: {
+	brief?: boolean;
+	check: EligibilityCheck;
+}) {
 	const pct = c.need > 0 ? Math.min(100, (c.have / c.need) * 100) : 100;
 	const Icon = c.met ? CircleCheckIcon : CircleDashedIcon;
 	return (
@@ -61,18 +71,10 @@ function CheckRow({ check: c }: { check: EligibilityCheck }) {
 						value={pct}
 					/>
 				)}
-				<p className="text-muted-foreground text-sm">{c.detail}</p>
-				{c.key === "discord" && !c.met ? (
-					<Link
-						className={cn(
-							buttonVariants({ size: "sm", variant: "outline" }),
-							"mt-1"
-						)}
-						href="/settings/connections"
-					>
-						Link Discord
-					</Link>
-				) : null}
+				{brief ? null : (
+					<p className="text-muted-foreground text-sm">{c.detail}</p>
+				)}
+				{c.key === "discord" && !c.met ? <LinkDiscordButton /> : null}
 			</div>
 		</li>
 	);

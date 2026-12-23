@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { fullCents } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
 import { HandshakeIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -10,7 +11,8 @@ import { KindMark } from "@/components/tf2/outpost/trade-kind";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { MarketItem } from "../types";
-import type { TradePost, TradePostWant } from "./types";
+import { MarketPriceNote, MarketPriceTag } from "./post-price";
+import type { MarketPrice, TradePost, TradePostWant } from "./types";
 
 const CHIP =
 	"inline-flex h-9 items-center gap-1.5 rounded-full bg-background/70 px-3 font-medium text-sm tabular-nums";
@@ -53,40 +55,55 @@ export function OffersChip() {
 export function PostItemTile({
 	item,
 	gone = false,
+	price,
 	size = "md",
 }: {
 	item: MarketItem | null;
 	gone?: boolean;
+	/** What it is worth on the Market; no tag while nobody knows. */
+	price?: MarketPrice;
 	size?: "md" | "lg";
 }) {
+	const name = item
+		? `${item.quality} ${plainText(item.name)}`
+		: "Unknown item";
+	const worth = price ? `, worth ${fullCents(price.cents)}` : "";
 	return (
 		<ItemTooltip
 			extra={
-				gone ? <p className="text-xs">No longer has this item.</p> : undefined
+				gone || price ? (
+					<>
+						{gone ? <p className="text-xs">No longer has this item.</p> : null}
+						{price ? <MarketPriceNote price={price} /> : null}
+					</>
+				) : undefined
 			}
 			item={item}
 			trigger={
 				<button
-					aria-label={`${item ? `${item.quality} ${plainText(item.name)}` : "Unknown item"}${gone ? ", no longer has this item" : ""}`}
-					className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					aria-label={`${name}${worth}${gone ? ", no longer has this item" : ""}`}
+					className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					type="button"
 				/>
 			}
 		>
-			<ItemImage
-				className={cn(
-					size === "lg" ? "size-16 sm:size-20" : "size-12 sm:size-14",
-					gone && "opacity-35 grayscale"
+			<div className="relative mx-auto w-fit">
+				<ItemImage
+					className={cn(
+						size === "lg" ? "size-16 sm:size-20" : "size-12 sm:size-14",
+						gone && "opacity-35 grayscale"
+					)}
+					item={item}
+				/>
+				{gone ? (
+					<span className="absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
+						Gone
+					</span>
+				) : (
+					<KindMark kind="titan" />
 				)}
-				item={item}
-			/>
-			{gone ? (
-				<span className="absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
-					Gone
-				</span>
-			) : (
-				<KindMark kind="titan" />
-			)}
+			</div>
+			{price ? <MarketPriceTag price={price} /> : null}
 		</ItemTooltip>
 	);
 }
@@ -100,12 +117,15 @@ export function PostSide({
 	tone,
 	children,
 	empty,
+	total,
 }: {
 	label: "Has" | "Wants";
 	tone: "has" | "wants";
 	children: ReactNode;
 	/** Shown when the side has nothing on it (the form's live preview). */
 	empty?: string;
+	/** What the side comes to, under its items. */
+	total?: ReactNode;
 }) {
 	return (
 		<section
@@ -125,6 +145,7 @@ export function PostSide({
 					<p className="py-2 text-muted-foreground text-sm">{empty}</p>
 				) : null}
 			</div>
+			{total}
 		</section>
 	);
 }
@@ -158,6 +179,7 @@ export function HasContents({
 					gone={entry.gone}
 					item={entry.item}
 					key={entry.inventoryItemId}
+					price={entry.marketPrice}
 					size={size}
 				/>
 			))}
@@ -186,7 +208,12 @@ export function WantsContents({
 	return (
 		<>
 			{shown.map((want, i) => (
-				<PostItemTile item={want.item} key={wantKey(want, i)} size={size} />
+				<PostItemTile
+					item={want.item}
+					key={wantKey(want, i)}
+					price={want.marketPrice}
+					size={size}
+				/>
 			))}
 			<More count={items.length - shown.length} />
 			{rest.map((want) => {

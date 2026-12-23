@@ -65,7 +65,7 @@ function LogTable({
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-28 pl-4">Follow up</TableHead>
-						<TableHead className="w-44">When (UTC)</TableHead>
+						<TableHead className="w-44">When</TableHead>
 						<TableHead className="hidden w-32 lg:table-cell">Where</TableHead>
 						<TableHead>What happened</TableHead>
 						{actions ? <TableHead className="w-28 pr-4 text-right" /> : null}

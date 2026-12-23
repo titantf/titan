@@ -152,12 +152,14 @@ public Action Command_Balance(int client, int args)
 		{
 			return Plugin_Handled;
 		}
+		char player[MAX_NAME_LENGTH];
+		Titan_CleanClientName(target, player, sizeof(player));
 		if (!Wallet_BalanceText(target, credits, sizeof(credits)))
 		{
-			ReplyToCommand(client, "%s%N's wallet is still loading.", TITAN_TAG_PLAIN, target);
+			ReplyToCommand(client, "%s%s's wallet is still loading.", TITAN_TAG_PLAIN, player);
 			return Plugin_Handled;
 		}
-		ReplyToCommand(client, "%s%N's Wallet Balance: %s.", TITAN_TAG_PLAIN, target, credits);
+		ReplyToCommand(client, "%s%s's Wallet Balance: %s.", TITAN_TAG_PLAIN, player, credits);
 		return Plugin_Handled;
 	}
 	if (!Economy_IsHuman(client))

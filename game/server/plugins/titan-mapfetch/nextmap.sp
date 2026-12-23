@@ -51,6 +51,11 @@ public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] 
 	{
 		return;
 	}
+	if (HeldAt(newValue) != -1)
+	{
+		HeldNextmap(newValue);
+		return;
+	}
 	if (NeedsFetch(newValue))
 	{
 		char missing[MAP_LEN];
@@ -97,7 +102,7 @@ void FetchNext(const char[] map, NextWhy why, const char[] by)
 	SaveState();
 }
 
-// The rotation's next map that is on disk, after map.
+// The rotation's next map that is on disk and not on hold, after map.
 bool NextInCycle(const char[] map, char[] next, int maxlen)
 {
 	int count = g_hCycle.Length, at = -1;
@@ -112,7 +117,7 @@ bool NextInCycle(const char[] map, char[] next, int maxlen)
 	for (int i = 1; i <= count; i++)
 	{
 		g_hCycle.GetString((at + i) % count, next, maxlen);
-		if (!StrEqual(next, map, false) && !StrEqual(next, g_sCurrent, false) && !NeedsFetch(next))
+		if (!StrEqual(next, map, false) && !StrEqual(next, g_sCurrent, false) && !NeedsFetch(next) && HeldAt(next) == -1)
 		{
 			return true;
 		}
@@ -133,7 +138,7 @@ bool Nominated(char[] map, int maxlen)
 	for (int i = 0; i < maps.Length && !found; i++)
 	{
 		maps.GetString(i, map, maxlen);
-		found = IsMapValid(map);
+		found = IsMapValid(map) && HeldAt(map) == -1;
 	}
 	delete maps;
 	return found;
@@ -178,6 +183,10 @@ public Action OnLogAction(Handle source, Identity ident, int client, int target,
 
 static void VoteWon(const char[] map)
 {
+	if (HeldAt(map) != -1)
+	{
+		return;
+	}
 	if (NeedsFetch(map))
 	{
 		FetchNext(map, Why_Vote, "");

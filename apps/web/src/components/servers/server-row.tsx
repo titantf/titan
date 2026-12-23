@@ -21,6 +21,7 @@ import { FavoriteStar } from "./favorite-toggle";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
 import { PlayerFace } from "./player-faces";
+import { mapHref } from "./rotation-model";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
@@ -30,6 +31,7 @@ import {
 	TimeOnMap,
 	useRotations,
 } from "./server-rotation";
+import { plusSeats } from "./server-status";
 import { SponsorChip } from "./sponsor-chip";
 import type { LivePlayer } from "./types";
 import type { ListFavorites } from "./use-favorites";
@@ -38,8 +40,12 @@ import { serverHref, serverName } from "./utils";
 /** Faces shown before the rest fold into "+N". */
 const MAX_FACES = 9;
 
-/** Column template shared by the rows and the list header (md and up). */
-export const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
+/**
+ * Column template shared by the rows and the list header. It follows the
+ * list's own width, not the screen's: beside the menu a tablet has no room for
+ * four columns, and the names shrank to "Mac...".
+ */
+export const ROW_GRID = "@3xl:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
 
 function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 	return (
@@ -63,7 +69,7 @@ function Face({ player }: { player: LivePlayer }) {
 			className="list-face"
 			steamId={player.steamId}
 		>
-			<PlayerFace hat={false} player={player} size="sm" />
+			<PlayerFace player={player} size="sm" />
 		</PlayerLink>
 	);
 }
@@ -115,9 +121,12 @@ function Faces({ bots, players }: { bots: number; players: LivePlayer[] }) {
 function Seats({ row }: { row: Row }) {
 	const { humans, connecting, bots, slots, occupancy } = row;
 	const full = occupancy === "full";
+	const kept = plusSeats(row);
 	let note: string | null = null;
 	if (full) {
 		note = "Full";
+	} else if (kept > 0) {
+		note = `Last ${kept} for Titan+`;
 	} else if (connecting > 0) {
 		note = `${connecting} joining`;
 	} else if (bots > 0) {
@@ -240,16 +249,16 @@ export function ServerRow({
 	return (
 		<li
 			className={cn(
-				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 px-4 py-3 md:gap-x-4",
+				"server-row grid grid-cols-[minmax(0,1fr)_auto] items-center @3xl:gap-x-4 gap-x-3 gap-y-2.5 px-4 py-3",
 				ROW_GRID,
 				dead && "text-muted-foreground"
 			)}
 			data-mode={row.mode.key}
 		>
-			<div className="flex min-w-0 items-center gap-3 md:order-1">
+			<div className="@3xl:order-1 flex min-w-0 items-center gap-3">
 				{favorites ? (
 					<FavoriteStar
-						className="-my-1.5 -mr-1.5 -ml-3 md:-mr-1 md:-ml-2"
+						className="-my-1.5 -mr-1.5 @3xl:-mr-1 -ml-3 @3xl:-ml-2"
 						on={favorites.ids.has(server.serverId)}
 						seed={{ address: server.address, name: serverName(server) }}
 						serverId={server.serverId}
@@ -300,7 +309,7 @@ export function ServerRow({
 						<p className="truncate text-muted-foreground text-xs">
 							<Link
 								className="hover:text-foreground hover:underline"
-								href={`/maps/${encodeURIComponent(s.map)}` as Route}
+								href={mapHref(s.map)}
 							>
 								{s.mapName}
 							</Link>
@@ -325,21 +334,21 @@ export function ServerRow({
 				</div>
 			</div>
 
-			<div className="md:order-4">
+			<div className="@3xl:order-4">
 				{dead ? null : (
 					<PingMeter
-						className="justify-end md:justify-start"
+						className="@3xl:justify-start justify-end"
 						ping={row.ping}
 						quiet={quietPing}
 					/>
 				)}
 			</div>
 
-			<div className="min-w-0 md:order-3">
+			<div className="@3xl:order-3 min-w-0">
 				{dead ? null : <Seats row={row} />}
 			</div>
 
-			<div className="flex items-center justify-end gap-1 md:order-5">
+			<div className="@3xl:order-5 flex items-center justify-end gap-1">
 				<ConnectButton
 					href={server.connectUrl}
 					label={server.alias || server.address}
@@ -365,13 +374,13 @@ export function ServerRow({
 	);
 }
 
-/** The column names above the rows (md and up; a phone row labels itself). */
+/** The column names above the rows (wide lists; a narrow row labels itself). */
 export function ServerListHeader() {
 	return (
 		<div
 			aria-hidden="true"
 			className={cn(
-				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs md:grid",
+				"@3xl:grid hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs",
 				ROW_GRID
 			)}
 		>

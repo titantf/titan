@@ -2,14 +2,15 @@
 //
 // Registers (called once by ../index.ts, after the foundation) the handlers
 // of `maps.loaded`, `maps.playtime`, `maps.round.end`, `maps.kills`,
-// `maps.objective` (class progress), `maps.rate` (class social, immediate)
-// and `maps.rate.prompt` (class settings). Only official servers' events are
+// `maps.objective` (class progress), `maps.rate` (class social, immediate),
+// `maps.rate.prompt` (class settings) and `maps.feedback` (social, immediate). Only official servers' events are
 // counted: a community or dev token can open a session for anyone, so its
 // map events are accepted and ignored (`counted: false` / `not-counted`).
 // The effects live in services/maps (shared with the website routes and the
 // demo seed). The read endpoint `GET /maps/rating` is in
 // routes/game/domains/maps.ts.
 import {
+	mapsFeedback,
 	mapsKills,
 	mapsLoaded,
 	mapsObjective,
@@ -19,6 +20,7 @@ import {
 	mapsRoundEnd,
 } from "@hype/game-contract";
 
+import { storeFeedback } from "../../maps/feedback";
 import {
 	ingestKills,
 	ingestMapLoaded,
@@ -139,6 +141,25 @@ export function register(): void {
 			outcome: result.outcome,
 			stars: result.stars,
 		};
+	});
+
+	registerEvent(mapsFeedback, async (ctx, p) => {
+		if (!(counts(ctx) && ctx.steamId)) {
+			return { outcome: "not-counted" as const, waitSeconds: 0 };
+		}
+		const result = await storeFeedback(
+			{
+				at: ctx.occurredAt,
+				map: p.map,
+				server: ctx.server.name || ctx.server.address,
+				steamId: ctx.steamId,
+				text: p.text,
+				userId: ctx.userId,
+			},
+			ctx.session
+		);
+		ctx.audit({ map: p.map, outcome: result.outcome });
+		return result;
 	});
 
 	registerEvent(mapsRatePrompt, async (ctx, p) => {

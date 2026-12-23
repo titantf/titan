@@ -1,28 +1,38 @@
 // Team missions ("Team Contracts", legacy `titan/mission/*`): the server-scoped
 // `missions.complete` reward event and the `mission:` contribution counters.
 // The plugin draws objectives from `GET /missions/pool` and runs the mission
-// locally; the server only validates the run (goals: mission-goals.ts) and
-// pays the winners.
+// locally; the server only validates the run (./goal-checks.ts) and pays the
+// winners. Since #1251 a goal is one entry of the team contract pool and comes
+// in through `teamcontracts.complete`; this event stays until every server has
+// that plugin, and writes the same contract history.
 import {
-	GameMissionDefModel,
 	GameMissionRunModel,
 	GameMissionTallyModel,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
-import { MISSIONS, type MissionCompletePayload } from "@hype/game-contract";
+import {
+	MISSIONS,
+	type MissionCompletePayload,
+	TEAM_CONTRACT_GOAL,
+} from "@hype/game-contract";
 
 import { droppableFilter } from "../../inventory/variants";
-import { countSessionsAt } from "../core/presence";
 import type { CounterEntryInput, EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ClientSession, ObjectId } from "../core/types";
-import { checkMissionGoals } from "./mission-goals";
+import {
+	checkGoalObjectives,
+	checkGoalSpacing,
+	checkGoalStart,
+} from "./goal-checks";
+import {
+	recordTeamContractRuns,
+	type TeamContractPaid,
+} from "./team-contracts";
 
 const MS = 1000;
-/** Clock slack between the plugin's mission start and the event (seconds). */
-const START_SLACK_SECONDS = 60;
 
 const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/i;
 
@@ -101,26 +111,7 @@ export async function completeMission(
 	p: MissionCompletePayload
 ) {
 	const { session, server } = ctx;
-	const occurred = Math.floor(ctx.occurredAt.getTime() / MS);
-	if (p.startedAt > occurred + START_SLACK_SECONDS) {
-		ctx.reject("INVALID_PAYLOAD", "Mission starts after its completion");
-	}
-	if (occurred - p.startedAt > MISSIONS.maxSeconds + START_SLACK_SECONDS) {
-		ctx.reject("EXPIRED", "Mission ran longer than its time limit");
-	}
-	if (server.trust !== "dev") {
-		// Legacy checked the head-count when the mission STARTED (players may
-		// leave before it completes); judged as of then, so a replay after an
-		// outage counts the sessions of that time, not the ones open now.
-		const open = await countSessionsAt(
-			server._id,
-			new Date(Math.min(p.startedAt, occurred) * MS),
-			session
-		);
-		if (open < MISSIONS.minPlayers) {
-			ctx.reject("NOT_ENOUGH_PLAYERS", "Too few players for a team mission");
-		}
-	}
+	await checkGoalStart(ctx, p.startedAt);
 	const exists = await GameMissionRunModel.exists({
 		missionKey: p.missionKey,
 		serverId: server._id,
@@ -128,32 +119,8 @@ export async function completeMission(
 	if (exists) {
 		ctx.reject("DUPLICATE_MISSION", "This mission was already rewarded");
 	}
-	const last = await GameMissionRunModel.findOne(
-		{ serverId: server._id },
-		{ completedAt: 1 },
-		{ session }
-	)
-		.sort({ completedAt: -1 })
-		.lean<{ completedAt: Date }>();
-	if (
-		last &&
-		Math.abs(ctx.occurredAt.getTime() - last.completedAt.getTime()) <
-			MISSIONS.minIntervalSeconds * MS
-	) {
-		ctx.reject("TOO_SOON", "Another mission was rewarded less than 30 min ago");
-	}
-	const defs = await GameMissionDefModel.find(
-		{ enabled: true, key: { $in: p.objectives } },
-		{ key: 1, points: 1, score: 1 },
-		{ session }
-	).lean<{ key: string; points?: number; score?: number }[]>();
-	if (defs.length !== p.objectives.length) {
-		ctx.reject("UNKNOWN_OBJECTIVE", "Objective not in the mission pool");
-	}
-	if (p.mode === "scoring" && defs.some((d) => (d.score ?? 0) <= 0)) {
-		ctx.reject("UNKNOWN_OBJECTIVE", "Objective cannot be used for scoring");
-	}
-	await checkMissionGoals(ctx, p, defs);
+	await checkGoalSpacing(ctx);
+	await checkGoalObjectives(ctx, p);
 	const [run] = await GameMissionRunModel.create(
 		[
 			{
@@ -183,6 +150,7 @@ export async function completeMission(
 		steamId: string;
 		xp: number;
 	}[] = [];
+	const paid: TeamContractPaid[] = [];
 	for (const steamId of p.winners) {
 		const profile = byId.get(steamId);
 		if (!profile?.userId) {
@@ -211,7 +179,16 @@ export async function completeMission(
 			xp: summary.xp,
 		};
 		rewards.push(reward);
+		paid.push({ steamId, userId: profile.userId, xp: summary.xp });
 		ctx.notice(steamId, "missions.rewarded", reward);
+	}
+	if (run) {
+		await recordTeamContractRuns(ctx, {
+			kind: TEAM_CONTRACT_GOAL,
+			paid,
+			runId: run._id,
+			startedAt: run.startedAt,
+		});
 	}
 	return { rewards, runId: String(run?._id) };
 }

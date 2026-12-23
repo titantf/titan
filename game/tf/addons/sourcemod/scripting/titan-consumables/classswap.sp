@@ -1,12 +1,17 @@
 // titan-consumables: Change Class (titantf/titan#271). Mainly for MvM: switch
 // class in the middle of a wave without dying and waiting for the respawn.
 // The player picks the new class from a menu before the consume (like the Map
-// Ballot), then the game's own class change runs (`joinclass`, so MvM refunds
-// the old class's upgrades as usual) and the player respawns on the spot at
-// once, facing the same way, with the share of health they had (no free heal).
+// Ballot), then the game's own class change runs (`joinclass`) and the player
+// respawns on the spot at once, facing the same way, with the share of health
+// they had (no free heal). TF2 gives no cash back on a class change, so in MvM
+// titan-mvm refunds the upgrades in full first (autoupgrade-refund.sp, #1327);
+// auto-upgrade then buys the new class's plan at the respawn.
 // Refused (not spent) while dead, off RED/BLU, while a Space Warp is under way,
 // and outside normal servers and MvM (boss modes, Dodgeball, Jailbreak, Prop
 // Hunt and Deathrun keep their own class rules: Slots_ModeAllows).
+
+// Of titan-mvm (autoupgrade-refund.sp), optional: the cash given back, -1 when nothing was done.
+native int TitanMvm_RefundUpgrades(int client);
 
 static const char s_sClassNames[10][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavyweapons", "pyro", "spy", "engineer" };
 static const char s_sClassTitles[10][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -113,17 +118,23 @@ bool ClassSwap_Apply(int client, const char[] choice)
 	GetClientEyeAngles(client, angles);
 	int maxHealth = GetEntProp(client, Prop_Data, "m_iMaxHealth");
 	float share = maxHealth > 0 ? float(GetClientHealth(client)) / float(maxHealth) : 1.0;
-	// The game's own class change: class limits apply, and MvM refunds the old class's upgrades.
+	// The game's own class change: class limits apply.
 	FakeClientCommand(client, "joinclass %s", s_sClassNames[view_as<int>(wanted)]);
 	if (TF2_GetPlayerClass(client) != wanted && GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass") != view_as<int>(wanted))
 	{
 		Titan_PrintPlain(client, "\x07FF4040The server did not allow that class right now (class limit?).");
 		return false;
 	}
+	// Only once the change is certain, and before the respawn puts upgrades on.
+	int refund = ClassSwap_Refund(client);
 	TF2_RespawnPlayer(client);
 	if (!IsPlayerAlive(client) || TF2_GetPlayerClass(client) != wanted)
 	{
 		return false;
+	}
+	if (refund > 0)
+	{
+		Titan_PrintPlain(client, "Your upgrades were refunded in full: \x07FFD700+$%d\x01.", refund);
 	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
@@ -137,6 +148,17 @@ bool ClassSwap_Apply(int client, const char[] choice)
 		s_sClassTitles[view_as<int>(before)], s_sClassTitles[view_as<int>(wanted)]);
 	LogMessage("Change Class: %L changed from %s to %s in place", client, s_sClassTitles[view_as<int>(before)], s_sClassTitles[view_as<int>(wanted)]);
 	return true;
+}
+
+/** MvM: the cash of every upgrade back, once. 0 outside MvM, without titan-mvm or with nothing bought. */
+static int ClassSwap_Refund(int client)
+{
+	if (!Gamemode_IsMvM() || GetFeatureStatus(FeatureType_Native, "TitanMvm_RefundUpgrades") != FeatureStatus_Available)
+	{
+		return 0;
+	}
+	int refund = TitanMvm_RefundUpgrades(client);
+	return refund > 0 ? refund : 0;
 }
 
 /** Next frame after the respawn: back where the player stood, with their share of health. */
@@ -157,7 +179,7 @@ public void ClassSwap_Place(DataPack pack)
 	angles[2] = 0.0;
 	float still[3];
 	TeleportEntity(client, pos, angles, still);
-	// MvM puts the class's upgrades (max health ones too) back during the spawn: read the new max now.
+	// The spawn set the new class's max health: read it now.
 	int maxHealth = GetEntProp(client, Prop_Data, "m_iMaxHealth");
 	int health = RoundToCeil(float(maxHealth) * share);
 	SetEntityHealth(client, health < 1 ? 1 : health);

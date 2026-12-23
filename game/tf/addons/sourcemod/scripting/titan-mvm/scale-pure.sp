@@ -1,12 +1,14 @@
 // titan-mvm: the pure part of the robot scaling (#615, #1073), no game state: the cut for a
 // number of defenders, which robots of a wave stay, the most alive at once, the wave bar entries
-// that may be cut and the SpawnCount of a popfile line.
+// that may be cut, the SpawnCount of a popfile line and a tank's health on x1000 (#1464).
 // Included before scale.sp by titan-mvm.sp and by tests/test-titan-mvm.sp. Needs <sourcemod>.
 
 /** Defenders a mission is made for: fewer cut the robots, more add health. */
 #define SCALE_BASE 6
 /** No cut goes under a quarter. */
 #define SCALE_MIN 0.25
+/** Most health a scaled tank gets. */
+#define SCALE_TANK_MAX 100000000.0
 
 // Flags of a wave bar entry (tf_objective_resource m_nMannVsMachineWaveClassFlags).
 #define MVM_CLASS_FLAG_NORMAL (1 << 0)
@@ -25,6 +27,40 @@ float Scale_Cut(int defenders, float percent)
 	}
 	float value = 1.0 - (SCALE_BASE - defenders) * percent / 100.0;
 	return value < SCALE_MIN ? SCALE_MIN : value;
+}
+
+/** 1 plus `percent` for each defender above 6; 1.0 at 6 or fewer. */
+float Scale_Extra(int defenders, float percent)
+{
+	return defenders <= SCALE_BASE ? 1.0 : 1.0 + (defenders - SCALE_BASE) * percent / 100.0;
+}
+
+/** A difficulty's damage factor from its health factor: half of what it adds (x1.5 health, x1.25 damage). */
+float Scale_TierDamage(float health)
+{
+	return 1.0 + (health - 1.0) / 2.0;
+}
+
+/** Health of a tank with `base` in its mission: times the robots' multiplier and the tank factor. */
+int Scale_TankHealth(float base, float multiplier, float tank)
+{
+	float health = base * multiplier * tank;
+	if (health < 1.0)
+	{
+		return 1;
+	}
+	return health > SCALE_TANK_MAX ? RoundToNearest(SCALE_TANK_MAX) : RoundToNearest(health);
+}
+
+/** `health` of `oldMax` as the same share of `newMax`, at least 1. */
+int Scale_KeepShare(int health, int oldMax, int newMax)
+{
+	if (oldMax <= 0 || health >= oldMax)
+	{
+		return newMax;
+	}
+	int kept = RoundToNearest(float(health) / float(oldMax) * float(newMax));
+	return kept < 1 ? 1 : kept;
 }
 
 /** Whole percent of a wave's plain robots that spawn for `defenders` (25 to 100). */

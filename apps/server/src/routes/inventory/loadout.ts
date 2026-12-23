@@ -4,6 +4,7 @@
 //
 // The Title slot (77) is the title the player wears (#945): a change of it,
 // a cleared preset or another active preset re-sends the game tag at once.
+import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -15,22 +16,46 @@ import {
 	requireUser,
 	validate,
 } from "../../lib/http";
+import { describe } from "../../lib/route-meta";
 import { randomizeAndRoll } from "../../services/game/items/rolls";
 import {
 	clearPreset,
 	equipItem,
 	getLoadout,
 	getLoadoutSlot,
+	LOADOUT_PRESETS,
 	loadoutOptions,
 	type Owner,
 	setActivePreset,
 	unequipSlot,
 } from "../../services/inventory";
+import { ownedWearables } from "../../services/inventory/loadout-owned";
 import { refreshGameTitles } from "../../services/titles/game-tag";
 import { loadoutLimit, me, presetSchema, slotParams } from "./shared";
 
 /** Re-send the player's game tag after a possible change of the worn title. */
 const titleChanged = (owner: Owner) => refreshGameTitles([owner.steamId]);
+
+const presetId = z
+	.number()
+	.int()
+	.min(0)
+	.max(LOADOUT_PRESETS - 1);
+const slotId = z.number().int().min(0);
+
+const ownedWearablesSchema: z.ZodType<OwnedWearablesResponse> = z.object({
+	activePreset: presetId,
+	items: z.array(
+		z.object({
+			id: z.string(),
+			itemId: z.string(),
+			slots: z.array(slotId),
+			worn: z.array(
+				z.object({ label: z.string(), preset: presetId, slot: slotId })
+			),
+		})
+	),
+});
 
 export const loadoutRoutes = new Hono<AppEnv>()
 	/** loadout.php */
@@ -55,6 +80,24 @@ export const loadoutRoutes = new Hono<AppEnv>()
 				c.req.valid("query").category
 			);
 			return c.json({ items });
+		}
+	)
+
+	/** The shop's Equip buttons (#1498). */
+	.get(
+		"/loadout/owned",
+		describe({
+			response: ownedWearablesSchema,
+			summary: "Your items that can be equipped, and the slots they are in",
+		}),
+		requireUser,
+		async (c) => {
+			const profile = currentProfile(c);
+			const body: OwnedWearablesResponse = {
+				activePreset: profile.gameSettings?.loadoutPreset ?? 0,
+				items: await ownedWearables(profile.userId),
+			};
+			return c.json(body);
 		}
 	)
 

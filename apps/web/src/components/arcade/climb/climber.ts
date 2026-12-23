@@ -175,6 +175,16 @@ export async function createClimber(
 		}
 	}
 
+	/** How much of his shadow shows: none while he is up in a hop or a
+	 * fall, all of it once he stands or lies on something. */
+	function syncShadow(g: Game, live: LiveZone | null): number {
+		if (g.run.death === "fall" && g.fallT > 0) {
+			const down = feet[1] <= restOf(feetOn(g.to.x, g.to.y), live);
+			return down ? 1 : 0;
+		}
+		return 1 - Math.sin(Math.PI * hopProgress(g));
+	}
+
 	function sync(g: Game, dt: number, live: LiveZone | null) {
 		feet = syncFeet(g, live);
 		if (!(merc && look)) {
@@ -182,6 +192,7 @@ export async function createClimber(
 		}
 		syncClip(g, climbClips(look.cls));
 		merc.group.position.set(feet[0], feet[1], feet[2]);
+		merc.shade(syncShadow(g, live));
 		const turn = g.phase === "ready" ? 0.35 : g.run.facing * Math.PI * 0.36;
 		merc.group.rotation.y +=
 			(turn - merc.group.rotation.y) * Math.min(1, dt * 14);

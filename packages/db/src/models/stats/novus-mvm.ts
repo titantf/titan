@@ -8,6 +8,7 @@ import {
 	completionSchema,
 	mapSchema,
 	missionSchema,
+	ordered,
 	playerSchema,
 	tourSchema,
 	waveSchema,
@@ -66,6 +67,18 @@ const novusWaveSchema = waveSchema("novus_waves", {
 	session: "NovusSession",
 	tour: "NovusTour",
 });
+// Best ranked time of a wave, per team size and x1000 (#1443).
+novusWaveSchema.index(
+	ordered(
+		["map", 1],
+		["popfile", 1],
+		["wave", 1],
+		["teamSize", 1],
+		["x1000", 1],
+		["time", 1]
+	),
+	{ partialFilterExpression: { success: true, unranked: "" } }
+);
 export const NovusWaveModel = defineModel("NovusWave", novusWaveSchema);
 export type NovusWave = InferSchemaType<typeof novusWaveSchema>;
 
@@ -74,6 +87,17 @@ const novusCompletionSchema = completionSchema("novus_mission_completions", {
 	session: "NovusSession",
 	tour: "NovusTour",
 });
+// Best ranked time of a mission, per team size and x1000 (#1443).
+novusCompletionSchema.index(
+	ordered(
+		["map", 1],
+		["popfile", 1],
+		["teamSize", 1],
+		["x1000", 1],
+		["time", 1]
+	),
+	{ partialFilterExpression: { unranked: "" } }
+);
 export const NovusMissionCompletionModel = defineModel(
 	"NovusMissionCompletion",
 	novusCompletionSchema

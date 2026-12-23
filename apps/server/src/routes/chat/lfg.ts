@@ -6,11 +6,14 @@
 //        voice: required | none)
 //   GET  /lfg/tags             tag groups + player limits for the form
 //   POST /lfg                  create a party
+//   POST /lfg/invites          invite a player to your open party (#494)
 import {
 	createPartyBodySchema,
 	LFG_DESCRIPTION_MAX,
 	LFG_MAX_TAGS,
 	LFG_TITLE_MAX,
+	partyInviteBodySchema,
+	partyInviteResponseSchema,
 } from "@hype/contracts/chat";
 import { LFG_MODES, LFG_SORTS, LFG_VOICES } from "@hype/contracts/chat-lists";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
@@ -32,6 +35,7 @@ import {
 	LFG_TAGS,
 	listParties,
 } from "../../services/chat/lfg";
+import { invitePlayerToParty } from "../../services/chat/lfg-invites";
 import { actorOf, assertNotBanned } from "./context";
 
 const tags = ["chat"];
@@ -90,5 +94,28 @@ export const lfgRoutes = new Hono<AppEnv>()
 				voice: body.voice,
 			});
 			return c.json(created, 201);
+		}
+	)
+	.post(
+		"/lfg/invites",
+		describe({
+			errors: [
+				{ code: "CANNOT_INVITE_SELF", status: 400 },
+				{ code: "BLOCKED", status: 403 },
+				{ code: "NO_PARTY", status: 404 },
+				{ code: "PLAYER_NOT_FOUND", status: 404 },
+			],
+			response: partyInviteResponseSchema,
+			summary: "Invite a player to your open LFG party",
+			tags,
+		}),
+		requireUser,
+		rateLimit({ key: "chat.lfg.invite", max: 30, windowMs: 3_600_000 }),
+		idempotent(),
+		validate("json", partyInviteBodySchema),
+		async (c) => {
+			assertNotBanned(c);
+			const { steamId } = c.req.valid("json");
+			return c.json(await invitePlayerToParty(actorOf(c), steamId));
 		}
 	);

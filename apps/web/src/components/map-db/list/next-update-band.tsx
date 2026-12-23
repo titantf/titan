@@ -18,7 +18,7 @@ export async function NextUpdateBand() {
 		return null;
 	}
 	return (
-		<div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-3 text-sm">
+		<div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-card px-4 py-3 text-sm">
 			<CalendarClockIcon aria-hidden className="size-4 text-primary" />
 			<span className="font-medium">Next map update in</span>
 			<Countdown endedLabel="Any moment now" to={next.at} />

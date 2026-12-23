@@ -1,6 +1,8 @@
 // Post insights, the author's side (#790): Views, Viewers, Profile visits and
 // Follows of one post against the author's typical post, views over time,
-// and the activity list (who liked it). Only the post's author may read them.
+// and the activity list (who liked it). The author and staff (mods and up)
+// read the numbers (#1528); who did what is the author's alone. A reply
+// (#1416) has them too.
 // The counting side is ./post-views.ts.
 
 import type {
@@ -18,13 +20,15 @@ import {
 	PostInsightModel,
 	PostLikeModel,
 	PostModel,
+	ReplyModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { loadAuthors, unknownAuthor } from "./authors";
 import { socialForbidden } from "./errors";
+import { isObjectIdString } from "./ids";
 import { getVisiblePost } from "./posts";
-import type { Viewer } from "./viewer";
+import { insightsRole, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -43,11 +47,37 @@ const RANGE_HOURS: Record<Exclude<InsightRange, "since">, number> = {
 
 type Author = Pick<Viewer, "id" | "role">;
 
-/** The post, when `viewer` wrote it; 403 for anyone else. */
+/** The post or reply; 404 when `viewer` can't read the post it is under. */
+async function readablePost(postId: string, viewer: Author | null) {
+	const reply = isObjectIdString(postId)
+		? await ReplyModel.findOne({
+				_id: postId,
+				deleted: DELETED.visible,
+			}).lean()
+		: null;
+	if (!reply) {
+		return getVisiblePost(postId, viewer);
+	}
+	await getVisiblePost(String(reply.postId), viewer);
+	return reply;
+}
+
+/** The post, when `viewer` may read its numbers; 403 for anyone else. */
+async function postWithInsights(postId: string, viewer: Author | null) {
+	const post = await readablePost(postId, viewer);
+	if (!insightsRole(post.authorId, viewer)) {
+		throw socialForbidden(
+			"Only the author and staff can see this post's insights"
+		);
+	}
+	return post as typeof post & { authorId: ObjectIdT };
+}
+
+/** The post, when `viewer` wrote it; 403 for anyone else, staff too. */
 async function ownPost(postId: string, viewer: Author | null) {
-	const post = await getVisiblePost(postId, viewer);
-	if (!(viewer && post.authorId && String(post.authorId) === viewer.id)) {
-		throw socialForbidden("Only the author can see this post's insights");
+	const post = await readablePost(postId, viewer);
+	if (insightsRole(post.authorId, viewer) !== "author") {
+		throw socialForbidden("Only the author can see this post's activity");
 	}
 	return post as typeof post & { authorId: ObjectIdT };
 }
@@ -102,6 +132,7 @@ const hourRows = (
 		{
 			$match: {
 				ageH: { $lte: maxAge },
+				kind: { $in: ["view", "profile", "follow"] },
 				postId: { $in: postIds },
 				...audienceFilter(audience),
 			},
@@ -133,18 +164,22 @@ const viewerCounts = (
 		{ $group: { _id: "$_id.p", n: { $sum: 1 } } },
 	]);
 
-/** The author's posts before this one, newest first (any audience). */
-const earlierPosts = (authorId: ObjectIdT, before: Date) =>
-	PostModel.find(
-		{
-			authorId,
-			createdAt: { $lt: before },
-			deleted: DELETED.visible,
-			kind: "user",
-		},
-		"_id createdAt",
-		WITH_GUILD_ONLY
-	)
+/**
+ * The author's posts before this one, newest first (any audience); for a
+ * reply their replies before it.
+ */
+const earlierPosts = (authorId: ObjectIdT, before: Date, reply: boolean) =>
+	(reply ? ReplyModel : PostModel)
+		.find(
+			{
+				authorId,
+				createdAt: { $lt: before },
+				deleted: DELETED.visible,
+				kind: "user",
+			},
+			"_id createdAt",
+			WITH_GUILD_ONLY
+		)
 		.sort("-createdAt")
 		.limit(TYPICAL_POSTS)
 		.lean<{ _id: ObjectIdT; createdAt: Date }[]>();
@@ -238,11 +273,15 @@ export async function postInsights(
 	query: PostInsightsQuery,
 	now = new Date()
 ): Promise<PostInsights> {
-	const post = await ownPost(postId, viewer);
+	const post = await postWithInsights(postId, viewer);
 	const age = ageHours(post.createdAt, now);
 	const span =
 		query.range === "since" ? Math.max(1, age + 1) : RANGE_HOURS[query.range];
-	const earlier = await earlierPosts(post.authorId, post.createdAt);
+	const earlier = await earlierPosts(
+		post.authorId,
+		post.createdAt,
+		Boolean(post.postId)
+	);
 	const ids = [post._id, ...earlier.map((p) => p._id)];
 	// Earlier posts are measured at this post's age, or the chart's span.
 	const maxAge = Math.max(age, span);

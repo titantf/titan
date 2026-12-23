@@ -2,6 +2,7 @@
 // response schemas document the wire shapes of @hype/contracts/stats and
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
+import { headLookSchema } from "@hype/contracts/bounty-head";
 import { flairLoadoutSchema } from "@hype/contracts/flair";
 import {
 	PLAYER_REGIONS,
@@ -11,6 +12,7 @@ import { z } from "zod";
 
 import { isKnownCountryCode } from "../../services/stats/countries";
 import { ACTIVITY_KEYS } from "../../services/stats/formulas";
+import { MISSION_TIME_IDS } from "../../services/stats/mission-times";
 
 const REGION_IDS = PLAYER_REGIONS.map((region) => region.id) as [
 	PlayerRegion,
@@ -60,6 +62,22 @@ export const playtimeQuery = z.object({
 		.enum(PLAYTIME_PERIODS)
 		.default("week")
 		.describe("week: the last 7 UTC days including today; all: all time"),
+});
+
+/** `?mission=` of the MvM mission times board. */
+export const missionTimesQuery = z.object({
+	mission: z
+		.enum(MISSION_TIME_IDS)
+		.optional()
+		.describe(
+			"Machine Attacks mission id; without it the first mission with a time"
+		),
+	x1000: z
+		.enum(["0", "1"])
+		.optional()
+		.describe(
+			"1: the x1000 board, on a mission that has x1000 runs; 0: normal difficulty. Without it x1000 only when the mission has no other times"
+		),
 });
 
 /* -------------------------------- response -------------------------------- */
@@ -229,6 +247,7 @@ const bountyTargetRow = z.object({
 const bountyHunterRow = z.object({
 	bounties: z.number().describe("Bounties collected"),
 	collectedCents: z.number(),
+	heads: z.number().describe("Heads taken"),
 	kills: z.number().describe("Kills that paid a bounty"),
 	player: playerRef,
 	rank: z.number(),
@@ -238,6 +257,9 @@ const bountyClaimRow = z.object({
 	bounties: z.number(),
 	cents: z.number(),
 	claimedAt: z.string().describe("ISO time of the kill"),
+	head: headLookSchema
+		.nullable()
+		.describe("The head the hunter took; null for a claim without one"),
 	hunter: playerRef,
 	target: playerRef,
 });
@@ -312,4 +334,57 @@ const richestRow = z.object({
 export const richestResponse = z.object({
 	computedAt: z.string().describe("ISO time the board was worked out"),
 	items: z.array(richestRow),
+});
+
+const missionTimeMission = z.object({
+	bestSeconds: z
+		.number()
+		.nullable()
+		.describe("The fastest time at normal difficulty; null without one"),
+	id: z.string(),
+	name: z.string(),
+	x1000BestSeconds: z
+		.number()
+		.nullable()
+		.describe("The fastest time at x1000; null without one"),
+});
+
+const missionTimeRow = z.object({
+	completedAt: z.string().describe("ISO time the mission was finished"),
+	creditGrade: z
+		.string()
+		.optional()
+		.describe("Absent when the run was saved without one"),
+	players: z
+		.array(
+			z.object({
+				player: playerRef
+					.nullable()
+					.describe("null for a SteamID with no site profile"),
+				steamId: z.string(),
+				wavesPlayed: z
+					.number()
+					.optional()
+					.describe("Fewer than the run's waves: they joined midway"),
+			})
+		)
+		.describe("The team at the finish"),
+	rank: z.number(),
+	seconds: z
+		.number()
+		.describe("First wave to the end of the mission, breaks included"),
+	stars: z
+		.number()
+		.optional()
+		.describe("Absent when the run was saved without them"),
+	waves: z.number().optional().describe("Waves the mission has"),
+});
+
+export const missionTimesResponse = z.object({
+	items: z.array(missionTimeRow),
+	mission: missionTimeMission.describe("The mission shown"),
+	missions: z
+		.array(missionTimeMission)
+		.describe("Every mission with a board, in play order"),
+	x1000: z.boolean().describe("The board shown is the one of x1000 runs"),
 });

@@ -124,7 +124,7 @@ public Action Timer_SupplyChestDrop(Handle timer, DataPack pack)
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", chest);
 	Titan_SetParent(parent, chest);
-	Util_CreateOutline(chest, model, g_SupplyChest[holiday].scale, pos, ang, Hook_OutlineTransmit, 1);
+	Outline_Create(chest, pos, Hook_LootOutline);
 	CreateTimer(DESPAWNTIME_SUPPLYCHEST, Timer_SupplyChestDespawn, EntIndexToEntRef(chest), TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;
 }

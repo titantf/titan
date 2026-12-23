@@ -6,6 +6,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { parseWorldMapView, WorldMap } from "@/components/stats/world-map";
 import { apiGetPublicForPage } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
+import { steamConnectUrl } from "@/lib/steam-connect";
 
 export const metadata: Metadata = pageMetadata({
 	description:
@@ -37,9 +38,7 @@ export default async function WorldMapPage({
 					target ? (
 						<Button
 							nativeButton={false}
-							render={
-								<a href={`steam://connect/${target}`}>Connect to {target}</a>
-							}
+							render={<a href={steamConnectUrl(target)}>Connect to {target}</a>}
 							size="sm"
 						/>
 					) : null

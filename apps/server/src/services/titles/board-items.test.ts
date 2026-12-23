@@ -44,6 +44,9 @@ const {
 } = await import("./board-items");
 const { activeTitleKeys, ensureGrant } = await import("./grants");
 const { addDays, dayPeriod, utcDayKey, weekPeriod } = await import("./periods");
+const { markCopiesSeen, newCopyCount } = await import(
+	"../inventory/new-copies"
+);
 const { revokeTitle } = await import("./revoke");
 const t = await import("./testing");
 
@@ -111,10 +114,10 @@ describe("keys and items", () => {
 		const byKey = new Map(items.map((i) => [i.titleKey, i]));
 		expect(byKey.get(GIFT)).toMatchObject({
 			function: "F2695C",
-			name: "Title: Gift Giver",
+			name: "Title: Secret Saxton",
 		});
 		expect(byKey.get(SEA)).toMatchObject({
-			function: "E7B53B",
+			function: "35D6BE",
 			name: "Title: SEA Owner",
 		});
 	});
@@ -200,6 +203,31 @@ describe("moving", () => {
 		expect(history.map((g) => String(g.userId))).toEqual([a.id, b.id]);
 		expect(history.every((g) => g.removedAt instanceof Date)).toBe(true);
 		expect(await LoadoutSlotModel.countDocuments({})).toBe(0);
+	});
+
+	test("the title is new each time it moves to a holder", async () => {
+		const [a, b] = await t.makePlayers(2);
+		const award = async (offset: number, winner: Player) => {
+			const day = addDays(D0, offset);
+			await dayRow("gift-giver", day, winner);
+			await runBoardTitleSync({ now: noon(day) });
+		};
+		await award(0, a);
+		expect(await newCopyCount(a.userId)).toBe(1);
+		expect(await markCopiesSeen(a.userId)).toBe(1);
+
+		// A wins again: the same copy stays, seen.
+		await award(1, a);
+		expect(await newCopyCount(a.userId)).toBe(0);
+
+		await award(2, b);
+		expect(await newCopyCount(a.userId)).toBe(0);
+		expect(await newCopyCount(b.userId)).toBe(1);
+
+		// Back to A, who held it before: new again.
+		await award(3, a);
+		expect(await newCopyCount(a.userId)).toBe(1);
+		expect(await newCopyCount(b.userId)).toBe(0);
 	});
 
 	test("a grant staff made by hand is left alone", async () => {

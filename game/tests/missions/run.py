@@ -322,6 +322,8 @@ def judge(text):
     first = next((w for w in waves if w["wave"] == 1), {})
     ended = any(x.startswith("RESULT") for x in lines)
     walked = first.get("walked", 0) + first.get("tankswalked", 0) > 0 or (first.get("state") == "OK" and first.get("spawned", 0) + first.get("tanks", 0) == 0)
+    # A first wave of one joke robot that dies where it stands says nothing about the map: the later waves do (#708: welcometomymine).
+    walked = walked or (first.get("state") == "OK" and first.get("spawned", 0) <= 3 and any(w["state"] == "OK" and w.get("walked", 0) > 0 for w in waves))
     bad = [f"wave {w['wave']} {w['state'].lower()}" for w in waves if w["state"] != "OK" and w["wave"] not in won]
     reasons = ([why] if why and not bad else []) + bad
     if first and not walked:

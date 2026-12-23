@@ -1,16 +1,23 @@
 // titan-mvm: readying up for players between waves. A defender who is AFK, by
 // `!afk` or the idle system (include/titan/afk.inc, #1418), is readied up
 // so the wave waits only on the active players, and gets their own ready state
-// back when they return (#1154). In Fast mode (fast.sp, #1150) everyone is
-// readied up a short while after the setup starts. Nothing happens while every
-// defender is AFK, so no empty wave starts.
+// back when they return (#1154). TF2 takes a ready from anyone on the team, so a
+// player who has not picked a class or sits in a menu counts too. In Fast mode (fast.sp, #1150) everyone is
+// readied up a short while after the setup starts. While every defender is AFK
+// nobody is readied up, and those readied here are taken back: TF2's own clock
+// starts the wave once one player is ready, and no empty wave may start.
+// The /ready vote is game/server/plugins/mvm_speedmode.sp (#1439).
 
 /** Seconds of setup before Fast mode readies everyone: the first wave, then the others. */
 #define READY_FAST_FIRST 30.0
 #define READY_FAST_NEXT 10.0
+/** Seconds before an AFK defender TF2 did not ready up is tried again. */
+#define READY_AFK_RETRY 5.0
 
 static ConVar g_cvReadyAfk;
 static bool g_bReadyAuto[MAXPLAYERS + 1];   // readied up here while AFK
+static bool g_bReadyRefused[MAXPLAYERS + 1]; // logged this setup: TF2 did not take the ready
+static float g_fReadyRetryAt[MAXPLAYERS + 1];
 static float g_fReadySetupAt;                // game time the setup was first seen; 0: a wave runs
 static bool g_bReadyFastDone;                // Fast mode readied this setup
 
@@ -24,7 +31,14 @@ void Ready_Init()
 
 void Ready_OnDisconnect(int client)
 {
+	Ready_ResetClient(client);
+}
+
+static void Ready_ResetClient(int client)
+{
 	g_bReadyAuto[client] = false;
+	g_bReadyRefused[client] = false;
+	g_fReadyRetryAt[client] = 0.0;
 }
 
 void Ready_OnMapStart()
@@ -33,7 +47,7 @@ void Ready_OnMapStart()
 	g_bReadyFastDone = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		g_bReadyAuto[client] = false;
+		Ready_ResetClient(client);
 	}
 }
 
@@ -58,10 +72,10 @@ static bool Ready_Phase()
 	return Mvm_Playing() && Mission_BetweenWaves() && GameRules_GetProp("m_bInWaitingForPlayers") == 0;
 }
 
-/** Every defender is ready: the wave's countdown runs. */
+/** TF2's last seconds before the wave: it takes no ready or unready then. The longer clock from the first ready does not count. */
 static bool Ready_CountingDown()
 {
-	return GameRules_GetPropFloat("m_flRestartRoundTime") > GetGameTime();
+	return ReadyVote_CountingDown(GameRules_GetPropFloat("m_flRestartRoundTime") - GetGameTime());
 }
 
 static void Ready_Set(int client, bool ready)
@@ -101,6 +115,7 @@ public Action Timer_Ready(Handle timer)
 	}
 	if (active == 0)
 	{
+		Ready_TakeBack();
 		return Plugin_Continue;
 	}
 	if (fast && !g_bReadyFastDone && now - g_fReadySetupAt >= wait)
@@ -137,9 +152,14 @@ static void Ready_All()
 
 static void Ready_Afk()
 {
+	if (Ready_CountingDown())
+	{
+		return;
+	}
+	float now = GetGameTime();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Ready_IsDefender(client) || !TitanAfk_Is(client) || Ready_IsReady(client))
+		if (!Ready_IsDefender(client) || !TitanAfk_Is(client) || Ready_IsReady(client) || now < g_fReadyRetryAt[client])
 		{
 			continue;
 		}
@@ -147,12 +167,46 @@ static void Ready_Afk()
 		Ready_Set(client, true);
 		if (!Ready_IsReady(client))
 		{
+			g_fReadyRetryAt[client] = now + READY_AFK_RETRY;
+			if (!g_bReadyRefused[client])
+			{
+				g_bReadyRefused[client] = true;
+				LogMessage("TF2 did not take the ready of AFK defender %N (class %d), wave %d.", client, GetEntProp(client, Prop_Send, "m_iClass"), Mvm_CurrentWave());
+			}
 			continue;
 		}
 		g_bReadyAuto[client] = true;
+		LogMessage("Readied up AFK defender %N (class %d) for wave %d.", client, GetEntProp(client, Prop_Send, "m_iClass"), Mvm_CurrentWave());
 		char name[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, name, sizeof(name));
 		Titan_PrintToChatAll("%s is AFK and was readied up.", name);
+	}
+}
+
+/** The last active defender went AFK or left: the ready states given here go, so the wave waits. */
+static void Ready_TakeBack()
+{
+	if (Ready_CountingDown())
+	{
+		return;
+	}
+	int count;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!g_bReadyAuto[client])
+		{
+			continue;
+		}
+		g_bReadyAuto[client] = false;
+		if (Ready_IsDefender(client) && Ready_IsReady(client))
+		{
+			Ready_Set(client, false);
+			count++;
+		}
+	}
+	if (count > 0)
+	{
+		LogMessage("Every defender is AFK: took back the ready of %d.", count);
 	}
 }
 
@@ -167,6 +221,9 @@ void TitanAfk_OnChanged(int client, bool afk)
 	if (Ready_IsDefender(client) && Ready_Phase() && !Ready_CountingDown() && Ready_IsReady(client))
 	{
 		Ready_Set(client, false);
-		Titan_PrintToChat(client, "Welcome back: you were readied up while AFK, ready up again when you are set.");
+		if (!Ready_IsReady(client)) // the /ready vote keeps everyone ready
+		{
+			Titan_PrintToChat(client, "Welcome back: you were readied up while AFK, ready up again when you are set.");
+		}
 	}
 }

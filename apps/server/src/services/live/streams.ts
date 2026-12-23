@@ -29,6 +29,8 @@ export const LIVE_RETRY_AFTER_SECONDS = 30;
 export interface LiveStreamOwner {
 	/** Client address as the rate limiter resolves it. */
 	ip: string;
+	/** True for a launcher that shows notifications itself (./launcher-presence.ts). */
+	launcher?: boolean;
 	/** True when the stream carries its user's web presence (the website asks for it). */
 	presence: boolean;
 	/** Session row id, or null for a signed-out stream. */
@@ -41,6 +43,8 @@ export interface OpenLiveStream extends LiveStreamOwner {
 	close: (reason: LiveCloseReason) => void;
 	/** The address bucket the per-address cap counts. */
 	ipKey: string;
+	/** Row of the running launcher while the stream is open. */
+	launcherId: string | null;
 	/** The IPv6 /48 the per-network cap counts (the address itself for IPv4). */
 	networkKey: string;
 	openedAt: number;
@@ -110,6 +114,7 @@ export function takeLiveStream(owner: LiveStreamOwner): OpenLiveStream {
 		...owner,
 		close: () => undefined,
 		ipKey,
+		launcherId: null,
 		networkKey,
 		openedAt: Date.now(),
 	};

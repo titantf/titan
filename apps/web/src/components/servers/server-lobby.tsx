@@ -22,6 +22,7 @@ import { useLauncherPings } from "@/lib/launcher-pings";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
+import { steamConnectUrl } from "@/lib/steam-connect";
 
 import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
@@ -45,7 +46,6 @@ export function ServerLobby({
 	connect,
 	live,
 	live3d,
-	playlists = false,
 	stockClass,
 }: {
 	initial: BrowserResponse | null;
@@ -55,8 +55,6 @@ export function ServerLobby({
 	live?: PlayLive | null;
 	/** The converted 3D class models are served here. */
 	live3d: boolean;
-	/** The playlist lobby on the stage (#994). */
-	playlists?: boolean;
 	/** The figure's class for a first visit or a signed-out visitor. */
 	stockClass: TfClass;
 }) {
@@ -77,7 +75,7 @@ export function ServerLobby({
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
 		if (connect && CONNECT_RE.test(connect)) {
-			window.location.href = `steam://connect/${connect}`;
+			window.location.href = steamConnectUrl(connect);
 		}
 	}, [connect]);
 
@@ -128,7 +126,6 @@ export function ServerLobby({
 				live={live}
 				live3d={live3d}
 				me={me}
-				playlists={playlists}
 				region={region}
 				rows={rows}
 				sections={browser.data.sections}

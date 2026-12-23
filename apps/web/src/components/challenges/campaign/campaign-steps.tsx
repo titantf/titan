@@ -23,6 +23,8 @@ import {
 	type Campaign,
 	type CampaignStep,
 	hasBonus,
+	plusWords,
+	rewardWords,
 } from "./campaign-model";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
@@ -61,23 +63,28 @@ function Status({
 	step,
 	n,
 	nowMs,
+	waiting,
 }: {
 	step: CampaignStep;
 	n: number;
 	nowMs: number;
+	waiting: boolean;
 }) {
 	if (step.state === "done") {
 		return <span className="font-medium text-success">Done</span>;
 	}
 	if (step.state === "locked") {
 		const at = step.challenge.locked ? step.challenge.unlockAt : null;
-		return at ? (
-			<span className="text-destructive">
-				Opens <LocalTime date={at} nowMs={nowMs} />
-			</span>
-		) : (
+		if (at) {
+			return (
+				<span className="text-destructive">
+					Opens <LocalTime date={at} nowMs={nowMs} />
+				</span>
+			);
+		}
+		return (
 			<span className="text-muted-foreground">
-				{afterWords(n) || "Opens later"}
+				{waiting ? "Locked" : afterWords(n) || "Opens later"}
 			</span>
 		);
 	}
@@ -102,6 +109,7 @@ function StepRow({
 	link,
 	nowMs,
 	onOpen,
+	waiting,
 }: {
 	/** The campaign has a bonus. */
 	bonus: boolean;
@@ -112,6 +120,8 @@ function StepRow({
 	link: boolean;
 	nowMs: number;
 	onOpen: () => void;
+	/** The whole campaign is locked, and its head says why. */
+	waiting: boolean;
 }) {
 	const c = step.challenge;
 	const current = step.state === "current";
@@ -154,7 +164,7 @@ function StepRow({
 								{c.name ?? "Hidden step"}
 							</span>
 							<span className="hidden shrink-0 text-sm sm:inline">
-								<Status n={n} nowMs={nowMs} step={step} />
+								<Status n={n} nowMs={nowMs} step={step} waiting={waiting} />
 							</span>
 						</span>
 						{c.description?.trim() ? (
@@ -163,7 +173,7 @@ function StepRow({
 							</span>
 						) : null}
 						<span className="block text-[13px] sm:hidden">
-							<Status n={n} nowMs={nowMs} step={step} />
+							<Status n={n} nowMs={nowMs} step={step} waiting={waiting} />
 						</span>
 						{current && step.goal > 1 ? (
 							<span className="block h-1 overflow-hidden rounded-full bg-tint-strong">
@@ -185,6 +195,9 @@ function StepRow({
 		</li>
 	);
 }
+
+/** One bonus reward: its picture with its name and amount under it. */
+const BONUS_REWARD = "flex w-20 flex-col items-end gap-1 text-right sm:w-28";
 
 /** The bonus, always last and set apart: what it needs and what it pays. */
 function BonusRow({ campaign }: { campaign: Campaign }) {
@@ -213,16 +226,18 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 			</div>
 			<ul
 				aria-label="Bonus rewards"
-				className="flex flex-wrap justify-end gap-2"
+				className="flex max-w-[60%] flex-col items-end gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-end"
 			>
 				{rewards.map((r) => (
-					<li key={`${r.itemId}:${r.quantity}`}>
+					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>
 						<RewardTile reward={r} size={44} tint />
+						<span className="text-xs leading-4">{rewardWords(r)}</span>
 					</li>
 				))}
 				{plusMonths > 0 ? (
-					<li>
-						<PlusTile months={plusMonths} />
+					<li className={BONUS_REWARD}>
+						<PlusTile />
+						<span className="text-xs leading-4">{plusWords(plusMonths)}</span>
 					</li>
 				) : null}
 			</ul>
@@ -282,6 +297,7 @@ export function CampaignSteps({
 						onOpen={() => setOpenAt(from + i)}
 						step={step}
 						total={steps.length}
+						waiting={campaign.locked}
 					/>
 				))}
 			</ol>

@@ -2,10 +2,9 @@
 // - `challenges` snapshot section (≤ 60 active challenges of live sets);
 // - `challenges.pin`;
 // - `challenge:<userChallengeId>` counters: progress capped at the goal,
-//   completion + rewards + set bonus in the event transaction;
-// - `GET /challenges/catalog` (enabled categories and sets).
+//   completion + rewards + set bonus in the event transaction.
+// `GET /challenges/catalog` is in ./challenge-catalog.ts.
 import {
-	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeRewardModel,
 	ChallengeSetModel,
@@ -16,7 +15,6 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 import {
-	type ChallengeCatalog,
 	type ChallengesSection,
 	type challengesPin,
 	MAX_GAME_CHALLENGES,
@@ -25,6 +23,7 @@ import type { z } from "zod";
 
 import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
+import { finishPot, taskPot } from "../../item-rewards/campaign";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -34,18 +33,12 @@ import type {
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { type GameServerAt, keepForServer } from "./game-fit";
 import { filterOf } from "./law";
+import { payRewards } from "./payout";
 import { setTracked } from "./player-tracking";
-import {
-	grantResolved,
-	type NoticeReward,
-	noticeReward,
-	resolveRewards,
-} from "./rewards";
+import type { NoticeReward } from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
 
 type Id = mongoose.Types.ObjectId;
-
-const XP_REASON = "challenge";
 
 /* --------------------------------- section --------------------------------- */
 
@@ -66,6 +59,7 @@ interface ActiveRow {
 		categoryId: Id;
 		code?: string | null;
 		enabled: boolean;
+		eventId?: Id | null;
 		expiresAt?: Date | null;
 		name: string;
 		unlockAt?: Date | null;
@@ -78,8 +72,14 @@ interface ActiveRows {
 	rows: ActiveRow[];
 }
 
+/** The campaign of an event counts on the event's server only (#1495). */
+const countsOn = (
+	set: { eventId?: Id | null; serverId?: Id | null },
+	serverId: unknown
+) => !set.eventId || String(set.serverId) === String(serverId);
+
 /**
- * The user's progressable challenges on a server of these tags and this map,
+ * The user's progressable challenges on this server, with its tags and map,
  * in snapshot order (name, then id). The snapshot and the counters both read
  * it for the same game session, so a counter's index is the one the server
  * was sent.
@@ -87,7 +87,7 @@ interface ActiveRows {
 async function activeRows(
 	userId: Id,
 	now: Date,
-	server: GameServerAt,
+	server: GameServerAt & { id: unknown },
 	session?: mongoose.ClientSession
 ): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
@@ -119,8 +119,10 @@ async function activeRows(
 				categoryId: 1,
 				code: 1,
 				enabled: 1,
+				eventId: 1,
 				expiresAt: 1,
 				name: 1,
+				serverId: 1,
 				unlockAt: 1,
 			},
 			opts
@@ -136,7 +138,8 @@ async function activeRows(
 			challenge &&
 			set &&
 			unlockTime(challenge.unlockAt) <= now.getTime() &&
-			isLive(set, now)
+			isLive(set, now) &&
+			countsOn(set, server.id)
 		) {
 			out.push({
 				challenge: challenge as ActiveRow["challenge"],
@@ -172,6 +175,7 @@ export async function loadChallengesSection(
 	}
 	const map = await snapshotMap(ctx.server._id, ctx.steamId);
 	const { modules, rows } = await activeRows(ctx.userId, new Date(), {
+		id: ctx.server._id,
 		map,
 		tags: ctx.server.tags,
 	});
@@ -249,16 +253,29 @@ async function payPlusBonus(
 	await notifyPlusGift(
 		userId,
 		until,
-		`Completing the ${set.name} challenge pack gave you ${label}.`,
+		`Completing the ${set.name} campaign contract gave you ${label}.`,
 		ctx.session
 	);
 	return { label, quality: "Unique" };
 }
 
-async function completeChallenge(
+/** What a completion needs of the player's active row. */
+export interface CompletableRow {
+	challenge: { _id: Id; name: string; points: number };
+	row: { _id: Id };
+	set: { _id: Id; name: string };
+}
+
+/**
+ * Completes an active challenge: its rewards, the set bonus when it was the
+ * last one, and the notice to the player (`steamId`: the acting player unless
+ * a server event completes it for others, like an MvM mission goal).
+ */
+export async function completeChallenge(
 	ctx: EventCtx,
 	userId: Id,
-	entry: ActiveRow
+	entry: CompletableRow,
+	steamId = ctx.steamId
 ): Promise<void> {
 	const { challenge, row, set } = entry;
 	// Serialise completions of one user (set-bonus counts must see each other).
@@ -286,25 +303,26 @@ async function completeChallenge(
 		{ itemId: 1, quantity: 1 },
 		{ session: ctx.session }
 	).lean();
-	const rewards = await resolveRewards(rewardRows, ctx.session);
-	const granted = await grantResolved(ctx, userId, rewards, {
+	const setDoc = await ChallengeSetModel.findById(
+		set._id,
+		{ plusMonths: 1, rewardRequirement: 1, rewardsFrom: 1 },
+		{ session: ctx.session }
+	).lean();
+	const player = { steamId, userId };
+	// Items a host gave are in a pot of their own, one per reward (#1496).
+	const held = Boolean(setDoc?.rewardsFrom);
+	const rewards = await payRewards(ctx, player, rewardRows, {
+		name: challenge.name,
+		pot: held ? taskPot(challenge._id) : null,
 		reason: "challenges.completed",
-		xpReason: XP_REASON,
 	});
 
-	const [completed, total, setDoc] = await Promise.all([
+	const [completed, total] = await Promise.all([
 		UserChallengeModel.countDocuments(
 			{ setId: set._id, status: "completed", userId },
 			{ session: ctx.session }
 		),
 		ChallengeModel.countDocuments({ setId: set._id }, { session: ctx.session }),
-		ChallengeSetModel.findById(
-			set._id,
-			{ plusMonths: 1, rewardRequirement: 1 },
-			{
-				session: ctx.session,
-			}
-		).lean(),
 	]);
 	let bonus: {
 		name: string;
@@ -316,27 +334,20 @@ async function completeChallenge(
 			{ itemId: 1, quantity: 1 },
 			{ session: ctx.session }
 		).lean();
-		const setRewards = await resolveRewards(setRows, ctx.session);
-		const setGranted = await grantResolved(ctx, userId, setRewards, {
+		const setRewards = await payRewards(ctx, player, setRows, {
+			name: set.name,
+			pot: held ? finishPot(set._id) : null,
 			reason: "challenges.setCompleted",
-			xpReason: XP_REASON,
 		});
 		const plus = await payPlusBonus(ctx, userId, set, setDoc?.plusMonths ?? 0);
 		bonus = {
 			name: set.name,
-			rewards: [
-				...setRewards
-					.filter((r) => !setGranted.skipped.includes(r.view.label))
-					.map(noticeReward),
-				...(plus ? [plus] : []),
-			],
+			rewards: [...setRewards, ...(plus ? [plus] : [])],
 		};
 	}
-	ctx.notice(ctx.steamId, "challenges.completed", {
+	ctx.notice(steamId, "challenges.completed", {
 		name: challenge.name,
-		rewards: rewards
-			.filter((r) => !granted.skipped.includes(r.view.label))
-			.map(noticeReward),
+		rewards,
 		set: bonus,
 		setName: set.name,
 		userChallengeId: String(row._id),
@@ -355,7 +366,11 @@ export async function applyChallengeCounters(
 	const { modules, rows } = await activeRows(
 		userId,
 		ctx.occurredAt,
-		{ map: await counterMap(ctx), tags: ctx.server.tags },
+		{
+			id: ctx.server._id,
+			map: await counterMap(ctx),
+			tags: ctx.server.tags,
+		},
 		ctx.session
 	);
 	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
@@ -425,47 +440,4 @@ export async function applyChallengeCounters(
 		}
 	}
 	return { ignored };
-}
-
-/* ---------------------------------- reads ---------------------------------- */
-
-let catalogCache: { at: number; body: ChallengeCatalog } | null = null;
-const CATALOG_TTL_MS = 60_000;
-
-export function clearCatalogCache(): void {
-	catalogCache = null;
-}
-
-/** Enabled categories and sets (legacy menu.sp category/set queries). */
-export async function challengeCatalog(): Promise<ChallengeCatalog> {
-	if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
-		return catalogCache.body;
-	}
-	const [categories, sets] = await Promise.all([
-		ChallengeCategoryModel.find(
-			{ enabled: true },
-			{ description: 1, name: 1 }
-		).lean(),
-		ChallengeSetModel.find(
-			{ enabled: true },
-			{ categoryId: 1, description: 1, name: 1 }
-		).lean(),
-	]);
-	const byName = <T extends { _id: unknown; name: string }>(a: T, b: T) =>
-		a.name.localeCompare(b.name) || String(a._id).localeCompare(String(b._id));
-	const body: ChallengeCatalog = {
-		categories: categories.sort(byName).map((c) => ({
-			description: c.description ?? "",
-			id: String(c._id),
-			name: c.name,
-		})),
-		sets: sets.sort(byName).map((s) => ({
-			categoryId: String(s.categoryId),
-			description: s.description ?? "",
-			id: String(s._id),
-			name: s.name,
-		})),
-	};
-	catalogCache = { at: Date.now(), body };
-	return body;
 }

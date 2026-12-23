@@ -1,6 +1,7 @@
 // Where one player stands: overall, in their region and in their country.
 // Used by the profile view (social) and by GET /stats/leaderboards/me.
 import {
+	countriesOfRegion,
 	type PlayerRegion,
 	regionOfCountry,
 } from "@hype/contracts/player-regions";
@@ -18,6 +19,13 @@ import {
 	countryStoredValues,
 	isUnknownCountry,
 } from "./countries";
+import {
+	countryKey,
+	placeIn,
+	playersAtLeast,
+	type RankTable,
+	rankTable,
+} from "./rank-table";
 import { countryRef, regionRef, scopeCountryValues } from "./scope";
 
 /** Rank counts depend only on (score, country): shared across viewers for a while. */
@@ -44,18 +52,67 @@ function regionTotal(region: PlayerRegion): Promise<number> {
 	);
 }
 
+interface RankedProfile {
+	country?: string | null;
+	score?: number | null;
+}
+
+/** The ranks of `standingRanks`, read from the shared table: no queries. */
+export function ranksFromTable(
+	table: RankTable,
+	profile: RankedProfile
+): StandingRanks {
+	const score = profile.score ?? 0;
+	const key = countryKey(profile.country);
+	const code = countryCode(profile.country);
+	const region = regionOfCountry(code);
+	let regionRank = 0;
+	let regionPlayers = 0;
+	for (const member of region ? countriesOfRegion(region) : []) {
+		const ladder = table.countries.get(member);
+		regionRank += playersAtLeast(ladder, score);
+		regionPlayers += ladder?.total ?? 0;
+	}
+	regionRank = Math.max(1, regionRank);
+	return {
+		country: key
+			? {
+					code,
+					name: countryName(profile.country),
+					...placeIn(table.countries.get(key), score),
+				}
+			: null,
+		overall: placeIn(table.everyone, score),
+		region: region
+			? {
+					...regionRef(region),
+					rank: regionRank,
+					total: Math.max(regionPlayers, regionRank),
+				}
+			: null,
+	};
+}
+
 /**
  * Legacy ranking: rank = COUNT(score >= mine) of total, overall, within the
  * player's region and within their country (so players tied on XP share a
  * rank). The country counts every stored spelling of it (ISO code and legacy
- * name), like the country board. The counts walk the {score} and
+ * name), like the country board. A large site answers from the shared table
+ * (./rank-table); a small one counts.
+ */
+export async function standingRanks(
+	profile: RankedProfile
+): Promise<StandingRanks> {
+	const table = await rankTable();
+	return table ? ranksFromTable(table, profile) : await countRanks(profile);
+}
+
+/**
+ * The same ranks counted in the database. The counts walk the {score} and
  * {country, score} indexes, so they are cached per (score, country) instead
  * of recounted on every view.
  */
-export function standingRanks(profile: {
-	country?: string | null;
-	score?: number | null;
-}): Promise<StandingRanks> {
+function countRanks(profile: RankedProfile): Promise<StandingRanks> {
 	const score = profile.score ?? 0;
 	const stored = profile.country ?? "";
 	const code = countryCode(stored);

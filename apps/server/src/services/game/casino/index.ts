@@ -7,7 +7,8 @@
 //   casino; official servers only by default);
 // - the private snapshot section `bounty` ({ openCents, count });
 // - the in-game casino gate (./arcade.ts): the private `arcade` section
-//   ({ adult, enabled }) and its rev watch on the 18+ answer;
+//   ({ adult, answer, enabled }), its rev watch on the 18+ answer, and
+//   `casino.age.answer`, the answer to the in-game 18+ question;
 // - a step chained after the foundation's `session.end`: the leaver's tower
 //   stake is refunded and their open duels are cancelled;
 // - a step chained after `session.start`: the `casino.jackpot.refunded`
@@ -16,6 +17,7 @@
 // `game-casino-expire` in ./jobs.ts.
 import {
 	BountySectionSchema,
+	casinoAgeAnswer,
 	casinoBountyClaim,
 	casinoBountyPlace,
 	casinoDuelAccept,
@@ -32,7 +34,7 @@ import {
 } from "@hype/game-contract";
 
 import { registerEvent, registerSnapshotSection } from "../core/registry";
-import { registerArcadeGate } from "./arcade";
+import { applyAgeAnswer, registerArcadeGate } from "./arcade";
 import { applyBountyClaim, applyBountyPlace, openBounty } from "./bounty";
 import { applyDuelAccept, applyDuelCancel, applyDuelCreate } from "./duels";
 import {
@@ -74,6 +76,7 @@ export function register(): void {
 	registerEvent(casinoBountyClaim, (ctx, p) => applyBountyClaim(ctx, p));
 	registerEvent(minigamesTargetWin, (ctx, p) => applyTargetWin(ctx, p));
 	registerEvent(casinoMapEnd, (ctx, p) => applyMapEnd(ctx, p));
+	registerEvent(casinoAgeAnswer, (ctx, p) => applyAgeAnswer(ctx, p));
 
 	chainSessionEndRefunds();
 	chainSessionStartNotices();

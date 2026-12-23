@@ -21,7 +21,7 @@ export const CONTRACT_BOOST_MESSAGES = {
 	CONTRACT_NONE:
 		"You need an active contract to use a Contract Booster. The item was not consumed.",
 	CONTRACT_PLAYER_JOB:
-		"A Contract Booster does not work on player-made jobs. The item was not consumed.",
+		"A Contract Booster does not work on workshop contracts. The item was not consumed.",
 } as const;
 
 export interface ContractBoost {

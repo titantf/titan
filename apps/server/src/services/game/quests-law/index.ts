@@ -2,8 +2,10 @@
 //
 // Registers (called once by ../index.ts, after the foundation):
 // - events `quests.pin`, `quests.replace` (imm), `quests.report` and the
-//   server-scoped `missions.complete` [value], `sidequests.start` and
-//   `sidequests.complete` [value] (side quests, ./sidequests.ts);
+//   server-scoped `teamcontracts.start` and `teamcontracts.complete` [value]
+//   (Team Contracts, #1251, ./team-contract-runs.ts), plus the events they
+//   replace, kept until every server has the new plugin: `missions.complete`,
+//   `sidequests.start` and `sidequests.complete` [value];
 // - counter prefixes `quest` (progress, completion, rewards, drop check) and
 //   `mission` (team mission contributions, audit);
 // - the reward kernel's `battlepassXp` handler (level-up loop + level items);
@@ -24,6 +26,8 @@ import {
 	questsReport,
 	sidequestsComplete,
 	sidequestsStart,
+	teamcontractsComplete,
+	teamcontractsStart,
 } from "@hype/game-contract";
 
 import {
@@ -46,6 +50,7 @@ import {
 } from "./quests";
 import { chainSessionStartDropCheck } from "./session-hook";
 import { completeSideQuest, startSideQuest } from "./sidequests";
+import { completeTeamContract, startTeamContract } from "./team-contract-runs";
 
 export { alterQuest } from "./quests";
 
@@ -75,6 +80,12 @@ export function register(): void {
 	);
 	registerEvent(sidequestsComplete, (ctx, payload) =>
 		completeSideQuest(ctx, payload)
+	);
+	registerEvent(teamcontractsStart, (ctx, payload) =>
+		startTeamContract(ctx, payload)
+	);
+	registerEvent(teamcontractsComplete, (ctx, payload) =>
+		completeTeamContract(ctx, payload)
 	);
 
 	registerCounterPrefix("quest", applyQuestCounters);

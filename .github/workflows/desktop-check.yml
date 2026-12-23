@@ -122,6 +122,8 @@ jobs:
           # Home's "Live now" row against the mock (e2e/home-live.spec.ts),
           # light and dark, desktop and narrow: proof for issues (#944).
           LIVE_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
+          # The Play menu and Idle mode (e2e/play-menu.spec.ts, #1505).
+          PLAY_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
       - name: UI e2e failed (not blocking this release)
         if: steps.e2e.outcome == 'failure' && !inputs.ui-e2e-blocks
         run: echo "::warning title=Desktop UI e2e::UI e2e failed; the release goes on (build, type check and unit tests gate it). See the desktop-ui-e2e artifact."

@@ -139,11 +139,23 @@ export const tradePostUserSchema = z.object({
 });
 export type TradePostUser = z.infer<typeof tradePostUserSchema>;
 
+/**
+ * What an item is worth on titan's own Market (#1375): the median of its
+ * sales of the last 7 days, else the lowest price it is listed at.
+ */
+export const marketPriceSchema = z.object({
+	cents: z.number().int().min(1),
+	source: z.enum(["sales", "listing"]),
+});
+export type MarketPrice = z.infer<typeof marketPriceSchema>;
+
 export const tradePostHasItemSchema = z.object({
 	/** True when the item has left the poster's inventory. */
 	gone: z.boolean(),
 	inventoryItemId: z.string(),
 	item: marketItemSchema.nullable(),
+	/** Left out when it neither sold nor is listed. */
+	marketPrice: marketPriceSchema.optional(),
 });
 export type TradePostHasItem = z.infer<typeof tradePostHasItemSchema>;
 
@@ -152,6 +164,7 @@ export const tradePostWantSchema = z.object({
 	amount: z.number().nullable(),
 	item: marketItemSchema.nullable(),
 	kind: z.enum(TRADE_POST_WANT_KINDS),
+	marketPrice: marketPriceSchema.optional(),
 });
 export type TradePostWant = z.infer<typeof tradePostWantSchema>;
 

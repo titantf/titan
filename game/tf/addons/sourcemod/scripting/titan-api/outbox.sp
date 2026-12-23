@@ -34,9 +34,14 @@ bool Types_Lookup(const char[] type, char[] cls, int clsLen, bool &immediate, bo
 
 /* -------------------------------- inserts ---------------------------------- */
 
-/** Insert one row and advance its chain. Call inside Store_Begin/Commit. Returns seq (0 on error). */
+/**
+ * Insert one row and advance its chain. Call inside Store_Begin/Commit. Returns seq (0 on error).
+ * An immediate row that never left is given up after `deadlineSeconds` (Outbox_ExpireUnsent);
+ * 0: never, it only goes first (the progress that finishes a goal, #1516).
+ */
 int Outbox_Insert(const char[] steamid, const char[] sessionId, const char[] type, const char[] cls,
-	const char[] payload, int v, int occurredAt, bool immediate)
+	const char[] payload, int v, int occurredAt, bool immediate,
+	int deadlineSeconds = IMMEDIATE_DEADLINE_SECONDS)
 {
 	char chain[CHAIN_LEN];
 	Outbox_ChainKey(steamid, type, chain, sizeof(chain));
@@ -57,7 +62,7 @@ int Outbox_Insert(const char[] steamid, const char[] sessionId, const char[] typ
 	SQL_BindParamString(stmt, 5, payload, false);
 	SQL_BindParamInt(stmt, 6, v);
 	SQL_BindParamInt(stmt, 7, occurredAt);
-	SQL_BindParamInt(stmt, 8, immediate ? occurredAt + IMMEDIATE_DEADLINE_SECONDS : 0);
+	SQL_BindParamInt(stmt, 8, immediate && deadlineSeconds > 0 ? occurredAt + deadlineSeconds : 0);
 	SQL_BindParamInt(stmt, 9, immediate ? 1 : 0);
 	SQL_BindParamString(stmt, 10, chain, false);
 	int seq = 0;
@@ -186,70 +191,6 @@ int Store_QueryIntBySeq(const char[] sql, int seq)
 	return value;
 }
 
-/* ------------------------------- callbacks --------------------------------- */
-
-void Callbacks_Add(const char[] eventId, Handle plugin, Function fn, any data)
-{
-	PrivateForward fwd = new PrivateForward(ET_Ignore, Param_Cell, Param_String, Param_String, Param_Cell, Param_Cell);
-	fwd.AddFunction(plugin, fn);
-	DataPack pack = new DataPack();
-	pack.WriteCell(fwd);
-	pack.WriteCell(data);
-	g_Callbacks.SetValue(eventId, pack);
-}
-
-/** Fire and forget a per-call callback (dropped when its plugin was unloaded). */
-void Callbacks_Fire(const char[] eventId, TitanEventStatus status, const char[] code, JSONObject result)
-{
-	DataPack pack;
-	if (!g_Callbacks.GetValue(eventId, pack))
-	{
-		return;
-	}
-	g_Callbacks.Remove(eventId);
-	pack.Reset();
-	PrivateForward fwd = view_as<PrivateForward>(pack.ReadCell());
-	any data = pack.ReadCell();
-	delete pack;
-	if (fwd.FunctionCount > 0)
-	{
-		Call_StartForward(fwd);
-		Call_PushCell(status);
-		Call_PushString(eventId);
-		Call_PushString(code);
-		Call_PushCell(result);
-		Call_PushCell(data);
-		Call_Finish();
-	}
-	delete fwd;
-}
-
-/** Persistent forward + per-call callback for one event outcome. */
-void Results_Dispatch(const char[] eventId, const char[] type, const char[] steamid,
-	TitanEventStatus status, const char[] code, JSONObject result)
-{
-	Call_StartForward(g_fwdEventResult);
-	Call_PushString(eventId);
-	Call_PushString(type);
-	Call_PushString(steamid);
-	Call_PushCell(status);
-	Call_PushString(code);
-	Call_PushCell(result);
-	Call_Finish();
-	if (status != TitanEvent_Retry)
-	{
-		if (StrEqual(type, "counters.delta"))
-		{
-			int client = Players_FindBySteamId(steamid);
-			if (client > 0)
-			{
-				Counters_SettleInFlight(client, SeqFromEventId(eventId));
-			}
-		}
-		Callbacks_Fire(eventId, status, code, result);
-	}
-}
-
 /* --------------------------------- emit ------------------------------------ */
 
 /**
@@ -287,6 +228,8 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 		return false;
 	}
 	bool immediate = (flags & TitanEmit_NoDeadline) == TitanEmit_Default && ((flags & TitanEmit_Immediate) != TitanEmit_Default || typeImmediate);
+	// A player looks at the screen for this one (titan-api/wait.sp).
+	bool waited = client != 0 && (flags & TitanEmit_NoDeadline) == TitanEmit_Default && Wait_IsWaited(type);
 	bool failIfOffline = (flags & TitanEmit_FailIfOffline) != TitanEmit_Default;
 
 	// Offline: the breaker is open, or the lane request has hung for a while
@@ -341,7 +284,8 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 		return false;
 	}
 	int seq = Outbox_Insert(client == 0 ? "" : g_sSteamId[client], client == 0 ? "" : g_sSessionId[client],
-		type, cls, s_Payload, v, TitanAPI_NowInternal(), immediate);
+		type, cls, s_Payload, v, TitanAPI_NowInternal(), immediate,
+		waited ? WAIT_DEADLINE_SECONDS : IMMEDIATE_DEADLINE_SECONDS);
 	if (seq <= 0)
 	{
 		Store_Rollback();
@@ -366,7 +310,11 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 	{
 		Callbacks_Add(eventId, plugin, fn, data);
 	}
-	if (immediate)
+	if (waited)
+	{
+		Wait_Begin(seq, g_sSteamId[client], type, immediate);
+	}
+	if (immediate || waited)
 	{
 		g_bUrgent = true;
 		RequestFrame(Frame_Flush);

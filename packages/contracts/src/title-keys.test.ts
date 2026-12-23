@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ADMIN_RANK_NAMES, ADMIN_RANKS } from "./admin-xp";
 import {
+	contributorTitleKey,
 	donorTitleKey,
 	earnedTitleKey,
 	FIXED_TITLE_KEYS,
+	isRoleMarkTitleKey,
 	isRoleTitleKey,
 	isTitleKey,
 	PLUS_TITLE_KEY,
@@ -38,6 +40,15 @@ describe("title key registry", () => {
 		expect(isRoleTitleKey("role.rank.warden")).toBe(false);
 	});
 
+	test("only the titles that repeat a role symbol give way to it (#1502)", () => {
+		for (const key of ["role.admin", "role.mod", "plus", "contributor"]) {
+			expect(isRoleMarkTitleKey(key)).toBe(true);
+		}
+		for (const key of ["contributor.3", "role.rank.warden", "donor.1", null]) {
+			expect(isRoleMarkTitleKey(key)).toBe(false);
+		}
+	});
+
 	test("each admin rank has a title key", () => {
 		for (const rank of ADMIN_RANKS) {
 			expect(isTitleKey(`role.rank.${rank}`)).toBe(true);
@@ -51,6 +62,7 @@ describe("title key registry", () => {
 	test.each([
 		"donor.3",
 		"donor.gold",
+		"contributor.2",
 		"season.2026-s1",
 		"season.2026-s1.top1",
 		"leaderboard.region-owner:eu",
@@ -67,6 +79,8 @@ describe("title key registry", () => {
 		"donor.",
 		"donor.Gold",
 		"donor.3.4",
+		"contributor.",
+		"contributor.3.4",
 		"season",
 		"season..top1",
 		"season.a.b.c.d",
@@ -88,6 +102,8 @@ describe("title key registry", () => {
 			"season.2026-s1.top1"
 		);
 		expect(titleKeyFamily("season.2026-s1.top1")).toBe("season");
+		expect(contributorTitleKey(3)).toBe("contributor.3");
+		expect(titleKeyFamily("contributor.3")).toBe("contributor");
 		expect(() => donorTitleKey("")).toThrow();
 		expect(() => earnedTitleKey("leaderboard")).toThrow();
 	});
@@ -95,6 +111,7 @@ describe("title key registry", () => {
 	test("labels say what brings the title", () => {
 		expect(titleKeyLabel("role.admin")).toBe("Admin role");
 		expect(titleKeyLabel("donor.3")).toBe("Donor 3");
+		expect(titleKeyLabel("contributor.3")).toBe("Contributor level 3");
 		expect(titleKeyLabel("season.2026-s1.top1")).toBe("Season 2026-s1 top1");
 	});
 

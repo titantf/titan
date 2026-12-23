@@ -54,7 +54,7 @@ export interface SteamWebApi {
 }
 
 /** The JSON in text, or undefined when it is not JSON. */
-function parseJson(text: string): unknown {
+export function parseJson(text: string): unknown {
 	try {
 		return JSON.parse(text);
 	} catch {
@@ -69,7 +69,8 @@ function hasResultStatus(body: unknown): boolean {
 	return typeof result?.status === "number";
 }
 
-function retryDelay(response: Response): number {
+/** How long a 429 asks to wait. */
+export function retryDelay(response: Response): number {
 	const seconds = Number(response.headers.get("retry-after"));
 	if (Number.isFinite(seconds) && seconds > 0) {
 		return Math.min(seconds * 1000, MAX_BACKOFF_MS);
@@ -78,7 +79,7 @@ function retryDelay(response: Response): number {
 }
 
 /** The body as text, or null when it is longer than maxBytes. */
-async function readCapped(
+export async function readCapped(
 	response: Response,
 	maxBytes: number
 ): Promise<string | null> {

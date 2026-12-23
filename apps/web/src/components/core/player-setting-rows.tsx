@@ -18,6 +18,7 @@ import {
 } from "@/lib/player-settings";
 import { settingAnchor } from "@/lib/settings-index";
 
+import { MvmUpgradeOrder } from "./mvm-upgrade-order";
 import { OptionSelect, SettingRow } from "./setting-controls";
 import { useLastSave } from "./use-player-settings";
 import { errorMessage } from "./use-settings";
@@ -416,6 +417,18 @@ export function PlayerSettingRow({
 }) {
 	const name = label ?? setting.label;
 	const seasonal = setting.type === "boolean" && setting.seasonal;
+	if (setting.key === "mvmUpgradeOrder") {
+		return (
+			<MvmUpgradeOrder
+				description={description ?? setting.description}
+				disabled={locked}
+				id={settingAnchor(setting.key)}
+				label={name}
+				onChange={onChange}
+				value={String(value)}
+			/>
+		);
+	}
 	return (
 		<SettingRow
 			badge={

@@ -2,7 +2,7 @@
 //
 // GET  /wallets                     balances, 24 hour change, 30 day line
 // GET  /ledger?currency&kind&from&to&cursor&limit   the caller's own history
-// GET  /ledger/chart?currency&from&to   daily balance, in and out (own)
+// GET  /ledger/chart?currency&from&to&timezone   daily balance, in and out (own)
 // GET  /ledger/items?kind&from&to&cursor&limit   own item history entries
 // GET  /profit?range=7d|30d|all     the caller's own profit report
 // GET  /gift-setting                "let anyone send me gifts" (own)

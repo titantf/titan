@@ -1,6 +1,7 @@
 "use client";
 
-// The merchant band above the Supply Store, the Marketplace and Contracts.
+// The merchant band above the Supply Store, the Marketplace, Contracts and the
+// Bank.
 // The box is reserved at its final height from the first paint, so nothing
 // moves when the merc arrives; the 3D stage, the lines and the live data are
 // loaded after the page, so none of them weighs on its first load.
@@ -18,6 +19,10 @@ const BrokerLive = dynamic(
 );
 const HandlerLive = dynamic(
 	() => import("./merchant-live").then((m) => m.HandlerLive),
+	{ loading: () => null, ssr: false }
+);
+const VaultkeeperLive = dynamic(
+	() => import("./merchant-live").then((m) => m.VaultkeeperLive),
 	{ loading: () => null, ssr: false }
 );
 
@@ -62,6 +67,15 @@ export function ContractsMerchant() {
 	return (
 		<MerchantBand label="The Handler, Contracts merchant">
 			<HandlerLive />
+		</MerchantBand>
+	);
+}
+
+/** Heavy, the Vaultkeeper, on the Bank. */
+export function BankMerchant() {
+	return (
+		<MerchantBand label="The Vaultkeeper, Bank merchant">
+			<VaultkeeperLive />
 		</MerchantBand>
 	);
 }

@@ -1,7 +1,5 @@
 "use client";
 
-import "./side-panel-drawer.css";
-
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { cn } from "@hype/ui/lib/utils";
 import { PanelBottomOpenIcon } from "lucide-react";
@@ -35,7 +33,7 @@ const isOurs = (state: unknown) =>
  * (`className`, e.g. `xl:hidden`); the quiet look has no column, so the
  * button shows there on every width. The other things that float in that
  * corner (back to top, the announcement pill, the popped-out chat) make room
- * for it by `--corner-shift` (side-panel-drawer.css). `onClose`: the drawer
+ * for it (corner.css), and it stands left of the plus button. `onClose`: the drawer
  * closed.
  */
 export function SidePanelDrawer({
@@ -129,7 +127,7 @@ export function SidePanelDrawer({
 				aria-haspopup="dialog"
 				aria-label="Open the side panel"
 				className={cn(
-					"fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[max(1rem,var(--rail-pad))] md:bottom-4 print:hidden",
+					"corner-float fixed right-[calc(1rem+var(--post-room,0rem))] z-30 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[calc(max(1rem,var(--rail-pad))+var(--post-room,0rem))] print:hidden",
 					className
 				)}
 				data-panel-button=""

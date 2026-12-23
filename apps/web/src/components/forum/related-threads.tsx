@@ -11,7 +11,7 @@ import type { ThreadListItem } from "./types";
 function RelatedThreadCard({ thread }: { thread: ThreadListItem }) {
 	const [category] = thread.tags;
 	return (
-		<article className="relative space-y-1 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50">
+		<article className="relative space-y-1 rounded-lg bg-card px-3 py-2.5 transition-colors hover:bg-muted/50">
 			<SnowCap />
 			<h3 className="line-clamp-2 font-medium text-sm leading-snug">
 				<Link

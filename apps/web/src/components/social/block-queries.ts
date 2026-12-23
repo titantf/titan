@@ -6,6 +6,7 @@
 import type { BlockListPage, BlockStatus } from "@hype/contracts/blocks";
 import {
 	useInfiniteQuery,
+	useIsMutating,
 	useMutation,
 	useQuery,
 	useQueryClient,
@@ -26,6 +27,14 @@ export type BlockRow = BlockPage["items"][number];
 const ROOT = ["social", "blocks"] as const;
 /** Feed queries (`ActivityFeed`): ["social", "feed", author, scope, ...]. */
 const FEED = ["social", "feed"] as const;
+/** The forum's thread lists (`ThreadFeed`). */
+const THREADS = ["forum", "threads"] as const;
+/** What the tabs of one profile loaded; empty while the player is blocked. */
+const profilePosts = (steamId: string) => [
+	[...FEED, steamId],
+	["social", "profile-replies", steamId],
+	["social", "profile-threads", steamId],
+];
 
 export const blockKeys = {
 	list: [...ROOT, "list"] as const,
@@ -50,6 +59,17 @@ export function useBlockStatus(steamId: string, { seeded = false } = {}) {
 		queryKey: blockKeys.status(steamId),
 		staleTime: STATUS_FRESH_MS,
 	});
+}
+
+/**
+ * Whether a profile shows "You blocked them" instead of the player's posts.
+ * `initial` is what the server page read. An unblock counts once it is saved:
+ * the posts read before that would still come back empty.
+ */
+export function useBlockedProfile(steamId: string, initial: boolean): boolean {
+	const status = useBlockStatus(steamId);
+	const saving = useIsMutating({ mutationKey: blockKeys.set(steamId) }) > 0;
+	return saving || (status.data?.blocked ?? initial);
 }
 
 /** The viewer's block list, newest first, a page at a time. */
@@ -122,7 +142,16 @@ export function useSetBlock(steamId: string, name?: string) {
 				queryKey: blockKeys.list,
 				refetchType: "none",
 			});
+			// Their posts and threads leave your lists (or come back) the next
+			// time each one loads; a list being read does not reorder under you.
+			for (const queryKey of [FEED, THREADS]) {
+				queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+			}
 			if (!next.blocked) {
+				// Their profile starts over: its tabs were read as empty.
+				for (const queryKey of profilePosts(steamId)) {
+					queryClient.removeQueries({ queryKey, type: "inactive" });
+				}
 				return;
 			}
 			queryClient.setQueryData<FollowLink>(followKeys.status(steamId), {
@@ -138,9 +167,6 @@ export function useSetBlock(steamId: string, name?: string) {
 				queryKey: followKeys.lists,
 				refetchType: "none",
 			});
-			// Their posts leave your feeds the next time each one loads; a feed
-			// being read does not reorder under you.
-			queryClient.invalidateQueries({ queryKey: FEED, refetchType: "none" });
 		},
 	});
 }

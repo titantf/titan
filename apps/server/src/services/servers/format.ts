@@ -1,6 +1,7 @@
 // Pure helpers ported from the legacy server browser (load_servers.php,
 // load_topservers.php, save_server_stat.php, inc/functions.php).
 
+import { bareMap } from "@hype/contracts/server-rotation";
 import { seedingTarget } from "@hype/contracts/servers";
 import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import { z } from "zod";
@@ -22,8 +23,12 @@ export const mapDownloadUrl = (
 		? `${fastDlBaseUrl.replace(TRAILING_SLASH_RE, "")}/${map}.bsp.bz2`
 		: null;
 
-/** "cp_dust_bowl" → "Dust Bowl" (drop the gamemode prefix, ucfirst the rest). */
-export function prettyMapName(map: string): string {
+/**
+ * "cp_dust_bowl" → "Dust Bowl" (drop the gamemode prefix, ucfirst the rest),
+ * without the folder and id of a Workshop map.
+ */
+export function prettyMapName(name: string): string {
+	const map = bareMap(name);
 	const parts = map.split("_");
 	if (parts.length > 1) {
 		return parts.slice(1).map(ucfirst).join(" ");

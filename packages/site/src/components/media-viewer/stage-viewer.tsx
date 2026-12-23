@@ -4,9 +4,11 @@ import { cn } from "@hype/ui/lib/utils";
 // biome-ignore lint/performance/noNamespaceImport: ramka's documented compound API (Lightbox.Root, Lightbox.Slide, ...)
 import * as Lightbox from "@ramka/react/lightbox";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
+import { useFocusReturn } from "./focus-return";
 import { VIEWER_BUTTON, viewerCount } from "./media-viewer";
+import { useOutsideClose } from "./outside-close";
 
 /** One slide that is not a picture: a 3D model, a canvas, a drawing. */
 export interface StageItem {
@@ -21,8 +23,9 @@ export interface StageItem {
  * `size` px that ramka fits to the screen. Only the open slide is `active`,
  * so a heavy stage (a WebGL canvas) runs for one slide at a time. The stage
  * may take drags (it is marked `data-ramka-no-pull`, so turning a 3D model
- * does not pull the viewer closed); arrows, the arrow keys and Esc work as in
- * the picture viewer. Controlled: `open` and `value` (the open slide's id).
+ * does not pull the viewer closed); arrows, the arrow keys, Esc, a click
+ * beside the stage and the focus back on close work as in the picture viewer.
+ * Controlled: `open` and `value` (the open slide's id).
  */
 export function StageViewer<T extends StageItem>({
 	items,
@@ -43,9 +46,18 @@ export function StageViewer<T extends StageItem>({
 	label?: string;
 	size?: number;
 }) {
+	const [handle] = useState(() => Lightbox.createHandle());
+	const giveFocusBack = useFocusReturn(open);
+	const outsideClose = useOutsideClose(handle);
 	return (
 		<Lightbox.Root
+			handle={handle}
 			onOpenChange={onOpenChange}
+			onOpenChangeComplete={(next) => {
+				if (!next) {
+					giveFocusBack();
+				}
+			}}
 			onValueChange={onValueChange}
 			open={open}
 			value={value}
@@ -53,7 +65,11 @@ export function StageViewer<T extends StageItem>({
 			<Lightbox.Portal>
 				{/* `dark`: the backdrop is the dark card surface in both themes. */}
 				<Lightbox.Backdrop className="dark mv-backdrop" />
-				<Lightbox.Content aria-label={label} className="mv-content">
+				<Lightbox.Content
+					aria-label={label}
+					className="mv-content"
+					{...outsideClose}
+				>
 					<Lightbox.Slides className="mv-slides">
 						{items.map((item, index) => (
 							<Lightbox.Slide className="mv-slide" key={item.id}>

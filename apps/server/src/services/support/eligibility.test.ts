@@ -15,9 +15,11 @@ import {
 import { questionsOf } from "@hype/contracts/staff-application-questions";
 import { ELIGIBILITY_RULES } from "@hype/contracts/staff-eligibility";
 import {
+	AdminXpEventModel,
 	BanModel,
 	mongoose,
 	ProfileModel,
+	RoleGrantModel,
 	ServerConnectModel,
 	StaffApplicationModel,
 	SupportTicketModel,
@@ -29,7 +31,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { makeEligible } from "./eligibility-test-kit";
+import { makeEligible, makeModeratorRecord } from "./eligibility-test-kit";
 import { SupportError } from "./errors";
 import {
 	applicationOverview,
@@ -145,7 +147,9 @@ const signals = (
 	discord: true,
 	hours: 500,
 	known,
-	level: 40,
+	level: 60,
+	staffCases: 5,
+	staffDays: 200,
 	...over,
 });
 
@@ -189,6 +193,98 @@ describe("the checklist", () => {
 		expect(evaluate("hero", old).eligible).toBe(true);
 		expect(evaluate("moderator", old).eligible).toBe(false);
 		expect(evaluate("card-designer", old).eligible).toBe(true);
+	});
+});
+
+describe("admin comes after moderator (#1509)", () => {
+	const missed = (over: Partial<EligibilitySignals>) =>
+		evaluate("admin", signals(over))
+			.checks.filter((c) => !c.met)
+			.map((c) => c.key);
+	const need = ELIGIBILITY_RULES.admin;
+
+	test("the moderator's record comes first, then the player's", () => {
+		expect(evaluate("admin", signals()).checks.map((c) => c.key)).toEqual([
+			"moderatorDays",
+			"staffCases",
+			"hours",
+			"activeDays",
+			"level",
+			"accountDays",
+			"discord",
+			"cleanRecord",
+		]);
+		expect(evaluate("admin", signals()).eligible).toBe(true);
+	});
+
+	test("each line fails on its own", () => {
+		expect(missed({ staffDays: (need.moderatorDays ?? 0) - 1 })).toEqual([
+			"moderatorDays",
+		]);
+		expect(missed({ staffCases: (need.staffCases?.cases ?? 0) - 1 })).toEqual([
+			"staffCases",
+		]);
+		expect(missed({ level: (need.level ?? 0) - 1 })).toEqual(["level"]);
+	});
+
+	test("a player who is not a moderator is told so", () => {
+		const check = evaluate(
+			"admin",
+			signals({ staffCases: 0, staffDays: null })
+		).checks.find((c) => c.key === "moderatorDays");
+		expect(check?.met).toBe(false);
+		expect(check?.detail).toContain("Admin comes after Moderator");
+	});
+
+	test("a moderator with the record can apply, a new one cannot", async () => {
+		const ready = await player({ eligible: true, role: "mod" });
+		await makeModeratorRecord(ready.userId, ready.steamId as string);
+		expect((await eligibilityFor(ready, "admin")).eligible).toBe(true);
+
+		const fresh = await player({ eligible: true, role: "mod" });
+		await makeModeratorRecord(fresh.userId, fresh.steamId as string, {
+			days: 10,
+		});
+		expect(await code(submitStaffApplication(fresh, "admin", modInput()))).toBe(
+			"NOT_ELIGIBLE"
+		);
+	});
+
+	test("an old Titan+ grant is not time as a moderator", async () => {
+		const mod = await player({ eligible: true, role: "mod" });
+		await RoleGrantModel.collection.insertOne({
+			createdAt: new Date(Date.now() - 400 * DAY),
+			flags: "ro",
+			steamId: mod.steamId,
+		});
+		const check = (await eligibilityFor(mod, "admin")).checks.find(
+			(c) => c.key === "moderatorDays"
+		);
+		expect(check).toMatchObject({ have: 0, met: false });
+	});
+
+	test("old cases and cases taken back do not count", async () => {
+		const mod = await player({ eligible: true, role: "mod" });
+		await makeModeratorRecord(mod.userId, mod.steamId as string);
+		const have = async () =>
+			(await eligibilityFor(mod, "admin")).checks.find(
+				(c) => c.key === "staffCases"
+			)?.have;
+		const before = (await have()) ?? 0;
+		const row = (n: string, over: object) => ({
+			key: `appeal:${mod.userId}-${n}:grant`,
+			kind: "grant" as const,
+			source: "appeal" as const,
+			sourceId: `${mod.userId}-${n}`,
+			userId: mod.userId,
+			xp: 10,
+			...over,
+		});
+		await AdminXpEventModel.insertMany([
+			row("old", { createdAt: new Date(Date.now() - 45 * DAY) }),
+			row("back", { revokedAt: new Date() }),
+		]);
+		expect(await have()).toBe(before);
 	});
 });
 

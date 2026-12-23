@@ -1,13 +1,7 @@
-// The side panel's Auto mode is the default (#1419): players who had chosen
-// what they track stay on Manual, once, and a choice made since is kept.
+// The side panel is on Auto for everyone (#1419): the players an earlier step
+// put on Manual go back to Auto, once, and a choice made by hand is kept.
 import { describe, expect, test } from "bun:test";
-import {
-	mongoose,
-	PlayerTrackingModel,
-	ProfileModel,
-	UserChallengeModel,
-} from "@hype/db";
-import type { TrackedRef } from "@hype/game-contract";
+import { mongoose, ProfileModel } from "@hype/db";
 
 import {
 	makePlayer,
@@ -15,24 +9,27 @@ import {
 	setupHistoryDb,
 } from "../../inventory/history-test-helpers";
 import { settingsBody } from "../core/settings";
-import { keepChosenPanelsOnce } from "./side-panel-backfill";
+import {
+	MANUAL_MIGRATION_ID,
+	resetSidePanelsOnce,
+} from "./side-panel-backfill";
 
 setupHistoryDb();
 
-const NOW = new Date("2026-12-22T12:00:00Z");
-const TEAM: TrackedRef = { id: "team", kind: "team" };
-const ref = (kind: TrackedRef["kind"]): TrackedRef => ({
-	id: String(new mongoose.Types.ObjectId()),
-	kind,
-});
+const STEP = new Date("2026-12-22T14:52:15.862Z");
+const LATER = new Date("2026-12-22T18:00:00Z");
+const NOW = new Date("2026-12-23T00:00:00Z");
 
-const track = (player: Player, items: TrackedRef[], autoTrack = true) =>
-	PlayerTrackingModel.create({
-		autoTrack,
-		items,
-		updatedAt: NOW,
-		userId: player.userId,
-	});
+const store = (player: Player, sidePanel: number, at: Date) =>
+	ProfileModel.updateOne(
+		{ userId: player.userId },
+		{
+			$set: {
+				"gameSettings.sidePanel": sidePanel,
+				"gameSettingsUpdatedAt.sidePanel": at,
+			},
+		}
+	);
 
 /** 1 = Auto, 0 = Manual, as the game reads it. */
 async function panelOf(player: Player): Promise<number> {
@@ -40,50 +37,41 @@ async function panelOf(player: Player): Promise<number> {
 	return settingsBody(profile).sidePanel;
 }
 
-describe("side panel: chosen lists stay on Manual", () => {
-	test("only players with a list or pins of their own", async () => {
-		const [fresh, contract, challenge, noTeam, noAuto, pinned] =
-			await Promise.all([
-				makePlayer("fresh"),
-				makePlayer("contract"),
-				makePlayer("challenge"),
-				makePlayer("noTeam"),
-				makePlayer("noAuto"),
-				makePlayer("pinned"),
-			]);
-		await Promise.all([
-			// Written by taking a contract: not a choice.
-			track(contract, [ref("contract"), TEAM]),
-			track(challenge, [TEAM, ref("challenge")]),
-			track(noTeam, [ref("contract")]),
-			track(noAuto, [TEAM], false),
-			UserChallengeModel.create({
-				challengeId: new mongoose.Types.ObjectId(),
-				pinned: true,
-				setId: new mongoose.Types.ObjectId(),
-				steamId: pinned.steamId,
-				userId: pinned.userId,
-			}),
+const earlierStep = () =>
+	mongoose.connection
+		.collection<{ _id: string; at: Date; changed: number }>("data_migrations")
+		.insertOne({ _id: MANUAL_MIGRATION_ID, at: STEP, changed: 1 });
+
+describe("side panel: Auto for everyone who did not pick", () => {
+	test("only the players the earlier step moved go back to Auto", async () => {
+		const [fresh, moved, manual, auto] = await Promise.all([
+			makePlayer("fresh"),
+			makePlayer("moved"),
+			makePlayer("manual"),
+			makePlayer("auto"),
 		]);
+		await Promise.all([
+			earlierStep(),
+			store(moved, 0, STEP),
+			store(manual, 0, LATER),
+			store(auto, 1, LATER),
+		]);
+		expect(await panelOf(moved)).toBe(0);
 
-		expect(await keepChosenPanelsOnce(NOW)).toEqual({ changed: 4, chosen: 4 });
-		const all = [fresh, contract, challenge, noTeam, noAuto, pinned];
-		expect(await Promise.all(all.map(panelOf))).toEqual([1, 1, 0, 0, 0, 0]);
+		expect(await resetSidePanelsOnce(NOW)).toEqual({ changed: 1 });
+		const all = [fresh, moved, manual, auto];
+		expect(await Promise.all(all.map(panelOf))).toEqual([1, 1, 0, 1]);
 
-		// Once: a list changed later says nothing about the mode.
-		await track(fresh, [ref("quest")]);
-		expect(await keepChosenPanelsOnce(NOW)).toBeNull();
-		expect(await panelOf(fresh)).toBe(1);
+		// Once: Manual picked later stays.
+		await store(moved, 0, STEP);
+		expect(await resetSidePanelsOnce(NOW)).toBeNull();
+		expect(await panelOf(moved)).toBe(0);
 	});
 
-	test("a choice made before the step ran is kept", async () => {
+	test("a database without the earlier step changes nobody", async () => {
 		const player = await makePlayer("chose");
-		await track(player, [ref("quest")]);
-		await ProfileModel.updateOne(
-			{ userId: player.userId },
-			{ $set: { "gameSettings.sidePanel": 1 } }
-		);
-		expect(await keepChosenPanelsOnce(NOW)).toEqual({ changed: 0, chosen: 1 });
-		expect(await panelOf(player)).toBe(1);
+		await store(player, 0, LATER);
+		expect(await resetSidePanelsOnce(NOW)).toEqual({ changed: 0 });
+		expect(await panelOf(player)).toBe(0);
 	});
 });

@@ -68,7 +68,7 @@ function AuthorRecordCard({ item }: { item: ModItem }) {
 		{ label: "Bans", tone: r.bans > 0, value: <Num value={r.bans} /> },
 	];
 	return (
-		<section aria-label="Author" className="rounded-xl border p-4">
+		<section aria-label="Author" className="rounded-xl bg-tint p-4">
 			<div className="flex items-center gap-3">
 				<PersonAvatar className="size-10" person={author} />
 				<div className="min-w-0 flex-1">
@@ -369,7 +369,7 @@ export function ModerationDetail({
 
 			<div
 				className={cn(
-					"mt-3 rounded-xl border bg-card p-4 sm:p-5",
+					"mt-3 rounded-xl bg-card p-4 sm:p-5",
 					item.status === "removed" ? "opacity-70" : ""
 				)}
 			>
@@ -406,7 +406,7 @@ export function ModerationDetail({
 			) : null}
 
 			<div className="mt-2 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-				<section aria-label="Reports" className="rounded-xl border p-4">
+				<section aria-label="Reports" className="rounded-xl bg-tint p-4">
 					<h3 className="mb-3 font-semibold text-sm">
 						Reports
 						{item.reports.length > 0 ? (
