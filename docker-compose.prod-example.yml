@@ -114,7 +114,7 @@ x-server: &server
 
 services:
   mongo:
-    image: mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142
+    image: mongo:8.0.38@sha256:9441accde1ef1963cd2c03f8b375d0e68fd0eec1ee087fb5735a4a688023e4f4
     # Auth on (keyFile = internal auth between members, required with --replSet
     # + auth). Users: docker/mongo-init/01-users.js on first start.
     command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/run/secrets/mongo_keyfile"]
