@@ -96,8 +96,8 @@ describe("Polar API version pin", () => {
 		const sent: Request[] = [];
 		const answer = await polarSandbox<{ id: string }>({
 			body: { amount: 1 },
-			fetcher: (input) => {
-				sent.push(input as Request);
+			fetcher: (request) => {
+				sent.push(request);
 				return Promise.resolve(Response.json({ id: "re_1" }));
 			},
 			method: "POST",
