@@ -61,6 +61,12 @@ export function NeedsYou({
 			n: queue(data?.banReviews),
 		},
 		{
+			href: "/admin/mission-submissions" as Route,
+			key: "mission-reviews",
+			label: "Mission reviews",
+			n: queue(data?.missionSubmissions),
+		},
+		{
 			href: "/admin#activity" as Route,
 			key: "follow-ups",
 			label: "Your follow ups",

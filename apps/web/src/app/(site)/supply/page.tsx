@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Limited goods sold by Titan itself: a daily drop of rare items the shop never sells, daily deals on shop items, and crates that arrive at their delivery time.",
+		"Limited goods sold by Titan itself: a daily drop of rare items the shop never sells, and crates that arrive at their delivery time.",
 	path: "/supply",
 	title: "Supply Store",
 });

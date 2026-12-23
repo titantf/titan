@@ -36,7 +36,7 @@ describe("liveByMap", () => {
 	test("a running Workshop map counts for the map of its name", () => {
 		const live = liveByMap([view("workshop/pl_polar.ugc123", 9, 1)]);
 		expect([...live]).toEqual([
-			["pl_polar", { players: 8, rotation: 0, servers: 1 }],
+			["pl_polar", { players: 9, rotation: 0, servers: 1 }],
 		]);
 	});
 

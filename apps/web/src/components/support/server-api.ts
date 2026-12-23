@@ -1,4 +1,5 @@
 import { ApiError, apiGet, isMalformedRef } from "@/lib/api";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 
 export type Loaded<T> =
 	| { ok: true; data: T }
@@ -6,7 +7,8 @@ export type Loaded<T> =
 
 /**
  * apiGet that turns 401/403/404 into a value (for sign-in / not-found states);
- * a malformed id (400 `VALIDATION_ERROR`) reads as 404.
+ * a malformed id (400 `VALIDATION_ERROR`) reads as 404. What needs the normal
+ * Steam sign-in (in game, #1561) is thrown on: the boundary offers it.
  */
 export async function load<T>(
 	path: string,
@@ -15,6 +17,9 @@ export async function load<T>(
 	try {
 		return { data: await apiGet<T>(path, query), ok: true };
 	} catch (error) {
+		if (needsFullSignIn(error)) {
+			throw error;
+		}
 		if (error instanceof ApiError && isMalformedRef(error)) {
 			return { ok: false, status: 404 };
 		}

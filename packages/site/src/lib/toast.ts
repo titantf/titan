@@ -1,6 +1,13 @@
 import type { CSSProperties } from "react";
 import type { toast as sonnerToast } from "sonner";
 
+import {
+	continueWithSteam,
+	FULL_SIGN_IN_LABEL,
+	FULL_SIGN_IN_LINE,
+	FULL_SIGN_IN_TOAST_ID,
+} from "@/lib/full-sign-in";
+
 /**
  * The site's toast: Sonner's API, with Sonner loaded on first use. A toast
  * only ever follows something the visitor did or a live event, never the
@@ -15,6 +22,10 @@ import type { toast as sonnerToast } from "sonner";
  * Every toast wears the titan capsule with a badge (ui toast.css): a plain
  * `toast()` or `toast.message()` without an icon shows as info, and a
  * custom `duration` reaches the closing timer ring as `--toast-ms`.
+ *
+ * An error toast that carries the line of the in-game sign-in's refusal
+ * (lib/full-sign-in.ts) becomes the one toast with "Continue with Steam",
+ * whoever shows it (#1561).
  */
 type Sonner = typeof sonnerToast;
 type ToastId = string | number;
@@ -67,6 +78,24 @@ function later(kind: Kind | null, message: Message, options?: Options) {
 	return id;
 }
 
+const saysFullSignIn = (text: unknown) =>
+	typeof text === "string" && text.includes(FULL_SIGN_IN_LINE);
+
+/** The refusal's toast: one at a time, in place of the caller's own. */
+function fullSignIn(options?: Options) {
+	const { id } = options ?? {};
+	if (id !== undefined && id !== FULL_SIGN_IN_TOAST_ID) {
+		withSonner((sonnerApi) => sonnerApi.dismiss(id));
+	}
+	return later("error", FULL_SIGN_IN_LINE, {
+		action: {
+			label: FULL_SIGN_IN_LABEL,
+			onClick: () => continueWithSteam(),
+		},
+		id: FULL_SIGN_IN_TOAST_ID,
+	});
+}
+
 const show = (message: Message, options?: Options) =>
 	later(null, message, options);
 
@@ -86,7 +115,9 @@ export const toast = Object.assign(show, {
 		return id;
 	},
 	error: (message: Message, options?: Options) =>
-		later("error", message, options),
+		saysFullSignIn(message) || saysFullSignIn(options?.description)
+			? fullSignIn(options)
+			: later("error", message, options),
 	info: (message: Message, options?: Options) =>
 		later("info", message, options),
 	loading: (message: Message, options?: Options) =>

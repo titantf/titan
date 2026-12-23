@@ -1,8 +1,9 @@
-// titan-players: the credit of the stat-multiplier mods (TF2x10, TF2x1000)
-// shown once, under !help > "About x10" / "About x1000". The mods used to
+// titan-players: the pure half of !help: the credit of the stat-multiplier mods
+// (TF2x10, TF2x1000) and the key commands. The texts of the screens and what
+// each mode shows are in help_text.sp (#1562). The credit is shown once, under
+// !help > This server > "Who made x10" / "Who made x1000". The mods used to
 // repeat it in chat every 5.5 minutes together with an ad for another
 // community's Steam group (/x10group, /x1000group); both are gone (#923).
-// Also the key commands of the new-player guide (help_guide.sp, #1192).
 // No game calls here, so tests/test-titan-players.sp can include it.
 
 #define HELP_MOD_LEN 8
@@ -43,7 +44,7 @@ bool Help_ModCredit(const char[] mode, char[] line, int maxlen)
 #define HELP_KEY_LEN 32
 
 /**
- * The commands of !help > Key commands (#1192), in menu order. The "New
+ * The commands of !help > All commands (#1192), in menu order. The "New
  * players" table of apps/fumadocs/content/docs/commands.mdx lists the same
  * names (scripts/game/help-keys.test.ts); the menu shows the description each
  * command registered, the text the docs' command list is generated from.

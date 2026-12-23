@@ -4,7 +4,7 @@ import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
 
-import { dollars, STATUS_LABEL } from "@/components/player-contracts/format";
+import { rewardText, STATUS_LABEL } from "@/components/player-contracts/format";
 
 import type { EventForEdit } from "./types";
 
@@ -18,7 +18,7 @@ export const knownContracts = (initial?: EventForEdit): KnownContracts =>
 const contractLine = (contract: PlayerContractSummary) =>
 	[
 		STATUS_LABEL[contract.status],
-		`${dollars(contract.rewardCents)} per completion`,
+		`${rewardText(contract)} per completion`,
 		`${contract.slotsLeft} of ${contract.slots} left`,
 	].join(", ");
 

@@ -43,7 +43,7 @@
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
-// charge-pure, charge-look, charge-boost, charge-chaos and charge-storm (Overclocked, gold
+// charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
 // Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
@@ -73,6 +73,8 @@
 #include <titan/common/number>
 #include <titan/common/chat>
 #include <titan/common/particle>
+#include <titan/common/worldtext>
+#include <titan/overhead>
 #include <titan/events/presentation-gamemodes>
 #include <titan/events/server-admin>
 #include <titan/spots>
@@ -117,6 +119,7 @@
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
 #include "titan-mvm/charge-look.sp"
+#include "titan-mvm/charge-name.sp"
 #include "titan-mvm/charge-boost.sp"
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"

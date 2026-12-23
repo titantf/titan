@@ -128,7 +128,9 @@ function rareDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 	return {
 		href: "/drops",
 		icon: "box",
-		subtitle: one ? `${items[0]?.quality} quality.` : `${someOf(names)}.`,
+		subtitle: one
+			? `${items[0]?.quality} quality.`
+			: `${someOf(names, total)}.`,
 		title: one
 			? `${who(ctx)} ${verb} ${names[0]}`
 			: `${who(ctx)} ${verb} ${count(total, "rare item")}`,

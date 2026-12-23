@@ -11,13 +11,25 @@ import { usd } from "./money";
 type Id = mongoose.Types.ObjectId | string;
 type Session = mongoose.ClientSession;
 
+interface Refund {
+	refundCents: number;
+	/** Held reward items that went back too. */
+	refundItems?: number;
+}
+
 export type PlayerContractEvent =
 	| { kind: "approved" }
-	| { kind: "rejected"; reason: string; refundCents: number }
-	| { kind: "expired"; refundCents: number }
-	| { kind: "takenDown"; reason: string; refundCents: number }
-	| { completer: string; cents: number; kind: "completed" }
-	| { kind: "settled"; refundCents: number }
+	| ({ kind: "rejected"; reason: string } & Refund)
+	| ({ kind: "expired" } & Refund)
+	| ({ kind: "takenDown"; reason: string } & Refund)
+	| {
+			completer: string;
+			cents: number;
+			/** Labels of the reward items ("2 x Name Tag"). */
+			items?: readonly string[];
+			kind: "completed";
+	  }
+	| ({ kind: "settled" } & Refund)
 	| { kind: "runClosed" };
 
 const TYPES: Record<PlayerContractEvent["kind"], string> = {
@@ -37,6 +49,23 @@ const sentence = (text: string) => {
 	return SENTENCE_END.test(t) ? t : `${t}.`;
 };
 
+const listed = (parts: readonly string[]) =>
+	parts.length > 1
+		? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`
+		: (parts[0] ?? "");
+
+/** "$20.00", "6 items" or "$20.00 and 6 items". */
+export function givenText(cents: number, items = 0): string {
+	const counted = `${items} item${items === 1 ? "" : "s"}`;
+	return listed([
+		...(cents > 0 || items === 0 ? [usd(cents)] : []),
+		...(items > 0 ? [counted] : []),
+	]);
+}
+
+const refundText = (event: Refund) =>
+	givenText(event.refundCents, event.refundItems);
+
 /** Title and message of a player contract notification. */
 export function playerContractCopy(
 	name: string,
@@ -51,29 +80,35 @@ export function playerContractCopy(
 			};
 		case "rejected":
 			return {
-				message: `Your contract ${job} was not approved: ${sentence(event.reason)} You got ${usd(event.refundCents)} back, the listing fee included.`,
+				message: `Your contract ${job} was not approved: ${sentence(event.reason)} You got ${refundText(event)} back, the listing fee included.`,
 				title: "Contract not approved",
 			};
 		case "expired":
 			return {
-				message: `Your contract ${job} was not reviewed within 72 hours, so it was withdrawn. You got ${usd(event.refundCents)} back, the listing fee included.`,
+				message: `Your contract ${job} was not reviewed within 72 hours, so it was withdrawn. You got ${refundText(event)} back, the listing fee included.`,
 				title: "Contract withdrawn",
 			};
 		case "takenDown":
 			return {
-				message: `Staff took down your contract ${job}: ${sentence(event.reason)} The unpaid ${usd(event.refundCents)} went back to you. The listing fee is kept.`,
+				message: `Staff took down your contract ${job}: ${sentence(event.reason)} The unpaid ${refundText(event)} went back to you. The listing fee is kept.`,
 				title: "Contract taken down",
 			};
-		case "completed":
+		case "completed": {
+			const items = event.items ?? [];
+			const paid = listed([
+				...(event.cents > 0 || items.length === 0 ? [usd(event.cents)] : []),
+				...items,
+			]);
 			return {
-				message: `${event.completer} completed your contract ${job} and was paid ${usd(event.cents)} from its escrow.`,
+				message: `${event.completer} completed your contract ${job} and was paid ${paid} from its escrow.`,
 				title: "Contract completed",
 			};
+		}
 		case "settled":
 			return {
 				message:
-					event.refundCents > 0
-						? `Your contract ${job} has ended. The unpaid ${usd(event.refundCents)} went back to you.`
+					event.refundCents > 0 || (event.refundItems ?? 0) > 0
+						? `Your contract ${job} has ended. The unpaid ${refundText(event)} went back to you.`
 						: `Your contract ${job} has ended. Every slot was paid out.`,
 				title: "Contract ended",
 			};

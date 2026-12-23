@@ -21,7 +21,7 @@
 # Context: Dockerfile.dockerignore next to this file (BuildKit reads it
 # instead of the root .dockerignore), which keeps the whole source tree.
 
-FROM mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142 AS check
+FROM mongo:8.0.38@sha256:9441accde1ef1963cd2c03f8b375d0e68fd0eec1ee087fb5735a4a688023e4f4 AS check
 COPY --from=oven/bun:1.4.5-debian@sha256:3dddea58e1f8f2240eca906b023fedb944f9a8352515a35309fd0c879fe00aaa /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 /usr/local/bin/node /usr/local/bin/node
 # git: the hygiene suites list tracked files with `git ls-files`.

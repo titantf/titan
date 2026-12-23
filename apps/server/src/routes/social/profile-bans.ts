@@ -31,7 +31,9 @@ export const profileBanRoutes = new Hono<AppEnv>()
 		rateLimit({
 			by: "ip",
 			key: "social.profile-bans",
-			max: 120,
+			// The website's shared reads carry no visitor address, so all of its
+			// profile pages count as one address here (titantf/titan#1577).
+			max: 1200,
 			store: "memory",
 			windowMs: 60_000,
 		}),

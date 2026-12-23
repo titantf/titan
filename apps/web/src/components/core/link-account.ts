@@ -7,6 +7,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { FullSignInError, needsFullSignIn } from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
 import { linkErrorMessage, withoutLinkError } from "./link-errors";
@@ -31,6 +32,10 @@ export function useLinkAccount(
 				errorCallbackURL: back,
 				provider,
 			});
+			// The in-game sign-in may not link accounts (#1561).
+			if (needsFullSignIn(result.error)) {
+				throw new FullSignInError();
+			}
 			if (result.error) {
 				throw new Error(
 					result.error.message ??

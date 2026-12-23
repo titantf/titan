@@ -72,3 +72,4 @@ handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the cal
 handoff Qc_DisplayAll 1                # titan-challenges/quick_types.sp: deletes the template menu
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
 handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
+handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it

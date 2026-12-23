@@ -17,30 +17,35 @@ import { useMutation } from "@tanstack/react-query";
 import { FlagIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
-import { Credits } from "@/components/core/num";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
+
+import { heldText } from "./format";
 
 export function CancelJobButton({
 	escrowCents,
 	id,
+	itemsHeld,
 }: {
 	escrowCents: number;
 	id: string;
+	/** Reward items of the author still held for this contract. */
+	itemsHeld: number;
 }) {
 	const router = useRouter();
 	const cancel = useMutation({
 		mutationFn: () =>
-			api.post<{ refundedCents: number }>(`/api/player-contracts/${id}/cancel`),
+			api.post<{ refundedCents: number; returnedItems: number }>(
+				`/api/player-contracts/${id}/cancel`
+			),
 		onError: (error) =>
 			toast.error(
 				error instanceof ApiError ? error.message : "Could not cancel"
 			),
 		onSuccess: (res) => {
 			toast.success(
-				`Cancelled. ${formatCredits(res.refundedCents)} came back to you.`,
+				`Cancelled. ${heldText(res.refundedCents, res.returnedItems)} came back to you.`,
 				{ icon: creditsToastIcon }
 			);
 			router.refresh();
@@ -56,8 +61,8 @@ export function CancelJobButton({
 					<DialogTitle>Cancel this contract?</DialogTitle>
 					<DialogDescription>
 						It leaves the board at once and the unpaid{" "}
-						<Credits cents={escrowCents} /> comes back to you. The listing fee
-						is kept.
+						{heldText(escrowCents, itemsHeld)} comes back to you. The listing
+						fee is kept.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>

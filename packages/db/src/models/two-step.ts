@@ -50,25 +50,44 @@ const recoveryCodeSchema = new Schema(
 	{ _id: false }
 );
 
+/** The code by email before a first method (services/two-step/setup-email.ts). */
+const setupEmailSchema = new Schema(
+	{
+		/** Keyed hash of the code; null once it was used. */
+		codeHash: { default: null, type: String },
+		expiresAt: { required: true, type: Date },
+		/** This session may add its first method until then. */
+		passedUntil: { default: null, type: Date },
+		sentAt: { required: true, type: Date },
+		/** Only the session that asked can use the code. */
+		sessionId: { required: true, type: String },
+	},
+	{ _id: false }
+);
+
 const twoStepSchema = new Schema(
 	{
 		app: { default: null, type: appSchema },
 		/** Checks since the last right one; counted before the code is read. */
 		failures: { default: 0, type: Number },
 		lockedUntil: { default: null, type: Date },
+		/**
+		 * Set by the server script for a mailbox that is lost too: until then a
+		 * first method needs no code by email.
+		 */
+		noEmailUntil: { default: null, type: Date },
 		/** When an owner role was last taken away: see `ownerLately` in store.ts. */
 		ownerSteppedDownAt: { default: null, type: Date },
 		passkeys: { default: [], type: [passkeySchema] },
 		pendingApp: { default: null, type: pendingAppSchema },
 		recoveryCodes: { default: [], type: [recoveryCodeSchema] },
 		recoveryMadeAt: { default: null, type: Date },
-		/** Set when an owner (or the server script) cleared every method. */
-		resetAt: { default: null, type: Date },
+		setupEmail: { default: null, type: setupEmailSchema },
 		/**
-		 * Until when a first method may be added once the notice is over: from a
-		 * new staff role, a reset, or the person's own removal of the last one.
+		 * The moment the account became staff: a first method needs a Steam
+		 * sign-in made after it.
 		 */
-		setupAllowedUntil: { default: null, type: Date },
+		setupSignInAfter: { default: null, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 	},
 	{ collection: "two_step", timestamps: true }
@@ -132,11 +151,8 @@ export const TWO_STEP_POLICY_ID = "staff";
 const twoStepPolicySchema = new Schema(
 	{
 		_id: { default: TWO_STEP_POLICY_ID, type: String },
-		/** From here staff without a second step cannot open admin. */
+		/** Since when staff need a second step. */
 		enforceAt: { required: true, type: Date },
-		/** Who was staff when the notice went out, by SteamID. */
-		noticeSteamIds: { default: [], type: [String] },
-		startedAt: { required: true, type: Date },
 	},
 	{ collection: "two_step_policy", timestamps: true }
 );

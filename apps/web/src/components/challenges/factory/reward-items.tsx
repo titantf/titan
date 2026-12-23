@@ -63,14 +63,18 @@ function withPicked(
 	];
 }
 
-function RewardRow({
+/** One picked item with its quantity (also in the contract designer, #1496). */
+export function RewardRow({
 	reward,
 	maxQuantity,
+	note,
 	onQuantity,
 	onRemove,
 }: {
 	reward: PickedReward;
 	maxQuantity: number;
+	/** A line under the name (how many the author has). */
+	note?: string | null;
 	onQuantity: (quantity: number) => void;
 	onRemove: () => void;
 }) {
@@ -92,13 +96,18 @@ function RewardRow({
 					size={36}
 				/>
 			</span>
-			<span className="min-w-0 flex-1 truncate text-sm">
-				<ColouredText text={item.name} />
-				<span className="text-muted-foreground"> {item.quality}</span>
+			<span className="min-w-0 flex-1 text-sm">
+				<span className="block truncate">
+					<ColouredText text={item.name} />
+					<span className="text-muted-foreground"> {item.quality}</span>
+				</span>
+				{note ? (
+					<span className="block text-muted-foreground text-xs">{note}</span>
+				) : null}
 			</span>
 			<Input
 				aria-label={`Quantity of ${name}`}
-				className="w-28 tabular-nums"
+				className="w-20 tabular-nums sm:w-28"
 				max={maxQuantity}
 				min={1}
 				onChange={(e) =>

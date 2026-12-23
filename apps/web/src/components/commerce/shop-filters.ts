@@ -53,7 +53,8 @@ export const listsCatalogue = (
 
 /**
  * The shop entry of one site look item (`flair:hat-party`,
- * `wardrobe:taunt-kazotsky`): the Site Look items with that one open.
+ * `wardrobe:taunt-kazotsky`): the Site Look items with that one open. The
+ * Loadout's locked tiles link here.
  */
 export const siteShopHref = (ref: string): string =>
 	`/shop?${new URLSearchParams({ category: SITE_LOOK_CATEGORY, look: ref })}`;
@@ -105,6 +106,28 @@ export function kindParam(params: SearchParams): string | null {
 	return kind && known ? kind : null;
 }
 
+/** Whether the URL names a shop category (`?category=Consumable`). */
+export const namesCategory = (params: SearchParams): boolean =>
+	isCategory(categoryParam(first(params.category)));
+
+/** Every search param that opens /shop on the catalogue. */
+const CATALOGUE_PARAMS = [
+	"category",
+	"q",
+	"order",
+	"page",
+	"look",
+	"kind",
+	"item",
+];
+
+/**
+ * Whether /shop opens on its front page (#1423): only a plain link does. A
+ * link to a category, a search, a sort, a page or an item opens on the grid.
+ */
+export const isFrontPage = (params: SearchParams): boolean =>
+	!CATALOGUE_PARAMS.some((name) => first(params[name]));
+
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
 	// "?category=Battle Cry" (the name players see) means "Battle Call".
@@ -142,15 +165,17 @@ export function impliedCategory(search: string): string {
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
  * the open site look item (`look`) when there is one, and the kind of Site
- * Look shown (`kind`, only in that category).
+ * Look shown (`kind`, only in that category). A `chosen` category is always
+ * written: plain /shop is the front page, so the default one needs its name.
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
 	look: string | null = null,
-	kind: string | null = null
+	kind: string | null = null,
+	chosen = false
 ): string {
 	const qs = new URLSearchParams();
-	if (filters.category !== impliedCategory(filters.search)) {
+	if (chosen || filters.category !== impliedCategory(filters.search)) {
 		qs.set("category", filters.category);
 	}
 	if (filters.search) {

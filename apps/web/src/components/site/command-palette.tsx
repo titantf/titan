@@ -31,6 +31,7 @@ import {
 	type SettingsEntry,
 } from "@/lib/settings-index";
 import { revealSetting } from "@/lib/settings-reveal";
+import { viewerOf } from "@/lib/staff-role";
 
 import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults } from "./command-results";
@@ -58,7 +59,7 @@ export function CommandPalette({
 	useEffect(() => setMounted(true), []);
 	const router = useRouter();
 	const { data: me } = useMe();
-	const viewer = me?.user ?? null;
+	const viewer = viewerOf(me);
 	const flags = useFlags();
 
 	const close = () => {
@@ -84,8 +85,8 @@ export function CommandPalette({
 	};
 	const trimmed = query.trim();
 	const settings = useMemo(
-		() => (viewer && trimmed ? menuSettings(trimmed) : []),
-		[viewer, trimmed]
+		() => (me && trimmed ? menuSettings(trimmed) : []),
+		[me, trimmed]
 	);
 	const words = useDebouncedQuery(query);
 	const search = useSiteSearch(words);

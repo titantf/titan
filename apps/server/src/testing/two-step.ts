@@ -13,7 +13,6 @@ import { TWO_STEP_POLICY_ID, TwoStepPolicyModel } from "@hype/db";
 import { isoCBOR } from "@simplewebauthn/server/helpers";
 
 import { forgetStaffPolicy } from "../services/two-step/policy";
-import { allowSetup } from "../services/two-step/store";
 import { totpCode, totpStep } from "../services/two-step/totp";
 import type { TestCall } from "./test-client";
 
@@ -23,17 +22,13 @@ const DAY_MS = 86_400_000;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const API = "/api/core/two-step";
 
-/** Switch the rule on: by default in force, with nobody on the notice list. */
-export async function switchRuleOn({
-	enforceAt = new Date(Date.now() - DAY_MS),
-	noticeSteamIds = [],
-}: {
-	enforceAt?: Date;
-	noticeSteamIds?: string[];
-} = {}): Promise<void> {
+/** Switch the rule on, since yesterday. */
+export async function switchRuleOn(
+	enforceAt = new Date(Date.now() - DAY_MS)
+): Promise<void> {
 	await TwoStepPolicyModel.updateOne(
 		{ _id: TWO_STEP_POLICY_ID },
-		{ $set: { enforceAt, noticeSteamIds, startedAt: new Date() } },
+		{ $set: { enforceAt } },
 		{ upsert: true }
 	);
 	forgetStaffPolicy();
@@ -70,19 +65,11 @@ async function answer<T>(pending: Promise<Response>): Promise<T> {
 	return JSON.parse(text) as T;
 }
 
-/**
- * Set up an authenticator app; the first method brings recovery codes. Opens
- * the setup time first, as a new staff role does; `opened: false` leaves the
- * account as it is.
- */
+/** Set up an authenticator app; the first method brings recovery codes. */
 export async function setUpApp(
 	call: TestCall,
-	user: { cookie: string; id: string },
-	{ opened = true } = {}
+	user: { cookie: string }
 ): Promise<{ recoveryCodes: string[]; secret: Buffer }> {
-	if (opened) {
-		await allowSetup(user.id);
-	}
 	const setup = await answer<AppSetup>(
 		call("POST", `${API}/app/start`, { user })
 	);
@@ -205,11 +192,10 @@ export class SoftPasskey {
 /** Ask for a prompt and answer it with `passkey`. */
 export async function addSoftPasskey(
 	call: TestCall,
-	user: { cookie: string; id: string },
+	user: { cookie: string },
 	passkey: SoftPasskey,
 	name = "Laptop"
 ): Promise<TwoStepChanged> {
-	await allowSetup(user.id);
 	const options = await answer<{ challenge: string }>(
 		call("POST", `${API}/passkeys/options`, { user })
 	);

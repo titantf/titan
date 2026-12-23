@@ -32,9 +32,22 @@ function known<T extends object>(defaults: T, saved: unknown): T {
 }
 
 /**
+ * `settings` with the deals shelf off. The site has one set of daily deals,
+ * the shop's (../daily-sales), so a saved row that still has this shelf on
+ * is read, and written, as off.
+ */
+export const withoutDeals = (
+	settings: SupplyDropSettings
+): SupplyDropSettings => ({
+	...settings,
+	deals: { ...settings.deals, enabled: false },
+});
+
+/**
  * Settings from a saved row: every field it lacks (a rarity or a deals
  * field added later) reads as the default. A row the contract refuses
- * reads as the defaults, so a bad write can never stop the rotation.
+ * reads as the defaults, so a bad write can never stop the rotation. The
+ * deals shelf always reads as off (withoutDeals).
  */
 export function mergeDropSettings(row: unknown): SupplyDropSettings {
 	if (!row) {
@@ -62,7 +75,7 @@ export function mergeDropSettings(row: unknown): SupplyDropSettings {
 			])
 		),
 	});
-	return parsed.success ? parsed.data : defaults;
+	return withoutDeals(parsed.success ? parsed.data : defaults);
 }
 
 /** Saved settings (see mergeDropSettings). */

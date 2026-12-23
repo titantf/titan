@@ -15,6 +15,7 @@ import { docsUrl } from "@/components/core/docs-link";
 import { ResetClock } from "@/components/core/reset-clock";
 import { QueryView } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
@@ -166,10 +167,12 @@ function TitlesContent({
 	page: TitlesPage;
 	tab: TitlesTab;
 }) {
+	// Signed in is what the session says, not whether this page has a number.
+	const { data: me } = useMe();
 	const Tab = tab === "weekly" ? Weekly : Daily;
 	return (
 		<div className="space-y-8">
-			{page.viewer ? null : (
+			{page.viewer || me ? null : (
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3">
 					<p className="text-sm">
 						Sign in to see your own number and place in every race.

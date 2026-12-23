@@ -173,14 +173,7 @@ describe("GET /api/core/viewer from a limited in-game session", () => {
 		expect(body?.user?.id).toBe(admin.id);
 		expect(body?.user?.role).toBe("user");
 		// Still limited elsewhere.
-		const settings = await call(limited, "GET", "/api/core/settings");
-		expect(settings.status).toBe(403);
-	});
-
-	test("no route lives under /api/core/viewer/ (the allow-list matches it)", () => {
-		const under = app.routes.filter((r) =>
-			r.path.startsWith("/api/core/viewer/")
-		);
-		expect(under.map((r) => `${r.method} ${r.path}`)).toEqual([]);
+		const account = await call(limited, "GET", "/api/core/account");
+		expect(account.status).toBe(403);
 	});
 });

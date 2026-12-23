@@ -4,8 +4,8 @@
 // for idempotent replay: a repeated request gets 409 instead of the codes.
 //
 // What each change asks for:
-// - the first method: a Steam sign-in from the last 10 minutes, and once the
-//   notice is over also the setup time a new role or a reset gives;
+// - the first method: a Steam sign-in from the last 10 minutes and, when the
+//   account has a confirmed email, the code sent there (./two-step-email.ts);
 // - another method, new recovery codes, removing one of several: a check from
 //   the last 30 minutes;
 // - removing the last method: a check made for exactly that, every time.
@@ -55,6 +55,7 @@ import {
 	tell,
 	whoOf,
 } from "./two-step-changes";
+import { setupEmailRoutes } from "./two-step-email";
 import {
 	appSetupSchema,
 	changedSchema,
@@ -67,7 +68,7 @@ import {
 } from "./two-step-schemas";
 
 const CONFIRM_ERROR = { code: "TWO_STEP_REQUIRED", status: 403 } as const;
-const OWNER_ERROR = { code: "TWO_STEP_OWNER_NEEDED", status: 403 } as const;
+const EMAIL_ERROR = { code: "TWO_STEP_EMAIL_NEEDED", status: 403 } as const;
 const WRONG_CODE_ERROR = { code: "WRONG_CODE", status: 400 } as const;
 const REMOVAL_ERRORS = [
 	CONFIRM_ERROR,
@@ -89,6 +90,7 @@ const checks = rateLimit({
 const once = idempotent({ maxStoredBytes: 0 });
 
 export const twoStepRoutes = new Hono<AppEnv>()
+	.route("/setup-email", setupEmailRoutes)
 	/** GET /api/core/two-step → what the staff account has set up. */
 	.get(
 		"/",
@@ -104,7 +106,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/app/start",
 		describe({
-			errors: [CONFIRM_ERROR, OWNER_ERROR],
+			errors: [CONFIRM_ERROR, EMAIL_ERROR],
 			response: appSetupSchema,
 			summary: "Start setting up an authenticator app",
 			tags: ["core"],
@@ -122,7 +124,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/app/verify",
 		describe({
-			errors: [CONFIRM_ERROR, OWNER_ERROR, WRONG_CODE_ERROR],
+			errors: [CONFIRM_ERROR, EMAIL_ERROR, WRONG_CODE_ERROR],
 			response: changedSchema,
 			summary: "Switch the authenticator app on with its first code",
 			tags: ["core"],
@@ -161,7 +163,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/passkeys/options",
 		describe({
-			errors: [CONFIRM_ERROR, OWNER_ERROR],
+			errors: [CONFIRM_ERROR, EMAIL_ERROR],
 			response: optionsSchema,
 			summary: "Start adding a passkey",
 			tags: ["core"],
@@ -178,7 +180,7 @@ export const twoStepRoutes = new Hono<AppEnv>()
 	.post(
 		"/passkeys",
 		describe({
-			errors: [CONFIRM_ERROR, OWNER_ERROR, WRONG_CODE_ERROR],
+			errors: [CONFIRM_ERROR, EMAIL_ERROR, WRONG_CODE_ERROR],
 			response: changedSchema,
 			summary: "Add the passkey the browser made",
 			tags: ["core"],

@@ -19,6 +19,7 @@ export type ModeKey =
 	| "zombie"
 	| "payload"
 	| "koth"
+	| "idle"
 	| "chill"
 	| "classic";
 
@@ -83,10 +84,16 @@ export const MODES: readonly Mode[] = [
 	{ key: "payload", label: "Payload", prefixes: ["pl_", "plr_"], tags: [] },
 	{ key: "koth", label: "King of the Hill", prefixes: ["koth_"], tags: [] },
 	{
+		key: "idle",
+		label: "Idle",
+		prefixes: ["idle_", "achievement_idle"],
+		tags: ["idle"],
+	},
+	{
 		key: "chill",
 		label: "Chill zone",
-		prefixes: ["trade_", "idle_", "afk_", "achievement_idle"],
-		tags: ["afk", "chill", "trade", "idle"],
+		prefixes: ["trade_", "afk_"],
+		tags: ["afk", "chill", "trade"],
 	},
 	{ key: "classic", label: "Classic", prefixes: [], tags: [] },
 ];

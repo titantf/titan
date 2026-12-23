@@ -256,13 +256,14 @@ Related: [Orders](/orders), [Terms](/terms).
 
 ## Finding items
 
-- Browse by category, search by name, and sort by name, age, price or rarity.
+- The front page shows **Today's deals**, the **Daily drop**, new items and what is popular this week. Below it, browse by category, search by name, and sort by name, age, price or rarity.
+- **Today's deals** are new every day at 00:00 UTC, 15% to 40% off. When a deal ends, the item is back at its normal price.
 - Items on sale show an **N% OFF** badge, and you pay the sale price.
 - Tap the **heart** on an item to add it to your favourites (up to 200), then use the **Favourites** chip to see only those.
 
 ## Buying
 
-1. Open an item and press **Buy now** to buy one copy. It goes straight to your [Inventory](/inventory).
+1. Open an item and press **Buy now** to buy one copy. It goes straight to your [Inventory](/inventory). If the price changed after you opened the page, nothing is charged and you see the new price first.
 2. Or add it to your cart, change quantities with **+** and **-**, and check out. The cart holds up to 100 items.
 
 If you do not have enough credits, the button reads **Not enough credits**.
@@ -282,7 +283,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). N
 		featured: false,
 		legacy: false,
 		number: 143,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "store-shop",
 		title: "How does the item shop work?",
 	},
@@ -292,7 +293,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop), [Loadout](/loadout). N
 
 ## The tabs
 
-- **Daily**: the daily drop and the daily deals, new at 00:00 UTC.
+- **Daily**: the daily drop, new at 00:00 UTC.
 - **Exclusives**: offers limited by stock or by time. A new one shows here a week before it opens. When the shelf is empty, nothing exclusive is on sale.
 - **Always in stock**: offers without a stock count or end date, next to EXP packs and gifts.
 - **My orders**: what you ordered, when signed in.
@@ -309,8 +310,7 @@ Nothing arrives at once. Delivery takes 1 to 7 days, longer for rarer items:
 
 | Offer | Delivery |
 | --- | --- |
-| Always in stock, and daily deals below Legendary | 1 day |
-| Daily deals of Legendary or rarer items | 2 days |
+| Always in stock | 1 day |
 | Daily drop of an Uncommon, Rare or Epic item | 3 days |
 | Daily drop of a Legendary item | 4 days |
 | Daily drop of a Mythic item | 5 days |
@@ -338,7 +338,7 @@ Related: [Supply Store docs](https://titan.tf/docs/economy/supply-store), [Inven
 		featured: false,
 		legacy: false,
 		number: 144,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "store-supply-store",
 		title: "How does the Supply Store work?",
 	},

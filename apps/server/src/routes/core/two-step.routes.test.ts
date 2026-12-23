@@ -1,6 +1,7 @@
 // /api/core/two-step through the real app (#484): setting up and removing
-// methods, wrong and used codes, passkeys and recovery codes. Deadlines and
-// resets are in two-step-time.routes.test.ts.
+// methods, wrong and used codes, passkeys and recovery codes. Resets and the
+// switch are in two-step-time.routes.test.ts, the code by email in
+// two-step-email.routes.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { TwoStepChanged } from "@hype/contracts/two-step";
 
@@ -33,7 +34,6 @@ const {
 } = await import("../../testing/two-step");
 const { removeApp } = await import("../../services/two-step/app");
 const { removePasskey } = await import("../../services/two-step/passkeys");
-const { allowSetup } = await import("../../services/two-step/store");
 
 const call = createTestClient(app, { origin: authEnv.origin });
 const { adminOpen, confirm, signedInAgain, statusOf } = twoStepKit(
@@ -75,7 +75,6 @@ describe("setting up", () => {
 	test("an authenticator app: key, first code, recovery codes", async () => {
 		const owner = await makeUser("root");
 		const mod = await makeUser("mod");
-		await allowSetup(mod.id);
 		const wrong = await call("POST", `${API}/app/verify`, {
 			body: { code: "000000" },
 			user: mod,
@@ -111,7 +110,7 @@ describe("setting up", () => {
 				type: "security.two_step",
 			})
 		).not.toBeNull();
-		// The owners too: a first method rests on the Steam sign-in alone.
+		// The owners too: this account has no email, so only Steam vouched.
 		expect(
 			await NotificationModel.exists({
 				recipientId: owner.id,
@@ -192,12 +191,13 @@ describe("setting up", () => {
 		expect(gone.status).toBe(200);
 		expect(((await gone.json()) as TwoStepChanged).status).toMatchObject({
 			app: null,
-			// Just confirmed with it, so they may replace it without an owner.
-			needsOwner: false,
 			recovery: null,
 			state: "setup",
 		});
 		expect(await adminOpen(admin)).toBe(false);
+		// They add a new one themselves and are in again.
+		await setUpApp(call, admin);
+		expect(await adminOpen(admin)).toBe(true);
 	});
 
 	test("two removals at the same time leave one method", async () => {

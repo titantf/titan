@@ -1,7 +1,7 @@
 import { DESIGNER_KINDS } from "@hype/contracts/workshop-designer";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { BrushIcon, PackageOpenIcon } from "lucide-react";
+import { BrushIcon, PackageOpenIcon, SwordsIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackLink } from "@/components/site/back-link";
@@ -20,8 +20,9 @@ export const metadata: Metadata = {
 const HEADING = "font-display font-extrabold text-xl uppercase leading-tight";
 
 /**
- * Two ways to submit: make the item in the Item Designer (open to everyone),
- * or describe something made elsewhere in the form below (signed in).
+ * Three ways to submit: make the item in the Item Designer (open to everyone),
+ * make a mission in the Mission Maker and pick it in the form below, or
+ * describe something made elsewhere in that form (signed in).
  */
 export default async function NewSubmissionPage() {
 	const me = await getMe();
@@ -29,10 +30,10 @@ export default async function NewSubmissionPage() {
 		<PageContainer className="max-w-5xl">
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
-				description="Two ways in: make the item here, or send in something you made elsewhere."
+				description="Make an item or a mission here, or send in something you made elsewhere."
 				title="New Submission"
 			/>
-			<div className="grid gap-4 md:grid-cols-2">
+			<div className="grid gap-4 md:grid-cols-3">
 				<section className="flex flex-col gap-3 rounded-xl bg-brand/15 p-5">
 					<BrushIcon aria-hidden className="size-6 text-brand-text" />
 					<h2 className={HEADING}>Design it here</h2>
@@ -52,15 +53,31 @@ export default async function NewSubmissionPage() {
 					</Link>
 				</section>
 				<section className="flex flex-col gap-3 rounded-xl bg-card p-5">
+					<SwordsIcon aria-hidden className="size-6 text-muted-foreground" />
+					<h2 className={HEADING}>Make a mission</h2>
+					<p className="text-sm">
+						Build a Mann vs. Machine mission in the Mission Maker and save it.
+						Then choose Mission in the form below and pick it.
+					</p>
+					<Link
+						className={cn(
+							buttonVariants({ variant: "outline" }),
+							"mt-auto w-fit"
+						)}
+						href="/studio/missions"
+					>
+						Open the Mission Maker
+					</Link>
+				</section>
+				<section className="flex flex-col gap-3 rounded-xl bg-card p-5">
 					<PackageOpenIcon
 						aria-hidden
 						className="size-6 text-muted-foreground"
 					/>
 					<h2 className={HEADING}>Submit something made elsewhere</h2>
 					<p className="text-sm">
-						Weapons, maps, missions, sprays, trails and anything else that needs
-						Valve's tools or your own files. You describe it and link to the
-						files.
+						Weapons, maps, sprays, trails and anything else that needs Valve's
+						tools or your own files. You describe it and link to the files.
 					</p>
 					<a
 						className={cn(

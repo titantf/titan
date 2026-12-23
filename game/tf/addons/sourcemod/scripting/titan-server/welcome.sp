@@ -72,10 +72,10 @@ public void Welcome_OnLoaded(int httpStatus, JSON body, const char[] error, any 
 	Titan_PanelTitle(panel, text);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem("ConTracker");
-	panel.DrawItem("Today Overview");
+	panel.DrawItem("Contracts");
+	panel.DrawItem("Today");
 	panel.DrawItem("Rules");
-	panel.DrawItem("Get Help");
+	panel.DrawItem("Help: start here");
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);

@@ -34,7 +34,9 @@ import {
 	useSettings,
 } from "@/components/core/use-settings";
 import { QueryError } from "@/components/site/query-state";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
@@ -102,6 +104,8 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	const origin = typeof window === "undefined" ? "" : window.location.origin;
 	const link = useTradeUrl();
 	const url = link.data ? titanTradeUrl(origin, link.data) : "";
+	// The link is a secret: in game it needs the normal sign-in (#1561).
+	const fullSignIn = needsFullSignIn(link.error);
 	return (
 		<SettingsCard
 			description="Used for trade offers on the site and the gems exchange."
@@ -123,22 +127,26 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 					</>
 				) : null}
 				{link.isPending ? <Skeleton className="h-5 w-40" /> : null}
-				{link.error && !url ? (
+				{link.error && !(url || fullSignIn) ? (
 					<Button onClick={() => link.refetch()} size="sm" variant="ghost">
 						Couldn't load it. Retry
 					</Button>
 				) : null}
-				<ConfirmButton
-					confirmLabel="Regenerate"
-					description="Your current Titan trade URL will stop working immediately. This cannot be undone."
-					destructive
-					disabled={regenerate.isPending}
-					onConfirm={() => regenerate.mutate()}
-					title="Regenerate trade URL?"
-				>
-					<RefreshCwIcon />
-					Regenerate
-				</ConfirmButton>
+				{fullSignIn ? (
+					<SteamSignInButton limited />
+				) : (
+					<ConfirmButton
+						confirmLabel="Regenerate"
+						description="Your current Titan trade URL will stop working immediately. This cannot be undone."
+						destructive
+						disabled={regenerate.isPending}
+						onConfirm={() => regenerate.mutate()}
+						title="Regenerate trade URL?"
+					>
+						<RefreshCwIcon />
+						Regenerate
+					</ConfirmButton>
+				)}
 			</SettingRow>
 			<OpenGiftsSetting />
 		</SettingsCard>

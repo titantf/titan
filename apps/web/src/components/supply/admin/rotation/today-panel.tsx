@@ -71,6 +71,8 @@ export function TodayPanel({
 }) {
 	const headingId = useId();
 	const picks = view.current?.picks ?? [];
+	// Put on sale before the shop had the daily deals; they run to their end.
+	const deals = picksOf(picks, "deal");
 	return (
 		<section
 			aria-labelledby={headingId}
@@ -93,18 +95,15 @@ export function TodayPanel({
 						picks={picksOf(picks, "drop")}
 						title="Daily drop"
 					/>
-					<Shelf
-						off={!view.settings.deals.enabled}
-						onBuyers={onBuyers}
-						picks={picksOf(picks, "deal")}
-						title="Daily deals"
-					/>
+					{deals.length > 0 ? (
+						<Shelf off onBuyers={onBuyers} picks={deals} title="Daily deals" />
+					) : null}
 				</div>
 			) : (
 				<p className="text-muted-foreground text-sm">
-					{view.settings.enabled || view.settings.deals.enabled
+					{view.settings.enabled
 						? "No rotation today: nothing could be picked yet. The job tries again every minute."
-						: "No rotation today: both shelves are off."}
+						: "No rotation today: the daily drop is off."}
 				</p>
 			)}
 			{view.history.length > 0 ? (

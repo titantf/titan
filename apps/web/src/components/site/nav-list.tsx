@@ -1,11 +1,9 @@
 "use client";
 
-import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	ChevronDownIcon,
 	CircleEllipsisIcon,
-	ExternalLinkIcon,
 	HouseIcon,
 	SearchIcon,
 	SlidersHorizontalIcon,
@@ -34,79 +32,31 @@ import {
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
-import { usePrimaryNav } from "@/hooks/use-primary-nav";
+import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useNavPlaces } from "@/hooks/use-nav-places";
+import { NO_MARK } from "@/lib/nav-marks";
+import { viewerOf } from "@/lib/staff-role";
 
 import { CommandMenu } from "./command-menu";
 import { FestiveNav, useOnFestiveRow } from "./festive-nav";
 import { IntentLink } from "./intent-link";
 import { Children, useGroup } from "./nav-children";
-import { DrillButton, type DrillLevel, DrillStep } from "./nav-drill";
+import { DrillButton, type DrillLevel, DrillRow, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
 import { openTrail, pruneTree } from "./nav-flyout-model";
-import { NewBadge } from "./new-badge";
+import { flyoutMark } from "./nav-mark";
+import {
+	linkClassFor,
+	newWord,
+	OutsideRow,
+	RowGlyph,
+	rowClassFor,
+	SpokenCount,
+} from "./nav-row-parts";
 import { OpenQueryWatch, useOpenQuery } from "./open-query";
 
-/**
- * The closed rail has no room for the word "New": a dot on the row's icon,
- * which gives way to the word beside the label as the rail opens.
- */
-const newDot = (item: NavEntry) =>
-	!item.external && item.newBadge ? (
-		<NewBadge
-			className="rail-closed-only absolute -top-1 -right-1.5"
-			id={item.newBadge}
-			look="dot"
-		/>
-	) : undefined;
-
-/** The word "New" after a row's label, while its section is new. */
-const newWord = (item: NavEntry, rail: boolean) =>
-	!item.external && item.newBadge ? (
-		<NewBadge
-			className={rail ? "rail-label ml-2.5" : "-ml-1.5"}
-			id={item.newBadge}
-		/>
-	) : null;
-
-/** The new-things count for screen readers; the badge on the icon is a picture. */
-const spokenCount = (count: number) =>
-	count > 0 ? (
-		<span className="sr-only">
-			, {count} new {count === 1 ? "item" : "items"}
-		</span>
-	) : null;
-
-/** The outside-link icon, only on third-party addresses (ours stay in the tab). */
-function OutsideMark({ href, rail }: { href: string; rail: boolean }) {
-	return opensNewTab(href) ? (
-		<ExternalLinkIcon
-			aria-hidden="true"
-			className={cn(
-				"size-3.5 opacity-60",
-				rail ? "rail-label ml-2" : "ml-auto"
-			)}
-		/>
-	) : null;
-}
-
-/** A row's look: the rail's icon column or the phone drawer's pill. */
-function rowClassFor(mode: Mode, small: boolean): string {
-	if (mode === "rail") {
-		return cn(
-			"rail-row",
-			FOCUS,
-			small ? "h-9 text-[15px]" : "h-12 text-[19px] leading-6"
-		);
-	}
-	return cn(
-		"group flex items-center rounded-full transition-colors hover:bg-muted",
-		FOCUS,
-		small ? "gap-3.5 px-3 py-2 text-[15px]" : "gap-4 p-3 text-[19px] leading-6"
-	);
-}
-
 function Row({
-	count = 0,
+	head = true,
 	index,
 	item,
 	mode,
@@ -116,8 +66,8 @@ function Row({
 	small = false,
 	viewer,
 }: {
-	/** New things behind the row (your new items, #226): the badge on its icon. */
-	count?: number;
+	/** Off for a submenu of the account menu: it has no page of its own. */
+	head?: boolean;
 	index: number;
 	item: NavEntry;
 	mode: Mode;
@@ -132,36 +82,30 @@ function Row({
 	const group = useGroup(pathname);
 	const search = useOpenQuery();
 	const onFestiveRow = useOnFestiveRow(pathname);
+	// What is new or to claim behind the row and its pages (#1559, #226).
+	const { claim, count } = useNavMarks()([item]);
 	const rail = mode === "rail";
 	const rowClass = rowClassFor(mode, small);
-	const icon = (active: boolean) => {
-		const glyph = (
-			<RowIcon
-				active={active}
-				badge={count || undefined}
-				icon={item.icon}
-				mark={rail && !count ? newDot(item) : undefined}
-				small={small}
-			/>
-		);
-		return rail ? <span className={ICON_BOX}>{glyph}</span> : glyph;
-	};
+	const icon = (active: boolean) => (
+		<RowGlyph
+			active={active}
+			claim={claim}
+			count={count}
+			item={item}
+			rail={rail}
+			small={small}
+		/>
+	);
 	if (item.external) {
 		return (
-			<li>
-				<a
-					className={rowClass}
-					href={item.href}
-					onClick={onNavigate}
-					style={rail ? order(index) : undefined}
-					title={item.title}
-					{...linkTargetProps(item.href)}
-				>
-					{icon(false)}
-					<span className={label(mode)}>{item.title}</span>
-					<OutsideMark href={item.href} rail={rail} />
-				</a>
-			</li>
+			<OutsideRow
+				className={rowClass}
+				icon={icon(false)}
+				index={index}
+				item={item}
+				mode={mode}
+				onNavigate={onNavigate}
+			/>
 		);
 	}
 	// Palette-only pages (#1334) stay out of the rail and the drawer.
@@ -170,7 +114,7 @@ function Row({
 		(child) => !child.paletteOnly && isNavVisible(child, viewer, flags)
 	);
 	const inSection = !onFestiveRow && isInSection(item, pathname, viewer, flags);
-	const exact = pathname === item.href;
+	const exact = head && pathname === item.href;
 	// A row with pages under it (#893): in the rail a tree under it, open on
 	// the open page's trail, and flyouts while it is shut; in the phone
 	// drawer a chevron that steps into them.
@@ -179,12 +123,7 @@ function Row({
 	const link = (
 		<IntentLink
 			aria-current={exact ? "page" : undefined}
-			className={cn(
-				rowClass,
-				inSection && "font-bold",
-				inSection && !rail && "bg-muted",
-				pages && (rail ? "rail-row-group" : "pr-14")
-			)}
+			className={cn(rowClass, linkClassFor(rail, inSection, pages))}
 			data-active={inSection || undefined}
 			href={item.href}
 			onClick={onNavigate}
@@ -193,11 +132,32 @@ function Row({
 		>
 			{icon(inSection)}
 			<span className={label(mode)}>{item.title}</span>
-			<QuietCount count={count} rail={rail} />
-			{spokenCount(count)}
+			<QuietCount claim={claim} count={count} rail={rail} />
+			<SpokenCount claim={claim} count={count} />
 			{newWord(item, rail)}
 		</IntentLink>
 	);
+	if (!head && onDrill) {
+		return (
+			<li>
+				<DrillRow
+					className={cn(rowClass, inSection && "bg-muted font-bold")}
+					onClick={() =>
+						onDrill({
+							head,
+							href: item.href,
+							items: children,
+							title: item.title,
+						})
+					}
+					title={item.title}
+				>
+					{icon(inSection)}
+					<span className={label(mode)}>{item.title}</span>
+				</DrillRow>
+			</li>
+		);
+	}
 	if (!(pages && rail)) {
 		return (
 			<li className="relative">
@@ -216,7 +176,9 @@ function Row({
 	return (
 		<li>
 			<NavFlyout
+				aside={flyoutMark(children)}
 				expanded={expanded}
+				head={head}
 				href={item.href}
 				items={children}
 				onNavigate={onNavigate}
@@ -247,7 +209,8 @@ const HOME: NavEntry = { href: "/", icon: HouseIcon, title: "Home" };
  * The site navigation: Home, Search, the main tabs (Community, Market), then
  * one short list of rows with no section names (#742). The bell sits beside
  * the account button (rail-account.tsx) and every other page lives in the
- * account menu ("Explore" signed out); "More" only shows while the catalog
+ * account menu ("Explore" signed out) until the player moves it (#849);
+ * "More" only shows while the catalog
  * still leaves pages for it. Its links are always in the document (hidden
  * while closed), so crawlers still reach every page.
  */
@@ -263,7 +226,7 @@ export function NavList({
 }) {
 	const pathname = usePathname();
 	const { data: me } = useMe();
-	const viewer = me?.user ?? null;
+	const viewer = viewerOf(me);
 	const flags = useFlags();
 	const moreId = useId();
 
@@ -277,9 +240,9 @@ export function NavList({
 	);
 	const [toggled, setToggled] = useState<boolean | null>(null);
 	const moreOpen = mode === "drawer" || (toggled ?? inMore);
-	// In the player's own order, without the rows they hid (Customise).
-	const nav = usePrimaryNav();
-	const primary = nav.shown.flatMap((id) => nav.item(id) ?? []);
+	// In the player's own order, with the rows they brought here from the
+	// account menu and without the ones they hid or moved there (Customise).
+	const primary = useNavPlaces().rows("main");
 	const more = moreNavGroups
 		.map((group) => ({
 			...group,
@@ -290,6 +253,11 @@ export function NavList({
 	const place = (index: number) => index + 2 + MAIN_TABS.length;
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
+	// Shut, "More" shows the sum of the rows in it.
+	const marks = useNavMarks();
+	const inside = moreOpen
+		? NO_MARK
+		: marks(more.flatMap((group) => group.items));
 	// The phone drawer's steps into a row's pages (#893); none at the top.
 	const [steps, setSteps] = useState<DrillLevel[]>([]);
 	const drill =
@@ -362,12 +330,12 @@ export function NavList({
 						viewer={viewer}
 					/>
 				))}
-				{primary.map((item, index) => (
+				{primary.map(({ entry, id, pages }, index) => (
 					<Row
-						count={item.href === "/inventory" ? me?.newItems : undefined}
+						head={!pages}
 						index={place(index)}
-						item={item}
-						key={item.href}
+						item={entry}
+						key={id}
 						mode={mode}
 						onDrill={drill}
 						onNavigate={onNavigate}
@@ -416,7 +384,12 @@ export function NavList({
 							type="button"
 						>
 							<span className={ICON_BOX}>
-								<RowIcon active={inMore} icon={CircleEllipsisIcon} />
+								<RowIcon
+									active={inMore}
+									badge={inside.count || undefined}
+									claim={inside.claim}
+									icon={CircleEllipsisIcon}
+								/>
 							</span>
 							<span className="rail-label flex items-center gap-2">
 								More
@@ -428,6 +401,7 @@ export function NavList({
 									)}
 								/>
 							</span>
+							<SpokenCount claim={inside.claim} count={inside.count} />
 						</button>
 					</li>
 				) : null}

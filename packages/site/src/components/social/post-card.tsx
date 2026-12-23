@@ -4,7 +4,14 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { lazy, type RefObject, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
@@ -16,6 +23,7 @@ import {
 } from "./announcement-kinds";
 import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
+import { HomePinnedLine, useShownPin } from "./home-pin";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
 import { NewsClipping } from "./news/news-clipping";
@@ -59,6 +67,12 @@ const CommentsSheet = dynamic(() => loadSheet().then((m) => m.CommentsSheet), {
 	ssr: false,
 });
 const preloadSheet = preloadChunk(loadSheet);
+
+/* Only a guild post gets the guild's line (#741). */
+const GuildPostStrip = dynamic(
+	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
+	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
+);
 
 /**
  * Phones and tablets (below `lg`) read comments in a bottom sheet, as the
@@ -127,13 +141,11 @@ function InlineComments({
 function PostCardMenu({
 	post,
 	onDeleted,
-}: {
-	post: FeedPost;
-	onDeleted?: (id: string) => void;
-}) {
+	onPinned,
+}: Pick<CardProps, "onDeleted" | "onPinned" | "post">) {
 	return (
 		<LazyMenu
-			popup={<PostMenu onDeleted={onDeleted} post={post} />}
+			popup={<PostMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />}
 			preload={preloadMenu}
 			trigger={<ActionsButton label={POST_ACTIONS} />}
 		/>
@@ -152,16 +164,23 @@ interface PostCardProps {
 	 */
 	pageComments?: { count: number; onOpen?: () => void };
 	post: FeedPost;
+	/** A list's own line over the card, under "Pinned" (a guild's tools). */
+	strip?: ReactNode;
 	/** An answer to it is right below: a thread line runs down to it. */
 	threaded?: boolean;
 }
+
+/** What both card layouts get: `onPinned` hears of a pin from the menu. */
+type CardProps = Omit<PostCardProps, "strip"> & {
+	onPinned: (pinned: boolean) => void;
+};
 
 /** Open state and count of a card's comments, shared by both card layouts. */
 function usePostComments({
 	post,
 	defaultCommentsOpen = false,
 	pageComments,
-}: PostCardProps) {
+}: CardProps) {
 	const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [inlineCount, setCommentCount] = useState(post.commentCount);
@@ -244,8 +263,8 @@ function PostCommentsSheet({
  * themed banner, the items it is about, then the same likes, replies, time and
  * menu as a post.
  */
-function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
-	const { post, style, onDeleted, pageComments, className } = props;
+function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
+	const { post, style, onDeleted, onPinned, pageComments, className } = props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
@@ -275,7 +294,7 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 				/>
 				<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
 					<PostWhen post={post} />
-					<PostCardMenu onDeleted={onDeleted} post={post} />
+					<PostCardMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />
 				</div>
 			</div>
 			{commentsOpen && !pageComments ? (
@@ -286,19 +305,57 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 	);
 }
 
-/** One activity-feed card: user post or system event. */
-export function PostCard(props: PostCardProps) {
-	const { post } = props;
+/**
+ * The lines over a card: "Pinned" for a staff pin, then the list's own strip.
+ * On the post's own page and in its dialog no list brings one, so a post
+ * pinned in its guild gets the guild's line here (#1575).
+ */
+function CardLines({
+	onPage,
+	post,
+	strip,
+}: {
+	onPage: boolean;
+	post: FeedPost;
+	strip: ReactNode;
+}) {
+	const visible = post.deleted === 0;
+	return (
+		<>
+			{visible && post.homePinned ? <HomePinnedLine /> : null}
+			{strip}
+			{visible && onPage && post.guild?.pinned ? (
+				<GuildPostStrip post={post} />
+			) : null}
+		</>
+	);
+}
+
+/** One activity-feed card: user post or system event, and the lines over it. */
+export function PostCard({ strip, ...props }: PostCardProps) {
+	const { onPinned, post } = useShownPin(props.post);
 	const style = post.news ? null : announcementStyle(post);
-	if (style && post.deleted === 0) {
-		return <AnnouncementCard {...props} style={style} />;
-	}
-	return <PlainPostCard {...props} />;
+	const card = { ...props, onPinned, post };
+	return (
+		<>
+			<CardLines
+				onPage={Boolean(props.pageComments)}
+				post={post}
+				strip={strip}
+			/>
+			{style && post.deleted === 0 ? (
+				<AnnouncementCard {...card} style={style} />
+			) : (
+				<PlainPostCard {...card} />
+			)}
+		</>
+	);
 }
 
 /** A player's post, a news bot clipping or a deleted system post. */
-function PlainPostCard(props: PostCardProps) {
-	const { post, onDeleted, pageComments, className, threaded } = props;
+function PlainPostCard(props: CardProps) {
+	const { post, onDeleted, onPinned, pageComments, className, threaded } =
+		props;
 	const comments = usePostComments(props);
 	const { commentCount, commentsOpen, setCommentCount, toggleComments } =
 		comments;
@@ -319,7 +376,9 @@ function PlainPostCard(props: PostCardProps) {
 				heading={<PostHeading post={post} />}
 				// Across the gap to a comment under it (ROW_LOOK.page).
 				lineClassName={threaded ? "-mb-5.5" : undefined}
-				menu={<PostCardMenu onDeleted={onDeleted} post={post} />}
+				menu={
+					<PostCardMenu onDeleted={onDeleted} onPinned={onPinned} post={post} />
+				}
 				// Events keep their one line.
 				stacked={event ? null : author}
 				when={<PostWhen post={post} />}

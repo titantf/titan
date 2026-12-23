@@ -443,7 +443,7 @@ function authEndpoints() {
 }
 
 describe("MOTD scope on Better Auth", () => {
-	test("a scoped session reaches only get-session and sign-out", async () => {
+	test("a scoped session reaches only get-session, sign-out and the Steam sign-in", async () => {
 		const leaks: string[] = [];
 		for (const ep of authEndpoints()) {
 			if (ep.path.endsWith("/sign-out")) {

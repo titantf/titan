@@ -46,6 +46,7 @@ export const percentOf = (count: number, total: number): number =>
 
 export const STATUS_LABEL: Record<ReviewResult, string> = {
 	accepted: "Accepted",
+	changes: "Needs changes",
 	closed: "Closed",
 	closed_mod: "Closed by Mod",
 	pending: "Pending",

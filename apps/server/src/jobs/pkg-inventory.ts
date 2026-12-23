@@ -25,7 +25,10 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
-import { ensureTextItemStock } from "../services/inventory/text-item-stock";
+import {
+	ensureTextItemStock,
+	fixSpectatorTagText,
+} from "../services/inventory/text-item-stock";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { defineJob, type Job } from "./types";
 
@@ -110,6 +113,10 @@ export const ensureReleasedItemsJob = defineJob({
 		if (cashPacks > 0) {
 			ctx.log("set the MvM Cash Pack text to 500 credits", { cashPacks });
 		}
+		const spectatorTags = await fixSpectatorTagText();
+		if (spectatorTags > 0) {
+			ctx.log("set the Spectator Tag texts to say *SPEC*", { spectatorTags });
+		}
 		const renamed = await renameOldTypePrefixes();
 		if (renamed > 0) {
 			ctx.log("renamed old type names in item names", { renamed });
@@ -118,7 +125,7 @@ export const ensureReleasedItemsJob = defineJob({
 		if (dated > 0) {
 			ctx.log("added the year to the Titan Christmas items", { dated });
 		}
-		return { added, cashPacks, dated, durations, renamed };
+		return { added, cashPacks, dated, durations, renamed, spectatorTags };
 	},
 	schedule: "*/10 * * * *",
 });

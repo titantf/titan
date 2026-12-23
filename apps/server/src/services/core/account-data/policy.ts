@@ -156,6 +156,8 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	referrals: ["referredId", "referrerId"],
 	social_blocks: ["blockerId", "blockedId"],
 	social_follows: ["followerId", "followeeId"],
+	// What others wrote on the player's guestbook goes with the profile (#1552).
+	social_posts: ["guestbookOfId"],
 	tf2_trade_posts: ["ownerId"],
 	workshop_uploads: ["ownerId"],
 };

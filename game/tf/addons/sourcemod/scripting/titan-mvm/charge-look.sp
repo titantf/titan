@@ -1,5 +1,5 @@
 // titan-mvm: what a charged robot looks like (#883, #1461). charge.sp says which robot is
-// charged, this file dresses it in its tier's colour:
+// charged, this file dresses it in its tier's colour (its name: charge-name.sp):
 // - a tint;
 // - an outline (stock tf_glow in its "only when visible" mode, so it never shows through a wall);
 // - fire over its whole body: the stock particle systems of g_sChargeFires (charge-pure.sp). Only
@@ -54,6 +54,7 @@ void Look_Init()
 {
 	g_cvLookGlow = CreateConVar("titan_mvm_charge_glow", "1", "Charged robots have an outline in their tier's colour, only while they are in view (0 off)", _, true, 0.0, true, 1.0);
 	g_cvLookParticles = CreateConVar("titan_mvm_charge_particles", "4", "Most charged robots with fire over their whole body at once, strongest tiers first (0 off: the tint and outline stay)", _, true, 0.0, true, 24.0);
+	Name_Init();
 }
 
 void Look_OnMapStart()
@@ -89,6 +90,7 @@ void Look_Forget(int client)
 {
 	g_iLookGlow[client] = INVALID_ENT_REFERENCE;
 	g_bLookFire[client] = false;
+	Name_Forget(client);
 }
 
 /** A player left: whoever takes their place has been sent no fire yet. */
@@ -107,14 +109,15 @@ void Look_Start(int client, int tier, const char[] label)
 	{
 		SetEntityRenderColor(client, g_iChargeColor[tier][0], g_iChargeColor[tier][1], g_iChargeColor[tier][2], 255);
 	}
+	Name_Set(client, tier, label);
 	Look_Refresh(client);
 	Look_ShareParticles();
 	float now = GetGameTime();
 	if (Charge_NoticeDue(now, g_fLookLogAt[tier], LOOK_LOG_SECONDS))
 	{
 		g_fLookLogAt[tier] = now + LOOK_LOG_SECONDS;
-		LogMessage("Charged robots: %s %s spawned on wave %d (outline %s, body fire %s)", g_sChargeNames[tier], label, Mvm_CurrentWave(),
-			Look_Entity(g_iLookGlow[client]) != -1 ? "on" : "off", g_bLookFire[client] ? "on" : "off");
+		LogMessage("Charged robots: %s %s spawned on wave %d (outline %s, body fire %s, name %s)", g_sChargeNames[tier], label, Mvm_CurrentWave(),
+			Look_Entity(g_iLookGlow[client]) != -1 ? "on" : "off", g_bLookFire[client] ? "on" : "off", Name_Shown(client) ? "on" : "off");
 	}
 }
 
@@ -123,6 +126,7 @@ void Look_Clear(int client, int tier)
 {
 	Look_Kill(g_iLookGlow[client]);
 	Look_Douse(client);
+	Name_Remove(client);
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		Look_Untint(client, tier);
@@ -152,6 +156,7 @@ void Look_Refresh(int client)
 	{
 		Look_CreateGlow(client, tier);
 	}
+	Name_Refresh(client, tier);
 }
 
 /** Hands the few fires to the strongest robots that show themselves; the others lose theirs. */

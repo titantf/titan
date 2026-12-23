@@ -102,6 +102,37 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	for (const file of [
+		"keyvalues.ts",
+		"mission-attributes.ts",
+		"mission-checks.ts",
+		"mission-rules.ts",
+		"mission-safety.ts",
+		"mission.ts",
+		"pop-export.ts",
+		"pop-import.ts",
+	]) {
+		test(`mvm/${file} imports only its siblings`, () => {
+			const source = readFileSync(
+				new URL(`mvm/${file}`, import.meta.url),
+				"utf8"
+			);
+			for (const match of source.matchAll(IMPORT_RE)) {
+				expect(match[1]).toStartWith("./");
+			}
+		});
+	}
+
+	test("mission-submissions.ts imports types only", () => {
+		const source = readFileSync(
+			new URL("mission-submissions.ts", import.meta.url),
+			"utf8"
+		);
+		for (const match of source.matchAll(IMPORT_RE)) {
+			expect(match[0]).toStartWith("import type ");
+		}
+	});
+
 	test("staff-map-adds.ts imports only ./held-maps, ./staff-map-pools and ./staff-mission-pools", () => {
 		const source = readFileSync(
 			new URL("staff-map-adds.ts", import.meta.url),

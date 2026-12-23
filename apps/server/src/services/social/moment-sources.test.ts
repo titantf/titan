@@ -90,7 +90,7 @@ describe("career XP", () => {
 describe("item grants", () => {
 	const grant = async (
 		user: TestUser,
-		origin: "drop" | "purchase" | "unbox",
+		origin: "chest" | "drop" | "shop",
 		qualities: string[]
 	) => {
 		const defs = await StoreItemModel.insertMany(
@@ -117,10 +117,10 @@ describe("item grants", () => {
 
 	test("a Legendary find is posted, common ones and purchases are not", async () => {
 		const user = await makeUser();
-		await grant(user, "purchase", ["Legendary"]);
+		await grant(user, "shop", ["Legendary"]);
 		await grant(user, "drop", ["Common", "Rare"]);
 		expect(await moments()).toEqual([]);
-		await grant(user, "unbox", ["Common", "Legendary"]);
+		await grant(user, "chest", ["Common", "Legendary"]);
 		expect(await moments()).toEqual([
 			{
 				by: user.id,

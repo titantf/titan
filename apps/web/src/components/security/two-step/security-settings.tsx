@@ -1,13 +1,7 @@
 "use client";
 
-import type {
-	AppSetup,
-	TwoStepChanged,
-	TwoStepStatus,
-} from "@hype/contracts/two-step";
+import type { TwoStepChanged, TwoStepStatus } from "@hype/contracts/two-step";
 import { Button } from "@hype/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import {
@@ -20,34 +14,21 @@ import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { deviceName, makePasskey, TWO_STEP_API } from "./passkey-browser";
+import { rememberDestination, SECURITY_PATH } from "./destination";
+import { FirstMethod } from "./first-method";
+import { isSettingUp, MethodSetupCard } from "./method-setup-card";
+import { TWO_STEP_API } from "./passkey-browser";
 import { LAST_METHOD_NOTE, PasskeysCard } from "./passkeys-card";
-import { twoStepErrorMessage } from "./prompt-state";
 import { recoveryCodesLevel } from "./recovery-codes";
-import { RecoveryCodesCard } from "./recovery-codes-card";
-import { SetupCard } from "./setup-card";
 import { StatusCard } from "./status-card";
+import { useMethodSetup } from "./use-method-setup";
 import { useTwoStep, useTwoStepChange } from "./use-two-step";
-
-/** New recovery codes, held only until the person says they saved them. */
-interface FreshCodes {
-	codes: readonly string[];
-	replaced: boolean;
-}
 
 const RECOVERY_NOTE = {
 	low: "Almost used up. Make new ones soon.",
 	none: "None left. Make new ones now, so a lost phone does not lock you out.",
 	ok: "Each works once, when you cannot use your phone or passkey.",
 } as const;
-
-async function addPasskey(name: string): Promise<TwoStepChanged> {
-	const response = await makePasskey();
-	return api.post<TwoStepChanged>(`${TWO_STEP_API}/passkeys`, {
-		name,
-		response,
-	});
-}
 
 /** The authenticator app: set up, moved to another phone, or removed. */
 function AppCard({
@@ -144,42 +125,14 @@ function RecoveryCard({
  */
 export function SecuritySettings({ accountName }: { accountName: string }) {
 	const { data: status, error, refetch } = useTwoStep();
-	const [setup, setSetup] = useState<AppSetup | null>(null);
-	const [fresh, setFresh] = useState<FreshCodes | null>(null);
-
-	const start = useMutation({
-		mutationFn: () => api.post<AppSetup>(`${TWO_STEP_API}/app/start`),
-		onError: (refused) => {
-			toast.error(twoStepErrorMessage(refused));
-			refetch().catch(() => undefined);
-		},
-		onSuccess: setSetup,
-	});
-	const showCodes = (changed: TwoStepChanged, replaced: boolean) => {
-		if (changed.recoveryCodes) {
-			setFresh({ codes: changed.recoveryCodes, replaced });
-		}
-	};
-	const passkey = useTwoStepChange(addPasskey, (changed) => {
-		toast.success("Passkey added");
-		showCodes(changed, false);
-	});
+	const method = useMethodSetup();
 	const remove = useTwoStepChange(
 		(path: string) => api.delete<TwoStepChanged>(`${TWO_STEP_API}${path}`),
-		() => toast.success("Removed")
+		{ onChanged: () => toast.success("Removed") }
 	);
 	const newCodes = useTwoStepChange(
 		() => api.post<TwoStepChanged>(`${TWO_STEP_API}/recovery-codes`),
-		(changed) => showCodes(changed, true)
-	);
-	const verify = useTwoStepChange(
-		(code: string) =>
-			api.post<TwoStepChanged>(`${TWO_STEP_API}/app/verify`, { code }),
-		(changed) => {
-			setSetup(null);
-			toast.success("Authenticator app connected");
-			showCodes(changed, false);
-		}
+		{ onChanged: (changed) => method.showCodes(changed, true) }
 	);
 
 	if (!status) {
@@ -193,43 +146,28 @@ export function SecuritySettings({ accountName }: { accountName: string }) {
 			<SettingsSkeleton rows={2} />
 		);
 	}
-	if (fresh) {
+	if (isSettingUp(method)) {
 		return (
-			<RecoveryCodesCard
+			<MethodSetupCard
 				accountName={accountName}
-				codes={fresh.codes}
-				onDone={() => setFresh(null)}
-				replaced={fresh.replaced}
-			/>
-		);
-	}
-	if (setup) {
-		return (
-			<SetupCard
-				accountName={accountName}
-				onCancel={() => setSetup(null)}
-				onVerify={(code) =>
-					verify.mutateAsync(code).then(() => null, twoStepErrorMessage)
-				}
-				setup={setup}
+				method={method}
+				onSaved={method.codesSaved}
 			/>
 		);
 	}
 
 	const methods = status.passkeys.length + (status.app ? 1 : 0);
-	const busy =
-		start.isPending ||
-		passkey.isPending ||
-		remove.isPending ||
-		newCodes.isPending;
+	const busy = method.busy || remove.isPending || newCodes.isPending;
 	return (
 		<>
-			<StatusCard
-				onApp={() => start.mutate()}
-				onPasskey={() => passkey.mutate(deviceName(navigator.userAgent))}
-				pending={busy}
-				status={status}
-			/>
+			<StatusCard status={status}>
+				<FirstMethod
+					back={SECURITY_PATH}
+					method={method}
+					onSend={() => rememberDestination(SECURITY_PATH)}
+					status={status}
+				/>
+			</StatusCard>
 			{methods > 0 ? (
 				<>
 					<AppCard
@@ -237,13 +175,13 @@ export function SecuritySettings({ accountName }: { accountName: string }) {
 						busy={busy}
 						last={methods === 1}
 						onRemove={() => remove.mutate("/app")}
-						onStart={() => start.mutate()}
+						onStart={method.startApp}
 					/>
 					<PasskeysCard
-						adding={passkey.isPending}
+						adding={method.addingPasskey}
 						busy={busy}
 						last={methods === 1}
-						onAdd={(name) => passkey.mutate(name)}
+						onAdd={method.addPasskey}
 						onRemove={(id) => remove.mutate(`/passkeys/${id}`)}
 						passkeys={status.passkeys}
 					/>

@@ -1,29 +1,13 @@
 "use client";
 
-import type { ConfirmMethod, TwoStepStatus } from "@hype/contracts/two-step";
-
 import { SettingsSkeleton } from "@/components/core/setting-controls";
 import { QueryError } from "@/components/site/query-state";
 
 import { ConfirmForm } from "./confirm-form";
 import { TwoStepShield } from "./shield";
-import { useTwoStep } from "./use-two-step";
+import { methodsOf, useTwoStep } from "./use-two-step";
 
-function methodsOf(status: TwoStepStatus): ConfirmMethod[] {
-	const methods: ConfirmMethod[] = [];
-	if (status.passkeys.length > 0) {
-		methods.push("passkey");
-	}
-	if (status.app) {
-		methods.push("app");
-	}
-	if ((status.recovery?.left ?? 0) > 0) {
-		methods.push("recovery");
-	}
-	return methods;
-}
-
-/** The check that opens the staff console on this session, then goes there. */
+/** The check that opens staff tools on this session, then goes to `next`. */
 export function SessionCheck({ next }: { next: string }) {
 	const { data, error, refetch } = useTwoStep();
 	return (
@@ -41,7 +25,7 @@ export function SessionCheck({ next }: { next: string }) {
 						Confirm it's you
 					</h1>
 					<p className="text-muted-foreground text-sm">
-						The staff console opens after your second step, once per sign-in.
+						Staff tools open after your second step, once per sign-in.
 					</p>
 				</div>
 			</div>

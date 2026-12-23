@@ -11,7 +11,7 @@ import type { PlayStage } from "@hype/tf-stage";
 import { createCameraRig } from "./camera-rig";
 import type { Vec3 } from "./clearance";
 import { createClimber, type Look } from "./climber";
-import { CRATE_H, feetOn } from "./layout";
+import { CRATE_H, feetOn, LEAN_FLOORS, panelAside } from "./layout";
 import type { Game } from "./scene";
 import { createTower } from "./tower";
 import { createZones, type LiveZone } from "./zones";
@@ -80,6 +80,16 @@ export async function createClimbWorld(
 		return [at[0], at[1] + FOCUS_UP, at[2]];
 	}
 
+	/** A panel covers the left of a wide screen until the climb starts. */
+	function asideOf(g: Game): number {
+		if (g.phase === "playing") {
+			return 0;
+		}
+		const { floor } = g.run;
+		const now = g.course.at(floor).x;
+		return panelAside(g.course.at(floor + LEAN_FLOORS).x - now);
+	}
+
 	return {
 		dispose() {
 			zones.dispose();
@@ -98,7 +108,7 @@ export async function createClimbWorld(
 			climber.sync(g, dt, live);
 			const feet = climber.feet();
 			syncLight(live, feet);
-			rig.sync(focusOf(g, feet), live, g.shake, dt);
+			rig.sync(focusOf(g, feet), live, g.shake, dt, asideOf(g));
 			stage.frame(dt);
 		},
 	};

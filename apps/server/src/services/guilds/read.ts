@@ -24,6 +24,7 @@ import {
 	ServerPlaytimeModel,
 } from "@hype/db";
 
+import { shownRole } from "../../lib/staff-buttons";
 import { loadUserCards, type UserCard } from "../core/user-cards";
 import {
 	type GuildLean,
@@ -260,8 +261,8 @@ export async function getGuildDetail(
 			rank,
 			signedIn: Boolean(viewer),
 			staff: {
-				disband: hasRole(viewer?.role ?? null, "admin"),
-				rename: hasRole(viewer?.role ?? null, "mod"),
+				disband: hasRole(shownRole(viewer?.role), "admin"),
+				rename: hasRole(shownRole(viewer?.role), "mod"),
 			},
 			userId: viewer?.id ?? null,
 		},

@@ -17,7 +17,9 @@ export const DAILY_SALE_SETTINGS_KEY = "daily";
 const dailySalePickSchema = new Schema(
 	{
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
-		/** Discount fraction written to `StoreItem.sale` (0.05 to 0.75). */
+		/** Staff pinned it for the day: the big tile of the shop front page. */
+		pinned: { default: false, type: Boolean },
+		/** Discount fraction written to `StoreItem.sale` (0.05 to 0.4). */
 		sale: { max: 1, min: 0, required: true, type: Number },
 	},
 	{ _id: false }
@@ -52,8 +54,28 @@ export const ShopDailySaleModel = defineModel(
 export type ShopDailySale = InferSchemaType<typeof shopDailySaleSchema>;
 
 /* -------------------------------------------------------------------------- */
+/* ShopDailySalePlan: staff choices for one day (today or later).              */
+/* -------------------------------------------------------------------------- */
+const shopDailySalePlanSchema = new Schema(
+	{
+		/** UTC calendar day, `YYYY-MM-DD`. */
+		day: { required: true, type: String, unique: true },
+		/** On sale that day whenever the shop sells them at full price. */
+		pins: { default: [], type: [ObjectId] },
+		/** Never picked that day. */
+		skips: { default: [], type: [ObjectId] },
+		updatedById: { default: null, ref: "User", type: ObjectId },
+	},
+	{ collection: "shop_daily_sale_plans", timestamps: true }
+);
+export const ShopDailySalePlanModel = defineModel(
+	"ShopDailySalePlan",
+	shopDailySalePlanSchema
+);
+
+/* -------------------------------------------------------------------------- */
 /* ShopSaleSettings: one row, edited in the admin panel. Limits and defaults   */
-/* live in `@hype/contracts/commerce` (DAILY_SALE_LIMITS / _DEFAULTS).         */
+/* live in `@hype/contracts/daily-sales` (DAILY_SALE_LIMITS / _DEFAULTS).      */
 /* -------------------------------------------------------------------------- */
 const shopSaleSettingsSchema = new Schema(
 	{

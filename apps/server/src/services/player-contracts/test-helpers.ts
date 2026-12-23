@@ -144,7 +144,8 @@ export async function expectBalanced(pcId: Id) {
 	expect(paid).toBe(pc.paidCents);
 	expect(pc.completions).toBe(payouts.length);
 	expect(pc.poolCents).toBe(pc.paidCents + pc.refundedCents + pc.escrowCents);
-	expect(await ledger(pcId, LEDGER_REASONS.fund)).toBe(-pc.poolCents);
+	// "0 -": a pool of 0 is 0, not -0.
+	expect(await ledger(pcId, LEDGER_REASONS.fund)).toBe(0 - pc.poolCents);
 	expect(await ledger(pcId, LEDGER_REASONS.fee)).toBe(-pc.feeCents);
 	expect(await ledger(pcId, LEDGER_REASONS.payout)).toBe(paid);
 	expect(await ledger(pcId, LEDGER_REASONS.refund)).toBe(

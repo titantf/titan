@@ -1,10 +1,6 @@
 // What an account has set up, and the small writes around it. The checks are
 // in ./checks.ts, passkeys in ./passkeys.ts.
-import {
-	type ConfirmMethod,
-	TWO_STEP_REPLACE_MINUTES,
-	TWO_STEP_SETUP_DAYS,
-} from "@hype/contracts/two-step";
+import type { ConfirmMethod } from "@hype/contracts/two-step";
 import {
 	DeviceSessionModel,
 	type mongoose,
@@ -29,17 +25,26 @@ export interface StoredPasskey {
 	transports: string[];
 }
 
+export interface StoredSetupEmail {
+	codeHash: string | null;
+	expiresAt: Date;
+	passedUntil: Date | null;
+	sentAt: Date;
+	sessionId: string;
+}
+
 export interface StoredTwoStep {
 	app: { enabledAt: Date; lastStep: number; secretEnc: string } | null;
 	failures: number;
 	lockedUntil: Date | null;
+	noEmailUntil?: Date | null;
 	ownerSteppedDownAt?: Date | null;
 	passkeys: StoredPasskey[];
 	pendingApp: { createdAt: Date; secretEnc: string } | null;
 	recoveryCodes: { hash: string; usedAt: Date | null }[];
 	recoveryMadeAt: Date | null;
-	resetAt: Date | null;
-	setupAllowedUntil?: Date | null;
+	setupEmail?: StoredSetupEmail | null;
+	setupSignInAfter?: Date | null;
 }
 
 export const loadTwoStep = (userId: string): Promise<StoredTwoStep | null> =>
@@ -98,24 +103,28 @@ export async function makeRecoveryCodes(
 	return result.modifiedCount === 1 ? codes : null;
 }
 
-const setupDeadline = (now: Date) =>
-	new Date(now.getTime() + TWO_STEP_SETUP_DAYS * 86_400_000);
-
-/** The account may add its first method now, although the notice is over. */
-export const setupIsOpen = (row: StoredTwoStep | null, now: Date): boolean =>
-	Boolean(row?.setupAllowedUntil && row.setupAllowedUntil > now);
-
-/** A new staff member gets time to add the first method. */
-export async function allowSetup(
+/**
+ * Before an account becomes staff: its first second step needs a Steam
+ * sign-in made after this. A player's session may have started with a sign-in
+ * link by email, and that never opens staff tools.
+ */
+export async function askNewSignIn(
 	userId: string,
 	now = new Date()
 ): Promise<void> {
 	await TwoStepModel.updateOne(
 		{ userId },
-		{ $set: { setupAllowedUntil: setupDeadline(now) } },
+		{ $set: { setupEmail: null, setupSignInAfter: now } },
 		{ upsert: true }
 	);
 }
+
+/** A first method is on: what the setup needed before it is over. */
+export const SETUP_DONE = {
+	noEmailUntil: null,
+	setupEmail: null,
+	setupSignInAfter: null,
+} as const;
 
 /** So long after an owner role ends, a reset still needs the server. */
 export const OWNER_LATELY_DAYS = 7;
@@ -148,27 +157,17 @@ const NOTHING_SET_UP = {
 	pendingApp: null,
 	recoveryCodes: [],
 	recoveryMadeAt: null,
+	setupEmail: null,
 } as const;
 
 /**
  * Forget the account's second step after its last method was removed. Guarded:
- * a method added in the meantime keeps everything. The removal was confirmed
- * with the second step, so the person may add a new one for a short time.
+ * a method added in the meantime keeps everything.
  */
-export async function clearIfNoMethod(
-	userId: string,
-	now = new Date()
-): Promise<boolean> {
+export async function clearIfNoMethod(userId: string): Promise<boolean> {
 	const result = await TwoStepModel.updateOne(
 		{ app: null, "passkeys.0": { $exists: false }, userId },
-		{
-			$set: {
-				...NOTHING_SET_UP,
-				setupAllowedUntil: new Date(
-					now.getTime() + TWO_STEP_REPLACE_MINUTES * 60_000
-				),
-			},
-		}
+		{ $set: NOTHING_SET_UP }
 	);
 	if (result.matchedCount !== 1) {
 		return false;
@@ -180,24 +179,17 @@ export async function clearIfNoMethod(
 
 /**
  * Lost device: clear every method and sign the account out everywhere. The
- * person signs in with Steam again and must set up a new second step before
- * any admin page opens (`resetAt` takes away what is left of the notice), in
- * the next TWO_STEP_SETUP_DAYS days. Also for somebody who has none and is
- * out of time.
+ * person signs in with Steam again and sets up a new second step before staff
+ * tools open. `noEmailUntil` is for a mailbox that is lost too: only the
+ * server script gives it.
  */
 export async function resetTwoStep(
 	userId: string,
-	now = new Date()
+	{ noEmailUntil = null }: { noEmailUntil?: Date | null } = {}
 ): Promise<{ sessions: number }> {
 	await TwoStepModel.updateOne(
 		{ userId },
-		{
-			$set: {
-				...NOTHING_SET_UP,
-				resetAt: now,
-				setupAllowedUntil: setupDeadline(now),
-			},
-		},
+		{ $set: { ...NOTHING_SET_UP, noEmailUntil } },
 		{ upsert: true }
 	);
 	const [sessions] = await Promise.all([

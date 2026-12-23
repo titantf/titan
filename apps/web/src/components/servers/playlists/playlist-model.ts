@@ -50,11 +50,12 @@ const REGION_TAG = /^\[[^\]]+\]\s*/u;
 
 /** One line per mode, in titan's words (docs: servers, events). */
 const LINES: Record<ModeKey, string> = {
-	chill: "Trade, idle and hang out. No rounds to win.",
+	chill: "Trade and hang out. No rounds to win.",
 	classic: "Stock TF2 rules on control point, flag and arena maps.",
 	deathrun: "Run the course while one player springs the traps.",
 	dodgeball: "Airblast the homing rocket back. Last one standing wins.",
 	freak: "Everyone against one boss with a huge health pool.",
+	idle: "Leave the game open. No damage, no rounds, nobody is kicked.",
 	jailbreak: "Guards give the orders. Prisoners plan the escape.",
 	koth: "Take the one control point and hold it until your clock runs out.",
 	machineattacks:

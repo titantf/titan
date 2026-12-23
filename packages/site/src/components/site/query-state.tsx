@@ -1,5 +1,6 @@
 "use client";
 
+import { isSetupNeeded } from "@hype/contracts/two-step";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -11,12 +12,40 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { ReactNode } from "react";
 
+import { FullSignIn } from "@/components/site/full-sign-in";
 import { SkeletonOf } from "@/components/site/skullet";
 import { ApiError } from "@/lib/api-client";
+import { needsFullSignIn } from "@/lib/full-sign-in";
+import { isTwoStepRefusal, openTwoStep } from "@/lib/two-step-confirm";
+
+/** What two-step sign-in (#484) closed: the way to open it, then load again. */
+function TwoStepButton({
+	error,
+	onOpened,
+}: {
+	error: unknown;
+	onOpened?: () => void;
+}) {
+	return (
+		<Button
+			onClick={async () => {
+				if (await openTwoStep(error)) {
+					onOpened?.();
+				}
+			}}
+			size="sm"
+		>
+			{isSetupNeeded(error) ? "Set it up" : "Confirm it's you"}
+		</Button>
+	);
+}
 
 /**
  * "Couldn't load …" state with a Retry button (`refetch` of the query).
- * `className` replaces the dashed frame (a filled panel: `bg-tint`).
+ * What two-step sign-in closed for a staff member also gets the button that
+ * opens it. What the in-game sign-in may not load is no failure: it offers
+ * "Continue with Steam" (#1561). `className` replaces the dashed frame (a
+ * filled panel: `bg-tint`).
  */
 export function QueryError({
 	className = "border border-dashed",
@@ -29,21 +58,28 @@ export function QueryError({
 	onRetry?: () => void;
 	title?: string;
 }) {
+	if (needsFullSignIn(error)) {
+		return <FullSignIn className={className} />;
+	}
 	const message =
 		error instanceof ApiError || error instanceof Error
 			? error.message
 			: "Please try again.";
+	const twoStep = isTwoStepRefusal(error);
 	return (
 		<Empty className={className}>
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{message}</EmptyDescription>
 			</EmptyHeader>
-			{onRetry ? (
-				<EmptyContent>
-					<Button onClick={onRetry} size="sm" variant="outline">
-						Retry
-					</Button>
+			{onRetry || twoStep ? (
+				<EmptyContent className="flex-row flex-wrap justify-center">
+					{twoStep ? <TwoStepButton error={error} onOpened={onRetry} /> : null}
+					{onRetry ? (
+						<Button onClick={onRetry} size="sm" variant="outline">
+							Retry
+						</Button>
+					) : null}
 				</EmptyContent>
 			) : null}
 		</Empty>

@@ -315,7 +315,7 @@ export const SECTION_CARDS = {
 	supply: {
 		alt: "The Titan Supply Store",
 		kind: "Supply",
-		line: "A daily drop of rare items, daily deals on shop items, and crates with a delivery time.",
+		line: "A daily drop of rare items the shop never sells, and crates with a delivery time.",
 		picture: "/art/banners/titan-hq.webp",
 		title: "Supply Store",
 	},

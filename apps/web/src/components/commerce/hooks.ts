@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -9,6 +10,11 @@ import type { Cart, CommerceMeta } from "./types";
 import { toastError } from "./use-api-error";
 
 export const CART_KEY = ["commerce", "cart"] as const;
+/**
+ * My item counts (./owned-count). Under the inventory key: opening, using,
+ * selling and crafting items refresh it with the inventory.
+ */
+export const OWNED_KEY = [...INVENTORY_KEY, "owned"] as const;
 
 export function useCommerceMeta() {
 	return useQuery({
@@ -36,7 +42,8 @@ export function useInvalidateCommerce() {
 			invalidateMe(),
 			queryClient.invalidateQueries({ queryKey: ["commerce"] }),
 			// What was bought can be equipped at once (#1498).
-			queryClient.invalidateQueries({ queryKey: ["inventory"] }),
+			// OWNED_KEY sits under this key, so the counts refresh too.
+			queryClient.invalidateQueries({ queryKey: INVENTORY_KEY }),
 			// A bought site look (#933) shows as owned in the Loadout.
 			queryClient.invalidateQueries({ queryKey: ["flair"] }),
 			queryClient.invalidateQueries({ queryKey: ["wardrobe"] }),

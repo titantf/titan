@@ -47,7 +47,7 @@ selftest(){
 	[[ -s $D/held-at ]] || { say "hold first"; exit 2; }
 	! systemctl is-active -q titan-tf2 || { say "titan-tf2 runs: not held"; exit 2; }
 	local map log=$D/selftest.log bin
-	# The same binary the unit runs (32-bit srcds_run for x1000, srcds_run_64 elsewhere); its last ExecStart wins.
+	# The same binary the unit runs (srcds_run, 32-bit); its last ExecStart wins.
 	bin=$(systemctl cat titan-tf2 | grep -o '/srv/tf2/server/srcds_run[_0-9a-z]*' | tail -n1); bin=${bin:-/srv/tf2/server/srcds_run}
 	map=$(sed -n 's/^TITAN_MAP=\(.*\)/\1/p' "$ENV" | tr -d '"' | head -n1); map=${map:-ctf_2fort}
 	[[ -s $TF/maps/$map.bsp ]] || map=ctf_2fort

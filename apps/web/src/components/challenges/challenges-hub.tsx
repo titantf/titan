@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -112,10 +113,17 @@ export function ChallengesHub({
 	}, [initialCode, redeem]);
 
 	const words = searchWords(query);
-	const groups = useMemo(
-		() => groupsOf(searchHub(data, query), show),
-		[data, query, show]
-	);
+	const newIds = useSectionVisit("campaign");
+	// New campaigns first, and the groups that hold them (#1559).
+	const groups = useMemo(() => {
+		const sorted = groupsOf(searchHub(data, query), show).map((group) => ({
+			...group,
+			sets: newFirst(group.sets, (set) => newIds.has(set.id)),
+		}));
+		return newFirst(sorted, ({ sets }) =>
+			sets.some((set) => newIds.has(set.id))
+		);
+	}, [data, newIds, query, show]);
 	const campaign = useMemo(
 		() => pickCampaign(groups, setId, show),
 		[groups, setId, show]
@@ -143,6 +151,7 @@ export function ChallengesHub({
 					campaign={campaign}
 					faq={<ChallengesFaq />}
 					groups={groups}
+					newIds={newIds}
 					nowMs={nowMs}
 					onLeaderboard={(type, id) => setLeaderboard({ id, type })}
 					onSelect={(id) => replaceParams({ set: id })}

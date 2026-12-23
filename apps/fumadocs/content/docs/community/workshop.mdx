@@ -4,8 +4,9 @@ description: Submit items, weapons, maps and missions, vote on them, keep favour
 ---
 
 The <SiteLink href="/workshop">Workshop</SiteLink> is where players submit their own
-content to be added to the game. Browse submissions by type, filter by item, map or mission
-type, sort them, and filter to submissions **by me**, **by others** or **my favourites**.
+content to be added to the game. Browse submissions by type, filter by item or map type,
+sort them, and filter to submissions **by me**, **by others** or **my favourites**.
+[Missions](#missions) have filters of their own.
 Vote on what you want in the game, star your favourites and put submissions together in
 collections.
 
@@ -16,22 +17,53 @@ submit up to 10 times per hour. Choose what you are submitting:
 
 | Type | You provide |
 | --- | --- |
-| **Item** | Item type, name, rarity, description, image and suggested price. Name tags, paints, chat lines and sounds are made in the [Item Designer](/docs/community/item-designer), with a live preview. |
-| **Weapon** | Slot, rarity, classes, name, description, image and a list of stat changes. |
-| **Map** | Map types, screenshots and the download. |
-| **Mission** | Mission types, screenshots and files. |
-| **Other** | Anything else. |
-| **Item** | Item type, rarity, name, suggested price, image and description. Name Tags, Name Paints and Chat Paints get an item designer with a colour picker and a preview. |
+| **Item** | Item type, rarity, name, suggested price, image and description. Name tags, paints, chat lines and sounds are made in the [Item Designer](/docs/community/item-designer), with a live preview. |
 | **Weapon** | Slot (Primary, Secondary, Melee or PDA), rarity, classes, name, image, description and a list of stat lines. |
 | **Map** | Map types. |
-| **Mission** | Mission types. |
+| **Mission** | A mission you saved in the <SiteLink href="/studio/missions">Mission Maker</SiteLink>. See [Missions](#missions). |
 | **Other** | Only the common fields below. |
 
 Every submission needs a title. It can also have a thumbnail, a Markdown description, up
 to 20 tags, up to 20 screenshots with a title and description, and a link to the original
 source. Every type except Map and Mission has a field for a file URL. Turn off **I am the
 creator** if you are reuploading or suggesting someone else's work. The submission page
-then shows you as **Reuploader** instead of **Creator**.
+then shows you as **Reuploader** instead of **Creator**. A mission has no source and no
+such switch: it is always your own.
+
+## Missions
+
+Missions are for Mann vs. Machine. You make them in the
+<SiteLink href="/studio/missions">Mission Maker</SiteLink>, so there is no file to upload.
+
+1. Save your mission in the Mission Maker.
+2. Send it in from there with **Submit to Workshop**, or open
+   <SiteLink href="/workshop/new">New submission</SiteLink>, choose **Mission** and pick it
+   from your saved missions.
+3. Fix what the checks call an error. You can send it in with warnings.
+4. Fill in the title, description, pictures, tags and difficulty, and choose if other
+   players may open a copy.
+
+Staff look at every mission. They accept it, ask for changes or decline it, and you are
+notified. The difficulty on the page is the one staff chose.
+
+- **The page** shows the map, the waves with their robots, tanks and credits, the
+  difficulty and if the mission needs rafmod. Once it is accepted, it also lists the
+  servers that have it in their missions. Only you and staff see what the checks found.
+- **A new version** goes on the same page, so votes and comments stay. Staff look at it
+  again. A version that waits for staff must be taken back before you send in another one.
+- **Edit** changes the title, description, pictures and tags. The mission itself only
+  changes with a new version.
+- **Copies**: with **Open a copy in the Mission Maker**, a signed-in player starts a new
+  mission from yours. The button is there only if you allowed it.
+
+Pick the type **Mission** to list only missions. These filters are for missions alone:
+
+| Filter | Choices |
+| --- | --- |
+| **Mission Difficulty** | The difficulty of the mission. |
+| **Mission Waves** | 1 to 3, 4 to 6, or 7 and more. |
+| **Mission Rafmod** | Needs rafmod or not. |
+| **Mission Maps** | The maps that have a mission in the Workshop. |
 
 ## Voting
 
@@ -115,6 +147,7 @@ thread. The author card, view count and last update date are shown alongside.
 | Status | Meaning |
 | --- | --- |
 | Pending | Open for votes and feedback |
+| **Needs changes** | Staff asked the maker of a mission for a new version, and wrote why. The maker is notified. |
 | **Accepted** | "This workshop submission has been officially accepted into Titan." The author is notified. Thank you for contributing! The creator of an accepted item gets their own copy of it, once. |
 | Closed by the moderating team | Closed by a moderator, with a reason. The author is notified. |
 | Closed by the author | The author closed their own submission. |

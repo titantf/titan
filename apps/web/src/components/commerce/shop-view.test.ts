@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(
-	new URL("./shop-view.tsx", import.meta.url),
+	new URL("./shop-list-hooks.ts", import.meta.url),
 	"utf8"
 );
 

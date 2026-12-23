@@ -29,41 +29,8 @@ public any Native_AwardXP(Handle plugin, int numParams)
 		return 0;
 	}
 	char label[64];
-	Natives_ReasonLabel(reason, label, sizeof(label));
+	Economy_ReasonLabel(reason, label, sizeof(label));
 	return Economy_AwardXP(client, 0, baseMilli, reason, label);
-}
-
-/** Hint label of an XP reason awarded by another plugin (legacy Client_AddXP messages). */
-static void Natives_ReasonLabel(const char[] reason, char[] label, int maxlen)
-{
-	if (StrEqual(reason, "oddity"))
-	{
-		strcopy(label, maxlen, "Oddity Collected");
-	}
-	else if (StrEqual(reason, "endgameItem"))
-	{
-		strcopy(label, maxlen, "Collected End Game Item");
-	}
-	else if (StrEqual(reason, "pageCollected"))
-	{
-		strcopy(label, maxlen, "Page Collected");
-	}
-	else if (StrEqual(reason, "escaped"))
-	{
-		strcopy(label, maxlen, "Escaped");
-	}
-	else if (StrEqual(reason, "tribute"))
-	{
-		strcopy(label, maxlen, "Paid Tribute");
-	}
-	else if (StrEqual(reason, "revive"))
-	{
-		strcopy(label, maxlen, "Revived Teammate");
-	}
-	else
-	{
-		strcopy(label, maxlen, reason);
-	}
 }
 
 // native int TitanEconomy_GetLevel(int client);   (lifetime level, for unlocks)

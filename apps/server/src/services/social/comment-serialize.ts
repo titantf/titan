@@ -2,6 +2,7 @@
 // Held replies (#788) use the same shape, flagged awaitingApproval.
 import { mongoose, PostLikeModel, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
+import { asShown } from "../../lib/staff-buttons";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
 	contentText,
@@ -128,7 +129,7 @@ export async function serializeComments(
 		loadContentRenderContext(comments),
 	]);
 	const likedSet = new Set(liked.map((l) => String(l.postId)));
-	const moderator = isModerator(viewer);
+	const moderator = isModerator(asShown(viewer));
 	return comments.map((c) => {
 		const authorId = String(c.authorId);
 		const isOwner = Boolean(viewer && viewer.id === authorId);

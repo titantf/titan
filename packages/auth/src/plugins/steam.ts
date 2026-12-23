@@ -483,7 +483,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 				});
 			}
 			const session = await ctx.context.internalAdapter.createSession(user.id);
-			await setSessionCookie(ctx, { session, user });
+			await setSessionCookie(ctx, { session, user }, false);
 		} catch (error) {
 			ctx.context.logger.error("Steam sign-in failed", error);
 			return signInFailedRedirect(ctx, stored.errorCallbackURL, steamId, error);

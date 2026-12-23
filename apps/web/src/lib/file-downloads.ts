@@ -4,7 +4,6 @@
 // not stop one: it saves when it is done, and the button shows it on return.
 
 import { parseApiResponse } from "@hype/contracts/http-client";
-import { confirmDetailsOf } from "@hype/contracts/two-step";
 
 import {
 	downloadErrorText,
@@ -16,7 +15,7 @@ import {
 	progressPercent,
 	readWithProgress,
 } from "@/lib/file-progress";
-import { askConfirm } from "@/lib/two-step-confirm";
+import { withTwoStep } from "@/lib/two-step-confirm";
 
 export interface DownloadFile {
 	/** Its own words for a failure; else {@link downloadErrorText}. */
@@ -122,21 +121,9 @@ export function createDownloads(deps: DownloadDeps) {
 		return response;
 	}
 
-	/** As the api client: "confirm it's you" (#484) is asked, then once more. */
-	async function confirmed(file: DownloadFile, signal: AbortSignal) {
-		try {
-			return await request(file, signal);
-		} catch (error) {
-			const details = confirmDetailsOf(error);
-			if (details && (await askConfirm(details, true))) {
-				return request(file, signal);
-			}
-			throw error;
-		}
-	}
-
 	async function run(file: DownloadFile, signal: AbortSignal) {
-		const response = await confirmed(file, signal);
+		// As the api client: two-step sign-in (#484) is asked, then once more.
+		const response = await withTwoStep(() => request(file, signal), true);
 		signal.throwIfAborted();
 		const name = file.name ?? headerFileName(response.headers) ?? nameOf(file);
 		const blob = await readWithProgress(response, {

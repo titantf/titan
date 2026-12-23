@@ -1,6 +1,6 @@
-// The player's own sidebar (Customise mode): reorder by dragging and by
-// keyboard, hide, reset, the phone's sheet, and the same layout on every
-// device that is signed in to the account.
+// The player's own menus (Customise mode): reorder by dragging and by
+// keyboard, move between the sidebar and the account menu, hide, reset, the
+// phone's sheet, and the same layout on every device signed in to the account.
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
@@ -14,10 +14,14 @@ const NAV_API = "/api/me/nav-layout/web";
 
 const rail = (page: Page) => page.locator(".rail");
 const rows = (page: Page) => page.locator("[data-row]");
+/** The items of one menu in Customise mode ("Menu" is the phone's sidebar). */
+const menu = (page: Page, name: "Explore" | "Menu" | "Sidebar") =>
+	page.getByRole("region", { exact: true, name }).locator("[data-row]");
+const hrefOf = (id: string) => `/${id.replaceAll(".", "/")}`;
 
-/** The rows in Customise mode, top to bottom. */
-const order = (page: Page) =>
-	rows(page).evaluateAll((all) =>
+/** The sidebar's items in Customise mode, top to bottom. */
+const order = (page: Page, name: "Explore" | "Menu" | "Sidebar" = "Sidebar") =>
+	menu(page, name).evaluateAll((all) =>
 		all.map((row) => (row as HTMLElement).dataset.row ?? "")
 	);
 
@@ -56,15 +60,15 @@ test("signed out: drag, hide and reset a row; a reload and Back keep it", async 
 	browser,
 }) => {
 	const { context, monitor, page } = await openSignedOut(browser);
-	// Maps: a row of the sidebar (the Community tab is not one).
-	await page.goto("/maps");
+	// Downloads: a row of the sidebar (the Community tab is not one).
+	await page.goto("/downloads");
 	const before = await links(page);
 	await customise(page);
 	const start = await order(page);
 	const [first = "", second = "", third = ""] = start;
 
 	// The open page moves but cannot be hidden.
-	const here = page.locator('[data-row="maps"]');
+	const here = page.locator('[data-row="downloads"]');
 	await expect(here).toContainText("this page");
 	await expect(here.getByRole("button", { name: /^Hide/ })).toHaveCount(0);
 
@@ -90,12 +94,12 @@ test("signed out: drag, hide and reset a row; a reload and Back keep it", async 
 	await page.getByRole("button", { name: "Done" }).click();
 	await expect(rows(page)).toHaveCount(0);
 	const mine = await links(page);
-	expect(mine).not.toContain(`/${third}`);
+	expect(mine).not.toContain(hrefOf(third));
 	expect(mine.length).toBe(before.length - 1);
 
 	// The server draws it this way: no swap after load.
-	const html = await (await page.request.get("/maps")).text();
-	expect(html.indexOf(`href="/${second}"`)).toBeGreaterThan(0);
+	const html = await (await page.request.get("/downloads")).text();
+	expect(html.indexOf(`href="${hrefOf(second)}"`)).toBeGreaterThan(0);
 	await page.reload();
 	expect(await links(page)).toEqual(mine);
 	await page.goto("/rules");
@@ -129,6 +133,69 @@ test("keyboard: the arrow keys move a row and the change is read out", async ({
 	await context.close();
 });
 
+test("an item moves from the account menu to the sidebar and back", async ({
+	browser,
+}) => {
+	const { context, monitor, page } = await openSignedOut(browser);
+	await page.goto("/forum");
+	const before = await links(page);
+	await customise(page);
+	const sidebar = await order(page);
+	const explore = await order(page, "Explore");
+	expect(explore[0]).toBe("studio.film");
+
+	// Studio, dragged by its name to just above the sidebar's last row.
+	const studio = page.locator('[data-row="studio.film"]');
+	await studio.scrollIntoViewIfNeeded();
+	const from = await studio.boundingBox();
+	const last = await menu(page, "Sidebar").last().boundingBox();
+	if (!(from && last)) {
+		throw new Error("rows are not on screen");
+	}
+	await page.mouse.move(from.x + 90, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(last.x + 90, last.y + 4, { steps: 8 });
+	await expect(page.locator('[data-part="landing"]')).toBeVisible();
+	await page.mouse.up();
+	expect(await order(page)).toEqual([
+		...sidebar.slice(0, -1),
+		"studio.film",
+		...sidebar.slice(-1),
+	]);
+	expect(await order(page, "Explore")).toEqual(explore.slice(1));
+
+	// A page steps out of its submenu, to the row above it.
+	await page.getByRole("button", { name: "Pages in Help and support" }).click();
+	const help = page.locator('[data-row="help"] [data-grip]');
+	await help.focus();
+	await page.keyboard.press("ArrowUp");
+	expect((await order(page, "Explore"))[0]).toBe("help");
+	await expect(help).toBeFocused();
+
+	// The rail and the menu follow at once, and after a reload.
+	await page.getByRole("button", { name: "Done" }).click();
+	await page.reload();
+	expect(await links(page)).toContain("/studio/film");
+	await rail(page).hover();
+	await rail(page).locator("[data-rail-menu]").last().click();
+	await expect(
+		page.getByRole("menuitem", { name: "Help centre" })
+	).toBeVisible();
+	await expect(page.getByRole("menuitem", { name: "Studio" })).toHaveCount(0);
+
+	await page.getByRole("menuitem", { name: "Customise sidebar" }).click();
+	await page.locator('[data-row="studio.film"] [data-grip]').focus();
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowDown");
+	expect(await order(page)).toEqual(sidebar);
+	expect((await order(page, "Explore"))[0]).toBe("studio.film");
+	await page.getByRole("button", { name: "Reset to default" }).click();
+	await page.getByRole("button", { name: "Done" }).click();
+	await expect.poll(() => links(page)).toEqual(before);
+	expect(monitor.hydration).toEqual([]);
+	await context.close();
+});
+
 test("signed in: the layout follows the account, a reset too", async ({
 	browser,
 }) => {
@@ -154,7 +221,7 @@ test("signed in: the layout follows the account, a reset too", async ({
 	await put;
 
 	await two.page.goto("/forum");
-	await expect.poll(() => links(two.page)).not.toContain(`/${first}`);
+	await expect.poll(() => links(two.page)).not.toContain(hrefOf(first));
 
 	const reset = saved(one.page);
 	await one.page.getByRole("button", { name: "Reset to default" }).click();
@@ -174,7 +241,7 @@ test("phone: Customise menu opens a sheet from the drawer and Back keeps the pag
 	await page.getByRole("button", { name: "Customise menu" }).click();
 	const sheet = page.getByRole("dialog", { name: "Customise menu" });
 	await expect(sheet).toBeVisible();
-	const [first = ""] = await order(page);
+	const [first = ""] = await order(page, "Menu");
 	await sheet
 		.locator(`[data-row="${first}"]`)
 		.getByRole("button", { name: /^Hide/ })
@@ -184,6 +251,6 @@ test("phone: Customise menu opens a sheet from the drawer and Back keeps the pag
 	await page.getByRole("button", { exact: true, name: "Menu" }).click();
 	const drawer = page.getByRole("dialog");
 	await expect(drawer.locator("a[href='/forum']")).toBeVisible();
-	await expect(drawer.locator(`a[href='/${first}']`)).toHaveCount(0);
+	await expect(drawer.locator(`a[href='${hrefOf(first)}']`)).toHaveCount(0);
 	await context.close();
 });

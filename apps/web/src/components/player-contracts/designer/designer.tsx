@@ -18,7 +18,7 @@ import type {
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -38,9 +38,11 @@ import {
 import { DesignerFields } from "./fields";
 import { Preview } from "./preview";
 import { Receipt, ReceiptBar } from "./receipt";
+import { pickView } from "./reward-draft";
 import { Submitted } from "./submitted";
 import { TemplatePicker } from "./template-picker";
 import type { ContractTemplate } from "./templates";
+import { REWARD_ITEMS_KEY, useRewardItems } from "./use-reward-items";
 
 const failureText = (error: Error) =>
 	error instanceof ApiError
@@ -92,7 +94,14 @@ export function ContractDesigner({
 			action: { label: "Undo", onClick: () => setDraft(before) },
 		});
 	};
-	const money = receipt(draft, options.balanceCents, options.todayFundedCents);
+	const queryClient = useQueryClient();
+	const stock = useRewardItems().data ?? null;
+	const money = receipt(
+		draft,
+		options.balanceCents,
+		options.todayFundedCents,
+		stock
+	);
 	const problems = draftProblems(draft);
 	if (draft.tasks.length === 0) {
 		problems.push("Add at least one task.");
@@ -109,8 +118,15 @@ export function ContractDesigner({
 				}
 			);
 		},
-		onError: (error) => attempt.settle(error),
-		onSuccess: () => attempt.reset(),
+		onError: (error) => {
+			attempt.settle(error);
+			// The reason may be an item that is gone: count them again.
+			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
+		},
+		onSuccess: () => {
+			attempt.reset();
+			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
+		},
 	});
 	if (create.data) {
 		return <Submitted result={create.data} />;
@@ -122,6 +138,7 @@ export function ContractDesigner({
 				author,
 				description: input.description,
 				durationDays: draft.durationDays,
+				itemRewards: draft.items.map(pickView),
 				name: input.name,
 				rewardCents: money.rewardCents,
 				runLimitHours: draft.runLimitHours,

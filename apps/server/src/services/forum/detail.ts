@@ -8,6 +8,7 @@ import {
 	ForumSubscriptionModel,
 } from "@hype/db";
 
+import { asShown } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
 import { answerOf, mayAnswer } from "./answer";
 import { isArchived } from "./archive";
@@ -110,12 +111,13 @@ function viewerFlags(
 	const visible = thread.deleted === FORUM_DELETED.none;
 	const archived = isArchived(thread);
 	const isAuthor = viewer !== null && String(thread.authorId) === viewer.id;
+	const shown = asShown(viewer);
 	return {
-		canAnswer: visible && mayAnswer(thread, viewer),
+		canAnswer: visible && mayAnswer(thread, shown),
 		canComment: viewer !== null && visible && !thread.locked && !archived,
-		canDelete: visible && (isAuthor || isMod(viewer)),
-		canEdit: visible && !archived && (isAuthor || isAdmin(viewer)),
-		canModerate: visible && isAdmin(viewer),
+		canDelete: visible && (isAuthor || isMod(shown)),
+		canEdit: visible && !archived && (isAuthor || isAdmin(shown)),
+		canModerate: visible && isAdmin(shown),
 		isAuthor,
 		signedIn: viewer !== null,
 		subscribed,

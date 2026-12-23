@@ -14,13 +14,15 @@ import {
 	ensureBuildingTitleItems,
 } from "./building-title-items";
 import { STARTER_BUBBLES, starterFunction } from "./chat-bubbles";
-import { setupInventoryDatabase } from "./inventory.fixtures";
+import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 import { MUSIC_ITEMS } from "./music-items";
 import { ensureReleasedItems } from "./released-items";
 import {
 	BUBBLE_FIRST_ID,
 	BUBBLE_STOCK_ITEMS,
 	ensureTextItemStock,
+	fixSpectatorTagText,
+	oldSpectatorTagText,
 	STOCK_ROWS_MAX,
 	TEXT_STOCK_ITEMS,
 } from "./text-item-stock";
@@ -129,5 +131,33 @@ describe("the ensure steps", () => {
 		});
 		expect(await ensureTextItemStock()).toBe(TEXT.length - 1);
 		expect(await ensureTextItemStock()).toBe(0);
+	});
+
+	test("a listed tag gets the new text once; a staff edit stays", async () => {
+		const [first, second] = TEXT_STOCK_ITEMS.filter(
+			(i) => i.type === "Spectator Tag"
+		);
+		if (!(first && second)) {
+			throw new Error("no Spectator Tags");
+		}
+		const old = await makeItem({
+			description: oldSpectatorTagText(first.function.split("|")[1] ?? ""),
+			function: first.function,
+			type: first.type,
+		});
+		const edited = await makeItem({
+			description: "Staff text.",
+			function: second.function,
+			type: second.type,
+		});
+		const textOf = async (id: unknown) => {
+			const item = await StoreItemModel.findById(id, { description: 1 }).lean();
+			return item?.description;
+		};
+		expect(await fixSpectatorTagText()).toBe(1);
+		expect(await textOf(old._id)).toBe(first.description);
+		expect(first.description).toContain("instead of *SPEC*");
+		expect(await textOf(edited._id)).toBe("Staff text.");
+		expect(await fixSpectatorTagText()).toBe(0);
 	});
 });

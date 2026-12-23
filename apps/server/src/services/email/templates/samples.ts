@@ -220,5 +220,6 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 			sentAt: "2026-12-10T09:30:00.000Z",
 			tradeRef: "2CE394",
 		},
+		"two-step-setup": { code: "KM7QP-4XTRW", expiresInMinutes: 15 },
 		"verify-address": { code: "482913", expiresInMinutes: 15 },
 	};

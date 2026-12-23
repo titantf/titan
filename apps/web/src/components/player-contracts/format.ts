@@ -1,5 +1,7 @@
 // Shared wording of the Workshop contracts pages: task sentences, statuses, run
 // limits and the ConTracker text block as titan-contracts prints it.
+import type { RewardView } from "@hype/contracts/challenges";
+import { plainText } from "@hype/contracts/colour-codes";
 import { compactNumber } from "@hype/contracts/number-format";
 import {
 	type PlayerContractStatus,
@@ -9,7 +11,7 @@ import {
 	playerContractTaskName,
 } from "@hype/contracts/player-contract-rules";
 
-import { formatNumber } from "@/lib/format";
+import { formatCredits, formatNumber } from "@/lib/format";
 
 /** Whole-dollar rewards: "$20", "$1,000", "$12.5K". */
 export const dollars = (cents: number): string =>
@@ -62,6 +64,33 @@ export function creditsLabel(rewardCents: number): string {
 	return n > 1 ? `${formatNumber(n)} Credits` : "Credits";
 }
 
+interface Reward {
+	itemRewards: readonly RewardView[];
+	rewardCents: number;
+}
+
+/** "$20", "2 Rare Party Hats" or "$20 and 2 Rare Party Hats". */
+export function rewardText({ itemRewards, rewardCents }: Reward): string {
+	const parts = [
+		...(rewardCents > 0 || itemRewards.length === 0
+			? [dollars(rewardCents)]
+			: []),
+		...itemRewards.map((r) => plainText(r.label)),
+	];
+	return parts.length > 1
+		? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`
+		: (parts[0] ?? "");
+}
+
+/** "$20.00", "6 items" or "$20.00 and 6 items": what is held or came back. */
+export function heldText(cents: number, items: number): string {
+	const counted = `${formatNumber(items)} item${items === 1 ? "" : "s"}`;
+	if (items === 0) {
+		return formatCredits(cents);
+	}
+	return cents > 0 ? `${formatCredits(cents)} and ${counted}` : counted;
+}
+
 /**
  * The Active Contract text of the in-game ConTracker for a fresh run
  * (titan-contracts/contracker.sp). The game prints the author after a long
@@ -70,11 +99,18 @@ export function creditsLabel(rewardCents: number): string {
 export function contrackerText(input: {
 	author: string;
 	description: string;
+	itemRewards: readonly RewardView[];
 	name: string;
 	rewardCents: number;
 	runLimitHours: number;
 	tasks: TaskLike[];
 }): string {
+	const rewards = [
+		...(input.rewardCents > 0 || input.itemRewards.length === 0
+			? [creditsLabel(input.rewardCents)]
+			: []),
+		...input.itemRewards.map((r) => plainText(r.label)),
+	];
 	return [
 		input.name || "Untitled contract",
 		...(input.description ? [input.description] : []),
@@ -90,6 +126,6 @@ export function contrackerText(input: {
 		),
 		"",
 		"    Rewards",
-		`      ∟ ${creditsLabel(input.rewardCents)}`,
+		...rewards.map((label) => `      ∟ ${label}`),
 	].join("\n");
 }

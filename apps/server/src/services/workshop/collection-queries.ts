@@ -21,6 +21,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 
+import { shownRole } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 import {
@@ -296,7 +297,7 @@ export async function getCollectionDetail(
 ): Promise<CollectionDetail> {
 	const doc = await findCollection(id);
 	const owner = Boolean(actor && String(doc.userId) === actor.id);
-	const mod = isModerator(actor?.role);
+	const mod = isModerator(shownRole(actor?.role));
 	const subs: SubmissionDoc[] = doc.items.length
 		? await WorkshopSubmissionModel.find({
 				_id: { $in: doc.items.map((item) => item.submissionId) },

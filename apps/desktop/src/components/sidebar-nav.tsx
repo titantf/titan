@@ -10,7 +10,8 @@
  * (packages/site/src/components/site/nav-row.tsx and apps/web/src/rail.css),
  * with the launcher's own pages (Downloads, HUDs, Installations) in the same
  * list. The list sits in the middle of the column, as on the site. Account and
- * Settings are in the account menu below, not here. The spacing is the open
+ * Settings are in the account menu below, until the player moves them here
+ * (#849). The spacing is the open
  * rail's (apps/web/src/rail.css, app-sidebar.tsx, nav-list.tsx): 1rem from
  * the window edge (`--rail-pad`), 3rem rows 2px apart (`space-y-0.5`).
  * The sidebar is always open, so `--rail-open` is 1; the narrow window's rail
@@ -28,20 +29,18 @@ import { cn } from "cn";
 import type { CSSProperties } from "react";
 
 import { navMenuItems } from "../lib/element-menus";
-import { moveBy, sectionItems, setHidden } from "../lib/nav-layout";
 import {
 	saveNavLayout,
 	setCustomising,
-	sidebarDefaults,
 	useCustomising,
 	useNavLayout,
 } from "../lib/nav-layout-store";
-import { activeNav, type NavItem } from "../lib/sidebar-items";
+import { hideItem, stepItem } from "../lib/nav-places";
+import { activeNav, type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
+import { useNavPlaces } from "../lib/use-nav-places";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { SidebarCustomise } from "./sidebar-customise";
-
-export type { NavItem } from "../lib/sidebar-items";
 
 const OPEN = { "--rail-open": 1 } as CSSProperties;
 const CLOSED = { "--rail-open": 0 } as CSSProperties;
@@ -101,13 +100,11 @@ function ChildRow({
 
 export function SidebarNav({
 	current,
-	items,
 	onGo,
 	rail = false,
 }: {
 	/** The address: `home`, `chat`, `site/leaderboards/seasons`. */
 	current: string;
-	items: readonly NavItem[];
 	onGo: (id: string) => void;
 	/** Icons only (a narrow window, #736): the name is the tooltip. */
 	rail?: boolean;
@@ -115,26 +112,20 @@ export function SidebarNav({
 	const layout = useNavLayout();
 	const customising = useCustomising();
 	const menuFor = useContextMenu();
-	const active = activeNav(items, current);
-	// The open item can't be hidden while it is open.
-	const open = active.top ?? current;
+	const places = useNavPlaces(current);
 	if (customising) {
-		return <SidebarCustomise current={open} items={items} />;
+		return <SidebarCustomise current={current} />;
 	}
 
-	const defaults = sidebarDefaults(items.map((item) => item.id));
-	const byId = new Map(items.map((item) => [item.id, item]));
-	const shown = sectionItems(defaults, layout, open).filter(
-		(item) => !item.hidden
-	);
-	const move = (id: string, delta: -1 | 1) => {
-		const next = moveBy(layout, defaults, id, delta, open);
+	const shown = places.rows("main");
+	const active = activeNav(shown, current);
+	const save = (next: typeof layout) => {
 		if (next && next !== layout) {
 			saveNavLayout(next);
 		}
 	};
 	const go = (item: NavItem) =>
-		item.site ? openSitePage(item.site) : onGo(item.id);
+		item.site ? openSitePage(item.site) : onGo(placeOfItem(item));
 
 	return (
 		<nav
@@ -153,27 +144,20 @@ export function SidebarNav({
 			<ul
 				className={cn("my-auto flex flex-col gap-0.5", rail && "items-center")}
 			>
-				{shown.map((item, at) => {
-					const nav = byId.get(item.id);
-					if (!nav) {
-						return null;
-					}
+				{shown.map((nav, at) => {
 					const menuItems = () =>
 						navMenuItems(
-							{ at, count: shown.length, locked: item.locked },
+							{ at, count: shown.length, locked: places.locked.has(nav.id) },
 							{
 								customise: () => setCustomising(true),
-								hide: () =>
-									saveNavLayout(
-										setHidden(layout, defaults, item.id, true, open)
-									),
-								move: (delta) => move(item.id, delta),
+								hide: () => save(hideItem(layout, places, nav.id, true)),
+								move: (delta) => save(stepItem(layout, places, nav.id, delta)),
 							}
 						);
-					const isOpen = active.top === item.id;
+					const isOpen = active.top === nav.id;
 					const here = isOpen && !active.child;
 					return (
-						<li key={item.id}>
+						<li key={nav.id}>
 							<button
 								aria-current={here ? "page" : undefined}
 								className={cn(

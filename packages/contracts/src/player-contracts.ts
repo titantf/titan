@@ -5,6 +5,11 @@
  */
 import { z } from "zod";
 
+import {
+	ITEM_REWARD_LIMITS as I,
+	itemRewardInputSchema,
+	itemRewardViewSchema,
+} from "./item-rewards";
 import { optionValues } from "./list-options";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
@@ -71,18 +76,23 @@ export type PlayerContractTaskInput = z.infer<
 	typeof playerContractTaskInputSchema
 >;
 
-/** POST /api/player-contracts. Money in cents; the reward is whole dollars. */
+/**
+ * POST /api/player-contracts. Money in cents; the reward is whole dollars,
+ * items, or both (0 cents needs at least one item).
+ */
 export const playerContractCreateSchema = z.object({
 	description: z
 		.string()
 		.max(L.descriptionMax * 2)
 		.default(""),
 	durationDays: z.number().int().min(L.durationMinDays).max(L.durationMaxDays),
+	/** Items every player who finishes gets, on top of the credits (#1496). */
+	itemRewards: z.array(itemRewardInputSchema).max(I.kindsMax).optional(),
 	name: z.string().max(L.nameMax * 2),
 	rewardCents: z
 		.number()
 		.int()
-		.min(L.rewardMinCents)
+		.min(0)
 		.max(L.rewardMaxCents)
 		.multipleOf(100, "The reward is whole dollars"),
 	runLimitHours: z
@@ -159,6 +169,8 @@ export const playerContractSummarySchema = z.object({
 	description: z.string(),
 	endsAt: z.string().nullable(),
 	id: z.string(),
+	/** Items one completion pays, on top of `rewardCents`. */
+	itemRewards: z.array(itemRewardViewSchema),
 	name: z.string(),
 	rewardCents: z.number().int(),
 	runLimitHours: z.number().int(),
@@ -186,10 +198,18 @@ export type PlayerContractEligibility = z.infer<
 	typeof playerContractEligibilitySchema
 >;
 
-/** Money of a contract: shown to its author and to staff only. */
+/**
+ * Money and held items of a contract: shown to its author and to staff only.
+ * The item counts are 0 when staff gave the items (nothing is held then).
+ */
 export const playerContractLedgerSchema = z.object({
 	escrowCents: z.number().int(),
 	feeCents: z.number().int(),
+	/** The author's copies still held for players who finish. */
+	itemsHeld: z.number().int(),
+	itemsPaid: z.number().int(),
+	/** Copies that went back to the author. */
+	itemsReturned: z.number().int(),
 	paidCents: z.number().int(),
 	poolCents: z.number().int(),
 	refundedCents: z.number().int(),
@@ -198,6 +218,7 @@ export type PlayerContractLedger = z.infer<typeof playerContractLedgerSchema>;
 
 export const playerContractCompletionSchema = z.object({
 	cents: z.number().int(),
+	itemRewards: z.array(itemRewardViewSchema),
 	name: z.string(),
 	paidAt: z.string(),
 	steamId: z.string(),
@@ -273,6 +294,8 @@ export type PlayerContractCreateResult = z.infer<
 export const playerContractActionResultSchema = z.object({
 	contract: playerContractSummarySchema,
 	refundedCents: z.number().int(),
+	/** Held copies that went back to the author. */
+	returnedItems: z.number().int(),
 });
 export type PlayerContractActionResult = z.infer<
 	typeof playerContractActionResultSchema

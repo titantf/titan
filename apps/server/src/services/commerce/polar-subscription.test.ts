@@ -8,10 +8,22 @@ import type {
 	PolarSubscription,
 	SubscriptionEvent,
 } from "@hype/auth/lib/polar-hooks";
-import { mongoose, PlusSubscriptionModel } from "@hype/db";
+import {
+	mongoose,
+	PaymentOrderModel,
+	PLUS_MONTH_MS,
+	PlusSubscriptionModel,
+} from "@hype/db";
 
-import { handleSubscription } from "./polar";
-import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
+import { handleOrderPaid, handleSubscription } from "./polar";
+import { handleOrderRefunded } from "./polar-refund";
+import {
+	makeUser,
+	type Oid,
+	polarOrder,
+	profileOf,
+	setupTestDb,
+} from "./test-helpers";
 
 setupTestDb("polar_subscription");
 
@@ -32,6 +44,7 @@ function subscription(
 	return {
 		cancelAtPeriodEnd: false,
 		currentPeriodEnd: new Date(Date.now() + 10 * DAY),
+		currentPeriodStart: new Date(Date.now() - 21 * DAY),
 		customer: { externalId: userId ? String(userId) : null },
 		id: `sub_${new mongoose.Types.ObjectId().toHexString()}`,
 		productId: IDS.titanPlus,
@@ -39,6 +52,27 @@ function subscription(
 		...fields,
 	} as unknown as PolarSubscription;
 }
+
+/** The payment of `sub`'s current period (or of `createdAt`). */
+const paymentFor = (
+	sub: PolarSubscription,
+	userId: Oid,
+	createdAt: Date = sub.currentPeriodStart
+) =>
+	PaymentOrderModel.create({
+		amountCents: 239,
+		createdAt,
+		currency: "usd",
+		fulfilment: { grantedMs: PLUS_MONTH_MS },
+		polarCustomerId: "cus_test",
+		polarOrderId: `ord_${new mongoose.Types.ObjectId().toHexString()}`,
+		polarProductId: IDS.titanPlus,
+		polarSubscriptionId: sub.id,
+		productName: "Titan+",
+		slug: "titan-plus",
+		status: "fulfilled",
+		userId,
+	});
 
 /** A user whose Titan+ runs `days` from now. */
 const plusUser = (days: number) =>
@@ -76,6 +110,7 @@ describe("handleSubscription", () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
 		const sub = subscription(userId);
+		await paymentFor(sub, userId);
 		await handleSubscription(sub, "active", IDS);
 		await handleSubscription(sub, "revoked", IDS);
 		const after = await plusUntilMs(userId);
@@ -97,6 +132,7 @@ describe("handleSubscription", () => {
 	test("active/canceled after a revocation keep revokedAt and grant no time back", async () => {
 		const userId = await plusUser(30);
 		const sub = subscription(userId);
+		await paymentFor(sub, userId);
 		await handleSubscription(sub, "revoked", IDS);
 		const revoked = await PlusSubscriptionModel.findOne({
 			polarSubscriptionId: sub.id,
@@ -138,6 +174,7 @@ describe("handleSubscription", () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
 		const sub = subscription(userId);
+		await paymentFor(sub, userId);
 		const events: SubscriptionEvent[] = [
 			"active",
 			"canceled",
@@ -174,9 +211,99 @@ describe("handleSubscription", () => {
 		expect(await plusUntilMs(userId)).toBe(before);
 	});
 
+	test("a failed renewal takes nothing: nobody paid for the new period", async () => {
+		const userId = await plusUser(40);
+		const before = await plusUntilMs(userId);
+		// Polar moved the period on, the card failed, and it gave up.
+		const sub = subscription(userId, {
+			currentPeriodEnd: new Date(Date.now() + 28 * DAY),
+			currentPeriodStart: new Date(Date.now() - 3 * DAY),
+		});
+		await paymentFor(sub, userId, new Date(Date.now() - 34 * DAY));
+		await handleSubscription(
+			{ ...sub, status: "past_due" } as PolarSubscription,
+			"updated",
+			IDS
+		);
+		expect((await rowOf(sub.id))?.status).toBe("past_due");
+		await handleSubscription(sub, "revoked", IDS);
+		expect(await plusUntilMs(userId)).toBe(before);
+		expect((await rowOf(sub.id))?.takenMs).toBe(0);
+	});
+
+	test("a refund and a revocation of one payment take its time once, in any order", async () => {
+		for (const first of ["refund", "revoke"]) {
+			// 60 days of other Titan+ (keys, coupons) that must stay.
+			// biome-ignore lint/performance/noAwaitInLoops: two independent runs, one by one
+			const userId = await plusUser(60);
+			const before = await plusUntilMs(userId);
+			const sub = subscription(userId, {
+				currentPeriodEnd: new Date(Date.now() + 31 * DAY),
+				currentPeriodStart: new Date(),
+			});
+			const order = polarOrder(userId, {
+				billingReason: "subscription_cycle",
+				netAmount: 199, // 239 with the tax in it
+				productId: IDS.titanPlus,
+				subscriptionId: sub.id,
+				taxAmount: 40,
+				totalAmount: 239,
+			});
+			await handleOrderPaid(order, IDS);
+			expect(await plusUntilMs(userId)).toBe(before + PLUS_MONTH_MS);
+			const refund = () =>
+				handleOrderRefunded({
+					...order,
+					refundedAmount: 199,
+					refundedTaxAmount: 40,
+				});
+			const revoke = () => handleSubscription(sub, "revoked", IDS);
+			await (first === "refund" ? refund() : revoke());
+			await (first === "refund" ? revoke() : refund());
+			expect(Math.abs((await plusUntilMs(userId)) - before)).toBeLessThan(
+				SLACK
+			);
+			expect((await rowOf(sub.id))?.takenMs).toBe(0);
+		}
+	});
+
+	test("updated moves the renewal date and brings a resumed plan back", async () => {
+		const userId = await plusUser(30);
+		const before = await plusUntilMs(userId);
+		const sub = subscription(userId);
+		await handleSubscription(
+			at(sub, new Date(Date.now() - DAY), { cancelAtPeriodEnd: true }),
+			"canceled",
+			IDS
+		);
+		const next = new Date(Date.now() + 41 * DAY);
+		await handleSubscription(
+			at(sub, new Date(), { currentPeriodEnd: next }),
+			"updated",
+			IDS
+		);
+		const row = await rowOf(sub.id);
+		expect(row?.cancelAtPeriodEnd).toBe(false);
+		expect(row?.currentPeriodEnd?.getTime()).toBe(next.getTime());
+		expect(await plusUntilMs(userId)).toBe(before);
+	});
+
+	test("the first events of a new subscription can arrive together", async () => {
+		const userId = await plusUser(30);
+		const sub = subscription(userId);
+		await Promise.all([
+			handleSubscription(sub, "active", IDS),
+			handleSubscription(sub, "updated", IDS),
+			handleSubscription(sub, "updated", IDS),
+		]);
+		expect((await rowOf(sub.id))?.status).toBe("active");
+	});
+
 	test("never shortens below now", async () => {
 		const userId = await plusUser(2);
-		await handleSubscription(subscription(userId), "revoked", IDS);
+		const sub = subscription(userId);
+		await paymentFor(sub, userId);
+		await handleSubscription(sub, "revoked", IDS);
 		const after = await plusUntilMs(userId);
 		expect(after).toBeLessThanOrEqual(Date.now());
 		expect(after).toBeGreaterThan(Date.now() - SLACK);

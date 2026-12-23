@@ -38,6 +38,20 @@ export const ARM_WAY: Vec3 = [
 	Math.cos(CAMERA.yaw) * Math.cos(CAMERA.pitch),
 ];
 
+/** Floors ahead that decide which way a tower leans on the start screen. */
+export const LEAN_FLOORS = 4;
+
+/**
+ * How far right the scene stands while the start or the result panel covers
+ * the left of a wide screen, as a share of its width. `lean` is where the
+ * tower goes over the next floors, in tiles: one that climbs to the left
+ * would stand behind the words, so it starts farther right; one that climbs
+ * to the right already keeps clear.
+ */
+export function panelAside(lean: number): number {
+	return Math.min(0.3, Math.max(0, 0.16 - lean * 0.04));
+}
+
 /** Room left between the hull and a crate it stands beside. */
 const GAP = 0.06;
 

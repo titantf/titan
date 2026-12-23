@@ -23,6 +23,7 @@ import {
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 
+import { shownRole } from "../../lib/staff-buttons";
 import type { EntryDoc, EventDoc, Id, ParcelDoc, SantaActor } from "./common";
 import { loadGiftDefs, toParcelItem } from "./gift-rules";
 import { currentEvent, scheduleOf, stageOf } from "./schedule";
@@ -148,7 +149,7 @@ async function viewerState(
 		incoming: null,
 		outgoing: null,
 		recipient: null,
-		staff: hasRole(actor.role, "mod"),
+		staff: hasRole(shownRole(actor.role), "mod"),
 	};
 	if (!event) {
 		return base;

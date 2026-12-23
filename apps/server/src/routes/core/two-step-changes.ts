@@ -4,14 +4,13 @@ import {
 	type ConfirmMethod,
 	RECOVERY_CODE_COUNT,
 	TWO_STEP_QUIET_MINUTES,
-	TWO_STEP_REPLACE_MINUTES,
 	type TwoStepChanged,
 	type TwoStepStatus,
 } from "@hype/contracts/two-step";
 import { log } from "evlog";
 
 import { errorMessage, notFound } from "../../lib/errors";
-import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
+import { isFreshSignIn, reauthRequired } from "../../lib/fresh-sign-in";
 import {
 	type AppContext,
 	currentUser,
@@ -22,7 +21,7 @@ import { staffActorOf } from "../../lib/staff-audit";
 import {
 	confirmAlways,
 	confirmRequired,
-	ownerNeeded,
+	emailNeeded,
 	recentlyConfirmed,
 } from "../../lib/staff-gate";
 import { activeStaff } from "../../services/admin/ban-review-notify";
@@ -31,6 +30,7 @@ import { notify } from "../../services/core/notifications";
 import { LOCK_MINUTES, WrongTwoStepCode } from "../../services/two-step/checks";
 import { type StaffGate, staffGateFor } from "../../services/two-step/policy";
 import { loadProof, recordProof } from "../../services/two-step/proofs";
+import { setupEmailOf } from "../../services/two-step/setup-email";
 import {
 	clearIfNoMethod,
 	confirmMethodsOf,
@@ -69,13 +69,27 @@ export const accountName = (c: AppContext): string =>
 async function gateNow(c: AppContext): Promise<StaffGate> {
 	const before = c.get("staffGate") as StaffGate;
 	const { sessionId, userId } = whoOf(c);
-	const user = currentUser(c);
-	const steamId = (user.steamId as string | null | undefined) ?? null;
-	const now = await staffGateFor(
-		{ id: userId, role: before.role, steamId },
-		sessionId
-	);
+	const now = await staffGateFor({ id: userId, role: before.role }, sessionId);
 	return now ?? before;
+}
+
+/**
+ * Signed in with Steam in the last 10 minutes, and after the account became
+ * staff: a player's session may have started with a sign-in link by email.
+ */
+function isNewSignIn(c: AppContext, row: StoredTwoStep | null): boolean {
+	const session = c.get("session");
+	const after = row?.setupSignInAfter;
+	return (
+		isFreshSignIn(session) &&
+		!(session && after && new Date(session.createdAt) <= after)
+	);
+}
+
+export function requireNewSignIn(c: AppContext, row: StoredTwoStep | null) {
+	if (!isNewSignIn(c, row)) {
+		throw reauthRequired();
+	}
 }
 
 export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
@@ -85,13 +99,14 @@ export async function statusOf(c: AppContext): Promise<TwoStepStatus> {
 		loadTwoStep(userId),
 		loadProof(sessionId, userId),
 	]);
+	const email = await setupEmailOf({ sessionId, userId }, row);
 	const until = proof ? quietUntil(proof.confirmedAt) : null;
 	return {
 		app: row?.app ? { enabledAt: row.app.enabledAt.toISOString() } : null,
 		confirmedUntil: until && until > new Date() ? until.toISOString() : null,
+		email,
 		enforceAt: gate.enforceAt?.toISOString() ?? null,
-		freshSignIn: isFreshSignIn(c.get("session")),
-		needsOwner: gate.needsOwner,
+		freshSignIn: isNewSignIn(c, row),
 		passkeys: (row?.passkeys ?? []).map((key) => ({
 			createdAt: key.createdAt.toISOString(),
 			id: String(key._id),
@@ -125,18 +140,23 @@ async function ownGate(
 }
 
 /**
- * Before a change: a check when a method exists. Else a fresh Steam sign-in,
- * and once the notice is over also an open setup time: a Steam account alone
- * never opens staff tools.
+ * Before a change: a check when a method exists. Else a new Steam sign-in and,
+ * with a confirmed email, the code sent there. After that code the session may
+ * finish the setup even when the Steam sign-in gets older than 10 minutes.
  */
 export async function allowChange(
 	c: AppContext
 ): Promise<StoredTwoStep | null> {
-	const row = await loadTwoStep(whoOf(c).userId);
+	const who = whoOf(c);
+	const row = await loadTwoStep(who.userId);
 	if (!hasMethod(row)) {
-		await requireFreshSignIn(c, () => Promise.resolve());
-		if ((await gateNow(c)).needsOwner) {
-			throw ownerNeeded();
+		const email = await setupEmailOf(who, row);
+		if (email?.state === "done") {
+			return row;
+		}
+		requireNewSignIn(c, row);
+		if (email) {
+			throw emailNeeded();
 		}
 		return row;
 	}
@@ -177,9 +197,9 @@ export async function tell(c: AppContext, action: string, message: string) {
 }
 
 /**
- * The first second step of a staff account rests on the Steam sign-in alone,
- * so every other owner hears about it and can reset it. When there is no
- * other owner, the rest of the staff does.
+ * The first second step of a staff account rests on the Steam sign-in and the
+ * account's email, so every other owner hears about it and can reset it. When
+ * there is no other owner, the rest of the staff does.
  */
 async function tellOwners(c: AppContext, what: string) {
 	const { userId } = whoOf(c);
@@ -266,7 +286,7 @@ export async function removed(
 	const status = await statusOf(c);
 	const next =
 		status.state === "setup"
-			? `Staff tools stay closed until you add one again. You can do that yourself for ${TWO_STEP_REPLACE_MINUTES} minutes; after that an owner has to allow it.`
+			? "Staff tools stay closed until you add one again: open any staff page to do it."
 			: "Add one again to keep your account safe.";
 	await tell(
 		c,

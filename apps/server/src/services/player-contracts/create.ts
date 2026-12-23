@@ -4,7 +4,8 @@
 // PlayerContractAuthor row, so the open-contract and daily limits cannot be
 // raced: it debits the pool (escrow) and the fee (burned), writes the
 // Contract, its game meta and task templates, and the PlayerContract, then
-// publishes it at once for a trusted author or queues it for review.
+// publishes it at once for a trusted author or queues it for review. Reward
+// items (#1496) the author offers are held in the same transaction.
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractCreateInput,
@@ -22,9 +23,11 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
+import { logStaffAction } from "../admin/logs";
 import { toSummaries } from "./dto";
 import { contractInvalid, PlayerContractError } from "./errors";
 import { authorReasons, standingOf } from "./gates";
+import { copiesOf, holdItemsFor, prepareItems, type StaffGiver } from "./items";
 import { buildTasks } from "./law";
 import { fundContract, usd } from "./money";
 import { goLive, isTrustedAuthor } from "./state";
@@ -57,7 +60,9 @@ export async function fundedToday(
 export async function createPlayerContract(
 	userId: string,
 	input: PlayerContractCreateInput,
-	now = new Date()
+	now = new Date(),
+	/** Set for staff: they give catalogue items instead of their own. */
+	staff: StaffGiver | null = null
 ): Promise<PlayerContractCreateResult> {
 	const standing = await standingOf(userId, now);
 	const gates = standing ? authorReasons(standing) : ["Profile not found."];
@@ -69,6 +74,13 @@ export async function createPlayerContract(
 			{ reasons: gates }
 		);
 	}
+	const rewards = input.itemRewards ?? [];
+	if (input.rewardCents < L.rewardMinCents && rewards.length === 0) {
+		throw contractInvalid(
+			"Add credits or at least one item as the reward.",
+			"rewardCents"
+		);
+	}
 	const text = cleanContractText(input);
 	const tasks = await buildTasks(input.tasks, input.runLimitHours);
 	const cost = playerContractCost(input.rewardCents, input.slots);
@@ -78,6 +90,7 @@ export async function createPlayerContract(
 			"slots"
 		);
 	}
+	const items = await prepareItems(rewards, input.slots, staff);
 	const authorId = new mongoose.Types.ObjectId(userId);
 	const authorName = authorDisplayName(standing.name);
 	const created = await withTransaction(async (session) => {
@@ -140,6 +153,21 @@ export async function createPlayerContract(
 		);
 		const pcId = new mongoose.Types.ObjectId();
 		const balance = await fundContract(authorId, pcId, cost, session);
+		await holdItemsFor(
+			pcId,
+			{ steamId: standing.steamId, userId: authorId },
+			items,
+			input.slots,
+			now,
+			session
+		);
+		if (staff && items.lines.length > 0) {
+			await logStaffAction(
+				staff.actor,
+				`posted player contract "${text.name}" (${String(pcId)}) paying ${items.text} to each of ${input.slots} players`,
+				{ session }
+			);
+		}
 		await PlayerContractModel.create(
 			[
 				{
@@ -153,6 +181,8 @@ export async function createPlayerContract(
 					durationDays: input.durationDays,
 					escrowCents: cost.poolCents,
 					feeCents: cost.feeCents,
+					itemRewards: items.lines,
+					itemsHeld: items.held,
 					name: text.name,
 					poolCents: cost.poolCents,
 					rewardCents: input.rewardCents,
@@ -178,6 +208,8 @@ export async function createPlayerContract(
 		action: "workshop_contracts.created",
 		workshopContract: {
 			id: String(created.pcId),
+			itemsHeld: items.held ? copiesOf(items.lines) * input.slots : 0,
+			itemsPerPlayer: copiesOf(items.lines),
 			targets: tasks.map(
 				(t) =>
 					[

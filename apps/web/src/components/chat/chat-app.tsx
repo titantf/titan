@@ -1,6 +1,7 @@
 "use client";
 
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
+import type { SponsorLine } from "@hype/contracts/sponsor-lines";
 import { Button } from "@hype/ui/components/button";
 import { ResizeHandle } from "@hype/ui/components/resize-handle";
 import { useResizablePane } from "@hype/ui/hooks/use-resizable-pane";
@@ -24,7 +25,9 @@ import { chatHref } from "./channel-identity";
 import { ChannelListPane } from "./channel-list-pane";
 import { ChannelView } from "./channel-view";
 import { CHAT_VIEW, CHAT_VIEW_OPEN } from "./page-skeletons";
+import { SponsorSlot } from "./sponsor-line";
 import { findChannel, useChatChannels } from "./use-chat-channels";
+import { useSponsorLine } from "./use-sponsor-line";
 
 const LIST_PANE_ID = "chat-list";
 /** From `md`, where both panes show; a phone's list is the whole page. */
@@ -108,14 +111,18 @@ function Welcome({ onStart }: { onStart: () => void }) {
 export function ChatApp({
 	initialChannel = null,
 	initialListWidth = null,
+	initialSponsor = null,
 }: {
 	initialChannel?: string | null;
 	/** The channel list's saved width, from its cookie. */
 	initialListWidth?: number | null;
+	/** The sponsor line running when the page loaded (#99). */
+	initialSponsor?: SponsorLine | null;
 }) {
 	const [activeId, setActiveId] = useState<string | null>(initialChannel);
 	const channels = useChatChannels();
 	const active = findChannel(channels.data, activeId);
+	const sponsor = useSponsorLine(initialSponsor);
 
 	// Keep the address in step, so a reload or a shared link opens the same channel.
 	useEffect(() => {
@@ -159,6 +166,9 @@ export function ChatApp({
 			>
 				{activeId ? (
 					<ChannelView
+						aboveComposer={
+							<SponsorSlot line={sponsor.line} onClose={sponsor.close} />
+						}
 						channel={active}
 						channelId={activeId}
 						key={activeId}

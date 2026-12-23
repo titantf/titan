@@ -1,42 +1,72 @@
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 
+import {
+	ACTION_PATH,
+	SETUP_PATH,
+} from "@/components/security/two-step/destination";
 import { SessionCheck } from "@/components/security/two-step/session-check";
-import { StaffTwoStepBlocked } from "@/components/security/two-step/staff-notice";
+import {
+	TwoStepDone,
+	TwoStepSetupPage,
+} from "@/components/security/two-step/setup-page";
 import { PageContainer } from "@/components/site/page-header";
-import { adminPathOf } from "@/lib/admin-path";
+import { ADMIN_HOME, adminPathOf } from "@/lib/admin-path";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Confirm it's you" };
+export const metadata: Metadata = { ...NOINDEX, title: "Two-step sign-in" };
+
+type Search = Record<"for" | "next", string | string[] | undefined>;
+
+/** The page to go on to; null when the address names none. */
+function askedFor(search: Search): string | null {
+	if (search.for === "action") {
+		return ACTION_PATH;
+	}
+	return search.next === undefined ? null : adminPathOf(search.next);
+}
 
 /**
- * Where the staff console sends a staff member whose session has not passed
- * the second step yet (#484): the check, or the way to set one up.
+ * Where a staff page or a staff button sends a staff member whose session has
+ * not passed the second step yet (#484): the setup, or the check. The link in
+ * the setup email opens it without a query.
  */
 export default async function TwoStepPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ next?: string | string[] }>;
+	searchParams: Promise<Search>;
 }) {
-	const next = adminPathOf((await searchParams).next);
+	const asked = askedFor(await searchParams);
 	const me = await getMe();
 	if (!me) {
-		redirect(`/login?callbackURL=${encodeURIComponent(next)}`);
+		redirect(`/login?callbackURL=${encodeURIComponent(asked ?? SETUP_PATH)}`);
 	}
-	if (me.twoStep?.state === "setup") {
+	if (!me.twoStep) {
+		redirect("/");
+	}
+	const { enforceAt, state } = me.twoStep;
+	if (state === "confirm") {
 		return (
 			<PageContainer>
-				<StaffTwoStepBlocked />
+				<SessionCheck next={asked ?? ADMIN_HOME} />
 			</PageContainer>
 		);
 	}
-	if (me.twoStep?.state !== "confirm") {
-		redirect((me.twoStep ? next : "/") as Route);
+	// Before staff need a second step, the email's link still leads here.
+	if (state === "setup" || (asked === null && enforceAt === null)) {
+		return (
+			<PageContainer>
+				<TwoStepSetupPage accountName={me.user.name} destination={asked} />
+			</PageContainer>
+		);
 	}
-	return (
-		<PageContainer>
-			<SessionCheck next={next} />
-		</PageContainer>
-	);
+	if (asked === ACTION_PATH) {
+		return (
+			<PageContainer>
+				<TwoStepDone />
+			</PageContainer>
+		);
+	}
+	redirect((asked ?? ADMIN_HOME) as Route);
 }

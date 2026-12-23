@@ -24,29 +24,61 @@ const SIZES = {
 	"1440": { height: 900, width: 1440 },
 } as const;
 
-/** Ends the days new staff get to set up, for everybody who has them. */
-const END_SETUP_TIME = `
+/** The demo database for a few lines of server code; `user` is KEY's. */
+const PRELUDE = `
 	const { ENV } = await import("./src/env.server");
 	const { assertTestSessionsAllowed } = await import(
 		"./src/scripts/lib/test-session"
 	);
 	assertTestSessionsAllowed(ENV);
-	const { createDb, mongoose, TwoStepModel } = await import("@hype/db");
-	await createDb(ENV);
-	const { modifiedCount } = await TwoStepModel.updateMany(
-		{ setupAllowedUntil: { $gt: new Date() } },
-		{ $set: { setupAllowedUntil: new Date(Date.now() - 1000) } }
+	const db = await import("@hype/db");
+	const { DEMO_PEOPLE, demoSteamId } = await import(
+		"./src/scripts/seed-demo/data"
 	);
-	await mongoose.disconnect();
-	console.log("ended " + modifiedCount);
+	await db.createDb(ENV);
+	const index = DEMO_PEOPLE.findIndex((p) => p.key === process.env.KEY);
+	const user = await db.UserModel.findOne({ steamId: demoSteamId(index) });
+`;
+const END = `
+	await db.mongoose.disconnect();
 	process.exit(0);
 `;
+const CONFIRM_EMAIL = `
+	const address = process.env.ADDRESS;
+	await db.ProfileModel.updateOne(
+		{ userId: user._id },
+		{ $set: { contactEmail: address } }
+	);
+	await db.EmailAddressModel.updateOne(
+		{ userId: user._id },
+		{ $set: { address, verifiedAt: new Date() } },
+		{ upsert: true }
+	);
+`;
+const READ_CODE = `
+	const mail = await db.EmailOutboxModel.findOne({
+		kind: "two-step-setup",
+		userId: user._id,
+	}).sort({ createdAt: -1 });
+	console.log("code=" + mail?.data.code);
+`;
+const AGE_SESSIONS = `
+	await db.SessionModel.collection.updateMany(
+		{ userId: user._id },
+		{ $set: { createdAt: new Date(Date.now() - 60 * 60_000) } }
+	);
+`;
+const MAILED_CODE = /code=([A-Z0-9]{5}-[A-Z0-9]{5})/;
 
-function inServer(what: string, args: readonly string[]): string {
+function inServer(
+	what: string,
+	args: readonly string[],
+	extra: Record<string, string> = {}
+): string {
 	const result = spawnSync("bun", args, {
 		cwd: SERVER_DIR,
 		encoding: "utf8",
-		env: { ...process.env, HYPE_TEST_SESSIONS: "true" },
+		env: { ...process.env, ...extra, HYPE_TEST_SESSIONS: "true" },
 	});
 	if (result.status !== 0) {
 		throw new Error(`${what}: ${result.stdout}${result.stderr}`);
@@ -54,15 +86,32 @@ function inServer(what: string, args: readonly string[]): string {
 	return result.stdout;
 }
 
+const inDatabase = (
+	what: string,
+	code: string,
+	extra: Record<string, string>
+) => inServer(what, ["-e", `${PRELUDE}${code}${END}`], extra);
+
+/** Gives a demo account a contact email that it has confirmed. */
+export const confirmEmail = (key: string, address: string): string =>
+	inDatabase("confirm an email", CONFIRM_EMAIL, { ADDRESS: address, KEY: key });
+
+/** The code in the last setup mail to a demo account. */
+export function mailedCode(key: string): string {
+	const said = inDatabase("read the mail", READ_CODE, { KEY: key });
+	const code = MAILED_CODE.exec(said)?.[1];
+	if (!code) {
+		throw new Error(`no setup mail for ${key}: ${said}`);
+	}
+	return code;
+}
+
+/** As if the demo account had signed in with Steam an hour ago. */
+export const ageSessions = (key: string): string =>
+	inDatabase("age the sessions", AGE_SESSIONS, { KEY: key });
+
 const serverScript = (name: string, args: readonly string[]): string =>
 	inServer(`${name} ${args[0]}`, [`src/scripts/${name}.ts`, ...args]);
-
-/**
- * The demo data makes its staff minutes before this walk, so they still have
- * the days that new staff get. This makes them staff of long ago.
- */
-export const endSetupTime = (): string =>
-	inServer("end the setup time", ["-e", END_SETUP_TIME]);
 
 /** The script an owner runs on the server (scripts/two-step.ts), for real. */
 export const twoStepScript = (...args: string[]): string =>
@@ -157,6 +206,7 @@ export async function addPasskeyDevice(page: Page) {
 /** The page as it is now, light and dark, on a desktop and on a phone. */
 export async function shoot(page: Page, name: string) {
 	mkdirSync(SHOTS, { recursive: true });
+	const before = page.viewportSize() ?? SIZES["1440"];
 	for (const theme of ["dark", "light"] as const) {
 		// As another tab would tell it: the page keeps its state.
 		await page.evaluate((value) => {
@@ -175,5 +225,5 @@ export async function shoot(page: Page, name: string) {
 			});
 		}
 	}
-	await page.setViewportSize(SIZES["1440"]);
+	await page.setViewportSize(before);
 }

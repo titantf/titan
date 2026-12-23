@@ -16,6 +16,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { cardPlan } from "../../services/commerce/card-plan";
 import { startCheckout } from "../../services/commerce/checkout";
 import {
 	SITE_TRADE_URL,
@@ -40,12 +41,14 @@ export const plusRoutes = new Hono<AppEnv>()
 	/** GET /plus → public page data (+ viewer status when signed in). */
 	.get("/plus", async (c) => {
 		const user = c.get("user");
-		const [top, goal, status] = await Promise.all([
+		const [top, goal, status, plan] = await Promise.all([
 			topSubscribers(10),
 			monthlyGoal(),
 			user ? plusStatus(user.id).catch(() => null) : Promise.resolve(null),
+			cardPlan(polarProductIds.titanPlus),
 		]);
 		return c.json({
+			cardPlan: plan,
 			checkoutAvailable: Boolean(polarProductIds.titanPlus),
 			goal,
 			status,

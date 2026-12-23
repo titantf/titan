@@ -69,11 +69,14 @@ const randomHalf = (): string =>
 		() => RECOVERY_CODE_ALPHABET[randomInt(RECOVERY_CODE_ALPHABET.length)]
 	).join("");
 
+/** One code to read and type: XXXXX-XXXXX, about 49 bits. */
+export const newTypedCode = (): string => `${randomHalf()}-${randomHalf()}`;
+
 /** Ten new codes, all different. */
 export function newRecoveryCodes(): string[] {
 	const codes = new Set<string>();
 	while (codes.size < RECOVERY_CODE_COUNT) {
-		codes.add(`${randomHalf()}-${randomHalf()}`);
+		codes.add(newTypedCode());
 	}
 	return [...codes];
 }
@@ -84,11 +87,21 @@ const NOT_CODE = /[^A-Z0-9]/g;
 export const cleanRecoveryCode = (typed: string): string =>
 	typed.toUpperCase().replace(NOT_CODE, "");
 
+const hashTyped = (use: string, bound: string, typed: string, secret: string) =>
+	createHmac("sha256", keyFor(secret, use))
+		.update(`${bound}:${cleanRecoveryCode(typed)}`)
+		.digest("base64url");
+
 export const hashRecoveryCode = (
 	typed: string,
 	userId: string,
 	appSecret: string
+): string => hashTyped("recovery", userId, typed, appSecret);
+
+/** The code of a setup email, bound to the account and the session. */
+export const hashSetupCode = (
+	typed: string,
+	who: { sessionId: string; userId: string },
+	appSecret: string
 ): string =>
-	createHmac("sha256", keyFor(appSecret, "recovery"))
-		.update(`${userId}:${cleanRecoveryCode(typed)}`)
-		.digest("base64url");
+	hashTyped("setup-email", `${who.userId}:${who.sessionId}`, typed, appSecret);

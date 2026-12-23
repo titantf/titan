@@ -187,8 +187,9 @@ Layout (`apps/web/e2e`):
   gives the two moderators their record. No application is sent.
 - `two-step/two-step.spec.ts` (`E2E_TWO_STEP=1 bun run test:e2e -- --project
   two-step`; CI: `e2e-one.yml` with suite `two-step`): staff two-step sign-in
-  with the real server script, from the notice to an owner who lost their
-  phone, and its screenshots. It switches the rule on for the whole site, so it
+  with the real server script, from an owner with nothing set up to a lost
+  phone, with the code by email and a moderation button on a post, and its
+  screenshots. It switches the rule on for the whole site, so it
   runs alone and is no part of a full run.
 - `flows/ux.spec.ts` — UX regressions: the ⌘K / Ctrl K palette opens by click
   and keyboard without the error boundary, one `<main>` + a "Skip to content"

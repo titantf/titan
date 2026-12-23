@@ -24,6 +24,37 @@ void Economy_XpCounterKey(const char[] reason, char[] key, int maxlen, bool afkV
 	Format(key, maxlen, "xp:%s%s", reason, afkVictim ? ":afkVictim" : "");
 }
 
+/**
+ * What the XP hint calls the reasons that other plugins send through
+ * TitanEconomy_AwardXP. A new reason needs a line here
+ * (scripts/game/xp-reason-labels.test.ts finds the ones without).
+ */
+static const char g_sReasonLabels[][][] =
+{
+	{ "endgameItem", "Collected End Game Item" },
+	{ "escaped", "Escaped" },
+	{ "giantAssist", "Special Robot: Assist" },
+	{ "giantKill", "Special Robot Destroyed" },
+	{ "oddity", "Oddity Collected" },
+	{ "pageCollected", "Page Collected" },
+	{ "revive", "Revived Teammate" },
+	{ "tribute", "Paid Tribute" }
+};
+
+/** The hint label of such a reason; one without a label is a plain "Bonus", never its internal name. */
+void Economy_ReasonLabel(const char[] reason, char[] label, int maxlen)
+{
+	for (int i = 0; i < sizeof(g_sReasonLabels); i++)
+	{
+		if (StrEqual(reason, g_sReasonLabels[i][0]))
+		{
+			strcopy(label, maxlen, g_sReasonLabels[i][1]);
+			return;
+		}
+	}
+	strcopy(label, maxlen, "Bonus");
+}
+
 /** The career stat counter `stat:<key>`. */
 void Economy_StatCounterKey(const char[] stat, char[] key, int maxlen)
 {

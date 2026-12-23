@@ -13,6 +13,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { shownRole } from "../../lib/staff-buttons";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { type Actor, isModerator, notifyUser, toObjectId } from "./common";
 import { requestRemoval } from "./publish/request";
@@ -81,7 +82,7 @@ export function audioView(
 		bytes: upload.bytes,
 		canDownload: live && mayDownload(actor, upload),
 		canListen: live && mayListen(actor, upload, submission),
-		canRemove: live && isModerator(actor?.role),
+		canRemove: live && isModerator(shownRole(actor?.role)),
 		durationMs: upload.durationMs,
 		id: String(upload._id),
 		removed,

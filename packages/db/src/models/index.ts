@@ -98,6 +98,8 @@ export * from "./role-levels";
 export * from "./seasonal-events";
 export * from "./seasons";
 export * from "./secret-santa";
+// When a player last looked at each part of the site (#1559).
+export * from "./section-seen";
 // Real game-server cost per month and daily exchange rates (#954).
 export * from "./server-costs";
 export * from "./server-live";
@@ -116,8 +118,11 @@ export * from "./social-blocks";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";
+export * from "./social-news";
 export * from "./social-pending-replies";
 export * from "./social-post-visibility";
+// The labelled sponsor line in the game chat and on the chat page (#99).
+export * from "./sponsor-lines";
 // Sponsored game servers by GameServer id (#672).
 export * from "./sponsored-servers";
 export * from "./staff-email";
@@ -155,6 +160,7 @@ export * from "./updates";
 export * from "./votes";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-missions";
 export * from "./workshop-placements";
 export * from "./workshop-publishes";
 export * from "./workshop-social";

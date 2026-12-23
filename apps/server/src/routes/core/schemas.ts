@@ -40,6 +40,10 @@ export const meResponse = z.object({
 		.nullable()
 		.optional()
 		.describe("The Contributor mark beside the player's name; null without"),
+	inGame: z
+		.boolean()
+		.optional()
+		.describe("Signed in from the game: some actions need Steam (403 SCOPE)"),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
 	newItems: z

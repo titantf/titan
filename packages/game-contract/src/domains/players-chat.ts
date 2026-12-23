@@ -426,3 +426,24 @@ export const TradePostBroadcastResponse = z.object({
 export type TradePostBroadcastResponse = z.infer<
 	typeof TradePostBroadcastResponse
 >;
+
+/**
+ * `GET /players/:id/sponsor-line` (#99): the sponsor line titan-chat prints as
+ * "Sponsor <sponsor>: <text> <link>". `line` is null when none runs, for a
+ * Titan+ member and for a player known to be under 18. The lengths are bytes
+ * and keep the whole line inside TF2's 254 byte chat line.
+ */
+export const PlayerSponsorLineResponse = z.object({
+	line: z
+		.object({
+			id: z.string(),
+			/** The address without "https://". */
+			link: z.string().max(64),
+			sponsor: z.string().max(32),
+			text: z.string().max(90),
+		})
+		.nullable(),
+});
+export type PlayerSponsorLineResponse = z.infer<
+	typeof PlayerSponsorLineResponse
+>;

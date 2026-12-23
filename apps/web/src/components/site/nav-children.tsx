@@ -8,6 +8,8 @@ import type { NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import { NavFlyout } from "./nav-flyout";
+import { flyoutMark, NavMark } from "./nav-mark";
+import { OutsideMark } from "./outside-mark";
 
 /**
  * Whether a group of the sidebar tree is open: on the open page's trail
@@ -66,6 +68,8 @@ function TreeItem({
 		>
 			<span className={ICON_BOX} />
 			<span className="rail-label rail-tree-label">{child.title}</span>
+			<NavMark className="rail-label ml-2" page={child} />
+			<OutsideMark className="rail-label ml-2" href={child.href} />
 			<span aria-hidden="true" className="rail-tree-mark" />
 		</IntentLink>
 	);
@@ -73,6 +77,7 @@ function TreeItem({
 		<li className="relative" style={{ "--d": depth } as CSSProperties}>
 			{pages.length > 0 ? (
 				<NavFlyout
+					aside={flyoutMark(pages)}
 					expanded={expanded}
 					href={child.href}
 					items={pages}

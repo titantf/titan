@@ -7,15 +7,9 @@
 export const TWO_STEP_SETUP_CODE = "TWO_STEP_SETUP";
 /** 403: confirm with the second step, then send the same request again. */
 export const TWO_STEP_CONFIRM_CODE = "TWO_STEP_REQUIRED";
-/** 403: the time to add a first method is over, an owner has to allow it. */
-export const TWO_STEP_OWNER_CODE = "TWO_STEP_OWNER_NEEDED";
+/** 403: a first method also needs the code from the account's own email. */
+export const TWO_STEP_EMAIL_CODE = "TWO_STEP_EMAIL_NEEDED";
 
-/** Existing staff get this long from the notice to the day it is required. */
-export const TWO_STEP_NOTICE_DAYS = 3;
-/** A new staff role or a reset gives this long to add the first method. */
-export const TWO_STEP_SETUP_DAYS = 3;
-/** Who removed their own last method can add one again for this long. */
-export const TWO_STEP_REPLACE_MINUTES = 60;
 /** After one check, critical actions on that session stay quiet this long. */
 export const TWO_STEP_QUIET_MINUTES = 30;
 /** A check opens the admin pages on that session for this long. */
@@ -24,6 +18,13 @@ export const TWO_STEP_SESSION_DAYS = 14;
 /** Authenticator app codes: RFC 6238 defaults, which every app supports. */
 export const TOTP_DIGITS = 6;
 export const TOTP_PERIOD_SECONDS = 30;
+
+/** The one-time code in the setup email works this long. */
+export const SETUP_EMAIL_MINUTES = 15;
+/** After it was used, that session may add its first method this long. */
+export const SETUP_EMAIL_OPEN_MINUTES = 30;
+/** A new setup email at most this often. */
+export const SETUP_EMAIL_RESEND_SECONDS = 120;
 
 /** Recovery codes: ten of XXXXX-XXXXX, without letters that look alike. */
 export const RECOVERY_CODE_COUNT = 10;
@@ -37,19 +38,18 @@ export const PASSKEY_NAME_MAX = 40;
 /**
  * Where a staff session stands:
  * - `ok`: confirmed on this session (or the rule is not switched on);
- * - `notice`: nothing set up yet, still inside the notice time;
  * - `confirm`: set up, not confirmed on this session yet;
- * - `setup`: nothing set up and the notice time is over (or never applied).
- * Admin pages and admin routes are closed in `confirm` and `setup`.
+ * - `setup`: nothing set up yet, the person does it on the setup page.
+ * Staff tools are closed in `confirm` and `setup`.
  */
-export const STAFF_GATE_STATES = ["ok", "notice", "confirm", "setup"] as const;
+export const STAFF_GATE_STATES = ["ok", "confirm", "setup"] as const;
 export type StaffGateState = (typeof STAFF_GATE_STATES)[number];
 
 /** `Me.twoStep`: only on staff accounts. */
 export interface MeTwoStep {
-	/** Day it becomes required; null while it is not switched on. */
+	/** Since when it is required; null while it is not switched on. */
 	enforceAt: string | null;
-	/** The real role: `Me.user.role` is "user" while admin is closed. */
+	/** The real role: `Me.user.role` is "user" while staff tools are closed. */
 	role: string;
 	state: StaffGateState;
 }
@@ -80,17 +80,37 @@ export interface TwoStepPasskey {
 	name: string;
 }
 
+/**
+ * The code by email that a first method needs on top of the Steam sign-in:
+ * - `needed`: ask for it with `POST /api/core/two-step/setup-email`;
+ * - `sent`: waiting for the code from the mail, in the session that asked;
+ * - `done`: this session may add its first method now.
+ */
+export const SETUP_EMAIL_STATES = ["needed", "sent", "done"] as const;
+export type SetupEmailState = (typeof SETUP_EMAIL_STATES)[number];
+
+export interface SetupEmail {
+	/** Where it goes, with most of the name hidden. */
+	address: string;
+	/** A new mail can be asked for from then on; null when it can be now. */
+	canSendAt: string | null;
+	state: SetupEmailState;
+}
+
 /** `GET /api/core/two-step`. */
 export interface TwoStepStatus {
 	/** Authenticator app, null when none is set up. */
 	app: { enabledAt: string } | null;
 	/** Critical actions stay quiet until then on this session. */
 	confirmedUntil: string | null;
+	/**
+	 * Only while a first method needs the code by email: null once a method is
+	 * set up and for accounts without a confirmed email.
+	 */
+	email: SetupEmail | null;
 	enforceAt: string | null;
 	/** A first method needs a Steam sign-in from the last 10 minutes. */
 	freshSignIn: boolean;
-	/** The time to add a first method is over: an owner has to allow it. */
-	needsOwner: boolean;
 	passkeys: TwoStepPasskey[];
 	/** One-time recovery codes; null before the first method. */
 	recovery: { left: number; madeAt: string; total: number } | null;
@@ -123,12 +143,28 @@ export interface ConfirmResult {
 	recoveryLeft: number | null;
 }
 
+/** `POST /api/core/two-step/setup-email/confirm`. */
+export interface SetupEmailConfirm {
+	code: string;
+}
+
 /** Codes a refused check or setup answers with. */
 export const WRONG_CODE = "WRONG_CODE";
 export const TWO_STEP_LOCKED = "TWO_STEP_LOCKED";
 
+/** Two-step refusals: the same request works after the setup or the check. */
+export const TWO_STEP_REFUSALS: readonly string[] = [
+	TWO_STEP_SETUP_CODE,
+	TWO_STEP_CONFIRM_CODE,
+	TWO_STEP_EMAIL_CODE,
+];
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null;
+
+/** An API error says: set up two-step sign-in first. */
+export const isSetupNeeded = (error: unknown): boolean =>
+	isRecord(error) && error.code === TWO_STEP_SETUP_CODE;
 
 /**
  * The confirmation an API error asks for, or null for every other error.

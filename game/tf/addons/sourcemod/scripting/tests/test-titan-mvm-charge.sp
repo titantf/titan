@@ -192,6 +192,11 @@ void Test_Names()
 	AssertStrEq("tier 3", g_sChargeNames[CHARGE_CHAOS], "Cursed");
 	AssertStrEq("an Australium", g_sChargeArticles[CHARGE_MEGA], "an");
 	AssertStrEq("a Cursed", g_sChargeArticles[CHARGE_CHAOS], "a");
+	char name[48];
+	Charge_NameText(CHARGE_MEGA, "Soldier", name, sizeof(name));
+	AssertStrEq("above the head", name, "Australium Soldier");
+	Charge_NameText(CHARGE_OVER, "Giant Engineer", name, sizeof(name));
+	AssertStrEq("the longest name fits", name, "Overclocked Giant Engineer");
 }
 
 void Test_CapXp()

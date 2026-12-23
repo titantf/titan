@@ -6,15 +6,20 @@
 // - `requireRole` calls `closedGateError` to say why (set it up, or confirm
 //   it's you) and `confirmCritical` before a critical action
 //   (lib/critical-actions.ts).
+// - A handler behind `requireUser` that lets staff do more refuses them as a
+//   player while the gate is closed; `staffRefusal` turns that into the same
+//   answer, so the site can open the setup or the check and send it again.
 // - Automated jobs come in with their own key (JOBS_SECRET, game server
 //   tokens) and never reach this: it is about people's sessions only.
 import { createHash } from "node:crypto";
 import { hasRole, type Role } from "@hype/auth";
+import { isMutation } from "@hype/contracts/idempotency";
 import {
 	type ConfirmReason,
 	TWO_STEP_CONFIRM_CODE,
-	TWO_STEP_OWNER_CODE,
+	TWO_STEP_EMAIL_CODE,
 	TWO_STEP_QUIET_MINUTES,
+	TWO_STEP_REFUSALS,
 	TWO_STEP_SETUP_CODE,
 } from "@hype/contracts/two-step";
 import type { Context, MiddlewareHandler } from "hono";
@@ -22,7 +27,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { gateClosed, type StaffGate } from "../services/two-step/policy";
 import { takeOnce } from "../services/two-step/proofs";
 import { actionClassOf } from "./critical-actions";
-import { forbidden, HttpError, unauthorized } from "./errors";
+import { DomainError, forbidden, HttpError, unauthorized } from "./errors";
 import type { AppEnv } from "./http";
 import { routePattern } from "./request-context";
 import { tagRoute } from "./route-meta";
@@ -32,15 +37,15 @@ export const setupRequired = () =>
 	new HttpError(
 		403,
 		TWO_STEP_SETUP_CODE,
-		"Set up two-step sign-in in your security settings to use staff tools."
+		"Set up two-step sign-in to use staff tools."
 	);
 
-/** The first method of an account whose time to add one is over. */
-export const ownerNeeded = () =>
+/** A first method of an account with a confirmed email. */
+export const emailNeeded = () =>
 	new HttpError(
 		403,
-		TWO_STEP_OWNER_CODE,
-		"The time to set up two-step sign-in is over. Ask an owner to allow it on the Team page."
+		TWO_STEP_EMAIL_CODE,
+		"Use the code we send to your email first."
 	);
 
 export const confirmRequired = (
@@ -66,6 +71,49 @@ export function closedGateError(
 	return gate.state === "setup"
 		? setupRequired()
 		: confirmRequired(gate, "session");
+}
+
+/**
+ * 403s that mean the same for staff and players, so a second step changes
+ * nothing about them.
+ */
+const SAME_FOR_STAFF = new Set([
+	...TWO_STEP_REFUSALS,
+	"BANNED",
+	"BLOCKED",
+	"CSRF",
+	"EMPTY",
+	"FACTION_INVITE_ONLY",
+	"GUILD_INVITE_ONLY",
+	"NOT_ELIGIBLE",
+	"NOT_ENOUGH_GEMS",
+	"OFFERS_DISABLED",
+	"OWN_SUBMISSION",
+	"PRIVATE_INVENTORY",
+	"REAUTH_REQUIRED",
+	"REPLY_LIMITED",
+	"REQUIREMENTS_UNMET",
+	"SANTA_BANNED",
+	"SCOPE",
+	"SECRET_MISMATCH",
+	"STAT_PRIVATE",
+	"STEAM_ACCOUNT_REQUIRED",
+	"SUSPENDED",
+]);
+
+/**
+ * The error to answer with. A staff member whose gate is closed was refused
+ * like a player inside a handler: say what opens it. Actions only: a page that
+ * loads shows what a player sees.
+ */
+export function staffRefusal(err: Error, c: Context<AppEnv>): Error {
+	const refused =
+		err instanceof DomainError &&
+		err.status === 403 &&
+		isMutation(c.req.method) &&
+		!c.get("staffRoleTooLow") &&
+		!SAME_FOR_STAFF.has(err.code);
+	return (refused && closedGateError(c.get("staffGate") ?? null, "mod")) || err;
 }
 
 /** The last check on this session is still inside the quiet time. */
@@ -120,9 +168,7 @@ export async function confirmAlways(
  */
 export async function confirmCritical(c: Context<AppEnv>): Promise<void> {
 	const gate = c.get("staffGate");
-	// Not switched on, or a staff member still in the notice time: they have
-	// nothing to confirm with yet.
-	if (!gate?.enforceAt || c.get("staffConfirmed") || gate.state === "notice") {
+	if (!gate?.enforceAt || c.get("staffConfirmed")) {
 		return;
 	}
 	const kind = actionClassOf(c.req.method, routePattern(c));
@@ -135,12 +181,20 @@ export async function confirmCritical(c: Context<AppEnv>): Promise<void> {
 }
 
 /**
- * For one choice of a routine route that is critical by itself (deleting
- * tickets in bulk): asks like a critical action, quiet for 30 minutes.
+ * For one choice of a route that is critical by itself (deleting tickets in
+ * bulk, another email on a staff account): asks like a critical action, quiet
+ * for 30 minutes. Players pass.
  */
 export function confirmQuiet(c: Context<AppEnv>): void {
 	const gate = c.get("staffGate");
-	if (gate?.enforceAt && gate.state !== "notice" && !recentlyConfirmed(gate)) {
+	if (!gate?.enforceAt) {
+		return;
+	}
+	const closed = closedGateError(gate, "mod");
+	if (closed) {
+		throw closed;
+	}
+	if (!recentlyConfirmed(gate)) {
 		throw confirmRequired(gate, "critical");
 	}
 }
@@ -173,7 +227,7 @@ export const staffConfirmAlways: MiddlewareHandler<AppEnv> = async (
 	next
 ) => {
 	const gate = c.get("staffGate");
-	if (gate?.enforceAt && gate.state !== "notice") {
+	if (gate?.enforceAt) {
 		if (gate.state === "setup") {
 			throw setupRequired();
 		}

@@ -1,8 +1,8 @@
 // titan-players — player features of the players-chat domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Settings menu, profile viewer, rank / leaderboards / top nations, the today
-// hub and events browser, the help menu tree, MOTD pages with game sign-in
-// (one-time links), website notification reminders, the Discord invite, the
+// hub and events browser, the help menu, MOTD pages with game sign-in
+// (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
 // the MOTD ads of the old base plugin and the join messages of core.sp
@@ -77,6 +77,7 @@
 #include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
+#include "titan-players/help_text.sp"
 #include "titan-players/help_guide.sp"
 #include "titan-players/help.sp"
 #include "titan-players/ads.sp"
@@ -97,6 +98,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Idle_CreateNatives();
 	Motd_CreateNatives();
+	Discord_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -184,6 +186,7 @@ public void OnMapStart()
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
+	HelpGuide_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)

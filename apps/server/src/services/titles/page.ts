@@ -32,6 +32,7 @@ import {
 } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { shownRole } from "../../lib/staff-buttons";
 import { cached } from "../stats/cache";
 import { countryCode } from "../stats/countries";
 
@@ -236,7 +237,7 @@ export async function titlesPage(
 			? {
 					player: me,
 					region: myRegion,
-					staff: hasRole(viewer.role, "admin"),
+					staff: hasRole(shownRole(viewer.role), "admin"),
 				}
 			: null,
 		week: monday,

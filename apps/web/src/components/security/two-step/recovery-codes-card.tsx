@@ -35,11 +35,13 @@ function downloadText(name: string, text: string) {
 export function RecoveryCodesCard({
 	codes,
 	accountName,
+	doneLabel = "Done",
 	replaced,
 	onDone,
 }: {
 	codes: readonly string[];
 	accountName: string;
+	doneLabel?: string;
 	/** These replace an older set (which stopped working). */
 	replaced: boolean;
 	onDone: () => void;
@@ -146,7 +148,7 @@ export function RecoveryCodesCard({
 						}
 					}}
 				>
-					Done
+					{doneLabel}
 				</Button>
 			</div>
 		</section>

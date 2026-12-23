@@ -25,6 +25,12 @@ describe("StatusBadge", () => {
 		expect(html).not.toContain("bg-background/90");
 		expect(html).toContain("Accepted");
 	});
+
+	test("a mission its maker must change says so", () => {
+		expect(renderToStaticMarkup(<StatusBadge result="changes" />)).toContain(
+			"Needs changes"
+		);
+	});
 });
 
 describe("vote status", () => {

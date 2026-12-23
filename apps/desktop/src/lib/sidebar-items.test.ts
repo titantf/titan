@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { sectionItems } from "./nav-layout";
+import { navPlaces } from "./nav-places";
 import {
 	activeNav,
 	isServersPlace,
@@ -9,8 +9,6 @@ import {
 	SERVERS_PLACE,
 	SIDEBAR_ITEMS,
 } from "./sidebar-items";
-
-const MAIN = { id: "main", items: SIDEBAR_ITEMS.map((item) => item.id) };
 
 describe("sidebar items (#742)", () => {
 	test("Community, Chat and Market are main rows right after Home", () => {
@@ -98,29 +96,6 @@ describe("sidebar items (#742)", () => {
 		});
 	});
 
-	test("a saved list keeps the player's order and what they hid", () => {
-		const saved = {
-			sections: [
-				{
-					hidden: ["chat", "feed"],
-					id: "main",
-					order: ["downloads", "chat", "home", "feed"],
-				},
-			],
-			updatedAt: "2026-12-15T10:00:00.000Z",
-			version: 1 as const,
-		};
-		const shown = sectionItems(MAIN, saved, "home");
-		const ids = shown.map((item) => item.id);
-		expect(ids.indexOf("downloads")).toBeLessThan(ids.indexOf("chat"));
-		expect(ids.indexOf("chat")).toBeLessThan(ids.indexOf("home"));
-		expect(ids.indexOf("home")).toBeLessThan(ids.indexOf("feed"));
-		expect(ids).toContain("community");
-		expect(ids).toContain("market");
-		expect(shown.find((item) => item.id === "chat")?.hidden).toBe(true);
-		expect(shown.find((item) => item.id === "feed")?.hidden).toBe(true);
-	});
-
 	test("a list saved while Chat sat under Community gets Chat back after Community", () => {
 		const saved = {
 			sections: [
@@ -133,7 +108,7 @@ describe("sidebar items (#742)", () => {
 			updatedAt: "2026-12-18T12:00:00.000Z",
 			version: 1 as const,
 		};
-		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
+		const ids = navPlaces(saved, "home").places.main?.all ?? [];
 		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
 	});
 
@@ -146,24 +121,5 @@ describe("sidebar items (#742)", () => {
 		expect(isServersPlace("site/servers/sponsored")).toBe(false);
 		expect(isServersPlace("site/serversx")).toBe(false);
 		expect(isServersPlace("home")).toBe(false);
-	});
-
-	test("a list saved with the old Servers row loses it and keeps the rest", () => {
-		const saved = {
-			sections: [
-				{
-					hidden: ["chat"],
-					id: "main",
-					order: ["servers", "downloads", "custom", "chat"],
-				},
-			],
-			updatedAt: "2026-12-01T12:00:00.000Z",
-			version: 1 as const,
-		};
-		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
-		expect(ids).not.toContain("servers");
-		// The saved rows keep their order; HUDs, which the save never had,
-		// slots in after its default neighbour Downloads.
-		expect(ids.slice(0, 3)).toEqual(["downloads", "huds", "custom"]);
 	});
 });

@@ -10,6 +10,12 @@
 //
 // Machines of other projects in the same resource group (renown-game-1) are
 // not listed: their cost is not titan's.
+//
+// Closed, not deleted (titantf/titan#1565, 23 Dec 2026): titan-mm-us-1
+// (eastus, Standard_D2as_v7, 64 GB StandardSSD_LRS) and titan-mvm-us-1
+// (eastus, Standard_D4as_v7, 40 GB StandardSSD_LRS). Both are deallocated in
+// Azure and hidden in the server registry. How to bring one back:
+// game/server/CLOSED-SERVERS.md.
 
 export interface GameMachine {
 	disk: { gb: number; sku: string };
@@ -78,20 +84,6 @@ export const GAME_MACHINES: readonly GameMachine[] = [
 		publicIps: ["20.24.65.106"],
 		region: "eastasia",
 		size: "Standard_D4as_v5",
-	},
-	{
-		disk: { gb: 64, sku: "StandardSSD_LRS" },
-		name: "titan-mm-us-1",
-		publicIps: ["4.157.253.62"],
-		region: "eastus",
-		size: "Standard_D2as_v7",
-	},
-	{
-		disk: { gb: 40, sku: "StandardSSD_LRS" },
-		name: "titan-mvm-us-1",
-		publicIps: ["20.102.60.208"],
-		region: "eastus",
-		size: "Standard_D4as_v7",
 	},
 	{
 		disk: { gb: 64, sku: "StandardSSD_LRS" },

@@ -14,7 +14,11 @@ import {
 const first = () => 0;
 const last = (n: number) => n - 1;
 const items = (count: number, type: string) =>
-	Array.from({ length: count }, (_, i) => ({ id: `${type}-${i}`, type }));
+	Array.from({ length: count }, (_, i) => ({
+		id: `${type}-${i}`,
+		quality: "Rare",
+		type,
+	}));
 
 describe("the day", () => {
 	test("runs from 00:00 UTC to the next 00:00 UTC", () => {
@@ -27,8 +31,10 @@ describe("the day", () => {
 });
 
 describe("the discount", () => {
-	test("is modest by default: 10% to 25%", () => {
-		expect(discountSteps(DAILY_SALE_DEFAULTS)).toEqual([10, 15, 20, 25]);
+	test("is 15% to 40% by default", () => {
+		expect(discountSteps(DAILY_SALE_DEFAULTS)).toEqual([
+			15, 20, 25, 30, 35, 40,
+		]);
 	});
 
 	test("the smallest is the most common, the largest the rarest", () => {
@@ -49,9 +55,9 @@ describe("the items", () => {
 		);
 		expect(picks).toHaveLength(6);
 		expect(new Set(picks.map((p) => p.id)).size).toBe(6);
-		expect(picks[0]?.percent).toBe(25);
+		expect(picks[0]?.percent).toBe(40);
 		for (const { percent } of picks) {
-			expect([10, 15, 20, 25]).toContain(percent);
+			expect(discountSteps(DAILY_SALE_DEFAULTS)).toContain(percent);
 		}
 	});
 
@@ -68,14 +74,53 @@ describe("the items", () => {
 		).toHaveLength(6);
 	});
 
-	test("recent deals come back only when nothing else is left", () => {
+	test("one rarity takes a third at most while others are left", () => {
+		const rare = ["Hat", "Trail", "Tag", "Pet"].flatMap((t) => items(9, t));
+		const other = ["Epic", "Common"].flatMap((quality) =>
+			rare.map((c) => ({ ...c, id: `${quality}-${c.id}`, quality }))
+		);
+		const picks = pickDailySales(
+			[...rare, ...other],
+			DAILY_SALE_DEFAULTS,
+			last
+		);
+		expect(picks).toHaveLength(6);
+		for (const quality of ["Epic", "Common"]) {
+			expect(picks.filter((p) => p.id.startsWith(quality))).toHaveLength(2);
+		}
+	});
+
+	test("a recent deal never comes back by itself, not to fill the day", () => {
 		const pool = items(8, "Hat");
-		const recent = new Set(["Hat-0", "Hat-1"]);
-		const picks = pickDailySales(pool, DAILY_SALE_DEFAULTS, first, recent);
+		const recent = new Set(["Hat-0", "Hat-1", "Hat-2"]);
+		const picks = pickDailySales(pool, DAILY_SALE_DEFAULTS, first, { recent });
+		expect(picks).toHaveLength(5);
 		expect(picks.some((p) => recent.has(p.id))).toBe(false);
-		expect(
-			pickDailySales(pool.slice(0, 2), DAILY_SALE_DEFAULTS, first, recent)
-		).toHaveLength(2);
 		expect(pickDailySales([], DAILY_SALE_DEFAULTS, first)).toEqual([]);
+	});
+
+	test("pins come first, in their order, also a recent one", () => {
+		const picks = pickDailySales(items(9, "Hat"), DAILY_SALE_DEFAULTS, first, {
+			pins: ["Hat-7", "Hat-2", "gone"],
+			recent: new Set(["Hat-7"]),
+		});
+		expect(picks).toHaveLength(6);
+		expect(picks.slice(0, 2).map((p) => p.id)).toEqual(["Hat-7", "Hat-2"]);
+		expect(picks[0]?.percent).toBe(40);
+		expect(picks.map((p) => p.pinned)).toEqual([
+			true,
+			true,
+			false,
+			false,
+			false,
+			false,
+		]);
+	});
+
+	test("more pins than deals: the day keeps its number", () => {
+		const pool = items(9, "Hat");
+		const pins = pool.map((c) => c.id);
+		const settings = { ...DAILY_SALE_DEFAULTS, count: 3 };
+		expect(pickDailySales(pool, settings, first, { pins })).toHaveLength(3);
 	});
 });

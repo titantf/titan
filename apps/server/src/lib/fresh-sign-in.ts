@@ -34,17 +34,20 @@ export function isFreshSignIn(
 	return now - created <= FRESH_SIGNIN_SECONDS * 1000;
 }
 
+export const reauthRequired = () =>
+	new HttpError(
+		403,
+		"REAUTH_REQUIRED",
+		"Sign in with Steam again to continue. This step needs a sign-in from the last 10 minutes."
+	);
+
 /** 403 REAUTH_REQUIRED unless the session is a fresh sign-in. Put after requireUser. */
 export const requireFreshSignIn: MiddlewareHandler<AppEnv> = async (
 	c,
 	next
 ) => {
 	if (!isFreshSignIn(c.get("session") as SessionLike | null)) {
-		throw new HttpError(
-			403,
-			"REAUTH_REQUIRED",
-			"Sign in with Steam again to continue. This step needs a sign-in from the last 10 minutes."
-		);
+		throw reauthRequired();
 	}
 	await next();
 };

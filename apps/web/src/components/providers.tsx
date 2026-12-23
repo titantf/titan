@@ -16,6 +16,7 @@ import { lazy, type ReactNode, useRef, useState } from "react";
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { leaveForBanned } from "@/lib/ban-lockout";
+import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { setItemSlots } from "@/lib/item-slots";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import {
@@ -164,6 +165,13 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 						refreshed: mutation.meta?.refreshed === true,
 					})
 				);
+				// The in-game sign-in may not do this (#1561): always the one toast
+				// with "Continue with Steam", also where the caller shows its own
+				// message (a toast with this line shares its id).
+				if (needsFullSignIn(error) && !mutation.meta?.silent) {
+					toast.error(FULL_SIGN_IN_LINE);
+					return;
+				}
 				if (
 					mutation.options.onError ||
 					mutation.meta?.silent ||

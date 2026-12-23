@@ -7,6 +7,7 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { isSteamId64, mentionToken } from "@hype/contracts/mentions";
 
+import { roleOf } from "@/lib/staff-role";
 import type { Me } from "@/lib/types";
 import type { AuthorSummary, FeedComment, Role } from "./types";
 
@@ -144,7 +145,7 @@ export function viewerAuthor(me: Me, items: FeedComment[]): AuthorSummary {
 		nameColor: profile?.nameColor ?? "",
 		plus: me.plus,
 		rebirths: me.rebirths,
-		role: ROLES.find((r) => r === user.role) ?? "user",
+		role: ROLES.find((r) => r === roleOf(me)) ?? "user",
 		steamId: profile?.steamId ?? user.steamId ?? "",
 		username: profile?.username ?? null,
 	};

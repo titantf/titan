@@ -22,6 +22,7 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { fromViewerInput, toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
@@ -156,7 +157,7 @@ export function VoteForm({
 	const router = useRouter();
 	const invalidateMe = useInvalidateMe();
 	const { data: me, isLoading: meLoading } = useMe();
-	const role = me?.user.role;
+	const role = roleOf(me);
 	const isMod = hasRole(role, "mod");
 	const isMaster = hasRole(role, "root");
 	const editing = Boolean(initial);

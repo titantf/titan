@@ -1,3 +1,5 @@
+"use client";
+
 import {
 	Empty,
 	EmptyContent,
@@ -7,12 +9,16 @@ import {
 } from "@hype/ui/components/empty";
 import type { ReactNode } from "react";
 
+import { FullSignIn } from "@/components/site/full-sign-in";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useInGame } from "@/hooks/use-in-game";
+import { FULL_SIGN_IN_LINE } from "@/lib/full-sign-in";
 
 /**
  * Shared signed-out state. Gate on the server with `getMe()` (lib/session)
  * and render this instead of the page body, so signed-in users get data in
- * the first HTML response (no client me → data waterfall).
+ * the first HTML response (no client me → data waterfall). A player signed in
+ * from the game is not signed out: they see "Continue with Steam" (#1561).
  */
 export function SignInRequired({
 	title = "Sign in required",
@@ -34,14 +40,16 @@ export function SignInRequired({
 	 */
 	variant?: "page" | "bar";
 }) {
+	const inGame = useInGame();
 	const label = action ? `Sign in to ${action}` : undefined;
+	const line = inGame ? FULL_SIGN_IN_LINE : description;
 	if (variant === "bar") {
 		// The button names the action; the line beside it only fits on wider
 		// screens (a phone keeps it for screen readers).
 		return (
 			<div className="flex min-h-10 items-center justify-end gap-3 py-0.5 pl-2 sm:justify-between">
 				<p className="min-w-0 text-muted-foreground text-sm max-sm:sr-only">
-					{description}
+					{line}
 				</p>
 				<SteamSignInButton
 					callbackURL={callbackURL}
@@ -52,6 +60,9 @@ export function SignInRequired({
 				{children}
 			</div>
 		);
+	}
+	if (inGame) {
+		return <FullSignIn callbackURL={callbackURL} />;
 	}
 	return (
 		<Empty className="border border-dashed">

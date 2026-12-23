@@ -118,7 +118,7 @@ export async function shareMoment<K extends MomentKind>(
 					updatedAt: now,
 				},
 			},
-			{ session }
+			{ session: session ?? undefined }
 		);
 		return;
 	}

@@ -47,7 +47,10 @@ const SORTS: Record<
 > = {
 	ending: (a, b) => (a.endsAt ?? "").localeCompare(b.endsAt ?? ""),
 	newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
-	reward: (a, b) => b.rewardCents - a.rewardCents,
+	// Items have no price here: more of them only breaks a tie.
+	reward: (a, b) =>
+		b.rewardCents - a.rewardCents ||
+		b.itemRewards.length - a.itemRewards.length,
 	slots: (a, b) => b.slotsLeft - a.slotsLeft,
 };
 
@@ -180,6 +183,8 @@ export async function playerContractDetail(
 			activeRuns === 0,
 		completionsList: payouts.map((p) => ({
 			cents: p.cents,
+			// Every completion pays the same items.
+			itemRewards: (p.itemRewards ?? []).length > 0 ? summary.itemRewards : [],
 			name: nameBy.get(String(p.completerId)) ?? "Player",
 			paidAt: p.paidAt.toISOString(),
 			steamId: p.completerSteamId,

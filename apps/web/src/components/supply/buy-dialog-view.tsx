@@ -13,6 +13,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { type ReactNode, useRef, useState } from "react";
 
+import { OwnedCount } from "@/components/commerce/owned-count";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -128,6 +129,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 						<span className="block text-muted-foreground text-xs">
 							{line.quality} {itemTypeName(line.type)}
 						</span>
+						<OwnedCount className="block text-xs" itemId={line.id} />
 					</span>
 				</li>
 			))}

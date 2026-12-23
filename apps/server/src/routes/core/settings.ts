@@ -19,8 +19,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { isInGame, needsSteamSignIn } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
+import { confirmQuiet } from "../../lib/staff-gate";
 import { auth } from "../../services";
 import {
 	steamPictureOf,
@@ -51,10 +54,15 @@ import {
 } from "../../services/core/settings";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { normalizeAddress } from "../../services/email/outbox";
 import {
 	switchedOff,
 	withdrawMoments,
 } from "../../services/social/moment-posts";
+
+/** The body sends another value than the saved one (forms send every field). */
+const changes = (sent: string | undefined, saved?: string | null) =>
+	sent !== undefined && sent !== (saved ?? "");
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
@@ -184,7 +192,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				steamId: p.steamId,
 			},
 			plus: {
-				active: isPlus(p, user.role),
+				active: isPlus(p, shownRole(user.role)),
 				background: p.background,
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
@@ -199,7 +207,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 				privateInventory: p.settings?.privateInventory ?? false,
 				privateProfile: p.settings?.privateProfile ?? false,
 				// Titan trade URL: /trading/new?partner=<steamId>&secret=<secretKey>
-				tradeSecret: p.secretKey,
+				// Secret: not for a session signed in from the game (#1561).
+				tradeSecret: isInGame(c) ? "" : p.secretKey,
 				tradeUrl: p.tradeUrl,
 			},
 			role: user.role ?? "user",
@@ -217,6 +226,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.contactEmail, profile.contactEmail));
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			if (body.username !== undefined) {
@@ -227,6 +237,11 @@ export const settingsRoutes = new Hono<AppEnv>()
 				}
 			}
 			if (body.contactEmail !== undefined) {
+				const old = normalizeAddress(profile.contactEmail ?? "");
+				if (normalizeAddress(body.contactEmail) !== old) {
+					// Staff: a first second step is confirmed by this address.
+					confirmQuiet(c);
+				}
 				$set.contactEmail = body.contactEmail;
 			}
 			if (body.statusText !== undefined) {
@@ -327,7 +342,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			const patch =
 				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
 			assertMayChange(patch, {
-				plus: isPlus(profile, user.role),
+				plus: isPlus(profile, shownRole(user.role)),
 				role: user.role,
 			});
 			await savePlayerSettings(profile._id, patch);
@@ -342,6 +357,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.tradeUrl, profile.tradeUrl));
 			const $set: Record<string, unknown> = {};
 			if (body.privateProfile !== undefined) {
 				$set["settings.privateProfile"] = body.privateProfile;
@@ -389,7 +405,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			if (!isPlus(profile, user.role)) {
+			if (!isPlus(profile, shownRole(user.role))) {
 				throw forbidden("Titan+ is required");
 			}
 			const body = c.req.valid("json");

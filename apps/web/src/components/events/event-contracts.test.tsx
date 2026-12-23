@@ -15,6 +15,7 @@ const contract = (id: string, name: string): PlayerContractSummary => ({
 	description: `About ${name}`,
 	endsAt: null,
 	id,
+	itemRewards: [],
 	name,
 	rewardCents: 500,
 	runLimitHours: 24,

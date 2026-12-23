@@ -1,4 +1,3 @@
 // titan idle rotation (game/server/IDLE-SERVER.md, titantf/titan#1530): copy to /etc/titan/mapcycle.txt
-// on an idle server. One map, so the server never changes to another one. trade_minecraft_neon is
-// Workshop item 3289926980; when its author ships a newer version, put that on FastDL and change this line.
-trade_minecraft_neon_v197
+// on an idle server. One map, so the server never changes to another one.
+achievement_engineer

@@ -57,6 +57,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
 import { type Actor, parseDollars } from "../../services/market/common";
 import {
 	countOpenPosts,
@@ -263,10 +264,16 @@ export const tradePostRoutes = new Hono<AppEnv>()
 		validate("param", refParam),
 		async (c) => {
 			const user = c.get("user");
-			const body: TradePostDetail = await getPostDetail(
+			const detail = await getPostDetail(
 				c.req.valid("param").ref,
 				user ? { id: user.id, isStaff: hasRole(user.role, "mod") } : null
 			);
+			const body: TradePostDetail = {
+				...detail,
+				canModerate:
+					hasRole(shownRole(user?.role), "mod") &&
+					detail.post.status === "open",
+			};
 			return c.json(body);
 		}
 	)

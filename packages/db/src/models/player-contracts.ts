@@ -22,6 +22,15 @@ export const PLAYER_CONTRACT_DB_STATUSES = [
 	"taken_down",
 ] as const;
 
+/** One item of a reward: what each completion pays (#1496). */
+const itemRewardSchema = new Schema(
+	{
+		itemId: { ref: "StoreItem", required: true, type: ObjectId },
+		quantity: { min: 1, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
 const playerContractSchema = new Schema(
 	{
 		authorId: { ref: "User", required: true, type: ObjectId },
@@ -47,6 +56,15 @@ const playerContractSchema = new Schema(
 		feeCents: { min: 0, required: true, type: Number },
 		/** Fee given back (rejections only: review timeout or staff reject). */
 		feeRefundedCents: { default: 0, min: 0, type: Number },
+		itemRewards: { default: [], type: [itemRewardSchema] },
+		/**
+		 * True: `itemRewards` are the author's own copies, held as BankItem rows
+		 * (lockRef PlayerContract) for every slot. False: staff gave them, so
+		 * each is created when it is paid.
+		 */
+		itemsHeld: { default: false, type: Boolean },
+		/** Held copies that went back to the author when it was settled. */
+		itemsReturned: { default: 0, min: 0, type: Number },
 		name: { required: true, type: String },
 		paidCents: { default: 0, min: 0, type: Number },
 		poolCents: { min: 0, required: true, type: Number },
@@ -62,7 +80,7 @@ const playerContractSchema = new Schema(
 		rev: { default: 0, type: Number },
 		rewardCents: { min: 0, required: true, type: Number },
 		runLimitHours: { required: true, type: Number },
-		/** Set once the unpaid escrow went back to the author (terminal). */
+		/** Set once the unpaid escrow and items went back to the author (terminal). */
 		settledAt: { type: Date },
 		slots: { required: true, type: Number },
 		status: {
@@ -93,6 +111,7 @@ const playerContractPayoutSchema = new Schema(
 		cents: { min: 0, required: true, type: Number },
 		completerId: { ref: "User", required: true, type: ObjectId },
 		completerSteamId: { required: true, type: String },
+		itemRewards: { default: [], type: [itemRewardSchema] },
 		paidAt: { required: true, type: Date },
 		playerContractId: {
 			ref: "PlayerContract",

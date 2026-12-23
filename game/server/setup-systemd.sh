@@ -2,8 +2,9 @@
 # Step 7 of setup.sh: the systemd units (titan-tf2, titan-mapfetch, TF2 update check every 5 min) and the log cleanup cron.
 # Sourced by setup.sh, never run alone: it uses the variables and the say, as_tf2 helpers that setup.sh defines.
 
-BIN=srcds_run_64; [[ -x $SRV/srcds_run_64 ]] || BIN=srcds_run
-[[ $TITAN_MODE == x1000 ]] && BIN=srcds_run   # tf2attributes has no 64-bit build
+# Always the 32-bit server. The anti-cheat's connect extension, sigsegv, accelerator (crash dumps) and
+# tf2attributes have no working 64-bit build: srcds_run_64 crashed the idle server twice in two minutes (#1530).
+BIN=srcds_run
 unit() { local f=/etc/systemd/system/$1; local new; new=$(cat); if [[ ! -f $f ]] || [[ "$(cat "$f")" != "$new" ]]; then echo "$new" > "$f"; CHANGED=1; fi; }
 CHANGED=0
 # ExecStart: boot-map.sh prints the map to start on. Without it, or when it fails, hangs or prints

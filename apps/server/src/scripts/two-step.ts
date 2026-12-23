@@ -2,19 +2,20 @@
  * Staff two-step sign-in (#484): the switch, and the way back in when a phone
  * is lost and nobody on the site can help (docs/ops/two-step-sign-in.md).
  *   bun run --cwd apps/server two-step                      status, changes nothing
- *   bun run --cwd apps/server two-step --start [--days 3]   start the notice
- *   bun run --cwd apps/server two-step --enforce-at <date>  move the deadline ("now" works)
+ *   bun run --cwd apps/server two-step --on                 switch the rule on, at once
  *   bun run --cwd apps/server two-step --off                switch the rule off
  *   bun run --cwd apps/server two-step --reset <SteamID64> --reason "lost phone"
  * On the server it runs in a container of its own, never inside the running
  * API container: that one has no memory to spare, and going over its limit
  * stops the site (docs/ops/two-step-sign-in.md has the command).
+ * --on asks staff without a second step to set one up on their next staff
+ * page; nobody is locked out. --reset also lets the person set up a new one
+ * without the code by email for 24 hours.
  * Everything but the status is a dry run without --write. Prints counts and
  * roles, never names or SteamIDs. API servers follow within 30 seconds.
  */
 import { parseArgs } from "node:util";
 
-import { TWO_STEP_NOTICE_DAYS } from "@hype/contracts/two-step";
 import { createDb, mongoose } from "@hype/db";
 import { describeMongoUrl } from "@hype/db/lib/mongo-url";
 
@@ -23,48 +24,26 @@ import {
 	findStaff,
 	resetOnServer,
 	rolloutStatus,
-	setEnforceAt,
-	startNotice,
 	switchOff,
+	switchOn,
 } from "../services/two-step/rollout";
 
 const { values } = parseArgs({
 	options: {
-		days: { type: "string" },
-		"enforce-at": { type: "string" },
 		off: { type: "boolean" },
+		on: { type: "boolean" },
 		reason: { type: "string" },
 		reset: { type: "string" },
-		start: { type: "boolean" },
 		write: { type: "boolean" },
 	},
 });
 const write = values.write === true;
 const say = (line: string) => console.log(`two-step: ${line}`);
 
-function daysOf(): number {
-	const days = Number(values.days ?? TWO_STEP_NOTICE_DAYS);
-	if (!(Number.isFinite(days) && days > 0 && days <= 30)) {
-		throw new Error("--days must be between 0 and 30");
-	}
-	return days;
-}
-
-function dateOf(text: string): Date {
-	const date = text === "now" ? new Date() : new Date(text);
-	if (Number.isNaN(date.getTime())) {
-		throw new Error("--enforce-at must be a date or now");
-	}
-	return date;
-}
-
 async function printStatus(): Promise<void> {
-	const { enforceAt, noticeFor, ownersEnding, staff } = await rolloutStatus();
+	const { enforceAt, ownersEnding, staff } = await rolloutStatus();
 	if (enforceAt) {
-		const past = enforceAt.getTime() <= Date.now();
-		say(
-			`the rule is on, needed from ${enforceAt.toISOString()} (${past ? "in force" : "notice time"}), notice for ${noticeFor} people`
-		);
+		say(`the rule is on since ${enforceAt.toISOString()}`);
 	} else {
 		say("the rule is off: nothing is asked of anybody");
 	}
@@ -72,31 +51,23 @@ async function printStatus(): Promise<void> {
 		const people = staff.filter((person) => person.role === role);
 		const done = people.filter((person) => person.hasTwoStep).length;
 		say(`${role}: ${done} of ${people.length} have a second step`);
-		if (role === "root" && done === 0) {
-			say(
-				"no owner has a second step yet: an owner who misses the deadline needs --reset here"
-			);
-		}
 	}
 	say(`${ownersEnding} owner roles end on a date`);
 }
 
-async function start(): Promise<void> {
-	const days = daysOf();
+async function on(): Promise<void> {
 	if (!write) {
-		say(`would start a notice of ${days} days`);
+		const { enforceAt, staff } = await rolloutStatus();
+		const missing = staff.filter((person) => !person.hasTwoStep).length;
+		say(
+			enforceAt
+				? "would change nothing: the rule is on already"
+				: `would switch the rule on now and tell ${missing} people to set it up`
+		);
 		return;
 	}
-	const { enforceAt, told } = await startNotice({ days });
-	say(`notice started until ${enforceAt.toISOString()}, told ${told}`);
-}
-
-async function moveDeadline(text: string): Promise<void> {
-	const date = dateOf(text);
-	if (write) {
-		await setEnforceAt(date);
-	}
-	say(`${write ? "" : "would be "}needed from ${date.toISOString()}`);
+	const { told } = await switchOn();
+	say(`switched on, told ${told}`);
 }
 
 async function off(): Promise<void> {
@@ -124,19 +95,14 @@ async function reset(steamId: string): Promise<void> {
 }
 
 async function run(): Promise<void> {
-	const picked = [
-		values.start,
-		values["enforce-at"] !== undefined,
-		values.off,
-		values.reset !== undefined,
-	].filter(Boolean);
+	const picked = [values.on, values.off, values.reset !== undefined].filter(
+		Boolean
+	);
 	if (picked.length > 1) {
-		throw new Error("Pick one of --start, --enforce-at, --off, --reset");
+		throw new Error("Pick one of --on, --off, --reset");
 	}
-	if (values.start) {
-		await start();
-	} else if (values["enforce-at"] !== undefined) {
-		await moveDeadline(values["enforce-at"]);
+	if (values.on) {
+		await on();
 	} else if (values.off) {
 		await off();
 	} else if (values.reset !== undefined) {

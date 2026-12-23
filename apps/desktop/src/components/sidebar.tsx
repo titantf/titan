@@ -1,11 +1,7 @@
 import { cn } from "cn";
 
 import { useCustomising } from "../lib/nav-layout-store";
-import {
-	isServersPlace,
-	SERVERS_PLACE,
-	SIDEBAR_ITEMS,
-} from "../lib/sidebar-items";
+import { isServersPlace, SERVERS_PLACE } from "../lib/sidebar-items";
 import { SIDEBAR_RAIL } from "../lib/sidebar-width";
 import { isTauri } from "../lib/tauri";
 import type { CaptionMode } from "../lib/types";
@@ -102,12 +98,7 @@ export function Sidebar({
 					</div>
 				)}
 			</div>
-			<SidebarNav
-				current={current}
-				items={SIDEBAR_ITEMS}
-				onGo={onNavigate}
-				rail={rail}
-			/>
+			<SidebarNav current={current} onGo={onNavigate} rail={rail} />
 			<div
 				className={cn("space-y-3 p-4", rail ? "px-3" : "@max-[14.5rem]:px-3")}
 			>
@@ -116,11 +107,7 @@ export function Sidebar({
 					rail={rail}
 					serversOpen={isServersPlace(current)}
 				/>
-				<SidebarAccount
-					onOpenAccount={() => onNavigate("account")}
-					onOpenSettings={() => onNavigate("settings")}
-					rail={rail}
-				/>
+				<SidebarAccount current={current} onGo={onNavigate} rail={rail} />
 				{import.meta.env.DEV && !isTauri() && !rail ? (
 					<p className="truncate px-1 text-[11px] text-muted-foreground">
 						Browser preview · mocked backend

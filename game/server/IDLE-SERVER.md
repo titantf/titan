@@ -1,7 +1,8 @@
 # Idle server
 
 A quiet server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
-first one since 23 Dec 2026. It runs `trade_minecraft_neon_v197` and nothing else.
+first one since 23 Dec 2026. It runs `achievement_engineer` and nothing else,
+on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and ran without the anti-cheat).
 
 `TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
 
@@ -21,18 +22,23 @@ Nobody is kicked for being AFK, as on every Titan server, and the AFK rules are 
 
    ```bash
    TITAN_HOSTNAME="titan.tf HK | Idle"
-   TITAN_MAP=trade_minecraft_neon_v197
+   TITAN_MAP=achievement_engineer
    TITAN_MODE=
    TITAN_GAMEMODES=0
    TITAN_IDLE=1
-   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens footprints pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma saysounds stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
+   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma saysounds stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
    ```
+
+   No `footprints`: it needs tf2attributes, which only `TITAN_MODE=x1000` installs.
 
 3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`
 4. x1000 weapon settings must not come back: `sudo systemctl disable --now weapon-config-pull.timer`. In the
    server's `/etc/plugin-pull/*.sources`, remove the `Machine-Attacks` line and keep `titan stable`.
 5. With nobody on, run `sudo /srv/titan/src/game/server/setup.sh`. It moves every plugin that is not named
    to `plugins/disabled/`, and plugin updates never put one back from there.
+6. On the site (Admin, Server templates) move the server to the template "Idle". In the server's settings set
+   the tag `idle` and take `mvm` off, so the server list and matchmaking stop treating it as an MvM server.
+   Until then the site keeps sending the old template and its map pool, and the server leaves its map.
 
 The log shows `Idle server on: ...` on every map start. To go back, copy the kept files back, turn the timer
 on again and run setup when nobody is on.

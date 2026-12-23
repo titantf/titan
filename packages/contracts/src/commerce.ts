@@ -164,6 +164,12 @@ export const storeFavouriteResultSchema = z.object({
 });
 export type StoreFavouriteResult = z.infer<typeof storeFavouriteResultSchema>;
 
+/** GET /api/commerce/owned: how many of each item I have; nothing at 0. */
+export const ownedItemsSchema = z.object({
+	counts: z.record(z.string(), z.number().int().positive()),
+});
+export type OwnedItems = z.infer<typeof ownedItemsSchema>;
+
 /* -------------------------------- helpers -------------------------------- */
 
 // dollarsToCents lives in ./money (zod-free) and is re-exported above.

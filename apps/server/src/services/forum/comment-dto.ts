@@ -3,6 +3,7 @@
 // an Author badge, comments they liked an "author liked" mark).
 import type { ForumComment as CommentDto } from "@hype/contracts/forum";
 import { type ForumComment, ForumCommentLikeModel } from "@hype/db";
+import { asShown } from "../../lib/staff-buttons";
 import {
 	authorOf,
 	type ForumAuthor,
@@ -66,7 +67,8 @@ function toDto(
 	viewer: Viewer | null
 ): CommentDto {
 	const byThreadAuthor = String(c.authorId) === String(marks.thread.authorId);
-	const canEdit = mayEditComment(c, marks.thread, viewer);
+	const shown = asShown(viewer);
+	const canEdit = mayEditComment(c, marks.thread, shown);
 	return {
 		author: {
 			...authorOf(authors, c.authorId),
@@ -74,7 +76,7 @@ function toDto(
 		},
 		byThreadAuthor,
 		canDelete: Boolean(
-			viewer && (String(c.authorId) === viewer.id || isMod(viewer))
+			shown && (String(c.authorId) === shown.id || isMod(shown))
 		),
 		canEdit,
 		createdAt: new Date(c.createdAt).toISOString(),

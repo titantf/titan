@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { ApiDownScreen } from "@/components/core/api-down-screen";
+import { FullSignInScreen } from "@/components/core/full-sign-in-screen";
 import { StatusScreen } from "@/components/core/status-screen";
 import { ApiError } from "@/lib/api-client";
 import { isApiDownError } from "@/lib/api-down";
 import { reportClientError } from "@/lib/client-errors";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
@@ -22,7 +24,8 @@ import { useBoundaryRetry } from "@/lib/use-boundary-retry";
  * fetch helper's digest, a gateway 502/503/504, a network failure) is not a
  * bug: it shows the API-down screen, without a ref, and reloads when the API
  * is back. An old build's missing code file (lib/stale-build.ts) reloads
- * the page once instead, and is not reported.
+ * the page once instead, and is not reported. Nor is a page the in-game
+ * sign-in may not open (lib/full-sign-in.ts): it offers the normal one.
  */
 export default function SiteError({
 	error,
@@ -38,7 +41,11 @@ export default function SiteError({
 	const tryAgain = stale ? () => window.location.reload() : boundaryRetry;
 	const pathname = usePathname();
 	const apiDown = isApiDownError(error);
+	const fullSignIn = needsFullSignIn(error);
 	useEffect(() => {
+		if (fullSignIn) {
+			return;
+		}
 		console.error(error);
 		if (reloadForNewBuild(error)) {
 			return;
@@ -48,7 +55,10 @@ export default function SiteError({
 		if (!(apiDown || isStaleBuildError(error))) {
 			reportClientError(error, pathname);
 		}
-	}, [apiDown, error, pathname]);
+	}, [apiDown, error, fullSignIn, pathname]);
+	if (fullSignIn) {
+		return <FullSignInScreen />;
+	}
 	if (apiDown) {
 		return <ApiDownScreen errorBoundary="site" />;
 	}

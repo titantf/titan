@@ -63,6 +63,8 @@ stock const float g_fChargeDamage[CHARGE_TIERS] = { 1.0, 1.3, 1.75, 1.75 };
 stock const float g_fChargeFireRate[CHARGE_TIERS] = { 1.0, 1.1, 1.3, 1.3 };
 stock const float g_fChargeMoveSpeed[CHARGE_TIERS] = { 1.0, 1.0, 1.15, 1.15 };
 stock const int g_iChargeColor[CHARGE_TIERS][3] = { { 255, 255, 255 }, { 94, 152, 217 }, { 255, 215, 0 }, { 134, 80, 172 } };
+// The name above the head: the tier's colour, for Cursed a lighter purple that reads on its black outline.
+stock const int g_iChargeNameColor[CHARGE_TIERS][3] = { { 255, 255, 255 }, { 94, 152, 217 }, { 255, 215, 0 }, { 158, 108, 196 } };
 stock const char g_sChargeNames[CHARGE_TIERS][] = { "", "Overclocked", "Australium", "Cursed" };
 // "destroyed an Australium Heavy", "destroyed a Cursed Heavy".
 stock const char g_sChargeArticles[CHARGE_TIERS][] = { "a", "an", "an", "a" };
@@ -93,6 +95,12 @@ stock const int g_iChargeFireParticles[CHARGE_FIRES] = { 120, 120, 120, 120, 100
 stock const char g_sTraitNames[TRAIT_TRAITS][] = { "Vampiric", "Regenerating", "Ironclad", "Volatile", "Haste", "Uber Pulse", "Kritz Bursts", "Hexed" };
 // Indexed by TFClassType.
 stock const char g_sChargeClassNames[10][] = { "robot", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+
+/** "Australium Soldier", "Cursed Giant Heavy": the name above a charged robot's head. */
+stock void Charge_NameText(int tier, const char[] label, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, "%s %s", g_sChargeNames[tier], label);
+}
 
 /**
  * Charged robots per thousand on `wave` (1 = the first): `startPct` on wave 1, `stepPct` more

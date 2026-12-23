@@ -35,6 +35,7 @@ import { SubmissionTable } from "@/components/support/submission-table";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
+import { roleOf } from "@/lib/staff-role";
 
 export const metadata: Metadata = pageMetadata({
 	description:
@@ -129,7 +130,7 @@ export default async function ApplyPage({
 	const overview = res.ok ? res.data : null;
 	const positions = overview?.positions ?? null;
 	/** Staff may open any form in preview (#1360). */
-	const staff = Boolean(me && hasRole(me.user.role, "mod"));
+	const staff = Boolean(me && hasRole(roleOf(me), "mod"));
 	const previewing = staff && preview === "1";
 	const viewAs: ViewAs | null = previewing && isViewAs(view) ? view : null;
 

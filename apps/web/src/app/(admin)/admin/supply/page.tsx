@@ -13,7 +13,7 @@ export default async function SupplyAdminPage() {
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				description="Offers Titan sells on /supply, the orders waiting for delivery and the daily rotation of drops and deals. Every change is written to the staff audit log."
+				description="Offers Titan sells on /supply, the orders waiting for delivery and the daily drop. Every change is written to the staff audit log."
 				title="Supply Store"
 			/>
 			<SupplyAdmin isRoot={hasRole(me.user.role, "root")} />

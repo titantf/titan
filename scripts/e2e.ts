@@ -121,6 +121,15 @@ const env: Record<string, string> = {
 	// No edge proxy in front of `next start`: production requires it explicitly.
 	TRUSTED_PROXY_HOPS: "1",
 	...(assetsDir ? { ASSETS_DIR: assetsDir } : {}),
+	// Staff setup asks for a code by email (#484). Nothing listens there: the
+	// mail stays in the outbox, where the walk reads the code.
+	...(process.env.E2E_TWO_STEP === "1"
+		? {
+				EMAIL_FROM: "Titan <no-reply@mail.example>",
+				USESEND_API_KEY: "e2e",
+				USESEND_URL: "http://127.0.0.1:9",
+			}
+		: {}),
 };
 
 const children: ChildProcess[] = [];

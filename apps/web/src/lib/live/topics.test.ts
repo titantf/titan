@@ -54,6 +54,7 @@ const CONVERTED = [
 	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/panel/use-bot-order.ts",
 	"hooks/use-me.ts",
+	"hooks/use-news.ts",
 ];
 
 /**
@@ -81,8 +82,9 @@ const OWN_KEYS = new Set([
 	"components/admin/admin-sidebar.tsx",
 	"components/arcade/climb/use-climb-board.ts",
 	"components/commerce/admin-metal-orders.tsx",
+	"components/commerce/daily-deals/use-daily-deals.ts",
 	"components/commerce/exchange/manual-trade.tsx",
-	"components/commerce/todays-deals.tsx",
+	"components/commerce/front/shop-shelves.tsx",
 	"components/contracts-hub/team-contracts-now.tsx",
 	"components/home-widgets/widgets/hunt.tsx",
 	"components/items/drops/drops-view.tsx",
@@ -91,6 +93,7 @@ const OWN_KEYS = new Set([
 	"components/legends/legends-fight-news.tsx",
 	"components/market/market-browser.tsx",
 	"components/secret-santa/use-santa.ts",
+	"components/security/two-step/use-two-step.ts",
 	"components/servers/admin/builds-panel.tsx",
 	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",

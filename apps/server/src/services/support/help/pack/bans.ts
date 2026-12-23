@@ -72,7 +72,7 @@ Sending a different message resets the count. A gag ends on its own and is not a
 
 ## Vote mute
 
-The **Vote** entry of the \`!help\` menu includes a vote to mute a player. Use it only for real chat abuse. Abusing the voting commands, including \`!votekick\` and \`!voteban\`, is against the [rules](/rules).
+\`!votemute\` starts a vote to mute a player. Use it only for real chat abuse. Abusing the voting commands, including \`!votekick\` and \`!voteban\`, is against the [rules](/rules).
 
 ## Hiding chat yourself
 

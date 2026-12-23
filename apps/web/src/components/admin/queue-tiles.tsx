@@ -11,6 +11,7 @@ import {
 	type LucideIcon,
 	MapIcon,
 	ScaleIcon,
+	SwordsIcon,
 	TicketIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -66,6 +67,14 @@ const QUEUES: Queue[] = [
 		waiting: (n) => (n === 1 ? "request to answer" : "requests to answer"),
 	},
 	{
+		empty: "No missions to review",
+		href: "/admin/mission-submissions" as Route,
+		icon: SwordsIcon,
+		key: "missionSubmissions",
+		title: "Mission reviews",
+		waiting: (n) => (n === 1 ? "mission to review" : "missions to review"),
+	},
+	{
 		empty: "No articles to review",
 		href: "/admin/support/help",
 		icon: BookOpenIcon,
@@ -90,6 +99,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	gallerySubmissions: null,
 	helpArticles: 0,
 	mapRequests: 4,
+	missionSubmissions: 0,
 	tickets: 12,
 };
 

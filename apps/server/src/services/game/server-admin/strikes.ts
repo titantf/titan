@@ -11,7 +11,7 @@
 // incident or a stolen server token can not run someone up to the limit.
 import { hasRole, highestRole } from "@hype/auth/lib/roles";
 import { strikeCountText } from "@hype/contracts/strikes";
-import { StrikeModel, UserModel } from "@hype/db";
+import { type mongoose, StrikeModel, UserModel } from "@hype/db";
 import {
 	ADMIN_BANS_PER_ACTOR_PER_HOUR,
 	ADMIN_STRIKE_COOLDOWN_SECONDS,
@@ -27,8 +27,8 @@ import { notifyActor, postAdminDiscord } from "./notify";
 /** One strike by hand per player in a while, and a few per actor an hour. */
 async function assertNotTooMany(
 	ctx: EventCtx,
-	actorId: unknown,
-	targetId: unknown
+	actorId: mongoose.Types.ObjectId,
+	targetId: mongoose.Types.ObjectId
 ): Promise<void> {
 	const at = ctx.occurredAt.getTime();
 	const recent = await StrikeModel.exists({
@@ -70,7 +70,7 @@ export function registerStrikeEvents(): void {
 					.session(session)
 					.lean()
 			: null;
-		if (!user) {
+		if (!(user && targetUserId)) {
 			return ctx.reject(
 				"NO_ACCOUNT",
 				"This player has no website account to give a strike to"
@@ -79,7 +79,7 @@ export function registerStrikeEvents(): void {
 		if (hasRole(user.role, "root")) {
 			ctx.reject("TARGET_IMMUNE", "The owner can not get a strike");
 		}
-		await assertNotTooMany(ctx, actor.id, user._id);
+		await assertNotTooMany(ctx, actor.id, targetUserId);
 
 		const strike = await recordStrike(
 			{

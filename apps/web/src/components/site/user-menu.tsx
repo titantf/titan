@@ -1,6 +1,5 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -24,12 +23,10 @@ import {
 import { useSidebar } from "@hype/ui/components/sidebar";
 import { cn } from "@hype/ui/lib/utils";
 import {
-	ChartColumnIcon,
 	CheckIcon,
 	ChevronRightIcon,
 	CircleUserRoundIcon,
 	LogOutIcon,
-	ShieldIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -43,24 +40,23 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
-import { consoleName } from "@/config/console-name";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
-import {
-	AccountSections,
-	AccountSubmenus,
-	CustomiseRow,
-	MENU_ROW,
-	MENU_TILE,
-} from "./account-links";
+import { CustomiseRow } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
-import { MyMarks, roleOf } from "./my-marks";
-import { StudioMenuItem, StudioSheetLink } from "./studio-row";
+import {
+	MENU_ROW,
+	MENU_TILE,
+	MenuPlaceItems,
+	MenuPlaceSections,
+	SHEET_ROW,
+} from "./menu-places";
+import { MyMarks } from "./my-marks";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
 const AvatarPicker = dynamic(
@@ -223,7 +219,7 @@ interface MenuProps {
 	trigger: ReactElement;
 }
 
-/** Desktop: a dropdown, its pages in submenus. */
+/** Desktop: a dropdown, its submenus beside it. */
 function AccountDropdown({
 	anchor,
 	face,
@@ -266,34 +262,8 @@ function AccountDropdown({
 						</span>
 						Change avatar
 					</DropdownMenuItem>
-					<DropdownMenuItem
-						className={MENU_ROW}
-						onClick={() => router.push("/insights" as Route)}
-					>
-						<span className={MENU_TILE}>
-							<ChartColumnIcon />
-						</span>
-						Insights
-					</DropdownMenuItem>
-					<AccountSubmenus only={["account"]} viewer={me.user} />
-					{hasRole(roleOf(me), "mod") ? (
-						<DropdownMenuItem
-							className={MENU_ROW}
-							onClick={() => router.push("/admin")}
-						>
-							<span className={MENU_TILE}>
-								<ShieldIcon />
-							</span>
-							{consoleName(roleOf(me))}
-						</DropdownMenuItem>
-					) : null}
-				</DropdownMenuGroup>
-				{/* Community and Market are main tabs of the rail now, and Studio
-				    sits here (#742). */}
-				<DropdownMenuSeparator className={GAP} />
-				<DropdownMenuGroup>
-					<StudioMenuItem rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
-					<AccountSubmenus only={["help", "titan", "legal"]} viewer={me.user} />
+					{/* The player's own order (#849); Studio, help and legal too. */}
+					<MenuPlaceItems />
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
@@ -354,9 +324,6 @@ function AccountDropdown({
 	);
 }
 
-const SHEET_ROW =
-	"flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]";
-
 /**
  * Phone: a sheet from the bottom (the dialogs' drawer, with its handle),
  * not a small dropdown with side submenus. The submenus are sections that
@@ -386,7 +353,7 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 					<Levels className="mt-1.5 px-1.5" me={me} />
 					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
-				<div className="rounded-2xl bg-muted/70 p-1">
+				<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1">
 					<button
 						className={SHEET_ROW}
 						onClick={() => {
@@ -400,31 +367,8 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						</span>
 						Change avatar
 					</button>
-					<Link
-						className={SHEET_ROW}
-						href={"/insights" as Route}
-						onClick={close}
-					>
-						<span className={MENU_TILE}>
-							<ChartColumnIcon />
-						</span>
-						Insights
-					</Link>
-					<StudioSheetLink
-						className={SHEET_ROW}
-						onNavigate={close}
-						tileClassName={MENU_TILE}
-					/>
-					{hasRole(roleOf(me), "mod") ? (
-						<Link className={SHEET_ROW} href="/admin" onClick={close}>
-							<span className={MENU_TILE}>
-								<ShieldIcon />
-							</span>
-							{consoleName(roleOf(me))}
-						</Link>
-					) : null}
+					<MenuPlaceSections onNavigate={close} />
 				</div>
-				<AccountSections onNavigate={close} viewer={me.user} />
 				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 					<div className="flex items-center justify-between gap-2">
 						<span className="font-medium text-sm">Theme</span>

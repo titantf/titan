@@ -16,11 +16,21 @@ export const WITH_GUILD_ONLY = { withGuildOnly: true } as const;
  */
 export const WITH_REPLIES = { withReplies: true } as const;
 
+/**
+ * Query option of a read that may return guestbook posts (#1552): posts with
+ * a `guestbookOfId`, written on that player's profile. Whoever passes it must
+ * check that the reader may see that profile, or be a staff or maintenance
+ * read.
+ */
+export const WITH_GUESTBOOK = { withGuestbook: true } as const;
+
 const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
 /** `null` also matches a row without the field. */
 const NOT_A_REPLY = { postId: null };
+const NOT_IN_A_GUESTBOOK = { guestbookOfId: null };
 
 interface ReadOptions {
+	withGuestbook?: boolean;
 	withGuildOnly?: boolean;
 	withReplies?: boolean;
 }
@@ -29,6 +39,7 @@ interface ReadOptions {
 const hiddenBy = (options: ReadOptions): Record<string, unknown>[] => [
 	...(options.withGuildOnly === true ? [] : [NOT_GUILD_ONLY]),
 	...(options.withReplies === true ? [] : [NOT_A_REPLY]),
+	...(options.withGuestbook === true ? [] : [NOT_IN_A_GUESTBOOK]),
 ];
 
 /** Puts the clauses in front of a pipeline's own stages. */
@@ -53,14 +64,14 @@ function hideRows(this: Query<unknown, unknown>) {
 }
 
 /**
- * Guild-only posts and replies are left out of every read of the model by
- * default: feeds, profiles, search, RSS, counts, populated refs and
- * pipelines. A new read is safe without knowing about them. Writes are not
+ * Guild-only posts, replies and guestbook posts are left out of every read of
+ * the model by default: feeds, profiles, search, RSS, counts, populated refs
+ * and pipelines. A new read is safe without knowing about them. Writes are not
  * filtered, so counters, staff removals and account deletion reach every
  * row; pipelines of other models that `$lookup` this collection match on
- * `guildOnly` and `postId` themselves.
+ * `guildOnly`, `postId` and `guestbookOfId` themselves.
  */
-export function hideGuildOnlyAndReplies(schema: Schema): void {
+export function hideRestrictedPosts(schema: Schema): void {
 	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
 		schema.pre(op, hideRows);
 	}
@@ -69,22 +80,28 @@ export function hideGuildOnlyAndReplies(schema: Schema): void {
 	});
 }
 
-/** The rows of `social_posts` that are replies. */
-const A_REPLY = { postId: { $ne: null } };
-
-function keepReplies(this: Query<unknown, unknown>) {
-	this.and([A_REPLY]);
+/** Every read of the model sees the rows that match `clause`, and no other. */
+function keepOnly(schema: Schema, clause: Record<string, unknown>): void {
+	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
+		schema.pre(op, function keepRows(this: Query<unknown, unknown>) {
+			this.and([clause]);
+		});
+	}
+	schema.pre("aggregate", function keepRows(this: Aggregate<unknown>) {
+		matchFirst(this, [clause]);
+	});
 }
 
 /**
  * The other half (#1416): every read of the model sees replies and never a
  * feed post. Whether a player may read a reply is up to its post.
  */
-export function onlyReplies(schema: Schema): void {
-	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
-		schema.pre(op, keepReplies);
-	}
-	schema.pre("aggregate", function keepReplyRows(this: Aggregate<unknown>) {
-		matchFirst(this, [A_REPLY]);
-	});
-}
+export const onlyReplies = (schema: Schema): void =>
+	keepOnly(schema, { postId: { $ne: null } });
+
+/**
+ * The guestbook posts (#1552) and nothing else. Whether a player may read one
+ * is up to the profile it is written on.
+ */
+export const onlyGuestbook = (schema: Schema): void =>
+	keepOnly(schema, { guestbookOfId: { $ne: null } });

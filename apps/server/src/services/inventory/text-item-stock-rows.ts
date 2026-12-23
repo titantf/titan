@@ -251,7 +251,7 @@ export const TEXT_ITEM_STOCK: readonly StockCategory[] = [
 			["Legendary", "Front Row", "#FFD700", "Front Row"],
 		],
 		type: "Spectator Tag",
-		use: 'Shows "{text}" in front of your name in chat while you spectate.',
+		use: 'Shows "{text}" instead of *SPEC* in front of your name in chat while you spectate.',
 	},
 	{
 		rows: [

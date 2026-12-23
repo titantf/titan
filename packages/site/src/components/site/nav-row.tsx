@@ -130,11 +130,28 @@ export function useRailAnchor<T extends HTMLElement>() {
 	return { anchor, ref };
 }
 
+/** What a counter says: "!" for something to claim, else the number (#1559). */
+const countText = (count: number, claim: boolean): string => {
+	if (claim) {
+		return "!";
+	}
+	return count > 99 ? "99+" : String(count);
+};
+
+/** The same for screen readers, after the row's name; "" without a counter. */
+export const countWords = (count: number, claim = false): string => {
+	if (claim) {
+		return "something to claim";
+	}
+	return count > 0 ? `${count} new ${count === 1 ? "item" : "items"}` : "";
+};
+
 export function RowIcon({
 	icon: Icon,
 	active,
 	badge,
 	bell = false,
+	claim = false,
 	mark,
 	small,
 }: {
@@ -142,6 +159,8 @@ export function RowIcon({
 	active: boolean;
 	badge?: number;
 	bell?: boolean;
+	/** Something waits to be claimed: the badge is a "!". */
+	claim?: boolean;
 	/** A mark on the icon's corner (the "New" dot of the closed rail). */
 	mark?: ReactNode;
 	small?: boolean;
@@ -167,7 +186,7 @@ export function RowIcon({
 					strokeWidth={active ? 2.4 : 1.8}
 				/>
 			)}
-			{badge ? (
+			{badge || claim ? (
 				<span
 					aria-hidden="true"
 					className="badge-pop absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-bold text-[10px] text-brand-foreground leading-none"
@@ -175,7 +194,7 @@ export function RowIcon({
 					// A new key pops the badge again for each new notification.
 					key={rises}
 				>
-					{badge > 99 ? "99+" : String(badge)}
+					{countText(badge ?? 0, claim)}
 				</span>
 			) : null}
 			{mark}
@@ -184,8 +203,16 @@ export function RowIcon({
 }
 
 /** The quiet rail has no icons, so a row's count follows its word. */
-export function QuietCount({ count, rail }: { count?: number; rail: boolean }) {
-	if (!(rail && count)) {
+export function QuietCount({
+	claim = false,
+	count = 0,
+	rail,
+}: {
+	claim?: boolean;
+	count?: number;
+	rail: boolean;
+}) {
+	if (!(rail && (claim || count))) {
 		return null;
 	}
 	return (
@@ -193,7 +220,37 @@ export function QuietCount({ count, rail }: { count?: number; rail: boolean }) {
 			className="rail-label ml-2 text-brand-text tabular-nums"
 			data-quiet-word=""
 		>
-			{count > 99 ? "99+" : String(count)}
+			{countText(count, claim)}
+		</span>
+	);
+}
+
+/**
+ * The counter of a row with no icon to sit on (a page under a section, the
+ * phone's menu button): the icon's badge as a pill of its own, with its words
+ * for screen readers.
+ */
+export function RowCount({
+	claim = false,
+	className,
+	count,
+}: {
+	claim?: boolean;
+	className?: string;
+	count: number;
+}) {
+	if (!(claim || count > 0)) {
+		return null;
+	}
+	return (
+		<span
+			className={cn(
+				"inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand px-1 font-bold text-[10px] text-brand-foreground tabular-nums leading-none",
+				className
+			)}
+		>
+			<span aria-hidden="true">{countText(count, claim)}</span>
+			<span className="sr-only">, {countWords(count, claim)}</span>
 		</span>
 	);
 }

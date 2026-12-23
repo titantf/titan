@@ -5,6 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { useInGame } from "@/hooks/use-in-game";
+import { FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 export function SteamIcon({ className }: { className?: string }) {
@@ -26,6 +28,11 @@ interface SignInProps {
 	label?: string;
 	/** Classes of the label text (the rail hides it at icon width). */
 	labelClassName?: string;
+	/**
+	 * The player is signed in from the game and needs the normal sign-in
+	 * (#1561): reads "Continue with Steam". On its own when `Me` says so.
+	 */
+	limited?: boolean;
 	/** Label below the `sm` breakpoint (the top bar must fit 320 px, WCAG 1.4.10). */
 	shortLabel?: string;
 	size?: "sm" | "default" | "lg";
@@ -37,13 +44,24 @@ function SignInAnchor({
 	size = "sm",
 	label = "Sign in with Steam",
 	labelClassName,
+	limited = false,
 	shortLabel,
 }: SignInProps & { callbackURL: string }) {
+	const inGame = useInGame();
+	const href = steamSignInUrl(callbackURL);
+	if (limited || inGame) {
+		return (
+			<a
+				className={cn(buttonVariants({ size }), "gap-2", className)}
+				href={href}
+			>
+				<SteamIcon className="size-4" />
+				<span className={labelClassName}>{FULL_SIGN_IN_LABEL}</span>
+			</a>
+		);
+	}
 	return (
-		<a
-			className={cn(buttonVariants({ size }), "gap-2", className)}
-			href={steamSignInUrl(callbackURL)}
-		>
+		<a className={cn(buttonVariants({ size }), "gap-2", className)} href={href}>
 			<SteamIcon className="size-4" />
 			{shortLabel ? (
 				<>

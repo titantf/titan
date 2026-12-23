@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * A part of the Supply Store page: its title, one line on what it holds and,
- * optionally, a line under it (the daily shelves' countdown).
+ * A part of the Supply Store page: its title and, optionally, one line on
+ * what it holds and a line under it (the daily shelves' countdown).
  */
 export function SectionTitle({
 	id,
@@ -12,7 +12,7 @@ export function SectionTitle({
 }: {
 	id: string;
 	title: string;
-	lead: string;
+	lead?: string;
 	meta?: ReactNode;
 }) {
 	return (
@@ -23,7 +23,9 @@ export function SectionTitle({
 			>
 				{title}
 			</h2>
-			<p className="max-w-prose text-muted-foreground text-sm">{lead}</p>
+			{lead ? (
+				<p className="max-w-prose text-muted-foreground text-sm">{lead}</p>
+			) : null}
 			{meta}
 		</div>
 	);

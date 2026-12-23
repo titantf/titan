@@ -4,7 +4,8 @@
 // new draft is saved as it stands; one of the player's own saved missions is
 // saved over; someone else's, opened from a share link or Public, is saved
 // as the player's own copy with any changes on top. Signed out, Save leads to
-// Steam sign-in and back to this mission. A saved one has a share link.
+// Steam sign-in and back to this mission. A saved one has a share link, and
+// goes to staff for the game servers from ./submit-review.
 
 import {
 	VISIBILITIES,
@@ -38,6 +39,7 @@ import {
 	hasUnsavedChanges,
 } from "./mission-drafts";
 import { VISIBILITY_NAMES } from "./missions-dialog";
+import { SubmitReview } from "./submit-review";
 
 const VISIBILITY_OPTIONS = VISIBILITIES.map((id) => ({
 	label: VISIBILITY_NAMES[id],
@@ -196,6 +198,18 @@ export function AccountBar({
 					</Button>
 				) : null}
 			</div>
+			{me ? (
+				<SubmitReview
+					draft={draft}
+					mine={mine}
+					onSaved={(draftId, detail, startedAt) => {
+						onSaved(draftId, detail, startedAt);
+						setPicked(null);
+					}}
+					viewerId={me.user.id}
+					visibility={visibility}
+				/>
+			) : null}
 		</div>
 	);
 }
