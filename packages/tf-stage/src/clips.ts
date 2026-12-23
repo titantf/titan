@@ -10,6 +10,7 @@ import { z } from "zod";
 import { clipIndexUrl, clipsUrl, fetchJsonOnce } from "./assets";
 import { promiseCache } from "./cache";
 import { clipWeaponRule } from "./clip-weapons";
+import { dropFlyaways } from "./flyaways";
 
 export const CLIP_CATEGORIES = [
 	"stance",
@@ -115,9 +116,10 @@ export function createClipLibrary(
 			return null;
 		}
 		const extracted = (await indexes.get(cls)).includes(info);
-		const source = extracted ? await clipFiles.get(cls) : await classModel(cls);
+		const model = await classModel(cls);
+		const source = extracted ? await clipFiles.get(cls) : model;
 		const found = source.animations.find((entry) => entry.name === name);
-		return found ? { clip: found, info } : null;
+		return found ? { clip: dropFlyaways(found, model.scene), info } : null;
 	}
 
 	return { clip, list };

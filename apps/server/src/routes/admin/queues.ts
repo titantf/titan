@@ -17,6 +17,7 @@ import { type AppEnv, currentUser, requireRole } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
+import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { bugCategories } from "../../services/support/bug-reports";
 import { SECTION_CATEGORIES } from "../../services/support/categories";
 
@@ -26,6 +27,7 @@ const queuesSchema = z.object({
 	gallerySubmissions: z.number().int().nullable(),
 	helpArticles: z.number().int(),
 	mapRequests: z.number().int(),
+	missionSubmissions: z.number().int(),
 	tickets: z.number().int(),
 });
 
@@ -40,6 +42,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		gallerySubmissions,
 		helpArticles,
 		mapRequests,
+		missionSubmissions,
 		tickets,
 	] = await Promise.all([
 		countMyOpenReviews(viewerId),
@@ -51,6 +54,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		countPendingSubmissions(),
 		HelpArticleModel.countDocuments({ status: "pending" }),
 		MapRequestModel.countDocuments({ status: "open" }),
+		countWaitingMissions(),
 		SupportTicketModel.countDocuments({
 			// Records with their own section are no tickets to answer (#1363).
 			category: { $nin: [...SECTION_CATEGORIES, ...bugCategories()] },
@@ -63,6 +67,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		gallerySubmissions,
 		helpArticles,
 		mapRequests,
+		missionSubmissions,
 		tickets,
 	};
 }

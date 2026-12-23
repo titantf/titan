@@ -4,17 +4,17 @@ import type { HelpPackArticle } from "./types";
 export const plusArticles: HelpPackArticle[] = [
 	{
 		category: "plus",
-		content: `Open [Billing](/billing) and press **Manage subscription**. It opens Polar's customer portal, where you can cancel your card subscription.
+		content: `Open [Billing](/billing) and press **Manage or cancel**. It opens Polar's customer portal, where you can cancel your card subscription.
 
 ## Cancelling
 
 1. Go to [Billing](/billing).
-2. Press **Manage subscription**.
+2. Press **Manage or cancel**.
 3. Cancel the subscription in Polar's portal.
 
 After you cancel, you keep Titan+ until the end of the period you already paid for. It does not renew after that.
 
-If you do not see **Manage subscription**, you have no card payments on your account. The button then reads **Get Titan+** instead.
+If you do not see **Manage or cancel**, no card subscription is running on your account. The button then reads **Card receipts** if you have paid by card before, or **Get Titan+** if you have not.
 
 ## Titan+ that does not renew
 
@@ -41,7 +41,7 @@ Related: [Terms](/terms), [What is Titan+?](/help/article/19). Need help? Open a
 		featured: false,
 		legacy: false,
 		number: 146,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-23T05:00:00.000Z",
 		slug: "plus-manage-cancel-subscription",
 		title: "How do I manage or cancel my Titan+ subscription?",
 	},
@@ -58,7 +58,7 @@ Related: [Terms](/terms), [What is Titan+?](/help/article/19). Need help? Open a
 
 ## If you only want to stop paying
 
-You do not need a refund to stop a card subscription. Cancel it with **Manage subscription** on the [Billing](/billing) page. You keep Titan+ until the end of the period you already paid for.
+You do not need a refund to stop a card subscription. Cancel it with **Manage or cancel** on the [Billing](/billing) page. You keep Titan+ until the end of the period you already paid for.
 
 ## Titan+ paid with TF2 keys
 
@@ -73,7 +73,7 @@ Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/1
 		featured: false,
 		legacy: true,
 		number: 20,
-		revised: "2026-12-12T14:40:00.000Z",
+		revised: "2026-12-23T05:00:00.000Z",
 		slug: "plus-refunds",
 		title: "Can I refund Titan+?",
 	},

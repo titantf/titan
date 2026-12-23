@@ -87,12 +87,16 @@ const remove = (by: SessionUser, strikeId: string) =>
 const roleOf = async (user: SessionUser) =>
 	(await UserModel.findById(user.id).lean())?.role;
 
+/** Two servers never share an address, so each made up one gets its own port. */
+let nextPort = 27_015;
+
 /** A staff member whose grant covers one (made up) server only. */
 async function limitedMod() {
 	const { GameServerModel } = await import("@hype/db");
 	const mod = await makeUser("mod");
+	nextPort += 1;
 	const server = await GameServerModel.create({
-		address: "127.0.0.1:27015",
+		address: `127.0.0.1:${nextPort}`,
 		enabled: true,
 	});
 	await RoleGrantModel.create({

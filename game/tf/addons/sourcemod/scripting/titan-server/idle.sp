@@ -1,12 +1,16 @@
 // titan-server: idle server (titantf/titan#1530).
 // `titan_idle 1` makes this an idle server, a quiet map to leave the game open on:
-//   - players do each other no damage (falls, drowning and own rockets still count)
-//   - no time limit, instant respawn, no bots, no team limit, no all talk
+//   - players fight as on any server, and a dead one is back at once (Event_IdleDeath)
+//   - an AFK player is not protected in the spawn room (titan-players/idle.sp)
+//   - no time limit, no bots, no team limit, no all talk
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
 // here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
 // in the admin panel (template.sp): one setting makes any server an idle server. Settings a template
 // lists after titan_idle win over the ones below.
+
+/** Seconds from a death to the respawn: the game is done with the death by then. */
+#define IDLE_RESPAWN_DELAY 0.1
 
 ConVar g_cvIdle;
 static StringMap s_IdleOld;   // cvar -> its value before the idle settings
@@ -29,15 +33,9 @@ void Idle_Init()
 {
 	s_IdleOld = new StringMap();
 	// Not in cfg/sourcemod/titan-server.cfg: that runs after server.cfg and would put 0 back.
-	g_cvIdle = CreateConVar("titan_idle", "0", "1 = idle server: no damage between players, no time limit, instant respawn, no bots, named Idle (the name goes back at the next map change).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
+	g_cvIdle = CreateConVar("titan_idle", "0", "1 = idle server: no time limit, instant respawn, no bots, no AFK spawn protection, named Idle (the name goes back at the next map change).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
 	g_cvIdle.AddChangeHook(Idle_OnChanged);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (IsClientInGame(client))
-		{
-			Idle_OnClientPutInServer(client);
-		}
-	}
+	HookEvent("player_death", Event_IdleDeath);
 }
 
 public void Idle_OnChanged(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -86,7 +84,7 @@ static void Idle_Apply()
 	Names_Format("titan.tf | Idle", region, g_sOriginalHostname, sizeof(g_sOriginalHostname));
 	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), "Idle");
 	FindConVar("hostname").SetString(g_sOriginalHostname, true, true);
-	LogMessage("Idle server on: no damage between players, no time limit, instant respawn, no bots (%s)", g_sOriginalHostname);
+	LogMessage("Idle server on: players can fight, instant respawn, no AFK spawn protection, no time limit, no bots (%s)", g_sOriginalHostname);
 }
 
 static void Idle_Undo()
@@ -109,18 +107,23 @@ static void Idle_Undo()
 	LogMessage("Idle server off: the settings from before are back, the name at the next map change");
 }
 
-void Idle_OnClientPutInServer(int client)
+/** mp_disable_respawn_times still leaves the death animation and the freeze cam, so the respawn is done here. */
+public void Event_IdleDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	SDKHook(client, SDKHook_OnTakeDamage, Idle_OnTakeDamage);
+	if (!g_cvIdle.BoolValue || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
+		return;
+	}
+	CreateTimer(IDLE_RESPAWN_DELAY, Timer_IdleRespawn, event.GetInt("userid"), TIMER_FLAG_NO_MAPCHANGE);
 }
 
-/** The attacker of a sentry, a flame or a bleed is the player it belongs to. */
-public Action Idle_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+public Action Timer_IdleRespawn(Handle timer, any userid)
 {
-	if (!g_cvIdle.BoolValue || attacker == victim || attacker < 1 || attacker > MaxClients)
+	int client = GetClientOfUserId(userid);
+	if (client > 0 && g_cvIdle.BoolValue && IsClientInGame(client) && !IsPlayerAlive(client)
+		&& GetClientTeam(client) > view_as<int>(TFTeam_Spectator) && TF2_GetPlayerClass(client) != TFClass_Unknown)
 	{
-		return Plugin_Continue;
+		TF2_RespawnPlayer(client);
 	}
-	damage = 0.0;
-	return Plugin_Handled;
+	return Plugin_Stop;
 }

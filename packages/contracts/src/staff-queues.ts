@@ -17,6 +17,8 @@ export interface StaffQueues {
 	helpArticles: number;
 	/** Open map requests from players. */
 	mapRequests: number;
+	/** Mission Maker missions waiting for a decision. */
+	missionSubmissions: number;
 	/** Support tickets that are new or have a player reply staff has not answered. */
 	tickets: number;
 }

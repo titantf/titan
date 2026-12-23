@@ -11,6 +11,7 @@ import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
 import type { FeedPage } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 import { useBlockedProfile } from "./block-queries";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { ProfileBlocked } from "./profile-blocked";
@@ -112,7 +113,7 @@ export function ProfileTabs({
 	const notice = blocked ? (
 		<ProfileBlocked name={name} steamId={steamId} />
 	) : null;
-	const staff = hasRole(me.data?.user.role, "mod");
+	const staff = hasRole(roleOf(me.data), "mod");
 	const pathname = usePathname();
 	const select = (next: ProfileTab) => {
 		setTab(next);

@@ -69,6 +69,8 @@ export interface MercFloor {
 	hide: () => void;
 	/** Lies under his feet; `foot` is used when there is no spot. */
 	place: (merc: { floor: FloorSpot | null; foot: number }) => void;
+	/** How much of the shadow shows, 0 to 1: less while he is in the air. */
+	shade: (strength: number) => void;
 }
 
 /**
@@ -114,6 +116,9 @@ export function mercFloor(
 				mesh.scale.set(spot.across * reach, spot.deep * reach, 1);
 				mesh.visible = true;
 			}
+		},
+		shade(strength) {
+			shadow.mesh.material.opacity = strength;
 		},
 	};
 }

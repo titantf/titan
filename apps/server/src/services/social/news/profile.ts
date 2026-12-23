@@ -5,6 +5,7 @@ import { hasRole } from "@hype/auth";
 import type { BotProfileOf, BotStatus } from "@hype/contracts/news";
 import { DELETED, NewsBotModel, NewsFeedModel, PostModel } from "@hype/db";
 
+import { shownRole } from "../../../lib/staff-buttons";
 import { socialNotFound } from "../errors";
 import {
 	type FeedPost,
@@ -61,7 +62,7 @@ export async function getBotProfile(
 	return {
 		about: bot.about ?? "",
 		bot: toBotSummary(bot),
-		canManage: hasRole(viewer?.role, "admin"),
+		canManage: hasRole(shownRole(viewer?.role), "admin"),
 		dailyCap: feed?.dailyCap ?? 0,
 		firstPostAt: first ? first.createdAt.toISOString() : null,
 		latest: await serializePosts(latest, viewer),

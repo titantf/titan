@@ -1,15 +1,21 @@
 /**
- * "Confirm it's you" for refused staff requests (#484). The API answers a
- * critical action with `TWO_STEP_REQUIRED`; the api client asks here, the
- * one dialog (`TwoStepHost` of the website) shows the question, and the
- * client sends the same request again after a yes. An app without that
- * dialog (Titan Desktop) answers no at once, so the caller sees the refusal.
+ * Two-step sign-in for refused staff requests (#484). The API answers one with
+ * `TWO_STEP_SETUP` while the account has no second step, and with
+ * `TWO_STEP_REQUIRED` when it wants a check. The api client asks here, the one
+ * dialog (`TwoStepHost` of the website) sets it up or checks it, and the client
+ * sends the same request again after a yes. Titan Desktop answers no and opens
+ * the website's page for it, so the caller sees the refusal.
  */
-import type { ConfirmDetails } from "@hype/contracts/two-step";
+import {
+	type ConfirmDetails,
+	confirmDetailsOf,
+	isSetupNeeded,
+} from "@hype/contracts/two-step";
 
 /** One open question. */
 export interface ConfirmRequest {
-	details: ConfirmDetails;
+	/** What to confirm with; null when nothing is set up yet. */
+	details: ConfirmDetails | null;
 	/** A new number per question: the dialog starts clean for each. */
 	id: number;
 	/** The person confirmed, or closed the dialog. */
@@ -23,8 +29,6 @@ interface Asked extends ConfirmRequest {
 const listeners = new Set<() => void>();
 let queue: readonly Asked[] = [];
 let lastId = 0;
-/** The page's own loading asked, and the person closed the dialog. */
-let dismissed = false;
 
 function update(next: readonly Asked[]) {
 	queue = next;
@@ -50,7 +54,7 @@ export function subscribeConfirm(listener: () => void): () => void {
 /** The question to show now, or null. */
 export const currentConfirm = (): ConfirmRequest | null => queue[0] ?? null;
 
-function newRequest(details: ConfirmDetails): Asked {
+function newRequest(details: ConfirmDetails | null): Asked {
 	let answered: (confirmed: boolean) => void = () => undefined;
 	const answer = new Promise<boolean>((resolve) => {
 		answered = resolve;
@@ -61,37 +65,71 @@ function newRequest(details: ConfirmDetails): Asked {
 		if (!queue.some((request) => request.id === id)) {
 			return;
 		}
-		if (confirmed) {
-			dismissed = false;
-		} else if (details.reason === "session") {
-			dismissed = true;
-		}
 		update(queue.filter((request) => request.id !== id));
 		answered(confirmed);
 	};
 	return { answer, details, id, settle };
 }
 
+/** The setup or a check opens what this error refused. */
+export const isTwoStepRefusal = (error: unknown): boolean =>
+	isSetupNeeded(error) || confirmDetailsOf(error) !== null;
+
 /**
- * Asks the person to confirm; true when the request may be sent again.
- * Requests refused together share one question, because one check opens them
- * all. An action that always asks gets its own: its check opens only that
- * action, once. `changes` is false for a page's own loading (GET), which
- * does not ask again after the person closed the dialog.
+ * Opens the setup or the check for a refused request; true when it may be
+ * sent again, false for every other error. Requests refused together share one
+ * question, because one check opens them all. An action that always asks gets
+ * its own: its check opens only that action, once.
  */
-export function askConfirm(
-	details: ConfirmDetails,
-	changes: boolean
-): Promise<boolean> {
-	const quiet = dismissed && !changes && details.reason === "session";
-	if (listeners.size === 0 || quiet) {
+export function openTwoStep(error: unknown): Promise<boolean> {
+	if (listeners.size === 0 || !isTwoStepRefusal(error)) {
 		return Promise.resolve(false);
 	}
-	const shared = details.reason === "always" ? undefined : queue[0];
+	const details = confirmDetailsOf(error);
+	const shared = details?.reason === "always" ? undefined : queue[0];
 	if (shared) {
 		return shared.answer;
 	}
 	const asked = newRequest(details);
 	update([...queue, asked]);
 	return asked.answer;
+}
+
+/**
+ * A page's own loading never opens the dialog for a session that has not
+ * passed yet: its error offers the button (`QueryError`). What the person
+ * does, and a page with private data, ask at once.
+ */
+const asksAtOnce = (error: unknown, changes: boolean): boolean => {
+	const reason = confirmDetailsOf(error)?.reason;
+	return changes || reason === "critical" || reason === "always";
+};
+
+/**
+ * Runs a request and, when two-step sign-in refused it, asks and runs it once
+ * more. After a first setup an action that asks every time still has its own
+ * question. `changes` is false for a page's own loading (GET).
+ */
+export async function withTwoStep<T>(
+	attempt: () => Promise<T>,
+	changes: boolean
+): Promise<T> {
+	try {
+		return await attempt();
+	} catch (error) {
+		if (!(asksAtOnce(error, changes) && (await openTwoStep(error)))) {
+			throw error;
+		}
+		if (!isSetupNeeded(error)) {
+			return attempt();
+		}
+	}
+	try {
+		return await attempt();
+	} catch (error) {
+		if (confirmDetailsOf(error) && (await openTwoStep(error))) {
+			return attempt();
+		}
+		throw error;
+	}
 }

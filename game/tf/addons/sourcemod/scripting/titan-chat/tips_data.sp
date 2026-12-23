@@ -30,7 +30,7 @@
 char g_sTips[][] =
 {
 	"%PROGRESS%",
-	"Type `/welcome` to get started, or `/cmd` for every command.",
+	"New here? Type `/help` and pick Start here. `/cmd` lists every command.",
 	"Type `/today` for your contracts, news and new shop items in one menu.",
 	"{{MVM}}{{cmd:sm_mission}}Type `/mission` between waves to vote for another mission, sorted by difficulty: Normal, Intermediate, Advanced, Expert and 666.",
 	"{{MVM}}{{map:mvm_}}{{cmd:sm_rtv}}Want another map? Type `/mission` and pick Another map to nominate one or call the map vote.",

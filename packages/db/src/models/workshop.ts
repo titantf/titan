@@ -14,6 +14,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { REVIEW_RESULTS } from "./votes";
+import { indexSubmissionMission, submissionMission } from "./workshop-missions";
 import { indexSubmissionSocial, submissionSocial } from "./workshop-social";
 
 const { ObjectId } = Schema.Types;
@@ -79,6 +80,7 @@ const workshopSchema = new Schema(
 		itemRarity: { default: "", type: String }, // item_rarity
 		itemType: { default: "", type: String }, // item_type (WorkshopFilter type=item)
 		mapTypes: { default: [], type: [String] }, // map_types (', '-joined → array)
+		...submissionMission, // mission: a copy from the Mission Maker (#1490)
 		missionTypes: { default: [], type: [String] }, // mission_types
 		...submissionSocial, // ratingYes/ratingNo, vote sort keys, favouriteCount
 		remarks: { default: "", type: String }, // remarks
@@ -124,6 +126,7 @@ workshopSchema.index(
 		weights: { itemName: 2, tags: 3, title: 5 },
 	}
 );
+workshopSchema.plugin(indexSubmissionMission);
 workshopSchema.index({ type: 1, result: 1 });
 workshopSchema.index({ userId: 1 });
 

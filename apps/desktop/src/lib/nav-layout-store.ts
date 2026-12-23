@@ -1,25 +1,17 @@
-// The launcher's sidebar layout (lib/nav-layout.ts): kept in localStorage the
+// The launcher's menus as the player arranged them (lib/nav-layout.ts): kept in localStorage the
 // moment it changes, like the theme, and synced with the account when the
 // player is signed in (`get_nav_layout` / `save_nav_layout`, which call
 // `/api/me/nav-layout`). While the API answers 404 (the route isn't deployed
 // yet) the layout stays local, with no error.
+import type { NavLayout } from "@hype/contracts/nav-layout";
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { NavDefaults, NavLayout } from "./nav-layout";
 import { newerLayout, parseNavLayout } from "./nav-layout";
 import { useAccount } from "./queries";
 import { call } from "./tauri";
 import { latestOnly } from "./write-guard";
 
 export const NAV_LAYOUT_KEY = "nav-layout:launcher";
-
-/** The sidebar's one section. */
-export const SIDEBAR_SECTION = "main";
-
-export const sidebarDefaults = (items: readonly string[]): NavDefaults => ({
-	id: SIDEBAR_SECTION,
-	items,
-});
 
 function load(): NavLayout | null {
 	try {
@@ -92,7 +84,7 @@ export function saveNavLayout(next: NavLayout) {
 }
 
 /**
- * Back to the default sidebar: an empty layout with its time, saved like any
+ * Back to the default menus: an empty layout with its time, saved like any
  * other edit. Clearing it instead would let an older copy on another PC win
  * the next sync and undo the reset.
  */

@@ -13,6 +13,8 @@ export const ME_QUERY_KEY = ["core", "me"] as const;
  * read or viewed notification refreshes them with the viewer summary.
  */
 export const NOTIFICATIONS_KEY = ["core", "notifications"] as const;
+/** What is new per section of the site (hooks/use-news.ts, #1559). */
+export const NEWS_KEY = ["core", "news"] as const;
 
 // Servers.
 export const SERVER_BROWSER_KEY = ["servers", "browser"] as const;

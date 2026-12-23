@@ -34,6 +34,7 @@ import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
@@ -47,6 +48,11 @@ import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
 import { PlusMemberTabs, type PlusTab, usePlusTab } from "./plus-your-perks";
 import type { PlusPage } from "./types";
+
+/** Who is signed in comes from the session, never from a missing status. */
+function offersFirstTime(status: PlusPage["status"], signedIn: boolean) {
+	return status ? status.firstTimeOffer : !signedIn;
+}
 
 /**
  * plus.php: status, purchase options, free trial, gifting, perks, top
@@ -65,7 +71,9 @@ export function PlusView({
 		queryFn: () => api.get<PlusPage>("/api/commerce/plus"),
 		queryKey: ["commerce", "plus"],
 	});
+	const { data: me } = useMe();
 	const status = data?.status ?? null;
+	const firstTimeOffer = offersFirstTime(status, Boolean(me));
 	const member = Boolean(status?.active);
 	// Only a real server cost makes a goal; none yet, so no card (#954).
 	const goal = data?.goal ?? null;
@@ -84,7 +92,7 @@ export function PlusView({
 
 	const plan = (
 		<>
-			{status?.firstTimeOffer || !status ? (
+			{firstTimeOffer ? (
 				<div className="mb-6 rounded-lg bg-tint p-4 text-sm">
 					<strong>Never subscribed to Titan+ before?</strong>{" "}
 					<span className="text-muted-foreground">
@@ -127,7 +135,7 @@ export function PlusView({
 					</TabsList>
 					{card ? (
 						<TabsContent className="pt-3" value="subscribe">
-							<SubscribeCard available />
+							<SubscribeCard available plan={data?.cardPlan} />
 						</TabsContent>
 					) : null}
 					<TabsContent className="pt-3" value="keys">
@@ -170,7 +178,7 @@ export function PlusView({
 			<PlusDiscordRow
 				className="mt-6"
 				returnTo="/plus"
-				signedIn={status !== null}
+				signedIn={Boolean(me)}
 			/>
 
 			{status ? (
@@ -216,6 +224,7 @@ export function PlusView({
 				actions={
 					<StatusPill
 						onPersonalize={() => selectTab("perks")}
+						plus={me?.plus ?? null}
 						status={status}
 					/>
 				}
@@ -247,15 +256,20 @@ export function PlusView({
 
 function StatusPill({
 	onPersonalize,
+	plus,
 	status,
 }: {
 	/** Members: opens Your perks. */
 	onPersonalize: () => void;
+	/** `Me.plus`, for a page whose status didn't load; null signed out. */
+	plus: boolean | null;
 	status: PlusPage["status"];
 }) {
 	if (!status?.active) {
-		return status ? (
-			<Badge variant="outline">Not subscribed</Badge>
+		return status || plus !== null ? (
+			<Badge variant="outline">
+				{!status && plus ? "Subscribed" : "Not subscribed"}
+			</Badge>
 		) : (
 			<Button
 				nativeButton={false}

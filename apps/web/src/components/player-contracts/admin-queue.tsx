@@ -32,7 +32,13 @@ import { ApiError, api } from "@/lib/api-client";
 import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
 
-import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
+import {
+	rewardText,
+	runLimitLabel,
+	STATUS_LABEL,
+	taskSentence,
+} from "./format";
+import { RewardChips } from "./reward-chips";
 
 const TAB_LABEL: Record<PlayerContractQueue, string> = {
 	ended: "Ended",
@@ -96,7 +102,9 @@ function actionsOf(item: PlayerContractQueueItem): Action[] {
 	if (item.status === "pending") {
 		return ["approve", "reject"];
 	}
-	const unsettled = item.status === "ended" && item.ledger.escrowCents > 0;
+	const unsettled =
+		item.status === "ended" &&
+		(item.ledger.escrowCents > 0 || item.ledger.itemsHeld > 0);
 	return item.status === "live" || unsettled ? ["takedown"] : [];
 }
 
@@ -146,13 +154,17 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 					</li>
 				))}
 			</ul>
+			<RewardChips rewards={item.itemRewards} />
 			<p className="text-muted-foreground text-xs">
-				{dollars(item.rewardCents)} x {item.slots},{" "}
-				{runLimitLabel(item.runLimitHours)} per run, {item.completions} paid.
-				Escrow <Credits cents={item.ledger.escrowCents} />, fee{" "}
+				{rewardText(item)} x {item.slots}, {runLimitLabel(item.runLimitHours)}{" "}
+				per run, {item.completions} paid. Escrow{" "}
+				<Credits cents={item.ledger.escrowCents} />, fee{" "}
 				<Credits cents={item.ledger.feeCents} />, refunded{" "}
-				<Credits cents={item.ledger.refundedCents} />.
-				{item.review ? ` ${item.review.reviewer}: ${item.review.reason}` : ""}
+				<Credits cents={item.ledger.refundedCents} />
+				{item.ledger.itemsHeld + item.ledger.itemsReturned > 0
+					? `, ${item.ledger.itemsHeld} items held, ${item.ledger.itemsReturned} returned`
+					: ""}
+				.{item.review ? ` ${item.review.reviewer}: ${item.review.reason}` : ""}
 			</p>
 		</li>
 	);

@@ -81,6 +81,12 @@ export default async function MyJobsPage() {
 									In escrow <Credits cents={job.ledger.escrowCents} />, paid{" "}
 									<Credits cents={job.ledger.paidCents} />, refunded{" "}
 									<Credits cents={job.ledger.refundedCents} />
+									{job.ledger.itemsHeld +
+										job.ledger.itemsPaid +
+										job.ledger.itemsReturned >
+									0
+										? `. Items: ${job.ledger.itemsHeld} held, ${job.ledger.itemsPaid} paid, ${job.ledger.itemsReturned} returned`
+										: null}
 								</p>
 							</div>
 						))}

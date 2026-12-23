@@ -8,10 +8,15 @@ import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-/** Shared moderation state (legacy `result`: '' | pending | accepted | closed | closed_mod). */
+/**
+ * Shared moderation state (legacy `result`: '' | pending | accepted | closed |
+ * closed_mod). `changes`: staff asked the maker of a mission for changes; votes
+ * and other submissions never have it.
+ */
 export const REVIEW_RESULTS = [
 	"pending",
 	"accepted",
+	"changes",
 	"closed",
 	"closed_mod",
 ] as const;

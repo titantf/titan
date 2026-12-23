@@ -1,17 +1,17 @@
-// Workshop submissions (every type and state), comments, ratings, filters,
-// and community votes with ballots.
+// Workshop submissions (all but missions, which come from a saved one of the
+// Mission Maker), comments, ratings, filters, and community votes with ballots.
 import { StoreItemModel, VoteModel, WorkshopSubmissionModel } from "@hype/db";
 
 import { daysFromNow, type Seeder } from "../context";
 import { demoBanner } from "../data";
 
-type SubmissionType = "Item" | "Weapon" | "Map" | "Mission" | "Other";
+type SubmissionType = "Item" | "Weapon" | "Map" | "Other";
 
 const SUBMISSIONS: [string, SubmissionType, string][] = [
 	["Neon Trail Pack", "Item", "u06"],
 	["The Tankbreaker (rocket launcher)", "Weapon", "u07"],
 	["mvm_frostbite", "Map", "u11"],
-	["Operation Iron Harvest", "Mission", "u14"],
+	["mvm_ironworks", "Map", "u14"],
 	["Medic voice line pack", "Other", "u18"],
 	["Golden Wrench Trail", "Item", "u20"],
 	["koth_sunset_v2", "Map", "u23"],
@@ -53,11 +53,8 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 				],
 			});
 		}
-		if (type === "Map" || type === "Mission") {
-			Object.assign(body, {
-				mapTypes: ["Mann vs Machine"],
-				missionTypes: ["Advanced"],
-			});
+		if (type === "Map") {
+			Object.assign(body, { mapTypes: ["Mann vs Machine"] });
 		}
 		await s.attempt(s.user(author), "POST", "/workshop/submissions", body);
 	}

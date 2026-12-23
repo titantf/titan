@@ -83,30 +83,19 @@ export const planOf = (
 type SearchItem = SupplyDropItemSearch["items"][number];
 
 /**
- * The shelf a pinned item goes to (a pool item to the drop, a shop item to
- * the deals), or why it cannot be pinned. Mirrors the server's check.
+ * Why an item cannot be pinned to the drop, or null when it can: only pool
+ * items can, and shop items are planned with the shop's daily deals. Mirrors
+ * the server's check.
  */
-export function pinShelf(
+export function pinBlock(
 	item: Pick<SearchItem, "blocked" | "dealBlock" | "inPool">,
-	settings: Pick<SupplyDropSettings, "enabled"> & {
-		deals: Pick<SupplyDropSettings["deals"], "enabled">;
-	}
-): { shelf: "drop" | "deal" } | { block: string } {
-	if (item.inPool && settings.enabled && item.blocked === null) {
-		return { shelf: "drop" };
-	}
-	if (settings.deals.enabled && item.dealBlock === null) {
-		return { shelf: "deal" };
-	}
+	settings: Pick<SupplyDropSettings, "enabled">
+): string | null {
 	if (item.inPool && !settings.enabled) {
-		return { block: "The daily drop is off" };
+		return "The daily drop is off";
 	}
-	if (!item.inPool && item.blocked === null) {
-		return { block: "Add it to the drop pool first" };
+	if (item.blocked === null) {
+		return item.inPool ? null : "Add it to the drop pool first";
 	}
-	return {
-		block: settings.deals.enabled
-			? (item.dealBlock ?? "It cannot be a deal")
-			: "The daily deals are off",
-	};
+	return item.dealBlock ?? "Plan it with the shop's daily deals";
 }

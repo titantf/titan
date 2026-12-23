@@ -7,8 +7,10 @@ import {
 	type DailySaleSettings,
 } from "@hype/contracts/daily-sales";
 import {
+	DAILY_SALE_SETTINGS_KEY,
 	ServerLogModel,
 	ShopDailySaleModel,
+	ShopDailySalePlanModel,
 	ShopSaleSettingsModel,
 	StoreItemModel,
 	SupplyOfferModel,
@@ -19,13 +21,14 @@ import { NO_COPIES, recordChange } from "../inventory/staff-items/audit";
 import { clearCache } from "../stats/cache";
 import { addToCart, checkoutCart, getCart } from "./cart";
 import { listCatalog } from "./catalog";
+import { ensureDailySales, getDailySales } from "./daily-sales";
 import {
-	ensureDailySales,
-	getDailySales,
 	getDailySalesAdmin,
+	putSalePlan,
 	rerollDailySales,
+	searchSaleItems,
 	updateDailySaleSettings,
-} from "./daily-sales";
+} from "./daily-sales-admin";
 import { buyItem } from "./shop";
 import {
 	makeItem,
@@ -77,6 +80,7 @@ beforeEach(async () => {
 	await Promise.all([
 		ServerLogModel.deleteMany({}),
 		ShopDailySaleModel.deleteMany({}),
+		ShopDailySalePlanModel.deleteMany({}),
 		ShopSaleSettingsModel.deleteMany({}),
 		StoreItemModel.deleteMany({}),
 		SupplyOfferModel.deleteMany({}),
@@ -98,8 +102,8 @@ describe("the roll of the day", () => {
 		expect(before.items).toHaveLength(6);
 		expect(before.endsAt).toBe("2031-05-02T00:00:00.000Z");
 		for (const item of before.items) {
-			expect(item.sale).toBeGreaterThanOrEqual(0.1);
-			expect(item.sale).toBeLessThanOrEqual(0.25);
+			expect(item.sale).toBeGreaterThanOrEqual(0.15);
+			expect(item.sale).toBeLessThanOrEqual(0.4);
 		}
 		expect((await ensureDailySales({ now: DAY })).changed).toBe(false);
 		expect((await getDailySales(DAY)).items).toEqual(before.items);
@@ -182,7 +186,7 @@ describe("a sale set by staff", () => {
 
 describe("staff controls", () => {
 	test("switching off takes today's discounts off at once; on rolls again", async () => {
-		await makeItems(8);
+		await makeItems(9);
 		await ensureDailySales({ now: DAY });
 		const off = await updateDailySaleSettings(actor, OFF, { now: DAY });
 		expect(off.settings.enabled).toBe(false);
@@ -224,6 +228,78 @@ describe("staff controls", () => {
 			})
 		).rejects.toMatchObject({ code: "UNKNOWN_CATEGORY" });
 		expect((await getDailySalesAdmin()).settings).toEqual(DAILY_SALE_DEFAULTS);
+	});
+});
+
+describe("day plans", () => {
+	test("a pin is on sale that day, a skip is not, and the plan can be cleared", async () => {
+		const [pin = "", skip = "", ...rest] = await makeItems(6);
+		const view = await putSalePlan(
+			actor,
+			"2031-05-02",
+			{ pins: [pin], skips: [skip] },
+			DAY
+		);
+		expect(view.plans).toMatchObject([
+			{ day: "2031-05-02", pins: [{ id: pin }], skips: [{ id: skip }] },
+		]);
+		await ensureDailySales({ now: NEXT_DAY });
+		const { history, today } = await getDailySalesAdmin(NEXT_DAY);
+		expect(new Set(today.items.map((i) => i.id))).toEqual(
+			new Set([pin, ...rest])
+		);
+		// The first pin is the headline deal.
+		expect(today.items.find((i) => i.id === pin)?.sale).toBe(0.4);
+		expect(history[0]?.picks.filter((p) => p.pinned).map((p) => p.id)).toEqual([
+			pin,
+		]);
+		const cleared = await putSalePlan(
+			actor,
+			"2031-05-02",
+			{ pins: [], skips: [] },
+			DAY
+		);
+		expect(cleared.plans).toEqual([]);
+	});
+
+	test("what can never be a deal cannot be pinned", async () => {
+		const never = await Promise.all([
+			makeItem({ function: "Item_GiftCard_10", price: 1000 }),
+			makeItem({ medalKey: "test-medal", price: 1000 }),
+			makeItem({ price: 0 }),
+		]);
+		for (const id of never) {
+			// biome-ignore lint/performance/noAwaitInLoops: a handful of writes
+			await expect(
+				putSalePlan(actor, "2031-05-02", { pins: [id], skips: [] }, DAY)
+			).rejects.toMatchObject({ code: "NOT_PINNABLE" });
+		}
+		await makeItem({ name: "Plain Hat", price: 1000 });
+		const { items } = await searchSaleItems("plain hat");
+		expect(items).toMatchObject([{ blocked: null, price: 1000 }]);
+	});
+
+	test("a day that passed, or one too far ahead, is refused", async () => {
+		for (const day of ["2031-04-30", "2031-05-16"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two refused writes
+			await expect(
+				putSalePlan(actor, day, { pins: [], skips: [] }, DAY)
+			).rejects.toMatchObject({ code: "PLAN_DAY_OUT_OF_RANGE" });
+		}
+	});
+});
+
+test("settings saved with a deeper discount are held to 40%", async () => {
+	await ShopSaleSettingsModel.create({
+		...DAILY_SALE_DEFAULTS,
+		key: DAILY_SALE_SETTINGS_KEY,
+		maxPercent: 75,
+		minPercent: 50,
+	});
+	expect((await getDailySalesAdmin(DAY)).settings).toEqual({
+		...DAILY_SALE_DEFAULTS,
+		maxPercent: 40,
+		minPercent: 40,
 	});
 });
 

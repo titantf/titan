@@ -8,10 +8,12 @@
 // site's Play page (titan.tf/servers, #944) with the launcher's own ping, is
 // in the PLAY button's menu (#1505), not a row of this list.
 // Account and Settings are in the account menu (signed out: the gear beside
-// Sign in), not in this list (#1137).
+// Sign in), not in this list (#1137), until the player moves them here (#849,
+// lib/nav-places.ts).
 import {
 	CalendarIcon,
 	ChartColumnIcon,
+	ClapperboardIcon,
 	CrosshairIcon,
 	DownloadIcon,
 	FolderOpenIcon,
@@ -25,7 +27,10 @@ import {
 	MessagesSquareIcon,
 	NewspaperIcon,
 	PackageOpenIcon,
+	SettingsIcon,
+	SquareUserIcon,
 	StoreIcon,
+	UserIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -34,6 +39,10 @@ export interface NavItem {
 	icon: LucideIcon;
 	id: string;
 	label: string;
+	/** The launcher page it opens, when that is not its id. */
+	page?: string;
+	/** The part of titan.tf the item stands for, when `site` is a page in it. */
+	root?: string;
 	/** A titan.tf page (`/forum`), shown in the site view (pages/site.tsx). */
 	site?: string;
 }
@@ -83,15 +92,42 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
 ];
 
+export const PROFILE_ID = "menu.profile";
+/** Settings always shows: it is the way back to everything else. */
+export const SETTINGS_ID = "menu.settings";
+
+/**
+ * The account menu's own pages. Their ids start with `menu.`: sidebars saved
+ * before #1137 list `account` and `settings`, which had rows there then, and
+ * those must not read as moved. Profile needs a linked Steam account.
+ */
+export const accountItems = (steamId?: string | null): readonly NavItem[] => [
+	{ icon: UserIcon, id: "menu.account", label: "Account", page: "account" },
+	{
+		icon: SquareUserIcon,
+		id: PROFILE_ID,
+		label: "Profile",
+		site: steamId ? `/u/${steamId}` : "/u",
+	},
+	{
+		icon: ClapperboardIcon,
+		id: "menu.studio",
+		label: "Studio",
+		root: "/studio",
+		site: "/studio/film",
+	},
+	{ icon: SettingsIcon, id: SETTINGS_ID, label: "Settings", page: "settings" },
+];
+
 /** The server list's address, which Servers in PLAY's menu opens (#1505). */
 export const SERVERS_PLACE = "site/servers";
 
 /** Where an item leads, as the address shows it: `site/forum`, `chat`. */
 export const placeOfItem = (item: NavItem) =>
-	item.site ? `site${item.site}` : item.id;
+	item.site ? `site${item.site}` : (item.page ?? item.id);
 
 const isAt = (item: NavItem, current: string) => {
-	const place = placeOfItem(item);
+	const place = item.root ? `site${item.root}` : placeOfItem(item);
 	return current === place || current.startsWith(`${place}/`);
 };
 

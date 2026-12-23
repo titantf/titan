@@ -91,6 +91,12 @@ export function pickAtRandom<T extends Pick<TurnContract, "lastOfferedAt">>(
 /** Marks contracts as offered now, without touching their `updatedAt`. */
 export async function markOffered(ids: readonly Id[], now: Date) {
 	if (ids.length > 0) {
+		// On the board for the first time: a new contract to players (#1559).
+		await ContractModel.updateMany(
+			{ _id: { $in: ids }, firstOfferedAt: null, lastOfferedAt: null },
+			{ $set: { firstOfferedAt: now } },
+			{ timestamps: false }
+		);
 		await ContractModel.updateMany(
 			{ _id: { $in: ids } },
 			{ $set: { lastOfferedAt: now } },

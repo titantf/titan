@@ -44,6 +44,7 @@ import { BirthdayCard } from "./birthday-card";
 import { EmailCard } from "./email-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
+import { NewsCard } from "./news-card";
 import { NotificationsCard } from "./notifications-card";
 
 export function GeneralSettings() {
@@ -65,6 +66,7 @@ export function GeneralSettings() {
 					<FeaturedStatsCard steamId={settings.identity.steamId} />
 					<EmailCard />
 					<NotificationsCard />
+					<NewsCard />
 					<BirthdayCard data={settings} />
 					<PreferencesCard data={settings} />
 					<SteamCard data={settings} />

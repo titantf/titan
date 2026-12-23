@@ -152,7 +152,7 @@ bool Community_OnLaw(int client, const char[] code, int amount, int client2, int
 	Objective_Number(amount, points, sizeof(points));
 	Objective_Number(Community_Total(), total, sizeof(total));
 	Objective_Number(g_iCommunityGoal, goal, sizeof(goal));
-	Format(hint, hintLen, "Community goal: %s +%s [%s/%s]", g_sCommunityName, points, total, goal);
+	Titan_ContractLine(hint, hintLen, "Community goal", g_sCommunityName, "", points, total, goal);
 	return true;
 }
 

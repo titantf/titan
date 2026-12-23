@@ -1,7 +1,7 @@
 // The staff door through the real app (#484, ./staff-gate.ts): what a staff
-// session reaches before the rule is on, in the notice time, without a second
-// step, before and after the check; what asks again and what stays quiet; and
-// that players and automated jobs never meet it.
+// session reaches before the rule is on, without a second step, before and
+// after the check; what asks again and what stays quiet; staff tools outside
+// the admin area; and that players and automated jobs never meet it.
 import {
 	afterAll,
 	beforeAll,
@@ -25,8 +25,15 @@ const { app, authEnv } = await loadTestApp({ JOBS_SECRET: JOBS_KEY });
 const { FEATURE_FLAG_KEYS, FEATURE_FLAGS } = await import(
 	"@hype/contracts/flag-registry"
 );
-const { mongoose, SessionModel, TwoStepModel, TwoStepProofModel, UserModel } =
-	await import("@hype/db");
+const {
+	ForumThreadModel,
+	mongoose,
+	PatchModel,
+	SessionModel,
+	TwoStepModel,
+	TwoStepProofModel,
+	UserModel,
+} = await import("@hype/db");
 const { appCode, setUpApp, switchRuleOff, switchRuleOn } = await import(
 	"../testing/two-step"
 );
@@ -35,7 +42,6 @@ const call = createTestClient(app, { origin: authEnv.origin });
 const makeUser = sessionUserFactory(authEnv, {
 	steamIdBase: 76_561_198_484_000_000n,
 });
-const DAY = 86_400_000;
 const MINUTE = 60_000;
 const [FLAG] = FEATURE_FLAG_KEYS;
 if (!FLAG) {
@@ -128,26 +134,9 @@ describe("who gets in", () => {
 		});
 	});
 
-	test("staff on the notice list keep working until the day", async () => {
-		const [owner, player] = [await makeUser("root"), await makeUser("user")];
-		const enforceAt = new Date(Date.now() + DAY);
-		await switchRuleOn({ enforceAt, noticeSteamIds: [owner.steamId] });
-		expect((await me(owner)).twoStep).toEqual({
-			enforceAt: enforceAt.toISOString(),
-			role: "root",
-			state: "notice",
-		});
-		expect(await outcome(readTeam(owner))).toBe("200");
-		expect(await outcome(setFlag(owner))).toBe("200");
-		expect(await outcome(setRole(owner, player))).toBe("200");
-
-		await switchRuleOn({ noticeSteamIds: [owner.steamId] });
-		expect(await outcome(readTeam(owner))).toBe("403 TWO_STEP_SETUP");
-	});
-
 	test("new staff set it up before the first admin route", async () => {
 		const mod = await makeUser("mod");
-		await switchRuleOn({ enforceAt: new Date(Date.now() + DAY) });
+		await switchRuleOn();
 		expect(await outcome(readTeam(mod))).toBe("403 TWO_STEP_SETUP");
 		expect(await outcome(preview(mod))).toBe("403 TWO_STEP_SETUP");
 		const view = await me(mod);
@@ -161,6 +150,18 @@ describe("who gets in", () => {
 		await setUpApp(call, mod);
 		expect(await outcome(readTeam(mod))).toBe("200");
 		expect((await me(mod)).user.role).toBe("mod");
+	});
+
+	test("an owner with nothing set up meets the setup, not a locked door", async () => {
+		const owner = await makeUser("root");
+		await switchRuleOn();
+		expect(await outcome(readTeam(owner))).toBe("403 TWO_STEP_SETUP");
+		expect(await outcome(setFlag(owner))).toBe("403 TWO_STEP_SETUP");
+		expect(
+			await outcome(call("GET", "/api/core/two-step", { user: owner }))
+		).toBe("200");
+		await setUpApp(call, owner);
+		expect(await outcome(readTeam(owner))).toBe("200");
 	});
 
 	test("a role too low is refused as before, with or without the gate", async () => {
@@ -285,6 +286,108 @@ describe("what asks again", () => {
 			{ $set: { "once.expiresAt": new Date(Date.now() - 1000) } }
 		);
 		expect(await outcome(setRole(owner, first))).toBe(always);
+	});
+});
+
+describe("staff tools outside the admin area", () => {
+	/** A thread of a player, which only its author and staff may delete. */
+	const playerThread = async (): Promise<string> => {
+		const author = await makeUser("user");
+		const thread = await ForumThreadModel.create({
+			authorId: new mongoose.Types.ObjectId(author.id),
+			message: "hello",
+			steamId: author.steamId,
+			title: "A thread of a player",
+		});
+		return String(thread._id);
+	};
+	const remove = (user: Person, id: string, key?: string) =>
+		call("DELETE", `/api/forum/threads/${id}`, { key, user });
+
+	test("a moderation button opens the setup, then the same request works", async () => {
+		const mod = await makeUser("mod");
+		const id = await playerThread();
+		await switchRuleOn();
+		const key = crypto.randomUUID();
+		expect(await outcome(remove(mod, id, key))).toBe("403 TWO_STEP_SETUP");
+		await setUpApp(call, mod);
+		expect(await outcome(remove(mod, id, key))).toBe("200");
+	});
+
+	test("the buttons stay, what is hidden stays hidden", async () => {
+		const mod = await makeUser("mod");
+		const player = await makeUser("user");
+		const id = await playerThread();
+		const flags = async (user: Person) => {
+			const res = await call("GET", `/api/forum/threads/${id}`, { user });
+			const body = (await res.json()) as {
+				viewer?: { canDelete: boolean; canEdit: boolean };
+			};
+			return [res.status, body.viewer?.canDelete, body.viewer?.canEdit];
+		};
+		await switchRuleOn();
+		expect(await flags(mod)).toEqual([200, true, false]);
+		expect(await flags(player)).toEqual([200, false, false]);
+
+		// The edit button of patch notes, without the drafts behind it.
+		const admin = await makeUser("admin");
+		await PatchModel.create({ content: "Draft notes", number: "9.9.1" });
+		const patches = async () => {
+			const res = await call("GET", "/api/social/patches", { user: admin });
+			const body = (await res.json()) as {
+				canEdit: boolean;
+				drafts: unknown[];
+			};
+			return [body.canEdit, body.drafts.length];
+		};
+		expect(await patches()).toEqual([true, 0]);
+		await setUpApp(call, admin);
+		expect(await patches()).toEqual([true, 1]);
+	});
+
+	test("on a second device it asks for the check, then works", async () => {
+		const mod = await makeUser("mod");
+		const id = await playerThread();
+		await switchRuleOn();
+		const { recoveryCodes } = await setUpApp(call, mod);
+		const phone = await otherDevice(mod);
+		const key = crypto.randomUUID();
+		expect(await outcome(remove(phone, id, key))).toBe(
+			"403 TWO_STEP_REQUIRED session"
+		);
+		expect(await outcome(confirm(phone, recoveryCodes[0] ?? ""))).toBe("200");
+		expect(await outcome(remove(phone, id, key))).toBe("200");
+	});
+
+	test("a player gets the plain refusal, a missing thread stays missing", async () => {
+		const [player, mod] = [await makeUser("user"), await makeUser("mod")];
+		const id = await playerThread();
+		await switchRuleOn();
+		expect(await outcome(remove(player, id))).toBe("403 FORBIDDEN");
+		const missing = String(new mongoose.Types.ObjectId());
+		expect(await outcome(remove(mod, missing))).toBe("404 THREAD_NOT_FOUND");
+	});
+
+	test("another contact email on a staff account is a critical change", async () => {
+		const [mod, player] = [await makeUser("mod"), await makeUser("user")];
+		const change = (user: Person, contactEmail: string) =>
+			outcome(
+				call("PATCH", "/api/core/settings/general", {
+					body: { contactEmail },
+					user,
+				})
+			);
+		await switchRuleOn();
+		expect(await change(player, "player@example.test")).toBe("200");
+		expect(await change(mod, "mod@example.test")).toBe("403 TWO_STEP_SETUP");
+		const { recoveryCodes } = await setUpApp(call, mod);
+		expect(await change(mod, "mod@example.test")).toBe("200");
+		await ageProof(mod, 31);
+		// The form sends the address it has along with other fields.
+		expect(await change(mod, "Mod@example.test")).toBe("200");
+		expect(await change(mod, "")).toBe("403 TWO_STEP_REQUIRED critical");
+		await confirm(mod, recoveryCodes[0] ?? "");
+		expect(await change(mod, "")).toBe("200");
 	});
 });
 

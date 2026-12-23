@@ -53,12 +53,47 @@ export function TeamToggle({
 }
 
 /**
- * The lit room around one live figure: a wall in the team colour with a
- * spot behind the head, a floor that takes the shadow, the figure, and an
+ * The lit room around one figure: a wall in the team colour with a spot
+ * behind the head, a floor that takes the shadow, the figure, and an
  * optional name. `bar` sits over the bottom of the scene (the Wardrobe
  * dialog's controls); `children` go under it. `fill` makes the scene take
  * its parent's size instead of its own shape. Styles: worn-look.css.
  */
+export function WornStageRoom({
+	bar,
+	children,
+	figure,
+	fill = false,
+	hint = "Drag to turn",
+	name,
+	team,
+}: {
+	bar?: ReactNode;
+	children?: ReactNode;
+	figure: ReactNode;
+	fill?: boolean;
+	hint?: string;
+	name?: string;
+	team: "red" | "blu";
+}) {
+	return (
+		<div
+			className={cn("worn-stage", fill && "worn-stage-fill")}
+			data-team={team}
+		>
+			<div className="worn-stage-scene">
+				<span aria-hidden="true" className="worn-stage-floor" />
+				{figure}
+				{name ? <p className="worn-stage-name font-display">{name}</p> : null}
+				<p className="worn-stage-hint">{hint}</p>
+				{bar ? <div className="worn-stage-bar">{bar}</div> : null}
+			</div>
+			{children}
+		</div>
+	);
+}
+
+/** The room with a worn look's live figure in it. */
 export function WornStageScene({
 	models,
 	name,
@@ -79,24 +114,22 @@ export function WornStageScene({
 	children?: ReactNode;
 }) {
 	return (
-		<div
-			className={cn("worn-stage", fill && "worn-stage-fill")}
-			data-team={models.team}
-		>
-			<div className="worn-stage-scene">
-				<span aria-hidden="true" className="worn-stage-floor" />
+		<WornStageRoom
+			bar={bar}
+			figure={
 				<WornLook3D
 					fallback={fallback}
 					label={label}
 					models={models}
 					turn={turn}
 				/>
-				{name ? <p className="worn-stage-name font-display">{name}</p> : null}
-				<p className="worn-stage-hint">Drag to turn</p>
-				{bar ? <div className="worn-stage-bar">{bar}</div> : null}
-			</div>
+			}
+			fill={fill}
+			name={name}
+			team={models.team}
+		>
 			{children}
-		</div>
+		</WornStageRoom>
 	);
 }
 

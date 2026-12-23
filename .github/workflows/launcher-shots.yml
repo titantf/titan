@@ -7,6 +7,8 @@
 # (scripts/ci/launcher-desktop-shots.ps1), and each site page in Edge beside it.
 # `from` proves the update players get: it installs that older release, lets it
 # find and install the new one by itself, and only then takes the pictures.
+# `collections` then installs a real collection from the live packs, first one
+# part and then the rest, with pictures (scripts/ci/launcher-collections.mjs).
 #
 #   gh workflow run launcher-shots.yml -f pages="home site/servers downloads"
 #   gh workflow run launcher-shots.yml -f from=0.2.24
@@ -28,6 +30,10 @@ on:
         description: "Also the window and tray at 100% and 150%, and site pages in Edge"
         type: boolean
         default: false
+      collections:
+        description: "Also install a collection in two steps, with the live packs (3 GB)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,13 +41,14 @@ permissions:
 jobs:
   shots:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
             scripts/ci/launcher-shots.mjs
+            scripts/ci/launcher-collections.mjs
             scripts/ci/launcher-desktop-shots.ps1
           sparse-checkout-cone-mode: false
       - name: Released launcher and an empty game folder
@@ -120,6 +127,15 @@ jobs:
         run: |
           Set-Location "$env:RUNNER_TEMP\shots-run"
           & "$env:GITHUB_WORKSPACE\scripts\ci\launcher-desktop-shots.ps1"
+      - name: A collection, one part and then the rest
+        if: inputs.collections
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-collections.mjs" .
+          node launcher-collections.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

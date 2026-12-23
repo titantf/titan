@@ -65,6 +65,7 @@ export function ShowSwitch({
 export function CampaignView({
 	groups,
 	campaign,
+	newIds,
 	show,
 	query,
 	words,
@@ -75,6 +76,8 @@ export function CampaignView({
 }: {
 	groups: readonly CampaignGroup[];
 	campaign: Campaign | null;
+	/** Campaigns that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	show: Show;
 	query: string;
 	words: readonly string[];
@@ -85,7 +88,7 @@ export function CampaignView({
 	faq: ReactNode;
 }) {
 	const selected = campaign?.set.id ?? null;
-	const list = { groups, nowMs, onSelect, selected, show, words };
+	const list = { groups, newIds, nowMs, onSelect, selected, show, words };
 	const searching = words.length > 0;
 	return (
 		<div className="space-y-8">

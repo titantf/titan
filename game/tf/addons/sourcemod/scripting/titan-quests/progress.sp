@@ -19,7 +19,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	}
 
 	char hint[512];
-	char line[192];
+	char line[256];
 	char added[16];
 	char have[16];
 	char goal[16];
@@ -61,12 +61,9 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 			QL_Number(amount, added, sizeof(added));
 			QL_Number(g_Quest[index].progress, have, sizeof(have));
 			QL_Number(g_Quest[index].goal, goal, sizeof(goal));
-			Format(line, sizeof(line), "Contract: %s +%s [%s/%s]", g_Quest[index].description, added, have, goal);
-			if (hint[0] != '\0')
-			{
-				StrCat(hint, sizeof(hint), "\n");
-			}
-			StrCat(hint, sizeof(hint), line);
+			Titan_ContractLine(line, sizeof(line), "Daily Contract", g_Quest[index].description, "", added, have, goal);
+			Titan_HintAdd(hint, sizeof(hint), line);
+			Titan_HintProof("Daily Contract", line);
 		}
 		if (g_Quest[index].progress >= g_Quest[index].goal)
 		{

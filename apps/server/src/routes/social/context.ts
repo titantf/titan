@@ -2,6 +2,7 @@
 import { hasRole } from "@hype/auth";
 
 import { type AppContext, currentProfile, currentUser } from "../../lib/http";
+import { shownRole } from "../../lib/staff-buttons";
 import type { Viewer } from "../../services/social/viewer";
 
 /** Signed-in viewer (or null) for read endpoints. */
@@ -41,3 +42,7 @@ export function trackedViewerOf(
 /** Blog / patch editors (legacy "$master"). */
 export const isEditor = (c: AppContext) =>
 	hasRole(c.get("user")?.role, "admin");
+
+/** The edit buttons; the drafts are for `isEditor`. */
+export const showsEditor = (c: AppContext) =>
+	hasRole(shownRole(c.get("user")?.role), "admin");

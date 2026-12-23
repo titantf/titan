@@ -132,7 +132,7 @@ TITAN_MAPFETCH_PORT=27080
 # 1 = titan-lock holds sv_cheats, sv_allowupload, sv_allowdownload 0 and map server commands off
 # (titan-server turns uploads, downloads and point_servercommand on). 0 only for a production server.
 TITAN_LOCK=1
-# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000), 32-bit: its tf2attributes has no 64-bit build.
+# Game mode: empty = plain TF2; x1000 = TF2x1000 (weapon stats x1000).
 TITAN_MODE=
 # 1 = the old Hub's game modes: titan-mapconfigs runs cfg/sourcemod/map-cfg/<mode>/<map prefix>.cfg
 # on every map; those load the archived game mode plugins from plugins/disabled/<mode>/ (installed

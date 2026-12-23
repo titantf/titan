@@ -44,6 +44,7 @@
 #include <titan/menu>
 #include <titan/common/wrap>
 #include <titan/common/utf8>
+#include <titan/common/contract-hint>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

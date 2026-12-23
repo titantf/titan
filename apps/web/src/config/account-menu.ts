@@ -9,8 +9,9 @@ import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
  * Market tabs with theirs): account, help, titan itself and legal.
  * Signed in they are submenus of the account menu (sections of the account
  * sheet on a phone), signed out the same submenus open from "Explore" at the
- * foot of the rail and the drawer (account-links.tsx, which resolves them
- * through site-links.ts). Each list is catalog hrefs of `navGroups`, so
+ * foot of the rail and the drawer (menu-places.tsx, resolved through
+ * site-links.ts). That is where each starts: the player moves any of them
+ * (nav-places.ts, #849). Each list is catalog hrefs of `navGroups`, so
  * titles and visibility rules stay in one place and the command palette
  * still finds them.
  */
@@ -75,7 +76,7 @@ export const ACCOUNT_MENU_HREFS: {
 
 /**
  * Studio has a row of its own in the account menu ("Explore" signed out),
- * out of the rail since #742 (studio-row.tsx). It opens the film tab, the
+ * out of the rail since #742. It opens the film tab, the
  * first of Studio's tabs (#1293).
  */
 export const STUDIO_HREF = "/studio/film";

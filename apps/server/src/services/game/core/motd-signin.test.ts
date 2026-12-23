@@ -123,16 +123,16 @@ const STAFF_ACCOUNTS: { make: () => Promise<unknown>; name: string }[] = [
 ];
 
 /**
- * Staff routes of every kind and how each refuses the in-game session: most
- * stop at the read-only allow-list (SCOPE), the ones under an allowed prefix
- * at the role check (FORBIDDEN), and tries to raise the session at both.
+ * Staff routes of every kind and how each refuses the in-game session: no
+ * staff route is on its list (lib/in-game), so they stop there (SCOPE), and
+ * so do tries to raise the session.
  */
 const STAFF_ROUTES: [method: string, path: string, refusal: string][] = [
 	["GET", "/api/admin/overview", "403 SCOPE"],
 	["GET", "/api/admin/users", "403 SCOPE"],
 	["GET", "/api/game/v1/admin/events", "403 SCOPE"],
-	["GET", "/api/inventory/admin/catalog", "403 FORBIDDEN"],
-	["GET", "/api/progression/admin/overview", "403 FORBIDDEN"],
+	["GET", "/api/inventory/admin/catalog", "403 SCOPE"],
+	["GET", "/api/progression/admin/overview", "403 SCOPE"],
 	["POST", "/api/commerce/admin/gems", "403 SCOPE"],
 	["PUT", "/api/admin/staff/64b000000000000000000001", "403 SCOPE"],
 	["POST", "/api/auth/admin/set-role", "404 NOT_FOUND"],

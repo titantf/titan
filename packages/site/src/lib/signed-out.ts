@@ -1,16 +1,10 @@
 import { platform } from "@/lib/platform";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
+import { currentPath, steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
 /** One toast id, so a burst of 401s shows one message. */
 export const SIGNED_OUT_TOAST_ID = "signed-out";
 export const SIGNED_OUT_MESSAGE = "You are signed out. Sign in to continue.";
-
-/** The page to come back to after signing in. */
-const currentPath = () =>
-	typeof window === "undefined"
-		? "/"
-		: `${window.location.pathname}${window.location.search}`;
 
 /**
  * The one 401 message of the web client: what happened plus a "Sign in"

@@ -5,6 +5,7 @@ import {
 	HelpCategoryModel,
 	HelpFeedbackModel,
 } from "@hype/db";
+import { shownRole } from "../../../lib/staff-buttons";
 import { renderContentMarkdown } from "../../core/format";
 
 import { SupportError, supportNotFound } from "../errors";
@@ -273,7 +274,7 @@ export async function getArticle(
 			title: article.title,
 			views: article.views,
 		},
-		canModerate: isStaff,
+		canModerate: isStaffRole(shownRole(viewer?.role)),
 		myVote: myVote?.response ?? null,
 		next,
 		related: related.map((r) => ({ number: r.number, title: r.title })),

@@ -10,35 +10,38 @@
 // touched; an item whose sale staff change while it is a deal leaves the picks
 // (recordChange in ../inventory/staff-items/audit). The unique `day` and the
 // transaction make a rotation happen once.
+//
+// Staff can pin or skip items per day (`ShopDailySalePlan`); the staff side is
+// ./daily-sales-admin, the schedule jobs/shop-daily-sales.
 import { randomInt } from "node:crypto";
 
 import {
 	DAILY_SALE_DEFAULTS,
+	DAILY_SALE_LIMITS,
 	type DailySaleSettings,
+	type DailySales,
 	dailySaleSettingsSchema,
 } from "@hype/contracts/daily-sales";
 import {
 	DAILY_SALE_SETTINGS_KEY,
 	ShopDailySaleModel,
+	ShopDailySalePlanModel,
 	ShopSaleSettingsModel,
 	StoreItemModel,
 	SupplyOfferModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { logStaffAction, type StaffActor } from "../admin/logs";
 import { invalidateItemCaches } from "../inventory/staff-items/audit";
 import { medalItemIds } from "../medals/locked";
-import { SHOP_CATEGORIES } from "./constants";
 import {
 	dayBounds,
 	dayKey,
 	pickDailySales,
 	type RandomInt,
 } from "./daily-sales-pick";
-import { CommerceError, isDuplicateKey } from "./errors";
+import { isDuplicateKey } from "./errors";
 import {
-	cleanItemName,
 	isShopItem,
 	type StoreItemLean,
 	serializeItem,
@@ -46,26 +49,47 @@ import {
 } from "./items";
 import type { ClientSession, ObjectId } from "./types";
 
-/** Items on sale in the last days are picked again only when nothing else is left. */
+/** Items on sale in the last days are not picked again (staff may pin them). */
 const NO_REPEAT_DAYS = 7;
-const HISTORY_DAYS = 7;
 const DAY_MS = 86_400_000;
 /** No discount at all: 0, null or a missing field. */
 const NOT_ON_SALE = { $not: { $gt: 0 } };
+/** Items that stand in for money, never a deal (StoreItem.function). */
+const NO_DEAL_FUNCTION_RE = /gift|exppack|plus|refund|cheatcode/iu;
+const NO_DEAL_QUALITY = "Titanium";
 
-/** Shop categories staff can leave out of the daily sales. */
-export const DAILY_SALE_CATEGORIES = SHOP_CATEGORIES.filter((c) => c !== "Any");
-
-interface PickRow {
+export interface PickRow {
 	itemId: ObjectId;
+	pinned?: boolean | null;
 	sale: number;
 }
-interface RotationRow {
+export interface RotationRow {
 	_id: ObjectId;
 	day: string;
 	endedAt: Date | null;
 	picks: PickRow[];
 	rolls: number;
+}
+
+/**
+ * Why an item can never be a deal, or null: the shop sells it for credits
+ * and it does not stand in for money. An item on sale already is not a deal
+ * either, but that changes by the day (choosePicks).
+ */
+export function saleBlock(item: StoreItemLean | undefined): string | null {
+	if (!item) {
+		return "The item was deleted";
+	}
+	if (!isShopItem(item)) {
+		return "The shop does not sell it";
+	}
+	if (NO_DEAL_FUNCTION_RE.test(item.function ?? "")) {
+		return "Gift cards, Titan+ passes, EXP packs and refund tickets are never deals";
+	}
+	if (item.quality === NO_DEAL_QUALITY) {
+		return "Titanium items are not sold";
+	}
+	return null;
 }
 
 export interface RotationResult {
@@ -96,13 +120,15 @@ export async function getDailySaleSettings(
 	if (!row) {
 		return DAILY_SALE_DEFAULTS;
 	}
+	// Rows saved when deals could go deeper than the sell-back price allows.
+	const { max } = DAILY_SALE_LIMITS.percent;
 	const parsed = dailySaleSettingsSchema.safeParse({
 		count: row.count,
 		enabled: row.enabled,
 		excludedQualities: row.excludedQualities,
 		excludedTypes: row.excludedTypes,
-		maxPercent: row.maxPercent,
-		minPercent: row.minPercent,
+		maxPercent: Math.min(row.maxPercent, max),
+		minPercent: Math.min(row.minPercent, max),
 	});
 	return parsed.success ? parsed.data : DAILY_SALE_DEFAULTS;
 }
@@ -141,10 +167,35 @@ async function supplyDealItems(
 	return offers.flatMap((offer) => offer.items.map((line) => line.itemId));
 }
 
+/** The items staff pinned and skipped for a day. */
+async function planOf(day: string, session: ClientSession) {
+	const plan = await ShopDailySalePlanModel.findOne({ day }, null, {
+		session,
+	}).lean<{ pins?: ObjectId[]; skips?: ObjectId[] }>();
+	return {
+		pins: (plan?.pins ?? []).map(String),
+		skips: new Set((plan?.skips ?? []).map(String)),
+	};
+}
+
+/** Items on sale on a day of the last week. */
+async function recentItems(
+	now: Date,
+	session: ClientSession
+): Promise<Set<string>> {
+	const since = dayKey(new Date(now.getTime() - NO_REPEAT_DAYS * DAY_MS));
+	const rows = await ShopDailySaleModel.find(
+		{ day: { $gte: since } },
+		{ picks: 1 },
+		{ session }
+	).lean<{ picks: PickRow[] }[]>();
+	return new Set(rows.flatMap((r) => r.picks.map((p) => String(p.itemId))));
+}
+
 /**
- * Random picks among the shop items that are not on sale (here or as a
- * Supply Store deal) and not left out. Medals and looks earned in a season
- * are never picked, whatever their price.
+ * The day's pins, then random picks among the shop items that are not on
+ * sale (here or as a Supply Store deal), not skipped and not left out. Medals
+ * and looks earned in a season are never picked, whatever their price.
  */
 async function choosePicks(
 	now: Date,
@@ -152,49 +203,50 @@ async function choosePicks(
 	random: RandomInt,
 	session: ClientSession
 ): Promise<PickRow[]> {
-	const filter: Record<string, unknown> = {
-		...shopCatalogFilter,
-		_id: {
-			$nin: [
-				...(await supplyDealItems(now, session)),
-				...(await medalItemIds()),
-			],
-		},
-		sale: NOT_ON_SALE,
-	};
-	if (settings.excludedQualities.length) {
-		filter.quality = { $nin: settings.excludedQualities };
-	}
-	if (settings.excludedTypes.length) {
-		filter.type = { $nin: settings.excludedTypes };
-	}
-	const [candidates, recentRows] = await Promise.all([
-		StoreItemModel.find(filter, { type: 1 }, { session }).lean<
-			{ _id: ObjectId; type?: string | null }[]
-		>(),
-		ShopDailySaleModel.find(
-			{
-				day: {
-					$gte: dayKey(new Date(now.getTime() - NO_REPEAT_DAYS * DAY_MS)),
-				},
+	const plan = await planOf(dayKey(now), session);
+	const recent = await recentItems(now, session);
+	const items = await StoreItemModel.find(
+		{
+			...shopCatalogFilter,
+			_id: {
+				$nin: [
+					...(await supplyDealItems(now, session)),
+					...(await medalItemIds()),
+				],
 			},
-			{ picks: 1 },
-			{ session }
-		).lean<{ picks: PickRow[] }[]>(),
-	]);
-	const recent = new Set(
-		recentRows.flatMap((r) => r.picks.map((p) => String(p.itemId)))
-	);
+			sale: NOT_ON_SALE,
+		},
+		"function name price quality retiredAt type",
+		{ session }
+	).lean<StoreItemLean[]>();
+	const pinned = new Set(plan.pins);
+	const leftOut = (item: StoreItemLean) =>
+		(settings.excludedQualities as string[]).includes(item.quality ?? "") ||
+		settings.excludedTypes.includes(item.type ?? "");
+	const candidates = items.filter((item) => {
+		const id = String(item._id);
+		return (
+			saleBlock(item) === null &&
+			!plan.skips.has(id) &&
+			(pinned.has(id) || !leftOut(item))
+		);
+	});
 	const byId = new Map(candidates.map((c) => [String(c._id), c._id]));
 	const picks = pickDailySales(
-		candidates.map((c) => ({ id: String(c._id), type: c.type ?? "" })),
+		candidates.map((c) => ({
+			id: String(c._id),
+			quality: c.quality ?? "",
+			type: c.type ?? "",
+		})),
 		settings,
 		random,
-		recent
+		{ pins: plan.pins, recent }
 	);
 	return picks.flatMap((pick) => {
 		const itemId = byId.get(pick.id);
-		return itemId ? [{ itemId, sale: pick.percent / 100 }] : [];
+		return itemId
+			? [{ itemId, pinned: pick.pinned, sale: pick.percent / 100 }]
+			: [];
 	});
 }
 
@@ -233,7 +285,7 @@ async function applyDiscounts(picks: PickRow[], session: ClientSession) {
  * open rotation that is not today's (all of them when sales are off) and roll
  * today's when it has none. `reroll` replaces today's picks.
  */
-async function rotate(
+export async function rotate(
 	session: ClientSession,
 	settings: DailySaleSettings,
 	{ now, random, reroll }: Required<RotateOptions> & { reroll: boolean }
@@ -281,9 +333,7 @@ async function rotate(
 	} else {
 		await ShopDailySaleModel.create(
 			[{ ...dayBounds(today), day: today, picks }],
-			{
-				session,
-			}
+			{ session }
 		);
 	}
 	return { applied: picks.length, changed: true, day: today, ended };
@@ -300,7 +350,9 @@ async function needsRotation(today: string, enabled: boolean) {
 	return Boolean(stale) || (enabled && !current);
 }
 
-const withDefaults = (options: RotateOptions): Required<RotateOptions> => ({
+export const withDefaults = (
+	options: RotateOptions
+): Required<RotateOptions> => ({
 	now: options.now ?? new Date(),
 	random: options.random ?? randomInt,
 });
@@ -338,25 +390,29 @@ export async function ensureDailySales(
 
 /* ------------------------------- public read ------------------------------ */
 
-type NamedPick = ReturnType<typeof serializeItem>;
-
 /** The picks that are still shop items carrying their daily discount, best deal first. */
-async function itemsOnSale(picks: PickRow[]): Promise<NamedPick[]> {
+async function itemsOnSale(picks: PickRow[]) {
 	if (!picks.length) {
 		return [];
 	}
 	const items = await StoreItemModel.find({
 		_id: { $in: picks.map((p) => p.itemId) },
 	}).lean<StoreItemLean[]>();
-	const saleOf = new Map(picks.map((p) => [String(p.itemId), p.sale]));
+	const pickOf = new Map(picks.map((p) => [String(p.itemId), p]));
 	return items
-		.filter((i) => isShopItem(i) && i.sale === saleOf.get(String(i._id)))
-		.map(serializeItem)
-		.sort((a, b) => b.sale - a.sale || a.name.localeCompare(b.name));
+		.filter((i) => isShopItem(i) && i.sale === pickOf.get(String(i._id))?.sale)
+		.map((i) => ({
+			item: serializeItem(i),
+			pinned: Boolean(pickOf.get(String(i._id))?.pinned),
+		}))
+		.sort(
+			(a, b) =>
+				b.item.sale - a.item.sale || a.item.name.localeCompare(b.item.name)
+		);
 }
 
-/** GET /shop/daily-sales: today's deals and when they end. */
-export async function getDailySales(now = new Date()) {
+/** Today's deals that run right now, with the staff pins marked. */
+export async function currentDeals(now = new Date()) {
 	const day = dayKey(now);
 	const rotation = await ShopDailySaleModel.findOne(
 		{ day, endedAt: null },
@@ -365,125 +421,17 @@ export async function getDailySales(now = new Date()) {
 	return {
 		day,
 		endsAt: dayBounds(day).endsAt.toISOString(),
-		items: await itemsOnSale(rotation?.picks ?? []),
-		now: now.toISOString(),
+		picks: await itemsOnSale(rotation?.picks ?? []),
 	};
 }
 
-/* ---------------------------------- staff --------------------------------- */
-
-/** What was on sale on the last days (also items that changed since). */
-async function recentRotations(now: Date) {
-	const rotations = await ShopDailySaleModel.find({
-		day: { $gte: dayKey(new Date(now.getTime() - HISTORY_DAYS * DAY_MS)) },
-	})
-		.sort({ day: -1 })
-		.lean<RotationRow[]>();
-	const items = await StoreItemModel.find(
-		{ _id: { $in: rotations.flatMap((r) => r.picks.map((p) => p.itemId)) } },
-		{ name: 1, quality: 1 }
-	).lean<{ _id: ObjectId; name: string; quality?: string | null }[]>();
-	const byId = new Map(items.map((i) => [String(i._id), i]));
-	return rotations.map((r) => ({
-		day: r.day,
-		ended: r.endedAt !== null,
-		picks: r.picks.map((p) => {
-			const item = byId.get(String(p.itemId));
-			return {
-				id: String(p.itemId),
-				name: item ? cleanItemName(item.name) : "(deleted item)",
-				percent: Math.round(p.sale * 100),
-				quality: item?.quality ?? "",
-			};
-		}),
-		rolls: r.rolls,
-	}));
-}
-
-/** GET /admin/daily-sales: settings, today's deals and the last days. */
-export async function getDailySalesAdmin(now = new Date()) {
-	const [settings, today, history] = await Promise.all([
-		getDailySaleSettings(),
-		getDailySales(now),
-		recentRotations(now),
-	]);
-	return { categories: DAILY_SALE_CATEGORIES, history, settings, today };
-}
-
-const describeChange = (before: DailySaleSettings, after: DailySaleSettings) =>
-	(Object.keys(after) as (keyof DailySaleSettings)[])
-		.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]))
-		.map(
-			(k) => `${k} ${JSON.stringify(before[k])} → ${JSON.stringify(after[k])}`
-		)
-		.join(", ");
-
-/**
- * PUT /admin/daily-sales/settings. Turning sales off takes today's discounts
- * off at once, turning them on rolls today's at once; a new count or range
- * applies from the next roll.
- */
-export async function updateDailySaleSettings(
-	actor: StaffActor,
-	next: DailySaleSettings,
-	options: RotateOptions = {}
-) {
-	const unknown = next.excludedTypes.filter(
-		(t) => !(DAILY_SALE_CATEGORIES as readonly string[]).includes(t)
-	);
-	if (unknown.length) {
-		throw new CommerceError(
-			400,
-			"UNKNOWN_CATEGORY",
-			`Unknown shop category: ${unknown.join(", ")}`
-		);
-	}
-	const opts = withDefaults(options);
-	const result = await withTransaction(async (session) => {
-		const before = await getDailySaleSettings(session);
-		await ShopSaleSettingsModel.updateOne(
-			{ key: DAILY_SALE_SETTINGS_KEY },
-			{ $set: next, $setOnInsert: { key: DAILY_SALE_SETTINGS_KEY } },
-			{ session, upsert: true }
-		);
-		await logStaffAction(
-			actor,
-			`changed the daily shop sales: ${describeChange(before, next) || "no change"}`,
-			{ session }
-		);
-		return rotate(session, next, { ...opts, reroll: false });
-	});
-	if (result.changed) {
-		invalidateItemCaches();
-	}
-	return getDailySalesAdmin(opts.now);
-}
-
-/** POST /admin/daily-sales/reroll: replace today's deals with new random ones. */
-export async function rerollDailySales(
-	actor: StaffActor,
-	options: RotateOptions = {}
-) {
-	const opts = withDefaults(options);
-	const result = await withTransaction(async (session) => {
-		const settings = await getDailySaleSettings(session);
-		if (!settings.enabled) {
-			throw new CommerceError(
-				409,
-				"DAILY_SALES_OFF",
-				"Daily sales are turned off"
-			);
-		}
-		const rolled = await rotate(session, settings, { ...opts, reroll: true });
-		await logStaffAction(
-			actor,
-			`rerolled the daily shop sales of ${rolled.day} (${rolled.applied} items)`,
-			{ session }
-		);
-		return rolled;
-	});
-	if (result.changed) {
-		invalidateItemCaches();
-	}
-	return getDailySalesAdmin(opts.now);
+/** GET /shop/daily-sales: today's deals and when they end. */
+export async function getDailySales(now = new Date()): Promise<DailySales> {
+	const { day, endsAt, picks } = await currentDeals(now);
+	return {
+		day,
+		endsAt,
+		items: picks.map((pick) => pick.item),
+		now: now.toISOString(),
+	};
 }

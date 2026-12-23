@@ -1,6 +1,9 @@
 // One workshop contract: tasks, slots, completions, whether the viewer can take it;
 // the author also sees the escrow and can cancel. Anyone signed in can report it.
-import type { PlayerContractDetail } from "@hype/contracts/player-contracts";
+import type {
+	PlayerContractDetail,
+	PlayerContractLedger,
+} from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import { CopyIcon } from "lucide-react";
@@ -16,10 +19,12 @@ import {
 } from "@/components/player-contracts/detail-actions";
 import {
 	dollars,
+	rewardText,
 	runLimitLabel,
 	STATUS_LABEL,
 	taskSentence,
 } from "@/components/player-contracts/format";
+import { RewardChips } from "@/components/player-contracts/reward-chips";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -55,7 +60,7 @@ function jobDescription(job: PlayerContractDetail): string {
 			? `, and ${rest.length} more task${rest.length === 1 ? "" : "s"}`
 			: "";
 	return sentences(
-		`Workshop contract by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
+		`Workshop contract by ${job.author.name} paying ${rewardText(job)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
 		job.status === "live"
 			? `${job.slotsLeft} of ${job.slots} slots left.`
 			: `${STATUS_LABEL[job.status]}.`,
@@ -73,6 +78,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		title: `${job.name} · Workshop contracts`,
 	});
 }
+
+/** Items the author put in, wherever they are now. */
+const itemsOf = (ledger: PlayerContractLedger) =>
+	ledger.itemsHeld + ledger.itemsPaid + ledger.itemsReturned;
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
 	return (
@@ -92,6 +101,74 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 	);
 }
 
+/** Cancel (the author, while they can), Duplicate and Report. */
+const JobActions = ({ job }: { job: PlayerContractDetail }) => (
+	<>
+		{job.canCancel && job.ledger ? (
+			<CancelJobButton
+				escrowCents={job.ledger.escrowCents}
+				id={job.id}
+				itemsHeld={job.ledger.itemsHeld}
+			/>
+		) : null}
+		<Link
+			className={buttonVariants({ size: "sm", variant: "ghost" })}
+			href={`/workshop/contracts/new?from=${job.id}` as Route}
+		>
+			<CopyIcon />
+			Duplicate
+		</Link>
+		<ReportJobButton id={job.id} />
+	</>
+);
+
+/** The credits one completion pays; "Items" when it pays items only. */
+const RewardValue = ({ job }: { job: PlayerContractDetail }) =>
+	job.rewardCents > 0 || job.itemRewards.length === 0 ? (
+		<span className="inline-flex items-center gap-1">
+			<CreditsIcon className="size-4" />
+			{dollars(job.rewardCents)}
+			<span className="sr-only"> credits</span>
+		</span>
+	) : (
+		"Items"
+	);
+
+/** Whether the viewer can take it, or a sign-in button while it is live. */
+function TakePanel({ job }: { job: PlayerContractDetail }) {
+	const { eligibility } = job;
+	if (!eligibility) {
+		return eligibility === null && job.status === "live" ? (
+			<Panel title="Take this contract">
+				<p className="text-muted-foreground text-sm">
+					Sign in to see whether you can take it.
+				</p>
+				<SteamSignInButton callbackURL={`/workshop/contracts/${job.id}`} />
+			</Panel>
+		) : null;
+	}
+	if (eligibility.ok) {
+		return (
+			<Panel title="You can take this contract">
+				<p className="text-muted-foreground text-sm">
+					Join any server, open the ConTracker and pick it from the limited
+					contracts. Finish within {runLimitLabel(job.runLimitHours)} and turn
+					it in.
+				</p>
+			</Panel>
+		);
+	}
+	return (
+		<Panel title="You cannot take this contract">
+			<ul className="space-y-1 text-muted-foreground text-sm">
+				{eligibility.reasons.map((r) => (
+					<li key={r}>{r}</li>
+				))}
+			</ul>
+		</Panel>
+	);
+}
+
 export default async function PlayerJobPage({ params }: Props) {
 	const job = await load((await params).id);
 	return (
@@ -105,24 +182,7 @@ export default async function PlayerJobPage({ params }: Props) {
 			/>
 			<BackLink href="/workshop/contracts">Workshop contracts</BackLink>
 			<PageHeader
-				actions={
-					<>
-						{job.canCancel && job.ledger ? (
-							<CancelJobButton
-								escrowCents={job.ledger.escrowCents}
-								id={job.id}
-							/>
-						) : null}
-						<Link
-							className={buttonVariants({ size: "sm", variant: "ghost" })}
-							href={`/workshop/contracts/new?from=${job.id}` as Route}
-						>
-							<CopyIcon />
-							Duplicate
-						</Link>
-						<ReportJobButton id={job.id} />
-					</>
-				}
+				actions={<JobActions job={job} />}
 				badge={<Badge variant="secondary">{STATUS_LABEL[job.status]}</Badge>}
 				description={job.description || undefined}
 				title={job.name}
@@ -130,16 +190,7 @@ export default async function PlayerJobPage({ params }: Props) {
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<div className="space-y-4">
 					<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-						<Stat
-							label="Reward"
-							value={
-								<span className="inline-flex items-center gap-1">
-									<CreditsIcon className="size-4" />
-									{dollars(job.rewardCents)}
-									<span className="sr-only"> credits</span>
-								</span>
-							}
-						/>
+						<Stat label="Reward" value={<RewardValue job={job} />} />
 						<Stat
 							label="Slots left"
 							value={`${job.slotsLeft} of ${job.slots}`}
@@ -150,6 +201,11 @@ export default async function PlayerJobPage({ params }: Props) {
 							value={runLimitLabel(job.runLimitHours)}
 						/>
 					</div>
+					{job.itemRewards.length > 0 ? (
+						<Panel title="Items for each player who finishes">
+							<RewardChips rewards={job.itemRewards} />
+						</Panel>
+					) : null}
 					<Panel title="Tasks">
 						<ol className="space-y-1.5">
 							{job.tasks.map((t) => (
@@ -183,9 +239,12 @@ export default async function PlayerJobPage({ params }: Props) {
 										<PlayerLink className="hover:underline" steamId={c.steamId}>
 											{c.name}
 										</PlayerLink>
-										<span className="inline-flex items-center gap-1 text-muted-foreground">
-											<CreditsIcon className="size-3.5" />
-											{dollars(c.cents)} <RelativeTime date={c.paidAt} />
+										<span className="text-right text-muted-foreground">
+											{rewardText({
+												itemRewards: c.itemRewards,
+												rewardCents: c.cents,
+											})}{" "}
+											<RelativeTime date={c.paidAt} />
 										</span>
 									</li>
 								))}
@@ -194,41 +253,11 @@ export default async function PlayerJobPage({ params }: Props) {
 					</Panel>
 				</div>
 				<div className="space-y-4">
-					{job.eligibility ? (
-						<Panel
-							title={
-								job.eligibility.ok
-									? "You can take this contract"
-									: "You cannot take this contract"
-							}
-						>
-							{job.eligibility.ok ? (
-								<p className="text-muted-foreground text-sm">
-									Join any server, open the ConTracker and pick it from the
-									limited contracts. Finish within{" "}
-									{runLimitLabel(job.runLimitHours)} and turn it in.
-								</p>
-							) : (
-								<ul className="space-y-1 text-muted-foreground text-sm">
-									{job.eligibility.reasons.map((r) => (
-										<li key={r}>{r}</li>
-									))}
-								</ul>
-							)}
-						</Panel>
-					) : null}
-					{job.eligibility === null && job.status === "live" ? (
-						<Panel title="Take this contract">
-							<p className="text-muted-foreground text-sm">
-								Sign in to see whether you can take it.
-							</p>
-							<SteamSignInButton
-								callbackURL={`/workshop/contracts/${job.id}`}
-							/>
-						</Panel>
-					) : null}
+					<TakePanel job={job} />
 					{job.ledger ? (
-						<Panel title="Money">
+						<Panel
+							title={itemsOf(job.ledger) > 0 ? "Money and items" : "Money"}
+						>
 							<dl className="space-y-1 text-sm">
 								{(
 									[
@@ -247,6 +276,20 @@ export default async function PlayerJobPage({ params }: Props) {
 										</dd>
 									</div>
 								))}
+								{itemsOf(job.ledger) > 0
+									? (
+											[
+												["Items held", job.ledger.itemsHeld],
+												["Items paid to players", job.ledger.itemsPaid],
+												["Items returned to you", job.ledger.itemsReturned],
+											] as const
+										).map(([label, count]) => (
+											<div className="flex justify-between" key={label}>
+												<dt className="text-muted-foreground">{label}</dt>
+												<dd className="tabular-nums">{count}</dd>
+											</div>
+										))
+									: null}
 							</dl>
 							{job.activeRuns > 0 ? (
 								<p className="text-muted-foreground text-xs">

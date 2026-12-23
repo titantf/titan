@@ -28,6 +28,16 @@ import type {
 
 import { formatCredits, formatNumber } from "@/lib/format";
 
+import {
+	copiesPerPlayer,
+	isHeld,
+	itemsLabel,
+	itemsProblem,
+	picksOf,
+	type RewardPick,
+	type RewardStock,
+} from "./reward-draft";
+
 export interface TaskDraft {
 	classes: PlayerContractClass[];
 	code: PlayerContractLawCode;
@@ -47,8 +57,10 @@ export interface TaskDraft {
 export interface Draft {
 	description: string;
 	durationDays: number;
+	/** Reward items each player gets on top of the credits (#1496). */
+	items: RewardPick[];
 	name: string;
-	/** Whole dollars, as typed. */
+	/** Whole dollars, as typed; 0 or empty when only items are paid. */
 	reward: string;
 	runLimitHours: number;
 	slots: string;
@@ -93,6 +105,7 @@ export function fitTargets(t: TaskDraft): TaskDraft {
 export const EMPTY_DRAFT: Draft = {
 	description: "",
 	durationDays: 7,
+	items: [],
 	name: "",
 	reward: "20",
 	runLimitHours: 24,
@@ -142,19 +155,50 @@ export interface ReceiptLine {
 	value: string;
 }
 
+/** The item lines of the receipt: what each player gets, what is held now. */
+function itemLines(
+	items: RewardPick[],
+	slots: number,
+	stock: RewardStock
+): ReceiptLine[] {
+	if (items.length === 0) {
+		return [];
+	}
+	const each = copiesPerPlayer(items);
+	return [
+		{
+			label: "Items per completion",
+			problem: itemsProblem(items, slots, stock),
+			value: itemsLabel(each),
+		},
+		...(isHeld(stock)
+			? [
+					{
+						label: "Taken from your inventory",
+						problem: null,
+						value: itemsLabel(each * slots),
+					},
+				]
+			: []),
+	];
+}
+
 /** Receipt of the draft: reward x completions = pool, + fee, = total, balance after. */
 export function receipt(
 	draft: Draft,
 	balanceCents: number | null,
-	todayFundedCents: number
+	todayFundedCents: number,
+	stock: RewardStock = null
 ) {
-	const dollars = int(draft.reward);
+	const typed = int(draft.reward);
+	const dollars = typed ?? (draft.reward.trim() === "" ? 0 : null);
+	const onlyItems = dollars === 0 && draft.items.length > 0;
 	const slots = int(draft.slots);
 	const rewardCents = (dollars ?? 0) * 100;
 	const cost = playerContractCost(rewardCents, slots ?? 0);
 	let rewardProblem: string | null = null;
-	if (dollars === null || rewardCents < L.rewardMinCents) {
-		rewardProblem = `Whole dollars from ${formatCredits(L.rewardMinCents)}`;
+	if (!onlyItems && (dollars === null || rewardCents < L.rewardMinCents)) {
+		rewardProblem = `Whole dollars from ${formatCredits(L.rewardMinCents)}, or add items`;
 	} else if (rewardCents > L.rewardMaxCents) {
 		rewardProblem = `Over the ${formatCredits(L.rewardMaxCents)} limit per completion`;
 	}
@@ -180,6 +224,7 @@ export function receipt(
 			problem: slotsProblem,
 			value: `x ${slots ?? 0}`,
 		},
+		...itemLines(draft.items, slots ?? 0, stock),
 		{
 			label: "Pool (escrow)",
 			problem: poolProblem,
@@ -277,6 +322,10 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 	return {
 		description: draft.description.trim(),
 		durationDays: draft.durationDays,
+		itemRewards: draft.items.map(({ item, quantity }) => ({
+			itemId: item.id,
+			quantity,
+		})),
 		name: draft.name.trim(),
 		rewardCents: (int(draft.reward) ?? 0) * 100,
 		runLimitHours: draft.runLimitHours,
@@ -333,7 +382,7 @@ export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
 }
 
 /**
- * A draft that starts from an existing contract (Duplicate): its text, money,
+ * A draft that starts from an existing contract (Duplicate): its text, reward,
  * run limit and tasks, keeping only what the designer still offers.
  */
 export function fromContract(
@@ -344,6 +393,7 @@ export function fromContract(
 	return {
 		description: pc.description,
 		durationDays: EMPTY_DRAFT.durationDays,
+		items: picksOf(pc.itemRewards),
 		name: pc.name,
 		reward: String(Math.round(pc.rewardCents / 100)),
 		runLimitHours: pc.runLimitHours,

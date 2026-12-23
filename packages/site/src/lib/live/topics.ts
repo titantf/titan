@@ -44,6 +44,7 @@ import {
 	ME_QUERY_KEY,
 	MY_CONTRACTS_KEY,
 	MY_GUILD_KEY,
+	NEWS_KEY,
 	NOTIFICATIONS_KEY,
 	SAFE_KEY,
 	SERVER_BROWSER_KEY,
@@ -122,6 +123,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	lottery: [{ key: LOTTERY_KEY }],
 	// A notification row changed: the badge and any open notification list.
 	me: [{ key: ME_QUERY_KEY }, { key: NOTIFICATIONS_KEY }],
+	news: [{ key: NEWS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
 	safe: [{ key: SAFE_KEY }],
 	servers: [

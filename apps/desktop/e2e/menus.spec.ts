@@ -14,10 +14,12 @@ const navLabels = (page: Page) =>
 	navOf(page).getByRole("button").allInnerTexts();
 const customiseOf = (page: Page) =>
 	page.getByRole("region", { name: "Customise sidebar" });
-const customiseOrder = (page: Page) =>
+/** The rows of one menu in Customise mode, top to bottom. */
+const customiseOrder = (page: Page, menu = "Sidebar") =>
 	customiseOf(page)
-		.locator("[data-nav-row]")
-		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-nav-row")));
+		.getByRole("region", { exact: true, name: menu })
+		.locator("[data-row]")
+		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-row")));
 
 // Community, Chat and Market are main rows (#742), as on titan.tf.
 const DEFAULT = [
@@ -264,7 +266,7 @@ test.describe("customise the sidebar", () => {
 		if (!list) {
 			throw new Error("no list");
 		}
-		const grip = (id: string) => page.locator(`[data-nav-grip="${id}"]`);
+		const grip = (id: string) => page.locator(`[data-row="${id}"] [data-grip]`);
 		await dragTo(page, grip("feed"), list.y + 2);
 		await expect(page.locator('[data-part="landing"]')).toBeVisible();
 		await page.mouse.up();
@@ -280,6 +282,63 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Reset" })).toBeDisabled();
 		await page.getByRole("button", { name: "Done" }).click();
 		await expect(customiseOf(page)).toHaveCount(0);
+		expect(problems).toEqual([]);
+	});
+
+	test("an item moves from the account menu to the sidebar and back", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		// Tall enough that the list doesn't scroll under the pointer.
+		await page.setViewportSize({ height: 1000, width: 900 });
+		await open(page, "downloads", ["no-auto-update", "signed-in"]);
+		const account = page.getByRole("button", { name: /^Account menu for /u });
+		const row = (name: string) =>
+			page.getByRole("menuitem", { exact: true, name });
+		await account.click();
+		await row("Customise sidebar").click();
+		const menu = await customiseOrder(page, "Account menu");
+		expect(menu).toEqual([
+			"menu.account",
+			"menu.profile",
+			"menu.studio",
+			"menu.settings",
+		]);
+		await expect(
+			page.getByRole("button", { name: "Hide Settings" })
+		).toHaveCount(0);
+
+		// Dragged by its name to the top of the sidebar.
+		const first = await page.locator('[data-row="home"]').boundingBox();
+		if (!first) {
+			throw new Error("no first row");
+		}
+		const settings = page.locator('[data-row="menu.settings"]');
+		await dragTo(page, settings, first.y + 2);
+		await expect(page.locator('[data-part="landing"]')).toBeVisible();
+		await page.mouse.up();
+		expect(await customiseOrder(page)).toEqual(["menu.settings", ...DEFAULT]);
+		expect(await customiseOrder(page, "Account menu")).toEqual(
+			menu.slice(0, -1)
+		);
+		expect(await seriousViolations(page)).toEqual([]);
+		await page.getByRole("button", { name: "Done" }).click();
+
+		// Both menus show it at once, and the row opens its page.
+		await account.click();
+		await expect(row("Studio")).toBeVisible();
+		await expect(row("Settings")).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await navOf(page).getByRole("button", { name: "Settings" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Settings"
+		);
+
+		await account.click();
+		await row("Customise sidebar").click();
+		await page.getByRole("button", { name: "Reset" }).click();
+		expect(await customiseOrder(page)).toEqual(DEFAULT);
+		expect(await customiseOrder(page, "Account menu")).toEqual(menu);
 		expect(problems).toEqual([]);
 	});
 

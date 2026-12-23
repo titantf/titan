@@ -12,6 +12,7 @@ import {
 	type ProfileDoc,
 	requireUser,
 } from "../lib/http";
+import { isInGame } from "../lib/in-game/session";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
 import { contributorMarksByUserId } from "../services/core/player-marks";
@@ -81,6 +82,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		ban,
 		// The diamond beside the player's own name in the menus (#766).
 		contributor: contributors.get(user.id) ?? null,
+		// The web shell offers "Continue with Steam" where it is needed (#1561).
+		...(isInGame(c) ? { inGame: true } : {}),
 		level,
 		levelProgress: progress,
 		newItems,

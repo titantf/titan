@@ -3,10 +3,12 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	DEFAULT_SHOP_FILTERS,
+	isFrontPage,
 	kindParam,
 	listsCatalogue,
 	lookItemId,
 	lookParam,
+	namesCategory,
 	parseShopFilters,
 	SITE_LOOK_CATEGORY,
 	SITE_SHELF_HREF,
@@ -36,6 +38,36 @@ describe("shop search without a category (#646)", () => {
 		const back = Object.fromEntries(new URLSearchParams(qs));
 		expect(parseShopFilters(back).category).toBe("Consumable");
 		expect(shopFiltersQuery(DEFAULT_SHOP_FILTERS)).toBe("");
+	});
+});
+
+describe("the front page (#1423)", () => {
+	test("only plain /shop opens it", () => {
+		expect(isFrontPage({})).toBe(true);
+		expect(isFrontPage({ utm_source: "discord" })).toBe(true);
+		for (const params of [
+			{ category: "Consumable" },
+			{ item: "000000000000000000000000" },
+			{ kind: "hat" },
+			{ look: "flair:hat-party" },
+			{ order: "3" },
+			{ page: "2" },
+			{ q: "Larper" },
+		]) {
+			expect(isFrontPage(params)).toBe(false);
+		}
+	});
+	test("a picked default category is written, and opens the grid again", () => {
+		const qs = shopFiltersQuery(DEFAULT_SHOP_FILTERS, null, null, true);
+		expect(qs).toBe("category=Consumable");
+		const back = Object.fromEntries(new URLSearchParams(qs));
+		expect(isFrontPage(back)).toBe(false);
+		expect(namesCategory(back)).toBe(true);
+		expect(parseShopFilters(back)).toEqual(DEFAULT_SHOP_FILTERS);
+	});
+	test("a category the shop does not have is not a choice", () => {
+		expect(namesCategory({})).toBe(false);
+		expect(namesCategory({ category: "No such category" })).toBe(false);
 	});
 });
 

@@ -1335,7 +1335,7 @@
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",
-		"description": "This map's MvM challenges and how far the team is"
+		"description": "This map's bonus goals and how far the team is"
 	},
 	{
 		"alias": "",

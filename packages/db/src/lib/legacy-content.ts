@@ -19,12 +19,14 @@ export interface LegacyTextDoc {
 	legacyId?: unknown;
 	/** Set once the stored text was unescaped (fix script or an edit). */
 	legacyTextFixedAt?: Date | null;
+	/** The same mark on a post that was a legacy guestbook entry (#1552). */
+	legacyWallId?: unknown;
 	message?: string | null;
 }
 
 /** Whether the row was imported from the legacy site (a legacy id is set). */
 export const isLegacyDoc = (doc: LegacyTextDoc): boolean =>
-	(doc.legacyId ?? doc.legacyCommentId ?? null) !== null;
+	(doc.legacyId ?? doc.legacyCommentId ?? doc.legacyWallId ?? null) !== null;
 
 /** Whether the stored `message` is still the raw, slash-escaped import. */
 export const hasRawLegacyText = (doc: LegacyTextDoc): boolean =>

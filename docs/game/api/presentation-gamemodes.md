@@ -336,7 +336,7 @@ Payload:
     "remaining": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 200000
+      "maximum": 10000000
     }
   },
   "required": [
@@ -389,7 +389,7 @@ Payload:
           "damage": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 200000
+            "maximum": 10000000
           },
           "steamId": {
             "type": "string"

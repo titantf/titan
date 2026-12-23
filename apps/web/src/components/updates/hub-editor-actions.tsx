@@ -10,6 +10,7 @@ import { BlogGrid } from "@/components/social/content-cards";
 import type { BlogCard, ListResponse } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 
 // The editors' part of the /updates hub while it shows blog posts (the old
 // /blog list redirects there). Editors are admins, as on the API (`isEditor`
@@ -17,7 +18,7 @@ import { api } from "@/lib/api-client";
 
 const useIsEditor = () => {
 	const { data: me } = useMe();
-	return Boolean(me && hasRole(me.user.role, "admin"));
+	return Boolean(me && hasRole(roleOf(me), "admin"));
 };
 
 /** "New post", for editors only. */

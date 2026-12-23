@@ -4,10 +4,8 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { RoleMark } from "@/components/social/role-mark";
+import { roleOf } from "@/lib/staff-role";
 import type { Me } from "@/lib/types";
-
-/** The role your account has, also while the staff tools are closed (#484). */
-export const roleOf = (me: Me): string => me.twoStep?.role ?? me.user.role;
 
 /**
  * Titan+ of your own. `me.plus` is also true for staff without it, and staff

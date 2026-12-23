@@ -101,6 +101,17 @@ public void Progress_CheckGoal(any userid)
 	}
 }
 
+/** What the hint calls the player's contract, in the words of the site (#1558). */
+void Progress_Label(int client, char[] out, int maxlen)
+{
+	if (ConTracker_IsSide(client))
+	{
+		strcopy(out, maxlen, "Side Contract");
+		return;
+	}
+	strcopy(out, maxlen, StrEqual(g_Contract[client].category, "class") ? "Class Contract" : "Market Contract");
+}
+
 void Progress_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	if (!g_bApi || amount <= 0 || !Contracts_IsHuman(client) || !g_Contract[client].active
@@ -109,8 +120,9 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char hint[192];
+	char hint[256], line[256], label[32];
 	hint[0] = '\0';
+	Progress_Label(client, label, sizeof(label));
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
 	{
 		if (!g_Tasks[client][i].local || g_Tasks[client][i].filter < 0 || !StrEqual(g_Tasks[client][i].module, code))
@@ -142,7 +154,8 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			Objective_Number(Contracts_TaskCurrent(client, i), current, sizeof(current));
 			Objective_Number(g_Tasks[client][i].goal, goal, sizeof(goal));
 		}
-		Format(hint, sizeof(hint), "Contract: %s +%s [%s/%s]", g_Tasks[client][i].name, gained, current, goal);
+		Titan_ContractLine(line, sizeof(line), label, g_Tasks[client][i].name, "", gained, current, goal);
+		Titan_HintAdd(hint, sizeof(hint), line);
 	}
 	if (hint[0] == '\0')
 	{
@@ -155,7 +168,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 		g_Contract[client].completing = true;
 		TitanAPI_FlushCounters(client, true);
 		if (Titan_GoalReached(client, g_Contract[client].runId, g_Contract[client].name, "",
-			"Contract complete: '%s'. You can turn it in for the rewards in a moment.", g_Contract[client].name))
+			"%s complete: '%s'. You can turn it in for the rewards in a moment.", label, g_Contract[client].name))
 		{
 			Contracts_PlayComplete(client, g_Contract[client].level);
 		}
@@ -163,6 +176,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	if (Contracts_Setting(client, "jobProgress"))
 	{
 		PrintHintText(client, "%s", hint);
+		Titan_HintProof(label, hint);
 		if (!reached)
 		{
 			EmitSoundToClient(client, SND_TICK);

@@ -31,6 +31,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { needsSteamSignIn } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { supplyPage } from "../../services/commerce/supply/offers";
 import {
@@ -106,10 +107,13 @@ export const supplyRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", supplyBuyRequestSchema),
 		async (c) => {
+			const order = c.req.valid("json");
+			// A gift needs the normal Steam sign-in; your own order does not (#1561).
+			needsSteamSignIn(c, Boolean(order.recipientId));
 			const body: SupplyBuyResult = await buySupplyOffer(
 				currentUser(c).id,
 				c.req.valid("param").id,
-				c.req.valid("json"),
+				order,
 				requestKey(c)
 			);
 			return c.json(body);

@@ -2,12 +2,16 @@
 // contract has no GameContractReward rows (turning them in would go through
 // the reward kernel, which mints): the view is built from the escrowed
 // per-completion reward, in the same shape as the legacy credits display item
-// (2301), so titan-contracts prints it like any other credits reward.
+// (2301), so titan-contracts prints it like any other credits reward. The
+// reward items (#1496) follow it, in the shape of a staff contract's items.
 import { type mongoose, PlayerContractModel, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
 import { rewardLabel } from "../challenges/rules";
-import { LEGACY_REWARD_IDS } from "../game/challenges-contracts/rewards";
+import {
+	LEGACY_REWARD_IDS,
+	resolveRewards,
+} from "../game/challenges-contracts/rewards";
 
 type Session = mongoose.ClientSession | undefined;
 
@@ -46,8 +50,23 @@ export async function playerRewardViews(
 ): Promise<RewardView[]> {
 	const pc = await PlayerContractModel.findOne(
 		{ contractId },
-		{ rewardCents: 1 },
+		{ itemRewards: 1, rewardCents: 1 },
 		session ? { session } : {}
 	).lean();
-	return pc ? [await creditsRewardView(pc.rewardCents, session)] : [];
+	if (!pc) {
+		return [];
+	}
+	const items = await resolveRewards(
+		Array.from(pc.itemRewards ?? [], (r) => ({
+			itemId: r.itemId,
+			quantity: r.quantity,
+		})),
+		session
+	);
+	return [
+		...(pc.rewardCents > 0
+			? [await creditsRewardView(pc.rewardCents, session)]
+			: []),
+		...items.map((r) => r.view),
+	];
 }

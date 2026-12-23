@@ -51,8 +51,9 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 				))}
 			</dl>
 			<p className="mt-3 text-muted-foreground text-xs">
-				The pool is held in escrow and pays each completion. What is left when
-				the contract ends comes back to you. The listing fee is not refunded.
+				The pool and the items from your inventory are held and pay each
+				completion. What is left when the contract ends comes back to you. The
+				listing fee is not refunded.
 			</p>
 		</section>
 	);

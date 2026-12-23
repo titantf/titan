@@ -107,8 +107,8 @@ interface Order {
 }
 
 /**
- * The orders; each has an index in packages/db/src/models/social.ts. Title
- * ignores case; version compares the numbers in "2.10" as numbers.
+ * The orders; each has an index in packages/db/src/models/social-news.ts.
+ * Title ignores case; version compares the numbers in "2.10" as numbers.
  */
 const ORDER: Record<StaffPostSort, Order> = {
 	newest: {

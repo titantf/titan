@@ -152,7 +152,7 @@ const SECTIONS: LegalDocSection[] = [
 					Polar. Your card details go to Polar, not to us.
 				</p>
 				<p>
-					To cancel a Titan+ card subscription, use Manage subscription on the{" "}
+					To cancel a Titan+ card subscription, use Manage or cancel on the{" "}
 					<Link href="/billing">Billing</Link> page, which opens Polar's
 					customer portal. After you cancel, you keep Titan+ until the end of
 					the period you paid for. If a subscription is revoked instead of

@@ -21,6 +21,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { shownRole } from "../../lib/staff-buttons";
 import {
 	assertMayChange,
 	playerSettingsView,
@@ -125,7 +126,7 @@ const answerSchema = z.object({
 
 const viewerOf = (c: Context<AppEnv>) => {
 	const { role } = currentUser(c);
-	return { plus: isPlus(currentProfile(c), role), role };
+	return { plus: isPlus(currentProfile(c), shownRole(role)), role };
 };
 
 export const playerSettingsRoutes = new Hono<AppEnv>()

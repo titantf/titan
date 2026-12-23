@@ -1,5 +1,5 @@
-// Two-step sign-in over time (#484): the notice, the time to set up, an
-// owner's reset of somebody else and the reset on the server.
+// Two-step sign-in over time (#484): new staff, an owner's reset of somebody
+// else, the reset on the server and switching the rule on and off.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
@@ -25,8 +25,9 @@ const { setUpApp, switchRuleOff, switchRuleOn } = await import(
 	"../../testing/two-step"
 );
 const { syncRoleGrant } = await import("../../services/core/roles");
-const { resetOnServer, rolloutStatus, setEnforceAt, startNotice, switchOff } =
-	await import("../../services/two-step/rollout");
+const { resetOnServer, rolloutStatus, switchOff, switchOn } = await import(
+	"../../services/two-step/rollout"
+);
 
 const call = createTestClient(app, { origin: authEnv.origin });
 const { adminOpen, confirmed, reset, signedInAgain, startSetup, statusOf } =
@@ -49,44 +50,20 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-describe("time to set up", () => {
-	test("out of time: an owner has to allow it", async () => {
-		const mod = await makeUser("mod");
-		// The Steam sign-in is fresh, and that is not enough any more.
-		expect(await statusOf(mod)).toMatchObject({
+describe("a first method", () => {
+	test("an owner with nothing set up does it alone, whenever they come", async () => {
+		const owner = await makeUser("root");
+		expect(await statusOf(owner)).toMatchObject({
+			email: null,
 			freshSignIn: true,
-			needsOwner: true,
 			state: "setup",
 		});
-		const attempts = await Promise.all([
-			startSetup(mod),
-			call("POST", `${API}/app/verify`, {
-				body: { code: "000000" },
-				user: mod,
-			}),
-			call("POST", `${API}/passkeys/options`, { user: mod }),
-		]);
-		expect(attempts.map((res) => res.status)).toEqual([403, 403, 403]);
-		expect(new Set(await Promise.all(attempts.map(errorCode)))).toEqual(
-			new Set(["TWO_STEP_OWNER_NEEDED"])
-		);
-
-		// The owner allows it: signed out, three days, one setup.
-		const owner = await makeUser("root");
-		const { recoveryCodes } = await setUpApp(call, owner);
-		const allowed = await confirmed(owner, recoveryCodes[0] ?? "", () =>
-			reset(owner, mod)
-		);
-		expect(allowed.status).toBe(200);
-		const back = await signedInAgain(mod);
-		expect((await statusOf(back)).needsOwner).toBe(false);
-		await setUpApp(call, back, { opened: false });
-		expect(await adminOpen(back)).toBe(true);
-		const row = await TwoStepModel.findOne({ userId: mod.id }).lean();
-		expect(row?.setupAllowedUntil).toBeNull();
+		expect(await adminOpen(owner)).toBe(false);
+		await setUpApp(call, owner);
+		expect(await adminOpen(owner)).toBe(true);
 	});
 
-	test("the setup time of a new role runs out by itself", async () => {
+	test("a new role needs a Steam sign-in made after it", async () => {
 		const owner = await makeUser("root");
 		const { recoveryCodes } = await setUpApp(call, owner);
 		const player = await makeUser("user");
@@ -97,20 +74,24 @@ describe("time to set up", () => {
 			})
 		);
 		expect(promoted.status).toBe(200);
+		// The session from before the role, had it survived, counts for nothing.
 		const back = await signedInAgain(player);
-		expect(await statusOf(back)).toMatchObject({
-			needsOwner: false,
+		await SessionModel.updateMany(
+			{ userId: player.id },
+			{ $set: { createdAt: new Date(Date.now() - 60_000) } }
+		);
+		expect((await statusOf(back)).freshSignIn).toBe(false);
+		expect(await errorCode(await startSetup(back))).toBe("REAUTH_REQUIRED");
+
+		const after = await signedInAgain(player);
+		expect(await statusOf(after)).toMatchObject({
+			freshSignIn: true,
 			state: "setup",
 		});
-		expect((await startSetup(back)).status).toBe(200);
-
-		await TwoStepModel.updateOne(
-			{ userId: player.id },
-			{ $set: { setupAllowedUntil: new Date(Date.now() - 1000) } }
-		);
-		expect(await errorCode(await startSetup(back))).toBe(
-			"TWO_STEP_OWNER_NEEDED"
-		);
+		await setUpApp(call, after);
+		expect(await adminOpen(after)).toBe(true);
+		const row = await TwoStepModel.findOne({ userId: player.id }).lean();
+		expect(row?.setupSignInAfter).toBeNull();
 	});
 
 	test("without another owner the rest of the staff hears about it", async () => {
@@ -147,6 +128,18 @@ describe("lost device", () => {
 			recovery: null,
 			state: "setup",
 		});
+	});
+
+	test("nothing to reset on an account without a method", async () => {
+		const owner = await makeUser("root");
+		const { recoveryCodes } = await setUpApp(call, owner);
+		const mod = await makeUser("mod");
+		const res = await confirmed(owner, recoveryCodes[0] ?? "", () =>
+			reset(owner, mod)
+		);
+		expect(res.status).toBe(409);
+		expect(await errorCode(res)).toBe("NO_METHOD");
+		expect((await call("GET", API, { user: mod })).status).toBe(200);
 	});
 
 	test("not themselves, not another owner, not an admin's job", async () => {
@@ -254,44 +247,33 @@ describe("lost device", () => {
 		// Signs in with Steam again and sets up a new one: in.
 		const back = await signedInAgain(owner);
 		expect(await adminOpen(back)).toBe(false);
-		await setUpApp(call, back, { opened: false });
-		expect(await adminOpen(back)).toBe(true);
-	});
-
-	test("the server script also lets in an owner who missed the deadline", async () => {
-		const owner = await makeUser("root");
-		expect((await statusOf(owner)).needsOwner).toBe(true);
-		await resetOnServer(owner.steamId, "missed the deadline");
-		const back = await signedInAgain(owner);
-		await setUpApp(call, back, { opened: false });
+		await setUpApp(call, back);
 		expect(await adminOpen(back)).toBe(true);
 	});
 });
 
 describe("switching it on", () => {
-	test("notice once, today's staff only, a reset ends it, off again", async () => {
+	test("at once, one message each, daily work goes on after the setup", async () => {
 		await switchRuleOff();
 		const [mod, admin] = [await makeUser("mod"), await makeUser("admin")];
-		const { enforceAt } = await startNotice({ days: 3 });
-		expect(enforceAt.getTime()).toBeGreaterThan(Date.now() + 2 * 86_400_000);
-		await expect(startNotice()).rejects.toThrow("on already");
-		expect(await statusOf(mod)).toMatchObject({
-			needsOwner: false,
-			state: "notice",
-		});
-		expect((await startSetup(mod)).status).toBe(200);
+		await setUpApp(call, admin);
 		expect(await adminOpen(mod)).toBe(true);
 
-		const late = await makeUser("mod");
-		expect((await statusOf(late)).state).toBe("setup");
-
-		await resetOnServer(admin.steamId, "lost phone");
-		const back = await signedInAgain(admin);
-		expect((await statusOf(back)).state).toBe("setup");
-
-		await setEnforceAt(new Date());
+		const { told } = await switchOn();
+		expect(told).toBeGreaterThan(0);
+		await expect(switchOn()).rejects.toThrow("on already");
+		const heard = (user: SessionUser) =>
+			NotificationModel.exists({
+				"payload.href": "/two-step",
+				recipientId: user.id,
+				type: "security.two_step",
+			});
+		expect(await heard(mod)).not.toBeNull();
+		expect(await heard(admin)).toBeNull();
 		expect(await adminOpen(mod)).toBe(false);
-		expect((await rolloutStatus()).noticeFor).toBeGreaterThan(1);
+		expect(await adminOpen(admin)).toBe(true);
+		await setUpApp(call, mod);
+		expect(await adminOpen(mod)).toBe(true);
 
 		// The status warns about an owner role with an end date.
 		const before = (await rolloutStatus()).ownersEnding;
@@ -305,7 +287,6 @@ describe("switching it on", () => {
 
 		expect(await switchOff()).toBe(true);
 		expect(await switchOff()).toBe(false);
-		expect(await adminOpen(mod)).toBe(true);
-		await expect(setEnforceAt(new Date())).rejects.toThrow("not on");
+		expect(await adminOpen(await makeUser("mod"))).toBe(true);
 	});
 });

@@ -4,8 +4,8 @@
 
 void Report_Init()
 {
-	RegConsoleCmd("sm_mvmc", Report_Command, "This map's MvM challenges and how far the team is");
-	RegConsoleCmd("sm_machallenges", Report_Command, "This map's MvM challenges and how far the team is");
+	RegConsoleCmd("sm_mvmc", Report_Command, "This map's bonus goals and how far the team is");
+	RegConsoleCmd("sm_machallenges", Report_Command, "This map's bonus goals and how far the team is");
 }
 
 /** The running popfile matches the challenge's (30-wave missions count only on their own pop). */
@@ -44,8 +44,8 @@ void Report_Complete(Challenge c)
 		// A normal step shows as every campaign step does, to the players it is new for.
 		if (!c.normal)
 		{
-			Titan_PrintPlain(client, "\x07FFD700%s\x01 %s: \x07A6E22E%s", c.win ? "Bonus win!" : "Challenge complete!", c.name, c.desc);
-			PrintHintText(client, "%s\n%s", c.win ? "Bonus win!" : "Challenge complete!", c.name);
+			Titan_PrintPlain(client, "\x07FFD700%s\x01 %s: \x07A6E22E%s", c.win ? "Bonus win!" : "Bonus goal complete!", c.name, c.desc);
+			PrintHintText(client, "%s\n%s", c.win ? "Bonus win!" : "Bonus goal complete!", c.name);
 		}
 		if (g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{
@@ -70,7 +70,7 @@ Action Report_Command(int client, int args)
 {
 	if (!g_bLoaded)
 	{
-		ReplyToCommand(client, "%sThis map has no MvM challenges.", TITAN_TAG_PLAIN);
+		ReplyToCommand(client, "%sThis map has no bonus goals.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (client == 0)
@@ -79,7 +79,7 @@ Action Report_Command(int client, int args)
 		return Plugin_Handled;
 	}
 	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "Mission challenges");
+	Titan_PanelTitle(panel, "Bonus goals");
 	Challenge c;
 	char line[128];
 	for (int i = 0; i < g_Challenges.Length; i++)

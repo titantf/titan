@@ -54,6 +54,7 @@ import {
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedCount } from "./owned-count";
 import { startCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
 import type { GiftShop, Recipient, ShopItem } from "./types";
@@ -397,8 +398,9 @@ function GiftDialog({
 						<DialogTitle>
 							<ColouredText text={item.name} />
 						</DialogTitle>
-						<DialogDescription render={<div />}>
+						<DialogDescription className="flex gap-3" render={<div />}>
 							<QualityTag quality={item.quality} />
+							<OwnedCount className="self-center text-xs" itemId={item.id} />
 						</DialogDescription>
 					</DialogHeader>
 					<div className="flex gap-3">

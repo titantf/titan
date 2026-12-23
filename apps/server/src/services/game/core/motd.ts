@@ -6,8 +6,8 @@
 //   the role on every request (`withPlayerRights` in `lib/http.ts`), so staff
 //   work always needs the normal Steam sign-in;
 // - at most one token per steamId per 30 s; TTL 60 s; single use;
-// - the minted Better Auth session is scoped (`game-motd`, 2 h, read-only
-//   allow-list in `lib/http.ts`);
+// - the minted Better Auth session is scoped (`game-motd`, 2 h, and only
+//   the routes `lib/in-game` allows);
 // - only for the account already linked to that SteamID (`user.steamId`),
 //   checked when the token is made and again when it is used. Nothing here
 //   creates an account or links a SteamID;

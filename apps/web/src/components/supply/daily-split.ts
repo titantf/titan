@@ -12,8 +12,6 @@ export interface DailyShelf {
 }
 
 export interface DailySplit {
-	/** The "Daily deals" shelf; null = not shown. */
-	deals: DailyShelf | null;
 	/** The "Daily drop" shelf; null = not shown. */
 	drop: DailyShelf | null;
 	/** Every other offer, for the shelves below. */
@@ -50,23 +48,19 @@ function shelfOf(offers: SupplyOffer[]): DailyShelf | null {
 
 /**
  * Today's picks (and yesterday's, while they linger as ended) on their
- * shelves. A shelf is shown only while it is on (`rotation`) and has an
- * offer. The picks of a shelf staff turned off stay on sale until the day
- * ends, so they fall back to the shelves below instead of disappearing.
+ * shelf. It is shown only while it is on (`rotation`) and has an offer. The
+ * picks of a shelf staff turned off stay on sale until the day ends, so they
+ * fall back to the shelves below instead of disappearing. So do deals: the
+ * daily deals are the shop's now.
  */
 export function splitDaily(
 	page: Pick<SupplyPage, "offers" | "rotation">
 ): DailySplit {
-	const { rotation } = page;
-	const drop = rotation?.drop
+	const drop = page.rotation?.drop
 		? page.offers.filter((o) => o.rotation === "drop")
 		: [];
-	const deals = rotation?.deals
-		? page.offers.filter((o) => o.rotation === "deal")
-		: [];
-	const shelved = new Set([...drop, ...deals]);
+	const shelved = new Set(drop);
 	return {
-		deals: shelfOf(deals),
 		drop: shelfOf(drop),
 		rest: page.offers.filter((o) => !shelved.has(o)),
 	};

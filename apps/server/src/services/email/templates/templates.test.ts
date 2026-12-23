@@ -29,6 +29,7 @@ const SUBJECTS: Record<EmailKind, string> = {
 	"titan-birthday": "Titan turns 12",
 	"trade-completed": "Another Player accepted your trade",
 	"trade-offer": "Another Player sent you a trade offer",
+	"two-step-setup": "Your two-step sign-in setup code",
 	"verify-address": "Your titan.tf code: 482913",
 };
 
@@ -43,7 +44,7 @@ const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
 	test("every kind renders the sample data", () => {
-		expect(EMAIL_KINDS).toHaveLength(17);
+		expect(EMAIL_KINDS).toHaveLength(18);
 		for (const kind of EMAIL_KINDS) {
 			const mail = render(kind);
 			expect(mail.subject).toBe(SUBJECTS[kind]);

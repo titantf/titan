@@ -182,6 +182,7 @@ describe("saved settings", () => {
 			deals: {
 				...deals,
 				deliveryDays: undefined,
+				enabled: true,
 				highTierDeliveryDays: undefined,
 			},
 			enabled: true,
@@ -194,6 +195,8 @@ describe("saved settings", () => {
 			},
 		};
 		const merged = mergeDropSettings(old);
+		// The shop has the daily deals: a saved "on" is ignored.
+		expect(merged.deals.enabled).toBe(false);
 		expect(merged.deals.deliveryDays).toBe(1);
 		expect(merged.deals.highTierDeliveryDays).toBe(2);
 		expect(merged.rarities.Legendary).toEqual({

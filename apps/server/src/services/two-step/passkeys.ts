@@ -19,7 +19,7 @@ import {
 import { ENV } from "../../env.server";
 import { HttpError } from "../../lib/errors";
 import { cleanText } from "../../lib/sanitize";
-import { ensureTwoStep, loadTwoStep } from "./store";
+import { ensureTwoStep, loadTwoStep, SETUP_DONE } from "./store";
 
 type Purpose = "confirm" | "register";
 
@@ -165,7 +165,7 @@ export async function addPasskey(
 						transports: credential.transports ?? [],
 					},
 				},
-				$set: { resetAt: null, setupAllowedUntil: null },
+				$set: SETUP_DONE,
 			}
 		);
 		if (added.modifiedCount !== 1) {

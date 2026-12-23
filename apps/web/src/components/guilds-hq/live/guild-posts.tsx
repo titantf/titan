@@ -114,7 +114,8 @@ function PostStrip({
 	}
 	return (
 		<div className="-mb-2 flex min-h-6 items-center gap-3 px-4 pt-3 text-muted-foreground text-xs">
-			{isPinned ? (
+			{/* Pinned to home too: the card's own line says it. */}
+			{isPinned && !post.homePinned ? (
 				<span className="flex items-center gap-1.5 font-semibold">
 					<PinIcon aria-hidden="true" className="size-3.5" /> Pinned
 				</span>
@@ -177,17 +178,22 @@ export function GuildPosts({
 
 	const card = (post: GuildFeedPost) => (
 		<div key={post.id}>
-			<PostStrip
-				isPinned={post.id === pinned?.id}
-				onPin={(next) => pin.mutate({ id: post.id, pinned: next })}
-				onRemove={() => {
-					setRemoving(post);
-					setAsking(true);
-				}}
-				pending={pin.isPending || remove.isPending}
+			<PostCard
+				onDeleted={drop}
 				post={post}
+				strip={
+					<PostStrip
+						isPinned={post.id === pinned?.id}
+						onPin={(next) => pin.mutate({ id: post.id, pinned: next })}
+						onRemove={() => {
+							setRemoving(post);
+							setAsking(true);
+						}}
+						pending={pin.isPending || remove.isPending}
+						post={post}
+					/>
+				}
 			/>
-			<PostCard onDeleted={drop} post={post} />
 		</div>
 	);
 

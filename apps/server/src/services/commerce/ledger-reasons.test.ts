@@ -47,6 +47,9 @@ const NOT_LEDGER = new Set<string>([
 	"staff.remove",
 ]);
 
+/** Files outside services/game that pay through the game reward kernel. */
+const KERNEL_CALLERS = new Set<string>(["services/player-contracts/items.ts"]);
+
 function walk(dir: string, out: string[] = []): string[] {
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
@@ -119,11 +122,13 @@ const rel = (file: string) => relative(SRC, file).replaceAll("\\", "/");
 /**
  * The ledger reason a source string stands for. Rewards granted through the
  * game reward kernel are written as `game:<reason>` (services/game/core/
- * rewards.ts), so a bare reason in the game services gets that prefix.
+ * rewards.ts), so a bare reason in the game services, or in another file that
+ * pays through that kernel, gets that prefix.
  */
 function ledgerReasonOf(found: Found): string | null {
 	const { reason } = found;
-	const game = rel(found.file).startsWith("services/game/");
+	const file = rel(found.file);
+	const game = file.startsWith("services/game/") || KERNEL_CALLERS.has(file);
 	if (found.prefix) {
 		// `progression.daily.${task}` → check the family with a sample tail.
 		// A sentence such as `Rejected: ${why}` is no reason name.

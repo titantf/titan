@@ -461,6 +461,8 @@ const plusSubscriptionSchema = new Schema(
 		polarSubscriptionId: { required: true, type: String, unique: true },
 		revokedAt: { type: Date },
 		status: { default: "active", type: String },
+		/** Titan+ time (ms) the revocation took back; 0 once its payment is refunded. */
+		takenMs: { type: Number },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "plus_subscriptions", timestamps: true }

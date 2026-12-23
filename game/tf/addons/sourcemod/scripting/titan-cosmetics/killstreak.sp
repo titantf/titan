@@ -81,7 +81,8 @@ void Killstreak_OnSpawn(int client)
 void Killstreak_Update(int client)
 {
 	int amount;
-	if (s_iKillstreak[client] == -1 || !IsPlayerAlive(client))
+	// Settings can arrive while the player still loads the next map: not in the game yet.
+	if (s_iKillstreak[client] == -1 || !IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}

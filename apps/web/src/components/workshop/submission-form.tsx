@@ -52,15 +52,10 @@ import {
 	type SetField,
 	toBody,
 } from "./submission-form-state";
+import { MissionNote, MissionPicker, TypeField } from "./submission-mission";
 import { PlacementSection, placementBody } from "./submission-placement";
 import { WeaponSections } from "./submission-weapon";
-import {
-	RARITIES,
-	WORKSHOP_TYPES,
-	type WorkshopDetail,
-	type WorkshopFilters,
-	type WorkshopType,
-} from "./types";
+import { RARITIES, type WorkshopDetail, type WorkshopFilters } from "./types";
 
 const GEMS_REQUIRED = 10;
 
@@ -69,20 +64,13 @@ const GEMS_REQUIRED = 10;
 function DetailsSections({
 	form,
 	set,
+	edited,
 	designed,
-}: SectionProps & { designed: boolean }) {
+}: SectionProps & { designed: boolean; edited: boolean }) {
 	return (
 		<>
 			<FormSection step={1} title="Workshop Details">
-				<Field htmlFor="ws-type" label="Submission Type">
-					<Choice
-						disabled={designed}
-						id="ws-type"
-						onChange={(v) => set("type", v as WorkshopType)}
-						options={WORKSHOP_TYPES}
-						value={form.type}
-					/>
-				</Field>
+				<TypeField designed={designed} edited={edited} form={form} set={set} />
 				<Field htmlFor="ws-title" label="Title *">
 					<TextField
 						id="ws-title"
@@ -110,19 +98,22 @@ function DetailsSections({
 				<Field label="Tags">
 					<TagsInput onChange={(v) => set("tags", v)} value={form.tags} />
 				</Field>
-				<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
-					<div className="space-y-0.5">
-						<Label htmlFor="ws-creator">I am the creator</Label>
-						<p className="text-muted-foreground text-xs">
-							Turn off if you are reuploading or suggesting someone else's work.
-						</p>
+				{form.type === "Mission" ? null : (
+					<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
+						<div className="space-y-0.5">
+							<Label htmlFor="ws-creator">I am the creator</Label>
+							<p className="text-muted-foreground text-xs">
+								Turn off if you are reuploading or suggesting someone else's
+								work.
+							</p>
+						</div>
+						<Switch
+							checked={form.creator}
+							id="ws-creator"
+							onCheckedChange={(v) => set("creator", v)}
+						/>
 					</div>
-					<Switch
-						checked={form.creator}
-						id="ws-creator"
-						onCheckedChange={(v) => set("creator", v)}
-					/>
-				</div>
+				)}
 			</FormSection>
 			<FormSection step={3} title="Screenshots">
 				<RowsEditor
@@ -281,10 +272,12 @@ function TypeSections({
 	set,
 	filters,
 	designed,
+	missionSlug,
 	placed,
 }: SectionProps & {
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
+	missionSlug: string | null;
 	placed: boolean;
 }) {
 	switch (form.type) {
@@ -314,25 +307,13 @@ function TypeSections({
 				</FormSection>
 			);
 		case "Mission":
-			return (
-				<FormSection step={4} title="Mission Details">
-					<Field label="Mission Types">
-						<MultiCheck
-							empty="No mission types configured."
-							onChange={(v) => set("missionTypes", v)}
-							options={names(filters?.mission)}
-							value={form.missionTypes}
-						/>
-					</Field>
-				</FormSection>
-			);
+			return <MissionNote slug={missionSlug} />;
 		default:
 			return null;
 	}
 }
 
 function FilesSection({ form, set }: SectionProps) {
-	const isMap = form.type === "Map" || form.type === "Mission";
 	return (
 		<FormSection title="Files">
 			<Field htmlFor="ws-source" label="Source (original URL)">
@@ -343,7 +324,7 @@ function FilesSection({ form, set }: SectionProps) {
 					value={form.source}
 				/>
 			</Field>
-			{isMap ? null : (
+			{form.type === "Map" ? null : (
 				<Field hint="e.g. an .mp3 or .vpk" htmlFor="ws-file" label="File URL">
 					<TextField
 						id="ws-file"
@@ -448,20 +429,37 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		);
 	}
 
+	if (!editId && form.type === "Mission") {
+		return (
+			<>
+				<FormSection step={1} title="Submission Type">
+					<TypeField designed={false} edited={false} form={form} set={set} />
+				</FormSection>
+				<MissionPicker />
+			</>
+		);
+	}
+
 	return (
 		<form noValidate onSubmit={errors.onSubmit(() => save.mutate())}>
-			<DetailsSections designed={designed} form={form} set={set} />
+			<DetailsSections
+				designed={designed}
+				edited={Boolean(editId)}
+				form={form}
+				set={set}
+			/>
 			<TypeSections
 				designed={designed}
 				filters={filters.data}
 				form={form}
+				missionSlug={initial?.mission?.slug ?? null}
 				placed={placed}
 				set={set}
 			/>
 			{placed ? (
 				<PlacementSection onChange={setPlacement} value={placement} />
 			) : null}
-			<FilesSection form={form} set={set} />
+			{form.type === "Mission" ? null : <FilesSection form={form} set={set} />}
 			{editId ? <ChangelogSection form={form} set={set} /> : null}
 			<div className="flex flex-col items-end gap-2 pt-4">
 				{errors.summary()}

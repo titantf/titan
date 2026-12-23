@@ -2,11 +2,14 @@
 
 import type { SupplyOffer } from "@hype/contracts/supply";
 
+import { newFirst } from "@/hooks/use-news";
+
 import { OfferCard } from "./offer-card";
 
 /** A grid of offer cards: large, or `compact` (four to a row on desktop). */
 export function OfferGrid({
 	offers,
+	newIds,
 	serverNow,
 	compact = false,
 	priority = false,
@@ -14,6 +17,8 @@ export function OfferGrid({
 	onExpire,
 }: {
 	offers: SupplyOffer[];
+	/** What came since the player's last visit (#1559): marked, and first. */
+	newIds: ReadonlySet<string>;
 	/** `now` of the response that carried the offers. */
 	serverNow: string;
 	compact?: boolean;
@@ -30,9 +35,10 @@ export function OfferGrid({
 					: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
 			}
 		>
-			{offers.map((offer, index) => (
+			{newFirst(offers, (offer) => newIds.has(offer.id)).map((offer, index) => (
 				<OfferCard
 					compact={compact}
+					isNew={newIds.has(offer.id)}
 					key={offer.id}
 					offer={offer}
 					onExpire={onExpire}

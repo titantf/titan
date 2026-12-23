@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDownIcon, HistoryIcon } from "lucide-react";
 import {
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -88,11 +89,14 @@ function JumpToLatest({
  * the list's entry for the live numbers; null until the list has it.
  */
 export function ChannelView({
+	aboveComposer,
 	channelId,
 	channel,
 	variant = "page",
 	onBack,
 }: {
+	/** Between the messages and the message box: the sponsor line (#99). */
+	aboveComposer?: ReactNode;
 	channelId: string;
 	channel: ChatChannel | null;
 	variant?: "page" | "mini";
@@ -311,6 +315,7 @@ export function ChannelView({
 			 * `status={ready ? <ChannelStatus status={feed.status} typists={feed.typists} /> : null}`
 			 * for the row above the message box.
 			 */}
+			{aboveComposer}
 			<Composer
 				channelId={channelId}
 				disabled={!ready}

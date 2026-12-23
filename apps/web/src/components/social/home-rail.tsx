@@ -132,7 +132,7 @@ export function HomeRail({
 
 			<nav
 				aria-label="Legal"
-				className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-muted-foreground text-xs"
+				className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-6 text-muted-foreground text-xs"
 			>
 				{signedIn ? (
 					// Signed in, `/` is the feed: the landing lives at /about.
@@ -152,7 +152,7 @@ export function HomeRail({
 				<Link className="hover:text-foreground hover:underline" href={DOCS_URL}>
 					Docs
 				</Link>
-				<span className="font-semibold text-foreground text-sm">
+				<span className="font-semibold text-foreground">
 					© {new Date().getFullYear()} Titan
 				</span>
 			</nav>

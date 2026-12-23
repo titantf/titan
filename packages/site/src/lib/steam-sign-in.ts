@@ -1,3 +1,9 @@
+/** The page to come back to after signing in. */
+export const currentPath = () =>
+	typeof window === "undefined"
+		? "/"
+		: `${window.location.pathname}${window.location.search}`;
+
 /**
  * URL that starts Steam sign-in (works as a plain link, no JS needed).
  * Kept apart from `auth-client.ts` so sign-in links do not pull the Better

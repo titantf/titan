@@ -85,7 +85,7 @@ void Contract_SendEnd(const char[] entry, const char[] runKey, const char[] team
 		if (won)
 		{
 			Law_Progress(contributors[i], 0, LAW_WIN_TEAMMISSION);
-			Titan_GoalReached(contributors[i], runKey, title, "", "Team contract complete: '%s'. Your rewards are on the way.", title);
+			Titan_GoalReached(contributors[i], runKey, title, "", "Team Contract complete: '%s'. Your rewards are on the way.", title);
 		}
 		if (ids.Length < CONTRACT_MAX_PAID && TitanAPI_GetSteamId64(contributors[i], steamId, sizeof(steamId)))
 		{

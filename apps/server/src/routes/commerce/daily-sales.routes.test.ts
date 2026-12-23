@@ -26,6 +26,8 @@ const STAFF_ROUTES: [string, string, unknown?][] = [
 	["GET", ADMIN],
 	["PUT", `${ADMIN}/settings`, DAILY_SALE_DEFAULTS],
 	["POST", `${ADMIN}/reroll`],
+	["PUT", `${ADMIN}/plans/2031-05-01`, { pins: [], skips: [] }],
+	["GET", `${ADMIN}/items?q=hat`],
 ];
 
 describe("staff routes", () => {
@@ -42,8 +44,16 @@ describe("staff routes", () => {
 	test("a range the wrong way round → 400", async () => {
 		const res = await send("PUT", `${ADMIN}/settings`, as("root"), {
 			...DAILY_SALE_DEFAULTS,
-			maxPercent: 10,
+			maxPercent: 15,
 			minPercent: 25,
+		});
+		expect(res.status).toBe(400);
+	});
+
+	test("more than 40% off → 400: the shop buys items back at 60%", async () => {
+		const res = await send("PUT", `${ADMIN}/settings`, as("root"), {
+			...DAILY_SALE_DEFAULTS,
+			maxPercent: 45,
 		});
 		expect(res.status).toBe(400);
 	});

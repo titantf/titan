@@ -34,12 +34,12 @@ function offer(
 	};
 }
 
-const on: SupplyPage["rotation"] = { deals: true, drop: true, nextAt: NEXT };
+const on: SupplyPage["rotation"] = { deals: false, drop: true, nextAt: NEXT };
 const ids = (offers: SupplyOffer[] | undefined) =>
 	(offers ?? []).map((o) => o.id);
 
 describe("splitDaily", () => {
-	test("drop and deal picks go to their shelves, the rest stays below", () => {
+	test("drop picks go to their shelf, the rest stays below", () => {
 		const split = splitDaily({
 			offers: [
 				offer("staff", null),
@@ -50,27 +50,25 @@ describe("splitDaily", () => {
 			rotation: on,
 		});
 		expect(ids(split.drop?.current)).toEqual(["d1", "d2"]);
-		expect(ids(split.deals?.current)).toEqual(["s1"]);
-		expect(ids(split.rest)).toEqual(["staff"]);
+		// A deal from before the shop had the daily deals.
+		expect(ids(split.rest)).toEqual(["staff", "s1"]);
 	});
 
 	test("a shelf with no picks is not shown", () => {
 		const split = splitDaily({
-			offers: [offer("d1", "drop"), offer("staff", null)],
+			offers: [offer("s1", "deal"), offer("staff", null)],
 			rotation: on,
 		});
-		expect(split.drop).not.toBeNull();
-		expect(split.deals).toBeNull();
+		expect(split.drop).toBeNull();
 	});
 
 	test("a shelf that is off is not shown and its picks fall to the rest", () => {
 		const split = splitDaily({
 			offers: [offer("d1", "drop"), offer("s1", "deal")],
-			rotation: { deals: false, drop: true, nextAt: NEXT },
+			rotation: { deals: false, drop: false, nextAt: NEXT },
 		});
-		expect(split.deals).toBeNull();
-		expect(ids(split.drop?.current)).toEqual(["d1"]);
-		expect(ids(split.rest)).toEqual(["s1"]);
+		expect(split.drop).toBeNull();
+		expect(ids(split.rest)).toEqual(["d1", "s1"]);
 	});
 
 	test("no rotation at all: no daily shelves, every offer below", () => {
@@ -79,7 +77,6 @@ describe("splitDaily", () => {
 			rotation: null,
 		});
 		expect(split.drop).toBeNull();
-		expect(split.deals).toBeNull();
 		expect(ids(split.rest)).toEqual(["d1", "s1", "x"]);
 	});
 
@@ -99,10 +96,10 @@ describe("splitDaily", () => {
 
 	test("only ended picks still show the shelf, with nothing current", () => {
 		const split = splitDaily({
-			offers: [offer("old", "deal", "ended")],
+			offers: [offer("old", "drop", "ended")],
 			rotation: on,
 		});
-		expect(split.deals?.current).toEqual([]);
-		expect(ids(split.deals?.ended)).toEqual(["old"]);
+		expect(split.drop?.current).toEqual([]);
+		expect(ids(split.drop?.ended)).toEqual(["old"]);
 	});
 });

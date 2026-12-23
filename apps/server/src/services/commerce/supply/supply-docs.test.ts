@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-	SUPPLY_DEAL_HIGH_TIER,
 	SUPPLY_DROP_DEFAULTS,
 	SUPPLY_DROP_NO_REPEAT_DAYS,
 } from "@hype/contracts/supply-drop";
@@ -46,7 +45,7 @@ describe("docs: economy/supply-store.mdx", () => {
 	});
 
 	test("delivery: the shortest time and the days by rarity", () => {
-		const { deals, rarities } = SUPPLY_DROP_DEFAULTS;
+		const { rarities } = SUPPLY_DROP_DEFAULTS;
 		const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 		expect(page).toContain(
 			`| Shortest delivery time | ${SUPPLY_MIN_DELIVERY_HOURS} hours (${days(SUPPLY_MIN_DELIVERY_HOURS / 24)}) |`
@@ -54,10 +53,6 @@ describe("docs: economy/supply-store.mdx", () => {
 		expect(page).not.toContain("Arrives at once");
 		expect(page).toContain(
 			`| Always in stock | ${days(STOCK_DELIVERY_DAYS)} |`
-		);
-		expect(SUPPLY_DEAL_HIGH_TIER[0]).toBe("Legendary");
-		expect(page).toContain(
-			`| Daily deal | ${days(deals.deliveryDays)}, ${days(deals.highTierDeliveryDays)} for Legendary and rarer items |`
 		);
 		for (const quality of ["Uncommon", "Rare", "Epic"] as const) {
 			expect(rarities[quality].deliveryDays).toBe(rarities.Epic.deliveryDays);
@@ -100,7 +95,7 @@ describe("docs: economy/supply-store.mdx", () => {
 	});
 
 	test("daily rotation: shelves, stock, limits and repeats", () => {
-		const { deals, rarities } = SUPPLY_DROP_DEFAULTS;
+		const { rarities } = SUPPLY_DROP_DEFAULTS;
 		expect(supplyDailyDrop.schedule).toBe("* * * * *");
 		expect(page).toContain("Every day at 00:00 UTC");
 		expect(page).toContain(
@@ -112,15 +107,9 @@ describe("docs: economy/supply-store.mdx", () => {
 		expect(page).toContain(
 			`| ${SUPPLY_DROP_DEFAULTS.perPlayerLimit} order of each item per player, ${rarities.Uncommon.stock} to ${rarities.Mythic.stock} units by rarity |`
 		);
-		expect(page).toContain(
-			`${deals.minCount} to ${deals.maxCount} items from the priciest ${deals.topPercent}% of the shop, ${deals.minDiscount}% to ${deals.maxDiscount}% off`
-		);
-		expect(page).toContain(
-			`${deals.minStock} units for the priciest items, up to ${deals.maxStock}`
-		);
-		expect(page).toContain(
-			`| ${deals.perPlayerLimit} orders of each item per player, ${deals.minStock} to ${deals.maxStock} units |`
-		);
+		// The daily deals are the shop's.
+		expect(SUPPLY_DROP_DEFAULTS.deals.enabled).toBe(false);
+		expect(page).toContain("(/docs/economy/shop#daily-deals)");
 		expect(page).toContain(
 			`not picked again for ${SUPPLY_DROP_NO_REPEAT_DAYS} days`
 		);

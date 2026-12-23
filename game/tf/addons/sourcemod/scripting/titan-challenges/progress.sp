@@ -67,8 +67,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char challengeHint[160];
-	challengeHint[0] = '\0';
+	char challengeHint[256], doneHint[256], line[256], campaign[128];
 	bool ticked = false;
 	bool completed = false;
 	if (g_hSlots[client] != null)
@@ -98,8 +97,10 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					// Told at once (#1516); the rewards are named when the server gave them (notices.sp).
 					slot.completing = true;
 					TitanAPI_FlushCounters(client, true);
-					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign contract complete: '%s'. Your rewards are on the way.", slot.name);
-					Format(challengeHint, sizeof(challengeHint), "Campaign contract complete: %s\nRewards on the way", slot.name);
+					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign Contract complete: '%s'. Your rewards are on the way.", slot.name);
+					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
+					Titan_ContractText(line, sizeof(line), "Campaign Contract complete", slot.name, campaign, "");
+					Titan_HintAdd(doneHint, sizeof(doneHint), line);
 					completed = true;
 				}
 				else if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
@@ -108,7 +109,9 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					Objective_Number(amount, points, sizeof(points));
 					Objective_Number(current, progress, sizeof(progress));
 					Objective_Number(slot.goal, goal, sizeof(goal));
-					Format(challengeHint, sizeof(challengeHint), "Campaign contract: %s +%s [%s/%s]", slot.name, points, progress, goal);
+					Cache_CatalogName(slot.setId, slot.setName, campaign, sizeof(campaign));
+					Titan_ContractLine(line, sizeof(line), "Campaign Contract", slot.name, campaign, points, progress, goal);
+					Titan_HintAdd(challengeHint, sizeof(challengeHint), line);
 					ticked = true;
 				}
 			}
@@ -118,18 +121,22 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	char communityHint[160];
 	communityHint[0] = '\0';
 	Community_OnLaw(client, code, amount, client2, extra, communityHint, sizeof(communityHint));
-	if ((challengeHint[0] == '\0' && communityHint[0] == '\0') || !Challenges_Setting(client, "challengeNotifications"))
+	if ((!ticked && !completed && communityHint[0] == '\0') || !Challenges_Setting(client, "challengeNotifications"))
 	{
 		return;
 	}
-	if (challengeHint[0] != '\0' && communityHint[0] != '\0')
+	if (ticked)
 	{
-		PrintHintText(client, "%s\n%s", challengeHint, communityHint);
+		Titan_HintProof("Campaign Contract", challengeHint);
 	}
-	else
+	// Finished ones first; what does not fit after them as a whole line is left out.
+	if (completed)
 	{
-		PrintHintText(client, "%s", challengeHint[0] != '\0' ? challengeHint : communityHint);
+		Titan_HintAdd(doneHint, sizeof(doneHint), "Rewards on the way");
 	}
+	Titan_HintAdd(doneHint, sizeof(doneHint), challengeHint);
+	Titan_HintAdd(doneHint, sizeof(doneHint), communityHint);
+	PrintHintText(client, "%s", doneHint);
 	// Legacy: community-only progress has no tick sound.
 	if (ticked && !completed)
 	{

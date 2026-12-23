@@ -25,6 +25,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 
 import { formatDateTime } from "./format";
 import { HardBadge } from "./quest-list";
@@ -161,7 +162,7 @@ export function ReportedQuests({
 	words?: readonly string[];
 }) {
 	const { data: me } = useMe();
-	const isStaff = Boolean(me && hasRole(me.user.role, "mod"));
+	const isStaff = Boolean(me && hasRole(roleOf(me), "mod"));
 	const [open, setOpen] = useState<ReportedQuest | null>(null);
 
 	if (quests.length === 0) {

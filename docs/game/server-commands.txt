@@ -171,7 +171,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !spot||Mark the nearest robots of the wave for a few seconds (MvM)|Mann vs. Machine
 !mvmmod||MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins)|Mann vs. Machine
 !times||The times of this MvM run's waves, the best ones, and the run timer on your screen|Mann vs. Machine
-!mvmc|!machallenges|This map's MvM challenges and how far the team is|Mann vs. Machine
+!mvmc|!machallenges|This map's bonus goals and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events

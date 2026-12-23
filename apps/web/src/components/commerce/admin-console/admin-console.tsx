@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminCoupons } from "../admin-coupons";
-import { DailyDealsCard } from "./daily-deals-card";
+import { DealsAdmin } from "../daily-deals/deals-admin";
 import { GrantPanel } from "./grant-panel";
 import { PromoCodeCard } from "./promo-code-card";
 import { StockEditor } from "./stock-editor";
@@ -26,7 +26,7 @@ export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 				</p>
 			)}
 			<StockEditor />
-			{isRoot ? <DailyDealsCard /> : null}
+			{isRoot ? <DealsAdmin /> : null}
 			<AdminCoupons isRoot={isRoot} />
 		</div>
 	);

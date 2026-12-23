@@ -10,11 +10,13 @@
 import type { TfClass } from "@hype/tf-equipped";
 
 import { CLASS_HEIGHTS, CLASS_YAW, STAGE_YAW } from "./classes";
+import { createClipLibrary, holdsWeapon } from "./clips";
 import type { StageItem } from "./dress";
 import { cutHead, type HeadView, headFrame } from "./head-view";
 import type { LightId } from "./lighting";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { mercFrame } from "./merc-frame";
+import { loadJump, type MercJump, startJump } from "./merc-jump";
 import { mercFloor, SHADOW_DEEP } from "./room";
 import {
 	createStageCore,
@@ -34,11 +36,12 @@ export interface MercStageOptions extends StageCoreOptions {
 	 * block) and draw his shadow there; the stage draws none. Off by
 	 * default: the loadout's view, his feet some way above the bottom. */
 	grounded?: boolean;
-	/** Drag to turn, click to spin. On by default. */
+	/** Drag to turn, click to jump. On by default. */
 	interactive?: boolean;
 	/** Called as the stage loads a merc, shows it, or fails to. */
 	onState?: (state: "loading" | "ready" | "failed") => void;
-	/** Holds still: no breathing, no clip, no spin. Follows the user's
+	/** Holds still: no breathing, no clip, no spin,
+	 * no jump. Follows the user's
 	 * prefers-reduced-motion setting by default. */
 	reducedMotion?: boolean;
 	/** Classes keep their size next to each other (a Scout is shorter than a
@@ -47,6 +50,10 @@ export interface MercStageOptions extends StageCoreOptions {
 }
 
 export interface MercSpec {
+	/** One of TF2's animations by name ("kazotsky_kick"), in place of the
+	 * pose: played, or held at a moment from 0 to 1 of its length. His hands
+	 * are empty where TF2's are. A class without it stands in his pose. */
+	act?: { clip: string; hold?: number };
 	cls: TfClass;
 	/** Items to put on, by TF2 model path or with paint and body groups. */
 	items?: readonly (string | StageItem)[];
@@ -68,6 +75,10 @@ export interface MercSpec {
 
 export interface MercStage {
 	dispose: () => void;
+	/** Jumps on the spot and lands. The first jump loads the class's clips
+	 * and spins him while they come in; a head, or a class without them,
+	 * only spins. */
+	jump: () => Promise<void>;
 	/** Changes the light mood (Studio, 2Fort noon, Dusk, Spotlight). */
 	setLight: (light: LightId) => void;
 	/** Shows this merc once it is built; answers false if it could not be. */
@@ -83,6 +94,8 @@ export interface MercStage {
 /** The view frames the tallest class with a little room over his hat. */
 const FRAME_HEIGHT = 1.1;
 const FOV = 24;
+/** How fast his shadow fades as he rises, over his height. */
+const SHADE_LIFT = 2;
 
 export async function createMercStage(
 	canvas: HTMLCanvasElement,
@@ -102,14 +115,23 @@ export async function createMercStage(
 	const floor = options.grounded ? null : mercFloor(THREE, turntable);
 
 	const turns = options.interactive ?? true;
-	const turner = createTurner(canvas, STAGE_YAW, turns, reducedMotion);
+	const turner = createTurner(canvas, STAGE_YAW, turns, reducedMotion, () => {
+		jump();
+	});
+	const library = createClipLibrary(base, load, core.classModel);
 	let disposed = false;
 	let token = 0;
+	/** The jump he is in, and how high the camera stands without it. */
+	let jumping: MercJump | null = null;
+	let eye = 0;
 	let current: {
 		built: BuiltMerc;
 		cls: TfClass;
 		halo: UnusualHalo | null;
 		head: HeadView | null;
+		/** His jump, loaded on the first one; null in it when he has none. */
+		jumps: ReturnType<typeof loadJump> | null;
+		pose: MercPose;
 		unusual: UnusualEffectId | null;
 	} | null = null;
 
@@ -150,6 +172,7 @@ export async function createMercStage(
 				turns,
 			});
 			camera.position.set(x, y, distance);
+			eye = y;
 			camera.lookAt(x, y, 0);
 			camera.updateProjectionMatrix();
 			return;
@@ -168,6 +191,7 @@ export async function createMercStage(
 			width: current ? current.built.width * scale : 0,
 		});
 		camera.position.set(...position);
+		[, eye] = position;
 		camera.lookAt(...target);
 		camera.updateProjectionMatrix();
 	}
@@ -180,6 +204,56 @@ export async function createMercStage(
 	});
 	intersection.observe(canvas);
 
+	/** Moves a jump on. The camera goes half of the way up with him, so a
+	 * tall hat stays in view; grounded, his feet leave the edge he stands on
+	 * and there is room over his head already. */
+	function jumpOn(delta: number) {
+		if (!(jumping && current)) {
+			return;
+		}
+		const lift = jumping.step(delta);
+		if (lift === null) {
+			jumping = null;
+		}
+		const up = lift ?? 0;
+		const rise = up * current.built.height * turntable.scale.x;
+		camera.position.y = eye + (options.grounded ? 0 : rise / 2);
+		floor?.shade(1 - up * SHADE_LIFT);
+	}
+
+	/** Ends a jump where he stands, before he changes. */
+	function endJump() {
+		jumping?.stop();
+		jumping = null;
+		camera.position.y = eye;
+		floor?.shade(1);
+	}
+
+	async function jump(): Promise<void> {
+		const entry = current;
+		if (reducedMotion || jumping || !entry) {
+			return;
+		}
+		if (entry.head) {
+			turner.spin();
+			return;
+		}
+		if (!entry.jumps) {
+			// Something to see while the clips load.
+			turner.spin();
+			entry.jumps = loadJump(library, entry.cls, entry.pose).catch(() => null);
+		}
+		const clips = await entry.jumps;
+		if (disposed || entry !== current || jumping) {
+			return;
+		}
+		if (clips) {
+			jumping = startJump(THREE, entry.built, clips);
+		} else {
+			turner.spin();
+		}
+	}
+
 	const clock = new THREE.Clock();
 	renderer.setAnimationLoop(() => {
 		const delta = Math.min(clock.getDelta(), 0.1);
@@ -188,7 +262,11 @@ export async function createMercStage(
 		}
 		turntable.rotation.y = turner.step(delta);
 		if (current) {
-			current.built.animate(delta, clock.elapsedTime);
+			if (jumping) {
+				jumpOn(delta);
+			} else {
+				current.built.animate(delta, clock.elapsedTime);
+			}
 			current.halo?.update(reducedMotion ? 0 : clock.elapsedTime, camera);
 		}
 		renderer.render(scene, camera);
@@ -202,6 +280,7 @@ export async function createMercStage(
 
 	/** Puts a built merc on the turntable in place of the one before. */
 	function show(built: BuiltMerc, spec: MercSpec) {
+		endJump();
 		if (current) {
 			release(current);
 		}
@@ -209,7 +288,15 @@ export async function createMercStage(
 		const effect = unusualId(spec.unusual) ?? null;
 		const head = spec.view === "head" ? cutHead(THREE, built, yaw) : null;
 		turntable.add(built.root);
-		current = { built, cls: spec.cls, halo: null, head, unusual: effect };
+		current = {
+			built,
+			cls: spec.cls,
+			halo: null,
+			head,
+			jumps: null,
+			pose: spec.act ? "idle" : (spec.pose ?? "primary"),
+			unusual: effect,
+		};
 		place();
 		if (effect && built.head) {
 			current.halo = unusualHalo(
@@ -229,10 +316,11 @@ export async function createMercStage(
 		const live = () => !disposed && mine === token;
 		options.onState?.("loading");
 		try {
-			const [gltf, stances, skin] = await Promise.all([
+			const [gltf, stances, skin, act] = await Promise.all([
 				core.classModel(spec.cls),
 				fetchStances(base, spec.cls).catch((): Stances | null => null),
 				core.skins.skin(spec.team ?? "red"),
+				spec.act ? library.clip(spec.cls, spec.act.clip) : null,
 			]);
 			if (!live()) {
 				return false;
@@ -241,6 +329,11 @@ export async function createMercStage(
 				typeof item === "string" ? { model: item } : item
 			);
 			const built = await buildMerc({
+				act: act && {
+					armed: holdsWeapon(spec.cls, act.info),
+					clip: act.clip,
+					hold: spec.act?.hold,
+				},
 				base,
 				gltf,
 				items,
@@ -281,10 +374,14 @@ export async function createMercStage(
 			floor?.dispose();
 			core.dispose();
 		},
+		jump,
 		setLight: core.lighting.set,
 		setMerc,
 		setPose(pose) {
 			if (current && !current.head) {
+				endJump();
+				current.pose = pose;
+				current.jumps = null;
 				current.built.pose(pose);
 				place();
 			}

@@ -46,6 +46,8 @@ export const LIVE_PUBLIC_TOPICS = [
 export const LIVE_OWN_TOPICS = [
 	/** Viewer summary: balances, unread notifications (`GET /api/core/viewer`). */
 	"me",
+	/** What the viewer saw or turned off among the "new" counters (#1559). */
+	"news",
 	/** The viewer's trade offers and their counts. */
 	"trades",
 	/** The viewer's exchange orders. */

@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-economy");
 	Tests_Run("Awards_Milli", Test_Milli);
 	Tests_Run("counter keys", Test_CounterKeys);
+	Tests_Run("Economy_ReasonLabel", Test_ReasonLabel);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
@@ -63,6 +64,19 @@ void Test_CounterKeys()
 	AssertStrEq("amount key", key, "amount:damage");
 	Economy_AmountCounterKey("creditsCollected", key, sizeof(key));
 	AssertStrEq("amount key, camel case", key, "amount:creditsCollected");
+}
+
+void Test_ReasonLabel()
+{
+	char label[64];
+	Economy_ReasonLabel("giantKill", label, sizeof(label));
+	AssertStrEq("special robot (#1544)", label, "Special Robot Destroyed");
+	Economy_ReasonLabel("giantAssist", label, sizeof(label));
+	AssertStrEq("special robot assist", label, "Special Robot: Assist");
+	Economy_ReasonLabel("tribute", label, sizeof(label));
+	AssertStrEq("the last of the list", label, "Paid Tribute");
+	Economy_ReasonLabel("someNewReason", label, sizeof(label));
+	AssertStrEq("never the internal name", label, "Bonus");
 }
 
 void Test_RebirthEstimate()

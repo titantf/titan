@@ -101,11 +101,12 @@ function identityOf(
 		};
 	}
 	const scoped = (session as { scope?: string | null }).scope === MOTD_SCOPE;
-	// An in-game (scoped) session reads public pages only: it gets the
-	// public hints and nothing about its user, and is not "on the web".
-	const viewer: LiveViewer = scoped
-		? ANONYMOUS_VIEWER
-		: { admin: hasRole(user.role, "admin"), userId: user.id };
+	// An in-game (scoped) session gets the player's own hints like the pages it
+	// shows (#1561), never the staff ones, and is not "on the web".
+	const viewer: LiveViewer = {
+		admin: !scoped && hasRole(user.role, "admin"),
+		userId: user.id,
+	};
 	return {
 		expiresAt: new Date(session.expiresAt).getTime(),
 		owner: {

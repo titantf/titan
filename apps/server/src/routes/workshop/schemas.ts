@@ -1,4 +1,5 @@
 // zod request schemas and actor helpers shared by the workshop routers.
+import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import {
 	REVIEW_RESULTS,
 	TF2_CLASSES,
@@ -12,6 +13,7 @@ import { z } from "zod";
 import { type AppContext, currentUser, objectId } from "../../lib/http";
 import { cleanText } from "../../lib/sanitize";
 import type { Actor } from "../../services/workshop/common";
+import { MISSION_LENGTH_KEYS } from "../../services/workshop/mission-rules";
 import {
 	SORTS,
 	type WorkshopSort,
@@ -175,12 +177,17 @@ export const submissionEditBody = submissionBody.extend({
 export const submissionListQuery = z.object({
 	items: csv(z.string().max(64)),
 	maps: csv(z.string().max(64)),
+	/** Missions only, like `rafmod`, `tiers` and `waves` (#1531). */
+	missionMaps: csv(z.string().max(64)),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
+	rafmod: z.enum(["yes", "no"]).optional(),
 	scope: csv(z.enum(["mine", "others", "favourites"])),
 	search: z.string().max(100).optional(),
 	sort: z
 		.enum(Object.keys(SORTS) as [WorkshopSort, ...WorkshopSort[]])
 		.default("new"),
 	statuses: csv(z.enum(REVIEW_RESULTS)),
+	tiers: csv(z.enum(MISSION_TIERS)),
 	types: csv(z.enum(WORKSHOP_TYPES)),
+	waves: csv(z.enum(MISSION_LENGTH_KEYS)),
 });

@@ -104,6 +104,12 @@ export interface Me {
 	 * one. Absent from an older server.
 	 */
 	contributor?: ContributorMark | null;
+	/**
+	 * Signed in from the game (#1561): pages and everyday actions work, account,
+	 * payment and trade actions answer `403 SCOPE` until the player signs in
+	 * with Steam. Absent for a normal sign-in.
+	 */
+	inGame?: boolean;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;

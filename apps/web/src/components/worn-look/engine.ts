@@ -4,6 +4,7 @@
 // team skins, bodygroups, cosmetics bound to the player's bones, paint, the
 // game's own character shading and the standing animation.
 
+import { dropFlyaways } from "@hype/tf-stage";
 import {
 	AnimationMixer,
 	Group,
@@ -25,7 +26,7 @@ import {
 	WebGLRenderTarget,
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { borrowClips, dropFlyaways } from "./engine-clip";
+import { borrowClips } from "./engine-clip";
 import { createFigureEffects } from "./engine-effects";
 import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";

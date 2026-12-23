@@ -1,0 +1,77 @@
+/* The shop front page's tiles (#1423): the colour behind the art. `--q` is the
+ * quality colour (itemFrame). */
+@layer components {
+	.shop-art {
+		--shop-art-mix: 26%;
+		background-color: color-mix(
+			in oklab,
+			var(--q) var(--shop-art-mix),
+			var(--card)
+		);
+	}
+	.dark .shop-art {
+		--shop-art-mix: 34%;
+	}
+	.shop-art img {
+		transition: transform 200ms;
+	}
+	.shop-tile:hover .shop-art img {
+		transform: scale(1.06);
+	}
+	.shop-art[data-quality="mythic"] {
+		animation: shop-art-mythic 6s infinite;
+	}
+	@keyframes shop-art-mythic {
+		0%,
+		100% {
+			background-color: color-mix(
+				in oklab,
+				#ff66d9 var(--shop-art-mix),
+				var(--card)
+			);
+		}
+		33% {
+			background-color: color-mix(
+				in oklab,
+				#ffff33 var(--shop-art-mix),
+				var(--card)
+			);
+		}
+		66% {
+			background-color: color-mix(
+				in oklab,
+				#33ccff var(--shop-art-mix),
+				var(--card)
+			);
+		}
+	}
+	/* Still rays behind the large deal. */
+	.shop-rays {
+		position: absolute;
+		inset: -40%;
+		pointer-events: none;
+		background: var(--q);
+		opacity: 0.34;
+		mask-image:
+			repeating-conic-gradient(
+				from 0deg,
+				#000 0deg 5deg,
+				transparent 5deg 15deg
+			),
+			radial-gradient(
+				closest-side,
+				#000 6%,
+				rgb(0 0 0 / 0.45) 38%,
+				transparent 100%
+			);
+		mask-composite: intersect;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.shop-art[data-quality="mythic"] {
+			animation: none;
+		}
+		.shop-tile:hover .shop-art img {
+			transform: none;
+		}
+	}
+}

@@ -18,6 +18,7 @@
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
 //   GET /players/random-names        ?count
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
+//   GET /players/:id/sponsor-line    the labelled sponsor line for this player, or null (#99; private read)
 //   GET /stats/online
 import {
 	ChatMessagesQuery,
@@ -28,6 +29,7 @@ import {
 	LeaderboardPlaytimeResponse,
 	PlayerCoupleResponse,
 	PlayerLauncherResponse,
+	PlayerSponsorLineResponse,
 	RandomNamesQuery,
 	SteamId64,
 	TradePostBroadcastResponse,
@@ -38,6 +40,7 @@ import { z } from "zod";
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { SITE_ORIGIN } from "../../../lib/site";
+import { gameSponsorLine } from "../../../services/chat/sponsor-lines";
 import {
 	mintMotdLink,
 	serverKeyHashOf,
@@ -172,6 +175,30 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 			await assertPrivateRead(c, steamId64);
 			c.header("cache-control", "no-store");
 			const body: PlayerLauncherResponse = await playerLauncher(steamId64);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/players/:steamId64/sponsor-line",
+		describe({
+			response: PlayerSponsorLineResponse,
+			summary: "The labelled sponsor line for this player's chat, or null",
+		}),
+		perServerLimit("game.sponsorLine", 240),
+		playerParam,
+		async (c) => {
+			const { steamId64 } = c.req.valid("param");
+			await assertPrivateRead(c, steamId64);
+			c.header("cache-control", "no-store");
+			const found = await gameSponsorLine(steamId64);
+			const body: PlayerSponsorLineResponse = {
+				line: found && {
+					id: found.id,
+					link: found.href.replace(SCHEME, ""),
+					sponsor: found.sponsor,
+					text: found.text,
+				},
+			};
 			return c.json(body);
 		}
 	)

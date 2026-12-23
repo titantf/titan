@@ -18,7 +18,8 @@ interface RewardRow {
 	quantity: number;
 }
 
-async function rewardViews<K extends "challengeId" | "setId">(
+/** Reward rows with their items, grouped by the id each row has under `key`. */
+export async function rewardViews<K extends string>(
 	rows: (RewardRow & Record<K, Id>)[],
 	key: K
 ): Promise<Map<string, RewardView[]>> {

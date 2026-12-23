@@ -179,17 +179,19 @@ describe("who the stream is", () => {
 		expect((await stream.ready()).scopes).toEqual(["public", "own"]);
 	});
 
-	test("an in-game scoped session, even of an admin, gets public hints only", async () => {
+	test("an in-game scoped session, even of an admin, gets public and own hints, never admin ones", async () => {
 		const scoped = await person("admin", true);
 		const stream = await open(scoped);
 		expect(stream.res.status).toBe(200);
-		expect((await stream.ready()).scopes).toEqual(["public"]);
+		expect((await stream.ready()).scopes).toEqual(["public", "own"]);
 		await notify(scoped.id);
+		await until(() => topicsOf(stream).includes("me"));
 		await queueRcon();
 		const number = await insertCoinflip();
 		await until(() => topicsOf(stream).includes("coinflips"));
 		await sleep(300);
-		expect(stream.hints()).toEqual([{ id: number, topic: "coinflips" }]);
+		expect(stream.hints()).toContainEqual({ id: number, topic: "coinflips" });
+		expect(topicsOf(stream).some((t) => t.startsWith("admin"))).toBe(false);
 	});
 });
 

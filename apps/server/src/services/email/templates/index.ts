@@ -25,6 +25,7 @@ import { news } from "./news";
 import { monthlyRecap, seasonResult } from "./recap";
 import type { Template } from "./registry";
 import { titanBirthday } from "./titan-birthday";
+import { twoStepSetup } from "./two-step";
 
 export type { EmailContext } from "./layout";
 export { EmailDataError } from "./registry";
@@ -46,6 +47,7 @@ export const TEMPLATES: Readonly<Record<EmailKind, Template>> = {
 	"titan-birthday": titanBirthday,
 	"trade-completed": tradeCompleted,
 	"trade-offer": tradeOffer,
+	"two-step-setup": twoStepSetup,
 	"verify-address": verifyAddress,
 };
 

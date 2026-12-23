@@ -33,6 +33,7 @@ import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { signInErrorText } from "./lib/sign-in-error";
 import { dismissSplash } from "./lib/splash";
 import { call, errorMessage } from "./lib/tauri";
+import { useTwoStepWatch } from "./lib/two-step-watch";
 import type { CaptionMode } from "./lib/types";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
 import { AccountPage } from "./pages/account";
@@ -129,6 +130,7 @@ export function App() {
 	useQuietPage();
 	useNavLayoutSync();
 	useNoticePage();
+	useTwoStepWatch();
 	const ban = useBanWatch();
 	const customising = useCustomising() && !ban;
 

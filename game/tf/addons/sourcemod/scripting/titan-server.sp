@@ -246,7 +246,6 @@ public void OnClientAuthorized(int client, const char[] auth)
 public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
-	Idle_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
 	DropWatch_OnClientPutInServer(client);
 	PackWarn_OnClientPutInServer(client);

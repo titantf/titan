@@ -8,7 +8,7 @@ import { ENV } from "../../env.server";
 import { HttpError } from "../../lib/errors";
 import { wrongCode } from "./checks";
 import { openSecret, sealSecret } from "./secrets";
-import { ensureTwoStep, loadTwoStep } from "./store";
+import { ensureTwoStep, loadTwoStep, SETUP_DONE } from "./store";
 import { matchTotp, newTotpSecret, totpKey, totpUri } from "./totp";
 
 const ISSUER = "titan.tf";
@@ -75,10 +75,9 @@ export async function finishApp(
 		{ "pendingApp.secretEnc": pending.secretEnc, userId },
 		{
 			$set: {
+				...SETUP_DONE,
 				app: { enabledAt: now, lastStep: step, secretEnc: pending.secretEnc },
 				pendingApp: null,
-				resetAt: null,
-				setupAllowedUntil: null,
 			},
 		}
 	);

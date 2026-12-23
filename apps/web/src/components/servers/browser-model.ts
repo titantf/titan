@@ -40,6 +40,7 @@ export type Kind =
 	| "highperformance"
 	| "machineattacks"
 	| "mvm"
+	| "idle"
 	| "afk";
 
 export const KINDS: readonly { key: Kind; label: string }[] = [
@@ -49,6 +50,7 @@ export const KINDS: readonly { key: Kind; label: string }[] = [
 	{ key: "highperformance", label: "High performance" },
 	{ key: "machineattacks", label: "Machine Attacks" },
 	{ key: "mvm", label: "Mann vs Machine" },
+	{ key: "idle", label: "Idle" },
 	{ key: "afk", label: "Chill zone" },
 ];
 
@@ -160,6 +162,7 @@ function kindsOf(s: ServerView): Kind[] {
 		"highperformance",
 		"machineattacks",
 		"mvm",
+		"idle",
 		"afk",
 	] as const) {
 		if (hasTag(s, tag)) {

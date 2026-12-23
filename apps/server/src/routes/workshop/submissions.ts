@@ -1,16 +1,21 @@
 // /api/workshop/submissions — community workshop.
 //
 //   GET    /?search&types&statuses&scope&items&maps&sort&page   (page result)
-//   POST   /                     create (needs 10 gems; item: `placement`, ./placements)
+//          missions: &missionMaps&tiers&waves&rafmod
+//   POST   /                     create (needs 10 gems; item: `placement`, ./placements);
+//                                a mission is sent in by /api/tf2/creations/missions
 //   GET    /:id[?view=0]
+//   GET    /:id/mission-copy     the file of a mission, when its maker allows copies
 //   PATCH  /:id                  edit + changelog (owner / mod)
 //   DELETE /:id                  soft delete (mod)
 //   POST   /:id/rating           {response: yes|no}
-//   POST   /:id/close|accept     accepting an item lists it in the shop
+//   POST   /:id/close|accept     accepting an item lists it in the shop; staff
+//                                accept a mission with /api/servers/admin
 //   GET    /:id/comments         discussion (cursor, oldest first)
 //   POST   /:id/comments
 //
 // Every mutation requires an Idempotency-Key.
+import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
 import type { WorkshopPlacement } from "@hype/contracts/workshop-destinations";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -34,6 +39,7 @@ import {
 	checkPlacement,
 	setPlacement,
 } from "../../services/workshop/destinations";
+import { missionCopy } from "../../services/workshop/mission-copy";
 import {
 	getSubmissionDetail,
 	listSubmissions,
@@ -76,6 +82,12 @@ async function placementOf(
 	return placement ? await checkPlacement(placement) : undefined;
 }
 
+const missionCopyResponse = z.object({
+	map: z.string(),
+	name: z.string(),
+	pop: z.string(),
+});
+
 export const submissionRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
@@ -117,6 +129,20 @@ export const submissionRoutes = new Hono<AppEnv>()
 					countView: c.req.valid("query").view !== "0",
 				})
 			)
+	)
+	.get(
+		"/:id/mission-copy",
+		describe({
+			errors: [
+				{ code: WORKSHOP_MISSION_ERROR_CODES.copyNotAllowed, status: 403 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: missionCopyResponse,
+			summary: "The file of a mission whose maker allows copies",
+		}),
+		requireUser,
+		validate("param", idParam),
+		async (c) => c.json(await missionCopy(actorOf(c), c.req.valid("param").id))
 	)
 	.patch(
 		"/:id",

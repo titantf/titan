@@ -108,6 +108,9 @@ function WornStage({
 					</span>
 				</>
 			) : null}
+			{loading || failed ? null : (
+				<p className="worn-stage-hint">Drag to turn, tap to jump</p>
+			)}
 			{failed ? (
 				<div className="worn-card-failed">
 					<span className="worn-card-failed-face">

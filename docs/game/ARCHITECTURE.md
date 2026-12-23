@@ -1304,14 +1304,14 @@ implements the UI):
   whatever its `expiresAt` says. Bearer-only `/api/game/v1/*` routes never load the web
   session (a scoped cookie cannot block the next MOTD exchange), and the exchange replaces
   the browser's previous scoped session. `sessionMiddleware` (foundation change in `apps/server/src/lib/http.ts`)
-  treats a scoped session as role `user` (so `requireRole` always fails) and a global guard
-  allows it only on an **allow-list** of read-only route prefixes (`GET /api/core/me`, `GET /api/core/viewer`,
-  `GET /api/core/notifications`, `POST /api/core/notifications/read`, `GET` profile, stats, leaderboards, inventory view, quests/challenges view, help, and the 16+ answer `POST /api/core/age`,
-  where "under 16" answers 403 `AGE_ANSWER_NEEDS_FULL_SIGN_IN`; incidents and server keys: [risks](./ARCHITECTURE-RISKS.md)). Everything else — every other
-  mutation, wallet transfers, market, trading, casino, settings, billing portal, account
-  linking under `/api/auth/*` (except `sign-out` and `get-session`), trade secrets and all
-  `/api/admin/**` — returns 403 `SCOPE`, with a "sign in with Steam" prompt for a full
-  session.
+  treats a scoped session as role `user` (so `requireRole` always fails). In game counts as
+  signed in (#1561): `apps/server/src/lib/in-game/` lists every player route with its decision.
+  Page reads and everyday actions work, your own site-money purchases included. Account, sessions,
+  linked accounts, contact email, payment details, real money, trades, gifts, transfers, selling,
+  staff routes and any route without a decision return 403 `SCOPE`, and the site offers "Continue
+  with Steam". `lib/in-game/decision.test.ts` fails for a player route without a decision. Under
+  `/api/auth/*` only `get-session`, `sign-out` and the Steam sign-in answer. `POST /api/core/age`
+  refuses "under 16" (403 `AGE_ANSWER_NEEDS_FULL_SIGN_IN`); see [risks](./ARCHITECTURE-RISKS.md).
 - `items.tradeLink` (capability `sso`, presence required) returns the player's trade URL only
   to that player's own client; it is never broadcast.
 
@@ -1620,7 +1620,7 @@ file:
 | `services/servers/game.ts` | `rotateServerToken` keeps the previous hash for the grace window; `serverFromToken` accepts it and checks `suspendedAt` |
 | `Profile` (core.ts) | `gameSettingsUpdatedAt` (Map key → Date), `plusUpdatedAt` (Map), `description`, `steamTradeUrl` (if not already mapped) |
 | `routes/core/settings.ts` and the Plus/cosmetics website routes | also write the per-key `updatedAt` maps (LWW, §9.3) |
-| `apps/server/src/lib/http.ts` | session `scope` support: scoped sessions get role `user` and pass only the allow-list guard (§9.5) |
+| `apps/server/src/lib/http.ts` | session `scope` support: scoped sessions get role `user` and pass only the routes `lib/in-game` allows (§9.5) |
 | `packages/auth` | Better Auth session additional field `scope` (default null) |
 | `packages/db/src/index.ts` (`createDb`) | `mongoose.set("transactionAsyncLocalStorage", true)` |
 | `packages/db/src/lib/tx.ts` | `ambientSession()`; `withTransaction` runs inline in it |
@@ -1717,8 +1717,7 @@ is in brackets where it is not obvious.
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
     proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
-    phrases for titan-chat's `sm_wts` line; `post: null` when they have none),
-    `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
+    phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth
     only — the one documented GET that mints a one-time token, see CONVENTIONS → Idempotency)
   - MOTD UI (menus, MOTD pages) on top of the foundation's token endpoints
@@ -2496,7 +2495,7 @@ Run the suites from `apps/server` with `bun test src/services/game`.
 | `POST /events:batch` (also `POST /events/batch`) | Body limit 256 KB and at most 200 events, otherwise 413. A bad shell is 400 `INVALID_BATCH`. 409 `INSTALL_BOUND` or `BOOT_SUPERSEDED`. Rate limit 120/min. |
 | `GET /players/:steamId64/snapshot?sections=` | `{ steamId, userId, serverTime, revs, sections, flat }`. Supports `ETag`/304, with no `ETag` while a section is `UNAVAILABLE`. Private sections need presence on the calling server. 404 before the first `session.start`. |
 | `POST /players:revs?wait&since` (also `POST /players/revs`) | `{ steamIds }` (≤ 101) → `{ revs }` for players present on the calling server; long-poll fields `cursor`, `version`, `wait` (docs/game/LONG-POLL.md) |
-| `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, read-only allow-list) |
+| `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, player routes of §9.5) |
 | `POST /heartbeat`, `POST /seed`, `GET /rcon`, `POST /rcon/:id`, `GET /news`, `GET /version` | v1 paths of the legacy `/api/servers/game/*` (still served). v1 heartbeat also refreshes presence. The v1 RCON ack redacts tokens. `/connect`, `/disconnect`, `/playtime` are not in v1 (see §8). |
 | `/admin/events`, `/admin/servers/:id/sync`, `POST /admin/servers/:id/trust`, `POST /admin/servers/:id/suspend`, `POST /admin/servers/:id/unsuspend`, `POST /admin/installs/:installId/bind` | cookie session + `requireRole("admin")` |
 | domain routers | `routes/game/domains/<domain>.ts` (behind the Bearer middleware; `c.get("gameServer")`) |

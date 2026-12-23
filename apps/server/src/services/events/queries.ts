@@ -12,6 +12,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 import { previewSource } from "../../lib/sanitize";
+import { asShown } from "../../lib/staff-buttons";
 import {
 	type Actor,
 	canEdit,
@@ -315,6 +316,7 @@ export async function eventDetail(
 			safely(() => coHostProfiles(event), []),
 		]);
 	const host = isHost(viewer, event);
+	const shown = asShown(viewer);
 	return {
 		boosts: boosts.map((b) => ({
 			icon: b.icon,
@@ -337,8 +339,8 @@ export async function eventDetail(
 		},
 		going,
 		permissions: {
-			canEdit: canEdit(viewer, event),
-			canModerate: staff,
+			canEdit: canEdit(shown, event),
+			canModerate: isStaff(shown),
 			isHost: host,
 		},
 		recap: recap && recap.finished > 0 ? recap : null,

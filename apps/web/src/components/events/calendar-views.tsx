@@ -25,6 +25,7 @@ import { Prose } from "@/components/site/prose";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { EventBanner } from "./event-banner";
 import { HostAvatar } from "./host-avatar";
 import type { CalendarDetail, CalendarListItem } from "./types";
@@ -44,7 +45,7 @@ export function CalendarList({
 	drafts: boolean;
 }) {
 	const { data: me } = useMe();
-	const admin = hasRole(me?.user.role, "admin");
+	const admin = hasRole(roleOf(me), "admin");
 	const query = useInfiniteQuery({
 		getNextPageParam: nextPageParam,
 		initialData: initial

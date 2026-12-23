@@ -57,6 +57,8 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/chat>
 #include <titan/common/complete>
 #include <titan/common/entity>

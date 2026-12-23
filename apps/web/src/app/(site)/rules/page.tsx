@@ -194,7 +194,7 @@ const SECTIONS: LegalDocSection[] = [
 					Attacks upgrades are stacked, so they are banned on Machine Attacks
 					maps. Spawn with one and the server gives you the class&apos;s stock
 					weapon instead. In game, type <code>!weaponbans</code> or open{" "}
-					<code>!help</code>, More help, Banned Weapons.
+					<code>!help</code>, This server, Weapons turned off here.
 				</p>
 				<MaWeaponBansTable />
 				<p>

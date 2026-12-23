@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { accountRole } from "../lib/account-role";
 import { chatRows } from "../lib/chat";
 import { deleteChat, retryChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
@@ -70,8 +71,8 @@ const MOD_ROLES = new Set(["admin", "mod", "root"]);
 
 /** Whether the signed-in player is staff (may delete chat lines). */
 function useCanModerate(): boolean {
-	const role = useAccount().data?.user.role;
-	return role ? MOD_ROLES.has(role) : false;
+	const me = useAccount().data;
+	return me ? MOD_ROLES.has(accountRole(me)) : false;
 }
 
 /** The channel's name, map and online count; "Back" when the list is hidden. */

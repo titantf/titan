@@ -1,6 +1,6 @@
 // MOTD single sign-on (ARCHITECTURE.md §9.5). The token rules live in
 // services/game/core/motd.ts; the exchange mints a SCOPED Better Auth session
-// (`game-motd`, 2 h, read-only allow-list enforced by lib/http.ts) (#481).
+// (`game-motd`, 2 h, only the routes lib/in-game allows) (#481, #1561).
 import { rateLimitSubjectIp } from "@hype/contracts/client-ip";
 import { INGAME_COOKIE } from "@hype/contracts/ingame";
 import { SteamId64 } from "@hype/game-contract";

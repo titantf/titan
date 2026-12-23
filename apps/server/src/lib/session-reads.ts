@@ -1,6 +1,8 @@
-// Which requests load a web session at all, and what a scoped (in-game MOTD)
-// session may call. Moved unchanged out of lib/http.ts, which re-exports it.
+// Which requests load a web session at all, and whether a scoped (in-game MOTD)
+// session may make them (lib/in-game). lib/http.ts re-exports this file.
 import { findPublicRead, PUBLIC_READS } from "@hype/contracts/public-reads";
+
+import { inGameDecision } from "./in-game/decision";
 
 const GAME_V1 = "/api/game/v1/";
 const GAME_V1_STAFF = `${GAME_V1}admin/`;
@@ -62,45 +64,29 @@ export const skipsWebSession = (method: string, path: string): boolean =>
 	isSessionFreeRead(method, path);
 
 /**
- * Routes a scoped (`game-motd`) session may use: read-only views plus marking
- * notifications read. Everything else answers 403 `SCOPE`.
- */
-const SCOPE_ALLOW: readonly { method: string; prefix: string }[] = [
-	{ method: "GET", prefix: "/api/core/me" },
-	// The web shell's "who is signed in" (same DTO as /me). Also matches
-	// /api/core/viewer/..., so keep that path free of other routes.
-	{ method: "GET", prefix: "/api/core/viewer" },
-	{ method: "GET", prefix: "/api/core/notifications" },
-	{ method: "POST", prefix: "/api/core/notifications/read" },
-	// The 16+ confirmation, so a player first seen in game can answer it there.
-	// "Under 16" is refused here (routes/core/age.ts): it needs a full sign-in.
-	{ method: "POST", prefix: "/api/core/age" },
-	{ method: "GET", prefix: "/api/social/profiles" },
-	{ method: "GET", prefix: "/api/stats" },
-	{ method: "GET", prefix: "/api/inventory" },
-	{ method: "GET", prefix: "/api/progression" },
-	{ method: "GET", prefix: "/api/challenges" },
-	{ method: "GET", prefix: "/api/support/help" },
-	// The live stream gives a scoped session public hints only (routes/live.ts).
-	{ method: "GET", prefix: "/api/live" },
-];
-
-/**
- * True when a scoped session may call `method path`. The session-free public
- * reads never load the session, so they answer a scoped cookie exactly like
- * a signed-out request.
+ * True when a scoped (`game-motd`, signed in from the game) session may call
+ * `method path`: lib/in-game/decision.ts, everything else answers 403 `SCOPE`.
+ * The session-free public reads never load the session, so they answer a
+ * scoped cookie exactly like a signed-out request.
  */
 export function scopeAllows(method: string, path: string): boolean {
 	const m = method === "HEAD" ? "GET" : method;
-	return (
-		isSessionFreeRead(m, path) ||
-		SCOPE_ALLOW.some(
-			(a) =>
-				a.method === m && (path === a.prefix || path.startsWith(`${a.prefix}/`))
-		)
-	);
+	return isSessionFreeRead(m, path) || inGameDecision(m, path) === "allow";
 }
 
-/** Better Auth endpoints a scoped session may call (no linking, no account changes). */
+/**
+ * Better Auth endpoints a scoped session may call: who is signed in, signing
+ * out, and the normal Steam sign-in ("Continue with Steam", #1561). Steam
+ * proves the account again and the player gets a new full session in place of
+ * this one; nothing is linked or changed on the account that was signed in.
+ */
+const SCOPE_AUTH_ALLOW: ReadonlySet<string> = new Set([
+	"/api/auth/get-session",
+	"/api/auth/sign-in/steam",
+	"/api/auth/sign-out",
+	"/api/auth/steam/callback",
+	"/api/auth/steam/sign-in",
+]);
+
 export const scopeAllowsAuth = (path: string): boolean =>
-	path === "/api/auth/sign-out" || path === "/api/auth/get-session";
+	SCOPE_AUTH_ALLOW.has(path);

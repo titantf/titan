@@ -27,14 +27,28 @@ export const CATALOG_CACHE_PREFIX = "shop:catalog:";
 
 export const SHOP_ORDERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
+/**
+ * Items in the order they joined the shop, newest first (or oldest first).
+ * An item made on this site has no legacy id and is newer than all that do.
+ */
+export const newestFirst = (direction: 1 | -1 = -1): FacetStage[] => [
+	{
+		$addFields: {
+			_age: { $ifNull: ["$legacyId", Number.MAX_SAFE_INTEGER] },
+		},
+	},
+	{ $sort: sortBy(["_age", direction], ["_id", direction]) },
+	{ $project: { _age: 0 } },
+];
+
 function sortStage(order: number): FacetStage[] {
 	switch (order) {
 		case 2:
 			return [{ $sort: sortBy(["name", -1], ["_id", 1]) }];
 		case 3:
-			return [{ $sort: sortBy(["legacyId", -1], ["_id", -1]) }];
+			return newestFirst();
 		case 4:
-			return [{ $sort: sortBy(["legacyId", 1], ["_id", 1]) }];
+			return newestFirst(1);
 		case 5:
 			return [{ $sort: sortBy(["price", -1], ["_id", 1]) }];
 		case 6:

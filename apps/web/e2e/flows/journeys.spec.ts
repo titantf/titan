@@ -188,22 +188,21 @@ test("commerce: /plus goal uses the goal currency, /billing offers Titan+ withou
 		}
 	}
 
-	const billing = await api.get<{ payments: unknown[] }>(
+	const billing = await api.get<{ payments: unknown[]; subscription: unknown }>(
 		"/api/commerce/billing"
 	);
 	await page.goto("/billing");
 	await expect(page.getByRole("heading", { name: "Billing" })).toBeVisible();
-	if (billing.body.payments.length === 0) {
+	const portal = page.getByRole("button", {
+		name: billing.body.subscription ? "Manage or cancel" : "Card receipts",
+	});
+	if (billing.body.payments.length === 0 && !billing.body.subscription) {
 		await expect(
 			page.locator('main a[href="/plus"]', { hasText: "Get Titan+" })
 		).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Manage subscription" })
-		).toHaveCount(0);
+		await expect(portal).toHaveCount(0);
 	} else {
-		await expect(
-			page.getByRole("button", { name: "Manage subscription" })
-		).toBeVisible();
+		await expect(portal).toBeVisible();
 	}
 });
 

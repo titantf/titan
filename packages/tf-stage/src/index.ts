@@ -72,6 +72,7 @@ export {
 } from "./clips";
 export type { StageItem } from "./dress";
 export { type VideoMethod, videoMethods } from "./export";
+export { dropFlyaways } from "./flyaways";
 export { FRAME_SAFE, keepInFrame } from "./framing";
 export { VIEW_IDS, type ViewId } from "./free-view";
 export { GAZE_PITCH, GAZE_YAW } from "./gaze";

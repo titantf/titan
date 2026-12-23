@@ -12,6 +12,7 @@ import { LevelChip } from "../components/level-chip";
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
+import { accountRole } from "../lib/account-role";
 import { needsAge } from "../lib/age";
 import {
 	formatCredits,
@@ -124,7 +125,7 @@ export function AccountPage() {
 
 	const { balances } = me;
 	const { steamId } = me.user;
-	const mark = roleMarkFor(me.user.role, me.plus);
+	const mark = roleMarkFor(accountRole(me), me.plus);
 	return (
 		<>
 			<PageHeader

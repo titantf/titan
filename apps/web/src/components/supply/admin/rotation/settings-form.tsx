@@ -12,7 +12,6 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
 import {
-	type DealsDraft,
 	type RarityDraft,
 	readSettings,
 	type SettingsDraft,
@@ -30,52 +29,8 @@ import { ROTATION_API, useRotationWrite } from "./use-rotation";
 
 type TopKey = "markupPercent" | "maxCount" | "minCount" | "perPlayerLimit";
 
-const DEAL_FIELDS: {
-	key: Exclude<keyof DealsDraft, "enabled">;
-	label: string;
-	hint?: string;
-	money?: boolean;
-}[] = [
-	{ key: "minCount", label: "Fewest deals" },
-	{ key: "maxCount", label: "Most deals" },
-	{
-		hint: "Deals come from this share of the shop, priciest first.",
-		key: "topPercent",
-		label: "Priciest share of the shop (%)",
-	},
-	{
-		hint: "Dearer shop items are never a deal.",
-		key: "maxItemPrice",
-		label: "Dearest item (credits)",
-		money: true,
-	},
-	{
-		hint: "The most common discount. Steps of 5%.",
-		key: "minDiscount",
-		label: "Lowest discount (%)",
-	},
-	{
-		hint: "The rarest discount. Steps of 5%.",
-		key: "maxDiscount",
-		label: "Highest discount (%)",
-	},
-	{ key: "minStock", label: "Units of the priciest deal" },
-	{ key: "maxStock", label: "Units of the cheapest deal" },
-	{ key: "perPlayerLimit", label: "Per player" },
-	{
-		hint: "Days to arrive, below Legendary.",
-		key: "deliveryDays",
-		label: "Delivery (days)",
-	},
-	{
-		hint: "Days to arrive, Legendary and rarer.",
-		key: "highTierDeliveryDays",
-		label: "Delivery of rare deals (days)",
-	},
-];
-
 /**
- * Both shelves' settings, checked with the contract schema before they are
+ * The daily drop's settings, checked with the contract schema before they are
  * sent. Mount it with a key of the saved settings so a save (or a change by
  * another staff member) starts it over.
  */
@@ -124,8 +79,6 @@ export function SettingsForm({
 	};
 	const setTop = (key: TopKey, value: string) =>
 		setDraft((d) => ({ ...d, [key]: value }));
-	const setDeal = <K extends keyof DealsDraft>(key: K, value: DealsDraft[K]) =>
-		setDraft((d) => ({ ...d, deals: { ...d.deals, [key]: value } }));
 	const setRarity = (
 		quality: SupplyDropQuality,
 		key: keyof RarityDraft,
@@ -174,32 +127,30 @@ export function SettingsForm({
 			<div>
 				<h3 className="font-semibold text-base">Settings</h3>
 				<p className="text-muted-foreground text-sm">
-					Changes apply from the next rotation. Turning a shelf off leaves
-					today's offers on sale; turning one on fills it at once when today has
+					Changes apply from the next rotation. Turning the drop off leaves
+					today's offers on sale; turning it on fills it at once when today has
 					no rotation yet.
 				</p>
 			</div>
-			<div className="grid gap-6 lg:grid-cols-2">
-				<fieldset className="space-y-4">
-					<legend className="mb-2 font-medium text-sm">Daily drop</legend>
-					<ShelfSwitch
-						checked={draft.enabled}
-						id={id("enabled")}
-						label="Rare items the shop does not sell, from the pool"
-						onChange={(checked) =>
-							setDraft((d) => ({ ...d, enabled: checked }))
-						}
-					/>
-					<div className="grid gap-4 sm:grid-cols-2">
-						{top("minCount", "Fewest items")}
-						{top("maxCount", "Most items")}
-						{top(
-							"markupPercent",
-							"Markup on the market price (%)",
-							"100 = the 30-day Marketplace median, used for items sold 3 or more times."
-						)}
-						{top("perPlayerLimit", "Per player")}
-					</div>
+			<fieldset className="space-y-4">
+				<legend className="mb-2 font-medium text-sm">Daily drop</legend>
+				<ShelfSwitch
+					checked={draft.enabled}
+					id={id("enabled")}
+					label="Rare items the shop does not sell, from the pool"
+					onChange={(checked) => setDraft((d) => ({ ...d, enabled: checked }))}
+				/>
+				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+					{top("minCount", "Fewest items")}
+					{top("maxCount", "Most items")}
+					{top(
+						"markupPercent",
+						"Markup on the market price (%)",
+						"100 = the 30-day Marketplace median, used for items sold 3 or more times."
+					)}
+					{top("perPlayerLimit", "Per player")}
+				</div>
+				<div className="grid items-start gap-6 lg:grid-cols-2">
 					<RarityGrid
 						fields={RARITY_SALE_FIELDS}
 						hint="Floor: the lowest price, and the price of an item without enough Marketplace sales. Units: stock of one pick. Weight: the chance of being picked against the other rarities (0 = never)."
@@ -216,31 +167,8 @@ export function SettingsForm({
 						title="Delivery and gems per rarity"
 						wiring={wiring}
 					/>
-				</fieldset>
-				<fieldset className="space-y-4">
-					<legend className="mb-2 font-medium text-sm">Daily deals</legend>
-					<ShelfSwitch
-						checked={draft.deals.enabled}
-						id={id("deals.enabled")}
-						label="Pricey shop items at a discount, shop price struck through"
-						onChange={(checked) => setDeal("enabled", checked)}
-					/>
-					<div className="grid gap-4 sm:grid-cols-2">
-						{DEAL_FIELDS.map((field) => (
-							<NumField
-								hint={field.hint}
-								key={field.key}
-								label={field.label}
-								money={field.money}
-								onChange={(value) => setDeal(field.key, value)}
-								path={`deals.${field.key}`}
-								value={draft.deals[field.key]}
-								wiring={wiring}
-							/>
-						))}
-					</div>
-				</fieldset>
-			</div>
+				</div>
+			</fieldset>
 			{form.summary()}
 			<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 				{dirty ? (

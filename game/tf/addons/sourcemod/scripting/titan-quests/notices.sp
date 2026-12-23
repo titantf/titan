@@ -41,7 +41,7 @@ static void Notices_Completed(int client, JSONObject data)
 
 	if (battlepassXp > 0)
 	{
-		QL_PrintItemMessageAll("%s completed '%s' contract", name, title);
+		QL_PrintItemMessageAll("%s completed the daily contract '%s'", name, title);
 		QL_PrintItemMessageAll("%s earned: %s%s XP", name, QL_COLOR_MYTHIC, xp);
 		QL_PrintItemMessageAll("%s earned: %s%d Battle Pass XP", name, QL_COLOR_MYTHIC, battlepassXp);
 	}
@@ -49,10 +49,10 @@ static void Notices_Completed(int client, JSONObject data)
 	{
 		char gemText[16];
 		QL_Number(gems, gemText, sizeof(gemText));
-		QL_PrintItemMessageAll("%s completed '%s' contract and earned %s%s XP", name, title, QL_COLOR_MYTHIC, xp);
+		QL_PrintItemMessageAll("%s completed the daily contract '%s' and earned %s%s XP", name, title, QL_COLOR_MYTHIC, xp);
 		if (gems > 0)
 		{
-			QL_PrintItemMessageAll("%s completed '%s' contract and earned %s%s Gems", name, title, QL_COLOR_MYTHIC, gemText);
+			QL_PrintItemMessageAll("%s completed the daily contract '%s' and earned %s%s Gems", name, title, QL_COLOR_MYTHIC, gemText);
 		}
 	}
 	g_iMilestone[client] = data.GetInt("milestone");

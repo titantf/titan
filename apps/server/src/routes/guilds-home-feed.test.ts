@@ -155,6 +155,10 @@ describe("members", () => {
 		expect(pin.status).toBe(200);
 		const pinned = byId(await feed(member, "limit=50"), only);
 		expect(pinned?.guild?.pinned).toBe(true);
+		// Read on its own (its page, the dialog) it says so too (#1575).
+		const own = await callApi("GET", `/api/social/posts/${only}`, member);
+		const { post } = (await own.json()) as { post: FeedPost };
+		expect(post.guild).toMatchObject({ pinned: true, tag: guild.tag });
 		const gone = await call("DELETE", `/${guild.tag}/posts/${open}`, owner);
 		expect(gone.status).toBe(200);
 		for (const scope of ["all", "guild"]) {

@@ -13,6 +13,7 @@ import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 
 import { SAMPLE_OVERVIEW } from "./santa-sample";
 import { PREVIEW_HREF } from "./staff-preview";
@@ -52,7 +53,7 @@ function Numbers({ numbers }: { numbers: SantaNumbers }) {
  */
 export function StaffPanel({ event }: { event: SantaEventView | null }) {
 	const { data: me } = useMe();
-	const role = me?.user.role;
+	const role = roleOf(me);
 	const isRoot = hasRole(role, "root");
 	const overview = useQuery({
 		queryFn: () => api.get<SantaStaffOverview>(`${BASE}/overview`),

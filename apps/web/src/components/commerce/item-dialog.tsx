@@ -56,6 +56,7 @@ import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedCount } from "./owned-count";
 import { changedPrice, withNewPrice } from "./price-changed";
 import { PictureOrBlock } from "./sample-art";
 import type { PurchaseResult, ShopItemDetail, ShopVariant } from "./types";
@@ -240,10 +241,11 @@ function ItemBody({
 					) : null}
 				</DialogTitle>
 				<DialogDescription render={<div />}>
-					<div className="flex items-center gap-3">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<QualityTag quality={item.quality} />
 						<span className="text-xs">{itemKindLabel(item)}</span>
 						<MvmOnlyBadge item={item} />
+						<OwnedCount className="text-xs" itemId={item.id} />
 					</div>
 				</DialogDescription>
 			</DialogHeader>
@@ -310,10 +312,24 @@ function ItemBody({
 						variant="ghost"
 					/>
 				</div>
-				{actions}
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
+					<OldPrice item={item} />
+					{actions}
+				</div>
 			</DialogFooter>
 		</div>
 	);
+}
+
+/** The price before today's discount; nothing without one. */
+function OldPrice({ item }: { item: ShopItemDetail }) {
+	return item.sale > 0 && item.purchasable ? (
+		<s className="text-muted-foreground text-sm tabular-nums">
+			<span className="sr-only">Was </span>
+			<Credits cents={item.price} />
+			<span className="sr-only"> credits</span>
+		</s>
+	) : null;
 }
 
 /** The other rarities of the same base item (TF2 style), lowest first. */
@@ -382,6 +398,15 @@ function ItemActions({
 				size="sm"
 			>
 				Sign in to buy
+				{item.purchasable ? (
+					<>
+						{" "}
+						·
+						<CreditsIcon className="size-3.5" />
+						<Credits cents={item.salePrice} />
+						<span className="sr-only"> credits</span>
+					</>
+				) : null}
 			</Button>
 		);
 	}

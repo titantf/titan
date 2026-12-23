@@ -454,9 +454,11 @@ export async function inspectItem(
 export async function ownedCounts(
 	model: typeof InventoryItemModel | typeof CollectionSlotModel,
 	userId: Id,
-	itemIds?: ObjectId[]
+	itemIds?: ObjectId[],
+	/** Counts only the copies that also match this. */
+	only: Record<string, unknown> = {}
 ): Promise<Map<string, number>> {
-	const match: Record<string, unknown> = { userId: oid(userId) };
+	const match: Record<string, unknown> = { ...only, userId: oid(userId) };
 	if (itemIds) {
 		match.itemId = { $in: itemIds };
 	}

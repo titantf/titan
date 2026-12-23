@@ -30,6 +30,8 @@
 // Individual common headers: the aggregate pulls handle.inc, whose unused menu
 // stock fails spcomp 1.12's unused-parameter check (-E) when not referenced.
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/tf2>

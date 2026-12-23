@@ -36,7 +36,7 @@ function GuildBadge({ guild }: { guild: PostGuild }) {
 }
 
 /** Pin and remove, as on the guild page; the feed hears about the result. */
-function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
+function useGuildPostTools(tag: string, onRemoved?: (id: string) => void) {
 	const queryClient = useQueryClient();
 	const path = `/api/guilds/${encodeURIComponent(tag)}/posts`;
 	const refresh = () =>
@@ -58,7 +58,7 @@ function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
 		onError: (error) => errorToast(error),
 		onSuccess: async (_data, id) => {
 			toast.success("Post removed");
-			onRemoved(id);
+			onRemoved?.(id);
 			await queryClient.invalidateQueries({
 				queryKey: ["guilds", tag, "posts"],
 			});
@@ -70,13 +70,14 @@ function useGuildPostTools(tag: string, onRemoved: (id: string) => void) {
 /**
  * The line over a guild post in the home feed (#741): the guild's badge,
  * "Guild only" (only members ever get those), "Pinned", and pin and remove
- * for the guild's officers and owner.
+ * for the guild's officers and owner. A post pinned in its guild has it on
+ * its own page and in its dialog too (#1575), without the tools.
  */
 export function GuildPostStrip({
 	onRemoved,
 	post,
 }: {
-	onRemoved: (id: string) => void;
+	onRemoved?: (id: string) => void;
 	post: GuildFeedPost;
 }) {
 	const { guild } = post;

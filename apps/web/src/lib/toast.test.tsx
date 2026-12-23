@@ -4,6 +4,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createQueryClient } from "@/components/providers";
+import {
+	FULL_SIGN_IN_LABEL,
+	FULL_SIGN_IN_LINE,
+	FULL_SIGN_IN_TOAST_ID,
+	FullSignInError,
+} from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
 const SOURCE_RE = /\.tsx?$/;
@@ -11,14 +18,21 @@ const SONNER_IMPORT_RE = /from\s+"sonner"/;
 const CUSTOM_RE = /toast\.custom\(/;
 const CARD_IMPORT_RE = /from\s+"@hype\/ui\/components\/toast-card"/;
 
-// What reaches Sonner: the kind of toast and its options.
-const calls: { kind: string; options?: { style?: Record<string, string> } }[] =
-	[];
+interface ToastOptions {
+	action?: { label?: unknown };
+	id?: unknown;
+	style?: Record<string, string>;
+}
+
+// What reaches Sonner: the kind of toast, its message and its options.
+const calls: { kind: string; message: unknown; options?: ToastOptions }[] = [];
 const record =
 	(kind: string) =>
-	(_message: unknown, options?: { style?: Record<string, string> }) => {
-		calls.push({ kind, options });
+	(message: unknown, options?: ToastOptions): void => {
+		calls.push({ kind, message, options });
 	};
+/** Toasts reach Sonner once it has loaded. */
+const shown = () => new Promise((done) => setTimeout(done, 20));
 mock.module("sonner", () => ({
 	toast: Object.assign(record("plain"), {
 		custom: record("custom"),
@@ -80,7 +94,7 @@ describe("lazy toast", () => {
 		toast("With its own icon", { icon: <span /> });
 		toast.success("Longer", { duration: 6000 });
 		toast.custom(() => <span />, { duration: Number.POSITIVE_INFINITY });
-		await new Promise((done) => setTimeout(done, 20));
+		await shown();
 		expect(calls.map((c) => c.kind)).toEqual([
 			"info",
 			"info",
@@ -90,6 +104,47 @@ describe("lazy toast", () => {
 		]);
 		expect(calls[3]?.options?.style?.["--toast-ms"]).toBe("6000ms");
 		expect(calls[4]?.options?.style?.["--toast-ring"]).toBe("none");
+	});
+
+	test("the in-game sign-in's refusal gets Continue with Steam", async () => {
+		await shown();
+		calls.length = 0;
+		expect(toast.error(FULL_SIGN_IN_LINE, { id: "save" })).toBe(
+			FULL_SIGN_IN_TOAST_ID
+		);
+		toast.error("Couldn't save", { description: FULL_SIGN_IN_LINE });
+		toast.error("Couldn't save", { id: "save" });
+		await shown();
+		expect(calls.map((c) => [c.message, c.options?.id])).toEqual([
+			[FULL_SIGN_IN_LINE, FULL_SIGN_IN_TOAST_ID],
+			[FULL_SIGN_IN_LINE, FULL_SIGN_IN_TOAST_ID],
+			["Couldn't save", "save"],
+		]);
+		expect(calls.map((c) => c.options?.action?.label)).toEqual([
+			FULL_SIGN_IN_LABEL,
+			FULL_SIGN_IN_LABEL,
+			undefined,
+		]);
+	});
+
+	test("a refused mutation shows it, also with its own onError", async () => {
+		await shown();
+		calls.length = 0;
+		const client = createQueryClient();
+		const run = (meta?: { silent: boolean }) =>
+			client
+				.getMutationCache()
+				.build(client, {
+					meta,
+					mutationFn: () => Promise.reject(new FullSignInError()),
+					onError: () => undefined,
+				})
+				.execute(undefined)
+				.catch(() => undefined);
+		await run();
+		await run({ silent: true });
+		await shown();
+		expect(calls.map((c) => c.options?.id)).toEqual([FULL_SIGN_IN_TOAST_ID]);
 	});
 
 	test("every custom toast is the shared titan toast (ToastCard)", () => {

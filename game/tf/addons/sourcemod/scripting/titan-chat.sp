@@ -6,7 +6,7 @@
 // rank badge of staff with the level for staff viewers (#1164), mentions,
 // spoilers, easter eggs), logs it as `chat.message`, relays the cross-server
 // "IRC" chat (`!gc`, one open GET /chat/messages listen call), runs the anti-spam, the
-// `!report` flow (`support.report`), the rotating tips, the bot names, the
+// `!report` flow (`support.report`), the rotating tips, the sponsor line, the bot names, the
 // built-in weddings (#764: `!marry`, `!proposals`, `!divorce`, `!couple`, `!couples`,
 // the couple score and time together; couples.sp), the text items
 // (Prefix Divider, Spectator and *DEAD* Tags, Join, Leave and Join Team Messages) and the
@@ -71,6 +71,7 @@
 #include "titan-chat/voice.sp"
 #include "titan-chat/tips_arcade.sp"
 #include "titan-chat/discord_advert.sp"
+#include "titan-chat/sponsor.sp"
 
 public Plugin myinfo =
 {
@@ -99,6 +100,7 @@ public void OnPluginStart()
 	Report_Init();
 	Tips_Init();
 	DiscordAdvert_Init();
+	Sponsor_Init();
 	Bots_Init();
 	Posts_Init();
 	ItemMessages_Init();
@@ -176,6 +178,7 @@ public void OnMapStart()
 {
 	Cache_BeginBatch(false);
 	Tips_OnMapStart();
+	Sponsor_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
 }
@@ -198,6 +201,7 @@ public void OnClientDisconnect(int client)
 	Capture_OnDisconnect(client);
 	Say_OnDisconnect(client);
 	Report_OnDisconnect(client);
+	Sponsor_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
 	CouplesMenus_OnDisconnect(client);
 	Couples_Reset(client);

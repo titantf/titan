@@ -3,17 +3,21 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { FOCUS } from "@/components/site/nav-row";
 import { isOpenHref, type NavChild } from "@/config/nav";
 
 import { IntentLink } from "./intent-link";
 import { openTrail } from "./nav-flyout-model";
+import { NavMark } from "./nav-mark";
 import { useOpenQuery } from "./open-query";
+import { OutsideMark } from "./outside-mark";
 
 /** One step into the phone drawer's menu: a page and the pages under it. */
 export interface DrillLevel {
+	/** Off for a submenu: a title over its pages, with no page of its own. */
+	head?: boolean;
 	href: Route;
 	items: NavChild[];
 	title: string;
@@ -40,6 +44,35 @@ export function DrillButton({
 			<ChevronRightIcon
 				aria-hidden="true"
 				className="size-5"
+				strokeWidth={1.8}
+			/>
+		</button>
+	);
+}
+
+/** A drawer row that is only a way in: a submenu has no page of its own. */
+export function DrillRow({
+	children,
+	className,
+	onClick,
+	title,
+}: {
+	children: ReactNode;
+	className: string;
+	onClick: () => void;
+	title: string;
+}) {
+	return (
+		<button
+			aria-label={`${title} pages`}
+			className={cn(className, "w-full text-left")}
+			onClick={onClick}
+			type="button"
+		>
+			{children}
+			<ChevronRightIcon
+				aria-hidden="true"
+				className="mr-1 ml-auto size-5 shrink-0 text-muted-foreground"
 				strokeWidth={1.8}
 			/>
 		</button>
@@ -98,18 +131,24 @@ export function DrillStep({
 				/>
 				<span className="truncate">Back</span>
 			</button>
-			<IntentLink
-				aria-current={pathname === level.href ? "page" : undefined}
-				className={cn(
-					"flex items-center rounded-full p-3 font-bold text-[19px] leading-6 transition-colors hover:bg-muted",
-					FOCUS,
-					pathname === level.href && "bg-muted"
-				)}
-				href={level.href}
-				onClick={onNavigate}
-			>
-				<span className="truncate">{level.title}</span>
-			</IntentLink>
+			{level.head === false ? (
+				<p className="truncate p-3 font-bold text-[19px] leading-6">
+					{level.title}
+				</p>
+			) : (
+				<IntentLink
+					aria-current={pathname === level.href ? "page" : undefined}
+					className={cn(
+						"flex items-center rounded-full p-3 font-bold text-[19px] leading-6 transition-colors hover:bg-muted",
+						FOCUS,
+						pathname === level.href && "bg-muted"
+					)}
+					href={level.href}
+					onClick={onNavigate}
+				>
+					<span className="truncate">{level.title}</span>
+				</IntentLink>
+			)}
 			<ul className="mt-0.5 space-y-px">
 				{level.items.map((item) => {
 					const pages = item.pages ?? [];
@@ -130,6 +169,8 @@ export function DrillStep({
 								onClick={onNavigate}
 							>
 								<span className="truncate">{item.title}</span>
+								<NavMark className="ml-2" page={item} />
+								<OutsideMark className="ml-auto" href={item.href} />
 							</IntentLink>
 							{pages.length > 0 ? (
 								<DrillButton

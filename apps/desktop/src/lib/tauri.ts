@@ -3,6 +3,8 @@
 // to an in-memory mock. A production build (`vite build`, the installer) has
 // no mock at all: `import.meta.env.DEV` is false there, so the mock chunk is
 // never emitted and a missing Tauri bridge is an error, not fake data.
+import { openTwoStep } from "@hype/site/lib/two-step-confirm";
+
 import { isBannedError, noteBanned } from "./ban";
 import type { CommandName, Commands, Events } from "./types";
 
@@ -46,6 +48,8 @@ export async function call<K extends CommandName>(
 		if (isBannedError(error)) {
 			noteBanned();
 		}
+		// Only a two-step refusal opens something (two-step-watch.ts).
+		openTwoStep(error).catch(() => undefined);
 		throw error;
 	}
 }

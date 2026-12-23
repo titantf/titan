@@ -99,6 +99,7 @@ const HOLDERS: Record<string, string> = {
 	jackpot: "the jackpot",
 	lottery: "the lottery",
 	mysterybox: "a mystery box",
+	playercontract: "a Workshop contract",
 	safe: "Break the Safe",
 };
 

@@ -124,9 +124,11 @@ function postActions(
 export function PostMenu({
 	post,
 	onDeleted,
+	onPinned,
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
+	onPinned?: (pinned: boolean) => void;
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
@@ -178,7 +180,7 @@ export function PostMenu({
 			toast.error("Could not copy the link");
 		}
 	};
-	const pin = useHomePin(post);
+	const pin = useHomePin(post, onPinned);
 	const news = useNewsMenuActions(
 		post.news && signedIn ? post.news.bot : null,
 		() => setNewsSettings(true)

@@ -11,20 +11,21 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "cn";
 import {
-	ClapperboardIcon,
 	LogOutIcon,
 	type LucideIcon,
 	PaletteIcon,
-	SettingsIcon,
-	SquareUserIcon,
-	UserIcon,
+	SlidersHorizontalIcon,
 } from "lucide-react";
 import { useState } from "react";
 
+import { accountRole } from "../lib/account-role";
 import { formatNumber } from "../lib/format";
+import { setCustomising } from "../lib/nav-layout-store";
 import { keys, useCommand } from "../lib/queries";
+import { placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
+import { useNavPlaces } from "../lib/use-nav-places";
 import { BalanceTiles } from "./balance-tiles";
 import { AuthorAvatar } from "./chat-author";
 import { LevelChip } from "./level-chip";
@@ -60,7 +61,7 @@ const authorOf = (me: Account) => ({
 
 /** Your role's symbol beside your name, its name in the tooltip (#1502). */
 function MyMark({ me }: { me: Account }) {
-	const kind = roleMarkFor(me.user.role, me.plus);
+	const kind = roleMarkFor(accountRole(me), me.plus);
 	return kind ? <RoleMark kind={kind} /> : null;
 }
 
@@ -232,40 +233,39 @@ function AccountSheet({ me, pages, rail, signingOut, signOut }: MenuProps) {
 	);
 }
 
-/** Who is signed in, and the menu behind them. */
+/**
+ * Who is signed in, and the menu behind them: the pages the player keeps in it
+ * (#849), then the row that arranges them.
+ */
 export function AccountMenu({
+	current,
 	me,
-	onOpenAccount,
-	onOpenSettings,
+	onGo,
 	rail = false,
 }: {
+	/** The address: `home`, `site/forum`. */
+	current: string;
 	me: Account;
-	onOpenAccount: () => void;
-	onOpenSettings: () => void;
+	onGo: (id: string) => void;
 	/** The picture alone, in the sidebar's rail. */
 	rail?: boolean;
 }) {
 	const phone = useIsMobile();
 	const signOut = useCommand("sign_out", [keys.account]);
-	const { steamId } = me.user;
 	const pages: MenuPage[] = [
-		{ icon: UserIcon, label: "Account", open: onOpenAccount },
-		...(steamId
-			? [
-					{
-						icon: SquareUserIcon,
-						label: "Profile",
-						open: () => openSitePage(`/u/${steamId}`),
-					},
-				]
-			: []),
-		// Studio moved off the sidebar into this menu, as on titan.tf (#742).
+		...useNavPlaces(current)
+			.rows("menu")
+			.map((item) => ({
+				icon: item.icon,
+				label: item.label,
+				open: () =>
+					item.site ? openSitePage(item.site) : onGo(placeOfItem(item)),
+			})),
 		{
-			icon: ClapperboardIcon,
-			label: "Studio",
-			open: () => openSitePage("/studio/film"),
+			icon: SlidersHorizontalIcon,
+			label: "Customise sidebar",
+			open: () => setCustomising(true),
 		},
-		{ icon: SettingsIcon, label: "Settings", open: onOpenSettings },
 	];
 	const Menu = phone ? AccountSheet : AccountDropdown;
 	return (

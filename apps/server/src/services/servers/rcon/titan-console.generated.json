@@ -406,7 +406,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-players"
 		},
 		{
 			"default": "https://titan.tf",
@@ -462,7 +462,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-chat"
 		},
 		{
 			"default": "4",
@@ -513,6 +513,14 @@
 			"plugin": "titan-chat"
 		},
 		{
+			"default": "15",
+			"description": "Minutes before a player can read the sponsor line in chat again (0 = off)",
+			"max": "1440",
+			"min": "0",
+			"name": "titan_sponsor_line_minutes",
+			"plugin": "titan-chat"
+		},
+		{
 			"default": "0",
 			"description": "1 on the content-distributor server: joining marks the player's content pack as installed",
 			"max": "1",
@@ -558,7 +566,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-items"
 		},
 		{
 			"default": "1",
@@ -574,7 +582,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-store"
 		},
 		{
 			"default": "https://titan.tf",
@@ -790,7 +798,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-battlepass"
 		},
 		{
 			"default": "https://titan.tf/battlepass",
@@ -1262,7 +1270,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-contracts"
 		},
 		{
 			"default": "180",
@@ -1278,7 +1286,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-bounty"
 		},
 		{
 			"default": "0",
@@ -1286,7 +1294,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-server"
 		},
 		{
 			"default": "Unknown",
@@ -1366,6 +1374,14 @@
 			"max": null,
 			"min": null,
 			"name": "titan_dynamicmotd_url",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "0",
+			"description": "1 = idle server: no time limit, instant respawn, no bots, no AFK spawn protection, named Idle (the name goes back at the next map change).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_idle",
 			"plugin": "titan-server"
 		},
 		{
@@ -1454,7 +1470,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-hop"
 		},
 		{
 			"default": "10",
@@ -1906,6 +1922,14 @@
 		},
 		{
 			"default": "1",
+			"description": "Charged robots have their name above their head in their tier's colour (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge_name",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
 			"description": "Cursed robots (#883): a few charged robots are purple Cursed robots with two random traits (0 off: they are Australium)",
 			"max": "1",
 			"min": "0",
@@ -2118,7 +2142,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-farm"
+			"plugin": "titan-dodgeball"
 		},
 		{
 			"default": "0",

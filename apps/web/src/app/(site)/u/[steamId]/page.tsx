@@ -62,6 +62,7 @@ import {
 	profileSeo,
 } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
+import { roleOf } from "@/lib/staff-role";
 
 const STEAMID64_RE = /^\d{17}$/u;
 /** `?present=<gift id>` from a "You have a present" notification. */
@@ -160,7 +161,8 @@ async function ownPresents(
  */
 async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
 	const me = await getMe();
-	if (!showsStaffProgress(me?.user, steamId)) {
+	const viewer = me && { role: roleOf(me), steamId: me.user.steamId };
+	if (!showsStaffProgress(viewer, steamId)) {
 		return null;
 	}
 	return apiGet<Eligibility>(
@@ -218,7 +220,7 @@ async function showsStaffView(data: {
 	}
 	const me = await getMe();
 	return Boolean(
-		me && (hasRole(me.user.role, "mod") || me.user.id === data.user.id)
+		me && (hasRole(roleOf(me), "mod") || me.user.id === data.user.id)
 	);
 }
 

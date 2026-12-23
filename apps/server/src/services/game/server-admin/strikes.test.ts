@@ -42,7 +42,7 @@ async function earlier(count: number): Promise<void> {
 			createdAt: new Date(Date.now() - (i + 1) * 86_400_000),
 			givenById,
 			reason: "Earlier",
-			source: "website",
+			source: "website" as const,
 			steamId: PLAYER,
 			userId,
 		}))

@@ -10,8 +10,7 @@ import { useState } from "react";
 
 import { sendAgeAnswer } from "@/lib/age-answer";
 import { ApiError, errorMessage } from "@/lib/api-client";
-
-import { signInWithSteamFromGame } from "./age-confirm";
+import { continueWithSteam, FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
 
 /** Where each game shows how its results are drawn (the provably fair pages). */
 const FAIRNESS = [
@@ -81,10 +80,10 @@ export function AdultGateBody({
 						disabled={pending}
 						onClick={() => {
 							setPending(true);
-							signInWithSteamFromGame().catch(() => setPending(false));
+							continueWithSteam();
 						}}
 					>
-						Sign in with Steam
+						{FULL_SIGN_IN_LABEL}
 					</Button>
 					<Button
 						disabled={pending}

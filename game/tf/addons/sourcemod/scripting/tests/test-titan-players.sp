@@ -1,6 +1,7 @@
 // Tests of titan-players' look report logic (titan-players/look_pure.sp): class
 // names, model paths, attribute ranges, order and fingerprint of a look; and the
 // x10 / x1000 mod credit and the key commands of !help (titan-players/help_pure.sp);
+// the screens of !help in every mode and their size (titan-players/help_text.sp, #1562);
 // and the AFK name tag on long names (titan-players/name_pure.sp, #1451). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
@@ -12,6 +13,7 @@
 #include "harness.sp"
 #include "../titan-players/look_pure.sp"
 #include "../titan-players/help_pure.sp"
+#include "../titan-players/help_text.sp"
 #include "../titan-players/name_pure.sp"
 
 public Plugin myinfo =
@@ -32,6 +34,9 @@ public void OnPluginStart()
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
 	Tests_Run("Help_ModCredit", Test_ModCredit);
 	Tests_Run("Help_KeyLine", Test_KeyLine);
+	Tests_Run("Help_Mode", Test_HelpMode);
+	Tests_Run("Start here, every mode", Test_HelpStart);
+	Tests_Run("help pages, every mode", Test_HelpPages);
 	Tests_Run("AFK tag, 31 byte name", Test_AfkLongName);
 	Tests_Run("AFK tag, cut inside a character", Test_AfkSymbols);
 	Tests_Run("AFK tag, real rename while AFK", Test_AfkRename);
@@ -157,6 +162,186 @@ void Test_KeyLine()
 	AssertStrEq("today first", name, "sm_today");
 	AssertEq("index of a key, any case", Help_KeyIndex("SM_SHOP") >= 0, true);
 	AssertEq("not a key", Help_KeyIndex("sm_help"), -1);
+}
+
+/** Bytes TF2 may show of a menu, less a margin for what SourceMod adds. */
+#define HELP_SCREEN_MAX 500
+
+/** Bytes of a drawn text line. */
+int HelpText(const char[] what, const char[] line)
+{
+	AssertEq(what, strlen(line) > 0 && strlen(line) <= HELP_LINE_WIDTH, true);
+	return strlen(line) + 1;
+}
+
+/** Bytes of a numbered line ("->1. label"). */
+int HelpNumber(const char[] what, const char[] label)
+{
+	AssertEq(what, strlen(label) > 0 && strlen(label) <= 32, true);
+	return strlen(label) + 6;
+}
+
+/** Bytes of a page's title, its blank line and its 8 and 0 keys. */
+int HelpFrame(int page)
+{
+	char name[HELP_LABEL_LEN], note[HELP_LABEL_LEN];
+	Help_PageText(page, name, sizeof(name), note, sizeof(note));
+	return strlen("Help -> ") + strlen(name) + 1 + 2 + strlen(page == HelpPage_Start ? "All help" : "Back") + 6 + strlen("Close") + 6;
+}
+
+void Test_HelpMode()
+{
+	AssertEq("MvM x1000", Help_Mode("mvm", true, "x1000"), HelpMode_Mvm);
+	AssertEq("MvM without titan-modes", Help_Mode("", true, ""), HelpMode_Mvm);
+	AssertEq("the mod's own mode on an MvM map", Help_Mode("x1000", true, "x1000"), HelpMode_Mvm);
+	AssertEq("Machine Attacks", Help_Mode("machine-attacks", true, ""), HelpMode_MachineAttacks);
+	AssertEq("Attack on Teufort", Help_Mode("attack-on-teufort", true, "x1000"), HelpMode_Teufort);
+	AssertEq("x1000", Help_Mode("x1000", false, "x1000"), HelpMode_Mod);
+	AssertEq("x10 has no mode file", Help_Mode("", false, "x10"), HelpMode_Mod);
+	AssertEq("x1000 without the mod is normal TF2", Help_Mode("x1000", false, ""), HelpMode_Other);
+	AssertEq("slender", Help_Mode("slender-fortress", false, ""), HelpMode_Slender);
+	AssertEq("jump", Help_Mode("jump", false, ""), HelpMode_Jump);
+	AssertEq("surf", Help_Mode("combat-surf", false, ""), HelpMode_Surf);
+	AssertEq("another mode", Help_Mode("hangout", false, ""), HelpMode_Other);
+	AssertEq("another mode with the mod keeps its name", Help_Mode("hangout", false, "x10"), HelpMode_Other);
+	char name[32];
+	Help_PlainName("MvM x1000|MvM", name, sizeof(name));
+	AssertStrEq("name of the mode", name, "MvM");
+	Help_PlainName("Hangout", name, sizeof(name));
+	AssertStrEq("one name", name, "Hangout");
+	Help_ModeId(HelpMode_Surf, name, sizeof(name));
+	AssertStrEq("name in the log", name, "combat-surf");
+	char lines[HELP_MODE_LINES][HELP_LINE_LEN];
+	AssertEq("mod line", Help_ModeLines(HelpMode_Mvm, "MvM", "x1000", lines, sizeof(lines[])), 3);
+	AssertStrEq("says how strong", lines[2], "Weapons here are 1000 times stronger.");
+	AssertEq("no mod, no line", Help_ModeLines(HelpMode_Mvm, "MvM", "", lines, sizeof(lines[])), 2);
+	Help_ModeLines(HelpMode_Mod, "", "x10", lines, sizeof(lines[]));
+	AssertStrEq("x10", lines[1], "is 10 times stronger.");
+	Help_ModeLines(HelpMode_Other, "Hangout", "", lines, sizeof(lines[]));
+	AssertStrEq("named", lines[0], "You are playing Hangout on Titan,");
+	Help_ModeLines(HelpMode_Other, "Idle", "", lines, sizeof(lines[]));
+	AssertStrEq("no mode to name", lines[0], "You are on Titan,");
+}
+
+void Test_HelpStart()
+{
+	char id[32], what[96], lines[HELP_MODE_LINES][HELP_LINE_LEN];
+	char label[HELP_LABEL_LEN], note[HELP_LINE_LEN], action[HELP_ACTION_LEN], command[HELP_ACTION_LEN];
+	for (int mode = 0; mode < HELP_MODES; mode++)
+	{
+		Help_ModeId(mode, id, sizeof(id));
+		int bytes = HelpFrame(HelpPage_Start) + 4; // two blank lines
+		int count = Help_ModeLines(mode, "Stop that Tank", "x1000", lines, sizeof(lines[]));
+		for (int i = 0; i < count; i++)
+		{
+			Format(what, sizeof(what), "%s: \"%s\" fits", id, lines[i]);
+			bytes += HelpText(what, lines[i]);
+		}
+		bytes += HelpText("title fits", HELP_START_TITLE);
+		for (int i = 0; i < HELP_STEPS; i++)
+		{
+			for (int autoBuy = 0; autoBuy < 2; autoBuy++)
+			{
+				Help_StepText(Help_Step(mode, i), autoBuy == 1, label, sizeof(label), note, sizeof(note), action, sizeof(action));
+				Format(what, sizeof(what), "%s: \"%s\" fits", id, note);
+				int size = HelpNumber(what, label) + HelpText(what, note) + 3;
+				bytes += autoBuy == 1 ? size : 0;
+			}
+			Help_ActionCommand(action, command, sizeof(command));
+			AssertEq("each step is a key that runs a command", strncmp(command, "sm_", 3), 0);
+		}
+		if (Help_HasReadyLine(mode, false))
+		{
+			bytes += HelpText("F4 fits", HELP_START_READY);
+		}
+		bytes += HelpText("keep fits", HELP_START_KEEP_1) + HelpText("keep fits", HELP_START_KEEP_2);
+		Format(what, sizeof(what), "%s: Start here is %d bytes", id, bytes);
+		AssertEq(what, bytes < HELP_SCREEN_MAX, true);
+	}
+	AssertEq("MvM starts with the upgrades", Help_Step(HelpMode_Mvm, 0), HelpStep_Upgrades);
+	AssertEq("Slender starts with the rules", Help_Step(HelpMode_Slender, 0), HelpStep_Rules);
+	AssertEq("Fast mode readies up by itself", Help_HasReadyLine(HelpMode_Mvm, true), false);
+	AssertEq("no waves on x1000", Help_HasReadyLine(HelpMode_Mod, false), false);
+}
+
+void Test_HelpPages()
+{
+	char name[HELP_LABEL_LEN], note[HELP_LABEL_LEN], text[HELP_LABEL_LEN], label[HELP_LABEL_LEN], action[HELP_ACTION_LEN];
+	char first[HELP_LINE_LEN], second[HELP_LINE_LEN], what[96], lines[HELP_MODE_LINES][HELP_LINE_LEN];
+	int hub = strlen("Help") + 1 + strlen("Back") + 6 + strlen("Exit") + 6;
+	for (int page = 0; page < HELP_PAGES; page++)
+	{
+		Help_PageText(page, name, sizeof(name), note, sizeof(note));
+		hub += HelpNumber(name, name) + HelpText(note, note) + 3;
+	}
+	AssertEq("seven entries at most", HELP_PAGES <= 7, true);
+	AssertEq("the hub fits", hub < HELP_SCREEN_MAX, true);
+
+	for (int mode = 0; mode < HELP_MODES; mode++)
+	{
+		bool mvm = Help_IsMvm(mode);
+		for (int page = HelpPage_Server; page < HelpPage_Commands; page++)
+		{
+			Help_PageText(page, name, sizeof(name), note, sizeof(note));
+			int items = 0;
+			int bytes = HelpFrame(page) + 2;
+			for (int i = 0; i < Help_ItemCount(); i++)
+			{
+				if (!Help_ItemAt(i, page, mvm, true, text, sizeof(text), action, sizeof(action)))
+				{
+					continue;
+				}
+				items++;
+				bool toggle = StrEqual(action, "convert") || StrEqual(action, "run:sm_autoupgrade");
+				strcopy(label, sizeof(label), text);
+				ReplaceString(label, sizeof(label), "%s", toggle ? "off" : "x1000");
+				Format(what, sizeof(what), "\"%s\" fits", label);
+				bytes += HelpNumber(what, label);
+			}
+			if (page == HelpPage_Server)
+			{
+				int count = Help_ModeLines(mode, "Stop that Tank", "x1000", lines, sizeof(lines[]));
+				for (int i = 0; i < count; i++)
+				{
+					bytes += strlen(lines[i]) + 1;
+				}
+				bytes += strlen("Map: . Players: 10 of 10.") + 48 + 1;
+			}
+			else if (page == HelpPage_Upgrades)
+			{
+				Help_UpgradesText(mvm, first, second, sizeof(first));
+				bytes += HelpText(first, first) + HelpText(second, second);
+			}
+			else if (page == HelpPage_Earn)
+			{
+				Help_EarnText(100, "$1,250,000.50", "12,345", first, second, sizeof(first));
+				bytes += strlen(first) + strlen(second) + 2 + HelpText("level", HELP_EARN_LEVEL_2)
+					+ HelpText("credits", HELP_EARN_CREDITS_1) + HelpText("credits", HELP_EARN_CREDITS_2);
+			}
+			Format(what, sizeof(what), "%s: keys 1-7", name);
+			AssertEq(what, items >= 1 && items <= 7, true);
+			Format(what, sizeof(what), "%s is %d bytes", name, bytes);
+			AssertEq(what, bytes < HELP_SCREEN_MAX, true);
+		}
+	}
+	Help_EarnText(4, "$12.50", "30", first, second, sizeof(first));
+	AssertStrEq("level", first, "You are level 4. Playing gives XP, and XP");
+	AssertStrEq("wallet without the $", second, "You have 12.50 credits and 30 gems.");
+	AssertEq("no fix for the mod without a mod", Help_HasItem("run:sm_fix", HelpPage_Trouble, false, false), false);
+	AssertEq("no mission vote without MvM", Help_HasItem("cmd:sm_mission", HelpPage_Server, false, false), false);
+}
+
+bool Help_HasItem(const char[] wanted, int page, bool mvm, bool mod)
+{
+	char label[HELP_LABEL_LEN], action[HELP_ACTION_LEN];
+	for (int i = 0; i < Help_ItemCount(); i++)
+	{
+		if (Help_ItemAt(i, page, mvm, mod, label, sizeof(label), action, sizeof(action)) && StrEqual(action, wanted))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void Test_ClassName()

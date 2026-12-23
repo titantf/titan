@@ -33,6 +33,8 @@
 #include <titan/version>
 // Individual common headers (see titan-challenges.sp: handle.inc trips -E when unused).
 #include <titan/common/number>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
 #include <titan/common/format>
 #include <titan/common/entity>
 #include <titan/common/chat>

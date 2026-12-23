@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { ITEM_REWARD_LIMITS as I } from "@hype/contracts/item-reward-limits";
 import {
 	PLAYER_CONTRACT_GOALS as G,
 	PLAYER_CONTRACT_LIMITS as L,
@@ -47,6 +48,12 @@ describe("Workshop contract docs quote the server's limits", () => {
 		expect(page).toContain(
 			`fund at most **${usd(L.dailyFundedMaxCents)}** of contracts per day (UTC)`
 		);
+	});
+
+	test("item rewards", () => {
+		expect(page).toContain(`up to **${I.kindsMax} different items**`);
+		expect(page).toContain(`up to **${I.quantityMax} of one item** per player`);
+		expect(page).toContain(`At most **${I.heldMax} items** can be held`);
 	});
 
 	test("objectives", () => {

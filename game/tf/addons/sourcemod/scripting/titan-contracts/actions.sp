@@ -352,17 +352,22 @@ void Actions_OnCompleted(int client, JSONObject data)
 		Law_Progress(client, 0, levels[level]);
 	}
 
+	char label[32] = "contract";
+	if (g_Contract[client].active && StrEqual(runId, g_Contract[client].runId))
+	{
+		Progress_Label(client, label, sizeof(label));
+	}
 	Objective_ChatName(client, who, sizeof(who));
 	if (data.GetBool("onTime"))
 	{
 		// Legacy also progressed finish_job_single for on-time completions.
 		Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
-		Titan_PrintNamed(0, "%s finished their '%s' contract on time", who, name);
+		Titan_PrintNamed(0, "%s finished their %s '%s' on time", who, label, name);
 	}
 	else if (data.GetBool("late"))
 	{
 		Law_Progress(client, 0, LAW_FINISH_JOB_LATE);
-		Titan_PrintNamed(0, "%s finished their '%s' contract late", who, name);
+		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
 	}
 	g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
 	g_Contract[client].completing = false;

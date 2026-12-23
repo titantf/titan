@@ -1,11 +1,11 @@
-// Supply Store daily rotation. Every UTC day at 00:00 two shelves fill up
-// for 24 hours, each pick an ordinary SupplyOffer (`rotation`):
+// Supply Store daily rotation. Every UTC day at 00:00 the shelf fills up for
+// 24 hours, each pick an ordinary SupplyOffer (`rotation`):
 //
 // - the daily drop: a few rare items of the staff pool (./daily-drop-pool),
 //   weighted by rarity, priced from the Marketplace, stock per rarity, 1 per
 //   player, exclusive; the rarest sell for gems;
-// - the daily deals: a few of the shop's priciest items at 15% to 40% off,
-//   the shop price struck through (`compareAtPrice`), 2 per player.
+// - the daily deals: off, the shop has the daily deals (../daily-sales). The
+//   settings always read them as off; deals already on sale run to their end.
 //
 // Rarer picks take longer to arrive (./delivery-times).
 //

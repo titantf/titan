@@ -20,7 +20,8 @@ export type PolarCustomerState = Parameters<
 	Handler<"onCustomerStateChanged">
 >[0]["data"];
 
-export type SubscriptionEvent = "active" | "canceled" | "revoked";
+/** `updated`: any other change (a renewal, a failed payment, a resumed plan). */
+export type SubscriptionEvent = "active" | "canceled" | "revoked" | "updated";
 
 /** What failed: the webhook event and the Polar object it was about. */
 export interface PolarFailure {
@@ -105,6 +106,13 @@ export const onSubscriptionRevoked: Handler<"onSubscriptionRevoked"> = (
 ) =>
 	fulfil("subscription.revoked", payload.data.id, (f) =>
 		f.subscriptionChanged(payload.data, "revoked")
+	);
+
+export const onSubscriptionUpdated: Handler<"onSubscriptionUpdated"> = (
+	payload
+) =>
+	fulfil("subscription.updated", payload.data.id, (f) =>
+		f.subscriptionChanged(payload.data, "updated")
 	);
 
 export const onCustomerStateChanged: Handler<"onCustomerStateChanged"> = async (

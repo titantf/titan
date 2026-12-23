@@ -80,6 +80,7 @@ const ROW_ICON_PROPS = /export function RowIcon\(\{([^}]*)\}/u;
 // `icon: Icon` (a renamed prop) counts as `icon`.
 const ROW_ICON_PROP = /(\w+)(?::\s*\w+)?(?:\s*=[^,]*)?,/gu;
 const DECLARED_ROW_ICON = /RowIcon: ComponentType<\{([^}]*)\}/u;
+const PLACE_PROPS = /export function PlaceList\(\{([^}]*)\}/u;
 
 describe("the launcher's view of packages/site", () => {
 	const site = (path: string) =>
@@ -137,6 +138,14 @@ describe("the launcher's view of packages/site", () => {
 		const real = [...props.matchAll(ROW_ICON_PROP)].map((m) => m[1]).sort();
 		const typed = mine.match(DECLARED_ROW_ICON);
 		expect(membersOf(`interface X {${typed?.[1]}}`, "X")).toEqual(real);
+	});
+
+	test("the place list's props are the ones declared", () => {
+		const list = site("components/site/place-list.tsx");
+		const props = list.match(PLACE_PROPS)?.[1] ?? "";
+		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
+		expect(real).toContain("onMove");
+		expect(membersOf(declared, "PlaceListProps")).toEqual(real);
 	});
 
 	test("the role mark's props are the ones declared", () => {

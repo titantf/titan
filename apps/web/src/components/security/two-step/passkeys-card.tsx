@@ -18,7 +18,7 @@ import { deviceName, passkeysSupported } from "./passkey-browser";
 
 /** What removing a method means when it is the only one left. */
 export const LAST_METHOD_NOTE =
-	"This is your only second step. Once staff need one, the console stays closed for you without it. You can set one up again yourself for 60 minutes; after that an owner has to allow it.";
+	"This is your only second step. Staff tools stay closed for you without one, until you set one up again.";
 
 function AddPasskey({
 	onAdd,

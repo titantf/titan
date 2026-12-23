@@ -34,31 +34,23 @@ function NextRotation({
 }
 
 function DailyShelf({
-	id,
-	title,
-	lead,
+	newIds,
 	picks,
 	page,
-	compact,
-	priority,
 	onOrder,
 	onExpire,
 }: {
-	id: string;
-	title: string;
-	lead: string;
+	newIds: ReadonlySet<string>;
 	picks: Picks;
 	page: SupplyPage;
-	compact: boolean;
-	priority: boolean;
 	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
 }) {
 	return (
-		<section aria-labelledby={id} className="space-y-4">
+		<section aria-labelledby="supply-daily-drop" className="space-y-4">
 			<SectionTitle
-				id={id}
-				lead={lead}
+				id="supply-daily-drop"
+				lead="Rare items the shop never sells. A new set every day, while stock lasts."
 				meta={
 					page.rotation ? (
 						<NextRotation
@@ -68,15 +60,15 @@ function DailyShelf({
 						/>
 					) : null
 				}
-				title={title}
+				title="Daily drop"
 			/>
 			{picks.current.length > 0 ? (
 				<OfferGrid
-					compact={compact}
+					newIds={newIds}
 					offers={picks.current}
 					onExpire={onExpire}
 					onOrder={onOrder}
-					priority={priority}
+					priority
 					serverNow={page.now}
 				/>
 			) : null}
@@ -85,6 +77,7 @@ function DailyShelf({
 					<h3 className="font-semibold text-muted-foreground text-sm">Ended</h3>
 					<OfferGrid
 						compact
+						newIds={newIds}
 						offers={picks.ended}
 						onExpire={onExpire}
 						onOrder={onOrder}
@@ -97,50 +90,32 @@ function DailyShelf({
 }
 
 /**
- * The two shelves of the daily rotation, above the rest of the store: the
- * daily drop (rare items the shop never sells) and the daily deals (shop
- * items at a discount). A shelf that is off or has no picks is left out.
- * When the countdown runs out, `onExpire` asks the server for the new picks.
+ * The shelf of the daily rotation, above the rest of the store: the daily
+ * drop (rare items the shop never sells). Left out when it is off or has no
+ * picks. When the countdown runs out, `onExpire` asks the server for the new
+ * picks. The daily deals are on the shop's front page.
  */
 export function DailyShelves({
+	newIds,
 	split,
 	page,
 	onOrder,
 	onExpire,
 }: {
+	/** Offers that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	split: DailySplit;
 	page: SupplyPage;
 	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
 }) {
-	return (
-		<>
-			{split.drop ? (
-				<DailyShelf
-					compact={false}
-					id="supply-daily-drop"
-					lead="Rare items the shop never sells. A new set every day, while stock lasts."
-					onExpire={onExpire}
-					onOrder={onOrder}
-					page={page}
-					picks={split.drop}
-					priority
-					title="Daily drop"
-				/>
-			) : null}
-			{split.deals ? (
-				<DailyShelf
-					compact
-					id="supply-daily-deals"
-					lead="Shop items at a discount. A new set every day, while stock lasts."
-					onExpire={onExpire}
-					onOrder={onOrder}
-					page={page}
-					picks={split.deals}
-					priority={!split.drop}
-					title="Daily deals"
-				/>
-			) : null}
-		</>
-	);
+	return split.drop ? (
+		<DailyShelf
+			newIds={newIds}
+			onExpire={onExpire}
+			onOrder={onOrder}
+			page={page}
+			picks={split.drop}
+		/>
+	) : null;
 }

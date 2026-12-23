@@ -147,6 +147,7 @@ describe("waiting counts", () => {
 			gallerySubmissions: null,
 			helpArticles: 3,
 			mapRequests: 4,
+			missionSubmissions: 0,
 			tickets: 5,
 		};
 		const support = tabs.filter((g) => g.title === "Support");

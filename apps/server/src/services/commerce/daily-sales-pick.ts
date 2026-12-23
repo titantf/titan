@@ -21,6 +21,7 @@ export type RandomInt = (n: number) => number;
 
 export interface SaleCandidate {
 	id: string;
+	quality: string;
 	type: string;
 }
 
@@ -28,6 +29,8 @@ export interface SalePick {
 	id: string;
 	/** Whole percent. */
 	percent: number;
+	/** Staff pinned it for the day. */
+	pinned: boolean;
 }
 
 /** Every discount staff allow, ascending: multiples of the step in [min, max]. */
@@ -70,10 +73,11 @@ function shuffled<T>(list: readonly T[], random: RandomInt): T[] {
 /**
  * Pick up to `settings.count` items and their discounts.
  *
- * - Items in `recent` (on sale in the last days) are only used when there are
- *   not enough others, so the deals change from day to day.
- * - No item type takes more than a third of the deals (at least one each)
- *   while other types are left, so one big category does not fill the day.
+ * - `pins` (staff) come first, in their order, and may repeat.
+ * - Items in `recent` (on sale in the last days) are never picked at random:
+ *   a day with too few others has fewer deals.
+ * - No item type and no rarity takes more than a third of the deals (at
+ *   least one each) while others are left, so the day is a mix.
  * - The first pick gets the largest allowed discount (the headline deal), the
  *   others a weighted random one.
  */
@@ -81,43 +85,58 @@ export function pickDailySales(
 	candidates: readonly SaleCandidate[],
 	settings: Pick<DailySaleSettings, "count" | "maxPercent" | "minPercent">,
 	random: RandomInt,
-	recent: ReadonlySet<string> = new Set()
+	{
+		pins = [],
+		recent = new Set(),
+	}: { pins?: readonly string[]; recent?: ReadonlySet<string> } = {}
 ): SalePick[] {
 	const steps = discountSteps(settings);
-	if (!(steps.length && candidates.length)) {
+	if (steps.length === 0) {
 		return [];
 	}
-	const fresh = shuffled(
-		candidates.filter((c) => !recent.has(c.id)),
+	const byId = new Map(candidates.map((c) => [c.id, c]));
+	const chosen = pins
+		.flatMap((id) => byId.get(id) ?? [])
+		.slice(0, settings.count);
+	const pinned = new Set(chosen.map((c) => c.id));
+	const pool = shuffled(
+		candidates.filter((c) => !(pinned.has(c.id) || recent.has(c.id))),
 		random
 	);
-	const repeats = shuffled(
-		candidates.filter((c) => recent.has(c.id)),
-		random
-	);
-	const pool = [...fresh, ...repeats];
-	const count = Math.min(settings.count, pool.length);
-	const perType = Math.max(1, Math.ceil(count / 3));
-	const taken = new Map<string, number>();
-	const chosen: SaleCandidate[] = [];
-	const skipped: SaleCandidate[] = [];
-	for (const candidate of pool) {
-		if (chosen.length === count) {
-			break;
-		}
-		const used = taken.get(candidate.type) ?? 0;
-		if (used >= perType) {
-			skipped.push(candidate);
-			continue;
-		}
-		taken.set(candidate.type, used + 1);
-		chosen.push(candidate);
-	}
-	// Fewer types than the cap allows for: fill up with the items it skipped.
-	chosen.push(...skipped.slice(0, count - chosen.length));
+	fillMixed(chosen, pool, settings.count);
 	const top = steps.at(-1) ?? 0;
 	return chosen.map((c, index) => ({
 		id: c.id,
 		percent: index === 0 ? top : rollDiscount(steps, random),
+		pinned: pinned.has(c.id),
 	}));
+}
+
+/**
+ * Add items of `pool`, in its order, until `chosen` holds `count`: first only
+ * those that keep types and rarities mixed, then only types, then any.
+ */
+function fillMixed(
+	chosen: SaleCandidate[],
+	pool: readonly SaleCandidate[],
+	count: number
+) {
+	const cap = Math.max(1, Math.ceil(count / 3));
+	const room = (key: "quality" | "type", item: SaleCandidate) =>
+		chosen.filter((c) => c[key] === item[key]).length < cap;
+	const rules: ((item: SaleCandidate) => boolean)[] = [
+		(item) => room("type", item) && room("quality", item),
+		(item) => room("type", item),
+		() => true,
+	];
+	for (const fits of rules) {
+		for (const item of pool) {
+			if (chosen.length >= count) {
+				return;
+			}
+			if (!chosen.includes(item) && fits(item)) {
+				chosen.push(item);
+			}
+		}
+	}
 }

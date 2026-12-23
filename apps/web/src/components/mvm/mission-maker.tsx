@@ -4,7 +4,8 @@
 // it as you go, and take it away as a .pop file the server runs. Missions
 // that use rafmod's keys keep them, in "Other keys" fields and on import.
 // A draft saved to the account has a share link, `?m=<slug>`, that opens it
-// as a draft for whoever follows it.
+// as a draft for whoever follows it. `?copy=<workshop id>` opens a copy of a
+// Workshop mission as a new one (./use-mission-copy).
 
 import { slugSchema } from "@hype/contracts/tf2-creations/common";
 import { Button } from "@hype/ui/components/button";
@@ -44,6 +45,7 @@ import {
 	saveDrafts,
 } from "./mission-drafts";
 import { PresetTargetProvider } from "./preset-source";
+import { useMissionCopy } from "./use-mission-copy";
 
 function Opening({ children }: { children: string }) {
 	return (
@@ -161,6 +163,16 @@ export function MissionMaker() {
 		writeSlug(next.find((d) => d.id === nextActive));
 	}, []);
 
+	/** A new draft in front of the others. */
+	const add = useCallback(
+		(mission?: Mission) => {
+			const draft = newDraft(mission);
+			setImporting(false);
+			commit([draft, ...latest.current.drafts], draft.id);
+		},
+		[commit]
+	);
+
 	/** A saved mission into a draft: the one made from it before, or a new one. */
 	const openSaved = useCallback(
 		(detail: MissionDetail) => {
@@ -221,6 +233,8 @@ export function MissionMaker() {
 			live = false;
 		};
 	}, [openSaved]);
+	// After the effect above, which loads the drafts the copy joins.
+	useMissionCopy(add);
 
 	const active = drafts?.find((d) => d.id === activeId);
 	if (!(drafts && active)) {
@@ -232,11 +246,6 @@ export function MissionMaker() {
 		setActiveId(id);
 		saveActiveId(id);
 		writeSlug(drafts.find((d) => d.id === id));
-	};
-	const add = (mission?: Mission) => {
-		const draft = newDraft(mission);
-		setImporting(false);
-		commit([draft, ...latest.current.drafts], draft.id);
 	};
 	const update = (mission: Mission) =>
 		commit(

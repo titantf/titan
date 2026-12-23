@@ -7,13 +7,14 @@ import Link from "next/link";
 
 import { SubNav } from "@/components/site/sub-nav";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
 import { EVENTS_NAV } from "./events-nav-items";
 
 /** Sub-navigation shared by the events pages (legacy Townhall header menu). */
 export function EventsNav() {
 	const { data: me } = useMe();
-	const staff = hasRole(me?.user.role, "mod");
+	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<SubNav
 			items={EVENTS_NAV.filter(

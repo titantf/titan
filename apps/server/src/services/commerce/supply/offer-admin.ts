@@ -315,7 +315,7 @@ export async function restockOffer(
 			},
 			{
 				$inc: { stockRemaining: amount, stockTotal: amount },
-				$set: { soldOutAt: null },
+				$set: { restockedAt: now, soldOutAt: null },
 			},
 			{ returnDocument: "after", session }
 		).lean<OfferLean>();

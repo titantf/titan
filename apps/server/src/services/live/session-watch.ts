@@ -94,7 +94,7 @@ const databaseDeps: SessionSweepDeps = {
 					return [];
 				}
 				const gate = await staffGateFor(
-					{ id: userId, role: row.role, steamId: row.steamId },
+					{ id: userId, role: row.role },
 					sessionId,
 					now
 				);

@@ -5,20 +5,36 @@ passkey on top of the Steam sign-in (#484). The API server decides: until a
 session has passed the second step, it counts as a player's session on every
 route. Players are not asked.
 
+- **Nobody is locked out.** Staff without a second step get the setup page
+  (`/two-step`) when they open any staff page. They set it up there, save the
+  recovery codes and go on to the page they wanted. There is no deadline, and
+  nobody has to allow it.
+- With a second step set up, the same page asks for it once per sign-in.
+- Staff buttons outside the staff pages, like Lock on a forum thread, stay
+  visible. Pressing one opens the setup or the check, then the action runs.
+- The rest of the site works as before.
 - What staff set up is at `/settings/security`.
 - Critical actions ask again, then stay quiet for 30 minutes on that session.
   Role changes and two-step resets ask every time. The list is
   `apps/server/src/lib/critical-actions.ts`; a new staff route counts as
   critical until it is listed as routine.
-- It covers the website and the API. Rights inside the game follow the Steam
+- It covers the website, the launcher and the API. The launcher opens the page
+  in the browser and goes on after it. Rights inside the game follow the Steam
   account itself. If somebody's Steam account is taken over, remove their role
   on the Team page first: that takes their game rights away too.
-- Once the deadline has passed, a Steam sign-in alone cannot set up the first
-  method. That needs an open setup time: 3 days from a new staff role, from an
-  owner's reset or "Allow two-step setup" on the Team page, or from the server
-  step below. Somebody who removes their own last method has 60 minutes.
 - Automated jobs use their own keys (`JOBS_SECRET`, game server tokens, the
   trade bot's signature) and are never asked.
+
+## The first setup
+
+1. A Steam sign-in from the last 10 minutes. The page has the button for it.
+2. When the account has a confirmed email, the one-time code sent there. It
+   works for 15 minutes, only in the browser that asked for it. Accounts
+   without a confirmed email, and a site without email, skip this step.
+3. An authenticator app or a passkey, then ten recovery codes.
+
+The person gets a message, the other owners get one too, and it is in the
+staff log. Adding or removing a method later needs one that is set up already.
 
 ## Lost phone
 
@@ -26,7 +42,8 @@ route. Players are not asked.
    add a new method and make new codes.
 2. No codes left: an owner opens the Team page and resets the person's
    two-step sign-in with a reason, after checking that it is really them. The
-   person is signed out everywhere and has 3 days to set it up again.
+   person is signed out everywhere and sets it up again on the next staff page
+   they open.
 3. An owner lost everything: use the server step below. The site cannot reset
    an owner, so one stolen owner session cannot lock out another owner. That
    stays so for 7 days after somebody stops being an owner.
@@ -46,9 +63,9 @@ two_step --reset <SteamID64> --reason "lost phone"
 two_step --reset <SteamID64> --reason "lost phone" --write
 ```
 
-It also works for an owner who missed the deadline and never had a second
-step. After the reset, sign in with Steam in the next 3 days and set up a new
-method within 10 minutes of signing in. The reset is written to the staff log.
+After the reset, sign in with Steam and open any staff page. For 24 hours the
+setup does not ask for the code by email, in case the inbox is lost too. The
+reset is written to the staff log.
 
 If the second step itself is broken, switch the rule off for everyone. What
 people set up stays, and the servers follow within 30 seconds.
@@ -67,15 +84,11 @@ reset the accounts that need it, switch it on again.
 
 ## Switching the rule on
 
-Every owner sets up a second step first; the status warns while none has. It
-also counts owner roles that end on a date: the only owner's must not.
-
 ```sh
-two_step --start --write
+two_step --on
+two_step --on --write
 ```
 
-This gives everyone who is staff at that moment three days and sends them a
-message. Anyone who becomes staff later sets it up before their first staff
-page. Move the deadline with `--enforce-at <date>` or `--enforce-at now`.
-After a move to a later date, somebody whose own 3 days ran out before has no
-"Allow two-step setup" button until that date: use `--reset` for them.
+It works at once, and staff without a second step get a message. Nobody has to
+prepare anything: they set it up the next time they open a staff page. The
+status also counts owner roles that end on a date: the only owner's must not.

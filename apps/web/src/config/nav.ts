@@ -41,8 +41,7 @@ export const PLAY_HREF = "/servers";
  * empty and gone. Each href is an item of `navGroups`. No "/servers": the
  * rail's blue Play button and the phone's lightning button open the server
  * list (rail-play.tsx, bottom-tabs.tsx). The player can hide and move each
- * row (Customise); a row that moved out of this list drops out of their
- * saved order by itself (arrangeSection keeps known rows only).
+ * row (Customise), also into the account menu (config/nav-places.ts).
  */
 export const PRIMARY_NAV_HREFS: readonly string[] = [
 	"/guilds",

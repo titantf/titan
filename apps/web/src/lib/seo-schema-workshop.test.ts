@@ -112,6 +112,37 @@ describe("workshop", () => {
 		expect(schema.isHiddenSubmission(submission)).toBe(false);
 	});
 
+	test("a mission says its map, waves and difficulty", () => {
+		const mission = {
+			...submission,
+			mission: {
+				map: "mvm_decoy",
+				needsRafmod: true,
+				tier: "advanced",
+				waveList: [
+					{ credits: 400, robots: 12, tanks: 0 },
+					{ credits: 600, robots: 20, tanks: 1 },
+				],
+			},
+			submission: {
+				...submission.submission,
+				result: "changes",
+				type: "Mission",
+			},
+		} as unknown as WorkshopDetail;
+		expect(schema.workshopDescription(mission, "Night shift.")).toBe(
+			"Mission by Scout in the titan.tf workshop, waiting for changes. 2 waves on mvm_decoy, Advanced difficulty, needs rafmod. Night shift."
+		);
+		const node = schema.submissionNode(mission, "Night shift.");
+		expect(node.genre).toBe("Mission");
+		expect(node.keywords).toBe(
+			"Mann vs. Machine, mvm_decoy, Advanced difficulty"
+		);
+		expect(
+			schema.submissionNode(submission, "A hat.").keywords
+		).toBeUndefined();
+	});
+
 	test("collection lists only visible submissions", () => {
 		const detail = {
 			collection: {

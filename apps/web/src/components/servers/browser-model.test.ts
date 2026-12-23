@@ -326,6 +326,16 @@ describe("filters", () => {
 		expect(ids(visibleRows(rows, { ...all, kind: "new" }))).toEqual(["2"]);
 	});
 
+	test("the idle server has its own tab", () => {
+		const idle = toRows(
+			[server(1, { map: "achievement_engineer", tags: ["idle"] })],
+			new Map()
+		);
+		expect(kindsPresent(idle)).toEqual([
+			{ count: 1, key: "idle", label: "Idle" },
+		]);
+	});
+
 	test("the URL's region slug maps to the region servers carry", () => {
 		expect(regionIdOf("asia")).toBe("SEA");
 		expect(regionIdOf("eu")).toBe("EU");

@@ -126,7 +126,7 @@ export function PickerToolbar<T extends PickerItem>({
 					/>
 					<Input
 						aria-label="Search items"
-						className="pr-8 pl-8"
+						className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
 						enterKeyHint="search"
 						onChange={(e) => set({ search: e.target.value })}
 						onKeyDown={(e) => {
@@ -136,7 +136,7 @@ export function PickerToolbar<T extends PickerItem>({
 								e.preventDefault();
 							}
 						}}
-						placeholder="Search by name or type"
+						placeholder="Search name or type"
 						type="search"
 						value={query.search}
 					/>

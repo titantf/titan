@@ -22,6 +22,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { asShown } from "../../lib/staff-buttons";
 import { guildPostAccess, guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
@@ -251,7 +252,7 @@ export async function serializePosts(
 		guilds,
 		items,
 		liked: new Set(liked.map((l) => String(l.postId))),
-		moderator: isModerator(viewer),
+		moderator: isModerator(asShown(viewer)),
 		news,
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),

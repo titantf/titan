@@ -71,6 +71,8 @@ const supplyOfferSchema = new Schema(
 		price: { min: 1, required: true, type: Number },
 		/** Put up by the daily rotation (supply-drop.ts); null = by staff. */
 		rotation: { default: null, enum: ["drop", "deal"], type: String },
+		/** When staff last put more units on sale: it is new again (#1559). */
+		restockedAt: { type: Date },
 		/** Set when the last unit was taken, cleared when a unit comes back. */
 		soldOutAt: { default: null, type: Date },
 		sort: { default: 0, type: Number },
