@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@hype/contracts": "workspace:*",
-    "mongoose": "9.13.1",
+    "mongoose": "9.13.3",
     "zod": "catalog:"
   },
   "devDependencies": {

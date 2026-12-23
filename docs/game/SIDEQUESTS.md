@@ -101,8 +101,10 @@ the match.
   health (escort: 300 + 75 a teammate, up to 1500; protect: 400 + 50 a teammate, up to 1200).
   They leave when the quest ends. The Civilian walks a nav mesh path (VScript
   `GetNavAreasFromBuildPath`) while a teammate is within 350 units, and only then.
-- Escort uses the real Civilian model from the Titan content pack
-  (`models/player/civilian/civilian.mdl` and its skins in `materials/models/player/civilian_vip`).
+- Escort uses the real Civilian fitted to the Engineer's bones, so he walks, falls and dies like a
+  merc (`models/player/civilian/civilian_engineer.mdl`, made by `scripts/game/fitted_models.py`, on the
+  server from `setup-golden.sh`; his materials are in `materials/models/player/civilian_vip`, #1591).
+  The mesh in the content pack has no animations: a model like that is refused with an error.
   Players with the pack have it already; the others download it from FastDL when they join
   (21 files, about 12 MB compressed, once). Escort is skipped while
   `titan_sidequests_civilian_model` does not exist on the server: stock TF2 ships no Civilian
@@ -284,7 +286,7 @@ team's contributors are paid.
 | `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |
 | `titan_sidequests_fort_hit_cap` | `2` | Most damage one hit does to a fort, in percent of its max health; 0 turns the cap off (#1091). |
 | `titan_sidequests_fort_damage_cap` | `5` | Most damage a fort takes in one second, in percent of its max health; 0 turns the cap off. |
-| `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
+| `titan_sidequests_civilian_model` | `models/player/civilian/civilian_engineer.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no contract running, the round running (no waiting for
 players, no setup time), and the map and mode not blocked. On MvM between waves a draw can only

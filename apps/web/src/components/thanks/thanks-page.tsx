@@ -15,7 +15,7 @@ import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
 
 import { scrollBehavior } from "@/lib/a11y";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { GroupPhoto } from "./group-photo";
 import { GuestCard } from "./guest-card";

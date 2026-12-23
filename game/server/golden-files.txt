@@ -1,10 +1,46 @@
 # The Golden and Ice skins' class models (titantf/titan#1346, #1487): the nine stock class models pointed at a gold
-# and an ice statue material, made by scripts/game/golden-models.py (.github/workflows/golden-models.yml puts them on
+# and an ice statue material, and the Civilian and the Yeti fitted to each class (#1591), made by scripts/game/golden-models.py (.github/workflows/golden-models.yml puts them on
 # the FastDL). setup-golden.sh fetches them from the FastDL into tf/custom/titan-golden, each checked against its git
 # blob hash, and titan-cosmetics adds them to the downloads table. One per line, tab separated:
-# <git blob SHA-1>\t<bytes>\t<path below tf/>. Made from the TF2 class models of 22 Dec 2026.
+# <git blob SHA-1>\t<bytes>\t<path below tf/>. Made from the TF2 class models of 23 Dec 2026.
 9a991310011b400570ca95018ed6c566e055eb24	383	materials/models/titan/gold/gold.vmt
 5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
+94f62cf4de75cbe2b89afe34f83cfd31b536ffba	155813	models/player/civilian/civilian_demo.dx90.vtx
+a0bd76d6365b2a5ee0eb3c605668738533c31fc9	1246800	models/player/civilian/civilian_demo.mdl
+fde1681da6ffe137d2d16d396a7ffd6250b8b0b9	17969	models/player/civilian/civilian_demo.phy
+f0ab77438b0da345f30d5ce0d9b082ebc86bfb89	519936	models/player/civilian/civilian_demo.vvd
+ab9a2f859ee46100afe26834cdb26afa3fa9619d	155813	models/player/civilian/civilian_engineer.dx90.vtx
+e8308767b7dc72fd772a6bc67d6bfaf947006272	925088	models/player/civilian/civilian_engineer.mdl
+036c2fe418cafbde6882f87fd3309c2681e4df34	22160	models/player/civilian/civilian_engineer.phy
+7d2f35f58098fbddc2d82949063b342f8a097db0	519936	models/player/civilian/civilian_engineer.vvd
+790348fce2aa17eabf9cd4cb64ef1abdb8c61439	155813	models/player/civilian/civilian_heavy.dx90.vtx
+caba2d6f93479fe2edab9411cff22fb0af512baf	903664	models/player/civilian/civilian_heavy.mdl
+de66fcc492e1df830de3eba124add62d56112137	28264	models/player/civilian/civilian_heavy.phy
+25b558c3d0a3fe41fc0e84cb6b962243f6c2f8a5	519936	models/player/civilian/civilian_heavy.vvd
+3f879110c83c63a74da0a936e114ae294cd41913	155813	models/player/civilian/civilian_medic.dx90.vtx
+0f76e8ec40bbb98622384eed5e842b42a3c02450	967264	models/player/civilian/civilian_medic.mdl
+ef61926f0ebd1ff442c8c5783d3da53c90011eaf	26088	models/player/civilian/civilian_medic.phy
+50c3697a17d52c31bf44a42f0117627b7fc7ab98	519936	models/player/civilian/civilian_medic.vvd
+1818d017324f34a0d9e820eb00c8e5c5294141f5	155813	models/player/civilian/civilian_pyro.dx90.vtx
+f287836b32001c61e1b1ff8ff38629c674503a80	104832	models/player/civilian/civilian_pyro.mdl
+212462c5364a9a7708c6eb60efb82b34e9a93c08	18238	models/player/civilian/civilian_pyro.phy
+ab0959632c8124252cb52140244aa3e33260618f	519936	models/player/civilian/civilian_pyro.vvd
+3f03997599ab34cdaa5ab47137f5360309d1422d	155813	models/player/civilian/civilian_scout.dx90.vtx
+5008ac299de463f6e1cf5e5e007dc60aae38d35c	614080	models/player/civilian/civilian_scout.mdl
+de4393c6b1c95113dc21e3f7c12d9b493a358de9	19162	models/player/civilian/civilian_scout.phy
+77274e2afe9f804c9b0b56be79de1ed9f702a2fa	519936	models/player/civilian/civilian_scout.vvd
+48cf8c67c86169908e700c9e44f85ee352a3c9d8	155813	models/player/civilian/civilian_sniper.dx90.vtx
+26fdd8f061554a78fb86740a3b5ef5928ed73b53	1197088	models/player/civilian/civilian_sniper.mdl
+70e0c6f5c47b406a1a17274573463f831fe4167e	21589	models/player/civilian/civilian_sniper.phy
+0202f2d57647c37a5af618c9c13fef9d6f74b5d4	519936	models/player/civilian/civilian_sniper.vvd
+72b59f53ad052b42371d9565b3a25970d074c2b7	155813	models/player/civilian/civilian_soldier.dx90.vtx
+67b295dc4fc4217b0000360137eac372f5bd9ffc	1056384	models/player/civilian/civilian_soldier.mdl
+d6eafc99113df4b397b8b616c8254fc5e124814c	21113	models/player/civilian/civilian_soldier.phy
+f051626653b87e4d502b5e55c5c11829cd8e861f	519936	models/player/civilian/civilian_soldier.vvd
+3f8c1db8f5532ddf56422ae78e044efb59855d03	155813	models/player/civilian/civilian_spy.dx90.vtx
+6155d3c4c071d628b94b685c7304af39bffe4a51	979920	models/player/civilian/civilian_spy.mdl
+cf046437de8750e54018188288c1e81ac41b1218	28927	models/player/civilian/civilian_spy.phy
+fcdd2fe34706f82cc465962d7686d06a8afafee8	519936	models/player/civilian/civilian_spy.vvd
 93f740c04f8e8e26696551344d8273cc7b5caee8	295550	models/titan/gold/demo.dx90.vtx
 33f4463b22b11e15f18084a19989c7c2e188a625	1244412	models/titan/gold/demo.mdl
 fb2b43f3c1be8d6b7763acad954c7ce8cbb3bd78	17969	models/titan/gold/demo.phy
@@ -77,3 +113,39 @@ f249593d2cd49a52f76769469578ed9ed1f67544	616528	models/titan/ice2/soldier.vvd
 5d6e4ed442d4ded78fe3cc3eeb56f29389993bce	977544	models/titan/ice2/spy.mdl
 15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/ice2/spy.phy
 4953baaabde5d46337d0ac1e0e44e2bd47c89be5	332016	models/titan/ice2/spy.vvd
+facd5a03c6f09830374d6c0b5a4011810b812c0d	79785	models/titan/yeti/yeti_demo.dx90.vtx
+39068f9bc63666f17e78a5a170df2b6c01e22981	1246816	models/titan/yeti/yeti_demo.mdl
+ed2c38723ecb155c6572cf026c34e3e1e72f3d7d	17969	models/titan/yeti/yeti_demo.phy
+10099ebb99ee90fb01e82b56934869bc28e4601c	262912	models/titan/yeti/yeti_demo.vvd
+83eca219edb72ff9498c3c020f47bd44feae792c	79785	models/titan/yeti/yeti_engineer.dx90.vtx
+42ed551dfe1ac0fa4aa3780ef4644b654f89d59f	925120	models/titan/yeti/yeti_engineer.mdl
+3db2c0c8f0aaa27b63e9c4b7264f71ff83532969	22160	models/titan/yeti/yeti_engineer.phy
+1ef302af07f8f4bc0519c318c897782484eec971	262912	models/titan/yeti/yeti_engineer.vvd
+f362a27c2fdc869689400004e2b49342b62eadfa	79785	models/titan/yeti/yeti_heavy.dx90.vtx
+6df2a35295eb86823236a59c5e4acfd4a4a88c78	903808	models/titan/yeti/yeti_heavy.mdl
+f5be2f179494ea3fc75612b3f1364dd716a74178	28264	models/titan/yeti/yeti_heavy.phy
+ad16a03ef78cdadf1cfb1dd51bb01407cb5ab15d	262912	models/titan/yeti/yeti_heavy.vvd
+a602d8ae326c4ed8ce2a4eee761b3b182f66c752	79785	models/titan/yeti/yeti_medic.dx90.vtx
+b7bade919ab77b6d265718b9d832d4021b29d1ab	967472	models/titan/yeti/yeti_medic.mdl
+be5147dacd11bbdfcc953e87b199743581f3746e	26088	models/titan/yeti/yeti_medic.phy
+8c8c9801425420b8d80f7d13ecfb4d5137a252b2	262912	models/titan/yeti/yeti_medic.vvd
+a1cf283f34aeef0624046f001e99cd451d147b69	79785	models/titan/yeti/yeti_pyro.dx90.vtx
+26bd89513ceb70f1982483e3763c8d346f905b95	104432	models/titan/yeti/yeti_pyro.mdl
+57d73a518a564944356e38923b5bb117e6fb7608	18238	models/titan/yeti/yeti_pyro.phy
+c091d335f0987a86f7be66e3c475a6ed6bae83cc	262912	models/titan/yeti/yeti_pyro.vvd
+eee8eb06fe733d43a6858dda262415aea1cb0309	79785	models/titan/yeti/yeti_scout.dx90.vtx
+6ecf9bb417a83495c07be360f90435edd09c8dec	614176	models/titan/yeti/yeti_scout.mdl
+24f3c3946c92103969ef3bc180e765420bd0ce8b	19162	models/titan/yeti/yeti_scout.phy
+230c1e0b894a7d04fecb3704876a19c4c6394f63	262912	models/titan/yeti/yeti_scout.vvd
+3fe99908ebab232962d85648727eb40d44d2c89e	79785	models/titan/yeti/yeti_sniper.dx90.vtx
+d4b17bb278cae48c75454970ded92755f42ed3b5	1197344	models/titan/yeti/yeti_sniper.mdl
+6796040bf3d31763b11d7c31f84742dc8800a8e8	21589	models/titan/yeti/yeti_sniper.phy
+bfe1809b54a340b0eace7e587e98b3a5c306ae29	262912	models/titan/yeti/yeti_sniper.vvd
+071f8cdcabd1ad8dd08f34d4871a4c0d5662c27b	79785	models/titan/yeti/yeti_soldier.dx90.vtx
+907a714491460d7567c547c8ea1b280f134319d9	1056480	models/titan/yeti/yeti_soldier.mdl
+90a3a4058f059cd45a89f811de03b5180dde8e94	21113	models/titan/yeti/yeti_soldier.phy
+959111ecdf2de143314ed0568f516a5728ce5849	262912	models/titan/yeti/yeti_soldier.vvd
+b18e50a10a99658db9183e1e295e11b45666ed71	79785	models/titan/yeti/yeti_spy.dx90.vtx
+330317a9662e8c6e55f3c0386841916bc444e65e	980032	models/titan/yeti/yeti_spy.mdl
+21c323d37e9b5d3dbb13b473e8bf665c90f2c2a2	28927	models/titan/yeti/yeti_spy.phy
+a4e1c8aa7628ed454d01a8bdf6a0e60eb01d9484	262912	models/titan/yeti/yeti_spy.vvd

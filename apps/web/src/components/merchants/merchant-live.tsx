@@ -5,21 +5,35 @@
 // page's first load.
 
 import { merchantById } from "@hype/contracts/merchants";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 import {
-	bankNews,
+	campaignNews,
+	communityNews,
 	contractsNews,
+	dailyNews,
+	mineNews,
+	teamNews,
+	workshopNews,
+} from "./handler-news";
+import { type HandlerTopic, handlerTopic } from "./handler-topics";
+import {
+	bankNews,
+	type MerchantNews,
 	marketNews,
 	supplyNews,
 } from "./merchant-events";
 import {
 	useBankFeed,
+	useCampaignFeed,
 	useContractsFeed,
+	useHandlerFact,
 	useMarketFeed,
 	useSupplyFeed,
+	useTeamFeed,
 } from "./merchant-feeds";
 import { readMemory } from "./merchant-memory";
 import { MerchantScene } from "./merchant-scene";
@@ -46,14 +60,42 @@ export function BrokerLive() {
 	);
 }
 
-export function HandlerLive() {
+/** What he can say about each contracts page; null until its data is in. */
+function useHandlerNews(): Record<HandlerTopic, MerchantNews[] | null> {
+	const { data: me } = useMe();
 	const hub = useContractsFeed();
+	// `me` is null for a visitor, whose Campaign tab has no data to wait for.
+	const campaigns = useCampaignFeed();
+	const viewed = me === null ? null : campaigns;
+	const team = useTeamFeed();
+	const community = useHandlerFact("community");
+	const workshop = useHandlerFact("workshop");
+	const mine = useHandlerFact("mine");
 	// The contracts he told about before this visit are not new any more.
 	const [seen] = useState(() => new Set(readMemory("handler").seen));
+	return {
+		bounties: hub ? contractsNews(hub, seen) : null,
+		campaign: viewed === undefined ? null : campaignNews(viewed),
+		community: community.fact
+			? communityNews(community.fact, community.at)
+			: null,
+		daily: hub ? dailyNews(hub) : null,
+		mine: mine.fact ? mineNews(mine.fact) : null,
+		team: team ? teamNews(team) : null,
+		workshop: workshop.fact ? workshopNews(workshop.fact) : null,
+	};
+}
+
+/** On every contracts page: he stays while the page under him changes. */
+export function HandlerLive() {
+	const topic = handlerTopic(usePathname());
+	const news = useHandlerNews();
 	return (
 		<MerchantScene
+			compact
 			merchant={HANDLER}
-			news={hub ? contractsNews(hub, seen) : null}
+			news={topic ? news[topic] : null}
+			topic={topic ?? undefined}
 		/>
 	);
 }

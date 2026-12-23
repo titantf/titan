@@ -41,8 +41,9 @@ function MapThumb({
 }
 
 /**
- * Where a new map started on the channel's server: a thin rule with the map,
- * its mode and the time in a pill in the middle (separator with a label).
+ * Where a new map started on the channel's server (or is about to, #1513): a
+ * thin rule with the map, its mode and the time in a pill in the middle
+ * (separator with a label).
  */
 export function MapChangeMarker({
 	change,
@@ -63,7 +64,11 @@ export function MapChangeMarker({
 				title={change.mode ? `${change.map} · ${change.mode}` : change.map}
 			>
 				<MapThumb compact={compact} thumbnail={change.thumbnail} />
-				<span className="sr-only">Map changed to</span>
+				{change.phase === "changing" ? (
+					<span className="shrink-0">Changing to</span>
+				) : (
+					<span className="sr-only">Map changed to</span>
+				)}
 				{/* On a narrow screen the mode gives up its room first, so the map name stays readable. */}
 				<span className="max-w-[60%] shrink-0 truncate font-medium text-foreground">
 					{change.map}
@@ -88,8 +93,9 @@ export function MapChangeMarker({
 
 /**
  * A public server moved to a new map (global channel): a centred system line
- * like the join/leave lines, "<server> changed map to <map>", with a link
- * that joins the server in Team Fortress 2.
+ * like the join/leave lines, "<server> is changing to <map>" and then
+ * "<server> changed map to <map>", with a link that joins the server in Team
+ * Fortress 2.
  */
 export function MapChangeLine({
 	change,
@@ -106,7 +112,7 @@ export function MapChangeLine({
 			<MapThumb compact thumbnail={change.thumbnail} />
 			<span className="min-w-0 [overflow-wrap:anywhere]">
 				<span className="font-medium text-foreground">{server.name}</span>{" "}
-				changed map to{" "}
+				{change.phase === "changing" ? "is changing to" : "changed map to"}{" "}
 				<span
 					className="font-medium text-foreground"
 					title={change.mode ? `${change.map} · ${change.mode}` : change.map}

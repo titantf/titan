@@ -3,4 +3,3 @@ import { mongoose } from "@hype/db";
 
 export const { ObjectId } = mongoose.Types;
 export type ObjectId = mongoose.Types.ObjectId;
-export type QueryFilter<T> = mongoose.QueryFilter<T>;

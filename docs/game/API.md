@@ -1093,6 +1093,21 @@ Payload:
             }
           ]
         },
+        "tradeAds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "unreadNotifications": {
           "anyOf": [
             {
@@ -1519,6 +1534,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "score": {
       "type": "number"
     },
+    "showAds": {
+      "type": "boolean"
+    },
     "siteRole": {
       "type": "string"
     },
@@ -1599,6 +1617,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "plus",
     "rebirth",
     "score",
+    "showAds",
     "siteRole",
     "steamId",
     "title",
@@ -1877,6 +1896,9 @@ Hot paths: none
     "tips": {
       "type": "boolean"
     },
+    "tradeAds": {
+      "type": "boolean"
+    },
     "unreadNotifications": {
       "type": "boolean"
     },
@@ -1963,6 +1985,7 @@ Hot paths: none
     "targetHudSpawn",
     "thirdPerson",
     "tips",
+    "tradeAds",
     "unreadNotifications",
     "voiceChat",
     "volume",

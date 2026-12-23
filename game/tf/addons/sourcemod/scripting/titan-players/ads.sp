@@ -1,83 +1,112 @@
-// titan-players: MOTD advertisement panels (legacy base.titan, "Titan 2 - Base
-// Operations"). Every `titan_motd_ad_interval` seconds the primary ad page is
-// loaded in a hidden MOTD, the secondary one 80 s later; a player in an MvM
-// upgrade zone is retried 5 s later. The ad network URLs are cvars (empty =
-// off) instead of hard-coded account ids, and the player's IP is no longer
-// sent to the ad network. Timers are per player userid and never stack (the
-// legacy 5 s retries inside a repeating timer piled up). The unused GSA
-// panel is dropped.
+// titan-players: the ad window (#953). One ad page, `titan_motd_ad_url`, in the
+// MOTD window, only between rounds or waves: it opens a few seconds after a
+// round or wave ends and is closed when the next one starts, so it never covers
+// a fight. At most one per player per `titan_motd_ad_interval` seconds.
+// Off while the address is empty.
+//
+// Who never gets one: Titan+ members, players under 18 and players whose
+// snapshot is not loaded (`profile.showAds` is only true for the rest), anyone
+// with a menu open or in an MvM upgrade zone, and anyone who turned HTML pages
+// off in TF2. The window is always visible and named as an ad in chat: ad
+// networks do not allow hidden pages, which is what the legacy plugin loaded.
 
-static ConVar g_cvAdPrimary;
-static ConVar g_cvAdSecondary;
+#define ADS_OPEN_DELAY 3.0   // the round result shows first
+
+static ConVar g_cvAdUrl;
 static ConVar g_cvAdInterval;
-static Handle g_hAdTimer[MAXPLAYERS + 1];
+static bool s_bAdsBreak;                     // between two rounds or waves
+static int s_iAdUser[MAXPLAYERS + 1];        // userid `s_iAdAt` belongs to
+static int s_iAdAt[MAXPLAYERS + 1];          // GetTime() of the player's last ad
+static bool s_bAdOpen[MAXPLAYERS + 1];
 
 void Ads_Init()
 {
-	g_cvAdPrimary = CreateConVar("titan_motd_ad_url", "", "Primary MOTD ad page (hidden panel; \"\" = off)");
-	g_cvAdSecondary = CreateConVar("titan_motd_ad_url2", "", "Secondary MOTD ad page, 80 s after the primary (\"\" = off)");
-	g_cvAdInterval = CreateConVar("titan_motd_ad_interval", "100", "Seconds between MOTD ads", _, true, 30.0);
+	g_cvAdUrl = CreateConVar("titan_motd_ad_url", "", "Ad page shown between rounds in a visible window, never to Titan+ or under 18s (\"\" = off)");
+	g_cvAdInterval = CreateConVar("titan_motd_ad_interval", "900", "Least seconds between two ads for one player", _, true, 300.0);
+	HookEvent("teamplay_round_win", Event_AdsBreak, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_complete", Event_AdsBreak, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_start", Event_AdsFight, EventHookMode_PostNoCopy);
+	HookEvent("mvm_begin_wave", Event_AdsFight, EventHookMode_PostNoCopy);
+	AddCommandListener(Listener_AdClosed, "closed_htmlpage");
 }
 
-void Ads_OnClientPutInServer(int client)
+void Ads_OnMapStart()
 {
-	if (IsFakeClient(client))
-	{
-		return;
-	}
-	Ads_Schedule(client, g_cvAdInterval.FloatValue, 0);
+	s_bAdsBreak = false;
 }
 
 void Ads_OnDisconnect(int client)
 {
-	if (g_hAdTimer[client] != null)
-	{
-		KillTimer(g_hAdTimer[client]);
-		g_hAdTimer[client] = null;
-	}
+	s_bAdOpen[client] = false;
 }
 
-/** `which`: 0 primary, 1 secondary. */
-static void Ads_Schedule(int client, float delay, int which)
+public void Event_AdsBreak(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_hAdTimer[client] != null)
-	{
-		KillTimer(g_hAdTimer[client]);
-	}
-	DataPack pack;
-	g_hAdTimer[client] = CreateDataTimer(delay, Timer_Ad, pack);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(which);
-}
-
-public Action Timer_Ad(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int which = pack.ReadCell();
-	if (client == 0 || g_hAdTimer[client] != timer)
-	{
-		return Plugin_Stop;
-	}
-	g_hAdTimer[client] = null;
-	if (GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 1)
-	{
-		Ads_Schedule(client, 5.0, which);
-		return Plugin_Stop;
-	}
+	s_bAdsBreak = true;
 	char url[256];
-	(which == 0 ? g_cvAdPrimary : g_cvAdSecondary).GetString(url, sizeof(url));
+	g_cvAdUrl.GetString(url, sizeof(url));
 	if (url[0] != '\0')
 	{
-		Players_HiddenUrl(client, url);
+		CreateTimer(ADS_OPEN_DELAY, Timer_AdsOpen, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
-	if (which == 0)
+}
+
+/** The next round or wave starts: every ad still open closes. */
+public void Event_AdsFight(Event event, const char[] name, bool dontBroadcast)
+{
+	s_bAdsBreak = false;
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		Ads_Schedule(client, 80.0, 1);
+		if (s_bAdOpen[client] && Players_IsHuman(client))
+		{
+			Titan_CloseMOTD(client);
+		}
+		s_bAdOpen[client] = false;
 	}
-	else
+}
+
+public Action Listener_AdClosed(int client, const char[] command, int argc)
+{
+	s_bAdOpen[client] = false;
+	return Plugin_Continue;
+}
+
+public Action Timer_AdsOpen(Handle timer)
+{
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		Ads_Schedule(client, g_cvAdInterval.FloatValue, 0);
+		if (Ads_MayShow(client))
+		{
+			QueryClientConVar(client, "cl_disablehtmlmotd", Ads_OnPagesQueried, GetClientUserId(client));
+		}
 	}
 	return Plugin_Stop;
+}
+
+/** Every rule but the player's own HTML pages setting, which only the client knows. */
+static bool Ads_MayShow(int client)
+{
+	return s_bAdsBreak && Players_IsHuman(client) && g_Player[client].showAds && !Plus_IsActive(client)
+		&& GetClientMenu(client) == MenuSource_None && GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 0
+		&& (s_iAdUser[client] != GetClientUserId(client) || GetTime() - s_iAdAt[client] >= g_cvAdInterval.IntValue);
+}
+
+public void Ads_OnPagesQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
+{
+	// The answer takes a moment: the round may have started meanwhile.
+	if (GetClientOfUserId(userId) != client || result != ConVarQuery_Okay || StringToInt(cvarValue) != 0 || !Ads_MayShow(client))
+	{
+		return;
+	}
+	char url[256];
+	g_cvAdUrl.GetString(url, sizeof(url));
+	if (url[0] == '\0')
+	{
+		return;
+	}
+	s_iAdUser[client] = userId;
+	s_iAdAt[client] = GetTime();
+	s_bAdOpen[client] = true;
+	Titan_ShowMOTD(client, "Advertisement", url, true);
+	PrintToChat(client, "%s Advertisement. Close it any time. Titan+ members see no ads: %stitan.tf/plus", CHAT_TAG, C_BLUE);
 }

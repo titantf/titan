@@ -1,6 +1,6 @@
 // When a merchant speaks: hello once a day, then the page's top news, a new
-// line only when the news changes and never on top of the last one; answers
-// to a click, a hover and his easter egg. No React: the scene calls it.
+// line only when the news changes and never on top of the last one (another
+// page under him is worth a word at once); answers to a click, a hover and his easter egg. No React: the scene calls it.
 
 import type { Merchant } from "@hype/contracts/merchants";
 
@@ -33,7 +33,8 @@ export interface MerchantVoice {
 	/** His easter egg turned on or off. */
 	egg: (on: boolean) => void;
 	greet: () => void;
-	hear: (news: readonly MerchantNews[] | null) => void;
+	/** The page's news; `topic` is the page, when he stands above several. */
+	hear: (news: readonly MerchantNews[] | null, topic?: string) => void;
 	hover: () => void;
 }
 
@@ -50,6 +51,9 @@ export function createVoice(
 	let waiting = "";
 	let timer = 0;
 	let fallback = 0;
+	let about = "";
+	/** On to another page, and he has not said a word about it yet. */
+	let moved = false;
 
 	const remember = (patch: Partial<MerchantMemory>) => {
 		memory = { ...memory, ...patch };
@@ -57,6 +61,7 @@ export function createVoice(
 	};
 	const say = (text: string) => {
 		saidAt = Date.now();
+		moved = false;
 		last = text;
 		show(text);
 	};
@@ -71,6 +76,22 @@ export function createVoice(
 		say(text);
 		if (news.seen && !memory.seen.includes(news.seen)) {
 			remember({ seen: [...memory.seen, news.seen] });
+		}
+	};
+	/** The page under him changed: what he said was about the last one. */
+	const turnTo = (topic: string) => {
+		moved = about !== "";
+		about = topic;
+		told = "";
+		waiting = "";
+		window.clearTimeout(timer);
+		if (moved) {
+			window.clearTimeout(fallback);
+			fallback = window.setTimeout(() => {
+				if (moved) {
+					hello();
+				}
+			}, FALLBACK_MS);
 		}
 	};
 
@@ -99,14 +120,17 @@ export function createVoice(
 				}
 			}, FALLBACK_MS);
 		},
-		hear: (news) => {
+		hear: (news, topic = "") => {
+			if (topic !== about) {
+				turnTo(topic);
+			}
 			const top = news?.[0];
 			if (!top || top.key === told || top.key === waiting) {
 				return;
 			}
 			window.clearTimeout(timer);
 			waiting = top.key;
-			const wait = Math.max(0, saidAt + GAP_MS - Date.now());
+			const wait = moved ? 0 : Math.max(0, saidAt + GAP_MS - Date.now());
 			timer = window.setTimeout(() => tell(top), wait);
 		},
 		hover: () => {

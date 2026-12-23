@@ -15,13 +15,14 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { formatDateTime } from "@/lib/format";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
-import { EmoteText } from "./emote-text";
 import {
 	type BubblePosition,
 	type BubbleSide,
 	bubblePosition,
 	originText,
+	presenceText,
 } from "./message-groups";
+import { MessageText } from "./message-text";
 
 /** The page's bubbles, or the mini chat's smaller ones. */
 export type BubbleSize = "default" | "compact";
@@ -161,7 +162,12 @@ export function MessageGroup({
 								title={formatDateTime(m.createdAt)}
 							>
 								<span className="sr-only">{own ? "You" : author.name}: </span>
-								<EmoteText emotes={emotes} text={m.message} />
+								<MessageText
+									emotes={emotes}
+									mentions={m.mentions}
+									own={own}
+									text={m.message}
+								/>
 							</p>
 							{canModerate ? (
 								<Button
@@ -189,18 +195,37 @@ export function MessageGroup({
 	);
 }
 
-/** "Name joined Server." as a small centred line. */
+/**
+ * "Name joined Server." as a small centred line; the name links to the
+ * profile. Many at once are one line: "5 players joined Server."
+ */
 export function PresenceLine({ ev }: { ev: ChatPresence }) {
-	const verb = ev.kind === "join" ? "joined" : "left";
+	const { author, count } = ev;
 	return (
-		<p className="flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
-			<span aria-hidden="true">
-				<AuthorAvatar author={ev.author} className="size-4" size="sm" />
+		<p
+			className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-center text-muted-foreground text-xs"
+			data-slot="presence-line"
+		>
+			{count ? (
+				<span>{count} players</span>
+			) : (
+				<>
+					<span aria-hidden="true">
+						<AuthorAvatar author={author} className="size-4" size="sm" />
+					</span>
+					<PlayerLink
+						className="font-medium text-foreground hover:underline"
+						steamId={author.steamId}
+						tapOpensCard
+					>
+						{author.name}
+					</PlayerLink>
+					<LevelPill author={author} />
+				</>
+			)}
+			<span className="min-w-0 [overflow-wrap:anywhere]">
+				{presenceText(ev)}.
 			</span>
-			{ev.author.name}
-			<LevelPill author={ev.author} />
-			{verb}
-			{ev.serverName ? ` ${ev.serverName}` : ""}.
 		</p>
 	);
 }

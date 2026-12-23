@@ -4,6 +4,7 @@ import {
 	checkMerchants,
 	fillLine,
 	gameLineLength,
+	MERCHANT_DATA,
 	MERCHANT_EVENT_INFO,
 	MERCHANT_EVENTS,
 	MERCHANT_GAME_EVENTS,
@@ -14,13 +15,12 @@ import {
 	pickOne,
 	placeholdersOf,
 } from "./merchants";
-import data from "./merchants.json";
 
-const broken = () => structuredClone(data) as { merchants: unknown[] };
+const broken = () => structuredClone(MERCHANT_DATA) as { merchants: unknown[] };
 
-describe("merchants.json", () => {
+describe("the merchant files", () => {
 	test("is valid", () => {
-		expect(checkMerchants(data)).toEqual([]);
+		expect(checkMerchants(MERCHANT_DATA)).toEqual([]);
 	});
 
 	test("lists each merchant once, on its own page", () => {

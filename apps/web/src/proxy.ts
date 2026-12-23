@@ -38,6 +38,9 @@ import { statusPageHtml } from "@/lib/status-html";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+/** The page the game servers open when a player joins (app/(ingame)/welcome). */
+const JOIN_PAGE = "/welcome";
+
 /**
  * The request id for this hop: the client's `X-Request-Id` only when it is a
  * short opaque token (else a fresh one). Pages forward it to the API from
@@ -118,6 +121,19 @@ function apiDownPage(csp: string, nonce: string, requestId: string) {
 }
 
 /**
+ * The policy Next reads its scripts' nonce from. Null (the game's join page):
+ * its scripts get no nonce, so the browser skips them and only the layout's
+ * theme script (x-nonce) runs. Never what the client sent.
+ */
+function setRequestPolicy(headers: Headers, csp: string | null) {
+	if (csp) {
+		headers.set("Content-Security-Policy", csp);
+	} else {
+		headers.delete("Content-Security-Policy");
+	}
+}
+
+/**
  * Pages: per-request CSP nonce + request id. API: request id. Both: the
  * maintenance switch, then the API-down state (manual maintenance wins).
  * App icons: only their cache header.
@@ -194,8 +210,18 @@ export async function proxy(request: NextRequest) {
 		// also make every prefetched segment dynamic).
 		return NextResponse.next();
 	}
+	// The game's MOTD panel (@hype/contracts/ingame).
+	const ingameParam = request.nextUrl.searchParams.get(INGAME_PARAM);
+	const ingame = isIngame({
+		cookie: request.cookies.get(INGAME_COOKIE)?.value,
+		param: ingameParam,
+		userAgent: request.headers.get("user-agent"),
+	});
+	// The join page is plain HTML and links, so in the panel it goes out without
+	// the site's scripts (18 files, 237 KB on every join and map change, #1262).
+	const plainHtml = !isDev && ingame && pathname === JOIN_PAGE;
 	const nonce = btoa(crypto.randomUUID());
-	const csp = buildCsp(nonce, { dev: isDev });
+	const csp = buildCsp(nonce, { dev: isDev, ownScripts: !plainHtml });
 	const headers = new Headers(request.headers);
 	headers.set("x-nonce", nonce);
 	// The requested page, for server-side sign-in redirects that should come
@@ -204,18 +230,10 @@ export async function proxy(request: NextRequest) {
 		"x-request-path",
 		`${request.nextUrl.pathname}${request.nextUrl.search}`
 	);
-	headers.set("Content-Security-Policy", csp);
+	setRequestPolicy(headers, plainHtml ? null : csp);
 	headers.set(REQUEST_ID_HEADER, requestId);
-	// The game's MOTD panel (@hype/contracts/ingame), for the root layout
-	// (always overwritten: never trust a client-sent value).
-	const ingameParam = request.nextUrl.searchParams.get(INGAME_PARAM);
-	if (
-		isIngame({
-			cookie: request.cookies.get(INGAME_COOKIE)?.value,
-			param: ingameParam,
-			userAgent: request.headers.get("user-agent"),
-		})
-	) {
+	// For the root layout (always overwritten: never trust a client-sent value).
+	if (ingame) {
 		headers.set(INGAME_HEADER, "1");
 	} else {
 		headers.delete(INGAME_HEADER);

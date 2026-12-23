@@ -1,15 +1,14 @@
 // What each merchant can talk about on his page, from the page's own live
-// data: the Supply Store page, the market pulse, the contracts hub and the
-// Bank. Pure, so the words can be tested; the order is what he says first.
+// data: the Supply Store page, the market pulse and the Bank (the Handler has
+// his own file, handler-news.ts). Pure, so the words can be tested; the order
+// is what he says first.
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
 import type { MarketPulse } from "@hype/contracts/market-browse";
 import type { MerchantEvent, MerchantId } from "@hype/contracts/merchants";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 
 import type { ExchangeOverview } from "@/components/commerce/types";
-import { rewardsLine } from "@/components/contracts-hub/hub-words";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 /** One thing a merchant can say about the page right now. */
@@ -24,7 +23,7 @@ export interface MerchantNews<Id extends MerchantId = MerchantId> {
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 
 /** "under a minute", "5 minutes", "3 hours", "2 days". */
 export function untilLabel(ms: number): string {
@@ -47,7 +46,8 @@ export function priceLabel(currency: SupplyOffer["currency"], price: number) {
 		: formatCredits(price, { unit: true });
 }
 
-const until = (iso: string, nowMs: number) =>
+/** The time left until `iso`, in words. */
+export const until = (iso: string, nowMs: number) =>
 	untilLabel(Math.max(0, Date.parse(iso) - nowMs));
 
 /** Few enough left to hurry: 3 or a tenth of the stock, whichever is more. */
@@ -149,7 +149,7 @@ const newest = <T>(list: readonly T[], at: (entry: T) => string) =>
 		undefined
 	);
 
-const credits = (cents: number) => formatCredits(cents, { unit: true });
+export const credits = (cents: number) => formatCredits(cents, { unit: true });
 
 /** The Broker: the last sale, a new listing, what moves, what is wanted. */
 export function marketNews(pulse: MarketPulse): MerchantNews<"broker">[] {
@@ -220,126 +220,6 @@ export function marketNews(pulse: MarketPulse): MerchantNews<"broker">[] {
 					values: { forSale: formatNumber(forSale) },
 				}
 	);
-	return news;
-}
-
-const BOARD_KINDS: ReadonlySet<HubContract["kind"]> = new Set([
-	"job",
-	"side",
-	"class",
-]);
-
-const nameOf = (contract: HubContract) =>
-	plainText(contract.name) || plainText(contract.description);
-
-function newContractNews(
-	hub: ContractsHub,
-	seen: ReadonlySet<string>
-): MerchantNews<"handler"> | null {
-	const offered = hub.contracts.filter(
-		(contract) =>
-			contract.status === "offered" &&
-			BOARD_KINDS.has(contract.kind) &&
-			nameOf(contract) !== "" &&
-			!seen.has(contract.id)
-	);
-	// Jobs first: they are what the board is for.
-	const fresh =
-		offered.find((contract) => contract.kind === "job") ?? offered[0];
-	if (!fresh) {
-		return null;
-	}
-	return {
-		event: "newContract",
-		key: `new:${fresh.id}`,
-		seen: fresh.id,
-		values: {
-			name: nameOf(fresh),
-			reward: rewardsLine(fresh.rewards) || "nothing but glory",
-		},
-	};
-}
-
-function heldNews(hub: ContractsHub, nowMs: number): MerchantNews<"handler">[] {
-	const news: MerchantNews<"handler">[] = [];
-	const done = hub.contracts.filter((c) => c.status === "complete");
-	const [first] = done;
-	if (first) {
-		news.push({
-			event: "claimReady",
-			key: `claim:${done.map((c) => c.id).join(",")}`,
-			values: { count: formatNumber(done.length), name: nameOf(first) },
-		});
-	}
-	const late = hub.contracts.find(
-		(c) => c.status === "overdue" && c.lateFeeCents > 0
-	);
-	if (late) {
-		news.push({
-			event: "overdue",
-			key: `overdue:${late.id}`,
-			values: { fee: credits(late.lateFeeCents), name: nameOf(late) },
-		});
-	}
-	const soon = dueSoon(hub.contracts, nowMs);
-	if (soon) {
-		news.push({
-			event: "deadline",
-			key: `deadline:${soon.contract.id}`,
-			values: {
-				name: nameOf(soon.contract),
-				time: untilLabel(soon.dueAt - nowMs),
-			},
-		});
-	}
-	return news;
-}
-
-/** The running contract whose deadline comes first, within a day. */
-function dueSoon(contracts: readonly HubContract[], nowMs: number) {
-	let soon: { contract: HubContract; dueAt: number } | null = null;
-	for (const contract of contracts) {
-		const dueAt =
-			contract.status === "active" && contract.deadline
-				? Date.parse(contract.deadline)
-				: Number.NaN;
-		const inDay = dueAt > nowMs && dueAt - nowMs < DAY;
-		if (inDay && (soon === null || dueAt < soon.dueAt)) {
-			soon = { contract, dueAt };
-		}
-	}
-	return soon;
-}
-
-/**
- * The Handler: finished work to claim, a late or nearly late contract, a job
- * the viewer has not heard about (`seen`), the restock. Visitors hear about
- * the board and that a contract needs a name.
- */
-export function contractsNews(
-	hub: ContractsHub,
-	seen: ReadonlySet<string>
-): MerchantNews<"handler">[] {
-	const nowMs = Date.parse(hub.now);
-	const news = hub.viewer ? heldNews(hub, nowMs) : [];
-	const fresh = newContractNews(hub, seen);
-	if (fresh) {
-		news.push(fresh);
-	}
-	if (!hub.viewer) {
-		news.push({ event: "signedOut", key: "signed-out", values: {} });
-	}
-	const open = hub.contracts.some(
-		(c) => c.status === "offered" || c.status === "active"
-	);
-	if (!open) {
-		news.push({ event: "emptyBoard", key: "empty", values: {} });
-	}
-	news.push({
-		event: "restock",
-		key: `restock:${hub.jobs.nextRestockAt}`,
-		values: { time: until(hub.jobs.nextRestockAt, nowMs) },
-	});
 	return news;
 }
 

@@ -239,6 +239,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "voiceChat", "Voice Commands", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "chatBubbles", "Chat Bubbles", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "tips", "Tips", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "tradeAds", "Trade Ads", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "chatPrefix", "Chat Prefix", 4, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 37, 28, "", 0 },
 	{ "shortChatPrefix", "Short Chat Prefixes", 4, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "itemNotifications", "Items", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },

@@ -19408,6 +19408,7 @@
 								"type": "object",
 								"properties": {
 									"channel": {"type":"string","minLength":1,"maxLength":260},
+									"mentions": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^\\d{17}$"}},
 									"message": {"type":"string","minLength":1,"maxLength":1000}
 								},
 								"required": ["channel","message"]
@@ -37561,6 +37562,10 @@
 													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
 												},
 												"tips": {"type":"boolean","description":"Tips. Used by: game."},
+												"tradeAds": {
+													"type": "boolean",
+													"description": "Trade Ads. See trade ads in game chat, and post yours with Titan+. Used by: game."
+												},
 												"chatPrefix": {
 													"type": "number",
 													"enum": [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],
@@ -37835,6 +37840,7 @@
 												"voiceChat",
 												"chatBubbles",
 												"tips",
+												"tradeAds",
 												"chatPrefix",
 												"shortChatPrefix",
 												"itemNotifications",
@@ -38087,6 +38093,10 @@
 													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
 												},
 												"tips": {"type":"boolean","description":"Tips. Used by: game."},
+												"tradeAds": {
+													"type": "boolean",
+													"description": "Trade Ads. See trade ads in game chat, and post yours with Titan+. Used by: game."
+												},
 												"chatPrefix": {
 													"type": "number",
 													"enum": [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],
@@ -38361,6 +38371,7 @@
 												"voiceChat",
 												"chatBubbles",
 												"tips",
+												"tradeAds",
 												"chatPrefix",
 												"shortChatPrefix",
 												"itemNotifications",
@@ -38597,6 +38608,10 @@
 										"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
 									},
 									"tips": {"type":"boolean","description":"Tips. Used by: game."},
+									"tradeAds": {
+										"type": "boolean",
+										"description": "Trade Ads. See trade ads in game chat, and post yours with Titan+. Used by: game."
+									},
 									"chatPrefix": {
 										"type": "number",
 										"enum": [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],
@@ -40389,6 +40404,7 @@
 									"targetHudSpawn": {"type":"boolean"},
 									"thirdPerson": {"type":"boolean"},
 									"tips": {"type":"boolean"},
+									"tradeAds": {"type":"boolean"},
 									"unreadNotifications": {"type":"boolean"},
 									"volume": {"type":"integer","minimum":0,"maximum":100,"multipleOf":10},
 									"waveNotifications": {"type":"boolean"}
@@ -63085,6 +63101,235 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/outpost": {
+			"get": {
+				"operationId": "get_api_game_v1_outpost",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bumpedAt": {"type":"integer","minimum":0,"maximum":4102444800},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["titan","tf2"]},
+													"link": {"type":"string"},
+													"steamOfferUrl": {"type":"string"},
+													"trader": {
+														"type": "object",
+														"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+														"required": ["name","steamId"],
+														"additionalProperties": false
+													},
+													"has": {"type":"string"},
+													"wants": {"type":"string"}
+												},
+												"required": ["bumpedAt","id","kind","link","steamOfferUrl","trader","has","wants"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_CURSOR`",
+						"x-error-codes": ["INVALID_CURSOR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Open Outpost listings, Titan and TF2 items (for !outpost)",
+				"parameters": [
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},
+					{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},
+					{
+						"in": "query",
+						"name": "kind",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","titan","tf2"]}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":5,"type":"integer","minimum":1,"maximum":10}
+					},
+					{"in":"query","name":"trader","required":false,"schema":{"type":"string"}},
+					{
+						"in": "query",
+						"name": "width",
+						"required": false,
+						"schema": {"default":36,"type":"integer","minimum":24,"maximum":80}
+					}
+				],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/outpost/{kind}/{id}": {
+			"get": {
+				"operationId": "get_api_game_v1_outpost_kind_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"bumpedAt": {"type":"integer","minimum":0,"maximum":4102444800},
+										"id": {"type":"string"},
+										"kind": {"type":"string","enum":["titan","tf2"]},
+										"link": {"type":"string"},
+										"steamOfferUrl": {"type":"string"},
+										"trader": {
+											"type": "object",
+											"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+											"required": ["name","steamId"],
+											"additionalProperties": false
+										},
+										"has": {
+											"type": "object",
+											"properties": {
+												"lines": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"name": {"type":"string"},
+															"price": {"type":"string"},
+															"quantity": {"type":"integer","minimum":1,"maximum":9007199254740991}
+														},
+														"required": ["name","price","quantity"],
+														"additionalProperties": false
+													}
+												},
+												"total": {"type":"string"}
+											},
+											"required": ["lines","total"],
+											"additionalProperties": false
+										},
+										"postedAt": {"type":"integer","minimum":0,"maximum":4102444800},
+										"wants": {
+											"type": "object",
+											"properties": {
+												"lines": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"name": {"type":"string"},
+															"price": {"type":"string"},
+															"quantity": {"type":"integer","minimum":1,"maximum":9007199254740991}
+														},
+														"required": ["name","price","quantity"],
+														"additionalProperties": false
+													}
+												},
+												"total": {"type":"string"}
+											},
+											"required": ["lines","total"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["bumpedAt","id","kind","link","steamOfferUrl","trader","has","postedAt","wants"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "One open Outpost listing in full (for !outpost and !trade)",
+				"parameters": [
+					{"in":"path","name":"kind","required":true,"schema":{"type":"string","enum":["titan","tf2"]}},
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/paint": {
 			"post": {
 				"operationId": "post_api_game_v1_paint",
@@ -80134,7 +80379,7 @@
 																	"camera": {"type":["string","null"]},
 																	"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["spectator","overview","upload","scraped"]},
+																	"kind": {"type":"string","enum":["spectator","overview","upload","scraped","menu"]},
 																	"tint": {"type":["string","null"]},
 																	"takenAt": {"type":"string"},
 																	"url": {"type":"string"},
@@ -80396,7 +80641,7 @@
 														"camera": {"type":["string","null"]},
 														"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"id": {"type":"string"},
-														"kind": {"type":"string","enum":["spectator","overview","upload","scraped"]},
+														"kind": {"type":"string","enum":["spectator","overview","upload","scraped","menu"]},
 														"tint": {"type":["string","null"]},
 														"takenAt": {"type":"string"},
 														"url": {"type":"string"},
@@ -80661,7 +80906,7 @@
 																"camera": {"type":["string","null"]},
 																"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"id": {"type":"string"},
-																"kind": {"type":"string","enum":["spectator","overview","upload","scraped"]},
+																"kind": {"type":"string","enum":["spectator","overview","upload","scraped","menu"]},
 																"tint": {"type":["string","null"]},
 																"takenAt": {"type":"string"},
 																"url": {"type":"string"},
@@ -80713,7 +80958,7 @@
 													"camera": {"type":["string","null"]},
 													"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["spectator","overview","upload","scraped"]},
+													"kind": {"type":"string","enum":["spectator","overview","upload","scraped","menu"]},
 													"tint": {"type":["string","null"]},
 													"takenAt": {"type":"string"},
 													"url": {"type":"string"},

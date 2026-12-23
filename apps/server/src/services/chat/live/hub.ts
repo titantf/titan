@@ -1,9 +1,9 @@
 // Live chat hub: one per API process.
 //
 // Everything that happens in chat (a message committed, a message removed, a
-// typing signal, a player joining a server) is published here once, in the
-// order MongoDB committed it (live/feed.ts reads the change stream). Website
-// streams (routes/chat/stream.ts) and game-server listen calls
+// typing signal, players joining or leaving a server) is published here once,
+// in the order MongoDB committed it (live/feed.ts reads the change stream).
+// Website streams (routes/chat/stream.ts) and game-server listen calls
 // (services/game/players-chat/chat.ts) subscribe instead of asking the
 // database "anything new?" on a timer.
 //
@@ -15,7 +15,8 @@ import { isDraining, onDrain } from "../../../lib/drain";
 import { EventRing } from "../../../lib/event-ring";
 import type { MapChangeRow } from "../map-changes";
 import type { MapLineRow } from "../map-lines";
-import type { ChatPresenceEvent } from "../servers";
+import type { StoredMention } from "../mentions";
+import type { PlayerLineRow } from "../player-line-reads";
 
 /** A stored chat line as the hub passes it on (lean `ChatMessage`). */
 export interface ChatLiveRow {
@@ -24,6 +25,8 @@ export interface ChatLiveRow {
 	createdAt: Date;
 	global?: boolean;
 	map?: string;
+	/** Absent on lines from before mentions were stored. */
+	mentions?: StoredMention[] | null;
 	message?: string;
 	serverName?: string;
 	steamId: string;
@@ -40,7 +43,8 @@ export type ChatLiveEvent =
 	/** A map line for the chat of the other game servers. */
 	| { kind: "mapLine"; row: MapLineRow }
 	| { kind: "message"; row: ChatLiveRow }
-	| { kind: "presence"; event: ChatPresenceEvent }
+	/** Players joined, left or moved (a settled line, player-lines.ts). */
+	| { kind: "presence"; row: PlayerLineRow }
 	/** The feed lost its place: consumers reload from the database. */
 	| { kind: "reset" }
 	| { channel: string; kind: "typing"; steamId: string };

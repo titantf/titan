@@ -183,6 +183,10 @@ describe("choices", () => {
 		expect(coverAfterScrape("p", shots, "s")).toBeNull();
 		expect(coverAfterScrape(null, shots, "s")).toBe("u");
 		expect(coverAfterScrape("u", shots, "s")).toBeNull();
+		const views = shots.filter((s) => s.kind !== "upload");
+		expect(coverAfterScrape(null, views, "s")).toBe("p");
+		const two = [cover("newer", "scraped"), cover("s", "scraped")];
+		expect(coverAfterScrape(null, two, "s")).toBe("s");
 		const scraped = [cover("s", "scraped")];
 		expect(coverAfterScrape(null, scraped, "s")).toBe("s");
 		expect(coverAfterScrape("s", scraped, "s")).toBeNull();

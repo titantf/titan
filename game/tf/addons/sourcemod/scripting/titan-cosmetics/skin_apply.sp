@@ -6,7 +6,7 @@
 //
 // Two ways to show a skin (Skin_BonesMatch, skin_data.sp):
 //   - Bone merge: a skin built on the player's own class skeleton (that
-//     class's robot, giant robot or plain model) is a wearable merged onto
+//     class's robot, giant robot, plain or fitted model) is a wearable merged onto
 //     the bones of the player's own class model. The class model stays
 //     underneath, hidden, so animations and hitboxes are the class's own.
 //   - Custom model: a skin with its own skeleton becomes the player's model
@@ -28,6 +28,8 @@
 
 #define SKIN_RENDERFX_HIDDEN 6
 #define SKIN_WEARABLE_ITEM 30601
+/** The item level Rafmod (the sigsegv extension of the MvM servers) gives its own helper wearables. */
+#define SKIN_HELPER_LEVEL 414918
 
 enum SkinMode
 {
@@ -149,6 +151,7 @@ void SkinApply_Resolve(int client)
 	{
 		model[0] = '\0';
 	}
+	SkinFitted_Resolve(model, sizeof(model), Skin_ClassIndex(client));
 	strcopy(g_sSkinLive[client], SKIN_VALUE_MAX, model);
 }
 
@@ -169,6 +172,11 @@ void SkinApply_Put(int client)
 		return;
 	}
 	bool merge = Skin_BonesMatch(model, Skin_ClassIndex(client));
+	if (!merge && !Titan_ModelAnimates(model))
+	{
+		LogError("Skin model %s has no animations and is not built on this class: %N would T-pose, not put on.", model, client);
+		return;
+	}
 	int wearable = SkinApply_GiveWearable(client, index);
 	if (merge && wearable != -1)
 	{
@@ -198,8 +206,29 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 	{
 		// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
 		SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", modelIndex, _, 0);
+		SkinApply_HideName(wearable);
 	}
 	return wearable;
+}
+
+/**
+ * Keeps the item name of a wearable of ours off the screen (titantf/titan#1594). After every upgrade
+ * bought, in the upgrade station and on the inspect key, Rafmod lists the name of each worn item that is
+ * not for the player's class ("Golden Wrench" for a gold copy). It passes over items of this level.
+ *
+ * Call it last, once the item is on the player and has its definition: when the game asks an item of this
+ * level for its model or skin, Rafmod clears the definition, and with it the gold metal. The game asks
+ * while it equips the item, not after. All 4 bytes are written; clients get 8 bits and use none of them.
+ */
+void SkinApply_HideName(int wearable)
+{
+	char netClass[64];
+	GetEntityNetClass(wearable, netClass, sizeof(netClass));
+	int offset = FindSendPropInfo(netClass, "m_iEntityLevel");
+	if (offset > 0)
+	{
+		SetEntData(wearable, offset, SKIN_HELPER_LEVEL, 4);
+	}
 }
 
 /**
@@ -216,7 +245,9 @@ int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearab
 	if (Cosmetics_HasTF2Items())
 	{
 		Handle spec = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
-		TF2Items_SetClassname(spec, classname);
+		char name[32]; // the native takes no const string
+		strcopy(name, sizeof(name), classname);
+		TF2Items_SetClassname(spec, name);
 		TF2Items_SetItemIndex(spec, item);
 		TF2Items_SetQuality(spec, 6);
 		TF2Items_SetLevel(spec, 1);

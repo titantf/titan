@@ -70,7 +70,9 @@ describe("movePlace", () => {
 			now: NOW,
 		});
 		const out = move(hidden, "docs", "main", null);
-		expect(arrangePlaces(out, rules).main?.hidden).toEqual(["docs"]);
+		expect(arrangePlaces(out, rules)).toMatchObject({
+			main: { hidden: ["docs"] },
+		});
 		expect(out?.sections.some((s) => s.id === "help")).toBe(false);
 	});
 

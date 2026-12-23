@@ -3,7 +3,7 @@
 //   GET    /channels?q=                      channel list (legacy load_chatlist.php)
 //   GET    /channels/:channel                open a channel (legacy load_chat.php)
 //   GET    /messages?channel&after|before    poll / history (legacy load_chat_history.php)
-//   POST   /messages {channel, message}      post (legacy chat_post.php)
+//   POST   /messages {channel, message, mentions?}  post (legacy chat_post.php)
 //   DELETE /messages/:id                     moderation
 
 import {
@@ -83,9 +83,12 @@ export const messageRoutes = new Hono<AppEnv>()
 		validate("json", postMessageBodySchema),
 		async (c) => {
 			assertNotBanned(c);
-			const { channel, message } = c.req.valid("json");
+			const { channel, mentions, message } = c.req.valid("json");
 			const text = normaliseChatMessage(message).slice(0, CHAT_MESSAGE_MAX);
-			return c.json(await postMessage(actorOf(c), channel, text), 201);
+			return c.json(
+				await postMessage(actorOf(c), channel, text, mentions),
+				201
+			);
 		}
 	)
 	.delete(

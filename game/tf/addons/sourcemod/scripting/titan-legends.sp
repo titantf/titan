@@ -92,6 +92,7 @@
 #include <titan/found-weapon>
 #include <titan/law>
 #include <titan/modes>
+#include <titan/skin-copy>
 #define REQUIRE_PLUGIN
 
 #include "titan-legends/pure.sp"

@@ -78,6 +78,7 @@ export function useChatFeed(channel: string) {
 			return;
 		}
 		seen.current = new Set(openData.items.map((m) => m.id));
+		seenEvents.current = new Set((openData.events ?? []).map((e) => e.id));
 		seenMaps.current = new Set();
 		cursor.current = {
 			after: openData.cursor.after,
@@ -85,6 +86,7 @@ export function useChatFeed(channel: string) {
 			eventsAfter: openData.cursor.eventsAfter,
 		};
 		setItems(openData.items);
+		setEvents(openData.events ?? []);
 		setMaps(unseenMaps(openData.maps, seenMaps.current));
 		setEmotes(openData.emotes);
 		setHasMore(openData.hasMore);
@@ -113,20 +115,26 @@ export function useChatFeed(channel: string) {
 		[]
 	);
 
+	/** Join, leave and hop lines not shown yet; returns them. */
+	const showEvents = useCallback((list: ChatPresence[]): ChatPresence[] => {
+		const fresh = list.filter((e) => !seenEvents.current.has(e.id));
+		for (const ev of fresh) {
+			seenEvents.current.add(ev.id);
+		}
+		if (fresh.length > 0) {
+			setEvents((prev) => [...prev, ...fresh]);
+		}
+		return fresh;
+	}, []);
+
 	/** New join/leave lines, and who is in the channel now when the read says so. */
 	const addEvents = useCallback(
 		(list: ChatPresence[], members?: ChatAuthor[]) => {
-			const fresh = list.filter((e) => !seenEvents.current.has(e.id));
-			for (const ev of fresh) {
-				seenEvents.current.add(ev.id);
-			}
-			if (fresh.length > 0) {
-				setEvents((prev) => [...prev, ...fresh]);
-			}
+			const fresh = showEvents(list);
 			const global = channel === GLOBAL_CHANNEL;
 			setPlayers((prev) => membersAfter(prev, fresh, members, global));
 		},
-		[channel]
+		[channel, showEvents]
 	);
 
 	/** Map changes from the stream, a poll or an older page, each shown once. */
@@ -219,6 +227,8 @@ export function useChatFeed(channel: string) {
 			const older = unseen(data.items, seen.current);
 			setEmotes((prev) => ({ ...prev, ...data.emotes }));
 			setItems((prev) => [...older, ...prev]);
+			// Old lines: they say nothing about who is here now.
+			showEvents(data.events);
 			addMaps(data.maps);
 			setHasMore(data.hasMore);
 		} catch (error) {
@@ -226,7 +236,7 @@ export function useChatFeed(channel: string) {
 		} finally {
 			setLoadingOlder(false);
 		}
-	}, [addMaps, channel, loadingOlder]);
+	}, [addMaps, channel, loadingOlder, showEvents]);
 
 	/**
 	 * Adds the player's own message (from the send response) once. The poll

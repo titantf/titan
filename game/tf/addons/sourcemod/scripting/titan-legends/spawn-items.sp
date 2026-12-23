@@ -115,13 +115,16 @@ static void Spawn_LookAttributes(int hat, int paint, int style, int unusual)
 	}
 }
 
-/** The bot's own wearables (hats of the popfile, wearable weapons of its old class). */
+/**
+ * The bot's own wearables (hats of the popfile, wearable weapons of its old class). A gold copy of the
+ * Golden skin is left to titan-cosmetics, which takes it off when the item under it is gone (#1594).
+ */
 void Spawn_StripWearables(int client)
 {
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
 	{
-		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && !TitanSkinCopy_Is(entity))
 		{
 			RemoveEntity(entity);
 		}

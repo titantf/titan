@@ -19,10 +19,10 @@ Handle g_hTradeTimer[MAXPLAYERS + 1];
 
 void Trade_Init()
 {
-	static const char commands[][] = { "sm_to", "sm_trade", "sm_trader", "sm_trading", "sm_tradeoffer", "sm_tradeoffers" };
+	static const char commands[][] = { "sm_to", "sm_trader", "sm_trading", "sm_tradeoffer", "sm_tradeoffers" };
 	for (int i = 0; i < sizeof(commands); i++)
 	{
-		RegConsoleCmd(commands[i], Command_Trade, "Send a trade request to a player on this server");
+		RegConsoleCmd(commands[i], Command_TradeRequest, "Send a trade request to a player on this server");
 	}
 }
 
@@ -36,7 +36,7 @@ void Trade_OnClientDisconnect(int client)
 	delete g_hTradeTimer[client];
 }
 
-public Action Command_Trade(int client, int args)
+public Action Command_TradeRequest(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
@@ -95,13 +95,19 @@ public int Trade_MenuHandler(Menu menu, MenuAction action, int client, int item)
 		Trade_Menu(client);
 		return 0;
 	}
+	Trade_Send(client, partner);
+	return 0;
+}
+
+/** Asks `partner`, who is on the server, to trade with `client`. */
+void Trade_Send(int client, int partner)
+{
 	delete g_hTradeTimer[client];
 	g_hTradeTimer[client] = CreateTimer(float(TRADE_REQUEST_TIMEOUT), Timer_TradeExpire, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	Trade_Request(partner, client);
 	char partnerName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(partner, partnerName, sizeof(partnerName), C_GREEN2);
 	Titan_PrintNamed(client, "%sA trade request was sent to %s%s.", C_GREEN2, partnerName, C_GREEN2);
-	return 0;
 }
 
 /** The partner's yes/no prompt (legacy Client_TradeRequest). */

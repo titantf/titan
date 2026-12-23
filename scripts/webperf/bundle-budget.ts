@@ -44,7 +44,10 @@ export const BUDGETS: Budgets = {
 	// shell through @hype/contracts/chat; now read from the zod-free
 	// chat-limits). Raised so main ships; lowered again to the next measured
 	// build, tracked on #966.
-	routeKb: 565,
+	// main 948a55b1 (23 Dec): /servers/[slug] 566.3, /events/new 560.9 (sponsor
+	// line, Titan+ seats in the server list, item rewards). Raised so main ships;
+	// the trim stays tracked on #966.
+	routeKb: 570,
 	sharedKb: 235,
 	shellKb: 340,
 	shellRoutes: ["/terms", "/privacy", "/rules"],

@@ -15,6 +15,7 @@ export const MAP_SHOT_KINDS = [
 	"overview",
 	"upload",
 	"scraped",
+	"menu",
 ] as const;
 export const MAP_SHOT_STATES = ["pending", "approved", "hidden"] as const;
 export const MAP_CAPTURE_STATES = [

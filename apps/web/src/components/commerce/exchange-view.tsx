@@ -121,7 +121,7 @@ export function ExchangeView() {
 							render={<Link href="/bank/tickets" />}
 							variant="outline"
 						>
-							Tickets
+							Reward tickets
 						</Button>
 					</>
 				}

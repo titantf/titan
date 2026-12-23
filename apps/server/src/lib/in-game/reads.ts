@@ -48,6 +48,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/chat/lfg",
 	"GET /api/chat/lfg/tags",
 	"GET /api/chat/messages",
+	"GET /api/chat/sponsor",
 	"GET /api/chat/stream",
 	"GET /api/chemistry",
 	"GET /api/chemistry/targets",

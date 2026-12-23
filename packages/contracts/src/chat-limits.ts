@@ -25,5 +25,7 @@ export const LFG_PLAYERS_DEFAULT = 5;
 export const LFG_MAX_TAGS = 20;
 export const LFG_TITLE_MAX = 100;
 export const LFG_DESCRIPTION_MAX = 2000;
+/** Players one chat line can mention; further ones stay plain text. */
+export const CHAT_MENTION_MAX = 5;
 /** Length of the last-message preview in the chat channel list. */
 export const CHAT_PREVIEW_MAX = 120;

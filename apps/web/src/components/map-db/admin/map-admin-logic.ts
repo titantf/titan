@@ -11,6 +11,7 @@ import {
 	STEAM_ID64_RE,
 	WORKSHOP_ID_RE,
 } from "@hype/contracts/maps-admin";
+import { canBeChosen, pickCover } from "@hype/contracts/maps-cover";
 
 /** The one line every map database panel shows while its routes 404. */
 export const ROUTES_NOT_LIVE = "Map database routes are not live yet";
@@ -204,15 +205,15 @@ export function patchFromDraft(
 export interface ShotGroups {
 	/** Approved, the cover first. */
 	approved: MapAdminShot[];
-	/** The cover the site shows: `coverId`, else the first approved non-overview. */
+	/** The cover the site shows: `coverId`, else the best kind of approved picture. */
 	coverId: string | null;
 	hidden: MapAdminShot[];
 	pending: MapAdminShot[];
 }
 
-/** A shot can be the cover when it is approved and not the top-down view. */
+/** Staff can choose an approved shot from inside the map, not a stand-in. */
 export function canBeCover(shot: MapAdminShot): boolean {
-	return shot.status === "approved" && shot.kind !== "overview";
+	return shot.status === "approved" && canBeChosen(shot.kind);
 }
 
 export function groupShots(
@@ -220,8 +221,7 @@ export function groupShots(
 	coverId: string | null
 ): ShotGroups {
 	const approved = shots.filter((s) => s.status === "approved");
-	const chosen = approved.find((s) => s.id === coverId && canBeCover(s));
-	const cover = chosen ?? approved.find(canBeCover) ?? null;
+	const cover = pickCover(approved, coverId);
 	return {
 		approved: cover
 			? [cover, ...approved.filter((s) => s !== cover)]

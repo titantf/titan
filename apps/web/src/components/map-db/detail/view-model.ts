@@ -14,15 +14,9 @@ import { zoneLabel, zoneOffset } from "@/lib/zone";
 
 import { kdRatio } from "./format";
 
-/** Pictures for the hero: the mapper's camera shots first, then uploads. */
-export function heroShots(shots: readonly MapShot[]): MapShot[] {
-	const rank = (s: MapShot) => (s.kind === "spectator" ? 0 : 1);
-	return shots
-		.filter((s) => s.kind !== "overview" && s.url)
-		.map((s, i) => ({ i, s }))
-		.sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i)
-		.map(({ s }) => s);
-}
+/** Pictures for the hero, in the server's cover order; the top-down view has its own panel. */
+export const heroShots = (shots: readonly MapShot[]): MapShot[] =>
+	shots.filter((s) => s.kind !== "overview" && s.url);
 
 /**
  * The server a Join button sends the player to: live, not full, the most

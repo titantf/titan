@@ -158,13 +158,6 @@ describe("MOTD HUD repair (#630)", () => {
 	});
 
 	test("hidden URLs use the shared helper", () => {
-		const players = readFileSync(
-			join(SCRIPTING, "titan-players", "stocks.sp"),
-			"utf8"
-		);
-		expect(body(players, "stock void Players_HiddenUrl(")).toContain(
-			"Titan_HiddenMOTD(client, url)"
-		);
 		const admin = readFileSync(
 			join(SCRIPTING, "titan-admin", "commands.sp"),
 			"utf8"

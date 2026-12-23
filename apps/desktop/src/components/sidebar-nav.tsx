@@ -3,7 +3,8 @@
  * items left out, and a right-click menu per item (Hide, Move up, Move down,
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
  * A main tab's pages (Community: Stats, Maps, Events, #742) show
- * under it while it or one of them is open; they move and hide with it.
+ * under it while it or one of them is open, or while its arrow at the end of
+ * the row keeps them open (#1545); they move and hide with it.
  *
  * The rows are titan.tf's rail rows (#1137): the same shape, icons, pill and
  * bold current section, drawn from the website's own pieces
@@ -26,7 +27,13 @@ import {
 	rowClass,
 } from "@hype/site/components/site/nav-row";
 import { cn } from "cn";
-import type { CSSProperties } from "react";
+import { ChevronRightIcon } from "lucide-react";
+import {
+	type CSSProperties,
+	type KeyboardEventHandler,
+	type MouseEventHandler,
+	useState,
+} from "react";
 
 import { navMenuItems } from "../lib/element-menus";
 import {
@@ -59,6 +66,12 @@ const FIT =
  * the hover shape is round), the name a tooltip.
  */
 const ICON_ONLY = "pr-0";
+
+/**
+ * A row that ends in the site's arrow leaves room for it; less of it at the
+ * sidebar's narrow end, where `FIT` has set its own.
+ */
+const GROUP = "rail-row-group @max-[14.5rem]:pr-7";
 
 /** A page under a main tab: the site's dot, a step down from the list. */
 function ChildRow({
@@ -94,6 +107,98 @@ function ChildRow({
 					{item.label}
 				</span>
 			</button>
+		</li>
+	);
+}
+
+/** A row of the list, with the pages under it while they show. */
+function NavRow({
+	child: lit,
+	current,
+	isOpen,
+	nav,
+	onContextMenu,
+	onGo,
+	onKeyDown,
+	rail,
+}: {
+	/** The open page under this row, if any. */
+	child: string | null;
+	current: string;
+	/** The row's page, or one under it, is open. */
+	isOpen: boolean;
+	nav: NavItem;
+	onContextMenu: MouseEventHandler;
+	onGo: (item: NavItem) => void;
+	onKeyDown: KeyboardEventHandler;
+	rail: boolean;
+}) {
+	// As on titan.tf (nav-children.tsx): the open page's list shows until the
+	// arrow opens or shuts it, and another page starts from its own again.
+	const [toggled, setToggled] = useState<{ at: string; open: boolean } | null>(
+		null
+	);
+	const arrow = Boolean(nav.children) && !rail;
+	const expanded = arrow && toggled?.at === current ? toggled.open : isOpen;
+	return (
+		<li>
+			<div className="relative w-fit max-w-full">
+				<button
+					aria-current={isOpen && !lit ? "page" : undefined}
+					className={cn(
+						rowClass("rail"),
+						rail ? ICON_ONLY : FIT,
+						arrow && GROUP,
+						isOpen && "font-bold"
+					)}
+					data-active={isOpen || undefined}
+					data-tip-side={rail ? "right" : undefined}
+					onClick={() => onGo(nav)}
+					onContextMenu={onContextMenu}
+					onKeyDown={onKeyDown}
+					title={rail ? nav.label : undefined}
+					type="button"
+				>
+					<span className={ICON_BOX}>
+						<RowIcon active={isOpen} icon={nav.icon} />
+					</span>
+					<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+						{nav.label}
+					</span>
+				</button>
+				{arrow ? (
+					<button
+						aria-expanded={expanded}
+						aria-label={`${nav.label} pages`}
+						className={cn("rail-chevron", FOCUS)}
+						onClick={() => setToggled({ at: current, open: !expanded })}
+						onContextMenu={onContextMenu}
+						type="button"
+					>
+						<ChevronRightIcon
+							aria-hidden="true"
+							className={cn(
+								"size-4 transition-transform duration-200",
+								expanded && "rotate-90"
+							)}
+							strokeWidth={2}
+						/>
+					</button>
+				) : null}
+			</div>
+			{expanded && nav.children ? (
+				<ul className="pb-1.5">
+					{nav.children.map((child) => (
+						<ChildRow
+							item={child}
+							key={child.id}
+							lit={lit === child.id}
+							onGo={() => onGo(child)}
+							rail={rail}
+						/>
+					))}
+				</ul>
+			) : null}
 		</li>
 	);
 }
@@ -155,47 +260,18 @@ export function SidebarNav({
 							}
 						);
 					const isOpen = active.top === nav.id;
-					const here = isOpen && !active.child;
 					return (
-						<li key={nav.id}>
-							<button
-								aria-current={here ? "page" : undefined}
-								className={cn(
-									rowClass("rail"),
-									rail ? ICON_ONLY : FIT,
-									isOpen && "font-bold"
-								)}
-								data-active={isOpen || undefined}
-								data-tip-side={rail ? "right" : undefined}
-								onClick={() => go(nav)}
-								onContextMenu={menuFor(menuItems, nav.label)}
-								onKeyDown={menuKeys(menuItems)}
-								title={rail ? nav.label : undefined}
-								type="button"
-							>
-								<span className={ICON_BOX}>
-									<RowIcon active={isOpen} icon={nav.icon} />
-								</span>
-								<span
-									className={rail ? "sr-only" : "rail-label min-w-0 truncate"}
-								>
-									{nav.label}
-								</span>
-							</button>
-							{isOpen && nav.children ? (
-								<ul className="pb-1.5">
-									{nav.children.map((child) => (
-										<ChildRow
-											item={child}
-											key={child.id}
-											lit={active.child === child.id}
-											onGo={() => go(child)}
-											rail={rail}
-										/>
-									))}
-								</ul>
-							) : null}
-						</li>
+						<NavRow
+							child={isOpen ? active.child : null}
+							current={current}
+							isOpen={isOpen}
+							key={nav.id}
+							nav={nav}
+							onContextMenu={menuFor(menuItems, nav.label)}
+							onGo={go}
+							onKeyDown={menuKeys(menuItems)}
+							rail={rail}
+						/>
 					);
 				})}
 			</ul>

@@ -12,6 +12,7 @@ export * from "./birthday-gifts";
 export * from "./casino";
 export * from "./challenges";
 export * from "./chat";
+export * from "./chat-player-line";
 export * from "./chemistry";
 export * from "./climb";
 export * from "./coinflip";

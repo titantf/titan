@@ -29,7 +29,15 @@ export const PING_CONNECT_SOURCES = [
 	"https://titanpingus.z13.web.core.windows.net",
 ];
 
-export function buildCsp(nonce: string, { dev = false } = {}): string {
+/**
+ * `ownScripts: false` is for a page that is complete as the server sends it
+ * (the game's join page, #1262): only inline scripts with the nonce run, and
+ * the browser does not even download the site's script files.
+ */
+export function buildCsp(
+	nonce: string,
+	{ dev = false, ownScripts = true } = {}
+): string {
 	const directives: Record<string, string[]> = {
 		"base-uri": ["'self'"],
 		"connect-src": [
@@ -53,17 +61,19 @@ export function buildCsp(nonce: string, { dev = false } = {}): string {
 		"img-src": ["'self'", "data:", "blob:", "https:"],
 		"media-src": ["'self'", "https:"],
 		"object-src": ["'none'"],
-		"script-src": [
-			"'self'",
-			`'nonce-${nonce}'`,
-			"'strict-dynamic'",
-			// WebAssembly only, not eval(): three's meshopt decoder, which every 3D
-			// stage needs to read the converted models (the Climb, Easy SFM, the
-			// loadout builder). Without it no merc loads (csp.test.ts keeps it here).
-			"'wasm-unsafe-eval'",
-			"https://data.amajor.ai",
-			...(dev ? ["'unsafe-eval'"] : []),
-		],
+		"script-src": ownScripts
+			? [
+					"'self'",
+					`'nonce-${nonce}'`,
+					"'strict-dynamic'",
+					// WebAssembly only, not eval(): three's meshopt decoder, which every 3D
+					// stage needs to read the converted models (the Climb, Easy SFM, the
+					// loadout builder). Without it no merc loads (csp.test.ts keeps it here).
+					"'wasm-unsafe-eval'",
+					"https://data.amajor.ai",
+					...(dev ? ["'unsafe-eval'"] : []),
+				]
+			: [`'nonce-${nonce}'`],
 		// Inline style attributes (Radix/Base UI positioning, charts) need this.
 		"style-src": ["'self'", "'unsafe-inline'"],
 		"worker-src": ["'self'", "blob:"],

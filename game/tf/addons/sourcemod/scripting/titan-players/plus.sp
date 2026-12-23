@@ -28,7 +28,7 @@ void Plus_OnMapStart()
 }
 
 /** Active Titan+ (same rule as the today and profile menus). */
-static bool Plus_IsActive(int client)
+bool Plus_IsActive(int client)
 {
 	return g_Player[client].plus || CheckCommandAccess(client, "custom6_admin", ADMFLAG_CUSTOM6, false);
 }

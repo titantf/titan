@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import { DEFAULT_WHAT, IMPORT_DETAIL, NOTHING_SET } from "./api-down-copy";
-import { EXTERNAL_LINKS } from "./legacy-redirects";
+import { EXTERNAL_LINKS } from "./external-links";
 import {
 	MAINTENANCE_TITLE,
 	maintenanceAction,

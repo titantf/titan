@@ -35,9 +35,8 @@ void Skin_Reset(int client)
 
 /**
  * The saved skin of the current class when the menu still offers it on that
- * class, else "" (default). A skin taken off the menu (Yeti and Civilian
- * T-pose, #834) or one that does not fit the class (#716) is not applied to
- * players who had saved it.
+ * class, else "" (default). A skin that is not on the menu or does not fit the
+ * class (#716) is not applied to players who had saved it.
  */
 void Skin_Current(int client, char[] model, int size)
 {
@@ -94,9 +93,14 @@ int Skin_NativeClass(const char[] model, bool &plus)
 	return -1;
 }
 
-/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
+/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any, a fitted one where it has its model. */
 bool Skin_Fits(const char[] model, int cls)
 {
+	int fitted = SkinFitted_Kind(model);
+	if (fitted != -1)
+	{
+		return SkinFitted_Ready(fitted, cls);
+	}
 	bool plus = false;
 	int skeleton = Skin_NativeClass(model, plus);
 	return skeleton != -1 && (plus || skeleton == cls);
@@ -106,7 +110,7 @@ bool Skin_Fits(const char[] model, int cls)
 bool Skin_BonesMatch(const char[] model, int cls)
 {
 	bool plus = false;
-	return Skin_NativeClass(model, plus) == cls;
+	return Skin_NativeClass(model, plus) == cls || SkinFitted_IsModelOf(model, cls);
 }
 
 /** The player's class, 1 (Scout) when it has none yet: a player still connecting has no entity to read. */

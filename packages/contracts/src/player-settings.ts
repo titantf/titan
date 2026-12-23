@@ -242,6 +242,9 @@ export const PLAYER_SETTINGS = [
 			description: "Show chat bubbles above other players.",
 		}),
 		flag("tips", "Tips", true),
+		flag("tradeAds", "Trade Ads", true, {
+			description: "See trade ads in game chat, and post yours with Titan+.",
+		}),
 		{
 			default: 1,
 			key: "chatPrefix" as const,
@@ -407,12 +410,9 @@ export const PLAYER_SETTINGS = [
 		flag("privateInventory", "Private Inventory", false),
 	]),
 	...rows("feed", SITE, FEED_SETTINGS),
-	// What other players see of a staff or contributor role (#1242): profiles,
-	// hover cards and names on the site, and the admin rank on the game's target
-	// panel. Game chat never shows a level (#1308); Role Icons takes the role
-	// icons out of game chat (#1342). The player and staff still
-	// see it all; staff tools and moderation logs read the real role. Applied by the API (services/social/
-	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
+	// What others see of a staff or contributor role (#1242): site profiles, hover cards and
+	// names, the target panel's rank, and the game chat icons (#1342; never a level, #1308).
+	// Applied by the API (badge-choices.ts, chat-icons.ts), so no plugin reads them.
 	...rows("badges", SITE, [
 		flag("hideRoleIcons", "Role Icons", false, {
 			description:

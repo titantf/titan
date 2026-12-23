@@ -62,7 +62,24 @@ follows once the new map runs. The other servers' chat then reads "(EU - MvM x10
 Upward" and "is now on Upward" (`services/chat/map-lines.ts`, collection `chat_map_lines`). A start
 without the first line (a crash, a restart) is only shown when the map is different or the server
 was away for 5 minutes (`since` and `downSince`). A change with nobody on the server is not shown,
-nor is a server's second change within 2 minutes. None of it is stored as a chat message.
+nor is a server's second change within 2 minutes. None of it is stored as a chat message. The
+website shows both lines in Global and in the server's own channel.
+
+## Joins, leaves and hops in chat
+
+`session.start` and `session.end` become one line each: "Kiwi joined HK - MvM x1000", "Kiwi left
+...", or "Kiwi moved from SG - x10 to HK - MvM x1000" (`services/chat/player-lines.ts`, collection
+`chat_player_lines`, kept 90 days). A leave waits 45 s and a join 4 s before it is written, so a
+hop is one line and a reconnect, a map change or a server restart is none. Servers that are not on
+the public list, players with a private profile and bots are never named. A player causes at most 4
+lines per 5 minutes; more than 3 players who do the same on one server within 2 s share a line ("5
+players joined ...").
+
+The website keeps every line, in Global and in the channels of the servers it is about, without the
+players a viewer blocked. The game servers print at most 10 lines a minute from the whole network,
+only while the `crossServerChat` flag is on, never on a server the line is about, and only to
+players who have "Global chat" on. The lines are not chat messages: stats, contracts, unread counts
+and notifications do not see them. Lines still waiting when the API restarts are lost.
 
 ## Change notification
 

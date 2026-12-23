@@ -5,7 +5,6 @@ import type {
 	ChannelList,
 	ChatChannel,
 	ChatMessage,
-	ChatPresence,
 	MessagesResponse,
 	OpenChannelResponse,
 	PostMessageResponse,
@@ -14,7 +13,7 @@ import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { type ChatAuthor, loadAuthors } from "./authors";
 import { idOf, shownTo } from "./blocked";
-import { ObjectId, type QueryFilter } from "./db";
+import { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
 import { resolveEmotes } from "./emotes";
 import { ChatError } from "./errors";
@@ -26,25 +25,24 @@ import {
 } from "./format";
 import { ensureChatFeed } from "./live/feed";
 import { type ChatLiveRow, chatHub } from "./live/hub";
-import {
-	type ChatMapChangeDto,
-	type MapChangeSpan,
-	mapChangesIn,
-} from "./map-changes";
 import { channelMembers, sharedChannelMembers } from "./members";
-import { lastMessages } from "./previews";
-import { chatServerNames, globalLineServer, serverLabel } from "./server-names";
 import {
-	type ChatPresenceEvent,
+	mentionsOf,
+	sendMentionNotices,
+	shownMentions,
+} from "./mention-people";
+import { lastMessages } from "./previews";
+import { chatServerNames, globalLineServer } from "./server-names";
+import {
 	type ChatServer,
 	chatServerDirectory,
 	hasChatServerDirectory,
 } from "./servers";
+import { eventsCursor, type TimelineLines, timelineIn } from "./timeline";
 
 /* ---------------------------------- types --------------------------------- */
 
 export type ChatMessageDto = ChatMessage<Date>;
-export type ChatPresenceDto = ChatPresence<Date>;
 export type ChatChannelDto = ChatChannel<Date>;
 
 /** A stored chat line (one shape for reads and for the live hub). */
@@ -55,7 +53,7 @@ export type MessageRow = ChatLiveRow;
 export const isGlobal = (channel: string) => channel === GLOBAL_CHAT_CHANNEL;
 
 /** Mongo filter for a channel: global shows every message (legacy load_chat). */
-const channelFilter = (channel: string): QueryFilter<MessageRow> =>
+const channelFilter = (channel: string): { channel?: string } =>
 	isGlobal(channel) ? {} : { channel };
 
 function assertChannel(channel: string): void {
@@ -210,11 +208,12 @@ export async function toDtos(
 	emotes: Record<string, string>;
 	items: ChatMessageDto[];
 }> {
-	const [authors, emotes, names] = await Promise.all([
+	const [authors, emotes, names, mentions] = await Promise.all([
 		loadAuthors(rows.map((r) => r.steamId)),
 		resolveEmotes(rows.map((r) => r.message ?? "")),
 		// Global names each line's server (#1353); a server channel is one server.
 		isGlobal(channel) ? chatServerNames() : null,
+		shownMentions(rows),
 	]);
 	const items = rows.map((r) => ({
 		author: authors.get(r.steamId) as ChatAuthor,
@@ -222,44 +221,15 @@ export async function toDtos(
 		createdAt: r.createdAt,
 		id: String(r._id),
 		map: r.map ?? "",
+		...(mentions.has(String(r._id))
+			? { mentions: mentions.get(String(r._id)) }
+			: {}),
 		message: r.message ?? "",
 		mine: viewer?.steamId === r.steamId,
 		serverName: names ? globalLineServer(names, r) : (r.serverName ?? ""),
 		web: !!r.web,
 	}));
 	return { emotes, items };
-}
-
-async function presenceDtos(
-	channel: string,
-	after: Date
-): Promise<ChatPresenceDto[]> {
-	const events = await chatServerDirectory().presenceEvents(
-		isGlobal(channel) ? null : channel,
-		{ after, limit: CHANNEL_PAGE_LIMIT }
-	);
-	return presenceToDtos(events, channel);
-}
-
-/** Join/leave events as the client shows them in `channel`. */
-export async function presenceToDtos(
-	events: ChatPresenceEvent[],
-	channel: string
-): Promise<ChatPresenceDto[]> {
-	if (events.length === 0) {
-		return [];
-	}
-	const [authors, names] = await Promise.all([
-		loadAuthors(events.map((e) => e.steamId)),
-		isGlobal(channel) ? chatServerNames() : null,
-	]);
-	return events.map((e) => ({
-		at: e.at,
-		author: authors.get(e.steamId) as ChatAuthor,
-		id: e.id,
-		kind: e.kind,
-		serverName: names ? serverLabel(names.get(e.serverIp), e.serverName) : null,
-	}));
 }
 
 /**
@@ -286,10 +256,14 @@ export async function openChannel(
 	const hasMore = rows.length > CHANNEL_INITIAL_LIMIT;
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
 	rows.reverse();
-	const [{ emotes, items }, maps] = await Promise.all([
+	const [{ emotes, items }, lines] = await Promise.all([
 		shownTo(rows, viewer).then((shown) => toDtos(shown, channel, viewer)),
 		// From the oldest message shown (or the start of history) up to now.
-		serverMaps(channel, { since: hasMore ? rows[0]?.createdAt : undefined }),
+		timelineIn(
+			channel,
+			{ since: hasMore ? rows[0]?.createdAt : undefined },
+			viewer
+		),
 	]);
 	return {
 		channel: {
@@ -304,19 +278,12 @@ export async function openChannel(
 			live,
 		},
 		emotes,
+		events: lines.events,
 		hasMore,
 		items,
-		...(maps ? { maps } : {}),
+		maps: lines.maps,
 		players,
 	};
-}
-
-/** Map starts of a server channel in a span; Global's map change lines. */
-function serverMaps(
-	channel: string,
-	span: MapChangeSpan
-): Promise<ChatMapChangeDto[] | undefined> {
-	return mapChangesIn(channel, span);
 }
 
 /** When the message a history page starts below was written. */
@@ -335,7 +302,7 @@ export interface MessagesQuery {
 	after?: string;
 	/** Return messages older than this id (history, oldest first). */
 	before?: string;
-	/** With `after`: also return join/leave events after this time. */
+	/** A poll: also return the system lines after this time. */
 	eventsAfter?: Date;
 	limit?: number;
 }
@@ -382,12 +349,9 @@ export async function listMessages(
 		rows.reverse();
 	}
 	const wantEvents = !query.before && query.eventsAfter !== undefined;
-	const [{ emotes, items }, events, maps, players] = await Promise.all([
+	const [{ emotes, items }, lines, players] = await Promise.all([
 		shownTo(rows, viewer).then((shown) => toDtos(shown, channel, viewer)),
-		wantEvents && query.eventsAfter
-			? presenceDtos(channel, query.eventsAfter)
-			: Promise.resolve([]),
-		pageMaps(channel, query, wantEvents, hasMore ? rows[0] : undefined),
+		pageLines(channel, query, hasMore ? rows[0] : undefined, viewer),
 		// A poll also refreshes who is in the channel.
 		wantEvents ? sharedChannelMembers(channel) : undefined,
 	]);
@@ -396,66 +360,47 @@ export async function listMessages(
 			after: idOf(rows.at(-1)) ?? query.after ?? null,
 			before: idOf(rows[0]) ?? query.before ?? null,
 			eventsAfter: wantEvents
-				? eventsCursor(query.eventsAfter ?? null, events, maps)
+				? eventsCursor(query.eventsAfter ?? null, lines)
 				: null,
 		},
 		emotes,
-		events,
+		events: lines?.events ?? [],
 		hasMore,
 		items,
-		...(maps ? { maps } : {}),
+		...(lines ? { maps: lines.maps } : {}),
 		...(players ? { players } : {}),
 	};
 }
 
 /**
- * Map starts of a read: an older page gets the ones between its oldest
+ * The system lines of a read: an older page gets the ones between its oldest
  * message (or the start of history) and the message it pages below; a poll
  * gets the ones after `eventsAfter`.
  */
-async function pageMaps(
+async function pageLines(
 	channel: string,
 	query: MessagesQuery,
-	wantEvents: boolean,
-	oldest: MessageRow | undefined
-): Promise<ChatMapChangeDto[] | undefined> {
+	oldest: MessageRow | undefined,
+	viewer: ChatActor | null
+): Promise<TimelineLines | null> {
 	if (query.before) {
 		const before = await messageTime(query.before);
-		return serverMaps(channel, { before, since: oldest?.createdAt });
+		return timelineIn(channel, { before, since: oldest?.createdAt }, viewer);
 	}
-	if (wantEvents && query.eventsAfter) {
-		return serverMaps(channel, { after: query.eventsAfter });
-	}
-	return undefined;
-}
-
-/**
- * Where the next poll continues for join/leave lines and map starts: the
- * newest of both. A cut-off join/leave page keeps its own place, so no line
- * between it and a later map start is skipped.
- */
-function eventsCursor(
-	from: Date | null,
-	events: ChatPresenceDto[],
-	maps: ChatMapChangeDto[] | undefined
-): Date | null {
-	const lastEventAt = events.at(-1)?.at ?? null;
-	if (events.length >= CHANNEL_PAGE_LIMIT) {
-		return lastEventAt;
-	}
-	const times = [from, lastEventAt, maps?.at(-1)?.at ?? null].filter(
-		(t): t is Date => t !== null
-	);
-	return times.length > 0
-		? new Date(Math.max(...times.map((t) => t.getTime())))
+	return query.eventsAfter
+		? timelineIn(channel, { after: query.eventsAfter }, viewer)
 		: null;
 }
 
-/** Post a web chat message (legacy chat_post.php). */
+/**
+ * Post a web chat message (legacy chat_post.php). `picked`: the players the
+ * author chose from the @ list, mentioned when the text names them.
+ */
 export async function postMessage(
 	actor: ChatActor,
 	channel: string,
-	message: string
+	message: string,
+	picked: readonly string[] = []
 ): Promise<PostMessageResponse<Date>> {
 	assertChannel(channel);
 	if (!message) {
@@ -465,16 +410,27 @@ export async function postMessage(
 	if (!isGlobal(channel) && hasChatServerDirectory() && !info.server) {
 		throw new ChatError(404, "CHANNEL_NOT_FOUND", "Unknown chat channel.");
 	}
+	const { mentions, notices } = await mentionsOf({
+		channel,
+		global: isGlobal(channel),
+		message,
+		picked,
+		steamId: actor.steamId,
+		userId: actor.userId,
+		web: true,
+	});
 	const doc = await ChatMessageModel.create({
 		channel,
 		global: isGlobal(channel),
 		map: info.map,
+		mentions,
 		message,
 		serverName: info.name,
 		steamId: actor.steamId,
 		userId: new ObjectId(actor.userId),
 		web: true,
 	});
+	await sendMentionNotices(notices);
 	const { emotes, items } = await toDtos(
 		[doc.toObject() as MessageRow],
 		channel,

@@ -149,14 +149,14 @@ static JSONObject Look_Item(const LookEntry entry)
 	return item;
 }
 
-/** The wearables on the player that come from their own backpack. */
+/** The wearables on the player that come from their own backpack; never a gold copy of the Golden skin. */
 static int Look_Collect(int client, LookEntry entries[LOOK_ITEMS_MAX])
 {
 	int count = 0;
 	int entity = -1;
 	while (count < LOOK_ITEMS_MAX && (entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
 	{
-		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && Look_IsOwnItem(client, entity)
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && !TitanSkinCopy_Is(entity) && Look_IsOwnItem(client, entity)
 			&& Look_Read(entity, entries[count]))
 		{
 			count++;

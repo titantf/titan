@@ -4,6 +4,12 @@
 // map page names its map and picture, and which shot becomes the cover. No
 // network and no database here (rules.test.ts).
 
+import {
+	coverRank,
+	isMenuPicture,
+	pickCover,
+} from "@hype/contracts/maps-cover";
+
 /** Widest still kept: the Workshop screenshots' own 2560 px. */
 export const STILL_WIDTH = 2560;
 /** Narrowest Workshop screenshot taken: a laptop screen's width. */
@@ -283,14 +289,11 @@ export interface CoverShot {
 	url: string;
 }
 
-/** The menu picture of a map's own files: a logo or a collage, not a view. */
-const MENU_PICTURE = /\/menu\.webp$/u;
-
 /**
  * The cover to write once a scraped shot is saved, or null to keep the
  * record as it is. A cover staff chose among other pictures stays; else the
- * newest staff upload wins; else the new scraped shot. A menu picture never
- * wins over a real view of the map (#969).
+ * newest picture of a better kind wins (@hype/contracts/maps-cover); else the
+ * new scraped shot. A menu picture never wins over a real view of the map.
  */
 export function coverAfterScrape(
 	coverId: string | null,
@@ -299,16 +302,12 @@ export function coverAfterScrape(
 ): string | null {
 	const approved = shots.filter((s) => s.status === "approved");
 	const current = approved.find((s) => s.id === coverId);
-	if (
-		current &&
-		current.kind !== "scraped" &&
-		!MENU_PICTURE.test(current.url)
-	) {
+	if (current && current.kind !== "scraped" && !isMenuPicture(current.url)) {
 		return null;
 	}
-	const upload = approved.find(
-		(s) => s.kind === "upload" && !MENU_PICTURE.test(s.url)
-	);
-	const next = upload ? upload.id : scrapedId;
+	const views = approved.filter((s) => !isMenuPicture(s.url));
+	const best = pickCover(views, null);
+	const better = best && coverRank(best.kind) < coverRank("scraped");
+	const next = better ? best.id : scrapedId;
 	return next === coverId ? null : next;
 }

@@ -152,6 +152,29 @@ describe("filterCatalog", () => {
 	});
 });
 
+describe("a weapon kept from MvM (#1598)", () => {
+	const kept = catalogEntry(
+		item({ id: "k", name: "Giant Heavy's Minigun", type: "Custom Weapon" }),
+		new Date("2023-01-01")
+	);
+	const all = [...entries, kept];
+
+	test("is under Weapon, by either name of the type", () => {
+		for (const type of ["Weapon", "Custom Weapon"]) {
+			expect(ids(filterCatalog(all, { ...query, type }))).toEqual(["k"]);
+		}
+	});
+
+	test("adds no second weapon filter", () => {
+		expect(catalogFacets(all).types).toEqual([
+			"Battle Call",
+			"Miscellaneous",
+			"Trading Card",
+			"Weapon",
+		]);
+	});
+});
+
 describe("isCatalogItem", () => {
 	test("lists an item with a name", () => {
 		expect(isCatalogItem({ name: "Hat", type: "Badge" })).toBe(true);

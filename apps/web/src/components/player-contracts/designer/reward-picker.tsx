@@ -114,7 +114,7 @@ export function RewardPicker({
 	const search = useRewardItems(q);
 	const stock = withHeld(base.data ?? null, held);
 	const own = isHeld(stock);
-	const maxQuantity = stock?.maxQuantity ?? I.quantityMax;
+	const maxQuantity = base.data?.maxQuantity ?? I.quantityMax;
 	const picked = useMemo(() => value.map((pick) => pick.item.id), [value]);
 	// Picked items stay listed (to take them out again) next to the results.
 	const items = useMemo(() => {

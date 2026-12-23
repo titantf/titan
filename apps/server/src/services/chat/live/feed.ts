@@ -21,6 +21,7 @@ import {
 	ChatMapChangeModel,
 	ChatMapLineModel,
 	ChatMessageModel,
+	ChatPlayerLineModel,
 	ChatSignalModel,
 	mongoose,
 	QUIET_DELETES_SIGNAL,
@@ -30,7 +31,7 @@ import { log } from "evlog";
 
 import type { MapChangeRow } from "../map-changes";
 import type { MapLineRow } from "../map-lines";
-import { type ChatPresenceSource, chatServerDirectory } from "../servers";
+import type { PlayerLineRow } from "../player-line-reads";
 import { type ChatHub, type ChatLiveRow, chatHub } from "./hub";
 import { quietDeleteTracker, type TransactionFields } from "./quiet-delete";
 
@@ -82,12 +83,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 	const signals = ChatSignalModel.collection.collectionName;
 	const maps = ChatMapChangeModel.collection.collectionName;
 	const mapLines = ChatMapLineModel.collection.collectionName;
-	const presence = new Map<string, ChatPresenceSource["toEvent"]>(
-		(chatServerDirectory().presenceSources?.() ?? []).map((source) => [
-			source.collection,
-			source.toEvent,
-		])
-	);
+	const playerLines = ChatPlayerLineModel.collection.collectionName;
 	const pipeline = [
 		{
 			$match: {
@@ -97,9 +93,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 						operationType: { $in: ["insert", "delete"] },
 					},
 					{
-						"ns.coll": {
-							$in: [signals, maps, mapLines, ...presence.keys()],
-						},
+						"ns.coll": { $in: [signals, maps, mapLines, playerLines] },
 						operationType: "insert",
 					},
 				],
@@ -147,7 +141,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
-	/** A row the game servers wrote: a map start, a map line or a join/leave line. */
+	/** A system line: a map start, a map line, or players who came or went. */
 	const publishServerRow = (coll: string, doc: Record<string, unknown>) => {
 		if (coll === maps) {
 			hub.publish({ kind: "map", row: doc as unknown as MapChangeRow });
@@ -159,9 +153,8 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 			}
 			return;
 		}
-		const event = presence.get(coll)?.(doc);
-		if (event) {
-			hub.publish({ event, kind: "presence" });
+		if (coll === playerLines) {
+			hub.publish({ kind: "presence", row: doc as unknown as PlayerLineRow });
 		}
 	};
 

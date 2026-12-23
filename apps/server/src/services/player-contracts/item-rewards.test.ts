@@ -64,7 +64,8 @@ const C = "76561198000000002";
 
 const PAID_NOTE =
 	/was paid \$20\.00 and 2 Rare No\d+ Party Hats from its escrow/;
-const STAFF_NOTE = /paying 2 × No\d+ Party Hat to each of 3 players/;
+// `.` for the ×: Bun writes it as \u00D7 in the regex, which Mongo refuses.
+const STAFF_NOTE = /paying 2 . No\d+ Party Hat to each of 3 players/;
 
 let app: App;
 let sim: SimServer;

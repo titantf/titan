@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatMapChange } from "@hype/contracts/chat";
-import { message } from "./chat-test-fixtures";
+import type { ChatMapChange, ChatPresence } from "@hype/contracts/chat";
+import { author, message } from "./chat-test-fixtures";
 
 import {
 	bubblePosition,
@@ -11,6 +11,8 @@ import {
 	groupEntries,
 	messageEntry,
 	originText,
+	presenceText,
+	unseenEvents,
 	unseenMaps,
 	withoutAuthors,
 } from "./message-groups";
@@ -19,6 +21,18 @@ const ids = (entries: Entry[]) =>
 	groupEntries(entries).map((g) =>
 		g.kind === "msgs" ? g.msgs.map((m) => m.id) : g.kind
 	);
+
+const event = (
+	id: string,
+	overrides: Partial<ChatPresence> = {}
+): ChatPresence => ({
+	at: new Date(60_000).toISOString(),
+	author: author("a"),
+	id,
+	kind: "join",
+	serverName: "HK x1000",
+	...overrides,
+});
 
 describe("players blocked while the channel is open", () => {
 	test("their messages leave, everyone else's and other lines stay", () => {
@@ -33,6 +47,35 @@ describe("players blocked while the channel is open", () => {
 		expect(left.map((e) => e.id)).toEqual([b.id, "marker"]);
 		// Unblocked: the same lines are back in their place.
 		expect(withoutAuthors(lines, new Set())).toBe(lines);
+	});
+
+	test("their join and leave lines leave too, a combined line stays", () => {
+		const lines = unseenEvents(
+			[event("1", { author: author("a") }), event("2", { count: 5 })],
+			new Set()
+		);
+		expect(withoutAuthors(lines, new Set(["a"])).map((e) => e.id)).toEqual([
+			"ev:2",
+		]);
+	});
+});
+
+describe("join, leave and hop lines (titantf/titan#1569)", () => {
+	test("say what happened, with the server where it is not clear", () => {
+		expect(presenceText(event("1"))).toBe("joined HK x1000");
+		expect(presenceText(event("1", { kind: "leave", serverName: null }))).toBe(
+			"left"
+		);
+		expect(presenceText(event("1", { from: "SG x10", kind: "hop" }))).toBe(
+			"moved from SG x10 to HK x1000"
+		);
+	});
+
+	test("each one shows once, wherever it was read", () => {
+		const seen = new Set<string>();
+		expect(unseenEvents([event("1")], seen)).toHaveLength(1);
+		expect(unseenEvents([event("1"), event("2")], seen)).toHaveLength(1);
+		expect(unseenEvents(undefined, seen)).toEqual([]);
 	});
 });
 

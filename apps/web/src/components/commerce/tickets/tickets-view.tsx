@@ -65,7 +65,7 @@ function Header() {
 				</>
 			}
 			description="Earn tickets when staff approve your reports and accept your workshop items, then trade them for Titan+ time."
-			title="Tickets"
+			title="Reward tickets"
 		/>
 	);
 }

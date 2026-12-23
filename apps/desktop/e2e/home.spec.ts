@@ -18,6 +18,51 @@ test.describe("home", () => {
 		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
 	});
 
+	test("Community ends in the site's arrow, which opens its pages in place (#1545)", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await open(page, "downloads", ["no-auto-update"]);
+		const nav = page.getByRole("navigation", { name: "Pages" });
+		const community = nav.getByRole("button", {
+			exact: true,
+			name: "Community",
+		});
+		const arrow = nav.getByRole("button", { name: "Community pages" });
+		const stats = nav.getByRole("button", { exact: true, name: "Stats" });
+		const title = page.getByRole("heading", { level: 1 });
+		// Only the row with pages under it has one.
+		await expect(nav.locator(".rail-chevron")).toHaveCount(1);
+		await expect(arrow).toHaveAttribute("aria-expanded", "false");
+		await expect(stats).toHaveCount(0);
+		// At the end of the row, inside its pill and clear of the name.
+		const pill = await community.boundingBox();
+		const mark = await arrow.locator("svg").boundingBox();
+		const name = await community.locator(".rail-label").boundingBox();
+		if (!(pill && mark && name)) {
+			throw new Error("no arrow on the row");
+		}
+		expect(mark.x).toBeGreaterThanOrEqual(name.x + name.width);
+		expect(mark.x + mark.width).toBeLessThanOrEqual(pill.x + pill.width);
+
+		await arrow.click();
+		await expect(arrow).toHaveAttribute("aria-expanded", "true");
+		await expect(stats).toBeVisible();
+		await expect(title).toHaveText("Downloads");
+		expect(await seriousViolations(page)).toEqual([]);
+		await arrow.click();
+		await expect(stats).toHaveCount(0);
+
+		// The name still opens Community, with its pages under it.
+		await community.click();
+		await expect(community).toHaveAttribute("aria-current", "page");
+		await expect(arrow).toHaveAttribute("aria-expanded", "true");
+		await arrow.click();
+		await expect(stats).toHaveCount(0);
+		await expect(community).toHaveAttribute("aria-current", "page");
+		expect(problems).toEqual([]);
+	});
+
 	test("the sidebar is titan.tf's nav, with the launcher's own pages (#1137)", async ({
 		page,
 	}) => {

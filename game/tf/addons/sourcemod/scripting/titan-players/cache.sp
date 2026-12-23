@@ -50,6 +50,7 @@ void Cache_Load(int client)
 	c.weekly50 = Cache_Bool(client, "social.weeklyRewards.h50");
 	c.discordInvited = Cache_Bool(client, "social.discordInvited");
 	c.plus = Cache_Bool(client, "profile.plus.active");
+	c.showAds = Cache_Bool(client, "profile.showAds");
 	TitanAPI_GetString(client, "wallet.credits", c.credits, sizeof(c.credits));
 	c.gems = Cache_Int(client, "wallet.gems");
 	c.lucky = Cache_Int(client, "wallet.luckycoins");

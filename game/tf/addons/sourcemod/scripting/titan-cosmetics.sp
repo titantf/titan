@@ -33,9 +33,11 @@
 #include <titan/common/entity>
 #include <titan/common/color>
 #include <titan/common/ragdoll>
+#include <titan/common/model>
 #include <titan/common/tag>
 #include <titan/common/utf8>
 #include <titan/hidden>
+#include <titan/skin-copy>
 #include <titan/settings>
 #include <titan/events/foundation>
 #include <titan/events/presentation-gamemodes>
@@ -56,6 +58,7 @@
 #include "titan-cosmetics/globals.sp"
 #include "titan-cosmetics/effects.sp"
 #include "titan-cosmetics/skin_data.sp"
+#include "titan-cosmetics/skin_fitted.sp"
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_statue.sp"
@@ -179,6 +182,7 @@ public void OnMapStart()
 {
 	Respawn_OnMapStart();
 	SkinStatue_OnMapStart();
+	SkinFitted_OnMapStart();
 }
 
 public void OnMapEnd()

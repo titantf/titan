@@ -139,12 +139,6 @@ stock int Players_CountHumans()
 	return count;
 }
 
-/** Hidden MOTD (loads the page without showing it, legacy Client_HiddenUrl). */
-stock void Players_HiddenUrl(int client, const char[] url)
-{
-	Titan_HiddenMOTD(client, url);
-}
-
 /** "[#1] Name" style 5-segment progress bar used by rank broadcasts (legacy T_RankCount). */
 stock void Players_ProgressBar(float progress, char[] out, int maxlen)
 {

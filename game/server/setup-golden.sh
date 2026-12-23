@@ -26,4 +26,4 @@ chmod -R a+rX "$gold_cache" || true
 while IFS=$'\t' read -r sha p; do
 	if [[ -n $p && -f $gold_cache/$p ]]; then tf2_install -D "$gold_cache/$p" "$gold_dst/$p"; fi
 done <<<"$gold_rows"
-say "Golden and Ice skin models (#1346, #1487): $((gold_n - gold_bad)) of $gold_n files in tf/custom/titan-golden$([[ $gold_bad == 0 ]] || echo ", $gold_bad download or hash FAILED (see $LOG)")"
+say "Golden, Ice, Civilian and Yeti skin models (#1346, #1487, #1591): $((gold_n - gold_bad)) of $gold_n files in tf/custom/titan-golden$([[ $gold_bad == 0 ]] || echo ", $gold_bad download or hash FAILED (see $LOG)")"

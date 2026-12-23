@@ -203,8 +203,12 @@ async function runStream(
 					id: frame.id,
 				});
 				if (frame.event === "presence") {
-					const { author, kind } = frame.data.item;
-					view.line(kind, author.steamId, Date.now());
+					const { author, count, kind } = frame.data.item;
+					// A hop or a line of several players changes no client's list:
+					// the next `members` read does.
+					if (kind !== "hop" && count === undefined) {
+						view.line(kind, author.steamId, Date.now());
+					}
 				}
 			}
 			if (blocksRead) {

@@ -62,6 +62,7 @@
 #include <titan/common/chat>
 #include <titan/common/complete>
 #include <titan/common/entity>
+#include <titan/common/model>
 #include <titan/common/particle>
 #include <sdkhooks>
 #include <titan/events/quests-law>

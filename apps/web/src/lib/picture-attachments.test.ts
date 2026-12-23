@@ -208,7 +208,7 @@ describe("a post that goes out", () => {
 
 describe("a picture that is moved", () => {
 	const names = (store: ReturnType<typeof setup>["store"]) =>
-		store.get().map(({ file }) => file.name);
+		store.get().map(({ file }) => file?.name);
 
 	test("takes its new place, and the post's pictures follow", async () => {
 		const { store, stored } = setup();

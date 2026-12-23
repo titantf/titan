@@ -143,7 +143,8 @@ export const siteNavGroups: NavGroup[] = [
 					{
 						auth: true,
 						href: "/servers/sponsored/billing",
-						title: "Billing",
+						keywords: ["billing"],
+						title: "Server invoices",
 					},
 				],
 				href: "/servers/sponsored",

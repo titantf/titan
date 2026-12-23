@@ -28,7 +28,7 @@ const read = (...path: string[]): string =>
 	readFileSync(join(SCRIPTING, ...path), "utf8");
 const MAIN = read("titan-cosmetics.sp");
 const APPLY = read("titan-cosmetics", "skin_apply.sp");
-const COPY = read("titan-cosmetics", "skin_copy.sp");
+const GLOBALS = read("titan-cosmetics", "globals.sp");
 const MENU = read("titan-cosmetics", "skin.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
@@ -96,7 +96,7 @@ describe("skin covers weapons (#1549)", () => {
 	});
 
 	test("copies end with the skin, a disguise or cloak, death, loadout and map", () => {
-		expect(COPY).toContain(
+		expect(GLOBALS).toContain(
 			"#define SKIN_END_ALWAYS (SKIN_END_SKIN | SKIN_END_HIDE | SKIN_END_DEATH | SKIN_END_LOADOUT)"
 		);
 		expect(WEAPONS).toContain("(SKIN_END_ALWAYS | SKIN_END_SWITCH)");

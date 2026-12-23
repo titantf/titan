@@ -1,5 +1,6 @@
 import type {
 	ChatAuthor,
+	ChatMention,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
@@ -9,7 +10,12 @@ import { Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { BubblePosition, MessageGroup } from "../lib/chat";
-import { bubblePosition, messageParts, originText } from "../lib/chat";
+import {
+	bubblePosition,
+	messageParts,
+	originText,
+	presenceText,
+} from "../lib/chat";
 import type { FailedMessage } from "../lib/chat-store";
 import { chatMenuItems } from "../lib/element-menus";
 import { copyText } from "../lib/menu-target";
@@ -72,30 +78,55 @@ const CORNERS: Record<"own" | "other", Record<BubblePosition, string>> = {
 
 function MessageText({
 	emotes,
+	mentions,
+	own,
 	text,
 }: {
 	emotes: Record<string, string>;
+	mentions?: ChatMention[];
+	own: boolean;
 	text: string;
 }) {
-	return messageParts(text, emotes).map((part, i) =>
-		"emote" in part ? (
-			// biome-ignore lint/performance/noImgElement: a Vite app, no next/image; emotes from titan media only (lib/images.ts)
-			<img
-				alt={part.text}
-				className="mx-px inline-block size-5 align-text-bottom"
-				height={20}
-				// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-				key={i}
-				referrerPolicy="no-referrer"
-				src={part.emote}
-				title={part.text}
-				width={20}
-			/>
-		) : (
-			// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-			<span key={i}>{part.text}</span>
-		)
-	);
+	return messageParts(text, emotes, mentions).map((part, i) => {
+		if ("emote" in part) {
+			return (
+				// biome-ignore lint/performance/noImgElement: a Vite app, no next/image; emotes from titan media only (lib/images.ts)
+				<img
+					alt={part.text}
+					className="mx-px inline-block size-5 align-text-bottom"
+					height={20}
+					// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+					key={i}
+					referrerPolicy="no-referrer"
+					src={part.emote}
+					title={part.text}
+					width={20}
+				/>
+			);
+		}
+		if ("steamId" in part) {
+			// A mentioned player (titantf/titan#1568), as the website's pill.
+			return (
+				<button
+					className={cn(
+						"rounded-sm px-1 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+						own
+							? "bg-brand-foreground/15 hover:bg-brand-foreground/25"
+							: "bg-brand/15 text-brand-text hover:bg-brand/25"
+					)}
+					// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+					key={i}
+					onClick={() => openProfile(part.steamId)}
+					title={`${part.text.slice(1)}'s profile`}
+					type="button"
+				>
+					{part.text}
+				</button>
+			);
+		}
+		// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+		return <span key={i}>{part.text}</span>;
+	});
 }
 
 function NameRow({
@@ -207,7 +238,12 @@ export function MessageBubbles({
 								title={formatDateTime(item.createdAt, zone)}
 							>
 								<span className="sr-only">{own ? "You" : author.name}: </span>
-								<MessageText emotes={emotes} text={item.message} />
+								<MessageText
+									emotes={emotes}
+									mentions={item.mentions}
+									own={own}
+									text={item.message}
+								/>
 							</p>
 							{canModerate ? (
 								<Button
@@ -272,16 +308,30 @@ export function FailedBubble({
 	);
 }
 
-/** "Name joined Server.": a join or leave line, as on the website. */
+/** "Name joined Server." or "5 players joined Server.", as on the website. */
 export function PresenceLine({ item }: { item: ChatPresence }) {
-	const verb = item.kind === "join" ? "joined" : "left";
+	const { author, count } = item;
 	return (
-		<li className="flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
-			<span aria-hidden="true">
-				<AuthorAvatar author={item.author} className="size-4" />
+		<li className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-center text-muted-foreground text-xs">
+			{count ? (
+				<span>{count} players</span>
+			) : (
+				<>
+					<span aria-hidden="true">
+						<AuthorAvatar author={author} className="size-4" />
+					</span>
+					<button
+						className="rounded-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => openProfile(author.steamId)}
+						type="button"
+					>
+						{author.name}
+					</button>
+				</>
+			)}
+			<span className="min-w-0 [overflow-wrap:anywhere]">
+				{presenceText(item)}.
 			</span>
-			{item.author.name} {verb}
-			{item.serverName ? ` ${item.serverName}` : ""}.
 		</li>
 	);
 }

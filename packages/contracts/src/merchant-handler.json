@@ -1,0 +1,210 @@
+{
+  "class": "sniper",
+  "id": "handler",
+  "lines": {
+    "greeting": [
+      "G'day. You lookin' for work? Good. I've got contracts, and they don't do themselves.",
+      "Oi, over here. The contracts board's open. Pick a contract, do it clean, get paid.",
+      "Welcome back, mate. Same deal as always. You do the job, I sign the cheque.",
+      "Righto, another one for the board. Professionals only, but I'll make an exception.",
+      "Pull up a crate. Every contract on this board's been scouted. Mostly."
+    ],
+    "interaction": {
+      "click": [
+        "Easy, mate. Don't spook the help.",
+        "You keep pokin' like that, I'll put you on a contract.",
+        "One shot, one job. That's the motto.",
+        "I'm a professional. Jobs get done, or they get done twice.",
+        "Stand still, mate. I'm readin' your file."
+      ],
+      "hidden": [
+        "Right. You asked for it. One jar, fresh from the van.",
+        "Oi, double tap? That's my move. Here, a little somethin' for your trouble."
+      ],
+      "hiddenUndo": ["All right, jar's away. Back to business."],
+      "hover": [
+        "Take your time, mate. I've waited longer for less.",
+        "Lookin' at the board, or lookin' at me?"
+      ]
+    },
+    "onScreen": {
+      "campaignEnds": [
+        "{name} closes in {time}. Finish your steps, mate. It won't wait for you.",
+        "You've got {time} left on {name}. After that, the file's shut."
+      ],
+      "campaignNew": [
+        "{name} is open, and you haven't done a step yet. It counts on its own while you play.",
+        "Got a long one for you: {name}. No sign-up, just play and it counts."
+      ],
+      "campaignNone": [
+        "No campaign left for you right now. New ones open with events and updates.",
+        "Nothin' long-term on the books this minute. Dailies and the market still pay."
+      ],
+      "campaignSet": [
+        "{name}: {done} of {total} steps done. Steady hands, mate. Keep goin'.",
+        "You're {done} of {total} steps into {name}. A professional finishes what he starts."
+      ],
+      "claimReady": [
+        "You finished {name} and haven't come to collect? Rewards don't keep forever, mate.",
+        "Contracts done and waitin' on you: {count}. Payday's sittin' right there. Go on, claim it."
+      ],
+      "communityDone": [
+        "{name} is done for the week. Good shootin', the lot of you. Next goal comes when this week ends.",
+        "That's {name} finished, and everyone had a hand in it. New goal once the week's out."
+      ],
+      "communityGoal": [
+        "This week's goal: {name}. We're at {progress} of {goal}, with {time} left.",
+        "{name}: {progress} of {goal} so far. {time} to go, and every one of you counts."
+      ],
+      "communityNone": [
+        "No community goal runnin' right now. Come back soon, there's a new one every week.",
+        "The whole crew's off the clock. The next community goal is on its way."
+      ],
+      "communityShare": [
+        "You've put in {points} this week. I'm keepin' count, mate.",
+        "Your share this week: {points}. Not bad. Could be better."
+      ],
+      "dailies": [
+        "Daily contracts in your pocket: {count}. They pay out on their own, so just keep playin'.",
+        "You're holdin' {count} on the daily list. No clock on 'em, no paperwork. Just get 'em done."
+      ],
+      "dailyFull": [
+        "All {count} of your daily slots are full. Finish one, then I'll have room for another.",
+        "That's {count} dailies on you, mate. No more till you finish one."
+      ],
+      "dailyNext": [
+        "Next daily contract drops in {time}. Be on a server and it's yours.",
+        "{time} till your next daily contract. It only drops while you're playin'."
+      ],
+      "dailyPlay": [
+        "Your next daily contract's ready to drop. Get on a server and it'll find you.",
+        "There's a daily slot free, mate. Play on one of our servers and I'll fill it."
+      ],
+      "dailyReady": [
+        "Dailies done and waitin' to be claimed: {count}. Go on, mate, take your pay.",
+        "You've got {count} finished on the daily list. Claim it before I spend it."
+      ],
+      "deadline": [
+        "{name} runs out in {time}. Clock's tickin', mate. Stop readin' and start shootin'.",
+        "You've got {time} left on {name}. Plenty of time, if you're any good."
+      ],
+      "emptyBoard": [
+        "Board's bare right now. Even a hunter's got to wait for the game to show up.",
+        "Nothin' on offer this minute. Sit tight, the contracts always come back."
+      ],
+      "freebie": [
+        "{player}, take {item}. Professional courtesy.",
+        "{item} for {player}, free. Don't tell the others."
+      ],
+      "mineLive": [
+        "Contracts of yours out there right now: {count}. I'll see they get done proper.",
+        "You've got {count} live on the board. Other people sweat, you sign. Good work."
+      ],
+      "mineNone": [
+        "None of your contracts are live right now. Design one, and it goes up on the board.",
+        "Nothin' of yours on the board, mate. You pay, someone else does the runnin'."
+      ],
+      "newContract": [
+        "New contract on the board: {name}. Pays {reward}. Clean work, if you're quick about it.",
+        "Fresh contract just in. {name}, worth {reward}. I'd take it before someone else does.",
+        "{name}. Pays {reward}. I've seen worse contracts. I've done worse contracts."
+      ],
+      "noFunds": [
+        "Can't cover it, {player}. Finish a contract and come back.",
+        "Short on cash, {player}. Work first, gear after."
+      ],
+      "overdue": [
+        "{name} is past its deadline. Finish it before the grace runs out, or the late fee is {fee}.",
+        "You're late on {name}, mate. Professionals show up on time. Late fee's {fee} if it stays that way."
+      ],
+      "playerNear": [
+        "G'day, {player}. Got work if you want it.",
+        "{player}. Lookin' for a contract?"
+      ],
+      "restock": [
+        "The board restocks in {time}. Good time to finish what you've already got.",
+        "Fresh contracts land in {time}. I'll have 'em pinned up before you're back."
+      ],
+      "roundLose": [
+        "We lost. Pack it up, we'll do better next time.",
+        "Round's gone. Somebody wasn't watchin' the flank."
+      ],
+      "roundStart": [
+        "Round's live. Pick a spot and stay in it.",
+        "Here we go. Eyes up, heads down."
+      ],
+      "roundWin": [
+        "{team} takes the round. Clean work.",
+        "That's {team} on top. Job's a good 'un."
+      ],
+      "shotAt": [
+        "Oi, {player}! I'm on your side, ya mongrel.",
+        "{player}, I've got a scope too. Remember that."
+      ],
+      "signedOut": [
+        "Can't hand you a contract if I don't know who you are, mate. Sign in, then we'll talk.",
+        "No name, no contract. That's not personal, that's paperwork."
+      ],
+      "supplyDrop": [
+        "Drop's down, {player}. Grab it and get back in cover.",
+        "{player}, supplies inbound. Don't stand in the open collectin' 'em."
+      ],
+      "teamNone": [
+        "No Team Contract runnin' this minute. Servers start 'em mid-match, so be there for it.",
+        "All quiet on the servers. Team Contracts start on their own durin' a match."
+      ],
+      "teamRunning": [
+        "{name} is on at {server}, {time} left. Get in there and help your team.",
+        "Team Contract at {server}: {name}. You've got {time}. Run."
+      ],
+      "waveLost": [
+        "Lost wave {wave}. Regroup and reload.",
+        "Wave {wave} beat us. Won't happen twice."
+      ],
+      "waveStart": [
+        "Wave {wave}. Plenty of targets, mates.",
+        "Here comes wave {wave}. I'll call 'em, you drop 'em."
+      ],
+      "waveWon": [
+        "Wave {wave} done. Not a bad shift.",
+        "Wave {wave} cleared. Contract fulfilled."
+      ],
+      "workshopCount": [
+        "Player contracts live on this board: {count}. Pick one, then take it in game.",
+        "I count {count} live here, every one paid for by a player."
+      ],
+      "workshopEmpty": [
+        "No player contracts up right now. Design the first one and set your own price.",
+        "This board's bare, mate. Someone's got to post a contract. Might as well be you."
+      ],
+      "workshopJob": [
+        "{name}, posted by a player. Pays {reward}. Take it in game from the ConTracker.",
+        "A player wants this one done: {name}. {reward} if you finish in time."
+      ],
+      "workshopPost": [
+        "Got a job for someone else? Design a contract, put up the pay, and players do the work.",
+        "Anyone can post here. You write it, you fund it, and I keep it honest."
+      ]
+    },
+    "secret": [
+      "My dad thinks I'm a crazed gunman. I'm a contract handler. With a gun. It's different.",
+      "I keep a jar for emergencies. Don't ask what's in it. Don't ask, mate.",
+      "Sniping's a good job, mate. Handling contracts is better. Paperwork never shoots back.",
+      "The Spy at the market owes me three favours and a hat. I'm keepin' count."
+    ],
+    "secretChance": 0.025
+  },
+  "look": {
+    "egg": {
+      "held": "secondary",
+      "items": [58],
+      "weapon": 58
+    },
+    "held": "primary",
+    "items": [14, 109],
+    "team": "red",
+    "weapon": 14
+  },
+  "name": "The Handler",
+  "page": "contracts"
+}

@@ -4,6 +4,8 @@ import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Credits, Num } from "@/components/core/num";
+import { HandlerFact } from "@/components/merchants/handler-fact";
+import { mineFact } from "@/components/merchants/handler-facts";
 import { JobCard } from "@/components/player-contracts/job-card";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -43,6 +45,7 @@ export default async function MyJobsPage() {
 				}
 				title="My contracts"
 			/>
+			<HandlerFact fact={mineFact(mine)} topic="mine" />
 			<div className="space-y-4">
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
 					{stats.map(([label, value, kind]) => (

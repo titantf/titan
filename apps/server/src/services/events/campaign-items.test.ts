@@ -179,6 +179,12 @@ async function takePart(
 	await sim.drain();
 	const profile = await ProfileModel.findOne({ steamId }).lean();
 	const userId = profile?.userId as Id;
+	// Game reports carry whole seconds: a contract saved this very second would
+	// not be open yet at the time of the report.
+	await ChallengeModel.updateOne(
+		{ _id: challengeId },
+		{ $set: { unlockAt: new Date(Date.now() - HOUR) } }
+	);
 	const [row] = await UserChallengeModel.insertMany([
 		{ challengeId, setId, steamId, userId },
 	]);

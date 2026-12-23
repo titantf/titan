@@ -10,8 +10,20 @@ import { loadAuthors } from "../authors";
 import { hiddenAuthorsOf } from "../blocked";
 import { ObjectId } from "../db";
 import type { ChatActor } from "../emotes";
-import { type MapChangeRow, mapChangeDtos } from "../map-changes";
-import { isGlobal, presenceToDtos, toDtos } from "../messages";
+import {
+	type ChatMapChangeDto,
+	type MapChangeRow,
+	mapChangeDtos,
+} from "../map-changes";
+import type { MapLineRow } from "../map-lines";
+import { isGlobal, toDtos } from "../messages";
+import {
+	type ChatPresenceDto,
+	type PlayerLineRow,
+	playerLineDtos,
+	showsPlayerLine,
+} from "../player-line-reads";
+import { mapLineDtos } from "../timeline";
 import { type ChatHub, type ChatLiveEntry, memoOf } from "./hub";
 
 /** One Server-Sent Event: `event:` name, JSON `data:` and the cursor as `id:`. */
@@ -81,6 +93,45 @@ const showsMessage = (
 	(isGlobal(viewer.channel) || row.channel === viewer.channel) &&
 	!hides(viewer, row.steamId);
 
+const scopeOf = (channel: string) => (isGlobal(channel) ? "global" : "server");
+
+/** "is changing to"; the start of the new map is a "map" event of its own. */
+async function mapLineFor(
+	entry: ChatLiveEntry,
+	row: MapLineRow,
+	{ channel }: ChatStreamViewer
+): Promise<ChatMapChangeDto | undefined> {
+	const everywhere = isGlobal(channel);
+	if (row.phase !== "changing" || !(everywhere || row.channel === channel)) {
+		return undefined;
+	}
+	const [item] = await memoOf(entry, `mapLine:${scopeOf(channel)}`, () =>
+		mapLineDtos([row], everywhere)
+	);
+	return item;
+}
+
+/** A join, leave or hop without the players the viewer blocked. */
+async function playerLineFor(
+	entry: ChatLiveEntry,
+	row: PlayerLineRow,
+	viewer: ChatStreamViewer
+): Promise<ChatPresenceDto | undefined> {
+	const { channel, hidden } = viewer;
+	if (!showsPlayerLine(row, channel)) {
+		return undefined;
+	}
+	if (row.players.some((p) => hides(viewer, p.steamId))) {
+		// This viewer's own version of the line.
+		const [own] = await playerLineDtos([row], channel, hidden);
+		return own;
+	}
+	const [item] = await memoOf(entry, `presence:${scopeOf(channel)}`, () =>
+		playerLineDtos([row], channel)
+	);
+	return item;
+}
+
 /**
  * The frame of `entry` for a viewer, or null when the event does not concern
  * the viewer's channel. The global channel shows every server (like the
@@ -95,7 +146,7 @@ export async function frameOf(
 	const { event } = entry;
 	const id = hub.cursor(entry.seq);
 	const everywhere = isGlobal(viewer.channel);
-	const scope = everywhere ? "global" : "server";
+	const scope = scopeOf(viewer.channel);
 	switch (event.kind) {
 		case "delete":
 			return { data: { id: event.id }, event: "delete", id };
@@ -108,6 +159,10 @@ export async function frameOf(
 			const [item] = await memoOf(entry, `map:${scope}`, () =>
 				mapChangeDtos([event.row], everywhere)
 			);
+			return item ? { data: { item }, event: "map", id } : null;
+		}
+		case "mapLine": {
+			const item = await mapLineFor(entry, event.row, viewer);
 			return item ? { data: { item }, event: "map", id } : null;
 		}
 		case "message": {
@@ -131,12 +186,7 @@ export async function frameOf(
 			};
 		}
 		case "presence": {
-			if (!(everywhere || event.event.serverIp === viewer.channel)) {
-				return null;
-			}
-			const [item] = await memoOf(entry, `presence:${scope}`, () =>
-				presenceToDtos([event.event], viewer.channel)
-			);
+			const item = await playerLineFor(entry, event.row, viewer);
 			return item ? { data: { item }, event: "presence", id } : null;
 		}
 		case "typing": {

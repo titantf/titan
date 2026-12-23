@@ -9,6 +9,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { shotCaption } from "./map-admin-logic";
 
 const KIND: Record<MapAdminShot["kind"], string> = {
+	menu: "Map menu picture",
 	overview: "Top-down",
 	scraped: "Workshop or Wiki",
 	spectator: "Spectator camera",

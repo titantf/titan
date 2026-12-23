@@ -4,6 +4,7 @@
 // picture) and the live servers.
 
 import type { MapCreator, MapShot } from "@hype/contracts/maps";
+import { pickCover } from "@hype/contracts/maps-cover";
 import { isMapMode, type MapMode } from "@hype/contracts/maps-limits";
 import { bareMap, type ServerRotation } from "@hype/contracts/server-rotation";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
@@ -134,14 +135,9 @@ export async function approvedShots(
 	return byMap;
 }
 
-/** The chosen cover, else the newest approved picture. */
-function coverOf(entry: EntryRow | undefined, shots: ShotRow[]) {
-	const chosen = entry?.coverId
-		? shots.find((s) => s._id.equals(entry.coverId ?? undefined))
-		: undefined;
-	const shot = chosen ?? shots[0];
-	return shot ? toShot(shot) : null;
-}
+/** The chosen cover, else the best kind of approved picture. */
+const coverOf = (entry: EntryRow | undefined, shots: ShotRow[]) =>
+	pickCover(shots.map(toShot), entry?.coverId ? String(entry.coverId) : null);
 
 /** Creators with a link to their titan profile when they have one. */
 async function creatorsOf(

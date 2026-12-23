@@ -455,8 +455,7 @@ tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 without `idlesystem` only `!afk` makes a player AFK. The Machine Attacks map configs load `ma-weapon-bans` (titantf/Machine-Attacks) from `plugins/disabled/`. `default-dance`
 and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
-`sm_crashhelper` (Accelerator sends the crash reports), `TF2MvMBotControl` (its own notes say it can crash) and
-`weddings` (needs MySQL: its tables cannot be made in a local SQLite file).
+`sm_crashhelper` (Accelerator sends the crash reports) and `TF2MvMBotControl` (its own notes say it can crash).
 
 `unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
 copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
@@ -480,13 +479,13 @@ retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-proces
 `mostactive`, `core`, `base`, `role`), plugins that a game mode config loads itself (`rtd`: on x1000 see
 `TITAN_MODE`; `tf_econ_data`, `tf2items_giveweapon`), and ones that do not work here: `ioncannon_alt`
 (its buy command reads Counter-Strike money and throws on TF2), `thriller` (signature not found),
-`roll_giveaway` and `gamedescoverride` (need SteamTools, which has no current build), `maprate` and
-`weddings` (need MySQL), `sourcescramble_manager` (needs the Source Scramble extension),
+`roll_giveaway` and `gamedescoverride` (need SteamTools, which has no current build), `maprate`
+(needs MySQL), `sourcescramble_manager` (needs the Source Scramble extension),
 `achievement_mod` (unlocks Steam achievements), `spraytracenomenu` (`supersprayhandler` has
 `sm_spraytrace`) and `plugin_mangler` (admin tool only).
 
 TF2Items (`GiveItem`) is in the pinned runtime (`docs/game/VENDOR.md`).
-`engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
+`engipads` and `TF2_DrivableVehicles` are built from `game/server/plugins`: the archive's builds throw errors for players and seats that are gone (#593). `titan-law` registers the old core's library `titan` for an archived `engipads`. setup.sh
 installs `game/tf/addons/sourcemod/data/*.cfg` (`projectile_replacer` stops on a map without its cfg).
 
 ## Rolling back

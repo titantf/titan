@@ -137,6 +137,17 @@ describe("players and cursors", () => {
 		);
 	});
 
+	test("a hop or a combined line does not say who is here", () => {
+		const a = author("1");
+		expect(applyPresence([], { author: a, kind: "hop" })).toEqual([]);
+		expect(applyPresence([], { author: a, count: 5, kind: "join" })).toEqual(
+			[]
+		);
+		expect(applyPresence([a], { author: a, count: 5, kind: "leave" })).toEqual([
+			a,
+		]);
+	});
+
 	test("cursor only moves forward", () => {
 		const older = "65a000000000000000000001";
 		const newer = "65a000000000000000000002";

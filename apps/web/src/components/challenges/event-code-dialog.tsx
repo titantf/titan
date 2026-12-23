@@ -12,7 +12,7 @@ import { Input } from "@hype/ui/components/input";
 import { TicketIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 export function EventCodeDialog({
 	open,

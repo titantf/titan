@@ -16,6 +16,8 @@ import { BriefcaseIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { HandlerFact } from "@/components/merchants/handler-fact";
+import { workshopFact } from "@/components/merchants/handler-facts";
 import { BoardControls } from "@/components/player-contracts/board-controls";
 import { JobBoard } from "@/components/player-contracts/job-board";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -69,6 +71,7 @@ export default async function PlayerJobsPage({
 	);
 	// An old `?page=N` link starts there; the next pages load in the browser.
 	const { page: _page, ...filters } = query;
+	const filtered = Object.keys(filters).some((key) => key !== "sort");
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -96,6 +99,7 @@ export default async function PlayerJobsPage({
 				description="Contracts designed and paid for by players. Take one in game from the ConTracker, finish it in time and get paid from the author's escrow."
 				title="Workshop contracts"
 			/>
+			<HandlerFact fact={workshopFact(board, filtered)} topic="workshop" />
 			<div className="space-y-4">
 				<BoardControls query={query} />
 				{board.items.length === 0 ? (

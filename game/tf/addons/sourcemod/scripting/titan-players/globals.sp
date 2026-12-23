@@ -39,6 +39,7 @@ enum struct PlayerCache
 	bool weekly50;
 	bool discordInvited;
 	bool plus;
+	bool showAds;        // profile.showAds: not Titan+, not under 18
 	char credits[24]; // wallet cents as decimal text: never parsed into a cell (#816)
 	int gems;
 	int lucky;

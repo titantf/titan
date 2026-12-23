@@ -1,7 +1,7 @@
 // The inventory's view in the address bar (/inventory?category=Chest&q=hat), so
 // it can be linked, and survives a reload and Back. Pure (bun-tested).
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
-import { storedItemType } from "@hype/contracts/item-type-names";
+import { itemFilterType } from "@hype/contracts/item-type-names";
 
 import { qualityKey } from "@/components/items/picker/model";
 
@@ -28,7 +28,9 @@ export function inventoryCategories(
 	isMine: boolean,
 	owned: readonly string[] = []
 ): string[] {
-	const types = [...new Set([...INVENTORY_ITEM_TYPES, ...owned])];
+	const types = [
+		...new Set([...INVENTORY_ITEM_TYPES, ...owned.map(itemFilterType)]),
+	];
 	return isMine
 		? [ANY, COSMETICS, CHESTS, ...types.filter((name) => name !== CHESTS)]
 		: [ANY, ...types];
@@ -41,7 +43,7 @@ export function categoryFromParam(
 	owned?: readonly string[]
 ): string {
 	// A link may use the name players read ("Title") or the stored one.
-	const wanted = param && storedItemType(param).trim().toLowerCase();
+	const wanted = param && itemFilterType(param).trim().toLowerCase();
 	if (!wanted) {
 		return ANY;
 	}

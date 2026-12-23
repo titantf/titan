@@ -147,6 +147,8 @@ test.describe("narrow window, 520 px", () => {
 			// Icons only: the name is for screen readers and the tooltip.
 			expect((await boxOf(item)).width).toBeLessThanOrEqual(48);
 		}
+		// No arrow beside an icon (#1545).
+		await expect(nav.locator(".rail-chevron")).toHaveCount(0);
 		await expect(
 			rail.getByRole("button", { name: "Play Team Fortress 2" })
 		).toBeVisible();

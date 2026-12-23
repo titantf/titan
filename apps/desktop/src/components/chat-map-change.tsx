@@ -1,7 +1,8 @@
 // Map changes in the chat thread (#802), shaped like the website's
 // apps/web/src/components/chat/map-change-marker.tsx: in a server channel a
 // thin rule with the map, its mode and the time in a pill; in Global a
-// centred line "<server> changed map to <map>" with Connect.
+// centred line "<server> changed map to <map>" with Connect ("is changing to"
+// before the map starts, #1513).
 import type { ChatMapChange, ChatMapChangeServer } from "@hype/contracts/chat";
 import { cn } from "cn";
 import { MapIcon } from "lucide-react";
@@ -71,7 +72,11 @@ function MapChangeMarker({ change }: { change: ChatMapChange }) {
 					<span className="@max-2xs:hidden shrink-0">
 						<MapThumb className="size-5" thumbnail={change.thumbnail} />
 					</span>
-					<span className="sr-only">Map changed to</span>
+					{change.phase === "changing" ? (
+						<span className="shrink-0">Changing to</span>
+					) : (
+						<span className="sr-only">Map changed to</span>
+					)}
 					<span className="min-w-0 truncate font-medium text-foreground">
 						{change.map}
 					</span>
@@ -117,7 +122,7 @@ function MapChangeLine({
 			<MapThumb className="size-4" thumbnail={change.thumbnail} />
 			<span className="min-w-0 [overflow-wrap:anywhere]">
 				<span className="font-medium text-foreground">{server.name}</span>{" "}
-				changed map to{" "}
+				{change.phase === "changing" ? "is changing to" : "changed map to"}{" "}
 				<span className="font-medium text-foreground" title={titleOf(change)}>
 					{change.map}
 				</span>

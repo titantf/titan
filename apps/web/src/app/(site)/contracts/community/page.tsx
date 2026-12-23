@@ -6,6 +6,8 @@ import { CommunityCard } from "@/components/challenges/community-card";
 import type { CommunityOverview } from "@/components/challenges/types";
 import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
 import { TAB_HREF, TAB_LINE } from "@/components/contracts-hub/hub-tabs";
+import { HandlerFact } from "@/components/merchants/handler-fact";
+import { communityFact } from "@/components/merchants/handler-facts";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -22,6 +24,7 @@ export default async function CommunityContractPage() {
 		<PageContainer className="space-y-6">
 			<ContractsHeader tab="community" />
 			<CommunityCard data={data} />
+			<HandlerFact fact={communityFact(data)} topic="community" />
 		</PageContainer>
 	);
 }

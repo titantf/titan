@@ -385,6 +385,7 @@ static void Today_Render(int client, JSONObject feed)
 	StrCat(text, sizeof(text), " \n");
 	menu.AddItem("shop", text);
 	menu.AddItem("casino", "Casino\n  Participate in fun minigames.\n \n");
+	menu.AddItem("outpost", "Outpost\n  Trade listings of titan.tf players.\n \n");
 	bool plusActive = g_Player[client].plus || CheckCommandAccess(client, "custom6_admin", ADMFLAG_CUSTOM6, false);
 	menu.AddItem("plus", plusActive ? "Titan Plus\n  Thank you for subscribing.\n \n" : "Titan Plus\n  Unlock access to exclusive perks.\n \n");
 	menu.AddItem("settings", "Settings");
@@ -465,6 +466,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 			else if (StrEqual(info, "upcoming")) Events_ShowCategory(client, Category_Upcoming);
 			else if (StrEqual(info, "shop")) FakeClientCommand(client, "sm_shop");
 			else if (StrEqual(info, "casino")) FakeClientCommand(client, "sm_casino");
+			else if (StrEqual(info, "outpost")) FakeClientCommand(client, "sm_outpost");
 			else if (StrEqual(info, "plus")) FakeClientCommand(client, "sm_plus");
 			else if (StrEqual(info, "settings")) Command_Settings(client, 0);
 			else if (StrEqual(info, "commands")) FakeClientCommand(client, "sm_commands");

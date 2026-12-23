@@ -1,7 +1,7 @@
 import { RELEASES_URL } from "@hype/contracts/release-notes";
 
 import { DOCS_URL } from "@/components/core/docs-link";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 /**
  * Every page without a place in the rail (config/nav.ts keeps its rows

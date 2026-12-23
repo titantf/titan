@@ -3,7 +3,7 @@
 // finds, filters and orders items the same way.
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
@@ -208,7 +208,7 @@ export function pickerResults<T extends PickerItem>(
 		(item) =>
 			(!query.pickedOnly || picked.has(item.id)) &&
 			(!query.tradableOnly || item.tradable !== false) &&
-			(!query.type || item.type === query.type) &&
+			(!query.type || itemFilterType(item.type ?? "") === query.type) &&
 			(!query.quality || sameQuality(item.quality, query.quality)) &&
 			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
 			matchesSearch(item, query.search)
@@ -266,7 +266,7 @@ export function pickerFacets(items: readonly PickerItem[]): {
 				rarityRank(b.value) - rarityRank(a.value) ||
 				a.value.localeCompare(b.value)
 		),
-		types: facet(items.map((i) => i.type ?? "")).sort((a, b) =>
+		types: facet(items.map((i) => itemFilterType(i.type ?? ""))).sort((a, b) =>
 			a.value.localeCompare(b.value)
 		),
 	};

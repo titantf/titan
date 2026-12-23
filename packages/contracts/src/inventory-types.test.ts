@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
+import { KEPT_WEAPON_ITEM_TYPE } from "../../game-contract/src/domains/items-weapons";
 import { BOUNTY_HEAD_ITEM_TYPE } from "./bounty-head-item";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_ITEM_TYPE } from "./death-ragdolls";
 import { INVENTORY_ITEM_TYPES } from "./inventory-types";
 import { ITEM_TYPE_EXPLANATIONS } from "./item-schema";
-import { itemTypeName } from "./item-type-names";
+import { itemFilterType, itemTypeName } from "./item-type-names";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
@@ -21,6 +22,7 @@ const LIVE_TYPES = [
 	"Chemistry Set",
 	"Consumable",
 	"Crafting Material",
+	"Custom Weapon",
 	"Dead Tag",
 	"Death Card",
 	"Death Cry",
@@ -59,7 +61,7 @@ const LIVE_TYPES = [
 
 /** The entries of `types` the inventory has no filter for. */
 const missing = (types: readonly string[]) =>
-	types.filter((type) => !INVENTORY_ITEM_TYPES.includes(type));
+	types.filter((type) => !INVENTORY_ITEM_TYPES.includes(itemFilterType(type)));
 
 describe("every item type has an inventory filter (#1547)", () => {
 	test("the types of the live catalogue", () => {
@@ -85,6 +87,11 @@ describe("every item type has an inventory filter (#1547)", () => {
 				TITLE_ITEM_TYPE,
 			])
 		).toEqual([]);
+	});
+
+	test("a weapon kept from MvM is under Weapon (#1598)", () => {
+		expect(itemFilterType(KEPT_WEAPON_ITEM_TYPE)).toBe("Weapon");
+		expect(missing([KEPT_WEAPON_ITEM_TYPE])).toEqual([]);
 	});
 
 	test("each type once, and no two filters read the same", () => {

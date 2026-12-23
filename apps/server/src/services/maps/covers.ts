@@ -1,9 +1,10 @@
 // The one answer to "what picture does this map have" (#1458), for every
 // place that shows a map: the cover of its record in the map database (the
-// chosen one, else the newest approved picture), else the thumbnail staff
-// pasted in the map library. The same order as a map card (./list). A map
+// chosen one, else the best kind, @hype/contracts/maps-cover), else the
+// thumbnail of the map library. The same order as a map card (./list). A map
 // with neither is absent, and the page draws its stock picture.
 
+import { pickCover } from "@hype/contracts/maps-cover";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
@@ -20,7 +21,12 @@ export interface CoverSources {
 	/** Library rows, newest first. */
 	library: readonly { map: string; thumbnailUrl?: string | null }[];
 	/** Approved pictures, newest first. */
-	shots: readonly { id: string; mapName: string; url: string }[];
+	shots: readonly {
+		id: string;
+		kind: string;
+		mapName: string;
+		url: string;
+	}[];
 }
 
 /** Picture URL by map key (lower-case BSP name). */
@@ -31,10 +37,11 @@ export function pickCovers({
 }: CoverSources): Map<string, string> {
 	const out = new Map<string, string>();
 	const chosenId = new Map(chosen.map((c) => [mapKey(c.name), c.coverId]));
-	for (const shot of shots) {
-		const key = mapKey(shot.mapName);
-		if (!out.has(key) || chosenId.get(key) === shot.id) {
-			out.set(key, shot.url);
+	const byMap = Map.groupBy(shots, (shot) => mapKey(shot.mapName));
+	for (const [key, list] of byMap) {
+		const cover = pickCover(list, chosenId.get(key));
+		if (cover) {
+			out.set(key, cover.url);
 		}
 	}
 	const seen = new Set<string>();
@@ -74,10 +81,12 @@ async function loadCovers(): Promise<Map<string, string>> {
 		).lean<{ coverId: Types.ObjectId; name: string }[]>(),
 		MapShotModel.find(
 			{ status: "approved", url: { $gt: "" } },
-			{ mapName: 1, url: 1 }
+			{ kind: 1, mapName: 1, url: 1 }
 		)
 			.sort({ takenAt: -1 })
-			.lean<{ _id: Types.ObjectId; mapName: string; url: string }[]>(),
+			.lean<
+				{ _id: Types.ObjectId; kind: string; mapName: string; url: string }[]
+			>(),
 		NewMapModel.find({}, { map: 1, thumbnailUrl: 1 })
 			.sort({ addedAt: -1, map: 1 })
 			.lean<{ map: string; thumbnailUrl?: string | null }[]>(),
@@ -90,6 +99,7 @@ async function loadCovers(): Promise<Map<string, string>> {
 		library,
 		shots: shots.map((s) => ({
 			id: String(s._id),
+			kind: s.kind,
 			mapName: s.mapName,
 			url: s.url,
 		})),

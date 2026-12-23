@@ -64,7 +64,9 @@
 !ragdoll|!ragdolls|Pick how your body looks when you die, and those of your kills|Backpack and loadout
 !pre <item id>|!preview|Preview an item: sm_preview <item id>|Backpack and loadout
 !store||The store hub|Backpack and loadout
-!trade|!to, !trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout
+!to|!trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout
+!outpost||Browse the trade listings of the Outpost|Backpack and loadout
+!trade [name]||Open the latest trade ad of this server, or a player's latest trade listing: sm_trade [name]|Backpack and loadout
 em [1-8]||Use or pick an equipped emote: em [1-8]|Effects
 emote [1-8]||Use or pick an equipped emote: emote [1-8]|Effects
 sprays||Place one of your equipped sprays|Effects

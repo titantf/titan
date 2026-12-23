@@ -2,9 +2,14 @@
 // Every 180 s the next tip that applies on this server and map is printed to
 // players with the `tips` setting. The tips, their tags and the special
 // entries are in tips_data.sp. The rotation goes on across map changes from a
-// random start, so short maps do not show the same first tips every time.
+// random start, so short maps do not show the same first tips every time. On MvM
+// servers the MvM tips have a rotation of their own and most of the turns
+// (tips-pure.sp, #1600).
 
 static int g_iCurrentTip = -1;
+static int g_iMvmTip;       // where the MvM tips go on
+static int g_iTipTurn;      // turns on MvM servers so far
+static int g_iLastTip = -1; // the tip shown last: never twice in a row
 static Handle g_hTipTimer;
 static ConVar g_cvDiscordInvite;
 
@@ -20,6 +25,7 @@ void Tips_OnMapStart()
 	if (g_iCurrentTip < 0)
 	{
 		g_iCurrentTip = GetRandomInt(0, sizeof(g_sTips) - 1);
+		g_iMvmTip = GetRandomInt(0, sizeof(g_sTips) - 1);
 	}
 	g_hTipTimer = CreateTimer(180.0, Timer_ShowTip, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -55,10 +61,18 @@ static bool Tips_IsMinigames()
 		|| Chat_ServerTypeContains("Slide");
 }
 
+/** The maps where titan-mvm has run modifiers and !spot (its Mvm_IsSpecial maps do not). */
+static bool Tips_IsNormalMvm()
+{
+	return Chat_MapContains("mvm_") && !Chat_MapContains("mvm_ma_") && !Chat_MapContains("mvm_l6f")
+		&& !Chat_MapContains("mvm_adventure_of_30wave");
+}
+
 /** One mode tag of tips_data.sp: does this server or map have that mode? */
 static bool Tips_ModeTag(const char[] tag)
 {
 	if (StrEqual(tag, "MVM")) return Chat_IsMvM();
+	if (StrEqual(tag, "NORM")) return Tips_IsNormalMvm();
 	if (StrEqual(tag, "MA")) return Chat_MapContains("mvm_ma_");
 	if (StrEqual(tag, "SF2")) return Chat_ServerTypeContains("Slender Fortress");
 	if (StrEqual(tag, "AOT")) return Chat_ServerTypeContains("Attack on Teufort");
@@ -100,15 +114,8 @@ static bool Tips_Applies(const char[] tip, int &text)
 	bool moded = false, modeMatch = false, ok = true;
 	char tag[64];
 	text = 0;
-	while (tip[text] == '{' && tip[text + 1] == '{')
+	while (TipsPure_NextTag(tip, text, tag, sizeof(tag)))
 	{
-		int end = StrContains(tip[text], "}}");
-		if (end == -1)
-		{
-			break;
-		}
-		strcopy(tag, end - 1 < sizeof(tag) ? end - 1 : sizeof(tag), tip[text + 2]);
-		text += end + 2;
 		if (strncmp(tag, "cmd:", 4) == 0) ok = ok && CommandExists(tag[4]);
 		else if (strncmp(tag, "map:", 4) == 0) ok = ok && Chat_MapContains(tag[4]);
 		else if (strncmp(tag, "date:", 5) == 0) ok = ok && Tips_DateMatches(tag[5]);
@@ -141,19 +148,42 @@ void Tips_Format(const char[] text, char[] out, int maxlength)
 	}
 }
 
-/** Shows the next tip that applies here (at most one full turn of the list). */
+/** Shows the next tip that applies here; on MvM servers two of three are about MvM. */
 static void Tips_ShowNext()
 {
 	Cache_RefreshAllSettings();
+	if (!Chat_IsMvM())
+	{
+		Tips_Walk(g_iCurrentTip, false);
+		return;
+	}
+	if (!TipsPure_MvmTurn(g_iTipTurn++) || !Tips_Walk(g_iMvmTip, true))
+	{
+		Tips_Walk(g_iCurrentTip, false);
+	}
+}
+
+/**
+ * Shows the next MvM tip (`mvm`) or general tip from `current` on, at most one
+ * full turn of the list; false when none applies here.
+ */
+static bool Tips_Walk(int &current, bool mvm)
+{
 	for (int tries = 0; tries < sizeof(g_sTips); tries++)
 	{
-		int index = g_iCurrentTip < 0 ? 0 : g_iCurrentTip;
-		g_iCurrentTip = (index + 1) % sizeof(g_sTips);
+		int index = current < 0 ? 0 : current;
+		current = (index + 1) % sizeof(g_sTips);
+		if (TipsPure_IsMvm(g_sTips[index]) != mvm || (g_iLastTip >= 0 && TipsPure_Same(g_sTips[index], g_sTips[g_iLastTip])))
+		{
+			continue;
+		}
 		if (Tips_Show(g_sTips[index]))
 		{
-			return;
+			g_iLastTip = index;
+			return true;
 		}
 	}
+	return false;
 }
 
 /** Prints one entry; false when it does not apply here (the rotation moves on). */

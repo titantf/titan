@@ -23,7 +23,10 @@ float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
 #define SQ_NPC_START_UBER 8.0
 #define SQ_NPC_HURT_FLOOR 20.0
 #define SQ_CIVILIAN_SCALE 1.25
-#define SQ_LEGACY_CIVILIAN "models/player/civilian.mdl"
+/** The default of titan_sidequests_civilian_model (sidequest-state.sp). */
+#define SQ_CIVILIAN_MODEL "models/player/civilian/civilian_engineer.mdl"
+/** Old defaults a server's config may still name: a path that never existed, and the mesh without animations (#1591). */
+static const char s_sSqOldCivilian[][] = { "models/player/civilian.mdl", "models/player/civilian/civilian.mdl" };
 
 ConVar g_cvSqNpcHurtShare;
 ConVar g_cvSqNpcHitShare;
@@ -52,72 +55,30 @@ void SideQuestNpc_CheckModel()
 {
 	char model[PLATFORM_MAX_PATH];
 	g_cvSqCivilianModel.GetString(model, sizeof(model));
-	// Configs written before 3.1.0.79 name a path that never existed: use the default.
-	if (StrEqual(model, SQ_LEGACY_CIVILIAN, false) && !FileExists(model, true))
+	for (int i = 0; i < sizeof(s_sSqOldCivilian); i++)
 	{
-		g_cvSqCivilianModel.RestoreDefault();
-		g_cvSqCivilianModel.GetString(model, sizeof(model));
-		LogMessage("titan_sidequests_civilian_model named the old path %s, using %s", SQ_LEGACY_CIVILIAN, model);
+		if (StrEqual(model, s_sSqOldCivilian[i], false))
+		{
+			// Not RestoreDefault: a convar keeps the default it was first made with until the
+			// server process restarts, so after a plugin update that is still the old path.
+			strcopy(model, sizeof(model), SQ_CIVILIAN_MODEL);
+			g_cvSqCivilianModel.SetString(model);
+			LogMessage("titan_sidequests_civilian_model named the old path %s, using %s", s_sSqOldCivilian[i], model);
+			break;
+		}
 	}
 	g_bSqCivilianReady = model[0] != '\0' && FileExists(model, true);
+	if (g_bSqCivilianReady && !Titan_ModelAnimates(model))
+	{
+		LogError("titan_sidequests_civilian_model %s has no animations, it would T-pose: no escort contract on this server.", model);
+		g_bSqCivilianReady = false;
+	}
 	if (g_bSqCivilianReady)
 	{
 		PrecacheModel(model, true);
-		SideQuestNpc_AddDownloads(model);
+		Titan_AddModelDownloads(model);
+		Titan_AddFolderDownloads(SQ_CIVILIAN_MATERIALS);
 	}
-}
-
-/**
- * Players without the titan content pack fetch the Civilian from FastDL when they join:
- * the model's own files next to the .mdl and its skins.
- */
-static void SideQuestNpc_AddDownloads(const char[] model)
-{
-	char base[PLATFORM_MAX_PATH], file[PLATFORM_MAX_PATH];
-	strcopy(base, sizeof(base), model);
-	int dot = FindCharInString(base, '.', true);
-	if (dot != -1)
-	{
-		base[dot] = '\0';
-	}
-	char ext[][] = { ".mdl", ".vvd", ".phy", ".dx80.vtx", ".dx90.vtx", ".sw.vtx" };
-	for (int i = 0; i < sizeof(ext); i++)
-	{
-		FormatEx(file, sizeof(file), "%s%s", base, ext[i]);
-		if (FileExists(file, true))
-		{
-			AddFileToDownloadsTable(file);
-		}
-	}
-	SideQuestNpc_AddFolder(SQ_CIVILIAN_MATERIALS, 0);
-}
-
-static void SideQuestNpc_AddFolder(const char[] folder, int depth)
-{
-	DirectoryListing dir = OpenDirectory(folder, true);
-	if (dir == null)
-	{
-		return;
-	}
-	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
-	FileType type;
-	while (dir.GetNext(name, sizeof(name), type))
-	{
-		if (name[0] == '.')
-		{
-			continue;
-		}
-		FormatEx(path, sizeof(path), "%s/%s", folder, name);
-		if (type == FileType_Directory && depth < 2)
-		{
-			SideQuestNpc_AddFolder(path, depth + 1);
-		}
-		else if (type == FileType_File)
-		{
-			AddFileToDownloadsTable(path);
-		}
-	}
-	delete dir;
 }
 
 /** The client of slot `slot`, 0 when it is gone. */
@@ -160,6 +121,30 @@ static void SideQuestNpc_SetHealth(int bot, int health)
 }
 
 /**
+ * Only the melee weapon stays, out of sight: without any weapon TF2 has no
+ * animation to play and the body stands in its reference pose (#1591).
+ */
+static void SideQuestNpc_EmptyHands(int bot)
+{
+	for (int slot = 0; slot <= 5; slot++)
+	{
+		if (slot != TFWeaponSlot_Melee)
+		{
+			TF2_RemoveWeaponSlot(bot, slot);
+		}
+	}
+	int melee = GetPlayerWeaponSlot(bot, TFWeaponSlot_Melee);
+	if (melee == -1)
+	{
+		LogError("team contract: the Civilian has no melee weapon, it will not animate.");
+		return;
+	}
+	SetEntPropEnt(bot, Prop_Send, "m_hActiveWeapon", melee);
+	SetEntityRenderMode(melee, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(melee, 255, 255, 255, 0);
+}
+
+/**
  * Puts a fake client named `name` on the owner team at `spot` with `health`.
  * `civilian` dresses it as the Civilian; `cls` is its class (the Medic of
  * "revive the Medic", #1184). Returns the slot, or -1.
@@ -185,7 +170,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 	{
 		char model[PLATFORM_MAX_PATH];
 		g_cvSqCivilianModel.GetString(model, sizeof(model));
-		TF2_RemoveAllWeapons(bot);
+		SideQuestNpc_EmptyHands(bot);
 		SetVariantString(model);
 		AcceptEntityInput(bot, "SetCustomModel");
 		if (HasEntProp(bot, Prop_Send, "m_bUseClassAnimations"))

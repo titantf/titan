@@ -18,12 +18,13 @@ export {
 	type Entry,
 	freshEntries,
 	messageEntry,
+	unseenEvents,
 	unseenMaps,
 	unseenMessages,
 } from "./message-groups";
 
 /**
- * The channel timeline: bubble groups, join/leave lines, map change markers
+ * The channel timeline: bubble groups, join/leave/hop lines, map change markers
  * (lines in Global) and the unread marker. The same list renders the chat
  * page (`size="default"`) and the mini chat (`size="compact"`). Memoized: the
  * view re-renders on every scroll and live count, the list only when its

@@ -38,7 +38,6 @@ import {
 } from "../../services/core/birthday";
 import {
 	assertMayChange,
-	isFilledIn,
 	savePlayerSettings,
 	stampsForPaths,
 } from "../../services/core/player-settings";
@@ -52,6 +51,11 @@ import {
 	privacySettingsSchema,
 	updateProfileUnique,
 } from "../../services/core/settings";
+import {
+	customizationOf,
+	gameOf,
+	loadSettings,
+} from "../../services/core/settings-read";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
 import { normalizeAddress } from "../../services/email/outbox";
@@ -71,16 +75,6 @@ const prefixed = (prefix: string, values: Record<string, unknown>) =>
 			.filter(([, v]) => v !== undefined)
 			.map(([k, v]) => [`${prefix}.${k}`, v])
 	);
-
-async function loadSettings(userId: string) {
-	const profile = await ProfileModel.findOne({ userId })
-		.select("+secretKey")
-		.lean();
-	if (!profile) {
-		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
-	}
-	return profile;
-}
 
 const birthdayOk = z.object({ ok: z.literal(true) });
 /** One budget for saving and removing, so toggling cannot spam writes. */
@@ -110,51 +104,6 @@ async function saveBirthday(
 	if (Object.keys(change.update).length > 0) {
 		await ProfileModel.updateOne({ _id: profileId }, change.update);
 	}
-}
-
-/**
- * Lean read of the site settings: a profile saved before "Full width" (9 Dec
- * 2026) has no such field and may still hold the dropped `boxed`, which is
- * left out so boxed players get the default width.
- */
-function customizationOf<T extends { fullWidth?: boolean }>(
-	settings: T | null | undefined
-) {
-	const { boxed: _dropped, ...rest } = (settings ?? {}) as T & {
-		boxed?: unknown;
-	};
-	return { ...rest, fullWidth: settings?.fullWidth ?? false };
-}
-
-/**
- * The game settings as stored. MvM auto-upgrade has no database default: it is
- * on until the player turns it off (#1327), so a missing value reads as on.
- */
-function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
-	const stored = profile.gameSettings;
-	return {
-		...stored,
-		mvmAutoUpgrade:
-			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
-		// Only a choice is stored for these, so a missing value reads as the
-		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
-		// upgrade order (#1327) and the pet (#419).
-		buildingHats: stored?.buildingHats ?? true,
-		footprints: stored?.footprints ?? 0,
-		killstreakAmount: stored?.killstreakAmount ?? 0,
-		killstreakEffect: stored?.killstreakEffect ?? 0,
-		killstreakSheen: stored?.killstreakSheen ?? 0,
-		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
-		petDye: stored?.petDye ?? 0,
-		petName: stored?.petName ?? "",
-		petSkin: stored?.petSkin ?? 0,
-		petType: stored?.petType ?? 0,
-		saySounds: stored?.saySounds ?? true,
-		saySoundsChat: stored?.saySoundsChat ?? true,
-		sidePanel: stored?.sidePanel ?? 1,
-		skinWeapons: stored?.skinWeapons ?? true,
-		sprayRulesSeen: stored?.sprayRulesSeen ?? false,
-	};
 }
 
 export const settingsRoutes = new Hono<AppEnv>()

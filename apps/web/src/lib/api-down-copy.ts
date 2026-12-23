@@ -14,7 +14,7 @@
  * the same as SGT. Never an invented time.
  */
 
-import { EXTERNAL_LINKS } from "./legacy-redirects";
+import { EXTERNAL_LINKS } from "./external-links";
 
 /** A planned stop as the server knows it (lib/maintenance-status.ts). */
 export interface DownStatus {

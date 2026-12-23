@@ -61,6 +61,7 @@
 #include "titan-chat/global.sp"
 #include "titan-chat/report.sp"
 #include "titan-chat/tips_data.sp"
+#include "titan-chat/tips-pure.sp"
 #include "titan-chat/tips.sp"
 #include "titan-chat/bots.sp"
 #include "titan-chat/couples.sp"
@@ -200,6 +201,7 @@ public void OnClientDisconnect(int client)
 {
 	Capture_OnDisconnect(client);
 	Say_OnDisconnect(client);
+	Mentions_OnDisconnect(client);
 	Report_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);

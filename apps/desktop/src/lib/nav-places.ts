@@ -86,7 +86,8 @@ export function stepItem(
 	by: -1 | 1,
 	now = new Date()
 ): NavLayout | null {
-	const { all = [], shown = [] } = places.main ?? {};
+	const place: NavPlace = "main";
+	const { all = [], shown = [] } = places[place] ?? {};
 	const neighbour = shown[shown.indexOf(id) + by];
 	if (!shown.includes(id) || neighbour === undefined) {
 		return layout;
@@ -94,5 +95,5 @@ export function stepItem(
 	const others = all.filter((other) => other !== id);
 	const after =
 		by === 1 ? neighbour : (others[others.indexOf(neighbour) - 1] ?? null);
-	return movePlace(layout, NAV_RULES, { after, id, now, place: "main" });
+	return movePlace(layout, NAV_RULES, { after, id, now, place });
 }

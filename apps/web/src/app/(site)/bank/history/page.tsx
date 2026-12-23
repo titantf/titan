@@ -48,7 +48,7 @@ export default async function WalletHistoryPage({
 							render={<Link href="/bank/tickets" />}
 							variant="outline"
 						>
-							Tickets
+							Reward tickets
 						</Button>
 					</>
 				}

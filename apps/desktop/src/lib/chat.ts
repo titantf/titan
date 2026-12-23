@@ -2,9 +2,11 @@
 import type {
 	ChatAuthor,
 	ChatMapChange,
+	ChatMention,
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
+import { splitMentions } from "@hype/contracts/chat-mentions";
 
 import { shownImage } from "./images";
 
@@ -20,18 +22,32 @@ const GROUP_MS = 5 * 60_000;
 /** `:name:` tokens, the same pattern as the website's chat. */
 const EMOTE_RE = /(?<emote>:[^:\s]*(?:::[^:\s]*)*:)/u;
 
-export type Part = { emote: string; text: string } | { text: string };
+export type Part =
+	| { emote: string; text: string }
+	| { steamId: string; text: string }
+	| { text: string };
 
 /**
- * Splits a message into text and emote parts. The API's emote map is keyed
- * by the lowercased name without colons (`:Happy:` uses `happy`), as the
- * website reads it. Unknown tokens, and emotes whose image the launcher may
- * not load (lib/images.ts), stay text.
+ * Splits a message into text, emote and player parts: a player it mentions
+ * (`mentions`, from the API, titantf/titan#1568) is "@" and their name now.
+ * The API's emote map is keyed by the lowercased name without colons
+ * (`:Happy:` uses `happy`), as the website reads it. Unknown tokens, and
+ * emotes whose image the launcher may not load (lib/images.ts), stay text.
  */
 export function messageParts(
 	message: string,
-	emotes: Record<string, string>
+	emotes: Record<string, string>,
+	mentions?: readonly ChatMention[]
 ): Part[] {
+	return splitMentions(message, mentions).flatMap(
+		({ mention, text }): Part[] =>
+			mention
+				? [{ steamId: mention.steamId, text: `@${mention.name}` }]
+				: emoteParts(text, emotes)
+	);
+}
+
+function emoteParts(message: string, emotes: Record<string, string>): Part[] {
 	const parts: Part[] = [];
 	for (const piece of message.split(EMOTE_RE)) {
 		if (!piece) {
@@ -95,13 +111,17 @@ export function unseenMaps(
 /**
  * The member list after a join or leave line (the website's `applyPresence`).
  * In Global (`global`) leaving a server is not leaving: the player may still
- * be on the website, so only the next member list takes them out.
+ * be on the website, so only the next member list takes them out. A hop and a
+ * combined line ("5 players joined") leave it to that list as well.
  */
 export function applyPresence(
 	players: ChatAuthor[],
-	line: Pick<ChatPresence, "author" | "kind">,
+	line: Pick<ChatPresence, "author" | "count" | "kind">,
 	global: boolean
 ): ChatAuthor[] {
+	if (line.kind === "hop" || line.count) {
+		return players;
+	}
 	const { steamId } = line.author;
 	const present = players.some((p) => p.steamId === steamId);
 	if (line.kind === "join") {
@@ -118,7 +138,7 @@ export function applyPresence(
  */
 export function membersAfter(
 	players: ChatAuthor[],
-	lines: readonly Pick<ChatPresence, "author" | "kind">[],
+	lines: readonly Pick<ChatPresence, "author" | "count" | "kind">[],
 	members: ChatAuthor[] | undefined,
 	global: boolean
 ): ChatAuthor[] {
@@ -130,6 +150,17 @@ export function membersAfter(
 		next = applyPresence(next, line, global);
 	}
 	return next;
+}
+
+/** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
+export function presenceText(
+	line: Pick<ChatPresence, "from" | "kind" | "serverName">
+): string {
+	if (line.kind === "hop") {
+		return `moved from ${line.from} to ${line.serverName}`;
+	}
+	const verb = line.kind === "join" ? "joined" : "left";
+	return line.serverName ? `${verb} ${line.serverName}` : verb;
 }
 
 /** Consecutive messages of one author, shown as one group of bubbles. */

@@ -29,14 +29,14 @@ const shot = (id: string, kind: MapShot["kind"]): MapShot => ({
 });
 
 describe("heroShots", () => {
-	test("camera shots first, no overview, order kept", () => {
+	test("the order of the server, without the overview", () => {
 		const out = heroShots([
 			shot("u1", "upload"),
 			shot("o", "overview"),
 			shot("s1", "spectator"),
 			shot("s2", "spectator"),
 		]);
-		expect(out.map((s) => s.id)).toEqual(["s1", "s2", "u1"]);
+		expect(out.map((s) => s.id)).toEqual(["u1", "s1", "s2"]);
 	});
 });
 

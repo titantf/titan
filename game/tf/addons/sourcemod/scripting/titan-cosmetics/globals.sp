@@ -5,6 +5,16 @@
 #define COS_TAG TITAN_TAG
 #define SKIN_VALUE_MAX 128
 
+/** What ends a skin copy (skin_copy.sp). Here because files before it use them. */
+#define SKIN_END_SKIN (1 << 0)      // the skin came off or changed
+#define SKIN_END_HIDE (1 << 1)      // disguise, cloak or another way to be hidden (titan/hidden.inc)
+#define SKIN_END_DEATH (1 << 2)     // death, a Dead Ringer's fake one too
+#define SKIN_END_LOADOUT (1 << 3)   // spawn, class change, resupply
+#define SKIN_END_TAUNT (1 << 4)     // the taunt ended: for what only a taunt shows
+#define SKIN_END_SWITCH (1 << 5)    // the player turned this kind of cover off (skin_weapons.sp)
+/** Every copy ends with these. The map end clears all of them (SkinCopy_OnMapEnd). */
+#define SKIN_END_ALWAYS (SKIN_END_SKIN | SKIN_END_HIDE | SKIN_END_DEATH | SKIN_END_LOADOUT)
+
 bool g_bApi;
 bool g_bAttrib;
 

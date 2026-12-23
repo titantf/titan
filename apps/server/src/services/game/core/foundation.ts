@@ -1,6 +1,7 @@
 // Registers everything the foundation owns: session/settings/counters/debug
 // event handlers and the `profile` + `settings` snapshot sections. The `api`
 // and `time` bootstrap blocks are built by ./bootstrap.ts itself.
+import { isMinor } from "@hype/contracts/age";
 import { GamePlayerStateModel, UserModel } from "@hype/db";
 import {
 	debugEcho,
@@ -80,8 +81,8 @@ export function registerFoundation(): void {
 			}
 			const [user, adminBadge, title, contributorLevel] = await Promise.all([
 				UserModel.findById(profile.userId)
-					.select("role")
-					.lean<{ role?: string }>(),
+					.select("role ageBracket")
+					.lean<{ ageBracket?: string | null; role?: string }>(),
 				gameAdminBadgeOf(profile.userId),
 				gameTitleOf(profile.userId),
 				contributorLevelOf(profile.userId),
@@ -107,6 +108,7 @@ export function registerFoundation(): void {
 					active: plusActive,
 					expiresAt: unix(plusUntil),
 				},
+				showAds: !(plusActive || isMinor(user?.ageBracket)),
 				siteRole: user?.role ?? "user",
 				steamId,
 				title,
@@ -121,12 +123,14 @@ export function registerFoundation(): void {
 	// is done on the website too: the level drops and the R mark changes. A new
 	// display name or handle changes who an in-game @mention finds. Hiding an
 	// admin or contributor level, going undercover (#1242) or turning Role
-	// Icons off (#1342) changes the chat icons and the admin badge.
+	// Icons off (#1342) changes the chat icons and the admin badge. Getting
+	// Titan+ turns `showAds` off.
 	registerRevWatch({
 		collection: "profiles",
 		fields: [
 			"birthday",
 			"name",
+			"plusUntil",
 			"rebirth",
 			"settings.hideAdminLevel",
 			"settings.hideContributorLevel",
@@ -137,6 +141,16 @@ export function registerFoundation(): void {
 		],
 		keyOf: (doc) =>
 			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
+		sections: ["profile"],
+	});
+	// An age answer, on the website or in game, moves `profile.showAds`.
+	registerRevWatch({
+		collection: "user",
+		fields: ["ageBracket"],
+		keyOf: (doc) => ({
+			steamId: typeof doc.steamId === "string" ? doc.steamId : undefined,
+			userId: String(doc._id),
+		}),
 		sections: ["profile"],
 	});
 }

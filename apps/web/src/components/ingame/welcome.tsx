@@ -15,7 +15,7 @@ import {
 	liveTotals,
 	noLiveText,
 } from "@/components/social/live-servers";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import type { WelcomeData, WelcomeTile } from "./welcome-data";
 
@@ -29,7 +29,8 @@ import type { WelcomeData, WelcomeTile } from "./welcome-data";
  * Light on purpose (#1262): the panel opens a second after a player spawns,
  * so the root layout serves this route without the site's client providers
  * or analytics, the links are plain anchors (next/link would prefetch every
- * one on join) and nothing here animates on a loop.
+ * one on join) and nothing here animates on a loop. In the panel the site's
+ * scripts are not loaded at all (src/proxy.ts), so nothing here may need one.
  */
 
 const FOCUS =

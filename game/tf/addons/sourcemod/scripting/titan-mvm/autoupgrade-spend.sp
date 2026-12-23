@@ -5,6 +5,9 @@
 //   autoupgrade: <steamid> <class> plan: <n> of <m> steps are on this <stock|MA|custom> list[, in the player's own order]
 //   autoupgrade: <steamid> <class> buy <slot> "<upgrade>" cost=<n> cash=<n> reason=step<k> level<l> <stock|MA|custom>-list
 //   autoupgrade: <steamid> <class> skip <slot> "<upgrade>" cost=<n> cash=<n> reason=<why>
+//   autoupgrade: <steamid> <class> skip <n> gold copies of the Golden skin (item 169), upgrades bought on them: <n>
+//                        after a batch that bought something, once per life and number (#1594). The second
+//                        number is read from the copies; "not read" without tf2attributes
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
@@ -26,6 +29,7 @@
 #define AUTO_STEP_NONE -1
 #define AUTO_STEP_SAVING -2
 #define AUTO_STEP_COVER -3
+#define AUTO_STEP_COPIES -4
 #define AUTO_STEP_REST 10000   // from here on: not of the plan (autoupgrade-rest.sp)
 #define AUTO_SOUND "MVM.PlayerUpgraded"
 
@@ -37,6 +41,7 @@ static StringMap s_hAutoRefused[MAXPLAYERS + 1];
 static StringMap s_hAutoKnown[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
+static int s_iAutoCopyAttrs;   // attributes on the player's gold copies when the batch began
 static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
 
 #include "autoupgrade-rest.sp"
@@ -310,6 +315,7 @@ static void AutoUpgrade_Session(int client, bool begin)
 	if (begin)
 	{
 		AddNormalSoundHook(AutoUpgrade_HoldSound);
+		AutoUpgrade_SkinCopies(client, s_iAutoCopyAttrs);
 		s_bAutoZone = GetEntProp(client, Prop_Send, "m_bInUpgradeZone") != 0;
 		if (!s_bAutoZone)
 		{
@@ -331,7 +337,33 @@ static void AutoUpgrade_Session(int client, bool begin)
 		{
 			SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
 		}
+		AutoUpgrade_LogCopies(client);
 	}
+}
+
+/** After a batch: the gold copies the player wears, and what the batch put on them (#1594). */
+static void AutoUpgrade_LogCopies(int client)
+{
+	int upgrades, class = view_as<int>(TF2_GetPlayerClass(client));
+	int copies = AutoUpgrade_SkinCopies(client, upgrades);
+	if (copies == 0 || class < 1 || class >= sizeof(g_AutoClassNames))
+	{
+		return;
+	}
+	char key[16], what[24], bought[12] = "not read";
+	if (upgrades != -1)
+	{
+		IntToString(upgrades - s_iAutoCopyAttrs, bought, sizeof(bought));
+	}
+	FormatEx(what, sizeof(what), "%d %s", copies, bought);
+	if (!AutoUpgrade_IsNews(client, class, AUTO_STEP_COPIES, what, key, sizeof(key)))
+	{
+		return;
+	}
+	char steamid[32];
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s %s skip %d gold copies of the Golden skin (item %d), upgrades bought on them: %s",
+		steamid, g_AutoClassNames[class], copies, TITAN_SKIN_COPY_ITEM, bought);
 }
 
 /** Only hooked inside a batch: the upgrade sound of each level (mvm/mvm_bought_upgrade.wav). */

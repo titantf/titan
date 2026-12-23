@@ -77,6 +77,14 @@ export const GAME_PERKS: Perk[] = [
 		title: "Reserved slots",
 	},
 	{
+		art: "/art/tf2/supply-crate-key.webp",
+		command: "!trade",
+		description:
+			"Your open trade listings are posted to the chat of the server you play on. Players type the command to open the latest one.",
+		rarity: "legendary",
+		title: "Trade ads",
+	},
+	{
 		art: "/art/tf2/disguise-kit.webp",
 		command: "!skins",
 		description: "Gain access to more player skins normal players don't have.",

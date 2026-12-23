@@ -44,6 +44,8 @@ export const mapNameParamSchema = z.object({ name: mapNameSchema });
  * - `scraped`: the map's Steam Workshop screenshot or TF2 Wiki picture,
  *   stored on titan's media bucket (map stills backfill, #969). `camera`
  *   holds its credit line ("Steam Workshop: <item>", "TF2 Wiki: <file>").
+ * - `menu`: the picture of the game's map menu packed in the map (a logo card
+ *   or photo collage). Shown only when the map has no other picture.
  */
 export const mapShotSchema = z.object({
 	/** Camera name from the map (`targetname`), when it has one. */
@@ -51,7 +53,7 @@ export const mapShotSchema = z.object({
 	/** Pixels; 0 when unknown (a thumbnail staff pasted as a link). */
 	height: z.number().int(),
 	id: z.string(),
-	kind: z.enum(["spectator", "overview", "upload", "scraped"]),
+	kind: z.enum(["spectator", "overview", "upload", "scraped", "menu"]),
 	/** Average colour, `#rrggbb`, painted while the picture loads. */
 	tint: z.string().nullable(),
 	/** When the picture was made (ISO); a new map version makes new ones. */

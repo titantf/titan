@@ -20,6 +20,20 @@ const CI_COLLATION = { locale: "en", strength: 2 } as const;
 /** Channel id of the cross-server global chat (legacy `chat.ip = 'global'`). */
 export const GLOBAL_CHAT_CHANNEL = "global";
 
+/** A player a line mentions (titantf/titan#1568): the server decided who. */
+const chatMentionSchema = new Schema(
+	{
+		/** Characters of `message` it takes, "@" included. */
+		length: { required: true, type: Number },
+		/** The player is told about this line (limits, blocks: once per line). */
+		notify: { default: false, type: Boolean },
+		/** Place of the "@" in `message`. */
+		start: { required: true, type: Number },
+		steamId: { required: true, type: String },
+	},
+	{ _id: false }
+);
+
 /* -------------------------------------------------------------------------- */
 /* ChatMessage — legacy `chat` (cross-server + web chat log).                  */
 /* Written by game servers (in-game chat) and by the website (web = true).     */
@@ -33,6 +47,11 @@ const chatMessageSchema = new Schema(
 		/** Sent to the global channel (legacy `global`). */
 		global: { default: false, type: Boolean },
 		map: { default: "", type: String }, // map
+		/**
+		 * The players the line mentions, set on every new line with an "@" (empty
+		 * when it names nobody). Missing on lines without one and on older lines.
+		 */
+		mentions: { default: undefined, type: [chatMentionSchema] },
 		/** Plain text; never HTML. `:emote:` tokens are resolved at render time. */
 		message: { default: "", type: String }, // message
 		/** Display name of the server at send time, "Global" or "Unknown" (legacy `server`). */
@@ -56,6 +75,8 @@ chatMessageSchema.index({ channel: 1, _id: -1 }); // per-channel history / polli
 chatMessageSchema.index({ steamId: 1, createdAt: -1 });
 // Retention sweep (apps/server services/retention): oldest first, up to its cutoff.
 chatMessageSchema.index({ createdAt: 1, _id: 1 });
+// Lines naming a player (account export and deletion); few lines have one.
+chatMessageSchema.index({ "mentions.steamId": 1 }, { sparse: true });
 
 export const ChatMessageModel = defineModel("ChatMessage", chatMessageSchema);
 export type ChatMessage = InferSchemaType<typeof chatMessageSchema>;

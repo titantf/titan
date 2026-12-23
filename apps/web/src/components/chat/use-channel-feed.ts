@@ -27,6 +27,7 @@ import {
 	type Entry,
 	freshEntries,
 	messageEntry,
+	unseenEvents,
 	unseenMaps,
 	unseenMessages,
 } from "./message-list";
@@ -136,6 +137,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		};
 		const first = byTime([
 			...data.items.map(messageEntry),
+			...unseenEvents(data.events, seen.current),
 			...unseenMaps(data.maps, seen.current),
 		]);
 		setEntries(first);
@@ -346,6 +348,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 				cursor.current.before = data.cursor.before ?? cursor.current.before;
 				const older = byTime([
 					...unseenMessages(data.items, seen.current),
+					...unseenEvents(data.events, seen.current),
 					...unseenMaps(data.maps, seen.current),
 				]);
 				beforePrepend?.();

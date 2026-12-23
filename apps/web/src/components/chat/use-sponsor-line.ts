@@ -10,6 +10,7 @@ import {
 	closeSponsorCookie,
 	openSponsorLine,
 } from "@/lib/chat-sponsor";
+import { livePoll } from "@/lib/query-policy";
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -31,7 +32,7 @@ export function useSponsorLine(initial: SponsorLine | null) {
 			return { line: openSponsorLine(line, closedValue()) };
 		},
 		queryKey: ["chat", "sponsor", initial?.id ?? null],
-		refetchInterval: ({ state }) => (state.data?.line ? REFRESH_MS : false),
+		refetchInterval: livePoll((slot) => (slot?.line ? REFRESH_MS : false)),
 		refetchOnWindowFocus: false,
 		staleTime: REFRESH_MS,
 	});

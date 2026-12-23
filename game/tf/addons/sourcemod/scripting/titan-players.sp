@@ -5,7 +5,7 @@
 // (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
-// the MOTD ads of the old base plugin and the join messages of core.sp
+// the ad window between rounds (ads.sp) and the join messages of core.sp
 // ("is joining." / "joined from", setting `connectNotifications`),
 // the found-items inbox on join (`items.found.claim`, found.sp), the Titan+
 // join line / once-per-map chat tip (plus.sp) and the look report behind the
@@ -46,6 +46,7 @@
 #include <titan/autoplay>
 #include <tf2attributes>
 #include <titan/items>
+#include <titan/skin-copy>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"
@@ -187,12 +188,12 @@ public void OnMapStart()
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
 	HelpGuide_OnMapStart();
+	Ads_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);
-	Ads_OnClientPutInServer(client);
 	Idle_OnClientPutInServer(client);
 	Fov_OnClientPutInServer(client);
 	Bhop_OnClientPutInServer(client);

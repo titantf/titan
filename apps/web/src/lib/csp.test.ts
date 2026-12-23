@@ -36,6 +36,12 @@ describe("the page policy", () => {
 		);
 	});
 
+	test("the game's join page runs its own inline script and no site file", () => {
+		const policy = buildCsp("nonce", { ownScripts: false });
+		expect(sources(policy, "script-src")).toEqual(["'nonce-nonce'"]);
+		expect(sources(policy, "style-src")).toContain("'self'");
+	});
+
 	test("keeps blob: out of scripts and frames", () => {
 		const policy = buildCsp("nonce");
 		expect(sources(policy, "script-src")).not.toContain("blob:");

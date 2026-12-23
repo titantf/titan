@@ -11,7 +11,7 @@ import {
 import { errorMessage } from "@/components/core/use-settings";
 import { DiscordIcon } from "@/components/site/brand-icons";
 import { api } from "@/lib/api-client";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 

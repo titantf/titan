@@ -22,6 +22,7 @@ import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 
 import { ChannelHeader } from "./channel-header";
@@ -103,7 +104,7 @@ export function ChannelView({
 	onBack?: () => void;
 }) {
 	const { data: me } = useMe();
-	const canModerate = hasRole(me?.user.role, "mod");
+	const canModerate = hasRole(roleOf(me), "mod");
 	const scroller = useRef<HTMLDivElement>(null);
 	const content = useRef<HTMLDivElement>(null);
 	const stickToBottom = useRef<boolean>(true);

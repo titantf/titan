@@ -1,11 +1,10 @@
 // The server half of a hub tab of the Contracts page (Daily contracts and the
 // Contract market; Campaign has its own page): one read of
 // `GET /api/progression/hub` with the tab's view, or the player's saved view
-// when the URL holds none. The market shows the board's merchant; Daily keeps
-// the area above its cards free of banners for new players.
+// when the URL holds none. The Handler above every tab is in the page's layout
+// (app/(site)/contracts/layout.tsx).
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 
-import { ContractsMerchant } from "@/components/merchants/merchants";
 import { apiGet } from "@/lib/api";
 import type { PageSearchParams } from "@/lib/search-query";
 
@@ -51,14 +50,11 @@ export async function HubTab({
 		tab
 	);
 	return (
-		<>
-			{tab === "bounties" ? <ContractsMerchant /> : null}
-			<ContractsHubPage
-				initial={hub}
-				initialView={initialView}
-				saved={saved}
-				tab={tab}
-			/>
-		</>
+		<ContractsHubPage
+			initial={hub}
+			initialView={initialView}
+			saved={saved}
+			tab={tab}
+		/>
 	);
 }

@@ -288,6 +288,20 @@ describe("recordParts", () => {
 		expect(hidden.overview).toBeNull();
 	});
 
+	test("pictures come in cover order, the chosen one first", () => {
+		const pictures = [shot("scraped"), shot("spectator"), shot("upload")];
+		const kinds = (coverId: Types.ObjectId | null) =>
+			recordParts({
+				entry: { coverId },
+				fastDlBaseUrl: "",
+				library: true,
+				map,
+				shots: pictures,
+			}).shots.map((s) => s.kind);
+		expect(kinds(null)).toEqual(["upload", "spectator", "scraped"]);
+		expect(kinds(pictures[0]._id)).toEqual(["scraped", "upload", "spectator"]);
+	});
+
 	test("only library maps link a download", () => {
 		expect(
 			recordParts({

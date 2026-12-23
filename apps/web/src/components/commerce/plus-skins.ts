@@ -30,7 +30,7 @@ export const PLUS_SKINS = [
 		name: "Skeleton King",
 		teamed: true,
 	},
-	// Yeti is off the skin menu until it animates (#834); skins/yeti.webp stays for then.
+	// The Yeti is on the in-game menu again (#1591); its model is not converted for the site yet.
 ] as const;
 
 export type PlusSkin = (typeof PLUS_SKINS)[number]["name"];

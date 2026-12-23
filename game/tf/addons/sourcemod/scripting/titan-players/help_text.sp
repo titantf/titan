@@ -299,7 +299,7 @@ static HelpItem g_HelpItems[] =
 	{ HelpPage_Friends, HelpWhen_Always, "Switch server", "cmd:sm_hop" },
 	{ HelpPage_Friends, HelpWhen_Always, "Find people to play with", "site:/servers/parties" },
 	{ HelpPage_Friends, HelpWhen_Always, "Your invites and messages", "run:sm_inbox" },
-	{ HelpPage_Friends, HelpWhen_Always, "Trade with a player here", "cmd:sm_trade" },
+	{ HelpPage_Friends, HelpWhen_Always, "Trade with a player here", "cmd:sm_to" },
 	{ HelpPage_Friends, HelpWhen_Always, "Send a gift", "run:sm_gift" },
 	{ HelpPage_Friends, HelpWhen_Always, "Call more players to this server", "run:sm_seed" },
 	{ HelpPage_Friends, HelpWhen_Always, "Our Discord chat", "discord" },

@@ -35,6 +35,8 @@ const DEFAULT = [
 ];
 
 async function dragTo(page: Page, grip: Locator, y: number) {
+	// A small window shows part of the list: a player scrolls to the row first.
+	await grip.scrollIntoViewIfNeeded();
 	const box = await grip.boundingBox();
 	if (!box) {
 		throw new Error("no grip");
@@ -262,18 +264,29 @@ test.describe("customise the sidebar", () => {
 		expect(await customiseOrder(page)).toEqual(DEFAULT);
 		expect(await seriousViolations(page)).toEqual([]);
 
-		const list = await customiseOf(page).locator("ul").boundingBox();
-		if (!list) {
+		// At this size the list is taller than its box, so a row held at the
+		// box's edge has to scroll it on to reach the first and the last spot.
+		const scroller = customiseOf(page).locator("[data-row-scroll]");
+		const view = await scroller.boundingBox();
+		if (!view) {
 			throw new Error("no list");
 		}
+		const above = () => scroller.evaluate((el) => el.scrollTop);
+		const below = () =>
+			scroller.evaluate(
+				(el) => el.scrollHeight - el.clientHeight - el.scrollTop
+			);
+		expect(await below()).toBeGreaterThan(1);
 		const grip = (id: string) => page.locator(`[data-row="${id}"] [data-grip]`);
-		await dragTo(page, grip("feed"), list.y + 2);
+		await dragTo(page, grip("feed"), view.y + 4);
+		await expect.poll(above).toBe(0);
 		await expect(page.locator('[data-part="landing"]')).toBeVisible();
 		await page.mouse.up();
 		await expect(page.locator('[data-part="landing"]')).toHaveCount(0);
 		expect((await customiseOrder(page))[0]).toBe("feed");
 
-		await dragTo(page, grip("feed"), list.y + list.height + 20);
+		await dragTo(page, grip("feed"), view.y + view.height - 4);
+		await expect.poll(below).toBeLessThanOrEqual(1);
 		await page.mouse.up();
 		expect((await customiseOrder(page)).at(-1)).toBe("feed");
 

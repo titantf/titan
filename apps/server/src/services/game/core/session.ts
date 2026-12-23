@@ -10,8 +10,13 @@ import {
 import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { sessionEnd, sessionStart } from "@hype/game-contract";
 
+import {
+	playerJoined,
+	playerLeft,
+	type SessionMove,
+} from "../../chat/player-lines";
 import { closePresence, openPresence } from "./presence";
-import { registerEvent } from "./registry";
+import { type EventCtx, registerEvent } from "./registry";
 import type { ClientSession } from "./types";
 
 /**
@@ -53,6 +58,15 @@ async function syncJoinName(
 	);
 	return res.modifiedCount === 1;
 }
+
+/** The start or end of a session, for the chat's join and leave lines. */
+const moveOf = (ctx: EventCtx, sessionId: string): SessionMove => ({
+	at: ctx.occurredAt,
+	lateMs: ctx.receivedAt.getTime() - ctx.occurredAt.getTime(),
+	server: ctx.server,
+	sessionId,
+	steamId: ctx.steamId as string,
+});
 
 export function registerSessions(): void {
 	registerEvent(sessionStart, async (ctx, payload, session) => {
@@ -105,6 +119,7 @@ export function registerSessions(): void {
 		if (!open) {
 			return { userId: String(ctx.userId) };
 		}
+		ctx.afterCommit(() => playerJoined(moveOf(ctx, payload.sessionId)));
 		await ProfileModel.updateOne(
 			{ steamId },
 			{
@@ -158,6 +173,9 @@ export function registerSessions(): void {
 			{ serverIp: ctx.server.address, steamId },
 			{ $set: { lastPlayedAt: ctx.occurredAt, serverIp: "", status: "" } },
 			{ session }
+		);
+		ctx.afterCommit(() =>
+			playerLeft(moveOf(ctx, payload.sessionId), payload.reason ?? "")
 		);
 		return {};
 	});

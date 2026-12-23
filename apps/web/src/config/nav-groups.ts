@@ -30,7 +30,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { LEADERBOARD_CHILDREN } from "./leaderboard-pages";
 import { MARKET_CHILDREN } from "./market-pages";

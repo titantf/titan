@@ -5,7 +5,8 @@
 // tiles that each said part of it. Daily contracts get their drop details
 // (next drop, slots), as the drops column did before the tabs; the Contract
 // market its restock and today's side contracts. On a phone it sits over the
-// list, so "Claim all" stays above the fold.
+// list, so "Claim all" stays above the fold; the market's four rows stand two by
+// two there, so its contracts start on the first screen (#1602).
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -42,7 +43,7 @@ function Row({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex items-center justify-between gap-3 px-4 py-3">
+		<div className="flex items-center justify-between gap-3 px-4 py-3 max-sm:flex-wrap">
 			<div className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
 				<dd
@@ -204,7 +205,13 @@ export function HubPanel({
 				>
 					{TITLE[tab]}
 				</h2>
-				<dl className="divide-y">
+				<dl
+					className={cn(
+						"divide-y",
+						tab === "bounties" &&
+							"max-lg:grid max-lg:grid-cols-2 max-lg:*:even:border-l max-lg:*:nth-3:border-b-0"
+					)}
+				>
 					{showReady ? (
 						<ReadyRow actions={actions} hub={hub} nowMs={nowMs} />
 					) : null}

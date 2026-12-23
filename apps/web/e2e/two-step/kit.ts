@@ -209,14 +209,19 @@ export async function shoot(page: Page, name: string) {
 	mkdirSync(SHOTS, { recursive: true });
 	const before = page.viewportSize() ?? SIZES["1440"];
 	for (const theme of ["dark", "light"] as const) {
-		// As another tab would tell it: the page keeps its state.
-		await page.evaluate((value) => {
-			window.localStorage.setItem("theme", value);
-			window.dispatchEvent(
-				new StorageEvent("storage", { key: "theme", newValue: value })
-			);
-		}, theme);
-		await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+		// As another tab would tell it: the page keeps its state. Told again until
+		// it listens, for a page that has only just loaded.
+		await expect(async () => {
+			await page.evaluate((value) => {
+				window.localStorage.setItem("theme", value);
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: "theme", newValue: value })
+				);
+			}, theme);
+			await expect(page.locator("html")).toHaveClass(new RegExp(theme), {
+				timeout: 1000,
+			});
+		}).toPass({ timeout: 15_000 });
 		for (const [width, size] of Object.entries(SIZES)) {
 			await page.setViewportSize(size);
 			await page.waitForTimeout(400);

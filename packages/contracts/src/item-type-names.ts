@@ -58,6 +58,27 @@ export function storedItemType(value: string): string {
 	return STORED_BY_NAME.get(value.trim().toLowerCase()) ?? value;
 }
 
+/**
+ * Stored types without a filter of their own -> the filter they are listed
+ * under. A weapon kept from MvM is stored as "Custom Weapon" (game-contract
+ * KEPT_WEAPON_ITEM_TYPE) and is a weapon like any other to its owner (#1598).
+ */
+const FILTER_OF_TYPE: Readonly<Record<string, string>> = {
+	"Custom Weapon": "Weapon",
+};
+
+/**
+ * The filter an item type is listed under, from its stored or player-facing
+ * name: "Custom Weapon" -> "Weapon", "Battle Cry" -> "Battle Call". Every list
+ * that filters items by type or counts them per type compares these.
+ */
+export function itemFilterType(type: string): string {
+	const stored = storedItemType(type);
+	return Object.hasOwn(FILTER_OF_TYPE, stored)
+		? (FILTER_OF_TYPE[stored] ?? stored)
+		: stored;
+}
+
 /** `text` with each `from` name (any case) replaced by its `to` name. */
 function swapTypeNames(
 	text: string,

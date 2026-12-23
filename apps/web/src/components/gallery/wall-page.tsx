@@ -2,7 +2,7 @@ import { GALLERY_SETS, type GalleryPage } from "@hype/contracts/gallery";
 import type { Route } from "next";
 
 import { apiGetPublic, apiGetPublicForPage } from "@/lib/api";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { GalleryWall } from "./gallery-wall";
 import { readWall, withNewPictures } from "./read-wall";

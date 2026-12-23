@@ -132,13 +132,17 @@ export function typingLabel(list: Typist[]): string | null {
 /**
  * The member list after a join or leave line. In Global (`global`) leaving a
  * server is not leaving: the player may still be on the website, so only the
- * next member list from the server takes them out.
+ * next member list from the server takes them out. A hop and a combined line
+ * ("5 players joined") do not say who is here: that member list does.
  */
 export function applyPresence(
 	players: ChatAuthor[],
-	ev: Pick<ChatPresence, "author" | "kind">,
+	ev: Pick<ChatPresence, "author" | "count" | "kind">,
 	global = false
 ): ChatAuthor[] {
+	if (ev.kind === "hop" || ev.count) {
+		return players;
+	}
 	const { steamId } = ev.author;
 	const present = players.some((p) => p.steamId === steamId);
 	if (ev.kind === "join") {

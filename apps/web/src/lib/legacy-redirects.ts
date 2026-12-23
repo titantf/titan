@@ -1,16 +1,9 @@
 // Legacy titan.tf URLs the web app keeps answering (next.config.ts
 // `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
 // sources themselves are listed in legacy-sources.ts.
+import { EXTERNAL_LINKS } from "./external-links";
 import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
 import { UNIVERSE_REDIRECTS } from "./legacy-redirects-universe";
-
-/** Off-site targets linked from the web app and the docs. */
-export const EXTERNAL_LINKS = {
-	/** The community Discord (the legacy `/discord` short link's invite). */
-	discord: "https://discord.gg/VxPwYfXduh",
-	/** Steam group. */
-	steamGroup: "https://steamcommunity.com/groups/titantf",
-} as const;
 
 /**
  * Off-site targets of the legacy short links, as the legacy nginx vhost

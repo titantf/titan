@@ -1,5 +1,14 @@
 // titan-mvm auto-upgrade: what the player wears, and what TF2 asks for an upgrade on it
-// (titantf/titan#1327). Used by autoupgrade.sp and autoupgrade-spend.sp.
+// (titantf/titan#1327). Used by autoupgrade.sp and autoupgrade-spend.sp. The gold copies the Golden skin
+// puts over hats and the held weapon are worn items too, but never gear (titantf/titan#1594).
+
+#undef REQUIRE_PLUGIN
+#include <tf2attributes>
+#define REQUIRE_PLUGIN
+#include <titan/skin-copy>
+
+/** TF2Attrib_ListDefIndices writes this many. */
+#define AUTO_COPY_ATTRS 20
 
 /** False when the player lacks what the step needs; `reason` says what. */
 bool AutoUpgrade_CanTake(int client, AutoStep step, char[] reason, int size)
@@ -95,7 +104,7 @@ int AutoUpgrade_ItemIn(int client, int slot)
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
 	{
-		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client)
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client || TitanSkinCopy_Is(entity))
 		{
 			continue;
 		}
@@ -119,6 +128,31 @@ int AutoUpgrade_ItemIn(int client, int slot)
 		}
 	}
 	return -1;
+}
+
+/**
+ * How many gold copies of the Golden skin the player wears. `upgrades` is how many attributes are on them:
+ * TF2 puts a bought upgrade on its item as one, so it stays the same when none was bought for a copy.
+ * -1 when they cannot be read (no tf2attributes).
+ */
+int AutoUpgrade_SkinCopies(int client, int &upgrades)
+{
+	bool reads = GetFeatureStatus(FeatureType_Native, "TF2Attrib_ListDefIndices") == FeatureStatus_Available;
+	upgrades = reads ? 0 : -1;
+	int copies = 0, entity = -1, attrs[AUTO_COPY_ATTRS];
+	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client || !TitanSkinCopy_Is(entity))
+		{
+			continue;
+		}
+		copies++;
+		if (reads)
+		{
+			upgrades += TF2Attrib_ListDefIndices(entity, attrs);
+		}
+	}
+	return copies;
 }
 
 /** Changes when a weapon of the player does (a loadout change in the spawn room is no respawn). */

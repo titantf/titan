@@ -54,7 +54,8 @@ export function jumpAt(seconds: number, land: number): JumpMoment {
 	}
 	const landed = share(down / TOUCH);
 	return {
-		done: down >= land,
+		// Not `down >= land`: taking the air time off again loses a rounding step.
+		done: seconds >= JUMP_AIR + land,
 		land: {
 			time: Math.min(down, land),
 			weight: landed * share((land - down) / SETTLE),

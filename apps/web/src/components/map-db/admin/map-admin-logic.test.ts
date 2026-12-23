@@ -209,9 +209,9 @@ describe("groupShots", () => {
 		expect(groupShots(shots, null).coverId).toBe("a1");
 		expect(groupShots(shots, "o1").coverId).toBe("a1");
 		expect(groupShots(shots, "h1").coverId).toBe("a1");
-		expect(
-			groupShots([shot("o2", { kind: "overview" })], null).coverId
-		).toBeNull();
+		expect(groupShots([shot("o2", { kind: "overview" })], null).coverId).toBe(
+			"o2"
+		);
 	});
 
 	test("canBeCover", () => {

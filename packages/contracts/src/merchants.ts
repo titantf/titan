@@ -1,9 +1,10 @@
 /**
  * The merc merchants: the Quartermaster (Supply Store), the Broker
  * (Marketplace), the Handler (Contracts) and the Vaultkeeper (Bank, #1522).
- * One data file, merchants.json, holds their ids, names, classes, looks and
- * lines for the site (#976) and the game's CBaseNPC merchants (#340), which
- * read the JSON as is.
+ * merchants.json holds their ids, names, classes, looks and lines for the site
+ * (#976) and the game's CBaseNPC merchants (#340), which read the JSON as is.
+ * The Handler has a file of his own, merchant-handler.json: he talks on every
+ * contracts page (#1602), so he has the most lines.
  *
  * Lines are keyed by trigger:
  * - `greeting`: the first line of the day.
@@ -18,6 +19,7 @@
  *
  * Kept free of zod (zod-free.test.ts): the site loads it in a client chunk.
  */
+import handler from "./merchant-handler.json";
 import {
 	gameLineLength,
 	MERCHANT_EVENT_INFO,
@@ -340,7 +342,16 @@ export function parseMerchants(input: unknown): MerchantFile {
 	return input as MerchantFile;
 }
 
-export const MERCHANTS: readonly Merchant[] = parseMerchants(data).merchants;
+/** Both data files as one, in the order of MERCHANT_IDS. */
+export const MERCHANT_DATA = {
+	...data,
+	merchants: MERCHANT_IDS.map((id) =>
+		[...data.merchants, handler].find((merchant) => merchant.id === id)
+	),
+};
+
+export const MERCHANTS: readonly Merchant[] =
+	parseMerchants(MERCHANT_DATA).merchants;
 
 export function merchantById(id: MerchantId): Merchant {
 	const merchant = MERCHANTS.find((candidate) => candidate.id === id);

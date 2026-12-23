@@ -516,10 +516,22 @@
 		"description": "The store hub"
 	},
 	{
-		"alias": "!to, !trader, !trading, !tradeoffer, !tradeoffers",
+		"alias": "!trader, !trading, !tradeoffer, !tradeoffers",
 		"category": "Backpack and loadout",
-		"command": "!trade",
+		"command": "!to",
 		"description": "Send a trade request to a player on this server"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!outpost",
+		"description": "Browse the trade listings of the Outpost"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!trade [name]",
+		"description": "Open the latest trade ad of this server, or a player's latest trade listing: sm_trade [name]"
 	},
 	{
 		"alias": "",

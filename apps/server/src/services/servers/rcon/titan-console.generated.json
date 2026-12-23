@@ -426,25 +426,17 @@
 		},
 		{
 			"default": "",
-			"description": "Primary MOTD ad page (hidden panel; \"\" = off)",
+			"description": "Ad page shown between rounds in a visible window, never to Titan+ or under 18s (\"\" = off)",
 			"max": null,
 			"min": null,
 			"name": "titan_motd_ad_url",
 			"plugin": "titan-players"
 		},
 		{
-			"default": "",
-			"description": "Secondary MOTD ad page, 80 s after the primary (\"\" = off)",
+			"default": "900",
+			"description": "Least seconds between two ads for one player",
 			"max": null,
-			"min": null,
-			"name": "titan_motd_ad_url2",
-			"plugin": "titan-players"
-		},
-		{
-			"default": "100",
-			"description": "Seconds between MOTD ads",
-			"max": null,
-			"min": "30",
+			"min": "300",
 			"name": "titan_motd_ad_interval",
 			"plugin": "titan-players"
 		},
@@ -566,6 +558,22 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
+			"plugin": "titan-items"
+		},
+		{
+			"default": "300",
+			"description": "Seconds between two trade ads of Titan+ players in chat (0 = no trade ads).",
+			"max": "86400",
+			"min": "0",
+			"name": "titan_items_ad_gap",
+			"plugin": "titan-items"
+		},
+		{
+			"default": "1800",
+			"description": "Seconds between two trade ads of the same player.",
+			"max": "86400",
+			"min": "60",
+			"name": "titan_items_ad_player_gap",
 			"plugin": "titan-items"
 		},
 		{
@@ -897,7 +905,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "models/player/civilian/civilian.mdl",
+			"default": "models/player/civilian/civilian_engineer.mdl",
 			"description": "Model of the escorted Civilian. Without this file on the server the escort quest does not run.",
 			"max": null,
 			"min": null,

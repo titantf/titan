@@ -103,6 +103,17 @@ export function originText(msg: ChatMessage, showServer: boolean): string {
 	return parts.join(" · ");
 }
 
+/** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
+export function presenceText(
+	ev: Pick<ChatPresence, "from" | "kind" | "serverName">
+): string {
+	if (ev.kind === "hop") {
+		return `moved from ${ev.from} to ${ev.serverName}`;
+	}
+	const verb = ev.kind === "join" ? "joined" : "left";
+	return ev.serverName ? `${verb} ${ev.serverName}` : verb;
+}
+
 /** Messages not seen yet (marks them seen). */
 export function unseenMessages(
 	items: ChatMessage[],
@@ -118,15 +129,23 @@ export function unseenMessages(
 	return fresh;
 }
 
-/** The timeline without messages by `authors` (SteamID64s the viewer blocks). */
+/** The player a line is about; none for a combined line, a map or the marker. */
+function authorOf(entry: Entry): string | null {
+	if (entry.kind === "msg") {
+		return entry.msg.author.steamId;
+	}
+	return entry.kind === "event" && !entry.ev.count
+		? entry.ev.author.steamId
+		: null;
+}
+
+/** The timeline without the lines of `authors` (SteamID64s the viewer blocks). */
 export const withoutAuthors = (
 	entries: Entry[],
 	authors: ReadonlySet<string>
 ): Entry[] =>
 	authors.size > 0
-		? entries.filter(
-				(e) => e.kind !== "msg" || !authors.has(e.msg.author.steamId)
-			)
+		? entries.filter((e) => !authors.has(authorOf(e) ?? ""))
 		: entries;
 
 /** Map change markers not seen yet (marks them seen). */
@@ -140,6 +159,22 @@ export function unseenMaps(
 		if (!seen.has(key)) {
 			seen.add(key);
 			fresh.push({ change, id: key, kind: "map" });
+		}
+	}
+	return fresh;
+}
+
+/** Join, leave and hop lines not seen yet (marks them seen). */
+export function unseenEvents(
+	events: readonly ChatPresence[] | undefined,
+	seen: Set<string>
+): Entry[] {
+	const fresh: Entry[] = [];
+	for (const ev of events ?? []) {
+		const key = `ev:${ev.id}`;
+		if (!seen.has(key)) {
+			seen.add(key);
+			fresh.push({ ev, id: key, kind: "event" });
 		}
 	}
 	return fresh;
@@ -178,14 +213,9 @@ export function freshEntries(
 	data: MessagesResponse,
 	seen: Set<string>
 ): Entry[] {
-	const fresh = unseenMessages(data.items, seen);
-	for (const ev of data.events) {
-		const key = `ev:${ev.id}`;
-		if (!seen.has(key)) {
-			seen.add(key);
-			fresh.push({ ev, id: key, kind: "event" });
-		}
-	}
-	fresh.push(...unseenMaps(data.maps, seen));
-	return byTime(fresh);
+	return byTime([
+		...unseenMessages(data.items, seen),
+		...unseenEvents(data.events, seen),
+		...unseenMaps(data.maps, seen),
+	]);
 }

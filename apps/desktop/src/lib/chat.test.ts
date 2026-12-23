@@ -15,6 +15,7 @@ import {
 	membersAfter,
 	messageParts,
 	originText,
+	presenceText,
 	unseen,
 	unseenMaps,
 	uuidV4,
@@ -128,6 +129,13 @@ describe("who is in the channel", () => {
 		]);
 	});
 
+	test("a hop or a combined line leaves it to the member list", () => {
+		expect(applyPresence([a], { author: b, kind: "hop" }, false)).toEqual([a]);
+		expect(
+			applyPresence([a], { author: a, count: 5, kind: "leave" }, false)
+		).toEqual([a]);
+	});
+
 	test("in Global, leaving a server keeps the member until the next list", () => {
 		const both = [a, b];
 		expect(applyPresence(both, { author: a, kind: "leave" }, true)).toBe(both);
@@ -169,6 +177,30 @@ describe("chat helpers", () => {
 		expect(messageParts("happy", { happy: HAPPY })).toEqual([
 			{ text: "happy" },
 		]);
+	});
+
+	test("a mentioned player is a part of its own, with their name now", () => {
+		const mention = { length: 5, name: "Kiwi II", start: 3, steamId: "1" };
+		expect(
+			messageParts("hi @kiwi :happy:", { happy: HAPPY }, [mention])
+		).toEqual([
+			{ text: "hi " },
+			{ steamId: "1", text: "@Kiwi II" },
+			{ text: " " },
+			{ emote: HAPPY, text: ":happy:" },
+		]);
+		// Without a place from the API an @name is only text.
+		expect(messageParts("hi @kiwi", {})).toEqual([{ text: "hi @kiwi" }]);
+	});
+
+	test("join, leave and hop lines say what happened", () => {
+		expect(presenceText({ kind: "join", serverName: "HK x1000" })).toBe(
+			"joined HK x1000"
+		);
+		expect(presenceText({ kind: "leave", serverName: null })).toBe("left");
+		expect(
+			presenceText({ from: "SG x10", kind: "hop", serverName: "HK x1000" })
+		).toBe("moved from SG x10 to HK x1000");
 	});
 
 	test("cursors keep the newest id", () => {

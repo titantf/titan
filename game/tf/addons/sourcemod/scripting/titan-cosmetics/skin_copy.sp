@@ -21,19 +21,9 @@
 // A copy whose source is gone, or that the game removed, is cleaned up by itself.
 
 /** Golden Wrench: its item definition carries the gold metal and hides no body part. */
-#define SKIN_COPY_GOLD_ITEM 169
+#define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM
 /** Copies of one player: 8 hats, the held weapon in third and first person, 2 to spare. */
 #define SKIN_COPIES_MAX 12
-
-/** What ends a copy. */
-#define SKIN_END_SKIN (1 << 0)      // the skin came off or changed
-#define SKIN_END_HIDE (1 << 1)      // disguise, cloak or another way to be hidden (titan/hidden.inc)
-#define SKIN_END_DEATH (1 << 2)     // death, a Dead Ringer's fake one too
-#define SKIN_END_LOADOUT (1 << 3)   // spawn, class change, resupply
-#define SKIN_END_TAUNT (1 << 4)     // the taunt ended: for what only a taunt shows
-#define SKIN_END_SWITCH (1 << 5)    // the player turned this kind of cover off (skin_weapons.sp)
-/** Every copy ends with these. The map end clears all of them (SkinCopy_OnMapEnd). */
-#define SKIN_END_ALWAYS (SKIN_END_SKIN | SKIN_END_HIDE | SKIN_END_DEATH | SKIN_END_LOADOUT)
 
 /** EF_NODRAW: the entity is not drawn. */
 #define SKIN_EF_NODRAW 0x20
@@ -186,6 +176,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		SetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex", SKIN_COPY_GOLD_ITEM);
 	}
 	SetEntProp(copy, Prop_Send, "m_bOnlyIterateItemViewAttributes", 1);
+	SkinApply_HideName(copy);
 	if (GetEntProp(copy, Prop_Send, "m_nModelIndex") != model)
 	{
 		if (model <= 0)

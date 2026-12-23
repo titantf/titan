@@ -64,7 +64,7 @@ export async function editPost(
 		_id: postId,
 		authorId: new ObjectId(viewer.id),
 		deleted: DELETED.visible,
-		kind: "user",
+		kind: "user" as const,
 	};
 	if (contentText(before) === content) {
 		if (Object.keys(card).length > 0) {

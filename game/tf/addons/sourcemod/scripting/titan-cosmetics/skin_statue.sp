@@ -30,8 +30,6 @@
 
 static const char s_sDir[][] = { "models/titan/gold/", "models/titan/ice2/" };
 static const char s_sVmt[][] = { "materials/models/titan/gold/gold.vmt", "materials/models/titan/ice2/ice2.vmt" };
-/** TFClassType -> the statue model's file name (<dir><name>.mdl). */
-static const char s_sClass[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
 /** The class's statue model is on this server, precached and in the downloads table (this map). */
 static bool s_bReady[2][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */
@@ -77,12 +75,12 @@ static void SkinStatue_Precache(int kind)
 	char path[PLATFORM_MAX_PATH];
 	int ready = 0;
 	bool material = FileExists(s_sVmt[kind], true);
-	for (int c = 1; c < sizeof(s_sClass); c++)
+	for (int c = 1; c < sizeof(g_sClassFile); c++)
 	{
 		s_bReady[kind][c] = material;
 		for (int i = 0; i < sizeof(parts) && s_bReady[kind][c]; i++)
 		{
-			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], s_sClass[c], parts[i]);
+			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], g_sClassFile[c], parts[i]);
 			s_bReady[kind][c] = FileExists(path, true);
 		}
 		if (!s_bReady[kind][c])
@@ -91,10 +89,10 @@ static void SkinStatue_Precache(int kind)
 		}
 		for (int i = 0; i < sizeof(parts); i++)
 		{
-			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], s_sClass[c], parts[i]);
+			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], g_sClassFile[c], parts[i]);
 			AddFileToDownloadsTable(path);
 		}
-		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], s_sClass[c]);
+		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], g_sClassFile[c]);
 		s_bReady[kind][c] = PrecacheModel(path, true) > 0;
 		ready += s_bReady[kind][c] ? 1 : 0;
 	}
@@ -109,11 +107,11 @@ static void SkinStatue_Precache(int kind)
 static bool SkinStatue_Model(int client, int kind, char[] model, int maxlen)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
-	if (cls <= 0 || cls >= sizeof(s_sClass) || !s_bReady[kind][cls])
+	if (cls <= 0 || cls >= sizeof(g_sClassFile) || !s_bReady[kind][cls])
 	{
 		return false;
 	}
-	FormatEx(model, maxlen, "%s%s.mdl", s_sDir[kind], s_sClass[cls]);
+	FormatEx(model, maxlen, "%s%s.mdl", s_sDir[kind], g_sClassFile[cls]);
 	return true;
 }
 

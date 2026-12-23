@@ -156,7 +156,7 @@ Its interface is `scripting/include/titan/api.inc`.
 ### 4.1 Local SQLite (`data/sqlite/titan_local.sq3`)
 
 SourceMod runs **every** threaded SQL query of **every** plugin on one DB worker thread. The
-third-party plugins that stay (SBPP during transition, weddings, calladmin) do remote MySQL on
+third-party plugins that stay (SBPP during transition, calladmin) do remote MySQL on
 that thread, and a slow or hung MySQL connect would stall threaded SQLite work behind it.
 Threaded callbacks also arrive on game frames, which stop while the server hibernates.
 
@@ -1353,7 +1353,7 @@ implements the UI):
 | `titan-content` | players-chat | `content.sp` (content-distributor server), content-pack nag (from `titan/event.sp`) |
 | `titan-economy` | economy | `titan/progression/{function,event,stock,supercharge}.sp`, `titan/currency/*`, `titan/round.sp` (round-end flush and round logic from `titan/event.sp`), `titan/dailyraid.sp`, `titan/item/function/credit.sp`, balance/networth/economy commands from `titan/item/function/command.sp` (its bank command was retired with the bank, Dec 2026) |
 | `titan-supply` | economy | `titan/loot/**`, `titan/loot/supply/**`, `titan/law/oddity.sp` (oddity collectibles), supply-drop and vault-destruction rewards (`OnEntityDestroyed` in `titan/event.sp`) |
-| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu) |
+| `titan-items` | items | `titan/item/inventory/*`, `titan/item/loadout/*`, `titan/item/function/{preview,item,message,rarity}.sp`, `titan/item/trade.sp`, `titan/item/store.sp` (hub menu); new: `!outpost`, `!trade` and the Titan+ trade ads |
 | `titan-effects` | items | `titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,rem,trail,dispenser,weapon,function}.sp`, cosmetic event hooks from `titan/item/function/event.sp` |
 | `titan-store` | store | `titan/item/shop/*`, `titan/item/type/misc.sp` + `misc/**`, shop commands from `titan/item/function/command.sp` |
 | `titan-consumables` | store | `titan/item/type/consumable.sp` + `consumable/**` (incl. `stackofchests.sp`, `egg/basketofeggs.sp`), consumable round/spawn/death hooks from `titan/item/function/event.sp` |
@@ -1739,8 +1739,8 @@ is in brackets where it is not obvious.
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId` (private visibility),
-    `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /players/:id/inventory/:inventoryId` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /outpost?kind&trader&here&width&limit&cursor` (open trade listings, newest or bumped first), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title)
 - **store**
   - events: `store.purchase {itemRef, quantity: 1|5|10, expectedUnitPriceCents?}` (imm),
@@ -2038,7 +2038,7 @@ They are listed in the structured output that accompanies this doc and summarise
 |---|---|---|
 | players-chat | titan-players, titan-chat, titan-content | player features, MOTD UI (token rules are foundation), ranks/leaderboards/today, chat + global chat, reports, social, `playtime:*` counters, weekly hours and weekly rewards |
 | economy | titan-economy, titan-supply | `xp:<reason>`/`stat` counters, XP boost provider, playtime-derived time rewards, loot, supply and oddity rolls, boosts, wallet/stats sections |
-| items | titan-items, titan-effects | inventory/loadout events and reads, persisted random loadout rolls, trade link |
+| items | titan-items, titan-effects | inventory/loadout events and reads, persisted random loadout rolls, trade link, Outpost listings |
 | store | titan-store, titan-consumables | catalog, purchase, cart, item use (unboxing etc.), consume with grants and undelivered refunds |
 | quests-law | titan-law, titan-quests, titan-battlepass, titan-missions | quest counters/server-side drops/replace, battle pass section, missions, law module catalog |
 | challenges-contracts | titan-challenges, titan-contracts | challenge/community/contract counters, completion rewards, contract lifecycle, overdue job |
@@ -2366,7 +2366,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | `serverlogs` | `ServerLog` (admin) | `admin.log` |
 | `startup_order` | `StartupOrder` (support) | bootstrap `sponsor` |
 | `post` (weddings) | `Activity` (core) | `social.wedding` |
-| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows: `import-weddings`) |
+| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows imported) |
 | `welcome`, `file` | new `GameWelcome`, `GameContentFile` (game-server-admin.ts) | `/server/welcome`, `/server/content` |
 | `cheatcode` (never used by the legacy game) | new `CheatCode` (game-store.ts) | `store.use` kind `cheatCode`, sections `cheats` |
 

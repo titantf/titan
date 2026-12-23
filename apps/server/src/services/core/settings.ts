@@ -183,6 +183,8 @@ export const gameSettingsSchema = z
 		targetHudSpawn: z.boolean(),
 		thirdPerson: z.boolean(),
 		tips: z.boolean(),
+		// Trade ads in chat: seen, and one's own posted with Titan+ (#1372)
+		tradeAds: z.boolean(),
 		unreadNotifications: z.boolean(),
 		volume: z.number().int().min(0).max(100).multipleOf(10),
 		waveNotifications: z.boolean(),

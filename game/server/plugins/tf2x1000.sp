@@ -24,6 +24,7 @@
 #include <sdkhooks>
 #include <tf2_stocks>
 #include <tf2attributes>
+#include <titan/skin-copy>
 #undef REQUIRE_PLUGIN
 #tryinclude <freak_fortress_2>
 #tryinclude <saxtonhale>
@@ -2108,6 +2109,7 @@ Gameplay: Player & Item Spawn
 ******************************************************************/
 
 // The player's weapons and wearables, after the game gave them (replaces TF2Items_OnGiveNamedItem_Post).
+// The gold copies of the Golden skin are no gear: they get no stats (titantf/titan#1594).
 void ApplyAllItemStats(int client)
 {
 	for(int slot; slot <= 5; slot++)
@@ -2121,7 +2123,7 @@ void ApplyAllItemStats(int client)
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
 	{
-		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && !TitanSkinCopy_Is(entity))
 		{
 			ApplyItemStats(client, entity);
 		}

@@ -1,7 +1,10 @@
 "use client";
 
 import type { PostMessageResponse } from "@hype/contracts/chat";
-import { CHAT_MESSAGE_MAX } from "@hype/contracts/chat-limits";
+import {
+	CHAT_MENTION_MAX,
+	CHAT_MESSAGE_MAX,
+} from "@hype/contracts/chat-limits";
 import {
 	type MentionQuery,
 	mentionName,
@@ -48,6 +51,20 @@ const SIZE = {
 	},
 } as const;
 
+/** A player picked from the @ list, and what the box says for them. */
+interface PickedPlayer {
+	steamId: string;
+	text: string;
+}
+
+/** The picked players whose names are still in the message (SteamID64s). */
+const pickedIn = (message: string, players: readonly PickedPlayer[]) =>
+	[
+		...new Set(
+			players.filter((p) => message.includes(p.text)).map((p) => p.steamId)
+		),
+	].slice(-CHAT_MENTION_MAX);
+
 /**
  * The message box, like X's: a round emote button on the left, one pill
  * that grows to five lines, and a round send button inside its right end
@@ -77,9 +94,18 @@ export function Composer({
 	const attempt = useAttemptKey();
 	const s = SIZE[size];
 
+	// Everyone picked for this message: the server still decides who the names
+	// mean, a pick only settles which of two players with one name it is.
+	const chosen = useRef<PickedPlayer[]>([]);
+
 	const send = useMutation({
 		mutationFn: (message: string) => {
-			const body = { channel: channelId, message };
+			const mentions = pickedIn(message, chosen.current);
+			const body = {
+				channel: channelId,
+				message,
+				...(mentions.length > 0 ? { mentions } : {}),
+			};
 			return api.post<PostMessageResponse>("/api/chat/messages", body, {
 				idempotencyKey: attempt.keyFor(body),
 			});
@@ -95,6 +121,7 @@ export function Composer({
 		},
 		onSuccess: (data) => {
 			attempt.reset();
+			chosen.current = [];
 			onSent(data);
 		},
 	});
@@ -123,11 +150,12 @@ export function Composer({
 	const picked = useRef<{ start: number; text: string } | null>(null);
 
 	// Chat lines go to game servers as plain text (#770): a picked player is
-	// their name, with no link and no notification.
+	// their name, and who it is goes along with the message (titantf/titan#1568).
 	const pickMention = (player: MentionCandidate, at: MentionQuery) => {
 		const text = `@${mentionName(player.name) || player.username || ""}`;
 		const next = replaceMentionQuery(draft, at, text);
 		picked.current = { start: at.start, text };
+		chosen.current.push({ steamId: player.steamId, text });
 		edit(next.text);
 		const el = textarea.current;
 		requestAnimationFrame(() => {

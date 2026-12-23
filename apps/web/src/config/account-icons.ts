@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 /**
  * The icon of every page of the account menu (account-menu.ts), in the menu

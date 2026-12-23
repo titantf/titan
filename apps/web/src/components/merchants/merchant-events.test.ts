@@ -2,11 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 
-import { sampleHub } from "@/components/contracts-hub/sample-hub";
 import {
 	type BankFacts,
 	bankNews,
-	contractsNews,
 	marketNews,
 	supplyNews,
 	untilLabel,
@@ -275,46 +273,5 @@ describe("bankNews", () => {
 	test("only a wallet with nothing in it is empty", () => {
 		expect(bankNews(bank({ xp: 900 })).map((n) => n.event)).toEqual(["empty"]);
 		expect(bankNews(bank({ luckycoins: 5 }))).toEqual([]);
-	});
-});
-
-describe("contractsNews", () => {
-	test("visitors hear about a job, then to sign in", () => {
-		const hub = sampleHub(NOW, "signed-out");
-		const news = contractsNews(hub, new Set());
-		expect(news.map((n) => n.event)).toEqual([
-			"newContract",
-			"signedOut",
-			"restock",
-		]);
-		const [job] = news;
-		expect(job?.seen).toBeString();
-		expect(job?.values.name).not.toBe("");
-		expect(job?.values.reward).not.toBe("");
-	});
-
-	test("a contract already told about is not new", () => {
-		const hub = sampleHub(NOW, "signed-out");
-		const seen = new Set(hub.contracts.map((c) => c.id));
-		expect(contractsNews(hub, seen).map((n) => n.event)).toEqual([
-			"signedOut",
-			"restock",
-		]);
-	});
-
-	test("a signed-in player hears about his own contracts first", () => {
-		const hub = sampleHub(NOW, "busy");
-		const events = contractsNews(hub, new Set()).map((n) => n.event);
-		expect(events).not.toContain("signedOut");
-		expect(events.at(-1)).toBe("restock");
-		for (const event of events) {
-			expect([
-				"claimReady",
-				"overdue",
-				"deadline",
-				"newContract",
-				"restock",
-			]).toContain(event);
-		}
 	});
 });

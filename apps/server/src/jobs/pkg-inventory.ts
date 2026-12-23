@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { giveMissedSeasonRewards } from "../services/flair/season";
+import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
@@ -207,10 +208,28 @@ export const itemiseSiteUnlocksJob = defineJob({
 	schedule: "*/5 * * * *",
 });
 
+/**
+ * Pictures of weapons kept from MvM (#1598): every 10 minutes (UTC), a kept
+ * weapon without one, made while the TF2 item data had no answer, gets TF2's
+ * own icon. One small indexed read when every weapon has its picture.
+ */
+export const keptWeaponPicturesJob = defineJob({
+	name: "kept-weapon-pictures",
+	async run(ctx) {
+		const result = await fillKeptWeaponPictures();
+		if (result.missing > 0) {
+			ctx.log("looked up missing pictures of kept weapons", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/10 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
+	keptWeaponPicturesJob,
 	itemiseSiteUnlocksJob,
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,

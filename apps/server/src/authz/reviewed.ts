@@ -20,6 +20,7 @@ export const KNOWN: Record<string, string> = {
 			"farm",
 			"launcher",
 			"favorite-servers",
+			"sponsor-line",
 		].map((p) => [
 			`game GET /api/game/v1/players/:steamId64/${p}`,
 			"player not present on the server (403 NOT_PRESENT)",

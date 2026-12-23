@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { navPlaces } from "./nav-places";
+import { type NavPlace, navPlaces } from "./nav-places";
 import {
 	activeNav,
 	isServersPlace,
@@ -108,7 +108,8 @@ describe("sidebar items (#742)", () => {
 			updatedAt: "2026-12-18T12:00:00.000Z",
 			version: 1 as const,
 		};
-		const ids = navPlaces(saved, "home").places.main?.all ?? [];
+		const place: NavPlace = "main";
+		const ids = navPlaces(saved, "home").places[place]?.all ?? [];
 		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
 	});
 

@@ -87,6 +87,17 @@ describe("toSummary", () => {
 		});
 	});
 
+	test("a menu picture says what it is", () => {
+		const menu = "https://media.example/maps/pl_upward_rc2/1a/menu.webp";
+		const card = toSummary(
+			{ ...map, thumbnailUrl: menu },
+			undefined,
+			undefined,
+			undefined
+		);
+		expect(card.cover).toMatchObject({ kind: "menu", url: menu });
+	});
+
 	test("record facts, play numbers and live counts win", () => {
 		const cover = {
 			camera: "spawn",

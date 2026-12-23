@@ -6,9 +6,9 @@ import type {
 	CatalogQuery,
 } from "@hype/contracts/item-catalog-schemas";
 import {
+	itemFilterType,
 	itemTypeName,
 	itemTypeSearchTexts,
-	storedItemType,
 } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 
@@ -103,9 +103,9 @@ export function filterCatalog(
 	const texts = query.search.trim()
 		? itemTypeSearchTexts(query.search.trim()).map((t) => t.toLowerCase())
 		: [];
-	const type = query.type ? storedItemType(query.type) : "";
+	const type = query.type ? itemFilterType(query.type) : "";
 	const out = entries.filter(({ item, text }) => {
-		if (type && item.type !== type) {
+		if (type && itemFilterType(item.type) !== type) {
 			return false;
 		}
 		if (query.quality && item.quality !== query.quality) {
@@ -132,7 +132,7 @@ export function catalogFacets(entries: readonly CatalogEntry[]): CatalogFacets {
 	const seasons = new Set<string>();
 	for (const { item } of entries) {
 		if (item.type) {
-			types.add(item.type);
+			types.add(itemFilterType(item.type));
 		}
 		qualities.add(item.quality);
 		if (item.season) {

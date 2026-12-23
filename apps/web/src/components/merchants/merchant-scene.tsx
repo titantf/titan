@@ -9,6 +9,7 @@
 // - the Vaultkeeper: a double click, a knock (he puts on the Fists of Steel).
 
 import type { Merchant, MerchantId } from "@hype/contracts/merchants";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	type KeyboardEvent,
 	type PointerEvent,
@@ -48,12 +49,18 @@ interface Hold {
 }
 
 export function MerchantScene({
+	compact = false,
 	merchant,
 	news,
+	topic,
 }: {
+	/** Smaller on a phone, for a band that leaves the page its first screen. */
+	compact?: boolean;
 	merchant: Merchant;
 	/** What the page's data gives him to say; null while it loads. */
 	news: readonly MerchantNews[] | null;
+	/** The page he talks about, when he stands above several. */
+	topic?: string;
 }) {
 	const gesture = GESTURES[merchant.id];
 	const [said, setSaid] = useState<Said | null>(null);
@@ -78,8 +85,8 @@ export function MerchantScene({
 	}, [merchant]);
 
 	useEffect(() => {
-		voice.current?.hear(news);
-	}, [news]);
+		voice.current?.hear(news, topic);
+	}, [news, topic]);
 
 	const toggleEgg = () => {
 		const on = !egg;
@@ -149,7 +156,10 @@ export function MerchantScene({
 		<div className="flex h-full items-center gap-2 sm:gap-4">
 			<button
 				aria-label={`Talk to ${merchant.name}`}
-				className="h-full w-24 shrink-0 cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36"
+				className={cn(
+					"h-full shrink-0 cursor-pointer touch-manipulation select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36",
+					compact ? "w-16" : "w-24"
+				)}
 				onBlur={() => stage.current?.face(false)}
 				onClick={onClick}
 				onContextMenu={(event) => {
@@ -175,14 +185,22 @@ export function MerchantScene({
 			>
 				{said ? (
 					<p
-						className="motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 py-2 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base"
+						className={cn(
+							"motion-safe:fade-in-0 motion-safe:zoom-in-95 relative rounded-2xl bg-card px-3 text-card-foreground text-sm leading-snug shadow-sm motion-safe:animate-in sm:px-4 sm:py-3 sm:text-base",
+							compact ? "py-1" : "py-2"
+						)}
 						key={said.n}
 					>
 						<span
 							aria-hidden="true"
 							className="absolute top-1/2 -left-1.5 size-3 -translate-y-1/2 rotate-45 bg-card"
 						/>
-						<span className="block font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide">
+						<span
+							className={cn(
+								"font-display font-extrabold text-muted-foreground text-xs uppercase tracking-wide",
+								compact ? "mr-1.5 sm:mr-0 sm:block" : "block"
+							)}
+						>
 							{merchant.name}
 						</span>
 						{said.text}

@@ -1,5 +1,6 @@
 import { ORGANIZATION_ID, WEBSITE_ID } from "@/components/seo/json-ld";
-import { EXTERNAL_LINKS, EXTERNAL_REDIRECTS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
+import { EXTERNAL_REDIRECTS } from "@/lib/legacy-redirects";
 import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 /** The home page's description, also the default of every page. */

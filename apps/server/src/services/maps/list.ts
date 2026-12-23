@@ -8,6 +8,7 @@ import type {
 	MapShot,
 	MapSummary,
 } from "@hype/contracts/maps";
+import { isMenuPicture } from "@hype/contracts/maps-cover";
 import { modeOfMap } from "@hype/contracts/maps-limits";
 import {
 	filterMapList,
@@ -51,14 +52,17 @@ interface Card {
 	summary: MapSummary;
 }
 
-/** The staff-pasted thumbnail as a picture of unknown size. */
+/**
+ * The library's thumbnail as a picture of unknown size: the map's own menu
+ * picture, or a link staff pasted.
+ */
 export const thumbnailShot = (map: KnownMap): MapShot | null =>
 	map.thumbnailUrl && map.addedAt
 		? {
 				camera: null,
 				height: 0,
 				id: map.id,
-				kind: "upload",
+				kind: isMenuPicture(map.thumbnailUrl) ? "menu" : "upload",
 				takenAt: map.addedAt.toISOString(),
 				tint: null,
 				url: map.thumbnailUrl,

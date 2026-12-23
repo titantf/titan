@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { ACCOUNT_MENU_HREFS } from "./account-menu";
 import { MAIN_TAB_HREFS } from "./main-tabs";

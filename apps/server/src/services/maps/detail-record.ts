@@ -2,6 +2,7 @@
 // the record's description, Workshop id and overview placement, the
 // approved pictures, and the FastDL download of a library map.
 import type { MapDetail, MapShot } from "@hype/contracts/maps";
+import { inCoverOrder } from "@hype/contracts/maps-cover";
 import {
 	MapEntryModel,
 	SERVERS_CONFIG_KEY,
@@ -26,6 +27,7 @@ export type RecordParts = Pick<
 
 /** The parts of a map record the page reads. */
 export interface EntryExtras {
+	coverId?: Types.ObjectId | null;
 	description?: string | null;
 	overview?: {
 		posX: number;
@@ -42,7 +44,8 @@ const textOrNull = (value: string | null | undefined) => value?.trim() || null;
 /**
  * The record parts from the record, the approved pictures (newest first),
  * the library row and the FastDL base. The overview needs its picture to be
- * approved; the library thumbnail stands in only while no picture is.
+ * approved; the library thumbnail stands in only while no picture is. The
+ * pictures come in cover order, so the page opens on the one its card shows.
  */
 export function recordParts(input: {
 	entry: EntryExtras | null;
@@ -57,7 +60,10 @@ export function recordParts(input: {
 		? shots.find((s) => s._id.equals(placed.shotId))
 		: undefined;
 	const thumbnail = thumbnailShot(map);
-	const pictures: MapShot[] = shots.map(toShot);
+	const pictures: MapShot[] = inCoverOrder(
+		shots.map(toShot),
+		entry?.coverId ? String(entry.coverId) : null
+	);
 	return {
 		description: textOrNull(entry?.description),
 		downloadUrl: input.library
@@ -87,7 +93,7 @@ export async function loadRecordParts(
 	const [entry, shots, config] = await Promise.all([
 		MapEntryModel.findOne(
 			{ name: key },
-			{ description: 1, overview: 1, workshopId: 1 }
+			{ coverId: 1, description: 1, overview: 1, workshopId: 1 }
 		).lean<EntryExtras>(),
 		approvedShots([key]),
 		ServersConfigModel.findOne(

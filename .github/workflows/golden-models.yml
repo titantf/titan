@@ -1,8 +1,10 @@
-name: Golden and Ice skin models
+name: Skin models (Golden, Ice, Civilian, Yeti)
 
 # The Golden and Ice skins' class models (titantf/titan#1346, #1487): the nine stock class models pointed at a gold
 # and an ice statue material, made by scripts/game/golden-models.py from the TF2 dedicated server's tf2_misc VPK and
-# uploaded to the FastDL (models/titan/{gold,ice2}, materials/models/titan/{gold,ice2}). Made from Valve's files, so they
+# uploaded to the FastDL (models/titan/{gold,ice2}, materials/models/titan/{gold,ice2}). Also the Civilian and the Yeti
+# fitted to each class (#1591, fitted_models.py: models/player/civilian/civilian_<class>, models/titan/yeti). Made from
+# Valve's files, so they
 # never go into git or a release asset; only their hashes do (game/server/golden-files.txt), which this run checks.
 # Run it on a content-* tag (the `fastdl` environment accepts only those) after a TF2 update changes the class
 # models, then update golden-files.txt from the run's log:
@@ -31,6 +33,11 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: Python with numpy (fitted_models.py)
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q --only-binary :all: numpy==2.2.6
       - name: Fetch the stock class models (tf2_misc VPK)
         run: |
           set -eu
@@ -39,18 +46,30 @@ jobs:
           unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
           fetch() { printf '%s\n' "$@" > files.txt; dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }; }
           fetch tf/tf2_misc_dir.vpk
-          archives=$(python3 "$GITHUB_WORKSPACE/scripts/game/golden-models.py" archives tf2/tf/tf2_misc_dir.vpk)
+          archives=$("$RUNNER_TEMP/py/bin/python" "$GITHUB_WORKSPACE/scripts/game/golden-models.py" archives tf2/tf/tf2_misc_dir.vpk)
           echo "class models are in tf2_misc archives: $archives"
           set -- tf/tf2_misc_dir.vpk
           for a in $archives; do set -- "$@" "tf/tf2_misc_$a.vpk"; done
           fetch "$@"
           ls -l tf2/tf
-      - name: Build the statue models and check their hashes
+      - name: Fetch the Civilian's mesh from the FastDL
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/own/models/player/civilian"; mkdir -p "$dir"
+          while read -r sha file; do
+            curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/models/player/civilian/$file.bz2" | bzip2 -dc > "$dir/$file"
+            printf '%s  %s\n' "$sha" "$dir/$file" | sha256sum -c -
+          done <<'EOF'
+          6ca4bc69ee33160147cda8a219c55062cba6cc73756bdaff2784dc57c6957ea5 civilian.mdl
+          a582ca4460eaf97b0ac6f8d46eefb319b23bf5cf90cfa5e3c52ffce6a27b3efd civilian.vvd
+          0ea2e2258627b1641966f4c338899bf692e0618bfeb7f7b0c9ce00c189a65c2b civilian.dx90.vtx
+          EOF
+      - name: Build the models and check their hashes
         run: |
           set -eu
           out="$RUNNER_TEMP/golden"
-          python3 scripts/game/golden-models.py build "$RUNNER_TEMP/tf2/tf/tf2_misc_dir.vpk" "$out"
-          python3 scripts/game/golden-models.py list "$out" | tee "$RUNNER_TEMP/golden.txt"
+          "$RUNNER_TEMP/py/bin/python" scripts/game/golden-models.py build "$RUNNER_TEMP/tf2/tf/tf2_misc_dir.vpk" "$RUNNER_TEMP/own" "$out"
+          "$RUNNER_TEMP/py/bin/python" scripts/game/golden-models.py list "$out" | tee "$RUNNER_TEMP/golden.txt"
           if ! diff <(grep -v '^#' game/server/golden-files.txt | tr -d '\r') "$RUNNER_TEMP/golden.txt"; then
             echo "::warning::the built files differ from game/server/golden-files.txt (a TF2 update?): put the lines above in it"
           fi

@@ -2,7 +2,41 @@
 // chat line becomes the mentioned player's chat name, and they are told
 // "X has mentioned you." A player is found by the in-game name (without the
 // "AFK | " tag), the titan.tf display name or the titan.tf handle, the way the
-// website's mention picker (#770) finds people.
+// website's mention picker (#770) finds people. Players on other servers are
+// found by the API with the same rules (titantf/titan#1568): their own server
+// tells them when the relayed line arrives (global.sp).
+
+// Seconds before the same player is told about a mention again.
+#define MENTIONS_TELL_SECONDS 2.0
+
+static float g_fMentionTold[MAXPLAYERS + 1];
+
+/**
+ * "<author> has mentioned you." in the centre of the player's screen, with the
+ * server the line came from when it is another one. At most once every
+ * MENTIONS_TELL_SECONDS, so a wall of mentions does not hold the screen.
+ */
+void Mentions_Tell(int client, const char[] author, const char[] server = "")
+{
+	float now = GetEngineTime();
+	if (g_fMentionTold[client] > 0.0 && now - g_fMentionTold[client] < MENTIONS_TELL_SECONDS)
+	{
+		return;
+	}
+	g_fMentionTold[client] = now;
+	if (server[0] != '\0')
+	{
+		PrintCenterText(client, "%s has mentioned you. (%s)", author, server);
+		return;
+	}
+	PrintCenterText(client, "%s has mentioned you.", author);
+}
+
+/** A new player in the slot has not been told anything yet. */
+void Mentions_OnDisconnect(int client)
+{
+	g_fMentionTold[client] = 0.0;
+}
 
 /**
  * The names an @mention finds `client` by: the in-game name without the idle
@@ -186,7 +220,7 @@ void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 			told[target] = true;
 			char author[MAX_NAME_LENGTH];
 			Format_CleanName(client, author, sizeof(author));
-			PrintCenterText(target, "%s has mentioned you.", author);
+			Mentions_Tell(target, author);
 		}
 		char replacement[CHAT_MAX_NAME], rest[CHAT_MAX_FORMATTED];
 		Mentions_Name(target, replacement, sizeof(replacement));

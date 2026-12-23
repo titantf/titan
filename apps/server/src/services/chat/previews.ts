@@ -3,19 +3,26 @@
 // the newest message of the whole network.
 import type { ChatChannelLast } from "@hype/contracts/chat";
 import { CHAT_PREVIEW_MAX } from "@hype/contracts/chat-limits";
+import { splitMentions } from "@hype/contracts/chat-mentions";
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { loadAuthors } from "./authors";
 import { resolveEmotes } from "./emotes";
+import type { ChatLiveRow } from "./live/hub";
+import { shownMentions } from "./mention-people";
 
-interface LastRow {
-	channel: string;
-	createdAt: Date;
-	message?: string;
-	steamId: string;
-}
+type LastRow = Pick<
+	ChatLiveRow,
+	"_id" | "channel" | "createdAt" | "mentions" | "message" | "steamId"
+>;
 
-const LAST_FIELDS = { channel: 1, createdAt: 1, message: 1, steamId: 1 };
+const LAST_FIELDS = {
+	channel: 1,
+	createdAt: 1,
+	mentions: 1,
+	message: 1,
+	steamId: 1,
+};
 
 /** One line of preview text: whitespace folded, cut on a character boundary. */
 export function previewText(message: string): string {
@@ -25,6 +32,15 @@ export function previewText(message: string): string {
 		? `${chars.slice(0, CHAT_PREVIEW_MAX - 1).join("")}…`
 		: flat;
 }
+
+/** A message with the current names of the players it mentions (#1568). */
+const namedText = (
+	row: LastRow,
+	mentions: Awaited<ReturnType<typeof shownMentions>>
+): string =>
+	splitMentions(row.message ?? "", mentions.get(String(row._id)))
+		.map(({ mention, text }) => (mention ? `@${mention.name}` : text))
+		.join("");
 
 /** Newest message matching `filter` (an index walk of one entry). */
 const newest = (filter: { channel?: string }): Promise<LastRow | null> =>
@@ -64,7 +80,8 @@ export async function lastMessages(
 	if (overall) {
 		rows.push([GLOBAL_CHAT_CHANNEL, overall]);
 	}
-	const texts = rows.map(([, r]) => previewText(r.message ?? ""));
+	const mentions = await shownMentions(rows.map(([, r]) => r));
+	const texts = rows.map(([, r]) => previewText(namedText(r, mentions)));
 	const [authors, emotes] = await Promise.all([
 		loadAuthors(rows.map(([, r]) => r.steamId)),
 		resolveEmotes(texts),

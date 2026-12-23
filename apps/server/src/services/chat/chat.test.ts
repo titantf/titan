@@ -341,7 +341,6 @@ describe("chat messages", () => {
 					},
 				]),
 			playersIn: () => Promise.resolve([me.steamId]),
-			presenceEvents: () => Promise.resolve([]),
 		});
 		const posted = await postMessage(me, "1.2.3.4:27015", "hi");
 		expect(posted.item.serverName).toBe("Mann vs Machine");
@@ -376,7 +375,6 @@ describe("chat messages", () => {
 		registerChatServerDirectory({
 			listServers: () => Promise.resolve([]),
 			playersIn: (ip) => Promise.resolve(ip === null ? [player.steamId] : []),
-			presenceEvents: () => Promise.resolve([]),
 		});
 		clearCache(CHANNEL_MEMBERS_CACHE);
 		const ids = (list: { steamId: string }[]) =>

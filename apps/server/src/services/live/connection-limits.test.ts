@@ -49,17 +49,20 @@ describe("a client that does not read", () => {
 	test("one write waits, changes collapse into a bounded set, and the stream is ended", async () => {
 		const hub = new LiveHub();
 		let writes = 0;
+		let stuck = false;
 		const never = new Promise<void>(() => undefined);
 		const connection = openLiveConnection({
 			coalesceMs: 5,
 			gapOf: () => 5,
 			heartbeatMs: 10,
 			hub,
-			// The client took `ready` and then stopped reading.
+			// The client stops reading at the first change. A heartbeat may come
+			// before it, and that one still goes through.
 			sink: {
-				write: () => {
+				write: (text) => {
 					writes += 1;
-					return writes === 1 ? Promise.resolve() : never;
+					stuck ||= text.includes("event: hints\n");
+					return stuck ? never : Promise.resolve();
 				},
 			},
 			stallMs: 150,
@@ -67,17 +70,18 @@ describe("a client that does not read", () => {
 		});
 		trackLiveConnection(connection);
 		hub.hint({ topic: "safe" });
-		await until(() => writes === 2);
+		await until(() => stuck);
+		const written = writes;
 		// 5000 changes while the write is stuck: nothing is queued behind it.
 		for (let i = 0; i < 5000; i += 1) {
 			hub.hint({ id: String(i), topic: i % 2 ? "coinflips" : "giveaways" });
 			hub.hint({ topic: "jackpot" });
 		}
 		await sleep(60);
-		expect(writes).toBe(2);
+		expect(writes).toBe(written);
 		expect(connection.stats()).toEqual({ pendingTopics: 3, writing: true });
 		expect(await connection.closed).toBe("stalled");
-		expect(writes).toBe(2);
+		expect(writes).toBe(written);
 		expect(connection.stats().pendingTopics).toBe(0);
 		expect(hub.listenerCount()).toBe(0);
 	});

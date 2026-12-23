@@ -7,8 +7,8 @@ import type {
 } from "@hype/contracts/inventory";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import {
+	itemFilterType,
 	itemTypeSearchTexts,
-	storedItemType,
 } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
@@ -56,7 +56,7 @@ function matchesSearch(item: CatalogItem, search: string): boolean {
 function filterTests(filters: PageFilters) {
 	const type =
 		filters.category && filters.category !== "Any"
-			? storedItemType(filters.category)
+			? itemFilterType(filters.category)
 			: null;
 	const quality = filters.quality ? qualityOf(filters.quality) : null;
 	const search = filters.search?.trim() ?? "";
@@ -72,7 +72,8 @@ function filterTests(filters: PageFilters) {
 		quality: (item: CatalogItem) =>
 			quality === null || qualityOf(item.quality) === quality,
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
-		type: (item: CatalogItem) => type === null || item.type === type,
+		type: (item: CatalogItem) =>
+			type === null || itemFilterType(item.type) === type,
 	};
 }
 
@@ -119,7 +120,7 @@ export function pageFacets(
 		const type = tests.type(item);
 		const quality = tests.quality(item);
 		if (quality && tests.tradable(item)) {
-			add(types, item.type, rows);
+			add(types, itemFilterType(item.type), rows);
 		}
 		if (type && tests.tradable(item)) {
 			add(qualities, qualityOf(item.quality), rows);

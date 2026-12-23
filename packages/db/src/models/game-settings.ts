@@ -79,6 +79,7 @@ export const gameSettingsSchema = new Schema(
 		targetHudSpawn: { default: true, type: Boolean }, // targethudspawn
 		thirdPerson: { default: false, type: Boolean }, // thirdperson
 		tips: { default: true, type: Boolean }, // tips
+		tradeAds: { type: Boolean }, // (new) Titan+ trade ads in chat, on unless turned off
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
 		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat
 		volume: { default: 100, max: 100, min: 0, type: Number }, // volume (legacy DECIMAL 0.0–1.0 → integer percent 0–100)

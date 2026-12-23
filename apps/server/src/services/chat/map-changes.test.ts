@@ -79,7 +79,6 @@ beforeAll(async () => {
 				},
 			]),
 		playersIn: () => Promise.resolve([]),
-		presenceEvents: () => Promise.resolve([]),
 	});
 }, 60_000);
 

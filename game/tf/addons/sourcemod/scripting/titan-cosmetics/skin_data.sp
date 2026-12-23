@@ -1,13 +1,28 @@
 // titan-cosmetics: skin tables (legacy titan/misc/skin.sp).
 // The server allow-lists the same model paths (@hype/game-contract
 // SKIN_MODELS_FREE / SKIN_MODELS_PLUS).
-// Left out until they animate (titantf/titan#834): Yeti
-// (models/player/items/taunts/yeti/yeti.mdl) and Civilian
-// (models/player/civilian/civilian.mdl). Both are a mesh with no animation
-// library (no $includemodel, 2 sequences), so a player wearing one T-poses.
-// Every other model here includes the class (or its own) animations.
+// Yeti and Civilian are a mesh with no animation library (no $includemodel, 2
+// sequences), so worn as they are a player T-poses (titantf/titan#834): each
+// class wears its own fitted model of them instead (skin_fitted.sp, #1591).
+// Every other model here includes the class (or its own) animations; one that
+// does not is refused (SkinApply_Put).
 
-// legacy g_sSkinPaths without Civilian (24 entries)
+// TFClassType -> the class's model file name (models/player/<name>.mdl).
+char g_sClassFile[][] =
+{
+	"",
+	"scout",
+	"sniper",
+	"soldier",
+	"demo",
+	"medic",
+	"heavy",
+	"pyro",
+	"spy",
+	"engineer",
+};
+
+// legacy g_sSkinPaths (25 entries)
 char g_sSkinFree[][] =
 {
 	"models/bots/scout/bot_scout.mdl",
@@ -33,7 +48,8 @@ char g_sSkinFree[][] =
 	"models/player/engineer.mdl",
 	"models/player/medic.mdl",
 	"models/player/sniper.mdl",
-	"models/player/spy.mdl"
+	"models/player/spy.mdl",
+	"models/player/civilian/civilian.mdl"
 };
 
 // The class whose skeleton each free skin is built on (TFClassType: 1 Scout,
@@ -41,16 +57,18 @@ char g_sSkinFree[][] =
 // Read from the model files (bone names against models/player/<class>.mdl,
 // #716): each skin shares nearly all its bones with this class only, and the
 // Sentry Buster is built on the Demoman. A free skin fits only this class: on
-// another class its bones are stretched to the wrong body.
+// another class its bones are stretched to the wrong body. 0: a fitted skin
+// (skin_fitted.sp), which has a model for every class.
 int g_iSkinFreeClass[] =
 {
 	1, 3, 7, 4, 6, 9, 5, 2, 8,
 	1, 3, 7, 4, 6,
 	4,
-	1, 3, 7, 4, 6, 9, 5, 2, 8
+	1, 3, 7, 4, 6, 9, 5, 2, 8,
+	0
 };
 
-// legacy g_sSkinNames without Civilian (24 entries)
+// legacy g_sSkinNames (25 entries)
 char g_sSkinFreeNames[][] =
 {
 	"Robot Scout",
@@ -76,33 +94,37 @@ char g_sSkinFreeNames[][] =
 	"Engineer",
 	"Medic",
 	"Sniper",
-	"Spy"
+	"Spy",
+	"Civilian"
 };
 
-// legacy g_sSkinPaths_Plus without Yeti (4 entries)
+// legacy g_sSkinPaths_Plus (5 entries)
 char g_sSkinPlus[][] =
 {
 	"models/bots/headless_hatman.mdl",
 	"models/bots/merasmus/merasmus.mdl",
 	"models/bots/skeleton_sniper/skeleton_sniper.mdl",
-	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl"
+	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
+	"models/player/items/taunts/yeti/yeti.mdl"
 };
 
-// legacy g_sSkinNames_Plus without Yeti (4 entries)
+// legacy g_sSkinNames_Plus (5 entries)
 char g_sSkinPlusNames[][] =
 {
 	"Horseless Headless Horsemann",
 	"Merasmus",
 	"Skeleton",
-	"Skeleton King"
+	"Skeleton King",
+	"Yeti"
 };
 
 // The class skeleton each Titan+ skin is built on, 0 for its own (the
-// Horsemann). Merasmus and the skeletons carry the Sniper's bones. Titan+
+// Horsemann) or a fitted one (the Yeti, skin_fitted.sp). Merasmus and the
+// skeletons carry the Sniper's bones. Titan+
 // skins are whole characters with their own animations, so they fit every
 // class: on their own class they merge onto its bones, elsewhere they become
 // the player's model with that class's animations (the method before #716).
 int g_iSkinPlusClass[] =
 {
-	0, 2, 2, 2
+	0, 2, 2, 2, 0
 };
