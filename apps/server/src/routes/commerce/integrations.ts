@@ -23,11 +23,23 @@ export const polarProductIds: PolarProductIds = {
  * Create a Polar checkout from server-chosen parameters (see
  * services/commerce/checkout): discount codes and trials off, our return URL.
  */
-export const createPolarCheckout: CreatePolarCheckout = async (params) => {
+export const createPolarCheckout: CreatePolarCheckout = async ({
+	allowDiscountCodes,
+	allowTrial,
+	amount,
+	externalCustomerId,
+	metadata,
+	products,
+}) => {
 	try {
 		const checkout = await polarClient().checkouts.create({
-			...params,
-			successUrl: ENV.POLAR_SUCCESS_URL,
+			...(amount === undefined ? {} : { amount }),
+			allow_discount_codes: allowDiscountCodes,
+			allow_trial: allowTrial,
+			external_customer_id: externalCustomerId,
+			metadata,
+			products,
+			success_url: ENV.POLAR_SUCCESS_URL,
 		});
 		return { id: checkout.id, url: checkout.url };
 	} catch (error) {

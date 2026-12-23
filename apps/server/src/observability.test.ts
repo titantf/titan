@@ -35,6 +35,7 @@ const { postJsonWebhook, webhookFailureCount } = await import("./lib/webhook");
 const { onOrderPaid, registerPolarFulfilment } = await import(
 	"@hype/auth/lib/polar-hooks"
 );
+const { orderPayloadOf } = await import("@hype/auth/lib/polar-testing");
 const { reportPolarFailure } = await import("./services/commerce/polar");
 
 const app = createApp();
@@ -492,9 +493,9 @@ describe("failure events", () => {
 			subscriptionChanged: () => Promise.resolve(),
 		});
 		await expect(
-			onOrderPaid({ data: { id: "ord_123" } } as Parameters<
-				typeof onOrderPaid
-			>[0])
+			onOrderPaid({
+				data: orderPayloadOf("ord_123"),
+			} as unknown as Parameters<typeof onOrderPaid>[0])
 		).rejects.toThrow("grant failed");
 		expect(reported).toEqual([{ event: "order.paid", id: "ord_123" }]);
 		await settle();

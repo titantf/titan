@@ -18,7 +18,6 @@ import {
 	onSubscriptionRevoked,
 	onSubscriptionUpdated,
 } from "./lib/polar-hooks";
-import { polarSignature } from "./lib/polar-signature";
 import { onSteamSignIn as prepareSteamUser } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
 import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
@@ -318,8 +317,6 @@ export function createAuth(
 				defaultRole: "user",
 				roles,
 			}),
-			// Before `polar`, which checks the signature.
-			polarSignature(env.POLAR_WEBHOOK_SECRET),
 			polar({
 				client: createPolarClient(env),
 				// Steam users have no real email; billing creates customers at checkout.

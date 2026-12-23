@@ -24,24 +24,24 @@ type PolarProduct = Awaited<
 /** What the price is read from; the SDK's product satisfies it. */
 type PricedProduct = Pick<
 	PolarProduct,
-	"isArchived" | "prices" | "recurringInterval" | "recurringIntervalCount"
+	"is_archived" | "prices" | "recurring_interval" | "recurring_interval_count"
 >;
 
 const FRESH_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
-const TIMEOUT_MS = 3000;
+const TIMEOUT_SECONDS = 3;
 
 /** The product's fixed recurring price (US dollars first), or null. */
 export function planOf(product: PricedProduct): CardPlan | null {
-	if (product.isArchived || !product.recurringInterval) {
+	if (product.is_archived || !product.recurring_interval) {
 		return null;
 	}
 	const fixed = product.prices.flatMap((entry) =>
-		entry.amountType === "fixed" && !entry.isArchived
+		entry.amount_type === "fixed" && !entry.is_archived
 			? [
 					{
-						amountCents: entry.priceAmount,
-						currency: entry.priceCurrency.toUpperCase(),
+						amountCents: entry.price_amount,
+						currency: entry.price_currency.toUpperCase(),
 					},
 				]
 			: []
@@ -50,18 +50,15 @@ export function planOf(product: PricedProduct): CardPlan | null {
 	return chosen
 		? {
 				...chosen,
-				interval: product.recurringInterval,
-				intervalCount: product.recurringIntervalCount ?? 1,
+				interval: product.recurring_interval,
+				intervalCount: product.recurring_interval_count ?? 1,
 			}
 		: null;
 }
 
 const readPlan = async (productId: string) =>
 	planOf(
-		await polarClient().products.get(
-			{ id: productId },
-			{ timeoutMs: TIMEOUT_MS }
-		)
+		await polarClient().products.get(productId, { timeout: TIMEOUT_SECONDS })
 	);
 
 /** A reader with its own memory (one per process below; tests make theirs). */

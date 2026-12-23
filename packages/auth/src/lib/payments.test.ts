@@ -50,13 +50,14 @@ afterAll(() => {
 });
 
 const polar = () =>
-	createPolarClient({
-		POLAR_ACCESS_TOKEN: "test-only",
-		POLAR_SERVER: "sandbox",
-	});
+	createPolarClient(
+		{ POLAR_ACCESS_TOKEN: "test-only", POLAR_SERVER: "sandbox" },
+		serverURL
+	);
 
 /** A Polar client or a direct Polar API call outside createPolarClient. */
-const BYPASS = /new Polar\(|api\.polar\.sh|sandbox-api\.polar\.sh/;
+const BYPASS =
+	/new Polar\(|createPolar(?:Core)?\(|api\.polar\.sh|sandbox-api\.polar\.sh/;
 
 describe("Polar API version pin", () => {
 	test("is 2026-10", () => {
@@ -65,13 +66,14 @@ describe("Polar API version pin", () => {
 
 	test("a read sends Polar-Version", async () => {
 		seen.length = 0;
-		const pages = await polar().subscriptions.list(
-			{ active: true, limit: 1 },
-			{ serverURL }
-		);
-		for await (const page of pages) {
-			expect(page.result.items).toEqual([]);
+		const found: string[] = [];
+		for await (const sub of polar().subscriptions.iterList({
+			active: true,
+			limit: 1,
+		})) {
+			found.push(sub.id);
 		}
+		expect(found).toEqual([]);
 		expect(seen).toEqual([
 			{ body: "", method: "GET", version: POLAR_API_VERSION },
 		]);
@@ -80,10 +82,7 @@ describe("Polar API version pin", () => {
 	test("a write sends Polar-Version and keeps its body", async () => {
 		seen.length = 0;
 		await expect(
-			polar().subscriptions.update(
-				{ id: "sub_1", subscriptionUpdate: { cancelAtPeriodEnd: true } },
-				{ serverURL }
-			)
+			polar().subscriptions.update("sub_1", { cancel_at_period_end: true })
 		).rejects.toMatchObject({ name: "ResourceNotFound" });
 		expect(seen).toHaveLength(1);
 		expect(seen[0]?.method).toBe("PATCH");

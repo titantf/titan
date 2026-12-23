@@ -15,36 +15,36 @@ const MONTHLY: CardPlan = {
 
 const product = (fields: Record<string, unknown> = {}) =>
 	({
-		isArchived: false,
+		is_archived: false,
 		prices: [
 			{
-				amountType: "fixed",
-				isArchived: false,
-				priceAmount: 239,
-				priceCurrency: "usd",
+				amount_type: "fixed",
+				is_archived: false,
+				price_amount: 239,
+				price_currency: "usd",
 			},
 		],
-		recurringInterval: "month",
-		recurringIntervalCount: 1,
+		recurring_interval: "month",
+		recurring_interval_count: 1,
 		...fields,
 	}) as unknown as Product;
 
 describe("planOf", () => {
 	test("the fixed monthly price, US dollars before other currencies", () => {
 		expect(planOf(product())).toEqual(MONTHLY);
-		const fixed = { amountType: "fixed", isArchived: false };
+		const fixed = { amount_type: "fixed", is_archived: false };
 		expect(
 			planOf(
 				product({
 					prices: [
 						{
 							...fixed,
-							isArchived: true,
-							priceAmount: 199,
-							priceCurrency: "usd",
+							is_archived: true,
+							price_amount: 199,
+							price_currency: "usd",
 						},
-						{ ...fixed, priceAmount: 219, priceCurrency: "eur" },
-						{ ...fixed, priceAmount: 239, priceCurrency: "usd" },
+						{ ...fixed, price_amount: 219, price_currency: "eur" },
+						{ ...fixed, price_amount: 239, price_currency: "usd" },
 					],
 				})
 			)
@@ -52,10 +52,10 @@ describe("planOf", () => {
 	});
 
 	test("no price for an archived, one-time or free product", () => {
-		expect(planOf(product({ isArchived: true }))).toBeNull();
-		expect(planOf(product({ recurringInterval: null }))).toBeNull();
+		expect(planOf(product({ is_archived: true }))).toBeNull();
+		expect(planOf(product({ recurring_interval: null }))).toBeNull();
 		expect(
-			planOf(product({ prices: [{ amountType: "free", isArchived: false }] }))
+			planOf(product({ prices: [{ amount_type: "free", is_archived: false }] }))
 		).toBeNull();
 	});
 });

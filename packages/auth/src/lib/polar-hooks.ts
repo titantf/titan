@@ -10,12 +10,17 @@
 // Throwing makes Better Auth answer non-2xx so Polar retries the delivery.
 import type { WebhooksOptions } from "@polar-sh/better-auth";
 
+import {
+	type PolarOrder,
+	type PolarSubscription,
+	toPolarOrder,
+	toPolarSubscription,
+} from "./polar-payloads";
+
+export type { PolarOrder, PolarSubscription } from "./polar-payloads";
+
 type Handler<K extends keyof WebhooksOptions> = NonNullable<WebhooksOptions[K]>;
 
-export type PolarOrder = Parameters<Handler<"onOrderPaid">>[0]["data"];
-export type PolarSubscription = Parameters<
-	Handler<"onSubscriptionActive">
->[0]["data"];
 export type PolarCustomerState = Parameters<
 	Handler<"onCustomerStateChanged">
 >[0]["data"];
@@ -80,39 +85,41 @@ async function fulfil(
 }
 
 export const onOrderPaid: Handler<"onOrderPaid"> = (payload) =>
-	fulfil("order.paid", payload.data.id, (f) => f.orderPaid(payload.data));
+	fulfil("order.paid", payload.data.id, (f) =>
+		f.orderPaid(toPolarOrder(payload.data))
+	);
 
 export const onOrderRefunded: Handler<"onOrderRefunded"> = (payload) =>
 	fulfil("order.refunded", payload.data.id, (f) =>
-		f.orderRefunded(payload.data)
+		f.orderRefunded(toPolarOrder(payload.data))
 	);
 
 export const onSubscriptionActive: Handler<"onSubscriptionActive"> = (
 	payload
 ) =>
 	fulfil("subscription.active", payload.data.id, (f) =>
-		f.subscriptionChanged(payload.data, "active")
+		f.subscriptionChanged(toPolarSubscription(payload.data), "active")
 	);
 
 export const onSubscriptionCanceled: Handler<"onSubscriptionCanceled"> = (
 	payload
 ) =>
 	fulfil("subscription.canceled", payload.data.id, (f) =>
-		f.subscriptionChanged(payload.data, "canceled")
+		f.subscriptionChanged(toPolarSubscription(payload.data), "canceled")
 	);
 
 export const onSubscriptionRevoked: Handler<"onSubscriptionRevoked"> = (
 	payload
 ) =>
 	fulfil("subscription.revoked", payload.data.id, (f) =>
-		f.subscriptionChanged(payload.data, "revoked")
+		f.subscriptionChanged(toPolarSubscription(payload.data), "revoked")
 	);
 
 export const onSubscriptionUpdated: Handler<"onSubscriptionUpdated"> = (
 	payload
 ) =>
 	fulfil("subscription.updated", payload.data.id, (f) =>
-		f.subscriptionChanged(payload.data, "updated")
+		f.subscriptionChanged(toPolarSubscription(payload.data), "updated")
 	);
 
 export const onCustomerStateChanged: Handler<"onCustomerStateChanged"> = async (
