@@ -52,8 +52,11 @@ export interface PolarFulfilment {
 
 let fulfilment: PolarFulfilment | null = null;
 
-/** Called once by the API server (commerce routes module) at startup. */
-export function registerPolarFulfilment(impl: PolarFulfilment): void {
+/**
+ * Called once by the API server (commerce routes module) at startup. Tests pass
+ * null to take it away again: test files share this module.
+ */
+export function registerPolarFulfilment(impl: PolarFulfilment | null): void {
 	fulfilment = impl;
 }
 

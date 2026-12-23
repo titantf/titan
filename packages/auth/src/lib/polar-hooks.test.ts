@@ -41,6 +41,7 @@ const recorder = (kept: {
 
 describe("polar hooks", () => {
 	test("throw while no fulfilment is registered (customer state is optional)", async () => {
+		registerPolarFulfilment(null);
 		await expect(onOrderPaid(payload({ id: "o1" }))).rejects.toThrow(
 			"Polar fulfilment is not registered"
 		);
