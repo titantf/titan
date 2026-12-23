@@ -13,17 +13,17 @@
   },
   "dependencies": {
     "@hype/contracts": "workspace:*",
-    "fumadocs-core": "16.19.8",
-    "fumadocs-mdx": "15.6.4",
-    "fumadocs-openapi": "12.6.8",
+    "fumadocs-core": "16.20.1",
+    "fumadocs-mdx": "15.6.6",
+    "fumadocs-openapi": "12.6.12",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.3",
     "geist": "^1.9.2",
-    "lucide-react": "^1.85.0",
+    "lucide-react": "^1.89.0",
     "mermaid": "^12.4.1",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "shiki": "^4.6.0"
+    "shiki": "^4.6.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
