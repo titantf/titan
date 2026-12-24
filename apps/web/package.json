@@ -31,7 +31,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "better-auth": "catalog:",
     "evlog": "catalog:",
-    "fumadocs-core": "16.20.1",
+    "fumadocs-core": "16.20.3",
     "fumadocs-mdx": "15.6.6",
     "geist": "^1.9.2",
     "lucide-react": "catalog:",
