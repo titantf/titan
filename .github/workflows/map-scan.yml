@@ -1,128 +1,36 @@
-# Reads community MvM maps before anybody adds them (titantf/titan#703): downloads each one from the Steam Workshop or
-# GameBanana and says whether it has a navigation mesh, missions that fit it, and a version in the rotation already.
-# By hand only. Steps: game/tests/missions/map-scan.py. The files of the new, ready maps are the artifact `map-scan`.
-#   gh workflow run map-scan.yml -f ids="ws:3527250272 gb:74397"
-# With play, bots then play every mission of those maps from the first to the last wave (map-try.sh); each part's table
-# is on the run's page and its logs are the artifact `map-try-<part>`.
-#   gh workflow run map-scan.yml -f ids="..." -f play=true
-# With pack, a later run puts the maps of an earlier run in the draft release content-<tag>, packed for FastDL. Publish
-# that draft by hand (`gh release edit content-<tag> --draft=false`) and fastdl-content.yml uploads it.
-#   gh workflow run map-scan.yml -f pack=20261223-mvm-703-maps -f run=<run id> -f maps="mvm_a mvm_b"
 name: MvM map scan
-
 on:
   workflow_dispatch:
-    inputs:
-      ids:
-        description: "ws:<Workshop id> or gb:<GameBanana mod id>, split by spaces"
-        default: ""
-      play:
-        description: "Bots play every mission of the ready maps"
-        type: boolean
-        default: false
-      pack:
-        description: "Only pack maps of an earlier run: <yyyymmdd>-<name> of the content release"
-        default: ""
-      run:
-        description: "pack: the earlier run's id"
-        default: ""
-      maps:
-        description: "pack: the maps, split by spaces"
-        default: ""
-
 permissions:
   contents: read
-
-concurrency:
-  group: map-scan
-
 jobs:
-  scan:
-    if: inputs.pack == ''
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download and read the maps
-        env:
-          IDS: ${{ inputs.ids }}
+      - name: Draw
         run: |
-          set -euo pipefail
-          sudo dpkg --add-architecture i386
-          sudo apt-get update -q
-          sudo apt-get install -y -q lib32gcc-s1 lib32stdc++6 unar
-          read -ra ids <<< "$IDS"
-          python3 game/tests/missions/map-scan.py "$RUNNER_TEMP/scan" "${ids[@]}"
-          head -c 900000 "$RUNNER_TEMP/scan/table.md" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail; pip install -q --break-system-packages -r scripts/game/mapstills/requirements.txt
+          W="$PWD"; cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo "a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  dd.zip" | sha256sum -c --quiet
+          unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
+          fetch() { printf '%s\n' "$@" > files.txt; dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }; }
+          fetch tf/tf2_misc_dir.vpk
+          dd/DepotDownloader -app 232250 -os linux -manifest-only -dir man > /dev/null 2>&1 || true
+          cat man/*.txt 2>/dev/null | grep -i -E "_dir\.vpk|gold" || true
+          mkdir -p maps; for m in cp_orange_plaza_titan_v2d cp_orange_transport_alpha3 cp_badlands cp_sunshine mvm_hellburg; do (curl -fsSL --retry 3 -A "Half-Life 2" https://zeus.titan.tf/tf/maps/$m.bsp.bz2 | bzip2 -dc > maps/$m.bsp) & done; wait; ls -l maps
+          for f in nx ny nz px py pz; do curl -fsSL --retry 3 -o cube_$f.png https://raw.githubusercontent.com/Rhgx/warpaint-viewer/HEAD/public/data/effects/material-cubemaps/cubemap_gold001/$f.png; done
+          cd "$W"; V="$RUNNER_TEMP/tf2/tf/tf2_misc_dir.vpk"
+          A=$(python3 scratch/body.py "$V" archives); echo "archives $A"
+          cd "$RUNNER_TEMP"; set -- tf/tf2_misc_dir.vpk; for a in $A; do set -- "$@" "tf/tf2_misc_$a.vpk"; done; fetch "$@"; cd "$W"
+          sudo apt-get update -qq; sudo apt-get install -y -qq libegl1 libgl1-mesa-dri fonts-dejavu-core > /dev/null
+          python3 scratch/body.py "$V" out "$RUNNER_TEMP/maps" | tee /dev/stderr > log.txt; cp log.txt out/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-          retention-days: 7
-
-  play:
-    if: inputs.play
-    needs: scan
-    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
-    timeout-minutes: 355
-    strategy:
-      fail-fast: false
-      max-parallel: 4 # the runners are shared with the site's CI (20 in all, #966)
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-      - name: Play the missions
-        env:
-          PART: ${{ matrix.part }}
-        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/missions/map-try.sh "$RUNNER_TEMP/scan" "$PART" 8 "$RUNNER_TEMP/results"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: map-try-${{ matrix.part }}
-          path: ${{ runner.temp }}/results
-          retention-days: 14
-
-  pack:
-    if: inputs.pack != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      actions: read # the earlier run's artifact
-      contents: write # the draft release
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-      - name: Pack the maps in a draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: content-${{ inputs.pack }}
-          MAPS: ${{ inputs.maps }}
-        run: |
-          set -euo pipefail
-          [[ $TAG =~ ^content-[0-9]{8}-[a-z0-9-]+$ ]] || { echo "::error::bad name"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/tf/maps"
-          read -ra maps <<< "$MAPS"
-          for m in "${maps[@]}"; do
-            [[ $m =~ ^mvm_[a-z0-9_-]+$ ]] || { echo "::error::bad map name $m"; exit 1; }
-            cp "$RUNNER_TEMP/scan/ready/maps/$m".{bsp,nav} "$RUNNER_TEMP/tf/maps/"
-          done
-          cd "$RUNNER_TEMP/tf"
-          (cd maps && sha256sum -- *) | tee "$RUNNER_TEMP/sha256.txt"
-          zip -q -r -1 ../content.zip maps
-          ls -l ../content.zip
-          gh release create "$TAG" ../content.zip --draft --prerelease --target main --title "Content: ${TAG#content-}" \
-            --notes "Community MvM maps for FastDL (#703): ${maps[*]}"
+          name: renders
+          path: out
+          retention-days: 1
