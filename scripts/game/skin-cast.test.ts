@@ -70,8 +70,8 @@ describe("our own gold and ice models (#1487, #1549)", () => {
 		expect(look).toContain("SkinCast_Of(weapon, model)");
 		const cover = body(weapons, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
-		expect(cover).toContain("s_iWorld[client]");
-		expect(cover).toContain("s_iView[client]");
+		expect(cover).toContain("g_iWeaponWorld[client]");
+		expect(cover).toContain("g_iWeaponView[client]");
 	});
 
 	test("a hat without an ice model is a solid ice blue, not see-through", () => {

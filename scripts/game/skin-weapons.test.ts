@@ -32,7 +32,9 @@ const GLOBALS = read("titan-cosmetics", "globals.sp");
 const MENU = read("titan-cosmetics", "skin_menu.sp");
 const SKIN = read("titan-cosmetics", "skin.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
-const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
+const WEAPONS =
+	read("titan-cosmetics", "skin_weapons.sp") +
+	read("titan-cosmetics", "skin_weapons_check.sp");
 const WORN = read("titan-cosmetics", "skin_worn.sp");
 const STOCK = read("titan-cosmetics", "skin_stock.sp");
 const GOLD_ITEMS = read("include", "titan", "gold-items.inc");
@@ -79,7 +81,7 @@ describe("skin covers weapons (#1549)", () => {
 		expect(WEAPONS).not.toContain("RENDER_TRANSCOLOR");
 	});
 
-	test("a copy is not tinted: a tint darkens the gold metal", () => {
+	test("a copy in gold metal is not tinted: a tint darkens it", () => {
 		const make = body(
 			read("titan-cosmetics", "skin_copy.sp"),
 			"int SkinCopy_Make("
@@ -96,15 +98,16 @@ describe("skin covers weapons (#1549)", () => {
 		expect(aim).toContain('"m_hWeaponAssociatedWith", weapon');
 	});
 
-	test("no weapon stays plain: TF2's gold, else our own model, else the metal", () => {
+	test("no weapon stays plain: TF2's gold, else our own model, else the paint, else the metal", () => {
 		const look = body(WEAPONS, "int SkinWeapons_Look(");
 		const stock = look.indexOf("SkinStock_Item(weapon, model)");
 		const cast = look.indexOf("SkinCast_Of(weapon, model)");
 		expect(stock).toBeGreaterThan(0);
 		expect(cast).toBeGreaterThan(stock);
-		expect(look).toContain(
-			"return cast != 0 ? SKIN_WEAPON_CAST : SKIN_WEAPON_METAL;"
+		const paint = look.indexOf(
+			"return SkinPaint_On() ? SKIN_WEAPON_PAINT + SkinWeapons_Slot(weapon) : SKIN_WEAPON_METAL;"
 		);
+		expect(paint).toBeGreaterThan(look.indexOf("return SKIN_WEAPON_CAST;"));
 		// Only a weapon that is gold by itself has no copy.
 		expect(look.match(/return -1;/gu)).toHaveLength(1);
 		expect(look).toContain("if (SkinWeapons_IsOwnGold(weapon))");
@@ -125,7 +128,7 @@ describe("skin covers weapons (#1549)", () => {
 		const cover = body(WEAPONS, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Bare(client, weapon, model");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
-		const bare = body(WEAPONS, "static void SkinWeapons_Bare(");
+		const bare = body(WEAPONS, "\nvoid SkinWeapons_Bare(");
 		expect(bare).toContain("SkinWeapons_Stowed(client)");
 		expect(bare).toContain("SKIN_EF_NODRAW) != 0");
 		// The check follows the same rule, so it says why there is no gold.
@@ -265,6 +268,10 @@ describe("an Australium robot's weapon (#1763)", () => {
 			"SkinRobot_Restore(victim)"
 		);
 		const restore = body(ROBOT, "static void SkinRobot_Restore(");
+		expect(restore).toContain("SkinRobot_Untint(client);");
+		expect(body(ROBOT, "void SkinRobot_Look(")).toContain(
+			"SkinRobot_Tint(client, weapon);"
+		);
 		expect(restore).toContain('"m_iItemDefinitionIndex", s_iRealItem[client]');
 		expect(restore).toContain(
 			"TF2Attrib_RemoveByDefIndex(weapon, SKIN_ATTRIB_STYLE)"

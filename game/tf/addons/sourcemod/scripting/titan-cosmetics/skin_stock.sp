@@ -15,8 +15,8 @@
 // The copy must not be linked to the weapon (m_hWeaponAssociatedWith): with a link
 // the game asks the weapon's item for the skin.
 //
-// A weapon without such a gold gets our own gold model or the wrench's metal
-// (SkinWeapons_Look, #1549). Hats and backpacks keep the gold tint while the
+// A weapon without such a gold gets our own gold model or a plain war paint in the
+// gold tint (skin_paint.sp, SkinWeapons_Look). Hats and backpacks keep the gold tint while the
 // switch is on.
 // Weapons that are gold by themselves (Golden Wrench, Saxxy, Golden Frying Pan)
 // stay as they are.
@@ -32,7 +32,7 @@ static ConVar s_cvStock;
 void SkinStock_Init()
 {
 	s_cvStock = CreateConVar("titan_gold_stock", "1",
-		"Golden skin: weapons in TF2's own Australium gold, the others in our gold or the wrench's metal, hats in the gold tint (#1659)", _, true, 0.0, true, 1.0);
+		"Golden skin: weapons in TF2's own Australium gold, the others in our gold or a gold paint, hats in the gold tint (#1659)", _, true, 0.0, true, 1.0);
 	s_cvStock.AddChangeHook(SkinStock_OnChange);
 }
 

@@ -1,0 +1,173 @@
+1;0;tf_weapon_bat;TF_WEAPON_BAT|4;1;tf_weapon_bottle;TF_WEAPON_BOTTLE|7;2;tf_weapon_fireaxe;TF_WEAPON_FIREAXE
+2;3;tf_weapon_club;TF_WEAPON_CLUB|8;4;tf_weapon_knife;TF_WEAPON_KNIFE|6;5;tf_weapon_fists;TF_WEAPON_FISTS
+3;6;tf_weapon_shovel;TF_WEAPON_SHOVEL|9;7;tf_weapon_wrench;TF_WEAPON_WRENCH|5;8;tf_weapon_bonesaw;TF_WEAPON_BONESAW
+9;9;tf_weapon_shotgun_primary;TF_WEAPON_SHOTGUN_PRIMARY|3;10;tf_weapon_shotgun_soldier;TF_WEAPON_SHOTGUN_SOLDIER|6;11;tf_weapon_shotgun_hwg;TF_WEAPON_SHOTGUN_HWG
+7;12;tf_weapon_shotgun_pyro;TF_WEAPON_SHOTGUN_PYRO|1;13;tf_weapon_scattergun;TF_WEAPON_SCATTERGUN|2;14;tf_weapon_sniperrifle;TF_WEAPON_SNIPERRIFLE
+6;15;tf_weapon_minigun;TF_WEAPON_MINIGUN|2;16;tf_weapon_smg;TF_WEAPON_SMG|5;17;tf_weapon_syringegun_medic;TF_WEAPON_SYRINGEGUN_MEDIC
+3;18;tf_weapon_rocketlauncher;TF_WEAPON_ROCKETLAUNCHER|4;19;tf_weapon_grenadelauncher;TF_WEAPON_GRENADELAUNCHER|4;20;tf_weapon_pipebomblauncher;TF_WEAPON_PIPEBOMBLAUNCHER
+7;21;tf_weapon_flamethrower;TF_WEAPON_FLAMETHROWER|9;22;tf_weapon_pistol;TF_WEAPON_PISTOL|1;23;tf_weapon_pistol_scout;TF_WEAPON_PISTOL_SCOUT
+8;24;tf_weapon_revolver;TF_WEAPON_REVOLVER|9;25;tf_weapon_pda_engineer_build;TF_WEAPON_PDA_ENGINEER_BUILD|9;26;tf_weapon_pda_engineer_destroy;TF_WEAPON_PDA_ENGINEER_DESTROY
+8;27;tf_weapon_pda_spy;TF_WEAPON_PDA_SPY|9;28;tf_weapon_builder;TF_WEAPON_BUILDER|5;29;tf_weapon_medigun;TF_WEAPON_MEDIGUN
+8;30;tf_weapon_invis;TF_WEAPON_INVIS|8;735;tf_weapon_builder;TF_WEAPON_BUILDER_SPY|8;736;tf_weapon_builder;Upgradeable TF_WEAPON_BUILDER_SPY
+9;737;tf_weapon_pda_engineer_build;Upgradeable TF_WEAPON_PDA_ENGINEER_BUILD|1;1132;tf_weapon_spellbook;TF_WEAPON_SPELLBOOK|2;1152;tf_weapon_grapplinghook;TF_WEAPON_GRAPPLINGHOOK
+5;35;tf_weapon_medigun;The Kritzkrieg|5;36;tf_weapon_syringegun_medic;The Blutsauger|5;37;tf_weapon_bonesaw;The Ubersaw
+7;38;tf_weapon_fireaxe;The Axtinguisher|7;39;tf_weapon_flaregun;The Flare Gun|7;40;tf_weapon_flamethrower;The Backburner
+6;41;tf_weapon_minigun;Natascha|6;42;tf_weapon_lunchbox;The Sandvich|6;43;tf_weapon_fists;The Killing Gloves of Boxing
+1;44;tf_weapon_bat_wood;The Sandman|1;45;tf_weapon_scattergun;The Force-a-Nature|1;46;tf_weapon_lunchbox_drink;Bonk! Atomic Punch
+2;56;tf_weapon_compound_bow;The Huntsman|2;57;tf_wearable_razorback;The Razorback|2;58;tf_weapon_jar;Jarate
+8;59;tf_weapon_invis;The Dead Ringer|8;60;tf_weapon_invis;The Cloak and Dagger|8;61;tf_weapon_revolver;The Ambassador
+3;127;tf_weapon_rocketlauncher_directhit;The Direct Hit|3;128;tf_weapon_shovel;The Equalizer|3;129;tf_weapon_buff_item;The Buff Banner
+4;130;tf_weapon_pipebomblauncher;The Scottish Resistance|4;131;tf_wearable_demoshield;The Chargin' Targe|4;132;tf_weapon_sword;The Eyelander
+3;133;tf_wearable;The Gunboats|9;140;tf_weapon_laser_pointer;The Wrangler|9;141;tf_weapon_sentry_revenge;The Frontier Justice
+9;142;tf_weapon_robot_arm;The Gunslinger|7;153;tf_weapon_fireaxe;The Homewrecker|4;154;tf_weapon_shovel;The Pain Train
+9;155;tf_weapon_wrench;The Southern Hospitality|6;159;tf_weapon_lunchbox;The Dalokohs Bar|1;160;tf_weapon_pistol_scout;TTG Max Pistol
+8;161;tf_weapon_revolver;TTG Sam Revolver|1;163;tf_weapon_lunchbox_drink;Crit-a-Cola|9;169;tf_weapon_wrench;Golden Wrench
+2;171;tf_weapon_club;The Tribalman's Shiv|4;172;tf_weapon_sword;The Scotsman's Skullcutter|5;173;tf_weapon_bonesaw;The Vita-Saw
+1;190;tf_weapon_bat;Upgradeable TF_WEAPON_BAT|4;191;tf_weapon_bottle;Upgradeable TF_WEAPON_BOTTLE|7;192;tf_weapon_fireaxe;Upgradeable TF_WEAPON_FIREAXE
+2;193;tf_weapon_club;Upgradeable TF_WEAPON_CLUB|8;194;tf_weapon_knife;Upgradeable TF_WEAPON_KNIFE|6;195;tf_weapon_fists;Upgradeable TF_WEAPON_FISTS
+3;196;tf_weapon_shovel;Upgradeable TF_WEAPON_SHOVEL|9;197;tf_weapon_wrench;Upgradeable TF_WEAPON_WRENCH|5;198;tf_weapon_bonesaw;Upgradeable TF_WEAPON_BONESAW
+7;199;tf_weapon_shotgun_pyro;Upgradeable TF_WEAPON_SHOTGUN_PRIMARY|1;200;tf_weapon_scattergun;Upgradeable TF_WEAPON_SCATTERGUN|2;201;tf_weapon_sniperrifle;Upgradeable TF_WEAPON_SNIPERRIFLE
+6;202;tf_weapon_minigun;Upgradeable TF_WEAPON_MINIGUN|2;203;tf_weapon_smg;Upgradeable TF_WEAPON_SMG|5;204;tf_weapon_syringegun_medic;Upgradeable TF_WEAPON_SYRINGEGUN_MEDIC
+3;205;tf_weapon_rocketlauncher;Upgradeable TF_WEAPON_ROCKETLAUNCHER|4;206;tf_weapon_grenadelauncher;Upgradeable TF_WEAPON_GRENADELAUNCHER|4;207;tf_weapon_pipebomblauncher;Upgradeable TF_WEAPON_PIPEBOMBLAUNCHER
+7;208;tf_weapon_flamethrower;Upgradeable TF_WEAPON_FLAMETHROWER|1;209;tf_weapon_pistol_scout;Upgradeable TF_WEAPON_PISTOL|8;210;tf_weapon_revolver;Upgradeable TF_WEAPON_REVOLVER
+5;211;tf_weapon_medigun;Upgradeable TF_WEAPON_MEDIGUN|8;212;tf_weapon_invis;Upgradeable TF_WEAPON_INVIS|7;214;tf_weapon_fireaxe;The Powerjack
+7;215;tf_weapon_flamethrower;The Degreaser|1;220;tf_weapon_handgun_scout_primary;The Shortstop|1;221;tf_weapon_bat_fish;The Holy Mackerel
+1;222;tf_weapon_jar_milk;Mad Milk|8;224;tf_weapon_revolver;L'Etranger|8;225;tf_weapon_knife;Your Eternal Reward
+3;226;tf_weapon_buff_item;The Battalion's Backup|3;228;tf_weapon_rocketlauncher;The Black Box|2;230;tf_weapon_sniperrifle;The Sydney Sleeper
+2;231;tf_wearable;Darwin's Danger Shield|2;232;tf_weapon_club;The Bushwacka|3;237;tf_weapon_rocketlauncher;Rocket Jumper
+6;239;tf_weapon_fists;Gloves of Running Urgently|5;264;tf_weapon_bonesaw;Frying Pan|4;265;tf_weapon_pipebomblauncher;Stickybomb Jumper
+4;266;tf_weapon_sword;The Horseless Headless Horseman's Headtaker|9;294;tf_weapon_pistol;TTG Max Pistol - Poker Night|8;297;tf_weapon_invis;TTG Watch
+6;298;tf_weapon_minigun;Iron Curtain|5;304;tf_weapon_bonesaw;The Amputator|5;305;tf_weapon_crossbow;The Crusader's Crossbow
+4;307;tf_weapon_stickbomb;The Ullapool Caber|4;308;tf_weapon_grenadelauncher;The Loch-n-Load|6;310;tf_weapon_fists;Warrior's Spirit
+6;311;tf_weapon_lunchbox;The Buffalo Steak Sandvich|6;312;tf_weapon_minigun;The Brass Beast|1;317;tf_weapon_bat;The Candy Cane
+1;325;tf_weapon_bat;The Boston Basher|7;326;tf_weapon_fireaxe;The Back Scratcher|4;327;tf_weapon_sword;The Claidheamohmor
+9;329;tf_weapon_wrench;The Jag|6;331;tf_weapon_fists;Fists of Steel|7;348;tf_weapon_fireaxe;Sharpened Volcano Fragment
+1;349;tf_weapon_bat;Sun-on-a-Stick|7;351;tf_weapon_flaregun;The Detonator|3;354;tf_weapon_buff_item;The Concheror
+1;355;tf_weapon_bat;The Fan O'War|8;356;tf_weapon_knife;Conniver's Kunai|3;357;tf_weapon_katana;The Half-Zatoichi
+2;401;tf_weapon_club;The Shahanshah|2;402;tf_weapon_sniperrifle_decap;The Bazaar Bargain|4;404;tf_weapon_sword;The Persian Persuader
+4;405;tf_wearable;Ali Baba's Wee Booties|4;406;tf_wearable_demoshield;The Splendid Screen|5;411;tf_weapon_medigun;The Quick-Fix
+5;412;tf_weapon_syringegun_medic;The Overdose|5;413;tf_weapon_bonesaw;The Solemn Vow|3;414;tf_weapon_rocketlauncher;The Liberty Launcher
+3;415;tf_weapon_shotgun_soldier;The Reserve Shooter|3;416;tf_weapon_shovel;The Market Gardener|6;423;tf_weapon_fireaxe;Saxxy
+6;424;tf_weapon_minigun;Tomislav|6;425;tf_weapon_shotgun_hwg;The Family Business|6;426;tf_weapon_fists;The Eviction Notice
+6;433;tf_weapon_lunchbox;Fishcake|3;441;tf_weapon_particle_cannon;The Cow Mangler 5000|3;442;tf_weapon_raygun;The Righteous Bison
+3;444;tf_wearable;The Mantreads|3;447;tf_weapon_shovel;The Disciplinary Action|1;448;tf_weapon_soda_popper;The Soda Popper
+1;449;tf_weapon_handgun_scout_secondary;The Winger|1;450;tf_weapon_bat;The Atomizer|1;452;tf_weapon_bat;Three-Rune Blade
+7;457;tf_weapon_fireaxe;The Postal Pummeler|8;460;tf_weapon_revolver;The Enforcer|8;461;tf_weapon_knife;The Big Earner
+7;466;tf_weapon_fireaxe;The Maul|2;474;tf_weapon_club;The Conscientious Objector|4;482;tf_weapon_sword;Nessie's Nine Iron
+3;513;tf_weapon_rocketlauncher;The Original|8;525;tf_weapon_revolver;The Diamondback|2;526;tf_weapon_sniperrifle;The Machina
+9;527;tf_weapon_shotgun_primary;The Widowmaker|9;528;tf_weapon_mechanical_arm;The Short Circuit|1;572;tf_weapon_bat_fish;Unarmed Combat
+8;574;tf_weapon_knife;The Wanga Prick|6;587;tf_weapon_fists;Apoco-Fists|9;588;tf_weapon_drg_pomson;The Pomson 6000
+9;589;tf_weapon_wrench;The Eureka Effect|7;593;tf_weapon_fireaxe;The Third Degree|7;594;tf_weapon_flamethrower;The Phlogistinator
+7;595;tf_weapon_flaregun_revenge;The Manmelter|4;608;tf_wearable;The Bootlegger|4;609;tf_weapon_bottle;The Scottish Handshake
+8;638;tf_weapon_knife;The Sharp Dresser|2;642;tf_wearable;The Cozy Camper|1;648;tf_weapon_bat_giftwrap;The Wrap Assassin
+8;649;tf_weapon_knife;The Spy-cicle|6;654;tf_weapon_minigun;Festive Minigun 2011|6;656;tf_weapon_fists;The Holiday Punch
+3;658;tf_weapon_rocketlauncher;Festive Rocket Launcher 2011|7;659;tf_weapon_flamethrower;Festive Flamethrower 2011|1;660;tf_weapon_bat;Festive Bat 2011
+4;661;tf_weapon_pipebomblauncher;Festive Stickybomb Launcher 2011|9;662;tf_weapon_wrench;Festive Wrench 2011|5;663;tf_weapon_medigun;Festive Medigun 2011
+2;664;tf_weapon_sniperrifle;Festive Sniper Rifle 2011|8;665;tf_weapon_knife;Festive Knife 2011|1;669;tf_weapon_scattergun;Festive Scattergun 2011
+8;727;tf_weapon_knife;The Black Rose|3;730;tf_weapon_rocketlauncher;The Beggar's Bazooka|7;739;tf_weapon_fireaxe;The Lollichop
+7;740;tf_weapon_flaregun;The Scorch Shot|7;741;tf_weapon_flamethrower;The Rainblower|2;751;tf_weapon_charged_smg;The Cleaner's Carbine
+2;752;tf_weapon_sniperrifle;The Hitman's Heatmaker|1;772;tf_weapon_pep_brawler_blaster;Baby Face's Blaster|1;773;tf_weapon_handgun_scout_secondary;Pretty Boy's Pocket Pistol
+3;775;tf_weapon_shovel;The Escape Plan|2;792;tf_weapon_sniperrifle;Silver Botkiller Sniper Rifle Mk.I|6;793;tf_weapon_minigun;Silver Botkiller Minigun Mk.I
+8;794;tf_weapon_knife;Silver Botkiller Knife Mk.I|9;795;tf_weapon_wrench;Silver Botkiller Wrench Mk.I|5;796;tf_weapon_medigun;Silver Botkiller Medi Gun Mk.I
+4;797;tf_weapon_pipebomblauncher;Silver Botkiller Stickybomb Launcher Mk.I|7;798;tf_weapon_flamethrower;Silver Botkiller Flame Thrower Mk.I|1;799;tf_weapon_scattergun;Silver Botkiller Scattergun Mk.I
+3;800;tf_weapon_rocketlauncher;Silver Botkiller Rocket Launcher Mk.I|2;801;tf_weapon_sniperrifle;Gold Botkiller Sniper Rifle Mk.I|6;802;tf_weapon_minigun;Gold Botkiller Minigun Mk.I
+8;803;tf_weapon_knife;Gold Botkiller Knife Mk.I|9;804;tf_weapon_wrench;Gold Botkiller Wrench Mk.I|5;805;tf_weapon_medigun;Gold Botkiller Medi Gun Mk.I
+4;806;tf_weapon_pipebomblauncher;Gold Botkiller Stickybomb Launcher Mk.I|7;807;tf_weapon_flamethrower;Gold Botkiller Flame Thrower Mk.I|1;808;tf_weapon_scattergun;Gold Botkiller Scattergun Mk.I
+3;809;tf_weapon_rocketlauncher;Gold Botkiller Rocket Launcher Mk.I|8;810;tf_weapon_sapper;The Red-Tape Recorder|6;811;tf_weapon_minigun;The Huo Long Heatmaker
+1;812;tf_weapon_cleaver;The Flying Guillotine|7;813;tf_weapon_breakable_sign;The Neon Annihilator|8;831;tf_weapon_sapper;Promo Red-Tape Recorder
+6;832;tf_weapon_minigun;Promo Huo Long Heatmaker|1;833;tf_weapon_cleaver;Promo Flying Guillotine|7;834;tf_weapon_breakable_sign;Promo Neon Annihilator
+6;850;tf_weapon_minigun;Deflector|2;851;tf_weapon_sniperrifle;The AWPer Hand|6;863;tf_weapon_lunchbox;The Robo-Sandvich
+5;880;tf_weapon_bonesaw;The Freedom Staff|2;881;tf_weapon_sniperrifle;Rust Botkiller Sniper Rifle Mk.I|6;882;tf_weapon_minigun;Rust Botkiller Minigun Mk.I
+8;883;tf_weapon_knife;Rust Botkiller Knife Mk.I|9;884;tf_weapon_wrench;Rust Botkiller Wrench Mk.I|5;885;tf_weapon_medigun;Rust Botkiller Medi Gun Mk.I
+4;886;tf_weapon_pipebomblauncher;Rust Botkiller Stickybomb Launcher Mk.I|7;887;tf_weapon_flamethrower;Rust Botkiller Flame Thrower Mk.I|1;888;tf_weapon_scattergun;Rust Botkiller Scattergun Mk.I
+3;889;tf_weapon_rocketlauncher;Rust Botkiller Rocket Launcher Mk.I|2;890;tf_weapon_sniperrifle;Blood Botkiller Sniper Rifle Mk.I|6;891;tf_weapon_minigun;Blood Botkiller Minigun Mk.I
+8;892;tf_weapon_knife;Blood Botkiller Knife Mk.I|9;893;tf_weapon_wrench;Blood Botkiller Wrench Mk.I|5;894;tf_weapon_medigun;Blood Botkiller Medi Gun Mk.I
+4;895;tf_weapon_pipebomblauncher;Blood Botkiller Stickybomb Launcher Mk.I|7;896;tf_weapon_flamethrower;Blood Botkiller Flame Thrower Mk.I|1;897;tf_weapon_scattergun;Blood Botkiller Scattergun Mk.I
+3;898;tf_weapon_rocketlauncher;Blood Botkiller Rocket Launcher Mk.I|2;899;tf_weapon_sniperrifle;Carbonado Botkiller Sniper Rifle Mk.I|6;900;tf_weapon_minigun;Carbonado Botkiller Minigun Mk.I
+8;901;tf_weapon_knife;Carbonado Botkiller Knife Mk.I|9;902;tf_weapon_wrench;Carbonado Botkiller Wrench Mk.I|5;903;tf_weapon_medigun;Carbonado Botkiller Medi Gun Mk.I
+4;904;tf_weapon_pipebomblauncher;Carbonado Botkiller Stickybomb Launcher Mk.I|7;905;tf_weapon_flamethrower;Carbonado Botkiller Flame Thrower Mk.I|1;906;tf_weapon_scattergun;Carbonado Botkiller Scattergun Mk.I
+3;907;tf_weapon_rocketlauncher;Carbonado Botkiller Rocket Launcher Mk.I|2;908;tf_weapon_sniperrifle;Diamond Botkiller Sniper Rifle Mk.I|6;909;tf_weapon_minigun;Diamond Botkiller Minigun Mk.I
+8;910;tf_weapon_knife;Diamond Botkiller Knife Mk.I|9;911;tf_weapon_wrench;Diamond Botkiller Wrench Mk.I|5;912;tf_weapon_medigun;Diamond Botkiller Medi Gun Mk.I
+4;913;tf_weapon_pipebomblauncher;Diamond Botkiller Stickybomb Launcher Mk.I|7;914;tf_weapon_flamethrower;Diamond Botkiller Flame Thrower Mk.I|1;915;tf_weapon_scattergun;Diamond Botkiller Scattergun Mk.I
+3;916;tf_weapon_rocketlauncher;Diamond Botkiller Rocket Launcher Mk.I|8;933;tf_weapon_sapper;The Ap-Sap|5;939;tf_weapon_bonesaw;The Bat Outta Hell
+8;947;tf_weapon_invis;The Quackenbirdt|5;954;tf_weapon_bonesaw;Memory Maker|2;957;tf_weapon_sniperrifle;Silver Botkiller Sniper Rifle Mk.II
+6;958;tf_weapon_minigun;Silver Botkiller Minigun Mk.II|8;959;tf_weapon_knife;Silver Botkiller Knife Mk.II|9;960;tf_weapon_wrench;Silver Botkiller Wrench Mk.II
+5;961;tf_weapon_medigun;Silver Botkiller Medi Gun Mk.II|4;962;tf_weapon_pipebomblauncher;Silver Botkiller Stickybomb Launcher Mk.II|7;963;tf_weapon_flamethrower;Silver Botkiller Flame Thrower Mk.II
+1;964;tf_weapon_scattergun;Silver Botkiller Scattergun Mk.II|3;965;tf_weapon_rocketlauncher;Silver Botkiller Rocket Launcher Mk.II|2;966;tf_weapon_sniperrifle;Gold Botkiller Sniper Rifle Mk.II
+6;967;tf_weapon_minigun;Gold Botkiller Minigun Mk.II|8;968;tf_weapon_knife;Gold Botkiller Knife Mk.II|9;969;tf_weapon_wrench;Gold Botkiller Wrench Mk.II
+5;970;tf_weapon_medigun;Gold Botkiller Medi Gun Mk.II|4;971;tf_weapon_pipebomblauncher;Gold Botkiller Stickybomb Launcher Mk.II|7;972;tf_weapon_flamethrower;Gold Botkiller Flame Thrower Mk.II
+1;973;tf_weapon_scattergun;Gold Botkiller Scattergun Mk.II|3;974;tf_weapon_rocketlauncher;Gold Botkiller Rocket Launcher Mk.II|4;996;tf_weapon_cannon;The Loose Cannon
+9;997;tf_weapon_shotgun_building_rescue;The Rescue Ranger|5;998;tf_weapon_medigun;The Vaccinator|1;999;tf_weapon_bat_fish;Festive Holy Mackerel
+7;1000;tf_weapon_fireaxe;Festive Axtinguisher|3;1001;tf_weapon_buff_item;Festive Buff Banner|6;1002;tf_weapon_lunchbox;Festive Sandvich
+5;1003;tf_weapon_bonesaw;Festive Ubersaw|9;1004;tf_weapon_sentry_revenge;Festive Frontier Justice|2;1005;tf_weapon_compound_bow;Festive Huntsman
+8;1006;tf_weapon_revolver;Festive Ambassador|4;1007;tf_weapon_grenadelauncher;Festive Grenade Launcher|5;1013;tf_weapon_bonesaw;The Ham Shank
+9;1069;tf_weapon_spellbook;Halloween Spellbook|5;1070;tf_weapon_spellbook;Basic Spellbook|9;1071;tf_weapon_wrench;Gold Frying Pan
+1;1078;tf_weapon_scattergun;Festive Force-a-Nature|5;1079;tf_weapon_crossbow;Festive Crusader's Crossbow|8;1080;tf_weapon_sapper;Festive Sapper
+7;1081;tf_weapon_flaregun;Festive Flare Gun|4;1082;tf_weapon_sword;Festive Eyelander|2;1083;tf_weapon_jar;Festive Jarate
+6;1084;tf_weapon_fists;Festive Gloves of Running Urgently|3;1085;tf_weapon_rocketlauncher;Festive Black Box|9;1086;tf_weapon_laser_pointer;Festive Wrangler
+2;1092;tf_weapon_compound_bow;The Fortified Compound|2;1098;tf_weapon_sniperrifle_classic;The Classic|4;1099;tf_wearable_demoshield;The Tide Turner
+6;1100;tf_weapon_fists;The Bread Bite|3;1101;tf_weapon_parachute;The B.A.S.E. Jumper|8;1102;tf_weapon_sapper;The Snack Attack
+1;1103;tf_weapon_scattergun;The Back Scatter|3;1104;tf_weapon_rocketlauncher_airstrike;The Air Strike|2;1105;tf_weapon_jar;The Self-Aware Beauty Mark
+1;1121;tf_weapon_jar_milk;Mutated Milk|5;1123;tf_weapon_bonesaw;Necro Smasher|5;1127;tf_weapon_bonesaw;The Crossing Guard
+9;1141;tf_weapon_shotgun_primary;Festive Shotgun 2014|8;1142;tf_weapon_revolver;Festive Revolver 2014|5;1143;tf_weapon_bonesaw;Festive Bonesaw 2014
+4;1144;tf_wearable_demoshield;Festive Targe 2014|1;1145;tf_weapon_lunchbox_drink;Festive Bonk 2014|7;1146;tf_weapon_flamethrower;Festive Backburner 2014
+2;1149;tf_weapon_smg;Festive SMG 2014|4;1150;tf_weapon_pipebomblauncher;The Quickiebomb Launcher|4;1151;tf_weapon_grenadelauncher;The Iron Bomber
+9;1153;tf_weapon_shotgun_primary;Panic Attack Shotgun|9;1155;tf_weapon_passtime_gun;TF_WEAPON_PASSTIME_GUN|7;1178;tf_weapon_rocketlauncher_fireball;The Dragon's Fury
+7;1179;tf_weapon_rocketpack;The Thermal Thruster|7;1180;tf_weapon_jar_gas;The Gas Passer|7;1181;tf_weapon_slap;The Hot Hand
+6;1184;tf_weapon_fists;Gloves of Running Urgently MvM|6;1190;tf_weapon_lunchbox;The Second Banana|9;1202;tf_weapon_pistol;TTG Max Pistol - Poker Night 2026
+8;1205;tf_weapon_invis;TTG Watch 2026|6;1206;tf_weapon_minigun;Iron Curtain 2026|2;15000;tf_weapon_sniperrifle;concealedkiller_sniperrifle_nightowl
+2;15001;tf_weapon_smg;concealedkiller_smg_woodsywidowmaker|1;15002;tf_weapon_scattergun;concealedkiller_scattergun_nightterror|9;15003;tf_weapon_shotgun_primary;concealedkiller_shotgun_backwoodsboomstick
+6;15004;tf_weapon_minigun;concealedkiller_minigun_kingofthejungle|7;15005;tf_weapon_flamethrower;concealedkiller_flamethrower_forestfire|3;15006;tf_weapon_rocketlauncher;concealedkiller_rocketlauncher_woodlandwarrior
+2;15007;tf_weapon_sniperrifle;concealedkiller_sniperrifle_purplerange|5;15008;tf_weapon_medigun;concealedkiller_medigun_maskedmender|4;15009;tf_weapon_pipebomblauncher;concealedkiller_stickybomblauncher_suddenflurry
+5;15010;tf_weapon_medigun;concealedkiller_medigun_wrappedreviver|8;15011;tf_weapon_revolver;concealedkiller_revolver_psychedelicslugger|4;15012;tf_weapon_pipebomblauncher;concealedkiller_stickybomblauncher_carpetbomber
+9;15013;tf_weapon_pistol;concealedkiller_pistol_redrockroscoe|3;15014;tf_weapon_rocketlauncher;concealedkiller_rocketlauncher_sandcannon|1;15015;tf_weapon_scattergun;craftsmann_scattergun_tartantorpedo
+9;15016;tf_weapon_shotgun_primary;craftsmann_shotgun_rusticruiner|7;15017;tf_weapon_flamethrower;craftsmann_flamethrower_barnburner|9;15018;tf_weapon_pistol;craftsmann_pistol_homemadeheater
+2;15019;tf_weapon_sniperrifle;craftsmann_sniperrifle_lumberfromdownunder|6;15020;tf_weapon_minigun;craftsmann_minigun_ironwood|1;15021;tf_weapon_scattergun;craftsmann_scattergun_countrycrusher
+2;15022;tf_weapon_smg;craftsmann_smg_plaidpotshotter|2;15023;tf_weapon_sniperrifle;craftsmann_sniperrifle_shotinthedark|4;15024;tf_weapon_pipebomblauncher;craftsmann_stickybomblauncher_blastedbombardier
+5;15025;tf_weapon_medigun;craftsmann_medigun_reclaimedreanimator|6;15026;tf_weapon_minigun;craftsmann_minigun_antiqueannihilator|8;15027;tf_weapon_revolver;craftsmann_revolver_oldcountry
+3;15028;tf_weapon_rocketlauncher;craftsmann_rocketlauncher_americanpastoral|1;15029;tf_weapon_scattergun;craftsmann_scattergun_backcountryblaster|7;15030;tf_weapon_flamethrower;teufort_flamethrower_bovineblazemaker
+6;15031;tf_weapon_minigun;teufort_minigun_warroom|2;15032;tf_weapon_smg;teufort_smg_treadplatetormenter|2;15033;tf_weapon_sniperrifle;teufort_sniperrifle_bogtrotter
+7;15034;tf_weapon_flamethrower;teufort_flamethrower_earthskyandfire|9;15035;tf_weapon_pistol;teufort_pistol_hickoryholepuncher|1;15036;tf_weapon_scattergun;teufort_scattergun_sprucedeuce
+2;15037;tf_weapon_smg;teufort_smg_teamsprayer|4;15038;tf_weapon_pipebomblauncher;teufort_stickybomblauncher_rooftopwrangler|5;15039;tf_weapon_medigun;teufort_medigun_civilservant
+6;15040;tf_weapon_minigun;teufort_minigun_citizenpain|9;15041;tf_weapon_pistol;teufort_pistol_localhero|8;15042;tf_weapon_revolver;teufort_revolver_mayor
+3;15043;tf_weapon_rocketlauncher;teufort_rocketlauncher_smalltownbringdown|3;15044;tf_weapon_shotgun_soldier;teufort_shotgun_civicduty|4;15045;tf_weapon_pipebomblauncher;powerhouse_stickybomblauncher_liquidasset
+9;15046;tf_weapon_pistol;powerhouse_pistol_blackdahlia|3;15047;tf_weapon_shotgun_soldier;powerhouse_shotgun_lightningrod|4;15048;tf_weapon_pipebomblauncher;powerhouse_stickybomblauncher_pinkelephant
+7;15049;tf_weapon_flamethrower;powerhouse_flamethrower_flashfryer|5;15050;tf_weapon_medigun;powerhouse_medigun_sparkoflife|8;15051;tf_weapon_revolver;powerhouse_revolver_deadreckoner
+3;15052;tf_weapon_rocketlauncher;powerhouse_rocketlauncher_shellshocker|1;15053;tf_weapon_scattergun;powerhouse_scattergun_currentevent|7;15054;tf_weapon_flamethrower;powerhouse_flamethrower_turbinetorcher
+6;15055;tf_weapon_minigun;powerhouse_minigun_brickhouse|9;15056;tf_weapon_pistol;powerhouse_pistol_sandstonespecial|3;15057;tf_weapon_rocketlauncher;powerhouse_rocketlauncher_aquamarine
+2;15058;tf_weapon_smg;powerhouse_smg_lowprofile|2;15059;tf_weapon_sniperrifle;powerhouse_sniperrifle_thunderbolt|9;15060;tf_weapon_pistol;harvest_pistol_macabreweb
+9;15061;tf_weapon_pistol;harvest_pistol_nutcracker|8;15062;tf_weapon_revolver;harvest_revolver_boneyard|8;15063;tf_weapon_revolver;harvest_revolver_wildwood
+8;15064;tf_weapon_revolver;harvest_revolver_macabreweb|1;15065;tf_weapon_scattergun;harvest_scattergun_macabreweb|7;15066;tf_weapon_flamethrower;harvest_flamethrower_autumn
+7;15067;tf_weapon_flamethrower;harvest_flamethrower_pumpkinpatch|7;15068;tf_weapon_flamethrower;harvest_flamethrower_nutcracker|1;15069;tf_weapon_scattergun;harvest_scattergun_nutcracker
+2;15070;tf_weapon_sniperrifle;harvest_sniperrifle_pumpkinpatch|2;15071;tf_weapon_sniperrifle;harvest_sniperrifle_boneyard|2;15072;tf_weapon_sniperrifle;harvest_sniperrifle_wildwood
+9;15073;tf_weapon_wrench;harvest_wrench_nutcracker|9;15074;tf_weapon_wrench;harvest_wrench_autumn|9;15075;tf_weapon_wrench;harvest_wrench_boneyard
+2;15076;tf_weapon_smg;harvest_smg_wildwood|4;15077;tf_weapon_grenadelauncher;harvest_grenadelauncher_autumn|5;15078;tf_weapon_medigun;harvest_medigun_wildwood
+4;15079;tf_weapon_grenadelauncher;harvest_grenadelauncher_macabreweb|8;15080;tf_weapon_knife;harvest_knife_boneyard|3;15081;tf_weapon_rocketlauncher;harvest_rocketlauncher_autumn
+4;15082;tf_weapon_pipebomblauncher;harvest_stickybomblauncher_autumn|4;15083;tf_weapon_pipebomblauncher;harvest_stickybomblauncher_pumpkinpatch|4;15084;tf_weapon_pipebomblauncher;harvest_stickybomblauncher_macabreweb
+3;15085;tf_weapon_shotgun_soldier;harvest_shotgun_autumn|6;15086;tf_weapon_minigun;harvest_minigun_macabreweb|6;15087;tf_weapon_minigun;harvest_minigun_pumpkinpatch
+6;15088;tf_weapon_minigun;harvest_minigun_nutcracker|7;15089;tf_weapon_flamethrower;pyroland_flamethrower_balloonicorn|7;15090;tf_weapon_flamethrower;pyroland_flamethrower_rainbow
+4;15091;tf_weapon_grenadelauncher;pyroland_grenadelauncher_rainbow|4;15092;tf_weapon_grenadelauncher;pyroland_grenadelauncher_sweetdreams|8;15094;tf_weapon_knife;pyroland_knife_bluemew
+8;15095;tf_weapon_knife;pyroland_knife_braincandy|8;15096;tf_weapon_knife;pyroland_knife_stabbedtohell|5;15097;tf_weapon_medigun;pyroland_medigun_flowerpower
+6;15098;tf_weapon_minigun;pyroland_minigun_braincandy|6;15099;tf_weapon_minigun;pyroland_minigun_mistercuddles|9;15100;tf_weapon_pistol;pyroland_pistol_bluemew
+9;15101;tf_weapon_pistol;pyroland_pistol_braincandy|9;15102;tf_weapon_pistol;pyroland_pistol_shottohell|8;15103;tf_weapon_revolver;pyroland_revolver_flowerpower
+3;15104;tf_weapon_rocketlauncher;pyroland_rocketlauncher_bluemew|3;15105;tf_weapon_rocketlauncher;pyroland_rocketlauncher_braincandy|1;15106;tf_weapon_scattergun;pyroland_scattergun_bluemew
+1;15107;tf_weapon_scattergun;pyroland_scattergun_flowerpower|1;15108;tf_weapon_scattergun;pyroland_scattergun_shottohell|3;15109;tf_weapon_shotgun_soldier;pyroland_shotgun_flowerpower
+2;15110;tf_weapon_smg;pyroland_smg_bluemew|2;15111;tf_weapon_sniperrifle;pyroland_sniperrifle_balloonicorn|2;15112;tf_weapon_sniperrifle;pyroland_sniperrifle_rainbow
+4;15113;tf_weapon_pipebomblauncher;pyroland_stickybomblauncher_sweetdreams|9;15114;tf_weapon_wrench;pyroland_wrench_torquedtohell|7;15115;tf_weapon_flamethrower;gentlemanne_flamethrower_coffinnail
+4;15116;tf_weapon_grenadelauncher;gentlemanne_grenadelauncher_coffinnail|4;15117;tf_weapon_grenadelauncher;gentlemanne_grenadelauncher_topshelf|8;15118;tf_weapon_knife;gentlemanne_knife_dressedtokill
+8;15119;tf_weapon_knife;gentlemanne_knife_topshelf|5;15120;tf_weapon_medigun;gentlemanne_medigun_coffinnail|5;15121;tf_weapon_medigun;gentlemanne_medigun_dressedtokill
+5;15122;tf_weapon_medigun;gentlemanne_medigun_highrollers|6;15123;tf_weapon_minigun;gentlemanne_minigun_coffinnail|6;15124;tf_weapon_minigun;gentlemanne_minigun_dressedtokill
+6;15125;tf_weapon_minigun;gentlemanne_minigun_topshelf|9;15126;tf_weapon_pistol;gentlemanne_pistol_dressedtokill|8;15127;tf_weapon_revolver;gentlemanne_revolver_coffinnail
+8;15128;tf_weapon_revolver;gentlemanne_revolver_topshelf|3;15129;tf_weapon_rocketlauncher;gentlemanne_rocketlauncher_coffinnail|3;15130;tf_weapon_rocketlauncher;gentlemanne_rocketlauncher_highrollers
+1;15131;tf_weapon_scattergun;gentlemanne_scattergun_coffinnail|3;15132;tf_weapon_shotgun_soldier;gentlemanne_shotgun_coffinnail|7;15133;tf_weapon_shotgun_pyro;gentlemanne_shotgun_dressedtokill
+2;15134;tf_weapon_smg;gentlemanne_smg_highrollers|2;15135;tf_weapon_sniperrifle;gentlemanne_sniperrifle_coffinnail|2;15136;tf_weapon_sniperrifle;gentlemanne_sniperrifle_dressedtokill
+4;15137;tf_weapon_pipebomblauncher;gentlemanne_stickybomblauncher_coffinnail|4;15138;tf_weapon_pipebomblauncher;gentlemanne_stickybomblauncher_dressedtokill|9;15139;tf_weapon_wrench;gentlemanne_wrench_dressedtokill
+9;15140;tf_weapon_wrench;gentlemanne_wrench_topshelf|7;15141;tf_weapon_flamethrower;warbird_flamethrower_warhawk|4;15142;tf_weapon_grenadelauncher;warbird_grenadelauncher_warhawk
+8;15143;tf_weapon_knife;warbird_knife_blitzkrieg|8;15144;tf_weapon_knife;warbird_knife_airwolf|5;15145;tf_weapon_medigun;warbird_medigun_blitzkrieg
+5;15146;tf_weapon_medigun;warbird_medigun_corsair|6;15147;tf_weapon_minigun;warbird_minigun_butcherbird|1;15148;tf_weapon_pistol_scout;warbird_pistol_blitzkrieg
+8;15149;tf_weapon_revolver;warbird_revolver_blitzkrieg|3;15150;tf_weapon_rocketlauncher;warbird_rocketlauncher_warhawk|1;15151;tf_weapon_scattergun;warbird_scattergun_killerbee
+3;15152;tf_weapon_shotgun_soldier;warbird_shotgun_redbear|2;15153;tf_weapon_smg;warbird_smg_blitzkrieg|2;15154;tf_weapon_sniperrifle;warbird_sniperrifle_airwolf
+4;15155;tf_weapon_pipebomblauncher;warbird_stickybomblauncher_blitzkrieg|9;15156;tf_weapon_wrench;warbird_wrench_airwolf|1;15157;tf_weapon_scattergun;warbird_scattergun_corsair
+4;15158;tf_weapon_grenadelauncher;warbird_grenadelauncher_butcherbird|7;30474;tf_weapon_flamethrower;The Nostromo Napalmer|2;30665;tf_weapon_sniperrifle;Shooting Star
+9;30666;tf_weapon_pistol;The C.A.P.P.E.R|1;30667;tf_weapon_bat;Batsaber|9;30668;tf_weapon_laser_pointer;The Giger Counter
+5;30758;tf_weapon_bonesaw;Prinny Machete|5;5605;tf_weapon_spellbook;Secret Diary|

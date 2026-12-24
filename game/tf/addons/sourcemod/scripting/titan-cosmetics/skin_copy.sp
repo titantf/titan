@@ -10,7 +10,8 @@
 // brings the body's gold or ice itself; its item is a plain hat, as item 169
 // would put its metal over our model too.
 // Behind a switch (skin_stock.sp): an Australium item in its gold style, for the
-// weapon models that have a gold skin of TF2's own.
+// weapon models that have a gold skin of TF2's own. For the other weapons: an item
+// in a plain war paint of TF2, tinted gold (skin_paint.sp).
 //
 // Use:
 //   SkinCopy_Make      a copy of an entity, or (source -1) of a model alone. The
@@ -26,7 +27,7 @@
 
 /** Golden Wrench: its item definition carries the gold metal and hides no body part. */
 #define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM
-/** Copies of one player: 8 hats (none in TF2's own gold), the held weapon in third and first person in up to three looks, 2 worn weapons. */
+/** Copies of one player: 8 hats (none in TF2's own gold), the held weapon in third and first person in the looks its weapons need (3 or so each), 2 worn weapons. */
 #define SKIN_COPIES_MAX 16
 
 /** EF_NODRAW: the entity is not drawn. */
@@ -44,6 +45,8 @@
 #define SKIN_COPY_STOCK (1 << 4)
 /** Over a part of a disguise: only the enemies of the Spy see it (disguise_skin.sp). */
 #define SKIN_COPY_DISGUISE (1 << 5)
+/** Made as an item in a war paint, in the gold tint (skin_paint.sp). Not in first person: no tint there. */
+#define SKIN_COPY_PAINT (1 << 6)
 
 enum struct SkinCopy
 {
@@ -209,7 +212,8 @@ static void SkinCopy_Clear(int client, int slot)
  * Puts a copy that shows the model of index `model` in the look of `kind` on the player.
  * `item` is the item it is made as: a hat's own, so the game picks that hat's model for the
  * class; 0 when `model` says it all. Ice needs SKIN_COPY_CAST: no stock item has it.
- * SKIN_COPY_STOCK needs SkinStock_On() and an item of SkinStock_Item.
+ * SKIN_COPY_STOCK needs SkinStock_On() and an item of SkinStock_Item. SKIN_COPY_PAINT needs
+ * SkinPaint_On(), a source, and no item: the model says which.
  * Returns the copy, or -1.
  */
 int SkinCopy_Make(int client, int source, int model, int kind, int ends, int flags, int item = 0)
@@ -220,7 +224,13 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		return -1;
 	}
 	bool cast = (flags & SKIN_COPY_CAST) != 0;
-	if (item == 0)
+	bool paint = (flags & SKIN_COPY_PAINT) != 0;
+	int alpha = 255;
+	if (paint)
+	{
+		item = SkinPaint_Item(source, model, alpha);
+	}
+	else if (item == 0)
 	{
 		item = cast ? SKIN_WEARABLE_ITEM : SKIN_COPY_GOLD_ITEM;
 	}
@@ -237,6 +247,10 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	else if ((flags & SKIN_COPY_STOCK) != 0)
 	{
 		TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE);
+	}
+	else if (paint)
+	{
+		SkinPaint_Put(copy);
 	}
 	else
 	{
@@ -262,8 +276,16 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		}
 		SetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", model, _, 0);
 	}
-	// White: a tint would only darken the metal, and the body's gold has none either (#1549).
-	SetEntityRenderColor(copy, 255, 255, 255, 255);
+	if (paint)
+	{
+		// The paint is a plain light colour: the tint makes it gold.
+		SetEntityRenderColor(copy, g_iStatueTint[kind][0], g_iStatueTint[kind][1], g_iStatueTint[kind][2], alpha);
+	}
+	else
+	{
+		// White: a tint would only darken the metal, and the body's gold has none either (#1549).
+		SetEntityRenderColor(copy, 255, 255, 255, 255);
+	}
 	if ((flags & SKIN_COPY_OVER) != 0)
 	{
 		// Same model on the same bones: in the pass of the see-through things it is drawn after the source.
@@ -354,6 +376,19 @@ static void SkinCopy_Drop(int client, int slot)
 	else
 	{
 		RemoveEntity(copy);
+	}
+}
+
+/** Takes off the copy `copy` of this player; its source stays as it is. */
+void SkinCopy_Remove(int client, int copy)
+{
+	for (int i = 0; i < SKIN_COPIES_MAX && s_iUsed[client] > 0; i++)
+	{
+		if (EntRefToEntIndex(s_Copies[client][i].entity) == copy)
+		{
+			SkinCopy_Drop(client, i);
+			return;
+		}
 	}
 }
 
