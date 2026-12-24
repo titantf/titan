@@ -315,7 +315,7 @@ No config file: set these in `server.cfg`.
 | Convar | Default | Bounds | Description |
 | --- | --- | --- | --- |
 | `titan_loading_braille` | `0` | 0 … 1 | 1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ \| (some TF2 menu fonts have no braille). |
-| `titan_gold_stock` | `1` | 0 … 1 | Golden skin: weapons in TF2's own Australium gold, the others in our gold or the wrench's metal, hats in the gold tint (#1659) |
+| `titan_gold_stock` | `1` | 0 … 1 | Golden skin: weapons in TF2's own Australium gold, the others in our gold or a gold paint, hats in the gold tint (#1659) |
 | `sm_taunt_flags` | `0` | 0 … ∞ | Filter flags: 1 RED primary, 2 BLU primary, 4 RED action, 8 BLU action |
 | `sm_taunt_primary` | `2` | -1 … ∞ | Delay after normal taunts (-1 never allow) |
 | `sm_taunt_action` | `2` | -1 … ∞ | Delay after action taunts (-1 never allow) |

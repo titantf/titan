@@ -1572,7 +1572,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Golden skin: weapons in TF2's own Australium gold, the others in our gold or the wrench's metal, hats in the gold tint (#1659)",
+			"description": "Golden skin: weapons in TF2's own Australium gold, the others in our gold or a gold paint, hats in the gold tint (#1659)",
 			"max": "1",
 			"min": "0",
 			"name": "titan_gold_stock",

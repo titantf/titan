@@ -8,7 +8,8 @@
 // number while the robot lives. Only robots: a player's weapon keeps its number.
 //
 // Every other weapon gets the copy of the Golden skin (skin_weapons.sp): one
-// entity, and none when the server is near its limit.
+// entity, and none when the server is near its limit. The weapon under it has the
+// gold tint, as a player's has: the copy in a war paint is see-through (skin_paint.sp).
 //
 // The real weapon is itself again before the robot dies, so what it drops is no
 // gold weapon and has its own number and stats.
@@ -22,6 +23,8 @@ static bool s_bRobot[MAXPLAYERS + 1];
 /** The real weapon that is gold now, 0 for none, and its own item number. */
 static int s_iReal[MAXPLAYERS + 1];
 static int s_iRealItem[MAXPLAYERS + 1];
+/** The weapon in the gold tint, 0 for none. */
+static int s_iTinted[MAXPLAYERS + 1];
 /** One log line per life. */
 static bool s_bLogged[MAXPLAYERS + 1];
 static float s_fSince[MAXPLAYERS + 1];
@@ -76,6 +79,7 @@ void SkinRobot_Reset(int client)
 {
 	s_bRobot[client] = false;
 	s_iReal[client] = 0;
+	s_iTinted[client] = 0;
 	s_bLogged[client] = false;
 }
 
@@ -119,6 +123,7 @@ void SkinRobot_Look(int client)
 	{
 		SkinRobot_Real(client, weapon);
 	}
+	SkinRobot_Tint(client, weapon);
 	SkinWeapons_Cover(client);
 	SkinRobot_Log(client, weapon);
 }
@@ -146,6 +151,33 @@ static void SkinRobot_Real(int client, int weapon)
 	TF2Attrib_SetByDefIndex(weapon, SKIN_ATTRIB_STYLE, SKIN_STOCK_STYLE);
 }
 
+/** The weapon in the robot's hands in the gold tint, unless it is gold itself; the one before is itself again. */
+static void SkinRobot_Tint(int client, int weapon)
+{
+	bool tint = weapon != -1 && !SkinRobot_IsReal(client, weapon) && !SkinWeapons_IsOwnGold(weapon);
+	int ref = tint ? EntIndexToEntRef(weapon) : 0;
+	if (ref == s_iTinted[client])
+	{
+		return;
+	}
+	SkinRobot_Untint(client);
+	if (tint)
+	{
+		SkinCopy_Tint(weapon, STATUE_GOLD);
+		s_iTinted[client] = ref;
+	}
+}
+
+static void SkinRobot_Untint(int client)
+{
+	int weapon = s_iTinted[client] != 0 ? EntRefToEntIndex(s_iTinted[client]) : -1;
+	s_iTinted[client] = 0;
+	if (weapon > MaxClients && IsValidEntity(weapon))
+	{
+		SetEntityRenderColor(weapon, 255, 255, 255, 255);
+	}
+}
+
 /** `weapon` itself is gold on this robot, so it needs no copy. */
 bool SkinRobot_IsReal(int client, int weapon)
 {
@@ -154,6 +186,7 @@ bool SkinRobot_IsReal(int client, int weapon)
 
 static void SkinRobot_Restore(int client)
 {
+	SkinRobot_Untint(client);
 	int weapon = s_iReal[client] != 0 ? EntRefToEntIndex(s_iReal[client]) : -1;
 	s_iReal[client] = 0;
 	if (weapon <= MaxClients || !IsValidEntity(weapon))

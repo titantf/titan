@@ -14,7 +14,7 @@
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
-// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_model, disguise_items, thirdperson, taunt_data,
+// skin_cast, skin_stock, skin_paint, skin_copy, skin_covers, skin_weapons, skin_weapons_check, skin_bow, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, disguise, disguise_skin, disguise_model, disguise_items, thirdperson, taunt_data,
 // taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets, resize, glow.
 //
@@ -76,9 +76,12 @@
 #include "titan-cosmetics/skin_cast_data.sp"
 #include "titan-cosmetics/skin_cast.sp"
 #include "titan-cosmetics/skin_stock.sp"
+#include "titan-cosmetics/skin_paint.sp"
 #include "titan-cosmetics/skin_copy.sp"
 #include "titan-cosmetics/skin_covers.sp"
 #include "titan-cosmetics/skin_weapons.sp"
+#include "titan-cosmetics/skin_weapons_check.sp"
+#include "titan-cosmetics/skin_bow.sp"
 #include "titan-cosmetics/skin_worn.sp"
 #include "titan-cosmetics/skin_robot.sp"
 #include "titan-cosmetics/ragdolls.sp"
@@ -129,14 +132,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	CreateNative("TitanSkin_GoldRobot", Native_GoldRobot);
-	// tf2items.inc has no __ext_tf2items_SetNTVOptional: mark what we call.
-	MarkNativeAsOptional("TF2Items_CreateItem");
-	MarkNativeAsOptional("TF2Items_SetClassname");
-	MarkNativeAsOptional("TF2Items_SetItemIndex");
-	MarkNativeAsOptional("TF2Items_SetQuality");
-	MarkNativeAsOptional("TF2Items_SetLevel");
-	MarkNativeAsOptional("TF2Items_SetNumAttributes");
-	MarkNativeAsOptional("TF2Items_GiveNamedItem");
+	Globals_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -149,6 +145,7 @@ public void OnPluginStart()
 	SkinStatue_Init();
 	SkinStock_Init();
 	SkinWeapons_Init();
+	SkinBow_Init();
 	Ragdolls_Init();
 	BodiesOff_Init();
 	Body_Init();
@@ -194,6 +191,7 @@ public void OnPluginEnd()
 {
 	CustomTaunts_StopAll();
 	SkinRobot_OnPluginEnd();
+	SkinBow_OnPluginEnd();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Titan_DisguiseReset(client);
@@ -246,6 +244,7 @@ public void OnMapEnd()
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	SkinCovers_OnCreated(entity, classname);
+	SkinBow_OnCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
