@@ -1,128 +1,61 @@
-# Reads community MvM maps before anybody adds them (titantf/titan#703): downloads each one from the Steam Workshop or
-# GameBanana and says whether it has a navigation mesh, missions that fit it, and a version in the rotation already.
-# By hand only. Steps: game/tests/missions/map-scan.py. The files of the new, ready maps are the artifact `map-scan`.
-#   gh workflow run map-scan.yml -f ids="ws:3527250272 gb:74397"
-# With play, bots then play every mission of those maps from the first to the last wave (map-try.sh); each part's table
-# is on the run's page and its logs are the artifact `map-try-<part>`.
-#   gh workflow run map-scan.yml -f ids="..." -f play=true
-# With pack, a later run puts the maps of an earlier run in the draft release content-<tag>, packed for FastDL. Publish
-# that draft by hand (`gh release edit content-<tag> --draft=false`) and fastdl-content.yml uploads it.
-#   gh workflow run map-scan.yml -f pack=20261223-mvm-703-maps -f run=<run id> -f maps="mvm_a mvm_b"
 name: MvM map scan
-
 on:
   workflow_dispatch:
-    inputs:
-      ids:
-        description: "ws:<Workshop id> or gb:<GameBanana mod id>, split by spaces"
-        default: ""
-      play:
-        description: "Bots play every mission of the ready maps"
-        type: boolean
-        default: false
-      pack:
-        description: "Only pack maps of an earlier run: <yyyymmdd>-<name> of the content release"
-        default: ""
-      run:
-        description: "pack: the earlier run's id"
-        default: ""
-      maps:
-        description: "pack: the maps, split by spaces"
-        default: ""
-
 permissions:
   contents: read
-
-concurrency:
-  group: map-scan
-
 jobs:
-  scan:
-    if: inputs.pack == ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Download and read the maps
-        env:
-          IDS: ${{ inputs.ids }}
-        run: |
-          set -euo pipefail
-          sudo dpkg --add-architecture i386
-          sudo apt-get update -q
-          sudo apt-get install -y -q lib32gcc-s1 lib32stdc++6 unar
-          read -ra ids <<< "$IDS"
-          python3 game/tests/missions/map-scan.py "$RUNNER_TEMP/scan" "${ids[@]}"
-          head -c 900000 "$RUNNER_TEMP/scan/table.md" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-          retention-days: 7
-
-  play:
-    if: inputs.play
-    needs: scan
-    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
-    timeout-minutes: 355
-    strategy:
-      fail-fast: false
-      max-parallel: 4 # the runners are shared with the site's CI (20 in all, #966)
-      matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-      - name: Play the missions
-        env:
-          PART: ${{ matrix.part }}
-        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/missions/map-try.sh "$RUNNER_TEMP/scan" "$PART" 8 "$RUNNER_TEMP/results"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: map-try-${{ matrix.part }}
-          path: ${{ runner.temp }}/results
-          retention-days: 14
-
-  pack:
-    if: inputs.pack != ''
-    runs-on: ubuntu-24.04
+  draw:
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      actions: read # the earlier run's artifact
-      contents: write # the draft release
+      contents: write # only to read the draft release with the map, as theme-art.yml does
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: map-scan
-          path: ${{ runner.temp }}/scan
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-      - name: Pack the maps in a draft release
+          persist-credentials: false
+          sparse-checkout: |
+            tools/theme-art
+            tools/tf-assets
+            scratch
+      - name: Get the map
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: content-${{ inputs.pack }}
-          MAPS: ${{ inputs.maps }}
+        run: mkdir -p "$RUNNER_TEMP/packs"; gh release download theme-art-packs -R "$GITHUB_REPOSITORY" -p map-mvm_coaltown.zip -D "$RUNNER_TEMP/packs"
+      - name: Get the robots
         run: |
-          set -euo pipefail
-          [[ $TAG =~ ^content-[0-9]{8}-[a-z0-9-]+$ ]] || { echo "::error::bad name"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/tf/maps"
-          read -ra maps <<< "$MAPS"
-          for m in "${maps[@]}"; do
-            [[ $m =~ ^mvm_[a-z0-9_-]+$ ]] || { echo "::error::bad map name $m"; exit 1; }
-            cp "$RUNNER_TEMP/scan/ready/maps/$m".{bsp,nav} "$RUNNER_TEMP/tf/maps/"
-          done
-          cd "$RUNNER_TEMP/tf"
-          (cd maps && sha256sum -- *) | tee "$RUNNER_TEMP/sha256.txt"
-          zip -q -r -1 ../content.zip maps
-          ls -l ../content.zip
-          gh release create "$TAG" ../content.zip --draft --prerelease --target main --title "Content: ${TAG#content-}" \
-            --notes "Community MvM maps for FastDL (#703): ${maps[*]}"
+          mkdir -p "$RUNNER_TEMP/raw" "$RUNNER_TEMP/glb" "$RUNNER_TEMP/node"; cd "$RUNNER_TEMP/raw"
+          for n in champion nuclearmaster deadlychaos hellsucker spencer; do curl -fsS --retry 3 -A render-check -O "https://ma.titan.tf/models/$n.glb"; done
+          curl -fsS --retry 3 -A render-check -O https://renown.tf/assets/renown/robots/models/tank.glb
+          curl -fsS --retry 3 -A render-check -o hhh.glb https://titan.tf/assets/tf2/skins/models__bots__headless_hatman.glb
+          cd ../node; npm init -y > /dev/null; npm i --silent --ignore-scripts @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.25.0
+          cat > un.mjs <<'J'
+          import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { dequantize } from "@gltf-transform/functions"; import { MeshoptDecoder } from "meshoptimizer"; import fs from "fs";
+          await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+          for (const f of fs.readdirSync("../raw")) { const d = await io.read("../raw/" + f); await d.transform(dequantize()); for (const e of d.getRoot().listExtensionsUsed()) if (/meshopt|quantization/.test(e.extensionName)) e.dispose(); await io.write("../glb/" + f, d); console.log(f, d.getRoot().listMaterials().map(m => m.getName()).join(", ")); }
+          J
+          node un.mjs
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: theme-art-bpy-4.5.18
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
+          pip install --quiet --break-system-packages uv==0.14.0
+          uv venv --quiet --python 3.11 "$RUNNER_TEMP/blender"
+          uv pip install --quiet --python "$RUNNER_TEMP/blender" bpy==4.5.18 OpenEXR==3.5.5 pillow==13.0.0 scipy
+      - name: Draw
+        env:
+          SIZE: "640 360 48"
+          RES: "128"
+          THEME_PACKS: ${{ runner.temp }}/packs
+          GLB: ${{ runner.temp }}/glb
+        run: |
+          mkdir -p out; "$RUNNER_TEMP/blender/bin/python" scratch/hell.py out 2>&1 | grep -vE "^Fra:|^Saved|Fluid:|Manta" ; test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: cover
+          path: out
+          retention-days: 1
