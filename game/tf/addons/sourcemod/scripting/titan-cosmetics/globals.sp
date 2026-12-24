@@ -187,6 +187,22 @@ bool Cosmetics_ZombieMode()
 	return Cosmetics_ServerTypeContains("Zombie");
 }
 
+/** Natives the plugin loads without (AskPluginLoad2). */
+void Globals_MarkOptional()
+{
+	// tf2items.inc has no __ext_tf2items_SetNTVOptional: mark what we call.
+	MarkNativeAsOptional("TF2Items_CreateItem");
+	MarkNativeAsOptional("TF2Items_SetClassname");
+	MarkNativeAsOptional("TF2Items_SetItemIndex");
+	MarkNativeAsOptional("TF2Items_SetQuality");
+	MarkNativeAsOptional("TF2Items_SetLevel");
+	MarkNativeAsOptional("TF2Items_SetNumAttributes");
+	MarkNativeAsOptional("TF2Items_GiveNamedItem");
+	// The weapons a player found in the fight (skin_bow.sp).
+	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
+	MarkNativeAsOptional("TitanLegends_HeldSlots");
+}
+
 /** Gamedata of the legacy core (tf2.titan): EquipWearable and PlayTauntSceneFromItem. */
 void Globals_LoadGameData()
 {
