@@ -10,6 +10,7 @@ import type { ApplicationDetail } from "@hype/contracts/admin-applications";
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
@@ -17,13 +18,21 @@ import {
 	roleDialogCurrent,
 	type Viewer,
 } from "@/components/admin/people/player-actions";
-import { StaffRoleDialog } from "@/components/admin/staff-role-dialog";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { isUndecided, missingRole, positionText } from "./application-text";
 import { APPLICATIONS_KEY, useUpdateApplication } from "./use-applications";
+
+/* The role window is a chunk of its own, loaded when an owner opens it. */
+const StaffRoleDialog = dynamic(
+	() =>
+		import("@/components/admin/staff-role-dialog").then(
+			(m) => m.StaffRoleDialog
+		),
+	{ ssr: false }
+);
 
 interface GiveRole {
 	/** Only owners give roles, and nobody their own (the API checks the same). */
