@@ -13,6 +13,7 @@ import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { priceOnSale } from "@hype/contracts/sale-price";
 import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
+import { withoutFiller } from "../inventory/legacy-explanations";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
 import { givesRandomItem, RANDOM_ITEM_FUNCTION } from "./random-items";
@@ -70,9 +71,10 @@ export const cleanItemName = (name: string): string => plainText(name).trim();
  * Legacy descriptions store escaped `\n`, `\r`, quotes. Returns plain text
  * whose every line break is one real `\n` (#1257): a pasted `\r\n` would
  * otherwise reach the game files and Discord with a stray carriage return.
+ * The old "No description." filler becomes an empty text (#2279).
  */
 export const cleanItemDescription = (desc: string | null | undefined): string =>
-	(desc ?? "")
+	withoutFiller(desc ?? "")
 		.replace(CR_BREAK, "\n")
 		.replaceAll("''", "'")
 		.replace(ESCAPED_NEWLINE, "\n")

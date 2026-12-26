@@ -46,3 +46,9 @@ export const LEGACY_TYPE_EXPLANATIONS: Readonly<
 
 /** The placeholder legacy items carry instead of a description. */
 export const LEGACY_EMPTY_DESCRIPTION = "No description.";
+
+const FILLER = /^\s*no description\.?\s*$/iu;
+
+/** A description as players see it: the filler is no text at all (#2279). */
+export const withoutFiller = (text: string): string =>
+	FILLER.test(text) ? "" : text;

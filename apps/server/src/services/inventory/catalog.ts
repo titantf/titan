@@ -16,6 +16,8 @@ import { priceOnSale } from "@hype/contracts/sale-price";
 import { cleanItemName } from "@hype/db";
 import { FRAGMENT_ROLLS, isDoubleXpFunction } from "@hype/game-contract";
 
+import { withoutFiller } from "./legacy-explanations";
+
 /* ------------------------------- categories ------------------------------- */
 
 /**
@@ -320,10 +322,11 @@ const CR_BREAK = /\r\n?/gu;
  * Description unescape (load_inventory_item.php): '' → ', literal \n →
  * newline, \r dropped. Decoded once here: every line break leaves as one
  * real "\n" (JSON sends it as `\n`, the plugins wrap at it; #1257, #1104).
+ * The old "No description." filler becomes an empty text (#2279).
  */
 export const cleanDescription = (desc: string | null | undefined): string =>
 	cleanItemName(
-		(desc ?? "")
+		withoutFiller(desc ?? "")
 			.replace(CR_BREAK, "\n")
 			.replaceAll("\\n", "\n")
 			.replaceAll("\\r", "")
