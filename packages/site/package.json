@@ -7,13 +7,17 @@
   "exports": {
     "./lib/a11y": "./src/lib/a11y.ts",
     "./lib/accent": "./src/lib/accent.ts",
-    "./lib/art-src": "./src/lib/art-src.ts",
+    "./lib/art-src": {
+      "bun": "./src/lib/art-src.ts"
+    },
     "./lib/calm-poll": "./src/lib/calm-poll.ts",
     "./lib/dress-own-site": "./src/lib/dress-own-site.ts",
     "./lib/live/cache-sync": "./src/lib/live/cache-sync.ts",
     "./lib/live/status-store": "./src/lib/live/status-store.ts",
     "./lib/nav-marks": "./src/lib/nav-marks.ts",
-    "./lib/platform": "./src/lib/platform.ts",
+    "./lib/platform": {
+      "bun": "./src/lib/platform.ts"
+    },
     "./lib/site-own": "./src/lib/site-own.ts",
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts",
     "./lib/watch-speed": "./src/lib/watch-speed.ts",
