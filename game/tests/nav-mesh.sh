@@ -7,7 +7,7 @@
 # With more than one map, or with "mesh", no bots play. A mesh then passes when both teams can walk from their spawn to at
 # least half of it. A map that fails is named at the end, its mesh goes in the folder failed, and the other maps go on.
 # The game can leave a spawn room apart from the rest of the mesh, at its door. Such a room is joined to the area right
-# next to it, where nothing but doors is in between (titantf/titan#2367).
+# next to it, where nothing but doors is in between, also when the way out is a drop (titantf/titan#2367).
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
@@ -141,6 +141,7 @@ cat >$TF/scripts/vscripts/navcheck.nut <<'END'
 	printl("Mesh check: team " + team + " reaches " + result + " of " + all.len() + " areas" + (own ? "" : ", the worst of all spawn points"))
 }
 // Only doors between two points: they open for the team that spawns there.
+::Blocker <- "nothing"
 ::OnlyDoors <- function(from, to)
 {
 	local ignore = null
@@ -151,6 +152,8 @@ cat >$TF/scripts/vscripts/navcheck.nut <<'END'
 		if (!trace.hit) return true
 		if (!("enthit" in trace) || !trace.enthit) return false
 		local what = trace.enthit.GetClassname()
+		if (what == "prop_dynamic" && trace.enthit.GetModelName().find("door") != null) what = "func_door" // the door you see
+		::Blocker <- what + " at " + trace.pos
 		if (what != "func_door" && what != "func_door_rotating" && what != "func_respawnroomvisualizer") return false
 		ignore = trace.enthit
 		from = trace.pos
@@ -191,7 +194,7 @@ cat >$TF/scripts/vscripts/navcheck.nut <<'END'
 			foreach (a in inside)
 			{
 				local z = b.z - a.z
-				if (z > 40 || z < -40) continue
+				if (z > 40 || z < -200) continue // a way out can be a drop
 				// The gap on each axis. Below zero they overlap there, by that much.
 				local gx = b.x0 - a.x1 > a.x0 - b.x1 ? b.x0 - a.x1 : a.x0 - b.x1
 				local gy = b.y0 - a.y1 > a.y0 - b.y1 ? b.y0 - a.y1 : a.y0 - b.y1
@@ -213,16 +216,19 @@ cat >$TF/scripts/vscripts/navcheck.nut <<'END'
 					p = Vector(x, south ? a.y1 - 8 : a.y0 + 8, a.z + 40)
 					q = Vector(x, south ? b.y0 + 8 : b.y1 - 8, b.z + 40)
 				}
-				if (!OnlyDoors(p, q)) continue
+				// Out through the door first, then down to the floor behind it.
+				local over = Vector(q.x, q.y, p.z > q.z ? p.z : q.z)
+				p.z = over.z
+				if (!OnlyDoors(p, over) || !OnlyDoors(over, q)) continue
 				local side = alongX ? (b.x0 >= a.x1 - 1 ? 1 : 3) : (b.y0 >= a.y1 - 1 ? 2 : 0) // north 0, east 1, south 2, west 3
 				a.area.ConnectTo(b.area, side)
-				b.area.ConnectTo(a.area, (side + 2) % 4)
+				if (z >= -40) b.area.ConnectTo(a.area, (side + 2) % 4) // nobody walks back up a drop
 				doors++
 				printl("Join: " + p + " to " + q + ", gap " + gap)
 			}
 		}
 		if (doors) printl("Rooms joined: " + room.len() + " areas at " + area.GetCenter() + ", in " + doors + " places")
-		else printl("Room apart: " + room.len() + " areas at " + area.GetCenter() + ", no way out found, " + near + " areas are near")
+		else printl("Room apart: " + room.len() + " areas at " + area.GetCenter() + ", no way out found, " + near + " areas are near, blocked by " + Blocker)
 	}
 }
 END
