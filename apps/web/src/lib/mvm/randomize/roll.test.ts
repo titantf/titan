@@ -164,19 +164,23 @@ const CHOICES = Array.from({ length: 2 ** ALL.length - 1 }, (_, i) =>
 );
 
 describe("a whole mission", () => {
-	test("600 rolls pass every check of the tool, and every wave can be won", () => {
-		for (let seed = 0; seed < 600; seed += 1) {
-			const options = optionsFor(seed);
-			const old = start(seed);
-			const before = structuredClone(old);
-			const mission = rollMission(makeDice(seed), old, EVERYTHING, options);
-			expect({ found: problems(mission), seed }).toEqual({ found: [], seed });
-			expect(mission.waves.length).toBe(options.waves);
-			expect(mission.name).toBe(old.name);
-			expect(mission.map).toBe(old.map);
-			expect(old).toEqual(before);
+	// 600 rolls in blocks: one test has 5 seconds, and all of them took 4 to 5.
+	test.each([0, 100, 200, 300, 400, 500])(
+		"100 rolls from %i pass every check of the tool, and every wave can be won",
+		(first) => {
+			for (let seed = first; seed < first + 100; seed += 1) {
+				const options = optionsFor(seed);
+				const old = start(seed);
+				const before = structuredClone(old);
+				const mission = rollMission(makeDice(seed), old, EVERYTHING, options);
+				expect({ found: problems(mission), seed }).toEqual({ found: [], seed });
+				expect(mission.waves.length).toBe(options.waves);
+				expect(mission.name).toBe(old.name);
+				expect(mission.map).toBe(old.map);
+				expect(old).toEqual(before);
+			}
 		}
-	});
+	);
 
 	test("every difficulty with every theme", () => {
 		for (const level of LEVELS) {
