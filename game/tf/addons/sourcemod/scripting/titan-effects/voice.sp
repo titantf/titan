@@ -302,6 +302,16 @@ stock bool Voice_IsSafeName(const char[] name)
 }
 
 /**
+ * Taunt Music for the Disco Fever: item functions 1424 (Aurea Carmina) to
+ * 1427. Any other track is for the Shred Alert.
+ */
+stock bool Voice_IsDiscoTaunt(const char[] itemFunction)
+{
+	int id = StringToInt(itemFunction);
+	return id >= 1424 && id <= 1427;
+}
+
+/**
  * Resolve the sound of a voice item for a class. `category` is "medic",
  * "battle" or "death"; `fallbackFormat` gets the function for items without
  * table rows. Returns false when nothing should play.

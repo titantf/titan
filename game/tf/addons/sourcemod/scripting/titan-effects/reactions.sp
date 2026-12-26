@@ -24,9 +24,7 @@ public Action Hook_TauntReaction(int clients[MAXPLAYERS], int &numClients, char 
 	char sound[PLATFORM_MAX_PATH];
 	if (StrContains(sample, "disco", false) != -1)
 	{
-		// Only the three disco reactions (legacy item ids 1425–1427) replace this one.
-		int itemId = StringToInt(g_sTaunt[entity]);
-		if (itemId >= 1425 && itemId <= 1427)
+		if (Voice_IsDiscoTaunt(g_sTaunt[entity]))
 		{
 			Format(sound, sizeof(sound), TAUNT_DIR_FORMAT, g_sTaunt[entity]);
 			Sound_Body(sound, entity, sample); // the taunt's own music for who does not hear ours

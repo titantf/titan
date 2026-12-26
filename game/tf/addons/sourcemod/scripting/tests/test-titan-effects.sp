@@ -46,6 +46,7 @@ public void OnPluginStart()
 	Tests_Run("WornPure_Key", Test_WornKey);
 	Tests_Run("Voice_IsFastDl", Test_VoiceIsFastDl);
 	Tests_Run("Voice_Files", Test_VoiceFiles);
+	Tests_Run("Voice_IsDiscoTaunt", Test_VoiceDiscoTaunt);
 	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
 	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
 	Tests_End();
@@ -304,6 +305,17 @@ void Test_VoiceFiles()
 	AssertEq("reversed death cry", VoiceFiles("death", "reversed", first, sizeof(first)), 9);
 	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
 	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
+}
+
+// #2278: the first of the four never played.
+void Test_VoiceDiscoTaunt()
+{
+	AssertFalse("a track of the Shred Alert", Voice_IsDiscoTaunt("1423"));
+	AssertTrue("Aurea Carmina", Voice_IsDiscoTaunt("1424"));
+	AssertTrue("the last one", Voice_IsDiscoTaunt("1427"));
+	AssertFalse("the one after it", Voice_IsDiscoTaunt("1428"));
+	AssertFalse("a name", Voice_IsDiscoTaunt("ws_laugh"));
+	AssertFalse("empty slot", Voice_IsDiscoTaunt(""));
 }
 
 // #1690: two variants a day, and every variant has its turn.
