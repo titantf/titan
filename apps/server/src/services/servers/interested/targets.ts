@@ -14,29 +14,21 @@ import {
 import { mapNames } from "@hype/contracts/map-names";
 import { playlistKey } from "@hype/contracts/playlists";
 
-import { cached } from "../../stats/cache";
-import {
-	missionId,
-	missionNamed,
-	missionRecords,
-} from "../../stats/mission-records";
-import {
-	type ChallengeServer,
-	canRun,
-	type Servers,
-} from "../challenge-now/rules";
+import { BRIEF_STALE_MS, cached } from "../../stats/cache";
+import { missionNamed, missionRecords } from "../../stats/mission-records";
+import type { ChallengeServer, Servers } from "../challenge-now/rules";
 import { openContracts } from "./contracts";
 import {
 	contractPlace,
 	mapsOf,
-	onMap,
 	openServers,
 	openWorld,
+	playableMaps,
 	playlistOf,
-	recordOf,
+	recordNote,
 } from "./places";
 
-/** What a picker shows may be this old. */
+/** A new list is made when somebody asks and the last one is this old. */
 const TTL_MS = 30_000;
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -93,11 +85,12 @@ const byTitle = (a: PickTarget, b: PickTarget) =>
 function mapTargets(world: Servers): PickTarget[] {
 	const maps = [...mapsOf(world)];
 	const titles = mapNames(maps.map(([, map]) => map));
+	const playable = playableMaps(world);
 	return maps
 		.filter(
-			([name, map]) =>
-				parseInterested(interestedKey({ kind: "map", map: name })) !== null &&
-				canRun(world, onMap(map))
+			([name]) =>
+				playable.has(name) &&
+				parseInterested(interestedKey({ kind: "map", map: name })) !== null
 		)
 		.map(
 			([name, map]): PickTarget => ({
@@ -119,16 +112,14 @@ async function missionTargets(
 	const titles = mapNames(mapsOf(world).values());
 	const found = await Promise.all(
 		missionsOf(world.values()).map(async ({ map, mission }) => {
-			const [{ name }, record] = await Promise.all([
-				missionNamed({ map, popfile: mission }),
-				recordOf(map, mission),
-			]);
+			const { id, name } = await missionNamed({ map, popfile: mission });
+			const record = played.get(id);
 			return {
 				map,
 				mission,
 				note: titles.get(map) ?? "",
-				record,
-				runs: played.get(missionId({ map, popfile: mission }))?.runs ?? 0,
+				record: recordNote(record),
+				runs: record?.runs ?? 0,
 				title: name,
 			};
 		})
@@ -207,19 +198,24 @@ export function tipsOf(items: readonly PickTarget[], now: Date): string[] {
  * most runs first, the rest by name.
  */
 export const pickTargets = (now = new Date()): Promise<PickTargets> =>
-	cached("servers:interested:targets", TTL_MS, async () => {
-		const world = await openWorld(now);
-		const [modes, { missions, records }, contracts] = await Promise.all([
-			playlists(now),
-			missionTargets(world),
-			contractTargets(world, now),
-		]);
-		const items = [
-			...modes,
-			...mapTargets(world),
-			...missions,
-			...contracts,
-			...records,
-		];
-		return { items, tips: tipsOf(items, now) };
-	});
+	cached(
+		"servers:interested:targets",
+		TTL_MS,
+		async () => {
+			const world = await openWorld(now);
+			const [modes, { missions, records }, contracts] = await Promise.all([
+				playlists(now),
+				missionTargets(world),
+				contractTargets(world, now),
+			]);
+			const items = [
+				...modes,
+				...mapTargets(world),
+				...missions,
+				...contracts,
+				...records,
+			];
+			return { items, tips: tipsOf(items, now) };
+		},
+		BRIEF_STALE_MS
+	);

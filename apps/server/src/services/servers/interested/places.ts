@@ -16,7 +16,10 @@ import {
 	type Place as Spot,
 } from "@hype/contracts/law-fit";
 import { mapNames } from "@hype/contracts/map-names";
-import { openingGroup } from "@hype/contracts/mission-times";
+import {
+	type MissionTimeMission,
+	openingGroup,
+} from "@hype/contracts/mission-times";
 import {
 	isTeamTarget,
 	PARTY_MAX,
@@ -178,6 +181,20 @@ export function mapsOf(world: Servers): Map<string, string> {
 	return maps;
 }
 
+/** Any map, with any mission and in any mode. */
+const ANYWHERE: PlaceTarget = {
+	gamemodes: { any: [], none: [] },
+	kind: "rule",
+	maps: { any: [], none: [] },
+};
+
+/**
+ * The maps `canRun` says yes to, by their name in lower case. In one go: to
+ * ask it for every map compares each with all maps of all servers.
+ */
+export const playableMaps = (world: Servers): Set<string> =>
+	new Set(spotsOf(world, ANYWHERE).map(({ map }) => map.toLowerCase()));
+
 async function mapPlace(
 	target: Extract<InterestedTarget, { kind: "map" }>,
 	now: Date
@@ -204,13 +221,9 @@ async function mapPlace(
 }
 
 /** The time to beat, in the group its page opens with; null without one. */
-export async function recordOf(
-	map: string,
-	mission: string
-): Promise<string | null> {
-	const found = (await missionRecords()).get(
-		missionId({ map, popfile: mission })
-	);
+export function recordNote(
+	found: MissionTimeMission | undefined
+): string | null {
 	const group = found && openingGroup(found);
 	const seconds = found && group && found[group.best];
 	if (!(group && seconds)) {
@@ -230,10 +243,11 @@ async function missionPlace(
 	if (!canRun(world, play)) {
 		return null;
 	}
-	const [{ id, name }, record] = await Promise.all([
+	const [{ id, name }, records] = await Promise.all([
 		missionNamed({ map, popfile: mission }),
-		kind === "record" ? recordOf(map, mission) : null,
+		kind === "record" ? missionRecords() : null,
 	]);
+	const record = recordNote(records?.get(missionId({ map, popfile: mission })));
 	if (kind === "record" && !record) {
 		return null;
 	}

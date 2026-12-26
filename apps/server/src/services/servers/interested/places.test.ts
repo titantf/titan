@@ -3,9 +3,16 @@
 import { describe, expect, test } from "bun:test";
 import type { LawFilter } from "@hype/game-contract";
 
-import type { ChallengeServer } from "../challenge-now/rules";
+import { type ChallengeServer, canRun } from "../challenge-now/rules";
 import type { WantedContract } from "./contracts";
-import { clockText, contractPlace, isPlaying } from "./places";
+import {
+	clockText,
+	contractPlace,
+	isPlaying,
+	mapsOf,
+	onMap as mapTarget,
+	playableMaps,
+} from "./places";
 
 const server = (
 	id: string,
@@ -45,6 +52,34 @@ const contract = (over: Partial<WantedContract>): WantedContract => ({
 	serverId: null,
 	title: "Any",
 	...over,
+});
+
+describe("the maps to pick from", () => {
+	test("the ones a server can run, as when each map is asked for", () => {
+		const all = world(
+			server("payload", { map: "CP_Dustbowl", maps: ["pl_upward", "odd map"] }),
+			server("robots", {
+				map: "mvm_coaltown",
+				maps: ["mvm_coaltown", "mvm_empty", "mvm_decoy"],
+				missions: new Map([
+					["mvm_coaltown", ["mvm_coaltown"]],
+					["mvm_decoy", ["mvm_decoy_advanced"]],
+					["mvm_empty", []],
+				]),
+				modesOn: () => ["MvM"],
+			})
+		);
+		const one = [...mapsOf(all)].flatMap(([name, map]) =>
+			canRun(all, mapTarget(map)) ? [name] : []
+		);
+		expect([...playableMaps(all)].sort()).toEqual(one.sort());
+		expect(one.sort()).toEqual([
+			"cp_dustbowl",
+			"mvm_coaltown",
+			"mvm_decoy",
+			"pl_upward",
+		]);
+	});
 });
 
 describe("where a contract is played", () => {
