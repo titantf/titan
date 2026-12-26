@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@upstash/context7-mcp": "4.9.8",
-    "create-better-t-stack": "3.49.3",
+    "create-better-t-stack": "3.49.4",
     "next-devtools-mcp": "0.4.2",
     "shadcn": "4.24.1"
   },
