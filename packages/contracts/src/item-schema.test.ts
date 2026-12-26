@@ -104,6 +104,17 @@ describe("itemTypeExplanation", () => {
 		);
 	});
 
+	test("Explosion is a blast with any taunt, the other Taunt Music a track (#2277)", () => {
+		expect(itemTypeExplanation("Taunt Reaction", "143")).toContain("blast");
+		expect(itemTypeExplanation("Taunt Reaction", "1424")).toBe(
+			entry("Taunt Reaction")
+		);
+		expect(entry("Taunt Reaction")).toContain("Shred Alert or the Disco Fever");
+		expect(itemTypeExplanation("Battle Call", "143")).toBe(
+			entry("Battle Call")
+		);
+	});
+
 	test("no text carries an em dash", () => {
 		for (const text of Object.values(ITEM_TYPE_EXPLANATIONS)) {
 			expect(text.includes("—")).toBe(false);

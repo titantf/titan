@@ -121,7 +121,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Use it on an item you own that you can equip to make it Strange: it counts your kills while you have it equipped.",
 	Taunt:
 		"Own it to dance it: type its command in the game chat, or put it in one of your eight taunt slots on the loadout page and play it from !taunt. Everyone sees it.",
-	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
+	"Taunt Reaction":
+		"Equip it to play its track with the taunt it is made for, the Shred Alert or the Disco Fever, in game.",
 	"Title Resizer":
 		"Use it on a title you own to make it smaller or larger above your head. Resizing again replaces the size, and you can set the title back to its normal size.",
 	"Trading Card":
@@ -152,6 +153,13 @@ const FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Used on the website, not in game. Each present spends one copy.",
 };
 
+/** The same for functions that another type may use too: "<type>/<function>". */
+const TYPE_FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
+	// Explosion: a blast, not a track (#2277).
+	"Taunt Reaction/143":
+		"Equip it to go off in a blast every time you taunt in game. It hurts nobody.",
+};
+
 /**
  * The shared explanation of an item type, or null when the type has none. An
  * item whose function works in its own way has its own.
@@ -166,6 +174,10 @@ export function itemTypeExplanation(
 	const t = (type ?? "").trim();
 	if (!t) {
 		return null;
+	}
+	const own = `${t}/${fn ?? ""}`;
+	if (Object.hasOwn(TYPE_FUNCTION_EXPLANATIONS, own)) {
+		return TYPE_FUNCTION_EXPLANATIONS[own] ?? null;
 	}
 	if (Object.hasOwn(ITEM_TYPE_EXPLANATIONS, t)) {
 		return ITEM_TYPE_EXPLANATIONS[t] ?? null;

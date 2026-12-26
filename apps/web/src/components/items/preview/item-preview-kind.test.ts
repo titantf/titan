@@ -40,6 +40,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Medic Cry", "help_me", "Help", "sound"],
 	["Mention Sound", "wood_knock", "Wood Knock", "sound"],
 	["Taunt Reaction", "laugh", "Laugh", "sound"],
+	// A blast with TF2's own sound (#2277).
+	["Taunt Reaction", "143", "Explosion", "none"],
 	["Ubercharge Reaction", "power_up", "Power", "sound"],
 	["REM", "victory", "Victory", "sound"],
 	["Dispenser Theme", "lounge,30", "Lounge", "sound"],

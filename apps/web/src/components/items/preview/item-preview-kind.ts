@@ -320,7 +320,11 @@ export const SOUND_WHEN: Readonly<
 		clause: "while you are in your team's spawn room in game",
 		lead: "Loops for you",
 	},
-	"Taunt Reaction": { clause: "when you taunt in game", lead: "Plays" },
+	"Taunt Reaction": {
+		clause:
+			"with the taunt it is made for, the Shred Alert or the Disco Fever, in game",
+		lead: "Plays",
+	},
 	"Ubercharge Reaction": {
 		clause: "when you deploy an ÜberCharge in game",
 		lead: "Plays",

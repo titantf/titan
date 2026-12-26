@@ -37,6 +37,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/hudplace>
+#include <titan/common/particle>
 #include <titan/common/shimmer>
 #include <titan/common/string>
 #include <titan/common/tf2>
@@ -208,6 +209,7 @@ public void OnMapStart()
 	RoundStart_OnMapStart();
 	RoundMusic_OnMapStart();
 	Voice_OnMapStart();
+	Reactions_OnMapStart();
 }
 
 /** After every plugin's OnMapStart, so the default content is in the downloads table. */
@@ -305,6 +307,10 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	if (condition == TFCond_Disguising || condition == TFCond_Taunting)
 	{
 		Emote_OnAction(client, true);
+	}
+	if (condition == TFCond_Taunting)
+	{
+		Reactions_OnTaunt(client);
 	}
 	if (Titan_HidesCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{

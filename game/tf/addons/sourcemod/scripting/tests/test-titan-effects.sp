@@ -305,6 +305,8 @@ void Test_VoiceFiles()
 	AssertEq("reversed death cry", VoiceFiles("death", "reversed", first, sizeof(first)), 9);
 	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
 	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
+	AssertEq("Explosion has no file (#2277)", VoiceFiles("taunt", TAUNT_EXPLOSION, first, sizeof(first)), 0);
+	AssertEq("another kind with its number has", VoiceFiles("battle", TAUNT_EXPLOSION, first, sizeof(first)), 1);
 }
 
 // #2278: the first of the four never played.

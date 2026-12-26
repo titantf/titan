@@ -400,6 +400,10 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 			Preview_Sound(client, sound);
 		}
 	}
+	else if (StrContains(type, "Taunt Reaction") != -1 && StrEqual(itemFn, "143"))
+	{
+		Preview_Describe(client, name, description); // Explosion: a blast, no sound file (#2277)
+	}
 	else if (StrContains(type, "Taunt Reaction") != -1 || StrContains(type, "Ubercharge Reaction") != -1 || StrContains(type, "REM") != -1)
 	{
 		if (Preview_IsSafeName(itemFn))

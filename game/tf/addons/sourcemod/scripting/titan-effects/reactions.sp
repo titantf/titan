@@ -5,11 +5,58 @@
 #define TAUNT_DIR_FORMAT "Titan2.1/Content/Items/8/%s.mp3"
 #define UBER_DIR_FORMAT "Titan2.1/Content/Items/9/%s.mp3"
 #define TAUNT_DEFAULT_GUITAR "player/brutal_legend_taunt.wav"
+#define TAUNT_BLAST_SOUND "weapons/explode3.wav"
+#define TAUNT_BLAST_EFFECT "ExplosionCore_MidAir"
+/** Seconds between two blasts of a player: a taunt can be started again at once. */
+#define TAUNT_BLAST_GAP 3.0
+
+/** Game time of each player's last blast. */
+static float s_fTauntBlast[MAXPLAYERS + 1];
 
 void Reactions_Init()
 {
 	AddNormalSoundHook(Hook_TauntReaction);
 	HookEvent("player_chargedeployed", Event_UberchargeReaction);
+}
+
+void Reactions_OnMapStart()
+{
+	PrecacheSound(TAUNT_BLAST_SOUND, true);
+	Titan_PrecacheParticle(TAUNT_BLAST_EFFECT);
+	for (int client = 0; client < sizeof(s_fTauntBlast); client++)
+	{
+		s_fTauntBlast[client] = -TAUNT_BLAST_GAP;
+	}
+}
+
+/**
+ * Taunt Music "Explosion" (#2277): a blast on the player when a taunt starts.
+ * Only a picture and a sound, it hurts nobody. A hidden player shows none.
+ */
+void Reactions_OnTaunt(int client)
+{
+	if (!Effects_IsHuman(client) || !IsPlayerAlive(client) || !Voice_IsTauntBlast("taunt", g_sTaunt[client])
+		|| Titan_IsHidden(client) || Effects_IsGhost(client))
+	{
+		return;
+	}
+	float now = GetGameTime();
+	if (now - s_fTauntBlast[client] < TAUNT_BLAST_GAP)
+	{
+		return;
+	}
+	s_fTauntBlast[client] = now;
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	pos[2] += 40.0;
+	Titan_CreateParticleAt(TAUNT_BLAST_EFFECT, pos, 3.0);
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (Effects_IsHuman(i) && !g_Settings[i].mute)
+		{
+			EmitSoundToClient(i, TAUNT_BLAST_SOUND, client, SNDCHAN_BODY, _, _, g_Settings[i].volume, 100);
+		}
+	}
 }
 
 /** Replaces the conga/disco and guitar taunt music with the equipped taunt reaction. */
@@ -32,7 +79,8 @@ public Action Hook_TauntReaction(int clients[MAXPLAYERS], int &numClients, char 
 		}
 		return Plugin_Continue;
 	}
-	if (StrContains(sample, "brutal_legend_taunt", false) != -1 && Voice_IsSafeName(g_sTaunt[entity]))
+	if (StrContains(sample, "brutal_legend_taunt", false) != -1 && Voice_IsSafeName(g_sTaunt[entity])
+		&& !Voice_IsTauntBlast("taunt", g_sTaunt[entity]))
 	{
 		Format(sound, sizeof(sound), TAUNT_DIR_FORMAT, g_sTaunt[entity]);
 		Sound_Body(sound, entity, TAUNT_DEFAULT_GUITAR);

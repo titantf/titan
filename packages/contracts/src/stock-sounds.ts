@@ -6,10 +6,12 @@ import { ITEM_KINDS } from "./staff-item-kinds";
 /**
  * "<sound folder>/<item function>" of each. Bonus Ducks plays Merasmus's duck
  * hunt lines, and the first Upgrade Station Music plays TF2's own unused track.
+ * The Taunt Music "Explosion" is a blast with TF2's own sound (#2277).
  * Every say sound is one of TF2's own sounds.
  */
 const STOCK_SOUNDS: ReadonlySet<string> = new Set([
 	"6/82",
+	"8/143",
 	"81/tf_music_upgrade_machine",
 	...SAY_SOUNDS.map(({ slug }) => `${SAY_SOUND_FOLDER}/${slug}`),
 ]);

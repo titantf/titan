@@ -302,6 +302,17 @@ stock bool Voice_IsSafeName(const char[] name)
 }
 
 /**
+ * Taunt Music "Explosion": a blast (Reactions_OnTaunt), not a track. It has no
+ * sound file of its own (#2277).
+ */
+#define TAUNT_EXPLOSION "143"
+
+stock bool Voice_IsTauntBlast(const char[] category, const char[] itemFunction)
+{
+	return StrEqual(category, "taunt") && StrEqual(itemFunction, TAUNT_EXPLOSION);
+}
+
+/**
  * Taunt Music for the Disco Fever: item functions 1424 (Aurea Carmina) to
  * 1427. Any other track is for the Shred Alert.
  */
@@ -360,7 +371,7 @@ bool Voice_Resolve(const char[] category, const char[] itemFunction, TFClassType
  */
 void Voice_Files(const char[] category, const char[] itemFunction, const char[] fallbackFormat, ArrayList files)
 {
-	if (!Voice_IsSafeName(itemFunction))
+	if (!Voice_IsSafeName(itemFunction) || Voice_IsTauntBlast(category, itemFunction))
 	{
 		return;
 	}
