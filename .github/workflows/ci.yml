@@ -19,7 +19,7 @@ name: CI
 # job each, so that most of the 20 machines are free or soon free for a push:
 #   side-1                         web-shots alone, so a proof picture never waits for art
 #   side-2                         web-speed, native-speed, theme-art
-#   side-3 to -6, side-10 to -13   trials (try) alone: odd runs in the first four, even in the others
+#   side-3 to -6, side-12, side-13 trials (try) alone: odd runs in the first four, even in the last two
 #   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial
 #   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
 #   game-server-tests-1, -2        the tests on a real game server

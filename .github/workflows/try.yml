@@ -9,9 +9,10 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 #   gh workflow run try.yml -f patch=<base commit>:<blob>
 # After a fix, only the parts that failed:
 #   -f parts="types tests" -f groups="[2,5]"
-# Main's checks get the machines first: the jobs of these runs take turns in two sets of
-# four lines, side-3 to side-6 for odd run numbers and side-10 to side-13 for even ones
-# (list in ci.yml), one job per line, about 18 minutes of work in each.
+# Main's checks get the machines first: the jobs of these runs take turns in six lines,
+# side-3 to side-6 for odd run numbers (about 18 minutes of work in each) and side-12 and
+# side-13 for even ones (about 36), one job per line (list in ci.yml). With eight lines
+# the jobs of a push waited 2 minutes for a machine instead of 10 seconds.
 # There is no limit on whole runs: with one, a run that waited for its last job held
 # up every run behind it while lines stood empty. A run that only repeats the failed
 # parts and groups is through sooner. Restores caches, saves none.
@@ -55,7 +56,7 @@ jobs:
   types:
     name: Type check (${{ matrix.part }})
     if: ${{ contains(inputs.parts, 'types') }}
-    concurrency: { group: "side-${{ fromJSON((endsWith(github.run_number, '1') || endsWith(github.run_number, '3') || endsWith(github.run_number, '5') || endsWith(github.run_number, '7') || endsWith(github.run_number, '9')) && '[3,4]' || '[10,11]')[strategy.job-index] }}", queue: max }
+    concurrency: { group: "side-${{ fromJSON((endsWith(github.run_number, '1') || endsWith(github.run_number, '3') || endsWith(github.run_number, '5') || endsWith(github.run_number, '7') || endsWith(github.run_number, '9')) && '[3,4]' || '[12,13]')[strategy.job-index] }}", queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 19
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
@@ -86,7 +87,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.group }})
     if: ${{ contains(inputs.parts, 'tests') }}
-    concurrency: { group: "side-${{ fromJSON((endsWith(github.run_number, '1') || endsWith(github.run_number, '3') || endsWith(github.run_number, '5') || endsWith(github.run_number, '7') || endsWith(github.run_number, '9')) && '[6,5,5,6,4,3,3,4,5]' || '[13,12,12,13,11,10,10,11,12]')[matrix.group] || 5 }}", queue: max }
+    concurrency: { group: "side-${{ fromJSON((endsWith(github.run_number, '1') || endsWith(github.run_number, '3') || endsWith(github.run_number, '5') || endsWith(github.run_number, '7') || endsWith(github.run_number, '9')) && '[6,5,5,6,4,3,3,4,5]' || '[13,12,12,13,12,12,13,12,13]')[matrix.group] || 5 }}", queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
