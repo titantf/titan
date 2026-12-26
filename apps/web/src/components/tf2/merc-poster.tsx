@@ -128,6 +128,7 @@ export function MercPoster({
 							<MercStill
 								className="absolute inset-0"
 								cls={spec.cls}
+								effect={spec.unusual}
 								label={title}
 								team={spec.team}
 							/>
@@ -151,7 +152,12 @@ export function MercPoster({
 					{state === "failed" && !offer ? (
 						<>
 							<div className="absolute inset-x-0 top-0 bottom-20">
-								<MercStill cls={spec.cls} label={title} team={spec.team} />
+								<MercStill
+									cls={spec.cls}
+									effect={spec.unusual}
+									label={title}
+									team={spec.team}
+								/>
 							</div>
 							<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
 								The 3D merc could not be drawn here. Your picks still work, and

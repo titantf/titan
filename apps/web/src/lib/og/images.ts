@@ -56,6 +56,8 @@ export interface PictureBox {
 	 * saturated and darkened to 62%, so the panel takes the picture's colours.
 	 */
 	backdrop?: boolean;
+	/** The edges fade out in an oval, for an effect cut off by its frame. */
+	fade?: boolean;
 	/** cover: fill the box and crop; contain: fit inside it, transparent. */
 	fit: "contain" | "cover";
 	/** jpeg for photos with no transparency (smaller), png otherwise. */
@@ -211,6 +213,12 @@ export async function pictures(
 	return Promise.all(boxes.map((box) => shrink(bytes, box)));
 }
 
+/** An oval as large as `box` that fades at its edge, to cut a picture with. */
+const oval = ({ height, width }: PictureBox): Buffer =>
+	Buffer.from(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><radialGradient id="f"><stop offset="0.78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><rect width="${width}" height="${height}" fill="url(#f)"/></svg>`
+	);
+
 async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 	try {
 		if (box.maxUpscale !== undefined) {
@@ -233,6 +241,7 @@ async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 				height: box.height,
 				width: box.width,
 			})
+			.composite(box.fade ? [{ blend: "dest-in", input: oval(box) }] : [])
 			.flatten(box.format === "jpeg" ? { background: "#111315" } : false);
 		const out =
 			box.format === "jpeg"

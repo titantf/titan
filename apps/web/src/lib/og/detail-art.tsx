@@ -9,20 +9,19 @@ import type { GuildFlag } from "@/components/guilds-hq/types";
 
 import { Backdrop, type Drawable, oneLine, shadow } from "./card-parts";
 import { QualityFill } from "./cards";
+import {
+	type DetailItem,
+	ItemTile,
+	itemArt,
+	tilePictures,
+} from "./detail-item";
 import { GRID_MAX, itemGrid, DETAIL_PANEL as WIDTH } from "./detail-layout";
 import { Mark, PanelMark, Tag } from "./frame";
 import { GuildFlagArt } from "./guild-flag";
 import { picture, pictures } from "./images";
-import { qualityFill } from "./layout";
 import { COLORS, OG_SIZE } from "./theme";
 
-/** An item picture on its quality colour ("rgb(...)" or "#rrggbb"). */
-export interface DetailItem {
-	color?: string | null;
-	src: string | null;
-	/** The picture has a wide empty edge (a small plant): cut it off. */
-	trim?: boolean;
-}
+export type { DetailItem } from "./detail-item";
 
 /** One player of a two-player card. */
 export interface DetailSide {
@@ -39,7 +38,12 @@ export type DetailArt =
 	| { kind: "none" }
 	| { kind: "cover"; src: string | null }
 	| { caption?: string; kind: "avatar"; src: string | null }
-	| { color?: string | null; kind: "item"; src: string | null }
+	| {
+			color?: string | null;
+			effect?: string;
+			kind: "item";
+			src: string | null;
+	  }
 	| { flag: GuildFlag; kind: "flag" }
 	| { caption?: string; items: DetailItem[]; kind: "items" }
 	| { kind: "versus"; sides: readonly [DetailSide, DetailSide] };
@@ -50,7 +54,6 @@ interface Panel {
 }
 
 const { height: HEIGHT } = OG_SIZE;
-const TILE = "#1c2023";
 const GAP = 16;
 /** Left edge of what sits on the panel, clear of its slant. */
 const LEFT = 84;
@@ -140,87 +143,12 @@ function Caption({ text }: { text: string }) {
 	);
 }
 
-async function itemPanel({ color, src, trim }: DetailItem): Promise<Panel> {
-	const art = await picture(src, {
-		fit: "contain",
-		format: "png",
-		height: 420,
-		trim,
-		width: 420,
-	});
-	if (!art) {
-		return markPanel();
-	}
-	return {
-		content: (
-			// biome-ignore lint/performance/noImgElement: satori draws <img>, not next/image.
-			<img
-				alt=""
-				height={420}
-				src={art}
-				style={{ left: 100, position: "absolute", top: 96 }}
-				width={420}
-			/>
-		),
-		panel: <QualityFill color={color ?? COLORS.brand} />,
-	};
+async function itemPanel(item: DetailItem): Promise<Panel> {
+	const content = await itemArt(item);
+	return content
+		? { content, panel: <QualityFill color={item.color ?? COLORS.brand} /> }
+		: markPanel();
 }
-
-/** One item picture on its colour, `size` wide. */
-function ItemTile({
-	color,
-	size,
-	src,
-}: {
-	color: string | null;
-	size: number;
-	src: string | null;
-}) {
-	const fill = color ? qualityFill(color) : null;
-	const inner = Math.round(size * 0.82);
-	return (
-		<div
-			style={{
-				alignItems: "center",
-				backgroundColor: fill?.mid ?? TILE,
-				...(fill
-					? {
-							backgroundImage: `linear-gradient(160deg, ${fill.mid}, ${fill.edge})`,
-						}
-					: {}),
-				borderRadius: Math.round(size * 0.11),
-				display: "flex",
-				height: size,
-				justifyContent: "center",
-				width: size,
-			}}
-		>
-			{src ? (
-				// biome-ignore lint/performance/noImgElement: satori draws <img>, not next/image.
-				<img alt="" height={inner} src={src} width={inner} />
-			) : (
-				<Mark color="#ffffff" height={Math.round(size * 0.5)} />
-			)}
-		</div>
-	);
-}
-
-const tilePictures = (items: readonly DetailItem[], size: number) => {
-	const inner = Math.round(size * 0.82);
-	return Promise.all(
-		items.map(async (item, i) => ({
-			color: item.color ?? null,
-			key: `${i}`,
-			src: await picture(item.src, {
-				fit: "contain",
-				format: "png",
-				height: inner,
-				trim: item.trim,
-				width: inner,
-			}),
-		}))
-	);
-};
 
 async function itemsPanel(
 	items: readonly DetailItem[],
@@ -254,8 +182,14 @@ async function itemsPanel(
 				}}
 			>
 				<div style={{ display: "flex", flexWrap: "wrap", gap: GAP, width }}>
-					{tiles.map(({ color, key, src }) => (
-						<ItemTile color={color} key={key} size={tile} src={src} />
+					{tiles.map(({ color, effect, key, src }) => (
+						<ItemTile
+							color={color}
+							effect={effect}
+							key={key}
+							size={tile}
+							src={src}
+						/>
 					))}
 				</div>
 				{caption ? <Caption text={caption} /> : null}
