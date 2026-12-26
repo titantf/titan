@@ -423,7 +423,7 @@ void Offers_Confirm(int client, const char[] info)
 	{
 		char about[288], charge[24];
 		Titan_FormatCredits(RoundFloat(CONTRACT_OVERDUE_CHARGE * 100.0), charge, sizeof(charge));
-		Format(about, sizeof(about), "%sLate turn-ins pay less.\nCancelling costs a fee.\n%s+ fee 2 days after due.", fee, charge);
+		Format(about, sizeof(about), "%sNot finished 2 days after\nit is due: %s+ fee.\nCancelling costs a fee.", fee, charge);
 		TitanMenu_SetTitle(menu, "Take this contract?", about);
 	}
 	menu.AddItem(info, "Yes, take it", enough ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
@@ -464,7 +464,7 @@ void Offers_Tutorial(int client)
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Contract market -> How it works");
 	panel.DrawItem("First come, first served\nA taken contract is gone.");
-	panel.DrawItem("Be on time\nLate turn-ins pay less.\nCancelling costs a fee.");
+	panel.DrawItem("Be on time\nNot finished 2 days after\nit is due: you pay a fee.\nCancelling costs a fee.");
 	panel.DrawItem("Back to the market");
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	for (int i = 0; i < 5; i++)

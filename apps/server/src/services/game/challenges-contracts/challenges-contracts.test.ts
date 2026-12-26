@@ -69,6 +69,8 @@ describe("challenges", () => {
 		expect(section.items[0]?.module).toBe("kill");
 		expect(section.items[0]?.filter.self?.classes).toEqual(["scout"]);
 		expect(section.items[1]?.goal).toBe(1000);
+		expect(section.items[0]?.reward).toContain("Name Tag");
+		expect(section.items[1]?.reward).toBeUndefined();
 		const again = await suite.sim.snapshot(A, {
 			etag: snap.etag ?? "",
 			sections: ["challenges"],

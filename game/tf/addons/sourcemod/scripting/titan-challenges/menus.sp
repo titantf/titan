@@ -389,7 +389,7 @@ static void Menus_BackToView(int client)
 
 /* ------------------------------ contract page ------------------------------- */
 
-/** One campaign contract: its whole name, pack, progress, time left, objectives and pin. */
+/** One campaign contract: its whole name, what to do, pack, progress, time left, reward, objectives and pin. */
 void Menus_Actions(int client, const char[] id)
 {
 	ChallengeSlot slot;
@@ -398,16 +398,19 @@ void Menus_Actions(int client, const char[] id)
 		Menus_BackToView(client);
 		return;
 	}
-	char about[480], tasks[256], packName[128], pack[64], extra[192], progress[16], goal[16], left[48];
+	char about[992], tasks[256], packName[128], pack[64], extra[256], progress[16], goal[16], left[48], what[224], pays[224];
 	Titan_WrapText(slot.name, about, sizeof(about), TITAN_MENU_WIDTH);
+	Packs_StepText(client, slot, what, sizeof(what), pays, sizeof(pays));
+	StrCat(about, sizeof(about), what);
 	Cache_CatalogName(slot.setId, slot.setName, packName, sizeof(packName));
 	TitanMenu_Fit(pack, sizeof(pack), packName, TITAN_MENU_WIDTH - 6);
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
 	Challenges_TimeLine(slot, left, sizeof(left));
-	FormatEx(extra, sizeof(extra), "\nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
+	FormatEx(extra, sizeof(extra), "\n \nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
 		slot.local ? "" : "\nNot on this map");
 	StrCat(about, sizeof(about), extra);
+	StrCat(about, sizeof(about), pays);
 	if (RewardLimit_Lines(client, extra, sizeof(extra)))
 	{
 		Format(extra, sizeof(extra), "\n \nNo reward now:\n%s", extra);
@@ -417,9 +420,10 @@ void Menus_Actions(int client, const char[] id)
 	StrCat(about, sizeof(about), tasks);
 
 	Menu menu = new Menu(Menus_ActionsHandler);
-	TitanMenu_SetTitle(menu, "Contracts -> Campaign contract", about);
+	Titan_MenuTitle(menu, "Contracts -> Campaign contract\n%s", about);
 	menu.AddItem(id, slot.pinned ? "Untrack (hide from side panel)" : "Track (show on side panel)");
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "campaign contract");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

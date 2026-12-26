@@ -70,6 +70,7 @@ function fromInfo(
 	| "guildContractId"
 	| "hard"
 	| "kind"
+	| "lateUnpaid"
 	| "level"
 	| "mode"
 	| "name"
@@ -91,6 +92,7 @@ function fromInfo(
 		...(guild ? { guildContractId: id } : {}),
 		hard: false,
 		kind: info.category,
+		...(info.player ? { lateUnpaid: true } : {}),
 		level: info.level,
 		mode: info.scoreGoal > 0 ? "score" : "tasks",
 		name: info.name,

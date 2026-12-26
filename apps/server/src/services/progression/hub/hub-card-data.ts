@@ -19,6 +19,8 @@ import {
 import { authorFor } from "../../game/challenges-contracts/guild-author";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import type { GuildPick } from "../../guilds/guild-picks";
+import { playerRewardViews } from "../../player-contracts/rewards";
+import { itemImages } from "./hub-parts";
 import { type TaskRules, taskRules } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
@@ -67,6 +69,24 @@ async function campaignsOf(
 	);
 }
 
+/**
+ * What the Workshop contracts among these pay. They have no reward rows
+ * (`contractRewardLists`): their author's pot pays, as the game shows it.
+ */
+async function workshopRewards(
+	infos: ReadonlyMap<string, ContractInfo>
+): Promise<Pick<Lookups, "images" | "rewards">> {
+	const workshop = [...infos].filter(([, info]) => info.player);
+	const rewards = new Map(
+		await Promise.all(
+			workshop.map(
+				async ([id, info]) => [id, await playerRewardViews(info.id)] as const
+			)
+		)
+	);
+	return { images: await itemImages([...rewards.values()].flat()), rewards };
+}
+
 /** The reads the cards start from; `cardData` waits for each on its own. */
 interface CardReads {
 	infos: Promise<Map<string, ContractInfo>>;
@@ -93,24 +113,37 @@ export async function cardData(
 	const unique = [
 		...new Map(contractIds.map((id) => [String(id), id])).values(),
 	];
-	const [infos, tasks, picks, campaigns, rewardLists, rules, guildAuthor] =
-		await Promise.all([
-			reads.infos,
-			reads.tasks,
-			reads.picks,
-			reads.infos.then(campaignsOf),
-			contractRewardLists(unique),
-			reads.tasks.then((rows) => taskRules([...rows.values()].flat())),
-			authorFor(SIDE_CONTRACT_AUTHOR, userId),
-		]);
-	const rewards = new Map(
-		[...rewardLists].map(([id, list]) => [id, list.map((r) => r.view)])
-	);
-	const images = new Map(
-		[...rewardLists.values()]
+	const [
+		infos,
+		tasks,
+		picks,
+		campaigns,
+		rewardLists,
+		workshop,
+		rules,
+		guildAuthor,
+	] = await Promise.all([
+		reads.infos,
+		reads.tasks,
+		reads.picks,
+		reads.infos.then(campaignsOf),
+		contractRewardLists(unique),
+		reads.infos.then(workshopRewards),
+		reads.tasks.then((rows) => taskRules([...rows.values()].flat())),
+		authorFor(SIDE_CONTRACT_AUTHOR, userId),
+	]);
+	const rewards = new Map([
+		...[...rewardLists].map(
+			([id, list]) => [id, list.map((r) => r.view)] as const
+		),
+		...workshop.rewards,
+	]);
+	const images = new Map([
+		...[...rewardLists.values()]
 			.flat()
-			.map(({ item }) => [String(item._id), item.image ?? ""])
-	);
+			.map(({ item }) => [String(item._id), item.image ?? ""] as const),
+		...workshop.images,
+	]);
 	const look: Lookups = {
 		...rules,
 		campaigns,

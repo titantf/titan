@@ -85,6 +85,7 @@ export const bulkDetailSchema = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("contracts"),
 		rewards: z.array(HubRewardSchema),
+		unpaid: z.array(z.string()).optional(),
 	}),
 	z.object({ kind: z.literal("lottery"), result: lotteryBatchResultSchema }),
 	z.object({ kind: z.literal("safe"), result: safeBatchResultSchema }),

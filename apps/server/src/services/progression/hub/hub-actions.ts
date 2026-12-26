@@ -124,11 +124,14 @@ export async function takeContract(
 	}
 }
 
-/** Claim the rewards of a finished contract run. */
+/**
+ * Claim the rewards of a finished contract run. `unpaid`: why a Workshop
+ * contract paid nothing (it is closed all the same).
+ */
 export async function claimContract(
 	userId: string,
 	runId: string
-): Promise<{ name: string; rewards: HubReward[] }> {
+): Promise<{ name: string; rewards: HubReward[]; unpaid?: string }> {
 	const result = await runSiteAction(
 		{
 			ledgerRef: { id: oid(runId), type: "ContractRun" },
@@ -138,7 +141,11 @@ export async function claimContract(
 		(ctx) => applyTurnIn(ctx, { runId })
 	);
 	const images = await itemImages(result.rewards);
-	return { name: result.name, rewards: hubRewardsOf(result.rewards, images) };
+	return {
+		name: result.name,
+		rewards: hubRewardsOf(result.rewards, images),
+		...(result.unpaid ? { unpaid: result.unpaid } : {}),
+	};
 }
 
 /**

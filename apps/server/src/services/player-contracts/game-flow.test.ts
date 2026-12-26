@@ -36,7 +36,8 @@ import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { contractOffers } from "../game/challenges-contracts/contract-offers";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer, type SimServer } from "../game/testing/sim";
-import { boardContracts } from "../progression/hub/hub-runs";
+import { claimContract } from "../progression/hub/hub-actions";
+import { boardContracts, heldContracts } from "../progression/hub/hub-runs";
 import { createPlayerContract } from "./create";
 import { takeBlockers } from "./game";
 import { takeFromEscrow } from "./money";
@@ -310,6 +311,8 @@ describe("player contracts in game", () => {
 		};
 		expect(await cardOf(bId)).toMatchObject({
 			lockedReason: null,
+			// $20 from the author's pot: it has no reward rows of its own.
+			rewards: [{ amount: 2000, kind: "credits" }],
 			status: "offered",
 		});
 		expect(await cardOf(authorId)).toMatchObject({
@@ -435,8 +438,17 @@ describe("player contracts in game", () => {
 		}
 		sim.flushCounters(B);
 		await sim.flush();
-		const turnIn = await emit("contracts.turnIn", B, { runId: active?.runId });
-		expect(turnIn.result?.status).toBe("applied");
+		const runId = String(active?.runId);
+		const { cards } = await heldContracts(bId, new Date());
+		expect(cards.find((c) => c.id === runId)).toMatchObject({
+			lateUnpaid: true,
+			status: "complete",
+		});
+		// The website is told why the claim paid nothing.
+		expect(await claimContract(String(bId), runId)).toMatchObject({
+			rewards: [],
+			unpaid: "Finished after the time limit: not paid.",
+		});
 		expect(await creditsOf(bId)).toBe(0);
 		await expectBalanced(pc._id);
 	});

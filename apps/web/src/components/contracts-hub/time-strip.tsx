@@ -19,7 +19,13 @@ import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { LocalTime } from "./hub-clock";
 import { type DisplayState, fractionDone, ms } from "./hub-model";
-import { endedLine, paceLine, spanText, VERDICT_WORDS } from "./hub-words";
+import {
+	endedLine,
+	finishedUnpaid,
+	paceLine,
+	spanText,
+	VERDICT_WORDS,
+} from "./hub-words";
 import type { HubContract } from "./types";
 
 const VERDICT_TONE: Record<PaceVerdict, string> = {
@@ -166,16 +172,29 @@ function Late({ contract, nowMs }: { contract: HubContract; nowMs: number }) {
 			<p className="text-muted-foreground text-xs">
 				Finish within {spanText(graceEnd - nowMs)}. After that a late fee of{" "}
 				<Credits cents={contract.lateFeeCents} /> is charged and the contract
-				ends. Once finished it is never charged.
+				ends. Once finished it is never charged
+				{contract.lateUnpaid
+					? ", but a Workshop contract finished late pays nothing."
+					: "."}
 			</p>
 		</>
 	);
 }
 
 function Ready({ contract }: { contract: HubContract }) {
+	const unpaid = finishedUnpaid(contract);
 	return (
 		<>
-			<Lead icon={<CircleCheckIcon aria-hidden="true" />} tone="text-success">
+			<Lead
+				icon={
+					unpaid ? (
+						<TriangleAlertIcon aria-hidden="true" />
+					) : (
+						<CircleCheckIcon aria-hidden="true" />
+					)
+				}
+				tone={unpaid ? "text-destructive" : "text-success"}
+			>
 				{contract.completedAt ? (
 					<RelativeTime date={contract.completedAt} prefix="Finished" />
 				) : (
@@ -183,8 +202,9 @@ function Ready({ contract }: { contract: HubContract }) {
 				)}
 			</Lead>
 			<p className="text-muted-foreground text-xs">
-				Claim it here or in game with !contracts. A finished contract is never
-				charged a late fee.
+				{unpaid
+					? "Finished after the time limit, so this Workshop contract pays nothing. Claiming only closes it. No late fee is charged."
+					: "Claim it here or in game with !contracts. A finished contract is never charged a late fee."}
 			</p>
 		</>
 	);
@@ -259,6 +279,12 @@ export function TimeStrip({
 		body = <Late contract={contract} nowMs={nowMs} />;
 	} else if (state === "ready") {
 		body = <Ready contract={contract} />;
+	} else if (state === "claimed" && finishedUnpaid(contract)) {
+		body = (
+			<p className="text-muted-foreground text-xs">
+				Closed without pay: it was finished after the time limit.
+			</p>
+		);
 	} else if (state === "claimed") {
 		body = (
 			<p className="text-muted-foreground text-xs">

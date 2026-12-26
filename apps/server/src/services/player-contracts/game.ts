@@ -138,11 +138,19 @@ interface TurnInRun {
 	userId: Id;
 }
 
+export interface TurnInResult {
+	name: string;
+	rewards: RewardView[];
+	skipped: string[];
+	/** Why nothing was paid. Unset: it paid. The website says it (the game reads `skipped`). */
+	unpaid?: string;
+}
+
 /** Nothing is paid: the run is closed and its slot offered again. */
 async function unpaid(ctx: EventCtx, pcId: Id, reason: string) {
 	await syncOffers(pcId, ctx.receivedAt, ctx.session);
 	ctx.audit({ playerContractUnpaid: reason });
-	return { rewards: [] as RewardView[], skipped: [reason] };
+	return { rewards: [] as RewardView[], skipped: [reason], unpaid: reason };
 }
 
 /**
@@ -172,7 +180,7 @@ export async function payPlayerTurnIn(
 	ctx: EventCtx,
 	run: TurnInRun,
 	info: Pick<ContractInfo, "id" | "name">
-): Promise<{ rewards: RewardView[]; skipped: string[] }> {
+): Promise<Omit<TurnInResult, "name">> {
 	const pc = await PlayerContractModel.findOne({ contractId: info.id }, null, {
 		session: ctx.session,
 	}).lean();

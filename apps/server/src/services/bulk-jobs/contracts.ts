@@ -24,7 +24,7 @@ async function turnIn(
 	userId: ObjectId,
 	runId: string,
 	session: Session
-): Promise<HubReward[]> {
+): Promise<{ rewards: HubReward[]; unpaid: string[] }> {
 	const ctx = await siteCtxIn(
 		{
 			ledgerRef: {
@@ -39,8 +39,11 @@ async function turnIn(
 	if (!ctx) {
 		throw new SiteActionError(404, "PROFILE_NOT_FOUND", "No profile");
 	}
-	const { rewards } = await applyTurnIn(ctx, { runId });
-	return hubRewardsOf(rewards, await itemImages(rewards));
+	const { name, rewards, unpaid } = await applyTurnIn(ctx, { runId });
+	return {
+		rewards: hubRewardsOf(rewards, await itemImages(rewards)),
+		unpaid: unpaid ? [`${name}: ${unpaid}`] : [],
+	};
 }
 
 const rewardKey = ({ item, kind }: HubReward) =>
@@ -62,6 +65,9 @@ function addRewards(
 
 const rewardsSoFar = ({ detail }: BulkJobRow): HubReward[] =>
 	detail?.kind === "contracts" ? detail.rewards : [];
+
+const unpaidSoFar = ({ detail }: BulkJobRow): string[] =>
+	(detail?.kind === "contracts" ? detail.unpaid : undefined) ?? [];
 
 /** The rewards that are items, for the drops list. */
 async function itemGains(
@@ -98,14 +104,18 @@ export const contractsHandler: BulkHandler = {
 		error instanceof DomainError && error.status < 500,
 	async work(job, _owner, runIds, session) {
 		const rewards: HubReward[] = [];
+		const unpaid = [...unpaidSoFar(job)];
 		for (const runId of runIds) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one query at a time
-			rewards.push(...(await turnIn(job.userId, runId, session)));
+			const paid = await turnIn(job.userId, runId, session);
+			rewards.push(...paid.rewards);
+			unpaid.push(...paid.unpaid);
 		}
 		return {
 			detail: {
 				kind: "contracts",
 				rewards: addRewards(rewardsSoFar(job), rewards),
+				...(unpaid.length > 0 ? { unpaid } : {}),
 			},
 			gains: await itemGains(rewards, session),
 		};

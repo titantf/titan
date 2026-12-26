@@ -25,7 +25,7 @@ import {
 	hasFixedRewards,
 } from "../../challenges/fixed-rewards";
 import { countsAtTime } from "../../challenges/newyear-show";
-import { isLive, unlockTime } from "../../challenges/rules";
+import { isLive, unescapeNewlines, unlockTime } from "../../challenges/rules";
 import { addGuildXp } from "../../guilds/xp";
 import { taskPot } from "../../item-rewards/campaign";
 import { refuseIdleLaw } from "../core/idle-server";
@@ -52,7 +52,7 @@ import {
 	sectionObjectives,
 } from "./challenge-objectives";
 import { targetsOf } from "./challenge-target";
-import { firstStepViews } from "./first-steps-section";
+import { stepViews } from "./first-steps-section";
 import {
 	type GameServerAt,
 	isStepOnHold,
@@ -141,6 +141,7 @@ async function activeRows(
 				challenge: challenge as ActiveRow["challenge"],
 				row: {
 					_id: row._id,
+					fixedRewards: row.fixedRewards,
 					objectiveProgress: row.objectiveProgress,
 					pinned: row.pinned,
 					progress: row.progress,
@@ -184,7 +185,7 @@ export async function loadChallengesSection(
 		map,
 		tags: ctx.server.tags,
 	});
-	const firstSteps = await firstStepViews(rows);
+	const stepTexts = await stepViews(rows);
 	return {
 		...(await sectionRewardLimit(ctx.userId, now)),
 		items: rows.map(({ challenge, row, set }) => {
@@ -200,7 +201,11 @@ export async function loadChallengesSection(
 				categoryId: String(set.categoryId),
 				challengeId: String(challenge._id),
 				expiresAt: unix(set.expiresAt),
-				...firstSteps.get(String(row._id)),
+				...(law.description && {
+					// The game drops a line break: the words around it would touch.
+					task: unescapeNewlines(law.description).replaceAll("\n", " "),
+				}),
+				...stepTexts.get(String(row._id)),
 				filter: law.filter,
 				goal: Math.max(0, Math.floor(challenge.points)),
 				id: String(row._id),

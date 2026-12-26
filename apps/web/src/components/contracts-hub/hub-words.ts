@@ -124,6 +124,15 @@ export function endedLine(c: HubContract): string {
 	}
 }
 
+/** A Workshop contract finished after its time limit: the claim pays nothing. */
+export const finishedUnpaid = (
+	c: Pick<HubContract, "completedAt" | "deadline" | "lateUnpaid">
+): boolean =>
+	c.lateUnpaid === true &&
+	c.completedAt !== null &&
+	c.deadline !== null &&
+	Date.parse(c.completedAt) > Date.parse(c.deadline);
+
 /** What dropping costs, said before the player confirms. */
 export function dropWords(
 	c: HubContract,

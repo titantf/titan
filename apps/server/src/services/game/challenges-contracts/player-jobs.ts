@@ -9,12 +9,13 @@
 // A workshop contract task can be limited to some servers (#1003): any other
 // server gets a filter that never matches and its counters are ignored.
 import type { mongoose } from "@hype/db";
-import type { LawFilter, RewardView } from "@hype/game-contract";
+import type { LawFilter } from "@hype/game-contract";
 
 import { featureOn } from "../../../lib/feature-gate";
 import {
 	acceptPlayerContract,
 	payPlayerTurnIn,
+	type TurnInResult,
 } from "../../player-contracts/game";
 import { taskCountsOn } from "../../player-contracts/targets";
 import type { EventCtx } from "../core/registry";
@@ -85,7 +86,7 @@ export async function turnInPlayerJob(
 		userId: Id;
 	},
 	info: Pick<ContractInfo, "id" | "name">
-): Promise<{ name: string; rewards: RewardView[]; skipped: string[] }> {
+): Promise<TurnInResult> {
 	rejectWhenOff(ctx);
 	const paid = await payPlayerTurnIn(ctx, run, info);
 	return { name: info.name, ...paid };

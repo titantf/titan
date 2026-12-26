@@ -90,19 +90,20 @@ static void Menu_Slots(int client, char[] out, int maxlen)
 	}
 }
 
+/** "1,000 XP + 50 Pass XP + 25 Gems": all that it pays, as on titan.tf. */
 static void Menu_Reward(int index, char[] out, int maxlen)
 {
-	char xp[16];
+	char xp[16], gems[16];
 	QL_Number(g_Quest[index].rewardXp, xp, sizeof(xp));
+	QL_Number(g_Quest[index].rewardGems, gems, sizeof(gems));
+	FormatEx(out, maxlen, "%s XP", xp);
 	if (g_Quest[index].rewardBattlepassXp > 0)
 	{
-		Format(out, maxlen, "%s XP + %d Pass XP", xp, g_Quest[index].rewardBattlepassXp);
+		Format(out, maxlen, "%s + %d Pass XP", out, g_Quest[index].rewardBattlepassXp);
 	}
-	else
+	if (g_Quest[index].rewardGems > 0)
 	{
-		char gems[16];
-		QL_Number(g_Quest[index].rewardGems, gems, sizeof(gems));
-		Format(out, maxlen, "%s XP + %s Gems", xp, gems);
+		Format(out, maxlen, "%s + %s Gems", out, gems);
 	}
 }
 

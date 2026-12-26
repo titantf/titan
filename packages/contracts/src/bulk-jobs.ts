@@ -138,7 +138,8 @@ export interface BulkJobList {
 export type BulkDetail =
 	| { kind: "cards"; used: CraftBatchItem[] }
 	| { kind: "collection"; skipped: AutoSlotSkipped[]; xp: number }
-	| { kind: "contracts"; rewards: HubReward[] }
+	/** `unpaid`: each contract that was closed without pay, with why. */
+	| { kind: "contracts"; rewards: HubReward[]; unpaid?: string[] }
 	| { kind: "lottery"; result: LotteryBatchResult }
 	| { kind: "safe"; result: SafeBatchResult };
 

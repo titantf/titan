@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	dropWords,
+	finishedUnpaid,
 	paceLine,
 	rewardsLine,
 	rewardText,
@@ -93,6 +94,21 @@ describe("spanText", () => {
 			"starts: 3\u00a0d."
 		);
 		expect(spanText(0)).toBe("0\u00a0s");
+	});
+});
+
+describe("finishedUnpaid", () => {
+	const run = {
+		completedAt: "2026-12-26T10:00:01.000Z",
+		deadline: "2026-12-26T10:00:00.000Z",
+		lateUnpaid: true,
+	};
+
+	test("only a Workshop contract finished after its time limit", () => {
+		expect(finishedUnpaid(run)).toBe(true);
+		expect(finishedUnpaid({ ...run, completedAt: run.deadline })).toBe(false);
+		expect(finishedUnpaid({ ...run, completedAt: null })).toBe(false);
+		expect(finishedUnpaid({ ...run, lateUnpaid: undefined })).toBe(false);
 	});
 });
 

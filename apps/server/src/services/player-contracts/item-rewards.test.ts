@@ -33,6 +33,7 @@ import type { App } from "../../app";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { createSimServer, type SimServer } from "../game/testing/sim";
 import { payFromPot } from "../item-rewards/pot";
+import { boardContracts, heldContracts } from "../progression/hub/hub-runs";
 import { createPlayerContract } from "./create";
 import { toLedger } from "./dto";
 import { rewardItemsFor } from "./items";
@@ -332,7 +333,20 @@ describe("paying the items", () => {
 
 	test("a contract that pays only items works from accept to settlement", async () => {
 		const { authorId, bId, itemId, pc } = await liveItemJob(0);
+		// The contracts page shows what it pays, on offer and once taken.
+		const shown = [
+			{ amount: 2, item: { id: String(itemId) }, kind: "item" as const },
+		];
+		const now = new Date();
+		const board = await boardContracts({ level: 5, userId: bId }, now);
+		expect(
+			board.cards.find((c) => c.id === String(pc.contractId))
+		).toMatchObject({ rewards: shown });
 		const runId = await finishJob(B, pc.contractId);
+		const held = await heldContracts(bId, new Date());
+		expect(held.cards.find((c) => c.id === runId)).toMatchObject({
+			rewards: shown,
+		});
 		sim.emit("contracts.turnIn", B, { runId }, { immediate: true });
 		const out = await sim.flush();
 		const paid = out.responses[0]?.body?.results[0];
