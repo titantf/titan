@@ -4,10 +4,14 @@
 // WAL checkpoint had to copy, about 1 ms each: a freeze of up to a second (#2587).
 // Needs Store_Prepare and Store_Exec (store.sp).
 
-/** The statement that writes one flat value (null when SQLite is unusable). A row that is already so stays untouched. */
+/**
+ * The statement that writes one flat value (null when SQLite is unusable). A row
+ * that is already so stays untouched. A changed one is updated where it is:
+ * INSERT OR REPLACE moved it to a new page and wrote its index page too.
+ */
 DBStatement SnapRows_PrepareInsert()
 {
-	return Store_Prepare("INSERT OR REPLACE INTO snapshot_values (steamid, path, value) SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM snapshot_values WHERE steamid = ?1 AND path = ?2 AND value = ?3)");
+	return Store_Prepare("INSERT INTO snapshot_values (steamid, path, value) VALUES (?, ?, ?) ON CONFLICT(steamid, path) DO UPDATE SET value = excluded.value WHERE snapshot_values.value <> excluded.value");
 }
 
 void SnapRows_Insert(DBStatement ins, const char[] steamid, const char[] path, const char[] value)

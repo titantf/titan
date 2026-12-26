@@ -116,7 +116,9 @@ void Test_Same()
 
 void Test_Changed()
 {
+	int place = Number("SELECT rowid FROM snapshot_values WHERE path = 'pay.b'");
 	AssertEq("one changed, one new, one gone", Replace(PLAYER, "pay", "pay.a=1 pay.b=3 pay.d=4"), 3);
+	AssertEq("the changed row stays in its place", Number("SELECT rowid FROM snapshot_values WHERE path = 'pay.b'"), place);
 	AssertRows("the new section", PLAYER, "pay.a=1 pay.b=3 pay.d=4");
 }
 
