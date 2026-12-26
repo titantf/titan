@@ -14,6 +14,7 @@ import {
 	passWhen,
 	qualityRank,
 	tierState,
+	tiersWithXp,
 	tierWords,
 	topRewards,
 } from "./campaign-look";
@@ -99,6 +100,8 @@ describe("counts and progress", () => {
 		expect(passProgress(2, 4)).toBe(50);
 		expect(passProgress(9, 4)).toBe(100);
 		expect(passProgress(1, 0)).toBe(0);
+		expect(tiersWithXp(2, { xp: 40, xpPerLevel: 100 })).toBe(2.4);
+		expect(tiersWithXp(2, { xp: 0, xpPerLevel: 100 })).toBe(2);
 	});
 
 	test("top rewards: rarest first, one per name (its first tier)", () => {

@@ -231,8 +231,14 @@ export const QUARTERS = [
 ] as const;
 export type QuarterId = (typeof QUARTERS)[number]["id"];
 
-export function quarterRange(id: QuarterId, year = new Date().getFullYear()) {
+/**
+ * The running or next quarter of that name: a quarter that is over this year
+ * is next year's, so in December "Q1" is the coming January to March.
+ */
+export function quarterRange(id: QuarterId, now = new Date()) {
 	const q = QUARTERS.find((x) => x.id === id) ?? QUARTERS[0];
+	const over = now >= new Date(now.getFullYear(), q.start + 3, 1);
+	const year = now.getFullYear() + (over ? 1 : 0);
 	return {
 		from: new Date(year, q.start, 1),
 		to: new Date(year, q.start + 3, 1, 0, 0, -1),

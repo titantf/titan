@@ -155,13 +155,12 @@ function Battlepass({ campaign }: { campaign: CampaignSummary }) {
 						Level {progress.level} of {maxLevel}
 					</Text>
 					<ProgressBar
-						goal={progress.maxSwords}
-						label={`Swords toward level ${progress.level + 1}`}
-						progress={progress.swords}
+						goal={progress.xpPerLevel}
+						label={`XP toward level ${progress.level + 1}`}
+						progress={progress.xp}
 					/>
 					<Text className="text-muted text-xs">
-						{formatNumber(progress.swords)} / {formatNumber(progress.maxSwords)}{" "}
-						swords
+						{formatNumber(progress.xp)} / {formatNumber(progress.xpPerLevel)} XP
 						{next && next.items.length > 0
 							? ` · next: ${next.items.map((i) => i.name).join(", ")}`
 							: ""}

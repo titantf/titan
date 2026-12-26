@@ -10,6 +10,7 @@ import {
 	formatShortDay,
 	joinLine,
 	onDay,
+	quarterRange,
 	whenLines,
 } from "./utils";
 
@@ -82,5 +83,24 @@ describe("an event without sign-up", () => {
 		expect(joinLine(allDay, start + 3_600_000)).toBe(
 			"No sign-up needed. Join now."
 		);
+	});
+});
+
+describe("quarterRange", () => {
+	const december = new Date(2026, 11, 26, 16);
+
+	test("a quarter that is over is the one of next year", () => {
+		expect(quarterRange("Q1", december)).toEqual({
+			from: new Date(2027, 0, 1),
+			to: new Date(2027, 2, 31, 23, 59, 59),
+		});
+		expect(quarterRange("Q3", december).from).toEqual(new Date(2027, 6, 1));
+	});
+
+	test("the running quarter and the ones to come are this year's", () => {
+		expect(quarterRange("Q4", december).from).toEqual(new Date(2026, 9, 1));
+		const newYear = new Date(2027, 0, 1);
+		expect(quarterRange("Q1", newYear).from).toEqual(newYear);
+		expect(quarterRange("Q4", newYear).from).toEqual(new Date(2027, 9, 1));
 	});
 });

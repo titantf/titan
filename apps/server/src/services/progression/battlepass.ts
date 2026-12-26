@@ -26,6 +26,7 @@ import {
 	MAX_SWORDS,
 	ProfileModel,
 } from "@hype/db";
+import { BATTLEPASS } from "@hype/game-contract";
 
 interface CampaignLean {
 	_id: mongoose.Types.ObjectId;
@@ -124,6 +125,8 @@ async function progressFor(
 			level: row.level ?? 0,
 			maxSwords: MAX_SWORDS,
 			swords: Math.min(MAX_SWORDS, row.swords ?? 0),
+			xp: row.xp ?? 0,
+			xpPerLevel: BATTLEPASS.xpPerLevel,
 		};
 	}
 	// No BattlepassProgress row yet: fall back to the imported legacy columns
@@ -143,6 +146,8 @@ async function progressFor(
 		level: Math.max(legacy?.level ?? 0, statLevel),
 		maxSwords: MAX_SWORDS,
 		swords: Math.min(MAX_SWORDS, Math.max(0, legacy?.swords ?? 0)),
+		xp: 0,
+		xpPerLevel: BATTLEPASS.xpPerLevel,
 	};
 }
 

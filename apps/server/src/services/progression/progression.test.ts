@@ -10,6 +10,7 @@ import {
 } from "bun:test";
 import {
 	ActivityModel,
+	BattlepassProgressModel,
 	BattlepassRewardModel,
 	CampaignModel,
 	ContractModel,
@@ -391,7 +392,27 @@ describe("quests and battle pass views", () => {
 			image: "/assets/images/items/x.png",
 			name: "Red 'Hat'",
 		});
-		expect(detail?.progress).toEqual({ level: 2, maxSwords: 10, swords: 0 });
+		expect(detail?.progress).toEqual({
+			level: 2,
+			maxSwords: 10,
+			swords: 0,
+			xp: 0,
+			xpPerLevel: 100,
+		});
+
+		// A row of the season's own XP: what the next level still needs shows.
+		await BattlepassProgressModel.create({
+			campaignId: campaign._id,
+			level: 2,
+			userId,
+			xp: 40,
+		});
+		const played = await getBattlepass("killingcamp", userId);
+		expect(played?.progress).toMatchObject({
+			level: 2,
+			xp: 40,
+			xpPerLevel: 100,
+		});
 
 		await CampaignModel.updateOne({ _id: campaign._id }, { enabled: false });
 		expect(await getBattlepass("killingcamp", null)).toBeNull();
@@ -408,7 +429,13 @@ describe("quests and battle pass views", () => {
 			campaignProgress: { springoffensive: { level: 4, swords: 7 } },
 		});
 		const detail = await getBattlepass("springoffensive", userId);
-		expect(detail?.progress).toEqual({ level: 4, maxSwords: 10, swords: 7 });
+		expect(detail?.progress).toEqual({
+			level: 4,
+			maxSwords: 10,
+			swords: 7,
+			xp: 0,
+			xpPerLevel: 100,
+		});
 
 		// The two original campaigns: level from stats, swords from campaignProgress.
 		await CampaignModel.create({
@@ -422,6 +449,12 @@ describe("quests and battle pass views", () => {
 			stats: { battlepassTourOfDestruction: 6 },
 		});
 		const tour = await getBattlepass("tourofdestruction", veteran);
-		expect(tour?.progress).toEqual({ level: 6, maxSwords: 10, swords: 10 });
+		expect(tour?.progress).toEqual({
+			level: 6,
+			maxSwords: 10,
+			swords: 10,
+			xp: 0,
+			xpPerLevel: 100,
+		});
 	});
 });

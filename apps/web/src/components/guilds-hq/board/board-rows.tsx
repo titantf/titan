@@ -91,9 +91,9 @@ function Row({
 					/>
 				) : null}
 				<span className="min-w-0">
-					{/* "Open" goes under a name that has no room beside it. */}
-					<span className="flex min-w-0 flex-wrap items-center gap-x-2">
-						<GuildName flag={row.guild} />
+					{/* "Open" goes under a name that has no room beside it, in line with the tag. */}
+					<span className="flex min-w-0 flex-wrap items-center gap-x-2 pl-7">
+						<GuildName className="-ml-7" flag={row.guild} />
 						{mine ? (
 							<span className="shrink-0 text-muted-foreground text-xs">
 								yours

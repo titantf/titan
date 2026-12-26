@@ -240,7 +240,11 @@ export interface BattlepassLevel {
 export interface BattlepassProgressView {
 	level: number;
 	maxSwords: number;
+	/** Of the old campaigns; nothing gives swords on a season's pass. */
 	swords: number;
+	/** Battle pass XP towards the next level. */
+	xp: number;
+	xpPerLevel: number;
 }
 
 export interface BattlepassDetail {

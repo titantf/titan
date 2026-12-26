@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ShelfRank } from "@/components/site/shelf";
+import { longestWord } from "@/lib/longest-word";
 
 import { creatorsLine, formatHours, playersNowLabel } from "../shared/format";
 import { MapCover } from "../shared/map-cover";
@@ -185,6 +186,27 @@ function SortedLine({ map, sort }: { map: CardMap; sort?: MapSort }) {
 	return <PlayLine during="in 30 days" seconds={map.last30.secondsPlayed} />;
 }
 
+/** The name never breaks inside a word: it shrinks until its longest word fits (under 0.9em a letter). */
+function MapTitle({ map }: { map: CardMap }) {
+	return (
+		<div className="@container min-w-0 flex-1">
+			<h3
+				className="line-clamp-4 break-words font-display font-extrabold text-[length:clamp(10px,calc(100cqi/(var(--longest)*0.9)),15px)] uppercase leading-tight lg:text-[length:clamp(10px,calc(100cqi/(var(--longest)*0.9)),18px)]"
+				style={{ "--longest": longestWord(map.title) } as CSSProperties}
+			>
+				<Link
+					className="outline-none after:absolute after:inset-0 focus-visible:underline"
+					href={mapHref(map.name)}
+					prefetch={false}
+					title={map.title}
+				>
+					{map.title}
+				</Link>
+			</h3>
+		</div>
+	);
+}
+
 /**
  * One map on the wall or in a row: the cover picture is most of the card, then
  * the title in the display face, rating, the number it is sorted by and the
@@ -242,16 +264,7 @@ export function MapCard({
 				<div className="min-w-0">
 					<div className="flex items-center gap-1.5">
 						{rank ? <ShelfRank rank={rank} /> : null}
-						<h3 className="line-clamp-3 min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
-							<Link
-								className="outline-none after:absolute after:inset-0 focus-visible:underline"
-								href={mapHref(map.name)}
-								prefetch={false}
-								title={map.title}
-							>
-								{map.title}
-							</Link>
-						</h3>
+						<MapTitle map={map} />
 					</div>
 					{map.title.toLowerCase() === map.name.toLowerCase() ? null : (
 						<p className="truncate text-muted-foreground text-xs">{map.name}</p>

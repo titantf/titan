@@ -9,6 +9,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type {
 	BattlepassLevel,
+	BattlepassProgressView,
 	CampaignSummary,
 	RewardItem,
 } from "@/components/progression/types";
@@ -93,6 +94,16 @@ export function passProgress(reached: number, maxLevel: number): number {
 	}
 	return Math.min(100, Math.max(0, (reached / maxLevel) * 100));
 }
+
+/**
+ * The tiers reached with the part of the next one its XP makes, for the bar:
+ * tier 2 with 40 of 100 XP is 2.4.
+ */
+export const tiersWithXp = (
+	reached: number,
+	{ xp, xpPerLevel }: Pick<BattlepassProgressView, "xp" | "xpPerLevel">
+): number =>
+	xpPerLevel > 0 ? reached + Math.min(1, xp / xpPerLevel) : reached;
 
 /** Every reward on the pass. */
 export const countRewards = (levels: readonly BattlepassLevel[]): number =>
