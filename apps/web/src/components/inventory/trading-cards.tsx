@@ -45,6 +45,7 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { useListUrl } from "@/components/site/list-url";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { CardSetBadge } from "./card-set-badge";
@@ -114,11 +115,16 @@ export function TradingCards({ query }: { query: string }) {
 		queryKey: [...INVENTORY_KEY, "cards"],
 	});
 
+	const craftKeys = useAttemptKeys();
 	const craft = useMutation({
 		mutationFn: (seriesId: number) =>
-			api.post<{ rewards: CraftReward[] }>("/api/inventory/cards/craft", {
-				series: seriesId,
-			}),
+			sendAttempt(craftKeys, seriesId, (init) =>
+				api.post<{ rewards: CraftReward[] }>(
+					"/api/inventory/cards/craft",
+					{ series: seriesId },
+					init
+				)
+			),
 		onError: toastError,
 		onSuccess: (res) => {
 			setRevealed(new Set());

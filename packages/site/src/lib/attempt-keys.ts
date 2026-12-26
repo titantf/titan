@@ -66,6 +66,27 @@ export function useAttemptKeys(): AttemptKeys {
 
 const SINGLE = "attempt";
 
+/**
+ * Sends `payload` with the key of its attempt. Without an answer the key
+ * stays, so the next press repeats this attempt instead of paying again.
+ */
+export async function sendAttempt<T>(
+	keys: AttemptKeys,
+	payload: unknown,
+	send: (init: { idempotencyKey: string }) => Promise<T>
+): Promise<T> {
+	try {
+		const answer = await send({
+			idempotencyKey: keys.keyFor(SINGLE, payload),
+		});
+		keys.done(SINGLE);
+		return answer;
+	} catch (error) {
+		keys.settle(SINGLE, error);
+		throw error;
+	}
+}
+
 /** One attempt at a time (a form): `keyFor(body)`, `settle(error)`, `reset()`. */
 export function useAttemptKey() {
 	const keys = useAttemptKeys();

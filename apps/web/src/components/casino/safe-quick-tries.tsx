@@ -14,6 +14,7 @@ import {
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { SAFE_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { countLabel } from "./format";
@@ -49,12 +50,14 @@ export function QuickTries({
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [count, setCount] = useState(0);
+	const keys = useAttemptKeys();
 	const batch = useMutation({
-		mutationFn: (n: number) =>
-			api.post<SafeBatchResult>("/api/casino/safe/try-batch", {
-				count: n,
-				safeId,
-			}),
+		mutationFn: (n: number) => {
+			const body = { count: n, safeId };
+			return sendAttempt(keys, body, (init) =>
+				api.post<SafeBatchResult>("/api/casino/safe/try-batch", body, init)
+			);
+		},
 		onError: (error) => {
 			toast.error(
 				error instanceof ApiError && error.status === 401

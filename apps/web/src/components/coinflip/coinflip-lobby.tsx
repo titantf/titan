@@ -31,6 +31,7 @@ import { QueryError } from "@/components/site/query-state";
 import { CommentCount } from "@/components/social/comment-count";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { COINFLIP_LOBBY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -128,13 +129,14 @@ function NewCoinflipDialog({
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [pending, setPending] = useState<Side | null>(null);
+	const createKeys = useAttemptKeys();
 
 	const create = async (side: Side, coins: number) => {
 		setPending(side);
 		try {
-			const res = await api.post<CreateCoinflipResult>(
-				"/api/coinflip/coinflips",
-				{ coins, side }
+			const body = { coins, side };
+			const res = await sendAttempt(createKeys, body, (init) =>
+				api.post<CreateCoinflipResult>("/api/coinflip/coinflips", body, init)
 			);
 			toast.success(
 				`Coinflip #${res.number} created for ${coinsText(res.coins)}`

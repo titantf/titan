@@ -20,8 +20,8 @@ export interface WebhookDeps {
 }
 
 class DiscordError extends Error {
-	constructor(status: number) {
-		super(`discord answered ${status}`);
+	constructor(message: string) {
+		super(message);
 		this.name = "DiscordError";
 	}
 }
@@ -52,9 +52,22 @@ export const canDefer = (i: Interaction): i is Deferrable =>
 	typeof i.application_id === "string" &&
 	SNOWFLAKE.test(i.application_id);
 
+/** `send()`, or null when Discord was not reached or gave no answer in time. */
+async function answerOf(
+	send: () => Promise<Response>
+): Promise<Response | null> {
+	try {
+		return await send();
+	} catch {
+		// Dropped on purpose: a fetch error can name the URL, and so the token.
+		return null;
+	}
+}
+
 /**
  * Replaces the deferred reply of `i`, retrying what Discord says is worth
- * retrying. A plain object is sent as JSON, a form as it is (files). `body`
+ * retrying and a connection that broke: the member is left on "thinking"
+ * otherwise. Setting the same reply twice does no harm. A plain object is sent as JSON, a form as it is (files). `body`
  * is called once per attempt: a form can be read only once.
  */
 export async function editReply(
@@ -71,17 +84,26 @@ export async function editReply(
 		const content = body();
 		const form = content instanceof FormData;
 		// biome-ignore lint/performance/noAwaitInLoops: each attempt waits for the one before it
-		const res = await doFetch(url, {
-			body: form ? content : JSON.stringify(content),
-			headers: form ? {} : { "Content-Type": "application/json" },
-			method: "PATCH",
-			signal: AbortSignal.timeout(10_000),
-		});
-		if (res.ok) {
+		const res = await answerOf(() =>
+			doFetch(url, {
+				body: form ? content : JSON.stringify(content),
+				headers: form ? {} : { "Content-Type": "application/json" },
+				method: "PATCH",
+				signal: AbortSignal.timeout(10_000),
+			})
+		);
+		if (res?.ok) {
 			await res.body?.cancel();
 			return;
 		}
 		const last = attempt >= ATTEMPTS;
+		if (!res) {
+			if (last) {
+				throw new DiscordError("discord was not reached");
+			}
+			await sleep(NOT_YET_MS);
+			continue;
+		}
 		if (res.status === 429 && !last) {
 			await sleep(await retryAfterMs(res));
 			continue;
@@ -91,7 +113,7 @@ export async function editReply(
 			await sleep(NOT_YET_MS);
 			continue;
 		}
-		throw new DiscordError(res.status);
+		throw new DiscordError(`discord answered ${res.status}`);
 	}
 }
 

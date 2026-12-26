@@ -222,19 +222,22 @@ describe("POST /guild/accept", () => {
 		await BanModel.deleteOne({ _id: ban._id });
 	});
 
-	test("joins with the open invite, once", async () => {
-		expect((await accept("fix", ID.hidden)).body).toEqual({
+	test("joins with the open invite, once; a second try says they are in (#2205)", async () => {
+		const joined = {
 			name: "Fixture Guild",
-			status: "joined",
+			status: "joined" as const,
 			tag: "FIX",
-		});
+		};
+		expect((await accept("fix", ID.hidden)).body).toEqual(joined);
 		expect(await isMember()).toBe(true);
 		expect(
 			await GuildPendingModel.exists({ userId: userIds.Hidden })
 		).toBeNull();
-		expect((await accept("FIX", ID.hidden)).body).toEqual({
-			status: "no_invite",
-		});
+		// The first answer got lost on its way to the bot: they try again.
+		expect((await accept("FIX", ID.hidden)).body).toEqual(joined);
+		expect(
+			await GuildMemberModel.countDocuments({ userId: userIds.Hidden })
+		).toBe(1);
 	});
 
 	test("in another guild: the website's reason", async () => {

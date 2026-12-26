@@ -37,7 +37,8 @@ interface Sent {
 
 function setup(
 	opts: {
-		answers?: number[];
+		/** Statuses in order; null: the connection breaks. */
+		answers?: (number | null)[];
 		maxPending?: number;
 		render?: CardRenderer["render"];
 	} = {}
@@ -50,9 +51,10 @@ function setup(
 		apiBase: API,
 		fetch: ((url: string, init?: RequestInit) => {
 			sent.push({ body: init?.body, method: init?.method, url });
-			return Promise.resolve(
-				new Response(null, { status: answers.shift() ?? 200 })
-			);
+			const status = answers.length > 0 ? answers.shift() : 200;
+			return status === null
+				? Promise.reject(new Error(`socket closed: ${url}`))
+				: Promise.resolve(new Response(null, { status }));
 		}) as unknown as typeof fetch,
 		log: (level, msg, fields) =>
 			logs.push(`${level} ${msg} ${JSON.stringify(fields)}`),
@@ -166,6 +168,29 @@ describe("card replies", () => {
 		expect(sent).toHaveLength(3);
 		expect(sleeps).toEqual([600, 600]);
 		expect(sent.every((s) => s.body instanceof FormData)).toBe(true);
+	});
+
+	test("a broken connection is tried again, and the card still arrives", async () => {
+		const { delivery, logs, run, sent, sleeps } = setup({
+			answers: [null, null, 200],
+		});
+		await run(command("leaderboard", ID.nobody, undefined, withToken));
+		await delivery.drain();
+		expect(sent).toHaveLength(3);
+		expect(sleeps).toEqual([600, 600]);
+		expect(sent.every((s) => s.body instanceof FormData)).toBe(true);
+		expect(logs).toEqual([]);
+	});
+
+	test("Discord out of reach: four tries for the card and four for the embed, no token logged", async () => {
+		const { delivery, logs, run, sent } = setup({
+			answers: new Array(8).fill(null),
+		});
+		await run(command("leaderboard", ID.nobody, undefined, withToken));
+		await delivery.drain();
+		expect(sent).toHaveLength(8);
+		expect(logs.join("\n")).toContain("discord was not reached");
+		expect(logs.join("\n")).not.toContain(TOKEN);
 	});
 
 	test("a failed render sends the embed instead, and logs no token", async () => {
