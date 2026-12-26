@@ -5,7 +5,9 @@
 // - !setspawn inside the enemy spawn room (or next to an enemy spawn point) is
 //   refused; an accepted spot gets a "!clearspawn" hint;
 // - a player teleported into the enemy spawn by a saved spot (set by staff, or
-//   saved before a team change) gets the spot cleared and respawns normally.
+//   saved before a team change) gets the spot cleared and respawns normally;
+// - a name that fits nobody or several players is answered here: that plugin
+//   uses SourceMod's phrases for it without loading them, so it only errors.
 // Only command listeners: nothing happens on a server without that plugin.
 
 #define SETSPAWN_NEAR_SPAWN 192.0
@@ -100,8 +102,7 @@ public void Setspawn_Hint(int userid)
 
 public Action Setspawn_OnSetPlayer(int client, const char[] command, int argc)
 {
-	Setspawn_MarkTargets(client, "sm_setplayerspawn", argc, true);
-	return Plugin_Continue;
+	return Setspawn_MarkTargets(client, "sm_setplayerspawn", argc, true);
 }
 
 public Action Setspawn_OnClear(int client, const char[] command, int argc)
@@ -115,26 +116,36 @@ public Action Setspawn_OnClear(int client, const char[] command, int argc)
 
 public Action Setspawn_OnClearPlayer(int client, const char[] command, int argc)
 {
-	Setspawn_MarkTargets(client, "sm_clearplayerspawn", argc, false);
-	return Plugin_Continue;
+	return Setspawn_MarkTargets(client, "sm_clearplayerspawn", argc, false);
 }
 
-static void Setspawn_MarkTargets(int client, const char[] command, int argc, bool saved)
+/** Notes whose spot changes. Handled = no such player: the answer was given here. */
+static Action Setspawn_MarkTargets(int client, const char[] command, int argc, bool saved)
 {
-	if (argc < 1 || (client > 0 && !Setspawn_CanUse(client, command)))
+	if (argc < 1 || !CommandExists(command) || (client > 0 && !Setspawn_CanUse(client, command)))
 	{
-		return;
+		return Plugin_Continue;
 	}
 	char pattern[MAX_TARGET_LENGTH];
 	GetCmdArg(1, pattern, sizeof(pattern));
 	int targets[MAXPLAYERS];
 	char name[MAX_TARGET_LENGTH];
 	bool ml;
-	int count = ProcessTargetString(pattern, client, targets, sizeof(targets), COMMAND_FILTER_NO_BOTS, name, sizeof(name), ml);
+	// No filter, as in that plugin, so both find the same players.
+	int count = ProcessTargetString(pattern, client, targets, sizeof(targets), 0, name, sizeof(name), ml);
+	if (count <= 0)
+	{
+		ReplyToTargetError(client, count);
+		return Plugin_Handled;
+	}
 	for (int i = 0; i < count; i++)
 	{
-		g_bSetspawnSaved[targets[i]] = saved;
+		if (!IsFakeClient(targets[i]))
+		{
+			g_bSetspawnSaved[targets[i]] = saved;
+		}
 	}
+	return Plugin_Continue;
 }
 
 public void Setspawn_OnSpawn(Event event, const char[] name, bool dontBroadcast)
