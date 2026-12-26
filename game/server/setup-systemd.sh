@@ -127,3 +127,10 @@ systemctl restart titan-mapfetch.service titan-stac-watch.service
 systemctl start titan-tf2-update.timer titan-tf2-restart.path
 sh "$G/server/console-feed-install.sh" >/dev/null   # live console on titan.tf (#1748)
 sh "$G/server/health-check-install.sh" >/dev/null   # start it when down, restart it when it hangs (#1803)
+# Console log (#1580): the default keeps 15% of the disk free, so on a full disk the log went back only hours.
+# One journal for all users, 2 GB of disk left free. A server that has its own file keeps it.
+if [[ ! -e /etc/systemd/journald.conf.d/titan.conf ]]; then
+	install -d -m 755 /etc/systemd/journald.conf.d
+	printf '[Journal]\nSplitMode=none\nSystemKeepFree=2G\n' > /etc/systemd/journald.conf.d/titan.conf
+	systemctl restart systemd-journald.service
+fi
