@@ -68,7 +68,7 @@ describe("roles with the API down (titan-api SQLite cache)", () => {
 		"SELECT path, value FROM snapshot_values WHERE steamid = ? AND substr("
 	);
 	const del = sql(rows, "DELETE FROM snapshot_values WHERE steamid = ?");
-	const ins = sql(rows, "INSERT OR REPLACE INTO snapshot_values");
+	const ins = sql(rows, "INSERT INTO snapshot_values");
 	const meta = sql(cache, "INSERT OR REPLACE INTO snapshot_cache");
 	const load = sql(cache, "SELECT path, value FROM snapshot_values");
 
