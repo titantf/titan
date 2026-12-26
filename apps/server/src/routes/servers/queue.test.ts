@@ -13,8 +13,7 @@ import {
 
 const {
 	GameServerModel,
-	LfgPartyModel,
-	NotificationModel,
+	PartyModel,
 	ServerLiveModel,
 	ServerQueueModel,
 	UserModel,
@@ -36,8 +35,7 @@ beforeEach(async () => {
 	clearCache();
 	await Promise.all([
 		GameServerModel.deleteMany({}),
-		LfgPartyModel.deleteMany({}),
-		NotificationModel.deleteMany({}),
+		PartyModel.deleteMany({}),
 		ServerLiveModel.deleteMany({}),
 		ServerQueueModel.deleteMany({}),
 	]);
@@ -211,26 +209,6 @@ describe("connecting", () => {
 		expect(await join(two, id)).toMatchObject({ needed: 1, state: "waiting" });
 		// They open the site again: that completes the game.
 		expect((await check(one)).state).toBe("matched");
-	});
-
-	test("a party goes to the server its leader plays on", async () => {
-		const [leader, friend] = users as [TestUser, TestUser];
-		const fuller = await makeServer(strangers(12));
-		const here = await makeServer([leader.steamId, ...strangers(6, 50)]);
-		const party = await LfgPartyModel.create({
-			leaderId: new mongoose.Types.ObjectId(leader.id),
-			players: 6,
-			steamId: leader.steamId,
-			title: "Friends",
-		});
-		await NotificationModel.create({
-			payload: { partyId: String(party._id) },
-			recipientId: new mongoose.Types.ObjectId(friend.id),
-			type: "lfg.invite",
-		});
-		const { match } = await join(friend, fuller, here);
-		const server = await GameServerModel.findById(here).lean();
-		expect(match?.connectUrl).toContain(server?.address ?? "missing");
 	});
 });
 

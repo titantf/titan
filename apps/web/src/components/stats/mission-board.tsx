@@ -16,7 +16,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
-import { InterestedPanel } from "@/components/servers/interested/interested-panel";
+import { WantBlock } from "@/components/servers/interested/want-block";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { BackLink } from "@/components/site/back-link";
@@ -298,7 +298,7 @@ export function MissionBoard({
 					title={mission.name}
 				/>
 			</div>
-			<InterestedPanel
+			<WantBlock
 				className="mb-4"
 				target={{ kind: "mission", map: mission.map, mission: mission.id }}
 			/>

@@ -1,7 +1,8 @@
 // The server queue (#510), a signed-in player: wait for a playlist until
-// enough players do, then everybody connects to the same server.
+// enough players do, then everybody connects to the same server. A party's
+// leader queues for the whole party (./party.ts).
 //   GET  /api/servers/queue        where I stand (reads only)
-//   POST /api/servers/queue        { serverIds, title } join it
+//   POST /api/servers/queue        { serverIds, title, target } join it
 //   POST /api/servers/queue/check  keep my place, match who can go
 //   POST /api/servers/queue/leave  leave it, or give a kept place back
 import {
@@ -58,9 +59,10 @@ export const queueRoutes = new Hono<AppEnv>()
 		validate("json", serverQueueJoinInputSchema),
 		async (c) => {
 			assertNotBanned(c);
+			const state = await joinQueue(playerOf(c), c.req.valid("json"));
 			// One way to a server at a time (#1894).
 			await leaveChallenge(playerOf(c));
-			return c.json(await joinQueue(playerOf(c), c.req.valid("json")));
+			return c.json(state);
 		}
 	)
 	.post(

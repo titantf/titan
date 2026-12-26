@@ -37,7 +37,7 @@ import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { BoostBadge } from "./boosts/boost-badge";
 import { ServerBoostPanel } from "./boosts/server-boost-panel";
-import { InterestedPanel } from "./interested/interested-panel";
+import { WantBlock } from "./interested/want-block";
 import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
@@ -190,9 +190,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				title={s?.hostname ?? server.address}
 			/>
 			{s ? (
-				<InterestedPanel
-					target={{ kind: "server", serverId: server.serverId }}
-				/>
+				<WantBlock target={{ kind: "server", serverId: server.serverId }} />
 			) : null}
 			<NowAndNext server={server} />
 			<ServerBoostPanel server={server} />

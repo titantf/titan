@@ -11,8 +11,8 @@ const serverQueueSchema = new Schema(
 		joinedAt: { required: true, type: Date },
 		/** One id for everybody matched together; null while waiting. */
 		matchId: { default: null, type: String },
-		/** The open party (`LfgParty`) the player leads or was invited to. */
-		partyId: { default: null, ref: "LfgParty", type: ObjectId },
+		/** The party the player waits with, and its leader's SteamID64. */
+		partyId: { default: null, ref: "Party", type: ObjectId },
 		partyLeader: { default: null, type: String },
 		reservedUntil: { default: null, type: Date },
 		/** Last sign of an open page. */
@@ -21,6 +21,8 @@ const serverQueueSchema = new Schema(
 		serverId: { default: null, ref: "GameServer", type: ObjectId },
 		serverIds: [{ ref: "GameServer", type: ObjectId }],
 		steamId: { required: true, type: String },
+		/** What they wait for, an `interestedKey`; null: servers they picked. */
+		target: { default: null, type: String },
 		title: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

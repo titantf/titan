@@ -32,7 +32,11 @@ import type { Row } from "../browser-model";
 import { FavoriteStar } from "../favorite-toggle";
 import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import { PlayButton } from "../lobby/play-panel";
-import { SquadFaces, SquadFlanks } from "../lobby/squad-flanks";
+import {
+	SquadFaces,
+	SquadFlanks,
+	type SquadParty,
+} from "../lobby/squad-flanks";
 import { type LobbyMe, YouFigure } from "../lobby/you-figure";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
@@ -310,8 +314,8 @@ export interface StageFigure {
 /**
  * The top of the Play page, one stage like Renown's: the map's picture, the
  * title with the live count, YOU in the middle as your class (3D where the
- * models are served) with the people on the card's server beside you, and
- * one card with PLAY and the quick joins. With no server up, `fallback`
+ * models are served) with your party or the people on the card's server
+ * beside you, and one card with PLAY and the quick joins. With no server up, `fallback`
  * (what is true instead, and what to do) takes the card's place. Always drawn dark (art
  * under it). Styles: servers-play.css.
  */
@@ -327,6 +331,7 @@ export function PlayHero({
 	figure,
 	favorites,
 	friends,
+	party,
 	slots,
 	heroRef,
 	thumbnails,
@@ -350,7 +355,9 @@ export function PlayHero({
 	favorites: ListFavorites;
 	/** Who you follow that is playing now (friends-playing.tsx). */
 	friends?: ReactNode;
-	/** The four places beside the figure (`flankSlots`, null = open). */
+	/** Set while the places are your party's (party/play-party.tsx, #2202). */
+	party?: SquadParty;
+	/** The four places beside the figure (null = open). */
 	slots: readonly (LivePlayer | null)[];
 	heroRef: RefObject<HTMLElement | null>;
 	/** Staff map thumbnails by map, for the picture. */
@@ -400,15 +407,25 @@ export function PlayHero({
 					</div>
 				</div>
 				<div className="play-hero-left">
-					<SquadFlanks live3d={figure.live3d} side="left" slots={slots} />
+					<SquadFlanks
+						live3d={figure.live3d}
+						party={party}
+						side="left"
+						slots={slots}
+					/>
 				</div>
 				<div className="play-hero-you">
 					<YouFigure {...figure}>
-						<SquadFaces live3d={figure.live3d} slots={slots} />
+						<SquadFaces live3d={figure.live3d} party={party} slots={slots} />
 					</YouFigure>
 				</div>
 				<div className="play-hero-right">
-					<SquadFlanks live3d={figure.live3d} side="right" slots={slots} />
+					<SquadFlanks
+						live3d={figure.live3d}
+						party={party}
+						side="right"
+						slots={slots}
+					/>
 				</div>
 				{rail ? <div className="play-hero-rail">{rail}</div> : null}
 				<div className="play-hero-card">

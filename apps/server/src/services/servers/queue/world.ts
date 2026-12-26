@@ -8,6 +8,13 @@ import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
 import type { QueueServer } from "./rules";
 
+/** The most players one of these servers holds; no limit while none is up. */
+export async function mostSeats(serverIds: readonly string[]): Promise<number> {
+	const live = await loadLive();
+	const seats = serverIds.flatMap((id) => live.get(id)?.slots ?? []);
+	return seats.length > 0 ? Math.max(...seats) : Number.POSITIVE_INFINITY;
+}
+
 /** Every listed server that is up and has no password, by id. */
 export async function loadQueueServers(
 	now: Date

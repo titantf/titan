@@ -22,6 +22,12 @@
  * to the page restyle all of it (#2004, scripts/hygiene/has-rules.test.ts).
  * `--bar` is 1 beside a bar and unset without one, `--end-bar` for a bar in the
  * right column.
+ *
+ * The bar of the player's party (servers/party/party-bar.tsx, #2202) stands
+ * left of the buttons, on a phone above the tab bar. `--party-lift` is what
+ * stands above it on wide windows, `--party-room` on a phone. It hides while
+ * the party itself is on screen, and while another bar at the bottom says that
+ * a server is ready (`data-notice-bar`).
  */
 :root {
 	--above-bar: calc(6.5rem + env(safe-area-inset-bottom));
@@ -67,6 +73,20 @@ html[data-quiet]:has([data-panel-button]) {
 	--panel-room: 3.75rem;
 	--corner-lift: 3.75rem;
 }
+:root:has([data-party-bar]) {
+	--party-room: 4rem;
+}
+@media (width >= 48rem) {
+	:root:has([data-party-bar]) {
+		--party-lift: 4rem;
+		--party-room: 0rem;
+	}
+}
+:root:has([data-party-panel="shown"], [data-notice-bar]) {
+	--party-bar: hidden;
+	--party-lift: 0rem;
+	--party-room: 0rem;
+}
 
 .corner-float {
 	bottom: calc(5.75rem + env(safe-area-inset-bottom));
@@ -78,7 +98,45 @@ html[data-quiet]:has([data-panel-button]) {
 }
 /* The pill is lower than the buttons: this centres it beside them. */
 .corner-pill {
-	margin-bottom: var(--pill-lift, 0);
+	margin-bottom: calc(var(--pill-lift, 0rem) + var(--party-lift, 0rem));
+}
+@media (width >= 48rem) {
+	.corner-storm {
+		margin-bottom: var(--party-lift, 0rem);
+	}
+}
+.party-bar {
+	right: 0.75rem;
+	bottom: calc(
+		(1 - var(--bar, 0)) *
+		(5.75rem + env(safe-area-inset-bottom)) +
+		var(--bar, 0) *
+		(var(--composer-bottom, var(--above-bar)) + var(--bottom-bar, 4rem))
+	);
+	left: 0.75rem;
+	visibility: var(--party-bar, var(--corner-show, var(--table-hides, visible)));
+	height: 3.25rem;
+	border-radius: 1.125rem;
+}
+@media (width >= 48rem) {
+	.party-bar {
+		right: calc(1.75rem + var(--corner-shift, 0rem));
+		bottom: calc(0.75rem + var(--bar, 0) * (0.5rem + var(--bottom-bar, 4rem)));
+		left: auto;
+		width: 25rem;
+		height: 3.5rem;
+		border-radius: 1.25rem;
+	}
+}
+@media (width >= 80rem) {
+	.party-bar {
+		bottom: calc(
+			0.75rem +
+			var(--end-bar, 0) *
+			(0.5rem + var(--bottom-bar, 4rem))
+		);
+		visibility: var(--party-bar, visible);
+	}
 }
 
 @media (width < 48rem) {
@@ -94,13 +152,14 @@ html[data-quiet]:has([data-panel-button]) {
 			(1 - var(--bar, 0)) *
 			(5.75rem + env(safe-area-inset-bottom)) +
 			var(--bar, 0) *
-			(var(--composer-bottom, var(--above-bar)) + var(--bottom-bar, 4rem))
+			(var(--composer-bottom, var(--above-bar)) + var(--bottom-bar, 4rem)) +
+			var(--party-room, 0rem)
 		);
 	}
 	/* Scrolled to its end, a page stops above the buttons: its last button, often
 	   the one that saves a form, would else sit under the pill (#399). */
 	[data-page]:last-child {
-		margin-bottom: var(--page-end, 0);
+		margin-bottom: calc(var(--page-end, 0rem) + var(--party-room, 0rem));
 	}
 }
 @media (48rem <= width < 80rem) {
@@ -122,6 +181,18 @@ html[data-quiet]:has([data-panel-button]) {
 	}
 	.corner-float:is([data-announcement-float], [data-post-button]) {
 		visibility: var(--corner-show, var(--table-hides, inherit));
+	}
+}
+/* A tablet has no room for the pill beside the bar of a server that is ready. */
+@media (48rem <= width < 80rem) {
+	:root:has([data-notice-bar]) {
+		--pill-waits: hidden;
+	}
+	.corner-pill[data-announcement-float] {
+		visibility: var(
+			--pill-waits,
+			var(--corner-show, var(--table-hides, inherit))
+		);
 	}
 }
 /* The right column shows the announcements itself (SiteAlertRail). */

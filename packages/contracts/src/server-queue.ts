@@ -2,10 +2,12 @@
 // once enough players wait together the site connects them all to one server.
 //
 // GET  /api/servers/queue        -> ServerQueueState (read only)
-// POST /api/servers/queue        { serverIds, title } -> ServerQueueState
+// POST /api/servers/queue        { serverIds, title, target } -> ServerQueueState
 // POST /api/servers/queue/check  -> ServerQueueState (keeps the place, matches)
 // POST /api/servers/queue/leave  -> { ok: true } (also "Not now" on a match)
 import { z } from "zod";
+
+import { INTERESTED_TARGET_MAX, parseInterested } from "./interested-limits";
 
 /** Most servers one place in the queue covers. */
 export const SERVER_QUEUE_MAX_SERVERS = 60;
@@ -13,12 +15,30 @@ export const SERVER_QUEUE_TITLE_MAX = 60;
 
 const serverId = z.string().regex(/^[0-9a-f]{24}$/);
 
-export const serverQueueJoinInputSchema = z.object({
-	/** The servers the player would play on: those of the picked playlist. */
-	serverIds: z.array(serverId).min(1).max(SERVER_QUEUE_MAX_SERVERS),
-	/** What the player queues for (the playlist's name). Only they see it. */
-	title: z.string().trim().min(1).max(SERVER_QUEUE_TITLE_MAX),
-});
+export const serverQueueJoinInputSchema = z
+	.object({
+		/**
+		 * The servers the player would play on: those of the picked playlist.
+		 * Without any the site takes those of `target`.
+		 */
+		serverIds: z.array(serverId).max(SERVER_QUEUE_MAX_SERVERS).default([]),
+		/** What they queue for, an `interestedKey`: the party plays it too (#2202). */
+		target: z
+			.string()
+			.max(INTERESTED_TARGET_MAX)
+			.refine((key) => parseInterested(key) !== null, "Unknown target")
+			.optional(),
+		/**
+		 * What the player queues for (the playlist's name). Only they see it.
+		 * Without one it is the name of `target`.
+		 */
+		title: z.string().trim().max(SERVER_QUEUE_TITLE_MAX).default(""),
+	})
+	.refine(
+		({ serverIds, target, title }) =>
+			Boolean(target) || (serverIds.length > 0 && title.length > 0),
+		"Send serverIds and a title, or a target"
+	);
 export type ServerQueueJoinInput = z.infer<typeof serverQueueJoinInputSchema>;
 
 /** A place kept on a server. */

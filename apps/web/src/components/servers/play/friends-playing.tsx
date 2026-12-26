@@ -9,7 +9,6 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { UsersIcon } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 
 import {
@@ -22,14 +21,13 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { countLabel } from "@/lib/format";
 
 import { announceJoin } from "../announce-join";
+import { useGoToParty } from "../party/use-party";
 import { PlayerFace } from "../player-faces";
 import type { ServerView } from "../types";
 import { serverName } from "../utils";
 
 /** Faces on the stage's button; the list behind it has everyone. */
 const FACES = 3;
-
-const NEW_PARTY = "/servers/parties/new";
 
 function FriendRow({ row }: { row: FriendPlaying }) {
 	const { player, server } = row;
@@ -78,6 +76,7 @@ export function FriendsPlaying({
 }) {
 	const [open, setOpen] = useState(false);
 	const popupRef = useRef<HTMLDivElement>(null);
+	const party = useGoToParty();
 	const following = useFollowingIds(steamId);
 	if (following.isPending) {
 		return null;
@@ -85,10 +84,15 @@ export function FriendsPlaying({
 	const friends = friendsPlaying(following.data ?? [], { servers });
 	if (friends.length === 0 && !open) {
 		return (
-			<Link className="playlist-all" href={NEW_PARTY}>
+			<button
+				className="playlist-all"
+				disabled={party.busy}
+				onClick={party.press}
+				type="button"
+			>
 				<UsersIcon aria-hidden="true" className="size-4" />
-				Start a party
-			</Link>
+				{party.label}
+			</button>
 		);
 	}
 	return (
@@ -131,12 +135,15 @@ export function FriendsPlaying({
 						</p>
 					)}
 					<Button
-						nativeButton={false}
-						render={<Link href={NEW_PARTY} />}
+						busy={party.busy}
+						onClick={() => {
+							setOpen(false);
+							party.press();
+						}}
 						size="lg"
 						variant="secondary"
 					>
-						Start a party
+						{party.label}
 					</Button>
 				</DialogContent>
 			</Dialog>

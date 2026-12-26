@@ -16922,6 +16922,7 @@
 													"href": {"type":["string","null"]},
 													"id": {"type":"string"},
 													"message": {"type":"string"},
+													"partyId": {"description":"The party a party notification is about","type":"string"},
 													"read": {"type":"boolean"},
 													"rewards": {
 														"description": "What the notification paid, best first",
@@ -47373,6 +47374,7 @@
 													"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 													"graceEndsAt": {"type":["string","null"]},
 													"guildContractId": {"type":"string"},
+													"wantId": {"type":"string"},
 													"hard": {"type":"boolean"},
 													"id": {"type":"string"},
 													"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -47539,6 +47541,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -47714,6 +47717,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -47891,6 +47895,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -48068,6 +48073,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -48243,6 +48249,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -48419,6 +48426,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -48699,6 +48707,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -48873,6 +48882,7 @@
 															"entryFee": {"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":100000000},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},
 															"graceEndsAt": {"type":["string","null"]},
 															"guildContractId": {"type":"string"},
+															"wantId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -55281,7 +55291,8 @@
 											}
 										]
 									},
-									"title": {"type":"string","minLength":1,"maxLength":120}
+									"title": {"type":"string","minLength":1,"maxLength":120},
+									"wants": {"type":"string","maxLength":209}
 								},
 								"required": ["target","title"]
 							}
@@ -55472,47 +55483,317 @@
 				"operationId": "get_api_servers_interested",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"available": {"type":"boolean"},
+										"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"href": {"type":"string"},
+										"kind": {"type":"string","enum":["server","mode","map","mission","contract","record"]},
+										"map": {"type":"string"},
+										"mine": {"type":"boolean"},
+										"needed": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+										"note": {"type":"string"},
+										"on": {"anyOf":[{"type":"string","enum":["pick","party","queue","challenge","playing"]},{"type":"null"}]},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"asked": {"type":"boolean"},
+														"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"id": {"type":"string"},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+														"map": {"type":"string"},
+														"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"people": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+										"target": {"type":"string"},
+										"title": {"type":"string"},
+										"until": {"type":["string","null"]}
+									},
+									"required": ["available","count","hidden","href","kind","map","mine","needed","note","on","party","people","target","title","until"],
+									"additionalProperties": false
+								}
+							}
+						},
 						"description": "Success"
 					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Who is interested in a server, playlist or mission",
+				"summary": "Who wants to play one thing",
 				"parameters": [{"in":"query","name":"target","required":true,"schema":{"type":"string","maxLength":209}}]
 			},
 			"post": {
 				"operationId": "post_api_servers_interested",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"available": {"type":"boolean"},
+										"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"href": {"type":"string"},
+										"kind": {"type":"string","enum":["server","mode","map","mission","contract","record"]},
+										"map": {"type":"string"},
+										"mine": {"type":"boolean"},
+										"needed": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+										"note": {"type":"string"},
+										"on": {"anyOf":[{"type":"string","enum":["pick","party","queue","challenge","playing"]},{"type":"null"}]},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"asked": {"type":"boolean"},
+														"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"id": {"type":"string"},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+														"map": {"type":"string"},
+														"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"people": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+										"target": {"type":"string"},
+										"title": {"type":"string"},
+										"until": {"type":["string","null"]}
+									},
+									"required": ["available","count","hidden","href","kind","map","mine","needed","note","on","party","people","target","title","until"],
+									"additionalProperties": false
+								}
+							}
+						},
 						"description": "Success"
 					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "I am interested in a server, playlist or mission",
+				"summary": "I want to play this",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"target":{"type":"string","maxLength":209}},"required":["target"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
 		},
-		"/api/servers/interested/join": {"get":{"operationId":"get_api_servers_interested_join","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"connectUrl":{"type":"string"},"server":{"type":"string"},"state":{"type":"string","enum":["ready","starting","start","full","none"]},"title":{"type":"string"}},"required":["connectUrl","server","state","title"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Where interested players meet now","parameters":[{"in":"query","name":"target","required":true,"schema":{"type":"string","maxLength":209}}],"security":[{"session":[]}],"x-required-role":"user"}},
-		"/api/servers/interested/leave": {
-			"post": {
-				"operationId": "post_api_servers_interested_leave",
+		"/api/servers/interested/join": {
+			"get": {
+				"operationId": "get_api_servers_interested_join",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"available":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":0,"maximum":9007199254740991},"mine":{"type":"boolean"},"people":{"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},"target":{"type":"string"},"title":{"type":"string"},"until":{"type":["string","null"]}},"required":["available","count","hidden","mine","people","target","title","until"],"additionalProperties":false}}},
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"connectUrl": {"type":"string"},
+										"play": {
+											"anyOf": [
+												{
+													"oneOf": [
+														{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+														{
+															"type": "object",
+															"properties": {
+																"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																"kind": {"type":"string","const":"rule"},
+																"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+															},
+															"required": ["gamemodes","kind","maps"],
+															"additionalProperties": false
+														}
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"server": {"type":"string"},
+										"state": {"type":"string","enum":["ready","starting","start","full","none"]},
+										"title": {"type":"string"}
+									},
+									"required": ["connectUrl","play","server","state","title"],
+									"additionalProperties": false
+								}
+							}
+						},
 						"description": "Success"
 					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "I am not interested any more",
+				"summary": "Where players who want the same meet now",
+				"parameters": [{"in":"query","name":"target","required":true,"schema":{"type":"string","maxLength":209}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/interested/leave": {
+			"post": {
+				"operationId": "post_api_servers_interested_leave",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"available": {"type":"boolean"},
+										"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"href": {"type":"string"},
+										"kind": {"type":"string","enum":["server","mode","map","mission","contract","record"]},
+										"map": {"type":"string"},
+										"mine": {"type":"boolean"},
+										"needed": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+										"note": {"type":"string"},
+										"on": {"anyOf":[{"type":"string","enum":["pick","party","queue","challenge","playing"]},{"type":"null"}]},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"asked": {"type":"boolean"},
+														"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"id": {"type":"string"},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+														"map": {"type":"string"},
+														"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"people": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+										"target": {"type":"string"},
+										"title": {"type":"string"},
+										"until": {"type":["string","null"]}
+									},
+									"required": ["available","count","hidden","href","kind","map","mine","needed","note","on","party","people","target","title","until"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "I do not want to play this any more",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"target":{"type":"string","maxLength":209}},"required":["target"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/servers/interested/list": {
+			"get": {
+				"operationId": "get_api_servers_interested_list",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"available": {"type":"boolean"},
+													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"href": {"type":"string"},
+													"kind": {"type":"string","enum":["server","mode","map","mission","contract","record"]},
+													"map": {"type":"string"},
+													"mine": {"type":"boolean"},
+													"needed": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"note": {"type":"string"},
+													"on": {"anyOf":[{"type":"string","enum":["pick","party","queue","challenge","playing"]},{"type":"null"}]},
+													"party": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"asked": {"type":"boolean"},
+																	"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+																	"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																	"id": {"type":"string"},
+																	"joinMode": {"type":"string","enum":["open","ask","invite"]},
+																	"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+																	"map": {"type":"string"},
+																	"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+																	"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+																	"target": {"type":["string","null"]},
+																	"title": {"type":"string"}
+																},
+																"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"people": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"target": {"type":"string"},
+													"title": {"type":"string"},
+													"until": {"type":["string","null"]}
+												},
+												"required": ["available","count","hidden","href","kind","map","mine","needed","note","on","party","people","target","title","until"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Who wants to play what now"
+			}
+		},
+		"/api/servers/interested/targets": {
+			"get": {
+				"operationId": "get_api_servers_interested_targets",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"kind":{"type":"string","enum":["mode","map","mission","contract","record"]},"map":{"type":"string"},"note":{"type":"string"},"title":{"type":"string"}},"required":["key","kind","map","note","title"],"additionalProperties":false}},"tips":{"type":"array","items":{"type":"string"}}},"required":["items","tips"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "Everything a player or a party can pick to play"
 			}
 		},
 		"/api/servers/join": {"get":{"operationId":"get_api_servers_join","responses":{"302":{"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Join a server by its titan.tf name","description":"Redirects to steam://connect/<ip:port> of a titan.tf server name, because Steam can't join by name.","parameters":[{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}]}},
@@ -55532,6 +55813,1409 @@
 		"/api/servers/maps/requests/mine": {"get":{"operationId":"get_api_servers_maps_requests_mine","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/servers/news": {"get":{"operationId":"get_api_servers_news","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
 		"/api/servers/now": {"get":{"operationId":"get_api_servers_now","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"online":{"type":"integer","minimum":0,"maximum":9007199254740991},"playing":{"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["online","playing"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"How many people are online and in a game right now"}},
+		"/api/servers/party": {
+			"get": {
+				"operationId": "get_api_servers_party",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "My party and my invites",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_servers_party",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Start a party",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"joinMode":{"type":"string","enum":["open","ask","invite"]},"target":{"anyOf":[{"type":"string","maxLength":209},{"type":"null"}]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/check": {
+			"post": {
+				"operationId": "post_api_servers_party_check",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Keep my place in my party",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/code": {
+			"post": {
+				"operationId": "post_api_servers_party_code",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Get a new invite link",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/invites": {
+			"post": {
+				"operationId": "post_api_servers_party_invites",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Invite a player to my party",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","pattern":"^\\d{17}$"}},"required":["steamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/invites/decline": {
+			"post": {
+				"operationId": "post_api_servers_party_invites_decline",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Turn a party invite down",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"required":["id"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/join": {
+			"post": {
+				"operationId": "post_api_servers_party_join",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Join a party, or ask to",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string","maxLength":200},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"leave":{"type":"boolean"}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/lead": {
+			"post": {
+				"operationId": "post_api_servers_party_lead",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Make a member the leader",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","pattern":"^\\d{17}$"}},"required":["steamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/leave": {
+			"post": {
+				"operationId": "post_api_servers_party_leave",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Leave my party",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/link/{code}": {
+			"get": {
+				"operationId": "get_api_servers_party_link_code",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"asked": {"type":"boolean"},
+														"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"id": {"type":"string"},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+														"map": {"type":"string"},
+														"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "The party behind an invite link",
+				"parameters": [{"in":"path","name":"code","required":true,"schema":{"type":"string","maxLength":200}}]
+			}
+		},
+		"/api/servers/party/open": {
+			"get": {
+				"operationId": "get_api_servers_party_open",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Parties that look for players"
+			}
+		},
+		"/api/servers/party/ready": {
+			"post": {
+				"operationId": "post_api_servers_party_ready",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Ready, or not ready",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ready":{"type":"boolean"}},"required":["ready"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/remove": {
+			"post": {
+				"operationId": "post_api_servers_party_remove",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Remove a player from my party",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","pattern":"^\\d{17}$"}},"required":["steamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/requests": {
+			"post": {
+				"operationId": "post_api_servers_party_requests",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Let a player into my party, or not",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"},"steamId":{"type":"string","pattern":"^\\d{17}$"}},"required":["accept","steamId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/requests/cancel": {
+			"post": {
+				"operationId": "post_api_servers_party_requests_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Take my question to join back",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"required":["id"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/party/settings": {
+			"post": {
+				"operationId": "post_api_servers_party_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"invites": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"asked": {"type":"boolean"},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"hidden": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","ask","invite"]},
+													"leader": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"map": {"type":"string"},
+													"people": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+													"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"target": {"type":["string","null"]},
+													"title": {"type":"string"},
+													"from": {"type":"string"},
+													"until": {"type":"string"}
+												},
+												"required": ["asked","count","hidden","id","joinMode","leader","map","people","size","target","title","from","until"],
+												"additionalProperties": false
+											}
+										},
+										"party": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challenge": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{"type":"object","properties":{"kind":{"type":"string","const":"mission"},"map":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},"mission":{"type":"string","maxLength":100,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"}},"required":["kind","map","mission"],"additionalProperties":false},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gamemodes": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},"none":{"maxItems":200,"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}},"required":["any","none"],"additionalProperties":false},
+																				"kind": {"type":"string","const":"rule"},
+																				"maps": {"type":"object","properties":{"any":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}},"none":{"maxItems":200,"type":"array","items":{"type":"object","properties":{"caseSensitive":{"type":"boolean"},"match":{"type":"string","enum":["contains","exact"]},"pattern":{"type":"string","maxLength":100}},"required":["match","pattern"],"additionalProperties":false}}},"required":["any","none"],"additionalProperties":false}
+																			},
+																			"required": ["gamemodes","kind","maps"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"code": {"type":"string"},
+														"id": {"type":"string"},
+														"invited": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"joinMode": {"type":"string","enum":["open","ask","invite"]},
+														"leading": {"type":"boolean"},
+														"map": {"type":"string"},
+														"members": {"maxItems":12,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"},"awaySince":{"type":["string","null"]},"leader":{"type":"boolean"},"playingOn":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"ready":{"type":"boolean"}},"required":["avatar","flair","name","steamId","awaySince","leader","playingOn","ready"],"additionalProperties":false}},
+														"play": {"anyOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["queue","challenge"]},"title":{"type":"string"}},"required":["kind","title"],"additionalProperties":false},{"type":"null"}]},
+														"requests": {"maxItems":20,"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","flair","name","steamId"],"additionalProperties":false}},
+														"size": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"target": {"type":["string","null"]},
+														"title": {"type":"string"}
+													},
+													"required": ["challenge","code","id","invited","joinMode","leading","map","members","play","requests","size","target","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["invites","party"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Pick what my party plays and who may join",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"joinMode":{"type":"string","enum":["open","ask","invite"]},"target":{"anyOf":[{"type":"string","maxLength":209},{"type":"null"}]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/playercount": {"get":{"operationId":"get_api_servers_playercount","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"]}},
 		"/api/servers/queue": {
 			"get": {
@@ -55567,7 +57251,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "Join the server queue",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"minItems":1,"maxItems":60,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"title":{"type":"string","minLength":1,"maxLength":60}},"required":["serverIds","title"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverIds":{"default":[],"maxItems":60,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"target":{"type":"string","maxLength":209},"title":{"default":"","type":"string","maxLength":60}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

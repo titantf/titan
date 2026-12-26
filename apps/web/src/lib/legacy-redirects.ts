@@ -61,9 +61,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
 	// and LAW modules addresses lead to it and its tabs.
 	...CONTRACTS_PATH_REDIRECTS,
-	// Parties are a tab of Servers (13 Dec 2026); /lfg was their old address.
-	["/lfg", "/servers/parties"],
-	["/lfg/new", "/servers/parties/new"],
+	// Parties are on the Play page (#2202); the board had its own two pages.
+	["/lfg", "/servers#parties"],
+	["/lfg/new", "/servers#parties"],
+	["/servers/parties", "/servers#parties"],
+	["/servers/parties/new", "/servers#parties"],
 	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
 	// and "your trade posts" are tabs of their boards (votes live in the Forum
 	// since #1923, trade posts in the Outpost since #1356).

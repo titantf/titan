@@ -6,7 +6,6 @@ import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { useFollowingIds } from "@/components/home-widgets/widgets/friends";
 import { ServersStorm } from "@/components/storms/storms-lazy";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { TfClass } from "@/lib/class-avatar";
@@ -18,13 +17,13 @@ import { livePick } from "../lobby/lobby-look";
 import {
 	featuredRows,
 	findSelf,
-	flankSlots,
 	liveCounts,
 	noServer,
 	scopeRows,
 } from "../lobby/lobby-model";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
+import { useStageSquad, YourParty } from "../party/play-party";
 import { PlayBar } from "../playlists/play-bar";
 import {
 	PlaylistCard,
@@ -47,11 +46,15 @@ const LiveNow = dynamic(() => import("./live-now").then((m) => m.LiveNow));
 
 const SectionLoading = () => <Skeleton className="h-64 w-full rounded-2xl" />;
 
-// Both are far down the page and read their own data, so their code comes
+// These are down the page and read their own data, so their code comes
 // after the first load (the page's size limit, titantf/titan#966).
-const PartiesSection = dynamic(
-	() => import("./parties-section").then((m) => m.PartiesSection),
+const WantList = dynamic(
+	() => import("../interested/want-list").then((m) => m.WantList),
 	{ loading: SectionLoading }
+);
+// Only for who came with a Join link: nothing to wait for without one.
+const JoinBanner = dynamic(() =>
+	import("../interested/join-banner").then((m) => m.JoinBanner)
 );
 const ServerCostsSection = dynamic(
 	() => import("./server-costs").then((m) => m.ServerCostsSection),
@@ -131,12 +134,6 @@ function playlistTarget(playlist: Lobby["current"], picked: Row | null) {
 	return kept ?? playlist.best ?? playlist.lead;
 }
 
-/** Who stands beside you: the people on the stage's server, yours first. */
-function useSquad(row: Row | null, steamId: string | null) {
-	const following = useFollowingIds(steamId);
-	return flankSlots(row?.server ?? null, steamId, following.data);
-}
-
 /** Only a region page names its place; the main page says nothing. */
 function placeOf(region: string): string | null {
 	if (region === "dev") {
@@ -214,10 +211,11 @@ export interface PlayViewProps {
 
 /**
  * The Play page, one page with no tabs: one stage on top (you in the middle,
- * the people on the server beside you, the playlist tiles and the picked
- * playlist's card with PLAY on its best server for you, #994), what is live
- * now, the next Overcharge Storm (#1973), the server list with your ping,
- * the parties looking for players, what the servers cost this month against
+ * your party or the people on the server beside you, the playlist tiles and
+ * the picked playlist's card with PLAY on its best server for you, #994), your
+ * party when you are in one, who wants to play what (#2202), what is live now,
+ * the next Overcharge Storm (#1973), the server list with your ping, what the
+ * servers cost this month against
  * what supporters paid (#954), the Titan Desktop banner and a quiet line of
  * links with the hop timer. Picking a server in the list puts it on the stage
  * in its playlist. Scrolled past the stage, a slim bar keeps PLAY in view
@@ -263,7 +261,7 @@ export function PlayView({
 		live: livePick(self?.player),
 		steamId: me?.steamId ?? null,
 	});
-	const slots = useSquad(row, me?.steamId ?? null);
+	const squad = useStageSquad(row, servers, me?.steamId ?? null);
 
 	const place = placeOf(region);
 
@@ -300,6 +298,7 @@ export function PlayView({
 	return (
 		<div className="space-y-8">
 			{play ? <PlayBar {...play} stage={heroRef} /> : null}
+			<JoinBanner />
 			<PlayHero
 				card={play ? <PlaylistCard {...play} /> : undefined}
 				fallback={fallback}
@@ -317,6 +316,7 @@ export function PlayView({
 				}
 				heroRef={heroRef}
 				noneLine={none.line}
+				party={squad.party}
 				place={place}
 				players={counts.players}
 				pool={pool}
@@ -335,9 +335,12 @@ export function PlayView({
 				}
 				row={row}
 				servers={counts.servers}
-				slots={slots}
+				slots={squad.slots}
 				thumbnails={thumbnails}
 			/>
+			{squad.dialog}
+			<YourParty />
+			<WantList />
 			<LiveNow
 				rows={scoped}
 				seed={live ?? null}
@@ -365,7 +368,6 @@ export function PlayView({
 					thumbnails={thumbnails}
 				/>
 			</section>
-			<PartiesSection />
 			<ServerCostsSection />
 			<LauncherBanner />
 			<PlayFooter />

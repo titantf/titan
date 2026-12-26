@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { toast } from "@/lib/toast";
 
+import { useParty } from "../party/use-party";
 import { BottomBar, ConnectBar, LeaveButton } from "../queue/connect-bar";
 import { isQueued } from "../queue/queue-model";
 import { rememberChallenge, wasChallenging } from "../queue/queue-storage";
@@ -105,10 +106,14 @@ function useChallengeNews(state: ChallengeState | undefined) {
 /**
  * The player's "Challenge now" request on every page (#1894): their place in
  * line, the server that changes for them, then the way there. After a refresh
- * it comes back by itself. A place in the server queue shows its own bar.
+ * it comes back by itself. A place in the server queue shows its own bar, and
+ * a party's bar says how its wait goes (#2202).
  */
 export function ChallengeBar() {
-	const [ask] = useState(wasChallenging);
+	const [remembered] = useState(wasChallenging);
+	const party = useParty().data?.party ?? null;
+	const ask =
+		remembered || (party?.leading === true && party.play?.kind === "challenge");
 	const { data: state } = useChallenge({ ask, poll: true });
 	const { data: queue } = useServerQueue({ ask: false });
 	const leave = useLeaveChallenge();
@@ -127,7 +132,7 @@ export function ChallengeBar() {
 		);
 	}
 	if (state && isAsked(state)) {
-		return <WaitingBar state={state} />;
+		return party ? null : <WaitingBar state={state} />;
 	}
 	return ended?.target ? (
 		<EndedBar onClose={close} state={ended} target={ended.target} />

@@ -3,16 +3,19 @@
 import { DropdownMenuItem } from "@hype/ui/components/dropdown-menu";
 import { UsersIcon } from "lucide-react";
 
-import { useMyParty, useSendPartyInvite } from "./use-party-invite";
+import {
+	useCanInvite,
+	useInviteToParty,
+} from "@/components/servers/party/use-party";
 
 /**
- * "Invite to party" in a player's menu: only while the viewer has a party on
- * the board, and not on their own name.
+ * "Invite to party" in a player's menu (#2202): without a party of your own it
+ * starts one. Not on your own name, nor on who is in it.
  */
 export function PartyInviteMenuItem({ steamId }: { steamId: string }) {
-	const party = useMyParty();
-	const invite = useSendPartyInvite();
-	if (!party || party.leader.steamId === steamId) {
+	const can = useCanInvite(steamId);
+	const invite = useInviteToParty();
+	if (!can) {
 		return null;
 	}
 	return (

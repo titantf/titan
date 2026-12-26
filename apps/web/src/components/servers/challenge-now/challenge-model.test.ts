@@ -3,12 +3,14 @@ import type {
 	ChallengeState,
 	ChallengeTargets,
 } from "@hype/contracts/challenge-now";
+import { INTERESTED_NEEDED, MVM_TEAM } from "@hype/contracts/interested-limits";
 
 import type { PingReading } from "@/lib/ping/use-pings";
 
 import {
 	canChallenge,
 	challengeNews,
+	contractNeeds,
 	contractTarget,
 	endedWords,
 	isAskedFor,
@@ -96,6 +98,24 @@ describe("contractTarget", () => {
 		expect(
 			contractTarget({ mode: "all", tasks: [anywhere] }, targets)
 		).toBeNull();
+	});
+
+	test("wants a full team for MvM, and nobody when it cannot be played", () => {
+		const needs = (...tasks: Parameters<typeof contractNeeds>[0]["tasks"]) =>
+			contractNeeds({ mode: "all", tasks }, targets);
+		expect(needs(task("mvm_decoy"))).toBe(MVM_TEAM);
+		expect(needs(anywhere)).toBe(INTERESTED_NEEDED);
+		expect(needs(task("mvm_mars"), anywhere)).toBe(INTERESTED_NEEDED);
+		expect(needs(task("mvm_mars"))).toBeNull();
+		expect(needs(task("mvm_decoy", 5))).toBeNull();
+		expect(needs()).toBeNull();
+		const more = {
+			...targets,
+			places: [...targets.places, { maps: ["pl_upward"], modes: ["Payload"] }],
+		};
+		const upward = { mode: "all", tasks: [task("pl_upward")] };
+		expect(contractNeeds(upward, more)).toBe(INTERESTED_NEEDED);
+		expect(contractNeeds(upward, undefined)).toBeNull();
 	});
 });
 

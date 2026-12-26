@@ -29,6 +29,7 @@ export function BottomBar({
 		<section
 			aria-label={label}
 			className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl bg-card p-4 shadow-xl md:bottom-6"
+			data-notice-bar=""
 		>
 			<div className="min-w-0 flex-1 basis-52">
 				<p className="truncate font-semibold leading-tight" role="status">

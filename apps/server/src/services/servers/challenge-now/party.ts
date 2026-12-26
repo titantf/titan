@@ -1,66 +1,62 @@
-// "Challenge now" (#1894): the player's party. The party board keeps no member
-// list (../queue/party.ts), so its people are the leader and everybody the
-// leader invited. They are told where to go once the server is ready.
-import { LfgPartyModel, type mongoose, NotificationModel } from "@hype/db";
+// "Challenge now" (#1894): the player's party. Once the server is ready every
+// member gets a place on it, the same as from the server queue, and a notice.
+import type { mongoose } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
-import { PARTY_INVITE_TYPE } from "../../chat/lfg-invites";
 import { notify } from "../../core/notifications";
+import { askReadyAgain, partyMembers } from "../party/play";
+import { writePlaces } from "../party/queue-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-/** Seats kept at most: a full MvM team. */
-export const PARTY_MAX = 6;
 /** Website, bell and push: with the party invites' switch (push/prefs.ts). */
 export const CHALLENGE_NOTICE_TYPE = "servers.challenge";
-const READ_MS = 3000;
 
-/** Everybody in the party but the player. */
-export async function partyMembers(
-	partyId: ObjectId,
-	userId: ObjectId
-): Promise<ObjectId[]> {
-	const party = await LfgPartyModel.findById(partyId)
-		.select("createdAt leaderId")
-		.lean();
-	if (!party) {
-		return [];
-	}
-	const invites = await NotificationModel.find({
-		createdAt: { $gte: party.createdAt },
-		"payload.partyId": String(partyId),
-		type: PARTY_INVITE_TYPE,
-	})
-		.select("recipientId")
-		.limit(PARTY_MAX * 2)
-		.maxTimeMS(READ_MS)
-		.lean();
-	const people = new Map(
-		[party.leaderId, ...invites.map((one) => one.recipientId)].map((id) => [
-			String(id),
-			id,
-		])
-	);
-	people.delete(String(userId));
-	return [...people.values()].slice(0, PARTY_MAX - 1);
+interface Going {
+	matchId: string;
+	partyId: ObjectId;
+	reservedUntil: Date;
+	serverId: ObjectId;
+	steamId: string;
+	title: string;
+	userId: ObjectId;
 }
 
-/** Tells the rest of the party which server is ready. */
-export async function tellParty(
-	{
-		partyId,
-		title,
-		userId,
-	}: { partyId: ObjectId; title: string; userId: ObjectId },
-	server: { id: string; name: string }
+/** Seats the rest of the party on the ready server and tells them. */
+export async function bringParty(
+	{ matchId, partyId, reservedUntil, serverId, steamId, title, userId }: Going,
+	server: { id: string; name: string },
+	now: Date
 ): Promise<void> {
-	const members = await partyMembers(partyId, userId);
+	const members = await partyMembers(partyId, userId, now);
+	if (members.length === 0) {
+		return;
+	}
+	await withTransaction((session) =>
+		writePlaces(
+			members,
+			{ id: partyId, leader: steamId },
+			{
+				joinedAt: now,
+				matchId,
+				reservedUntil,
+				seenAt: now,
+				serverId,
+				serverIds: [serverId],
+				target: null,
+				title,
+			},
+			session
+		)
+	);
+	await askReadyAgain([partyId]);
 	await Promise.all(
-		members.map((recipientId) =>
+		members.map((member) =>
 			notify({
 				category: "activity",
 				href: `/servers/${server.id}`,
 				message: `${title} is on at ${server.name}. Join your party there.`,
-				recipientId,
+				recipientId: member.userId,
 				senderId: userId,
 				title: "Your party's server is ready",
 				type: CHALLENGE_NOTICE_TYPE,

@@ -18,6 +18,7 @@ import {
 import { agentTagsOnJoin } from "../../events/agent-tags";
 import { noteLauncher, noteLoading } from "../../player-return/join";
 import { endInterest } from "../../servers/interested/ends";
+import { noteSeen } from "../../servers/party/seen";
 import { welcomeOnJoin } from "../../welcome-boost/give";
 import { carriedPlay } from "./play-run";
 import { closePresence, openPresence } from "./presence";
@@ -145,6 +146,7 @@ export function registerSessions(): void {
 		}
 		ctx.afterCommit(() => playerJoined(moveOf(ctx, payload.sessionId)));
 		ctx.afterCommit(() => endInterest(steamId, ctx.occurredAt));
+		ctx.afterCommit(() => noteSeen({ steamId }, ctx.occurredAt));
 		await ProfileModel.updateOne(
 			{ steamId },
 			{
@@ -219,6 +221,7 @@ export function registerSessions(): void {
 			playerLeft(moveOf(ctx, payload.sessionId), payload.reason ?? "")
 		);
 		ctx.afterCommit(() => endInterest(steamId, ctx.occurredAt));
+		ctx.afterCommit(() => noteSeen({ steamId }, ctx.occurredAt));
 		return {};
 	});
 }

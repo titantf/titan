@@ -52,6 +52,9 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 /** From their party: with the Team switch, next to guild and faction invites. */
 const PARTY_TYPES: ReadonlySet<string> = new Set([
 	"lfg.invite",
+	"party.accept",
+	"party.invite",
+	"party.request",
 	"servers.challenge",
 ]);
 /** Rewards are stored as activity but belong to the Items switch. */

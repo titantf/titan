@@ -1,6 +1,5 @@
 "use client";
 
-import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested-limits";
 import type { PlayLive } from "@hype/contracts/play-live";
 import { PLAY_LIVE_PATH } from "@hype/contracts/play-live-paths";
 import {
@@ -21,8 +20,8 @@ import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
 import type { Row } from "../browser-model";
-import { joinedPlaylist } from "../interested/interested-model";
-import { InterestedPanel } from "../interested/interested-panel";
+import { linkedPlaylist } from "../interested/interested-model";
+import { WantBlock } from "../interested/want-block";
 import { PlayButton } from "../lobby/play-panel";
 import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";
@@ -70,8 +69,8 @@ export function usePlaylistLobby({
 		retry: false,
 	});
 	const [picked, setPicked] = useState<string | null>(null);
-	// "Enough players" (#1922) opens its playlist until another is picked.
-	const invited = joinedPlaylist(useSearchParams().get(INTERESTED_JOIN_PARAM));
+	// A link to a playlist (#1922, #2202) opens it until another is picked.
+	const invited = linkedPlaylist(useSearchParams());
 	const [left, setLeft] = useState<string | null>(null);
 	// Read after mount, so the server HTML and the first client render agree.
 	useEffect(() => {
@@ -413,7 +412,7 @@ export function PlaylistCard({
 				<PlayButton playingHere={playingHere} row={target} />
 			</div>
 			<QueueButton playlist={playlist} />
-			<InterestedPanel
+			<WantBlock
 				look="lobby"
 				target={{ kind: "mode", playlist: playlist.key }}
 			/>

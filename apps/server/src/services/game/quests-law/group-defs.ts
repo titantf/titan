@@ -1,7 +1,7 @@
 // Group contracts (titantf/titan#196): which ones are open, and whose shared
 // counter a player's points belong to. Counting: ./group-counters.ts, adding up
 // and paying: ./group-fold.ts and ./group-pay.ts.
-import { GameQuestDefModel, LfgPartyModel, QuestModel } from "@hype/db";
+import { GameQuestDefModel, PartyModel, QuestModel } from "@hype/db";
 import {
 	GROUP_QUESTS,
 	GROUP_SCOPES,
@@ -16,8 +16,6 @@ import {
 	type QuestReward,
 } from "@hype/game-contract";
 
-import { LFG_VISIBLE_MS } from "../../chat/format";
-import { partyOf } from "../../servers/queue/party";
 import type { ClientSession, ObjectId } from "../core/types";
 import { openAt } from "./quest-pick";
 import { goalOf, isHard } from "./quest-rows";
@@ -184,8 +182,9 @@ export function teamRun(
 	};
 }
 
-/** The player's party (the one they queue with) and when it leaves the board. */
+/** The player's party and the day its shared counters belong to. */
 export interface GroupParty {
+	day: number;
 	endsAt: Date;
 	id: ObjectId;
 }
@@ -194,26 +193,15 @@ export async function groupPartyOf(
 	userId: ObjectId,
 	at: Date
 ): Promise<GroupParty | null> {
-	const party = await partyOf(userId, at);
-	const row =
-		party &&
-		(await LfgPartyModel.findById(party.id, { createdAt: 1 }).lean<{
-			_id: ObjectId;
-			createdAt?: Date;
-		} | null>());
-	if (!row?.createdAt) {
-		return null;
-	}
-	return {
-		endsAt: new Date(row.createdAt.getTime() + LFG_VISIBLE_MS),
-		id: row._id,
-	};
+	const party = await PartyModel.exists({ "members.userId": userId });
+	const day = groupDay(at);
+	return party ? { day, endsAt: groupDayEnd(day), id: party._id } : null;
 }
 
 export const partyRun = (
 	questId: ObjectId | string,
-	party: GroupParty
-): RunRef => ({ endsAt: party.endsAt, key: `party:${questId}:${party.id}` });
+	{ day, endsAt, id }: GroupParty
+): RunRef => ({ endsAt, key: `party:${questId}:${id}:${day}` });
 
 /** What a run key says: whose it is, and which quest. */
 export function readRunKey(key: string): {

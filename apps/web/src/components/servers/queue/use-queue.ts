@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/error-message";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
+import { WANTS_KEY } from "../interested/wants-key";
 import { CHECK_EVERY_MS, isQueued } from "./queue-model";
 
 const QUEUE_PATH = "/api/servers/queue";
@@ -59,6 +60,9 @@ function useSetQueue() {
 				old ? { ...old, joinedAt: null, match: null, state: "idle" } : old
 			);
 		}
+		// The leader's place is the party's too (#2202).
+		queryClient.invalidateQueries({ queryKey: ["servers", "party"] });
+		queryClient.invalidateQueries({ queryKey: WANTS_KEY });
 	};
 }
 

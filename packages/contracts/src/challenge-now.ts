@@ -14,6 +14,7 @@ import {
 	CHALLENGE_PINGS_MAX,
 	CHALLENGE_TITLE_MAX,
 } from "./challenge-now-limits";
+import { INTERESTED_TARGET_MAX } from "./interested-limits";
 import { PLACE_NAME_MAX, PLACE_RULES_MAX } from "./law-fit";
 import { serverQueueMatchSchema } from "./server-queue";
 
@@ -57,6 +58,11 @@ export const challengeInputSchema = z.object({
 	target: challengeTargetSchema,
 	/** The mission's or contract's name. Only the player and their party see it. */
 	title: z.string().trim().min(1).max(CHALLENGE_TITLE_MAX),
+	/**
+	 * What they want to play by it, an `interestedKey` (./interested.ts): a map,
+	 * a contract or a record. Without it a mission is wanted as that mission.
+	 */
+	wants: z.string().max(INTERESTED_TARGET_MAX).optional(),
 });
 export type ChallengeInput = z.input<typeof challengeInputSchema>;
 

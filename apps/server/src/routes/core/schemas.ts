@@ -189,6 +189,10 @@ export const notificationPage = z.object({
 			href: z.string().nullable(),
 			id: z.string(),
 			message: z.string(),
+			partyId: z
+				.string()
+				.optional()
+				.describe("The party a party notification is about"),
 			read: z.boolean(),
 			rewards: z
 				.object({

@@ -7,6 +7,7 @@ import type {
 	ChallengeState,
 	ChallengeTargets,
 } from "@hype/contracts/challenge-now";
+import { INTERESTED_NEEDED, MVM_TEAM } from "@hype/contracts/interested-limits";
 import {
 	type PlaceFilter,
 	type PlaceTarget,
@@ -14,6 +15,7 @@ import {
 	ruleTarget,
 	targetKey,
 } from "@hype/contracts/law-fit";
+import { isTeamTarget } from "@hype/contracts/party-limits";
 
 import type { PingReadings } from "@/lib/ping/use-pings";
 
@@ -55,23 +57,64 @@ interface Task {
 	rule: { filter?: PlaceFilter | null };
 }
 
+/** `mode` "score": every task of it stays open. */
+export interface PlacedContract {
+	mode: string;
+	tasks: readonly Task[];
+}
+
+const openTasks = ({ mode, tasks }: PlacedContract): readonly Task[] =>
+	mode === "score"
+		? tasks
+		: tasks.filter(({ goal, progress }) => progress < goal);
+
 /**
  * Where the next open task of a contract counts, when it asks for a certain
- * map, mission or mode and a server can run it. Every task of a score contract
- * stays open.
+ * map, mission or mode and a server can run it.
  */
 export function contractTarget(
-	{ mode, tasks }: { mode: string; tasks: readonly Task[] },
+	contract: PlacedContract,
 	targets: ChallengeTargets | undefined
 ): PlaceTarget | null {
-	for (const { goal, progress, rule } of tasks) {
-		const target =
-			mode === "score" || progress < goal ? ruleTarget(rule.filter) : null;
+	for (const { rule } of openTasks(contract)) {
+		const target = ruleTarget(rule.filter);
 		if (target && canChallenge(targets, target)) {
 			return target;
 		}
 	}
 	return null;
+}
+
+/** Does it count on the maps of one MvM team alone? */
+const isTeamPlace = (
+	{ missions, places }: ChallengeTargets,
+	target: PlaceTarget
+): boolean =>
+	places.every(({ maps, modes }) =>
+		maps.every(
+			(map) =>
+				isTeamTarget({ kind: "map", map: map.toLowerCase() }) ||
+				placesOnMap(target, map, modes, missions[map.toLowerCase()]).length ===
+					0
+		)
+	);
+
+/**
+ * How many players want to be together for a contract (#2202): a full team when
+ * it asks for MvM. Null: none of our servers can run what is left of it.
+ */
+export function contractNeeds(
+	contract: PlacedContract,
+	targets: ChallengeTargets | undefined
+): number | null {
+	const target = contractTarget(contract, targets);
+	if (targets && target) {
+		return isTeamPlace(targets, target) ? MVM_TEAM : INTERESTED_NEEDED;
+	}
+	const anywhere = openTasks(contract).some(
+		({ rule }) => ruleTarget(rule.filter) === null
+	);
+	return targets && anywhere ? INTERESTED_NEEDED : null;
 }
 
 /** Every ping point of the servers, once. */

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { toast } from "@/lib/toast";
 
+import { useParty } from "../party/use-party";
 import { BottomBar, ConnectBar, LeaveButton } from "./connect-bar";
 import { clock, queueNews, waitingLine } from "./queue-model";
 import { rememberQueue, wasQueued } from "./queue-storage";
@@ -47,9 +48,12 @@ function useQueueNews(state: ServerQueueState | undefined) {
 /**
  * The player's place in the server queue on every page (#510): what they wait
  * for, then the server they go to. After a refresh it comes back by itself.
+ * A party's own bar says how its wait goes (#2202).
  */
 export function QueueBar() {
-	const [ask] = useState(wasQueued);
+	const [remembered] = useState(wasQueued);
+	const party = useParty().data?.party ?? null;
+	const ask = remembered || Boolean(party?.play);
 	const { data: state } = useServerQueue({ ask, poll: true });
 	const leave = useLeaveQueue();
 	useQueueNews(state);
@@ -63,5 +67,7 @@ export function QueueBar() {
 			/>
 		);
 	}
-	return state?.state === "waiting" ? <WaitingBar state={state} /> : null;
+	return state?.state === "waiting" && !party ? (
+		<WaitingBar state={state} />
+	) : null;
 }

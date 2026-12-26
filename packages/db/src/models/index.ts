@@ -169,6 +169,8 @@ export * from "./news";
 // Login with Titan (#539).
 export * from "./oauth-apps";
 export * from "./partner-servers";
+// Players who go to a server together (#2202).
+export * from "./party";
 // The eggs two pets of a player have, and the family of every bred pet (#2017).
 export * from "./pet-breedings";
 export * from "./platform";

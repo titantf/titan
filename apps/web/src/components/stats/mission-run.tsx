@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
+import { WantBlock } from "@/components/servers/interested/want-block";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { serverHref } from "@/components/servers/utils";
@@ -153,6 +154,10 @@ export function MissionRun({ run }: { run: MissionRunDetail }) {
 					/>
 				</div>
 			</div>
+			<WantBlock
+				className="mb-4"
+				target={{ kind: "record", map: mission.map, mission: mission.id }}
+			/>
 			<div className="space-y-8">
 				<div className="space-y-2">
 					<Facts run={run} />

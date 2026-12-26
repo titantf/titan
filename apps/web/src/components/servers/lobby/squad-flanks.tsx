@@ -17,9 +17,21 @@ import { flankPlace } from "./lobby-model";
 const teamWord = (p: LivePlayer) =>
 	p.team === "spectator" ? "spectating" : p.team.toUpperCase();
 
+/** Your party on the stage instead of the people of a server (#2202). */
+export interface SquadParty {
+	/** Where a member stands: "Ready". */
+	lineOf: (steamId: string) => string;
+	/** An open place invites somebody. */
+	onInvite: () => void;
+}
+
 /** "Bonk Boy, Scout, BLU": what a flank says to a screen reader. */
-const mateLabel = (p: LivePlayer) =>
-	`${p.name}, ${isTfClass(p.className) ? titleCase(p.className) : "no class yet"}, ${teamWord(p)}. Open profile`;
+const mateLabel = (p: LivePlayer, party: SquadParty | undefined) =>
+	party
+		? `${p.name}, ${party.lineOf(p.steamId)}. Open profile`
+		: `${p.name}, ${isTfClass(p.className) ? titleCase(p.className) : "no class yet"}, ${teamWord(p)}. Open profile`;
+
+const INVITE = "Invite to your party";
 
 /** The stage width the flanks need: 64rem, as in servers-play.css. */
 const WIDE = 1024;
@@ -87,10 +99,18 @@ function MateFigure({
 	);
 }
 
-function Mate({ player, live3d }: { player: LivePlayer; live3d: boolean }) {
+function Mate({
+	player,
+	party,
+	live3d,
+}: {
+	player: LivePlayer;
+	party: SquadParty | undefined;
+	live3d: boolean;
+}) {
 	return (
 		<PlayerLink
-			aria-label={mateLabel(player)}
+			aria-label={mateLabel(player, party)}
 			className="lobby-mate"
 			data-team={player.team}
 			steamId={player.steamId}
@@ -106,12 +126,31 @@ function Mate({ player, live3d }: { player: LivePlayer; live3d: boolean }) {
 				<span className="lobby-mate-name">{player.name}</span>
 				<PlayerRole marks="icon" steamId={player.steamId} />
 			</span>
+			{party ? (
+				<span aria-hidden="true" className="-mt-1 text-xs opacity-85">
+					{party.lineOf(player.steamId)}
+				</span>
+			) : null}
 		</PlayerLink>
 	);
 }
 
-function OpenSlot() {
-	return (
+function OpenSlot({ party }: { party: SquadParty | undefined }) {
+	return party ? (
+		<button
+			aria-label={INVITE}
+			className="lobby-mate lobby-mate-open"
+			onClick={party.onInvite}
+			type="button"
+		>
+			<span aria-hidden="true" className="lobby-mate-figure">
+				<UserPlusIcon className="size-5" />
+			</span>
+			<span aria-hidden="true" className="lobby-mate-name">
+				Invite
+			</span>
+		</button>
+	) : (
 		<span className="lobby-mate lobby-mate-open">
 			<span aria-hidden="true" className="lobby-mate-figure">
 				<UserPlusIcon className="size-5" />
@@ -122,7 +161,8 @@ function OpenSlot() {
 }
 
 /**
- * The squad around YOU, Fortnite's party slots: up to two people on each
+ * The squad around YOU, Fortnite's party slots: your party, or the people on
+ * the card's server. Up to two on each
  * side, smaller and a step back, each as their own class model in their
  * team's colours with their Steam face and name. A slot nobody fills is a
  * quiet open slot. A press opens that player's profile. A change of people
@@ -131,9 +171,11 @@ function OpenSlot() {
 export function SquadFlanks({
 	slots,
 	side,
+	party,
 	live3d,
 }: {
-	/** From `flankSlots` (four, null = open). */
+	party?: SquadParty;
+	/** Four, null = open. */
 	slots: readonly (LivePlayer | null)[];
 	side: "left" | "right";
 	/** The converted models are served (TF2_ASSETS_DIR is set). */
@@ -157,9 +199,13 @@ export function SquadFlanks({
 					key={player ? player.steamId : `open-${index}`}
 				>
 					{player ? (
-						<Mate live3d={live3d && wide === true} player={player} />
+						<Mate
+							live3d={live3d && wide === true}
+							party={party}
+							player={player}
+						/>
 					) : (
-						<OpenSlot />
+						<OpenSlot party={party} />
 					)}
 				</li>
 			))}
@@ -173,8 +219,10 @@ export function SquadFlanks({
  */
 export function SquadFaces({
 	slots,
+	party,
 	live3d,
 }: {
+	party?: SquadParty;
 	slots: readonly (LivePlayer | null)[];
 	/** The converted models are served (TF2_ASSETS_DIR is set). */
 	live3d: boolean;
@@ -183,7 +231,7 @@ export function SquadFaces({
 	const wide = useWide(ref);
 	return (
 		<ul
-			aria-label="Players on this server"
+			aria-label={party ? "Your party" : "Players on this server"}
 			className="lobby-squad-faces"
 			ref={ref}
 		>
@@ -191,7 +239,7 @@ export function SquadFaces({
 				player ? (
 					<li key={player.steamId}>
 						<PlayerLink
-							aria-label={mateLabel(player)}
+							aria-label={mateLabel(player, party)}
 							className="lobby-squad-mate"
 							data-team={player.team}
 							steamId={player.steamId}
@@ -208,9 +256,22 @@ export function SquadFaces({
 					</li>
 				) : (
 					// biome-ignore lint/suspicious/noArrayIndexKey: open slots are places, not people
-					<li className="lobby-squad-open" key={`open-${index}`}>
-						<UserPlusIcon aria-hidden="true" className="size-4" />
-						<span className="sr-only">Open slot</span>
+					<li key={`open-${index}`}>
+						{party ? (
+							<button
+								aria-label={INVITE}
+								className="lobby-squad-open"
+								onClick={party.onInvite}
+								type="button"
+							>
+								<UserPlusIcon aria-hidden="true" className="size-4" />
+							</button>
+						) : (
+							<span className="lobby-squad-open">
+								<UserPlusIcon aria-hidden="true" className="size-4" />
+								<span className="sr-only">Open slot</span>
+							</span>
+						)}
 					</li>
 				)
 			)}

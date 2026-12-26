@@ -3,6 +3,7 @@
 // tells the player where to connect. No job runs: a queue nobody looks at has
 // nobody to connect.
 import { randomUUID } from "node:crypto";
+import { parseInterested } from "@hype/contracts/interested-limits";
 import type {
 	ServerQueueJoinInput,
 	ServerQueueMatch,
@@ -19,7 +20,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../../lib/http";
 import { logEvent } from "../../../lib/request-log";
-import { partyOf } from "./party";
+import { tellAfter } from "../interested/fill";
+import { findPlace } from "../interested/places";
+import { askReadyAgain, partyPlays, partyToPlay } from "../party/play";
+import { WAITING, writePlaces } from "../party/queue-rows";
 import {
 	alreadyPlaying,
 	matchEnd,
@@ -28,7 +32,7 @@ import {
 	type QueueServer,
 	waitingInfo,
 } from "./rules";
-import { loadQueueServers } from "./world";
+import { loadQueueServers, mostSeats } from "./world";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Servers = ReadonlyMap<string, QueueServer>;
@@ -78,8 +82,6 @@ async function loadRows(
 	}));
 }
 
-const WAITING = { matchId: null, reservedUntil: null, serverId: null } as const;
-
 /** The document every matching writes, made once. */
 async function ensureLock(): Promise<void> {
 	try {
@@ -98,7 +100,8 @@ async function ensureLock(): Promise<void> {
 /** Gives everybody who can go a place on a server. One matching at a time. */
 async function matchWaiting(servers: Servers, now: Date): Promise<void> {
 	// Most checks match nobody: they read once and take no lock.
-	if (planMatches(servers, await loadRows(), now).length === 0) {
+	const before = await loadRows();
+	if (planMatches(servers, before, now).length === 0) {
 		return;
 	}
 	await ensureLock();
@@ -131,6 +134,14 @@ async function matchWaiting(servers: Servers, now: Date): Promise<void> {
 		{ maxRetries: 20 }
 	);
 	if (made.length > 0) {
+		const going = new Set(made.flatMap(({ steamIds }) => steamIds));
+		await askReadyAgain([
+			...new Set(
+				before.flatMap((row) =>
+					row.partyId && going.has(row.steamId) ? row.partyId : []
+				)
+			),
+		]);
 		logEvent("info", {
 			action: "servers.queue.match",
 			matches: made.map(({ matchId, serverId, steamIds }) => ({
@@ -223,10 +234,16 @@ async function finish(
 	return { ...IDLE, match: matchOf(row, server), state, title: row.title };
 }
 
-/** Back to waiting, at the old place: the server went down or filled up. */
+/**
+ * Back to waiting, at the old place: the server went down or filled up. A
+ * party goes back together.
+ */
 async function requeue(player: QueuePlayer, row: StoredRow): Promise<void> {
-	await ServerQueueModel.updateOne(
-		{ matchId: row.matchId, userId: player.userId },
+	await ServerQueueModel.updateMany(
+		{
+			matchId: row.matchId,
+			...(row.partyId ? { partyId: row.partyId } : { userId: player.userId }),
+		},
 		{ $set: WAITING }
 	);
 	logEvent("info", {
@@ -255,6 +272,13 @@ export async function checkQueue(
 	if (!row) {
 		return IDLE;
 	}
+	if (row.partyId) {
+		// One open page keeps the places of the whole party.
+		await ServerQueueModel.updateMany(
+			{ partyId: row.partyId },
+			{ $set: { seenAt: now } }
+		);
+	}
 	const joined = alreadyPlaying(row, servers);
 	if (joined) {
 		return await finish(player, row, "arrived", joined, now);
@@ -273,46 +297,100 @@ export async function checkQueue(
 	return stateOf(await loadRows(), servers, steamId, now);
 }
 
-/** Joins the queue, or changes what the player queues for. */
+/** The servers and the name: those that were sent, else those of the target. */
+async function wantedServers(
+	{ serverIds, target, title }: ServerQueueJoinInput,
+	now: Date
+): Promise<{ ids: string[]; key: string | null; title: string }> {
+	const key = target ?? null;
+	if (serverIds.length > 0 && title) {
+		return { ids: serverIds, key, title };
+	}
+	const wanted = parseInterested(target ?? "");
+	const place = wanted && (await findPlace(wanted, now));
+	return {
+		ids: place?.servers.map((server) => server.id) ?? [],
+		key,
+		title: place?.title ?? "",
+	};
+}
+
+/**
+ * Joins the queue, or changes what the player queues for. A party's leader
+ * takes everybody along who is there.
+ */
 export async function joinQueue(
 	player: QueuePlayer,
-	{ serverIds, title }: ServerQueueJoinInput,
+	input: ServerQueueJoinInput,
 	now = new Date()
 ): Promise<ServerQueueState> {
+	const { ids, key, title } = await wantedServers(input, now);
 	const [listed, party] = await Promise.all([
-		GameServerModel.find({ _id: { $in: serverIds }, enabled: true })
+		GameServerModel.find({ _id: { $in: ids }, enabled: true })
 			.select("_id")
 			.lean(),
-		partyOf(player.userId, now),
+		partyToPlay(player, now),
 	]);
 	if (listed.length === 0) {
 		throw new HttpError(
 			409,
 			"QUEUE_NO_SERVER",
-			"These servers are not listed any more. Pick another playlist."
+			"No server has this right now. Pick something else."
 		);
 	}
-	const place = {
-		...WAITING,
-		joinedAt: now,
-		partyId: party?.id ?? null,
-		partyLeader: party?.leader ?? null,
-		seenAt: now,
-		serverIds: listed.map((server) => server._id),
-		steamId: player.steamId,
-		title,
-	};
-	await ServerQueueModel.updateOne(
-		{ userId: player.userId },
-		{ $set: place },
-		{ upsert: true }
+	const people = party?.members ?? [player];
+	if (people.length > 1) {
+		const seats = await mostSeats(listed.map((server) => String(server._id)));
+		if (people.length > seats) {
+			throw new HttpError(
+				409,
+				"PARTY_TOO_BIG",
+				`These servers have ${seats} places and your party has ${people.length} players.`
+			);
+		}
+	}
+	await withTransaction(
+		(session) =>
+			writePlaces(
+				people,
+				party,
+				{
+					joinedAt: now,
+					seenAt: now,
+					serverIds: listed.map((server) => server._id),
+					target: key,
+					title,
+				},
+				session
+			),
+		{ maxRetries: 20 }
 	);
+	await partyPlays(party, key, now);
+	await tellAfter(key, now);
 	return await checkQueue(player, now);
 }
 
-/** Leaves the queue, or gives a kept place back ("Not now"). */
-export async function leaveQueue({ userId }: QueuePlayer): Promise<void> {
+/**
+ * Leaves the queue, or gives a kept place back ("Not now"). A party waits
+ * together: its leader takes everybody out.
+ */
+export async function leaveQueue({
+	steamId,
+	userId,
+}: QueuePlayer): Promise<void> {
+	const own = await ServerQueueModel.findOne({ userId }).lean();
+	const waitsInParty = own?.partyId && !own.matchId;
+	if (waitsInParty && own.partyLeader !== steamId) {
+		throw new HttpError(
+			409,
+			"PARTY_LEADER_PICKS",
+			"Your party's leader can leave the queue for everybody. You can leave the party."
+		);
+	}
 	const row = await ServerQueueModel.findOneAndDelete({ userId }).lean();
+	if (waitsInParty) {
+		await ServerQueueModel.deleteMany({ matchId: null, partyId: own.partyId });
+	}
 	if (row) {
 		logEvent("info", {
 			action: "servers.queue.leave",

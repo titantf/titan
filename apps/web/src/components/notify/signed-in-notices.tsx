@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { ChallengeBar } from "@/components/servers/challenge-now/challenge-bar";
+import { PartyBar } from "@/components/servers/party/party-bar";
 import { QueueBar } from "@/components/servers/queue/queue-bar";
 import { checkAfterCount, listenForMentions } from "@/lib/audio/mention-sound";
 
@@ -23,8 +24,8 @@ function useMentionSound(unread: number) {
 
 /**
  * Corner notices for notifications that arrive while the site is open, the
- * sound of a mention, the item-found window and the bars of the server queue
- * and "Challenge now" (loaded by notify-layer.tsx for a signed-in viewer).
+ * sound of a mention, the item-found window and the bars of the server queue,
+ * "Challenge now" and the player's party (#2202, loaded by notify-layer.tsx for a signed-in viewer).
  */
 export function SignedInNotices({ unread }: { unread: number }) {
 	useNoticeToasts(unread);
@@ -34,6 +35,7 @@ export function SignedInNotices({ unread }: { unread: number }) {
 			<FoundItemsWatcher unread={unread} />
 			<QueueBar />
 			<ChallengeBar />
+			<PartyBar unread={unread} />
 		</>
 	);
 }

@@ -16,6 +16,9 @@ describe("interested targets", () => {
 			{ kind: "server", serverId: SERVER_ID },
 			{ kind: "mode", playlist: "mvm-x1000" },
 			{ kind: "mission", map: "mvm_decoy", mission: "mvm_decoy_advanced2" },
+			{ kind: "record", map: "mvm_decoy", mission: "mvm_decoy_advanced2" },
+			{ kind: "map", map: "pl_upward" },
+			{ contractId: SERVER_ID, kind: "contract" },
 		] as const) {
 			expect(parseInterested(interestedKey(target))).toEqual(target);
 		}
@@ -35,6 +38,10 @@ describe("interested targets", () => {
 			"mode:-x1000",
 			"mission:mvm_decoy",
 			"mission:mvm_decoy/../x",
+			"map:",
+			"map:../x",
+			"record:mvm_decoy",
+			"contract:7",
 			`mode:${"a".repeat(300)}`,
 		]) {
 			expect(interestedInputSchema.safeParse({ target }).success).toBe(false);

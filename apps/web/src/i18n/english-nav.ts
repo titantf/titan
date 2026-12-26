@@ -173,7 +173,6 @@ export const NAV_MESSAGES: readonly string[] = [
 	"Outpost",
 	"Owner Console",
 	"Participated",
-	"Parties",
 	"Personalize",
 	"Pet breeding",
 	"Pink",

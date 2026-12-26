@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
+import { ContractWant } from "@/components/servers/interested/contract-want";
 import { NewMark } from "@/components/site/new-mark";
 import { DropAction, ReportAction } from "./card-actions";
 import { ClaimButton } from "./claim-button";
@@ -118,7 +119,8 @@ function ScoreBody({ contract }: { contract: HubContract }) {
  * The one big button a card may carry: take a contract off the board (a
  * visitor gets the sign-in link), give it up while it runs (its window says
  * what that costs before anything happens), claim when ready, or see what
- * Titan+ is when only members get it.
+ * Titan+ is when only members get it. What can be played has "I want to play
+ * this" under it (#2202).
  */
 export function MainAction({
 	contract,
@@ -138,16 +140,22 @@ export function MainAction({
 	/** Why no more can be taken now, or null while there is a free place. */
 	full: string | null;
 }) {
+	const want = contract.wantId ? (
+		<ContractWant contract={contract} id={contract.wantId} title={title} />
+	) : null;
 	if ((state === "offered" || state === "locked") && takesFromBoard(contract)) {
 		return (
-			<TakeAction
-				contract={contract}
-				full={full}
-				onTake={actions.onTake}
-				pending={pending}
-				signedIn={viewer !== null}
-				state={state}
-			/>
+			<div className="flex flex-col gap-2">
+				<TakeAction
+					contract={contract}
+					full={full}
+					onTake={actions.onTake}
+					pending={pending}
+					signedIn={viewer !== null}
+					state={state}
+				/>
+				{state === "offered" ? want : null}
+			</div>
 		);
 	}
 	if (state === "locked" && contract.plusOnly) {
@@ -175,6 +183,7 @@ export function MainAction({
 	return (
 		<div className="flex flex-col gap-2 empty:hidden">
 			<ChallengeContractButton contract={contract} title={title} />
+			{want}
 			{/* Daily contracts and campaigns run on their own: nothing to give up. */}
 			{takesFromBoard(contract) && contract.dropFeeCents !== null ? (
 				<DropAction

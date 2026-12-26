@@ -1,0 +1,206 @@
+// A party as the site shows it (titantf/titan#2202): to its members, to
+// somebody who is invited, and on the public list.
+import { parseInterested } from "@hype/contracts/interested-limits";
+import {
+	type OpenParty,
+	PARTY_ASK_MS,
+	type Party,
+	type PartyInvite,
+	type PartyState,
+} from "@hype/contracts/party";
+import {
+	ChallengeNowModel,
+	type mongoose,
+	PartyModel,
+	ServerQueueModel,
+} from "@hype/db";
+
+import { loadUserCards, type UserCard } from "../../core/user-cards";
+import { findPlace, type Place } from "../interested/places";
+import { peopleOf, publicOnly } from "../public-people";
+import {
+	asksFor,
+	invitedTo,
+	isAway,
+	isReady,
+	leads,
+	memberOf,
+	type PartyRow,
+	type Playing,
+	pruned,
+	sizeOf,
+} from "./rules";
+import { findPartyOf, loadPlaying } from "./store";
+
+type ObjectId = mongoose.Types.ObjectId;
+type Cards = ReadonlyMap<string, UserCard>;
+
+/** Invites shown at once: the newest. */
+const INVITES_MAX = 5;
+
+const idsOf = (list: readonly { userId: ObjectId }[]) =>
+	list.map(({ userId }) => String(userId));
+
+/** The queue or the server the party waits for. */
+async function playOf(
+	party: PartyRow,
+	userId: ObjectId
+): Promise<Party["play"]> {
+	const [queued, challenge] = await Promise.all([
+		ServerQueueModel.findOne({ userId }).select("title").lean(),
+		ChallengeNowModel.findOne({ userId: party.leaderId })
+			.select("title")
+			.lean(),
+	]);
+	if (queued) {
+		return { kind: "queue", title: queued.title };
+	}
+	return challenge ? { kind: "challenge", title: challenge.title } : null;
+}
+
+/** What they play as it is now: its picture and how to start it. */
+async function placeOf(
+	party: Pick<PartyRow, "target">,
+	now: Date
+): Promise<Pick<Place, "map" | "play">> {
+	const target = parseInterested(party.target ?? "");
+	const place = target && (await findPlace(target, now));
+	return place ?? { map: "", play: null };
+}
+
+async function ownView(
+	party: PartyRow,
+	userId: ObjectId,
+	playing: Playing,
+	now: Date
+): Promise<Party> {
+	const leading = leads(party, userId);
+	const requests = leading ? party.requests : [];
+	const [cards, place, play] = await Promise.all([
+		loadUserCards(idsOf([...party.members, ...party.invites, ...requests])),
+		placeOf(party, now),
+		playOf(party, userId),
+	]);
+	return {
+		challenge: place.play,
+		code: party.code,
+		id: String(party._id),
+		invited: peopleOf(idsOf(party.invites), cards),
+		joinMode: party.joinMode,
+		leading,
+		map: place.map,
+		members: party.members.flatMap((member) =>
+			peopleOf([String(member.userId)], cards).map((person) => ({
+				...person,
+				awaySince: isAway(member, playing, now)
+					? member.seenAt.toISOString()
+					: null,
+				leader: leads(party, member.userId),
+				playingOn: playing.get(member.steamId) ?? null,
+				ready: isReady(party, member),
+			}))
+		),
+		play,
+		requests: peopleOf(idsOf(requests), cards),
+		size: sizeOf(party),
+		target: party.target ?? null,
+		title: party.title,
+	};
+}
+
+/** Parties as everybody sees them; `viewer` is null signed out. */
+export async function openViews(
+	parties: readonly PartyRow[],
+	viewer: ObjectId | null,
+	now: Date
+): Promise<OpenParty[]> {
+	const members = parties.flatMap((party) => party.members);
+	const named = new Set(await publicOnly(members.map((one) => one.userId)));
+	const [cards, places]: [Cards, Pick<Place, "map">[]] = await Promise.all([
+		loadUserCards([...named]),
+		Promise.all(parties.map((party) => placeOf(party, now))),
+	]);
+	return parties.map((party, n) => {
+		const shown = idsOf(party.members).filter((id) => named.has(id));
+		const leader = shown.filter((id) => id === String(party.leaderId));
+		return {
+			asked: viewer !== null && asksFor(party, viewer) !== undefined,
+			count: party.members.length,
+			hidden: party.members.length - shown.length,
+			id: String(party._id),
+			joinMode: party.joinMode,
+			leader: peopleOf(leader, cards)[0] ?? null,
+			map: places[n]?.map ?? "",
+			people: peopleOf(shown, cards),
+			size: sizeOf(party),
+			target: party.target ?? null,
+			title: party.title,
+		};
+	});
+}
+
+async function invitesOf(
+	userId: ObjectId,
+	playing: Playing,
+	now: Date
+): Promise<PartyInvite[]> {
+	const found = await PartyModel.find({
+		invites: {
+			$elemMatch: {
+				sentAt: { $gt: new Date(now.getTime() - PARTY_ASK_MS) },
+				userId,
+			},
+		},
+	})
+		.limit(INVITES_MAX)
+		.lean<PartyRow[]>();
+	const parties = found.flatMap((party) => pruned(party, playing, now) ?? []);
+	if (parties.length === 0) {
+		return [];
+	}
+	const [views, cards] = await Promise.all([
+		openViews(parties, userId, now),
+		loadUserCards(
+			parties.flatMap((party) =>
+				String(invitedTo(party, userId)?.byId ?? party.leaderId)
+			)
+		),
+	]);
+	return views
+		.flatMap((view, n) => {
+			const invite = parties[n] && invitedTo(parties[n], userId);
+			return invite
+				? {
+						...view,
+						from: cards.get(String(invite.byId))?.name ?? "A player",
+						until: new Date(
+							invite.sentAt.getTime() + PARTY_ASK_MS
+						).toISOString(),
+					}
+				: [];
+		})
+		.sort((a, b) => b.until.localeCompare(a.until));
+}
+
+/** The player's party and the invites that wait for them. Reads only. */
+export async function readPartyState(
+	userId: ObjectId,
+	now = new Date()
+): Promise<PartyState> {
+	const [found, invited] = await Promise.all([
+		findPartyOf(userId),
+		PartyModel.exists({ "invites.userId": userId }),
+	]);
+	if (!(found || invited)) {
+		return { invites: [], party: null };
+	}
+	const playing = await loadPlaying(now);
+	const party = found && pruned(found, playing, now);
+	const [invites, own] = await Promise.all([
+		invited ? invitesOf(userId, playing, now) : [],
+		party && memberOf(party, userId)
+			? ownView(party, userId, playing, now)
+			: null,
+	]);
+	return { invites, party: own };
+}

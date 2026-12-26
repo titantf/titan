@@ -146,8 +146,8 @@ async function views(switches: typeof OFF) {
 describe("OpenSection", () => {
 	const gate = (switches: typeof OFF | null, fallback?: string) =>
 		renderWithSwitches(
-			<OpenSection fallback={fallback} href="/servers/parties">
-				<a href="/servers/parties">Parties</a>
+			<OpenSection fallback={fallback} href="/servers/boosts">
+				<a href="/servers/boosts">Boosts</a>
 			</OpenSection>,
 			switches
 		);
@@ -156,8 +156,8 @@ describe("OpenSection", () => {
 		expect(gate(OFF)).toBe("");
 		expect(gate(null)).toBe("");
 		expect(gate(OFF, "No server list")).toBe("No server list");
-		expect(gate(ON)).toBe('<a href="/servers/parties">Parties</a>');
-		expect(gate({ ...OFF, servers: true })).toContain("Parties");
+		expect(gate(ON)).toBe('<a href="/servers/boosts">Boosts</a>');
+		expect(gate({ ...OFF, servers: true })).toContain("Boosts");
 		expect(gate({ ...ON, servers: false })).toBe("");
 	});
 });

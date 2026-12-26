@@ -15,6 +15,7 @@ import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
+import { WANTS_KEY } from "../interested/wants-key";
 import { CHECK_EVERY_MS } from "../queue/queue-model";
 import { isAsked, pingPoints, pingsOf } from "./challenge-model";
 
@@ -77,6 +78,9 @@ function useSetChallenge() {
 				old ? { ...old, joinedAt: null, match: null, state: "idle" } : old
 			);
 		}
+		// The leader's server is the party's too (#2202).
+		queryClient.invalidateQueries({ queryKey: ["servers", "party"] });
+		queryClient.invalidateQueries({ queryKey: WANTS_KEY });
 	};
 }
 
@@ -87,7 +91,12 @@ export function useStartChallenge() {
 	const points = useMemo(() => pingPoints(targets), [targets]);
 	const { readings } = usePings(points);
 	return useMutation({
-		mutationFn: (ask: { target: ChallengeTarget; title: string }) =>
+		mutationFn: (ask: {
+			target: ChallengeTarget;
+			title: string;
+			/** What it is for: a map, a contract or a record (an `interestedKey`). */
+			wants?: string;
+		}) =>
 			api.post<ChallengeState>(CHALLENGE_PATH, {
 				...ask,
 				pings: pingsOf(targets, readings),

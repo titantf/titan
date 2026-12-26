@@ -10,6 +10,7 @@ import { type CSSProperties, useState } from "react";
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
+import { ContractWant } from "@/components/servers/interested/contract-want";
 import { StepLink, StepMarker } from "@/components/steps/step-marker";
 import {
 	foldWindow,
@@ -338,12 +339,19 @@ export function CampaignSteps({
 				accent="var(--brand)"
 				action={(index) => {
 					const step = steps[index];
-					return step ? (
-						<ChallengeContractButton
-							contract={stepContract(set, step)}
-							title={step.challenge.name ?? set.name}
-						/>
-					) : null;
+					if (!step) {
+						return null;
+					}
+					const shared = {
+						contract: stepContract(set, step),
+						title: step.challenge.name ?? set.name,
+					};
+					return (
+						<>
+							<ChallengeContractButton {...shared} />
+							<ContractWant {...shared} id={step.challenge.id} />
+						</>
+					);
 				}}
 				heading={set.name}
 				index={openAt}

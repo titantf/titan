@@ -211,7 +211,7 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "community",
-		href: "/servers/parties",
+		href: "/servers#parties",
 		line: "Find a party and play on the servers together",
 		name: "Parties",
 	},

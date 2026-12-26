@@ -1,12 +1,11 @@
-// "Interested" over HTTP (#1922): real app, real MongoDB, live server state as
-// the plugin sends it. When it ends by joining or leaving a server:
-// services/servers/interested/ends.test.ts.
-import { beforeEach, describe, expect, test } from "bun:test";
+// "Interested" over HTTP (#1922): who counts, the notice and where Join goes.
+// The list of who wants to play what: ./interested-list.test.ts. When it ends
+// by joining or leaving a server: services/servers/interested/ends.test.ts.
+import { describe, expect, test } from "bun:test";
 import {
 	INTERESTED_MAX,
 	INTERESTED_MS,
 	INTERESTED_NEEDED,
-	INTERESTED_NOTICE,
 	type InterestedJoin,
 	type InterestedState,
 } from "@hype/contracts/interested";
@@ -15,156 +14,38 @@ import {
 	call,
 	codeOf,
 	makeUser,
-	setupAppDatabase,
 	type TestUser,
 } from "../market/testing/posts-http";
 
 const {
-	ChallengeNowModel,
 	GameServerModel,
-	MapPoolModel,
-	MapPoolServerModel,
+	MISSION,
+	MODE,
 	NotificationModel,
 	ProfileModel,
+	SLOTS,
 	ServerInterestModel,
-	ServerLiveModel,
 	UserModel,
+	clearCache,
+	join,
+	leave,
+	live,
+	makeMvmServer,
+	makeServer,
+	makeUsers,
 	mongoose,
-} = await import("@hype/db");
-const { clearCache } = await import("../../services/stats/cache");
-const { setFlag } = await import("../../services/core/flags");
-const { seedLive } = await import("../../services/servers/live-state/testing");
+	noticesOf,
+	post,
+	press,
+	pressAll,
+	read,
+	setFlag,
+	strangers,
+	told,
+	setupInterested,
+} = await import("./testing/interested-http");
 
-setupAppDatabase();
-
-type ObjectId = InstanceType<typeof mongoose.Types.ObjectId>;
-
-const MODE = "mode:dustbowl";
-const MISSION = "mission:mvm_decoy/mvm_decoy_advanced2";
-const SLOTS = 10;
-
-beforeEach(async () => {
-	clearCache();
-	await Promise.all([
-		ChallengeNowModel.deleteMany({}),
-		GameServerModel.deleteMany({}),
-		MapPoolModel.deleteMany({}),
-		MapPoolServerModel.deleteMany({}),
-		NotificationModel.deleteMany({}),
-		ServerInterestModel.deleteMany({}),
-		ServerLiveModel.deleteMany({}),
-	]);
-	await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
-});
-
-/** What the server says now. */
-async function live(
-	id: ObjectId,
-	{
-		hostname = "[SG] Dustbowl #1",
-		map = "cp_dustbowl",
-		mission = "",
-		steamIds = [] as string[],
-	} = {}
-) {
-	await seedLive(id, {
-		hostname,
-		map,
-		mission,
-		playerList: steamIds.map((steamId, n) => ({
-			class: 3,
-			name: `P${n}`,
-			score: 0,
-			sessionTime: 60,
-			steamId,
-			team: 2,
-		})),
-		players: steamIds.length,
-		slots: SLOTS,
-	});
-	clearCache();
-}
-
-let port = 28_515;
-async function makeServer(
-	now: Parameters<typeof live>[1] = {},
-	tags: string[] = []
-): Promise<ObjectId> {
-	port += 1;
-	const { _id } = await GameServerModel.create({
-		address: `203.0.113.10:${port}`,
-		tags,
-	});
-	await live(_id, now);
-	return _id;
-}
-
-/** An MvM server that may play mvm_decoy, on another map now. */
-async function makeMvmServer(): Promise<ObjectId> {
-	const pool = await MapPoolModel.create({
-		maps: [
-			{ group: "", map: "mvm_coaltown" },
-			{ group: "", map: "mvm_decoy" },
-		],
-		name: "MvM",
-	});
-	const id = await makeServer({ hostname: "MvM #1", map: "mvm_coaltown" }, [
-		"mvm",
-	]);
-	await MapPoolServerModel.create({
-		poolId: pool._id,
-		readPoolId: pool._id,
-		serverId: id,
-	});
-	clearCache();
-	return id;
-}
-
-const makeUsers = (count: number) =>
-	Promise.all(Array.from({ length: count }, () => makeUser()));
-const strangers = (count: number, first: number) =>
-	Array.from({ length: count }, (_, n) => `76561198900000${first + n}`);
-const asUser = (user?: TestUser) => (user ? { user } : {});
-
-async function answer<T>(res: Response): Promise<T> {
-	expect(res.status).toBe(200);
-	return (await res.json()) as T;
-}
-const post = (target: string, user?: TestUser) =>
-	call("POST", "/servers/interested", { body: { target }, ...asUser(user) });
-const press = async (target: string, user: TestUser) =>
-	answer<InterestedState>(await post(target, user));
-const pressAll = (target: string, users: readonly TestUser[]) =>
-	Promise.all(users.map((user) => press(target, user)));
-const leave = async (target: string, user: TestUser) =>
-	answer<InterestedState>(
-		await call("POST", "/servers/interested/leave", { body: { target }, user })
-	);
-const read = async (target: string, user?: TestUser) =>
-	answer<InterestedState>(
-		await call(
-			"GET",
-			`/servers/interested?target=${encodeURIComponent(target)}`,
-			asUser(user)
-		)
-	);
-const join = async (target: string, user: TestUser) =>
-	answer<InterestedJoin>(
-		await call(
-			"GET",
-			`/servers/interested/join?target=${encodeURIComponent(target)}`,
-			{ user }
-		)
-	);
-
-const noticesOf = (user: TestUser) =>
-	NotificationModel.find({
-		recipientId: user.id,
-		type: INTERESTED_NOTICE,
-	}).lean();
-/** How many notices each of them has. */
-const told = (users: readonly TestUser[]) =>
-	Promise.all(users.map(async (user) => (await noticesOf(user)).length));
+setupInterested();
 
 describe("who is interested", () => {
 	test("anyone can read it, only a signed-in player without a ban presses", async () => {
@@ -277,7 +158,7 @@ describe("the notice", () => {
 		const [notice] = await noticesOf(users[0] as TestUser);
 		expect(notice?.title).toBe(`Enough players for ${title}`);
 		expect(notice?.payload).toMatchObject({
-			href: `/servers/${id}?join=${encodeURIComponent(target)}`,
+			href: `/servers?join=${encodeURIComponent(target)}`,
 			target,
 		});
 	});
@@ -338,7 +219,10 @@ describe("where Join goes", () => {
 		const [first, second] = (await makeUsers(2)) as [TestUser, TestUser];
 		const states = await pressAll(MISSION, [first, second]);
 		expect(states[0]?.available).toBe(true);
-		expect((await join(MISSION, first)).state).toBe("start");
+		expect(await join(MISSION, first)).toMatchObject({
+			play: { kind: "mission", mission: "mvm_decoy_advanced2" },
+			state: "start",
+		});
 
 		const asked = await call("POST", "/servers/challenge", {
 			body: {

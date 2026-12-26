@@ -313,6 +313,7 @@ export const HubContractSchema = z.object({
 	 * can pick. The Contracts page shows those on its Guild tab only.
 	 */
 	guildContractId: z.string().optional(),
+	wantId: z.string().optional(), // for "I want to play this"; none when only guilds take it
 	/** Quests: the HARD tier (bigger reward). */
 	hard: z.boolean(),
 	/** Run id (held), contract id (offered, locked) or player quest id. */

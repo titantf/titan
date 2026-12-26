@@ -11,9 +11,8 @@ import {
 	GameGroupQuestPayoutModel,
 	GameGroupQuestRunModel,
 	LedgerEntryModel,
-	LfgPartyModel,
 	mongoose,
-	NotificationModel,
+	PartyModel,
 	PlayerQuestModel,
 	QuestModel,
 	UserModel,
@@ -21,6 +20,8 @@ import {
 import {
 	GroupQuestsSectionSchema,
 	type GroupScope,
+	groupDay,
+	groupDayEnd,
 	groupMinPart,
 } from "@hype/game-contract";
 
@@ -59,8 +60,8 @@ beforeAll(async () => {
 		"GameGroupQuestPayout",
 		"GameGroupQuestRun",
 		"LawModule",
-		"LfgParty",
 		"Notification",
+		"Party",
 		"PlayerQuest",
 		"Quest",
 	]);
@@ -269,28 +270,41 @@ describe("team contracts", () => {
 });
 
 describe("party contracts", () => {
-	test("leader and invited friend fill one, also from two servers", async () => {
+	test("two members fill one, also from two servers", async () => {
 		const id = await groupQuest("party", 10);
 		const first = await serverWith(A);
 		const second = await serverWith(B);
 		const [leader, friend] = [await profileOf(A), await profileOf(B)];
-		const party = await LfgPartyModel.create({
-			leaderId: leader?.userId,
-			players: 6,
-			steamId: A,
-			title: "Friends",
+		const now = new Date();
+		const member = (steamId: string, userId: unknown) => ({
+			joinedAt: now,
+			seenAt: now,
+			steamId,
+			userId,
 		});
-		const { key } = partyRun(id, { endsAt: new Date(), id: party._id });
+		const party = await PartyModel.create({
+			code: "ABCDEFGH",
+			createdAt: now,
+			expiresAt: new Date(now.getTime() + DAY),
+			leaderId: leader?.userId,
+			leaderSteamId: A,
+			members: [member(A, leader?.userId)],
+		});
+		const day = groupDay(now);
+		const { key } = partyRun(id, {
+			day,
+			endsAt: groupDayEnd(day),
+			id: party._id,
+		});
 
 		// B is not in the party yet.
 		await add(second, B, String(id), 5);
 		expect(await GameGroupQuestPartModel.countDocuments()).toBe(0);
 
-		await NotificationModel.create({
-			payload: { partyId: String(party._id) },
-			recipientId: friend?.userId,
-			type: "lfg.invite",
-		});
+		await PartyModel.updateOne(
+			{ _id: party._id },
+			{ $push: { members: member(B, friend?.userId) } }
+		);
 		const before = { a: await gemsOf(A), b: await gemsOf(B) };
 		await add(first, A, String(id), 5);
 		await add(second, B, String(id), 5);

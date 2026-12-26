@@ -1,5 +1,6 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
+import { WantBlock } from "@/components/servers/interested/want-block";
 import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
@@ -90,6 +91,7 @@ export function MapPage({
 				serversNow={detail.serversNow}
 				workshopId={detail.workshopId}
 			/>
+			<WantBlock target={{ kind: "map", map: detail.name }} />
 			<OldVersionNotice detail={detail} />
 			{detail.description ? (
 				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">

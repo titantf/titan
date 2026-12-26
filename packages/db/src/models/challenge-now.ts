@@ -23,8 +23,8 @@ const challengeNowSchema = new Schema(
 		/** Null: any mission of the map. */
 		mission: { default: null, type: String },
 		party: { default: 1, type: Number },
-		/** The open party (`LfgParty`) the player leads or was invited to. */
-		partyId: { default: null, ref: "LfgParty", type: ObjectId },
+		/** The party the player leads; `party` is how many go. */
+		partyId: { default: null, ref: "Party", type: ObjectId },
 		/** Ping of the player in ms, by server id. */
 		pings: { default: () => ({}), type: Schema.Types.Mixed },
 		/** The place is kept until then; set once the server is ready. */
@@ -57,6 +57,8 @@ const challengeNowSchema = new Schema(
 			],
 		},
 		userId: { ref: "User", required: true, type: ObjectId },
+		/** What they want to play by it, an `interestedKey` (#2202). */
+		wants: { default: null, type: String },
 	},
 	{ collection: "challenge_now", minimize: false, timestamps: false }
 );

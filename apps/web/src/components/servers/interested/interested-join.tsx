@@ -1,6 +1,5 @@
 "use client";
 
-import { CHALLENGE_TITLE_MAX } from "@hype/contracts/challenge-now-limits";
 import {
 	type InterestedTarget,
 	interestedKey,
@@ -13,8 +12,8 @@ import { type ReactNode, useState } from "react";
 import { useInGame } from "@/hooks/use-in-game";
 
 import { announceJoin } from "../announce-join";
-import { useStartChallenge } from "../challenge-now/use-challenge";
 import { useInterestedJoin } from "./use-interested";
+import { useStartWanted } from "./use-start-wanted";
 
 const WAIT_LINES = {
 	full: "Every server is full. Join comes back here when a place is free.",
@@ -43,40 +42,31 @@ function Line({
 }
 
 /**
- * No server runs the mission yet: "Challenge now" (#1894) gets one, and its
- * bar connects the player. Asked once more first: when another player pressed
- * a moment ago, everybody waits for the same server.
+ * No server has it on yet: the press gets one. Asked once more first: when
+ * another player pressed a moment ago, everybody waits for the same server.
  */
 function StartButton({
 	className,
-	mission,
 	onJoin,
-}: Omit<JoinProps, "target"> & {
-	mission: Extract<InterestedTarget, { kind: "mission" }>;
-}) {
-	const join = useInterestedJoin(interestedKey(mission));
-	const start = useStartChallenge();
+	target,
+}: Omit<JoinProps, "target"> & { target: string }) {
+	const join = useInterestedJoin(target);
+	const start = useStartWanted(target, async () => {
+		await join.refetch();
+		onJoin?.();
+	});
 	const [checking, setChecking] = useState(false);
 	const press = async () => {
 		setChecking(true);
 		const { data } = await join.refetch();
 		setChecking(false);
-		if (data?.state !== "start") {
-			return;
+		if (data?.state === "start" && data.play) {
+			start.press({ play: data.play, title: data.title });
 		}
-		start.mutate(
-			{ target: mission, title: data.title.slice(0, CHALLENGE_TITLE_MAX) },
-			{
-				onSuccess: async () => {
-					await join.refetch();
-					onJoin?.();
-				},
-			}
-		);
 	};
 	return (
 		<Button
-			busy={checking || start.isPending}
+			busy={checking || start.busy}
 			className={className}
 			onClick={press}
 			title="Get a server with it and join the others"
@@ -88,13 +78,14 @@ function StartButton({
 }
 
 /**
- * The Join button once enough players are interested (#1922): the server where
- * they meet, or a server that changes to the mission. Shows nothing when there
- * is nothing to join, or when the player is on it.
+ * The Join button of an "Enough players" notice (#1922): the server where they
+ * meet, or one that changes to it. Shows nothing when there is nothing to
+ * join, or when the player is on it.
  */
 export function InterestedJoin({ className, onJoin, target }: JoinProps) {
 	const inGame = useInGame();
-	const { data } = useInterestedJoin(interestedKey(target));
+	const key = interestedKey(target);
+	const { data } = useInterestedJoin(key);
 	if (!data || data.state === "none") {
 		return null;
 	}
@@ -102,8 +93,8 @@ export function InterestedJoin({ className, onJoin, target }: JoinProps) {
 		return <Line className={className}>{WAIT_LINES[data.state]}</Line>;
 	}
 	if (data.state === "start") {
-		return target.kind === "mission" ? (
-			<StartButton className={className} mission={target} onJoin={onJoin} />
+		return data.play ? (
+			<StartButton className={className} onJoin={onJoin} target={key} />
 		) : null;
 	}
 	// The game's own browser cannot open a connect link.

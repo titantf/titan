@@ -79,6 +79,7 @@ function fromInfo(
 	| "scoreGoal"
 	| "tasks"
 	| "tier"
+	| "wantId"
 > {
 	const id = String(info.id);
 	const campaign = look.campaigns.get(String(info.campaignSetId));
@@ -99,6 +100,7 @@ function fromInfo(
 		scoreGoal: info.scoreGoal,
 		tasks: tasks.map((t) => hubTaskOf(t, look)),
 		tier: info.tier,
+		...(info.guildOnly ? {} : { wantId: id }),
 	};
 }
 

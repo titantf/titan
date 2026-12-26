@@ -9,7 +9,7 @@ import { logEvent } from "../../../lib/request-log";
 import { queueRconCommand } from "../game";
 import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
-import { tellParty } from "./party";
+import { bringParty } from "./party";
 import {
 	dropCommand,
 	type Fields,
@@ -115,11 +115,20 @@ async function ready(
 		logStep(next, "ready", {
 			seconds: Math.round((now.getTime() - row.joinedAt.getTime()) / 1000),
 		});
-		if (next.partyId) {
+		if (next.partyId && next.serverId) {
 			// Not told is no reason to stop: they still see the server listed.
-			await tellParty(
-				{ partyId: next.partyId, title: next.title, userId: next.userId },
-				server
+			await bringParty(
+				{
+					matchId: next.matchId ?? "",
+					partyId: next.partyId,
+					reservedUntil: until,
+					serverId: next.serverId,
+					steamId: next.steamId,
+					title: next.title,
+					userId: next.userId,
+				},
+				server,
+				now
 			).catch((error: unknown) =>
 				logEvent("warn", { action: "servers.challenge.party_failed" }, error)
 			);

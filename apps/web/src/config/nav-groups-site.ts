@@ -23,7 +23,6 @@ import {
 	MessagesSquareIcon,
 	MonitorSmartphoneIcon,
 	PaletteIcon,
-	PartyPopperIcon,
 	ReceiptTextIcon,
 	ScrollTextIcon,
 	ServerIcon,
@@ -100,12 +99,6 @@ export const siteNavGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/servers/parties",
-						icon: PartyPopperIcon,
-						keywords: ["lfg", "looking for group", "party", "group"],
-						title: "Parties",
-					},
-					{
 						href: "/servers/boosts",
 						icon: ChevronsUpIcon,
 						keywords: ["server boost", "xp boost", "titan+"],
@@ -114,7 +107,17 @@ export const siteNavGroups: NavGroup[] = [
 				],
 				href: "/servers",
 				icon: ServerIcon,
-				keywords: ["servers", "random server", "join", "quick join"],
+				keywords: [
+					"servers",
+					"random server",
+					"join",
+					"quick join",
+					"lfg",
+					"looking for group",
+					"party",
+					"parties",
+					"group",
+				],
 				title: "Play",
 			},
 			{ href: "/commands", icon: TerminalIcon, title: "Commands" },

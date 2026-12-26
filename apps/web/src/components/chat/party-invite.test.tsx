@@ -1,85 +1,72 @@
 /// <reference types="bun" />
 
-// Party invites (#494): the Join button on the invite's notification, and
-// Join or Invite on a party of the board.
+// Join right on a party invite's notification (titantf/titan#2202): there
+// while the invite is open, gone when it is over.
 import { describe, expect, test } from "bun:test";
-import type { LfgParty } from "@hype/contracts/chat";
+import type { PartyInvite } from "@hype/contracts/party";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
-import { PartyInviteAnswer } from "./party-invite-answer";
-import { PartyJoin } from "./party-join";
-import { partyLedBy } from "./use-party-invite";
+import { invitedTo, PartyInviteAnswer } from "./party-invite-answer";
 
-const LEADER = "76561198000000001";
+const PARTY = "665000000000000000000001";
 const VIEWER = "76561198000000002";
 
-const party = (steamId: string, title = "Payload night") =>
-	({
-		createdAt: "2026-12-23T10:00:00.000Z",
-		description: "",
-		expiresAt: "2026-12-23T16:00:00.000Z",
-		id: `party-${steamId}`,
-		leader: { name: "Scout", steamId },
-		players: 5,
-		tags: [],
-		title,
-		voice: false,
-	}) as unknown as LfgParty;
+const invite: PartyInvite = {
+	asked: false,
+	count: 1,
+	from: "Scout",
+	hidden: 0,
+	id: PARTY,
+	joinMode: "invite",
+	leader: null,
+	map: "",
+	people: [],
+	size: 12,
+	target: null,
+	title: "",
+	until: "2026-12-26T10:10:00.000Z",
+};
 
-const html = (node: ReactNode, open: LfgParty | null = null) => {
+const answer = (
+	invites: PartyInvite[],
+	type = "party.invite",
+	partyId = PARTY
+) => {
 	const client = new QueryClient();
-	client.setQueryData(["lfg", "led-by", LEADER], open);
+	client.setQueryData(["servers", "party"], { invites, party: null });
 	client.setQueryData(ME_QUERY_KEY, { profile: { steamId: VIEWER } });
 	return renderToStaticMarkup(
-		<QueryClientProvider client={client}>{node}</QueryClientProvider>
+		<QueryClientProvider client={client}>
+			<PartyInviteAnswer
+				notice={{ partyId, type }}
+				onAnswered={() => undefined}
+			/>
+		</QueryClientProvider>
 	);
 };
 
-const answer = (type: string, open: LfgParty | null) =>
-	html(
-		<PartyInviteAnswer
-			notice={{ actor: { avatar: null, name: "Scout", steamId: LEADER }, type }}
-			onAnswered={() => undefined}
-		/>,
-		open
-	);
-
 describe("the invite's notification", () => {
-	test("joins the leader's party while it is open", () => {
-		const open = answer("lfg.invite", party(LEADER));
-		expect(open).toContain(`steam://friends/add/${LEADER}`);
-		expect(open).toContain("Join on Steam");
+	test("joins the party while the invite is open", () => {
+		expect(answer([invite])).toContain("Join party");
 	});
 
-	test("is plain history once the party is gone", () => {
-		expect(answer("lfg.invite", null)).toBe("");
+	test("is plain history once the invite is over", () => {
+		expect(answer([])).toBe("");
+		expect(answer([invite], "party.invite", "665000000000000000000002")).toBe(
+			""
+		);
 	});
 
 	test("other notifications get no Join button", () => {
-		expect(answer("guild.invite", party(LEADER))).toBe("");
-	});
-});
-
-describe("a party on the board", () => {
-	test("someone else's is joined, your own invites", () => {
-		const other = html(<PartyJoin party={party(LEADER)} />);
-		expect(other).toContain(`steam://friends/add/${LEADER}`);
-		// The label starts with the words on the button.
-		expect(other).toContain('aria-label="Add friend: Scout on Steam');
-		const own = html(<PartyJoin party={party(VIEWER)} />);
-		expect(own).not.toContain("steam://");
-		expect(own).toContain("Invite a player to Payload night");
+		expect(answer([invite], "guild.invite")).toBe("");
+		// The board that was here before the parties: only a link.
+		expect(answer([invite], "lfg.invite")).toBe("");
 	});
 
-	test("a party that only mentions the SteamID is not theirs", () => {
-		const mentions = party(VIEWER, `with ${LEADER}`);
-		expect(partyLedBy([mentions], LEADER)).toBeNull();
-		expect(partyLedBy([mentions, party(LEADER)], LEADER)?.id).toBe(
-			`party-${LEADER}`
-		);
+	test("an invite without its party has no button", () => {
+		expect(invitedTo({ type: "party.invite" })).toBeNull();
 	});
 });

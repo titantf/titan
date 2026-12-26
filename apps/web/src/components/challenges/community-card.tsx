@@ -26,6 +26,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
+import { ContractWant } from "@/components/servers/interested/contract-want";
 import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
@@ -309,6 +310,12 @@ function ThisWeek({
 				<ChallengeContractButton
 					className="mt-4 flex w-full sm:w-fit"
 					contract={communityContract(week)}
+					title={week.challengeName}
+				/>
+				<ContractWant
+					className="mt-3"
+					contract={communityContract(week)}
+					id={week.id}
 					title={week.challengeName}
 				/>
 			</section>

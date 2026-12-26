@@ -70,7 +70,7 @@ const FIRST: readonly [words: string, href: string][] = [
 	["market", "/market"],
 	["missions", "/studio/missions"],
 	["news", "/updates"],
-	["party", "/servers/parties"],
+	["party", "/servers"],
 	["plus", "/plus"],
 	["profile", "/profiles"],
 	["report", "/support/report"],

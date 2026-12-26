@@ -202,7 +202,7 @@ test("Base UI's slider pre-hydration script carries the CSP nonce", async ({
 	browser,
 }) => {
 	const { monitor, page } = await openSession(browser, "user");
-	await page.goto("/lfg/new");
+	await page.goto("/arcade/rhythm");
 	await settle(page);
 	expect(
 		monitor.consoleErrors.filter((e) =>
@@ -228,7 +228,7 @@ test("controls have accessible names (select, progress, label, scroll regions)",
 		"/plus",
 		"/challenges",
 		"/arcade/jackpot",
-		"/lfg/new",
+		"/servers",
 		"/formatting",
 		"/commands",
 		"/worldmap",

@@ -102,10 +102,10 @@ describe("the /servers pages with no game server registered", () => {
 		expect(existsSync(join(SERVERS_DIR, "layout.tsx"))).toBe(false);
 		expect(existsSync(join(import.meta.dir, "switch-gate.ts"))).toBe(false);
 		const pages = pagesBelow(SERVERS_DIR);
-		// Play, a server, disconnects, parties, a new party, boosts and the
+		// Play, a server, disconnects, boosts and the
 		// eight Sponsored servers pages (landing, order, my servers, one
 		// server and its panel, billing, an invoice and its print view).
-		expect(pages.length).toBe(14);
+		expect(pages.length).toBe(12);
 		for (const page of pages) {
 			const source = readFileSync(page, "utf8");
 			expect(source).not.toContain("getFeatureSwitches");
@@ -131,7 +131,7 @@ describe("servers switch off", () => {
 		const shown = shownNav(switches);
 		expect(shown.filter(serverList)).toEqual([]);
 		expect(shown).toContain("/downloads");
-		expect(navHrefs()).toContain("/servers/parties");
+		expect(navHrefs()).toContain("/servers/boosts");
 	});
 
 	test("the sitemap leaves the server pages out", async () => {
@@ -175,7 +175,6 @@ describe("servers switch on", () => {
 		const switches = await getFeatureSwitches();
 		const shown = shownNav(switches);
 		expect(shown).toContain("/servers");
-		expect(shown).toContain("/servers/parties");
 		expect(shown).toContain("/servers/boosts");
 		expect(shown).not.toContain("/servers/disconnects");
 		expect(sitemapPaths(switches)).toContain("/servers");
@@ -188,7 +187,7 @@ describe("servers switch on", () => {
 	});
 
 	test("the phone bar's lightning button is back, lit on the list", () => {
-		pathname = "/servers/parties";
+		pathname = "/servers/boosts";
 		const bar = bottomTabs(ON);
 		expect(bar).toMatch(SERVERS_HREF);
 		expect(bar).toContain('aria-label="Servers"');

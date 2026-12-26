@@ -68,6 +68,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 const NO_LEVEL_ALLOWED: Record<string, string> = {
 	"apps/desktop/src/components/chat-author.tsx":
 		"the launcher's one picture; its rows put their own LevelChip by the name",
+	"apps/web/src/app/(site)/party/[code]/page.tsx":
+		"the invite's party: a stack of faces with no names beside them",
 	"apps/web/src/components/casino/poker/poker-seat.tsx":
 		"a bot or a guest of the practice table has no account and no level; players use UserChip",
 	"apps/web/src/components/challenges/past-weeks.tsx":
@@ -84,6 +86,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"a preview of flair on your own card, or on a made-up player",
 	"apps/web/src/components/guilds-hq/parts.tsx":
 		"only the face; the rows that use it put the level beside the name",
+	"apps/web/src/components/servers/party/party-bar.tsx":
+		"three tiny faces on the bar, decorative; the window has names and levels",
 	"apps/web/src/components/servers/play/live-now.tsx":
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":

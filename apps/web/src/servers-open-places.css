@@ -1,7 +1,7 @@
 /*
  * A free place in the squad on the Play page's stage (servers-play.css): a
  * small mark at the squad's feet, not an empty card, so the eye stays on the
- * people who are there.
+ * people who are there. In a party (#2202) it is a button that invites.
  */
 @layer components {
 	.lobby-flank-slot[data-outer]:has(> .lobby-mate-open) {
@@ -27,5 +27,18 @@
 		color: oklch(1 0 0 / 0.75);
 		background: oklch(0 0 0 / 0.4);
 		border-radius: 9999px;
+	}
+	button:is(.lobby-mate-open, .lobby-squad-open) {
+		cursor: pointer;
+	}
+	button.lobby-mate-open:hover .lobby-mate-figure,
+	button.lobby-squad-open:hover {
+		color: oklch(1 0 0);
+		background: oklch(0 0 0 / 0.6);
+	}
+	button.lobby-mate-open:focus-visible .lobby-mate-figure,
+	button.lobby-squad-open:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--ring);
 	}
 }

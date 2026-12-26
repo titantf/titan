@@ -8,6 +8,8 @@ import { seedingTarget } from "./servers-limits";
  * start a game, the same number the server queue waits for.
  */
 export const INTERESTED_NEEDED = seedingTarget("");
+/** A full MvM team: a mission, a record and an MvM map want this many. */
+export const MVM_TEAM = 6;
 /** Interest ends by itself after this many minutes. */
 export const INTERESTED_MINUTES = 60;
 export const INTERESTED_MS = INTERESTED_MINUTES * 60_000;
@@ -22,26 +24,57 @@ export const INTERESTED_NOTICE = "servers.interested";
 export const INTERESTED_JOIN_PARAM = "join";
 
 export type InterestedTarget =
+	/**
+	 * A contract, whichever kind: `contractId` is the id of its daily, group,
+	 * market, side or class contract, campaign step or community goal.
+	 */
+	| { contractId: string; kind: "contract" }
+	/** A map with whatever runs on it, lower case. */
+	| { kind: "map"; map: string }
 	/** `map` and `mission` (popfile name without ".pop"), lower case. */
 	| { kind: "mission"; map: string; mission: string }
 	/** `playlist` is a `playlistKey` (./playlists.ts). */
 	| { kind: "mode"; playlist: string }
+	/** The best time of a mission, to beat. */
+	| { kind: "record"; map: string; mission: string }
 	| { kind: "server"; serverId: string };
 
+/** What a player can pick to play, in the order it is shown. */
+export const PICK_KINDS = [
+	"mode",
+	"map",
+	"mission",
+	"contract",
+	"record",
+] as const;
+export type PickKind = (typeof PICK_KINDS)[number];
+
 const SERVER = /^server:([0-9a-f]{24})$/;
+const CONTRACT = /^contract:([0-9a-f]{24})$/;
 const MODE = /^mode:([a-z0-9]+(?:-[a-z0-9]+)*)$/;
-const MISSION = /^mission:([a-z0-9_][a-z0-9_.-]*)\/([a-z0-9_][a-z0-9_.-]*)$/;
+const MAP = /^map:([a-z0-9_][a-z0-9_.-]*)$/;
+const MISSION =
+	/^(mission|record):([a-z0-9_][a-z0-9_.-]*)\/([a-z0-9_][a-z0-9_.-]*)$/;
 /** Longest string a target can be. */
 export const INTERESTED_TARGET_MAX = "mission:/".length + 2 * PLACE_NAME_MAX;
 
-/** One string per target: "server:<id>", "mode:mvm-x1000", "mission:<map>/<mission>". */
+/**
+ * One string per target: "server:<id>", "mode:mvm-x1000", "map:<map>",
+ * "mission:<map>/<mission>", "record:<map>/<mission>", "contract:<id>".
+ */
 export function interestedKey(target: InterestedTarget): string {
-	if (target.kind === "server") {
-		return `server:${target.serverId}`;
+	switch (target.kind) {
+		case "server":
+			return `server:${target.serverId}`;
+		case "mode":
+			return `mode:${target.playlist}`;
+		case "contract":
+			return `contract:${target.contractId}`;
+		case "map":
+			return `map:${target.map}`.toLowerCase();
+		default:
+			return `${target.kind}:${target.map}/${target.mission}`.toLowerCase();
 	}
-	return target.kind === "mode"
-		? `mode:${target.playlist}`
-		: `mission:${target.map}/${target.mission}`.toLowerCase();
 }
 
 /** What a target's string means, or null when it is none. */
@@ -57,6 +90,16 @@ export function parseInterested(key: string): InterestedTarget | null {
 	if (playlist) {
 		return { kind: "mode", playlist };
 	}
-	const [, map, mission] = MISSION.exec(key) ?? [];
-	return map && mission ? { kind: "mission", map, mission } : null;
+	const contractId = CONTRACT.exec(key)?.[1];
+	if (contractId) {
+		return { contractId, kind: "contract" };
+	}
+	const only = MAP.exec(key)?.[1];
+	if (only) {
+		return { kind: "map", map: only };
+	}
+	const [, kind, map, mission] = MISSION.exec(key) ?? [];
+	return map && mission
+		? { kind: kind === "record" ? "record" : "mission", map, mission }
+		: null;
 }

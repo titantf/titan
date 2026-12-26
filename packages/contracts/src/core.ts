@@ -267,6 +267,8 @@ export interface CoreNotification {
 	href: string | null;
 	id: string;
 	message: string;
+	/** Only on a notification about a party: which one. */
+	partyId?: string;
 	read: boolean;
 	/** Only on a notification that paid something. */
 	rewards?: NotificationRewards;
