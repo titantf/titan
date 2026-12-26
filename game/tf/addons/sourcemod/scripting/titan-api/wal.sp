@@ -4,8 +4,10 @@
 // SQLite ran one inside whichever commit pushed the WAL past 1000 pages, so it
 // landed in a game frame: 50-150 ms hitches for every player at once. Now the
 // connection never checkpoints by itself (wal_autocheckpoint=0); one runs at
-// round end, map end, on a server without human players, or (long round) once
-// the WAL passes WAL_MAX_BYTES: one hitch, as before, but far less often.
+// map end, where nobody feels it, and on a server without human players. With
+// players on, only a very large WAL forces one: at a round end past
+// WAL_ROUND_BYTES, in a round past WAL_MAX_BYTES. HK x1000 with 12 players
+// writes 128 MB in 25 minutes, and that checkpoint took 1016 ms (#2587).
 //
 // Its length follows the number of different pages in the WAL, not the WAL's
 // size: about 1 ms each on our disks. So write only what changed
@@ -16,12 +18,12 @@
 // cache mode, where a checkpoint on a second connection would hold the cache
 // lock that the main thread's queries wait for.
 
-/** WAL size that forces a checkpoint with players on (32x the old 1000-page cycle). */
-#define WAL_MAX_BYTES 134217728
+/** WAL size that forces a checkpoint with players on: 512 MB, more than one map writes. */
+#define WAL_MAX_BYTES 536870912
 /** WAL size worth a checkpoint on a server without human players. */
 #define WAL_IDLE_BYTES 1048576
-/** WAL size worth a checkpoint at a round end: short rounds would freeze for one every 90 seconds. */
-#define WAL_ROUND_BYTES 16777216
+/** WAL size worth a checkpoint at a round end: 256 MB, so a normal map has none before its end. */
+#define WAL_ROUND_BYTES 268435456
 /** A checkpoint this long with players on is logged. */
 #define WAL_SLOW_MS 100
 
@@ -51,7 +53,7 @@ void Wal_Tick()
 	}
 }
 
-/** Round end: a checkpoint once enough has gathered. The same pages change again and again, so waiting costs little. */
+/** Round end: a checkpoint only on a very long map. The same pages change again and again, so waiting costs little. */
 void Wal_RoundEnd()
 {
 	if (FileSize(s_WalPath) >= WAL_ROUND_BYTES)
