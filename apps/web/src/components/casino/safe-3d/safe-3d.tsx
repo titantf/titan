@@ -2,7 +2,6 @@
 
 import { MOST_LOSSES, onContextLost } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { LockKeyholeIcon } from "lucide-react";
 import {
 	type Ref,
 	useEffect,
@@ -30,8 +29,8 @@ export interface SafeHandle {
 
 /**
  * The 3D safe of Break the Safe. three.js loads after the page, so the
- * first paint shows a plain lock; without WebGL the lock simply stays, and
- * in low performance mode it stays until the player asks for the 3D safe.
+ * first paint shows a drawing of it; without WebGL the drawing simply stays,
+ * and in low performance mode until the player asks for the 3D safe.
  */
 export function Safe3D({
 	className,
@@ -103,11 +102,18 @@ export function Safe3D({
 			<div className="absolute inset-0" ref={host} />
 			{state === "ready" && !hold ? null : (
 				<div className="absolute inset-0 flex items-center justify-center">
-					<LockKeyholeIcon
+					{/* biome-ignore lint/performance/noImgElement: a small static drawing, already sized */}
+					<img
+						alt=""
 						className={cn(
-							"size-14 text-muted-foreground",
+							"h-3/5 w-auto object-contain",
 							state === "loading" && !offer && "motion-safe:animate-pulse"
 						)}
+						decoding="async"
+						draggable={false}
+						height={256}
+						src="/art/site/safe.svg"
+						width={256}
 					/>
 				</div>
 			)}

@@ -11,7 +11,6 @@ import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
-import { ClassIcon } from "@/components/core/class-icon";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { useStill3d } from "@/hooks/use-lite";
@@ -110,7 +109,13 @@ export function MercPoster({
 				<div className="relative min-h-0 flex-1" data-poster-stage="">
 					{hold ? null : (
 						<MercStageView
-							className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"
+							className={cn(
+								"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
+								// A hat's flames are taller than a close-up: they fade out
+								// under the title and are not cut in a straight line.
+								view.closeUp &&
+									"[mask-image:linear-gradient(to_bottom,transparent,black_14%)]"
+							)}
 							closeUp={view.closeUp}
 							label={label}
 							light={view.light}
@@ -145,9 +150,9 @@ export function MercPoster({
 					) : null}
 					{state === "failed" && !offer ? (
 						<>
-							<span className="pointer-events-none absolute inset-x-0 top-[6%] grid h-[64%] place-items-center">
-								<ClassIcon className="size-12" tfClass={spec.cls} />
-							</span>
+							<div className="absolute inset-x-0 top-0 bottom-20">
+								<MercStill cls={spec.cls} label={title} team={spec.team} />
+							</div>
 							<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
 								The 3D merc could not be drawn here. Your picks still work, and
 								the link still opens this loadout.

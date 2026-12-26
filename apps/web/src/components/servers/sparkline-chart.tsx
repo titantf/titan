@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useId, useState } from "react";
 
+import { formatNumberFull } from "@/lib/format";
 import { chartGeometry, peakLabel, pluralUnit } from "./sparkline-geometry";
 
 export interface ChartPoint {
@@ -99,7 +100,7 @@ export function LineChart({
 				<span>{points[0]?.label}</span>
 				<span className="text-foreground">
 					{active
-						? `${active.label} · ${active.value} ${pluralUnit(active.value, unit)}`
+						? `${active.label} · ${formatNumberFull(active.value)} ${pluralUnit(active.value, unit)}`
 						: peakLabel(values, unit)}
 				</span>
 				<span>{points.at(-1)?.label}</span>
