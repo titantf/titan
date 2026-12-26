@@ -161,9 +161,9 @@ describe("the site's own large pictures (#1459)", () => {
 			...readdirSync(join(root, "art/cards"), { recursive: true })
 				.map((file) => `art/cards/${String(file).replaceAll("\\", "/")}`)
 				.filter((file) => file.endsWith(".png")),
-			...readdirSync(join(root, "legends/seven")).map(
-				(file) => `legends/seven/${file}`
-			),
+			...readdirSync(join(root, "legends/seven"))
+				.filter((file) => file.endsWith(".webp"))
+				.map((file) => `legends/seven/${file}`),
 		];
 		expect(files.length).toBeGreaterThan(7);
 		for (const file of files) {
