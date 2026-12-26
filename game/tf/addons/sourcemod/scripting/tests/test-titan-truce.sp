@@ -1,6 +1,7 @@
 // Tests of titan-consumables/truce.sp (#2461) with a real Merasmus: TF2 calls a truce on a Valve map, and none in MvM.
 // The Plugin tests workflow runs it on koth_viaduct. Everything happens in one frame, so the map's game mode is itself
-// again before the game notices.
+// again before the game notices. A truce stays on until the boss is really gone, at the end of the frame, so the test
+// without one goes first.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -28,8 +29,8 @@ public void OnPluginStart()
 	FindConVar("tf_forced_holiday").SetInt(2); // Halloween, as on our servers
 	Truce_Init();
 	Tests_Begin("titan-truce");
-	Tests_Run("Merasmus calls a truce outside MvM", Test_Truce);
 	Tests_Run("no truce in MvM", Test_NoTruce);
+	Tests_Run("Merasmus calls a truce outside MvM", Test_Truce);
 	Tests_End();
 }
 
@@ -48,11 +49,11 @@ void Test_Truce()
 {
 	AssertFalse("none before", GameRules_GetProp("m_bTruceActive") != 0);
 	AssertTrue("with the boss", TruceWithBoss());
-	AssertFalse("none after", GameRules_GetProp("m_bTruceActive") != 0);
 }
 
 void Test_NoTruce()
 {
+	AssertFalse("none before", GameRules_GetProp("m_bTruceActive") != 0);
 	GameRules_SetProp("m_bPlayingMannVsMachine", 1);
 	bool truce = TruceWithBoss();
 	GameRules_SetProp("m_bPlayingMannVsMachine", 0);
