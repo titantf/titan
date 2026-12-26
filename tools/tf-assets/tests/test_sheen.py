@@ -2,6 +2,7 @@ import os
 import struct
 import tempfile
 import unittest
+from io import BytesIO
 
 try:
     import mdl_material
@@ -112,6 +113,22 @@ class SavedTextureTest(unittest.TestCase):
             self.assertEqual(vtf.unsaved(png), [])
             os.remove(webp)
             self.assertEqual(vtf.unsaved(png), [webp])
+
+    def test_a_large_webp_is_smaller_and_looks_the_same(self):
+        # A soft flame, as most sprites are, with see-through parts.
+        size = 512
+        rows, across = Image.linear_gradient("L").resize((size, size)), Image.radial_gradient("L").resize((size, size))
+        noise = Image.effect_noise((size, size), 12)
+        flame = Image.merge("RGBA", (across, Image.blend(rows, noise, 0.2), rows, across))
+        whole = BytesIO()
+        flame.save(whole, "WEBP", lossless=True, exact=True)
+        small = vtf.webp(flame)
+        self.assertLess(len(small), 0.8 * len(whole.getvalue()))
+        with Image.open(BytesIO(small)) as seen:
+            self.assertEqual(seen.getchannel("A").tobytes(), across.tobytes())
+            for before, after in zip(flame.convert("RGB").split(), seen.convert("RGB").split()):
+                apart = sorted(abs(a - b) for a, b in zip(before.tobytes(), after.tobytes()))
+                self.assertLessEqual(apart[int(len(apart) * 0.95)], 6)
 
 
 def entry(number, system):

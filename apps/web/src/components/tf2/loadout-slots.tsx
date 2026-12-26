@@ -24,7 +24,12 @@ import { ClassPortrait } from "./class-picker";
 import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
-import type { Kit, KitItem, SlotId } from "./loadout-kit";
+import {
+	isWeaponSlot,
+	type Kit,
+	type KitItem,
+	type SlotId,
+} from "./loadout-kit";
 import { type RandomView, type RandomViews, randomNote } from "./random-slots";
 import { NO_ROLL, RandomBadge, RandomNote, RandomTile } from "./random-tile";
 import { rankedName, strangeLook } from "./strange-pick";
@@ -168,7 +173,7 @@ function SlotGrid({
 					alsoOn={standIns[id] ? undefined : alsoOn[id]}
 					catalog={catalog}
 					counts={counts}
-					held={id === held}
+					held={id === held && isWeaponSlot(id)}
 					key={id}
 					name={name}
 					onOpen={() => onOpen(id)}

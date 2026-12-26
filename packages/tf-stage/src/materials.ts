@@ -73,6 +73,33 @@ void RE_Direct_HalfLambert( const in IncidentLight directLight, const in vec3 ge
 #define RE_Direct RE_Direct_HalfLambert
 #endif`;
 
+/** The share of the light on a half-Lambert surface that is drawn: its own
+ * glow and what a look lays over it stay as they are. */
+const LIGHT_SHARE = `#include <aomap_fragment>
+	reflectedLight.directDiffuse *= surfaceLight;
+	reflectedLight.indirectDiffuse *= surfaceLight;
+	reflectedLight.directSpecular *= surfaceLight;
+	reflectedLight.indirectSpecular *= surfaceLight;`;
+
+/** Each renderer's share, 1 until a light mood sets it. */
+const shares = new WeakMap<Three.WebGLRenderer, { value: number }>();
+
+/**
+ * How much of its light a half-Lambert surface shows on this renderer; its
+ * `value` can change at any time. Light that wraps round a merc adds to what
+ * the lamps gave him before, and a rig made for less than that turns paint
+ * and cloth pale, so its moods take some back here. The map he stands in,
+ * the painted looks and real metal have light of their own and keep it.
+ */
+export function surfaceLight(renderer: Three.WebGLRenderer): { value: number } {
+	let share = shares.get(renderer);
+	if (!share) {
+		share = { value: 1 };
+		shares.set(renderer, share);
+	}
+	return share;
+}
+
 /** Every shader step halfLambert made: a material whose step is one of them
  * (its own, or copied from another) is lit already. */
 const lit = new WeakSet<Three.Material["onBeforeCompile"]>();
@@ -91,10 +118,10 @@ export function halfLambert(material: Three.Material): void {
 	const key = material.customProgramCacheKey();
 	const step: Three.Material["onBeforeCompile"] = (shader, renderer) => {
 		before.call(material, shader, renderer);
-		shader.fragmentShader = shader.fragmentShader.replace(
-			"#include <lights_physical_pars_fragment>",
-			HALF_LAMBERT
-		);
+		shader.uniforms.surfaceLight = surfaceLight(renderer);
+		shader.fragmentShader = `uniform float surfaceLight;\n${shader.fragmentShader
+			.replace("#include <lights_physical_pars_fragment>", HALF_LAMBERT)
+			.replace("#include <aomap_fragment>", LIGHT_SHARE)}`;
 	};
 	lit.add(step);
 	material.onBeforeCompile = step;

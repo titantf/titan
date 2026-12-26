@@ -8,7 +8,7 @@ game's own textures.
         that runs over the weapon: its 60 frames, 8 in a row
   <out>/fx/tex/cubemaps__cubemap_sheen001.png   what the band reflects: the six
         faces of the cube texture in a row, +x, -x, +y, -y, +z, -z
-  and each of them as .webp too, without loss
+  and each of them as .webp too
 
 Every weapon's material names these two ("$sheenmapmask", "$sheenmap"). How they
 become the sheen is in packages/tf-stage/src/sheen.ts. A file that is there

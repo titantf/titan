@@ -6,6 +6,7 @@ import {
 	cloneSurface,
 	halfLambert,
 	paintItem,
+	surfaceLight,
 	tameMetal,
 	tfSurface,
 } from "../src/materials";
@@ -54,6 +55,28 @@ describe("halfLambert", () => {
 		expect(times(compiled(material), WRAPPED)).toBe(1);
 		expect(material.customProgramCacheKey()).toBe(key);
 		expect(key).not.toBe(plain);
+	});
+
+	test("shows the share of the light its renderer sets, 1 until then", () => {
+		const lightEnd = "#include <aomap_fragment>";
+		expect(THREE.ShaderLib.standard.fragmentShader).toContain(lightEnd);
+		const { material } = meshOf();
+		halfLambert(material);
+		const renderer = {} as THREE.WebGLRenderer;
+		const shader = {
+			fragmentShader: lightEnd,
+			uniforms: {} as Record<string, THREE.IUniform>,
+			vertexShader: "",
+		};
+		material.onBeforeCompile(
+			shader as unknown as THREE.WebGLProgramParametersWithUniforms,
+			renderer
+		);
+		expect(times(shader.fragmentShader, "*= surfaceLight;")).toBe(4);
+		expect(shader.uniforms.surfaceLight?.value).toBe(1);
+		surfaceLight(renderer).value = 0.5;
+		expect(shader.uniforms.surfaceLight?.value).toBe(0.5);
+		expect(surfaceLight({} as THREE.WebGLRenderer).value).toBe(1);
 	});
 
 	test("leaves a material without that light alone", () => {

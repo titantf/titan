@@ -6,6 +6,7 @@ import {
 	type Mesh,
 	Object3D,
 	Scene,
+	type ShaderMaterial,
 	Texture,
 	Vector3,
 } from "three";
@@ -145,6 +146,35 @@ function played(
 const height = (mesh: Mesh<BufferGeometry> | undefined) =>
 	(mesh?.geometry.getAttribute("iPos").getY(0) ?? Number.NaN) / UNIT;
 
+describe("the brightness of an effect", () => {
+	/** What its sprite is multiplied with, for a material of the game. */
+	const gain = (material: Record<string, unknown>) => {
+		const effect = new Effect(
+			{ ...ONE_SPRITE, materials: { spark: material } },
+			{ spark: new Texture() },
+			new Scene(),
+			new Object3D()
+		);
+		const { material: drawnWith } = effect.group.children[0] as Mesh<
+			BufferGeometry,
+			ShaderMaterial
+		>;
+		return drawnWith.uniforms.gain?.value;
+	};
+
+	test("is the game's, also when it covers what is behind it", () => {
+		const fire = { overbright: 5, shader: "spritecard" };
+		expect(gain({ ...fire, additive: false })).toBe(5);
+		expect(gain({ ...fire, additive: true })).toBe(5);
+		expect(gain({ ...fire, additive: false, overbright: 0 })).toBe(1);
+	});
+
+	test("is plain for the shaders that never read it", () => {
+		const beam = { additive: true, overbright: 15, shader: "sprite" };
+		expect(gain(beam)).toBe(1);
+	});
+});
+
 describe("the parts of a respawn effect", () => {
 	const dropped = system({
 		constraints: [
@@ -191,6 +221,7 @@ describe("the parts of a respawn effect", () => {
 					emitters: [{ emission_rate: 10, fn: "emit_continuously" }],
 					initial: 0,
 					initializers: [LASTS, { ...at(0, 0, 0), max: [50, 50, 50] }],
+					radius: 5,
 					renderers: [{ fn: "render_rope", subdivision_count: 3 }],
 				}),
 			],
@@ -203,6 +234,9 @@ describe("the parts of a respawn effect", () => {
 			array: [Number.NaN],
 		};
 		expect(Array.from(array).every(Number.isFinite)).toBe(true);
+		// as wide as the particle's radius in the game: half of it to a side
+		const half = meshes[0]?.geometry.getAttribute("iMisc").getX(0);
+		expect(half).toBeCloseTo(2.5 * UNIT, 4);
 	});
 
 	test("each renderer of a system draws it", () => {

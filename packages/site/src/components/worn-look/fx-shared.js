@@ -79,13 +79,15 @@ void main() {
 	vUv = iMisc.zw;
 	vColor = iColor;
 }`;
+// as the game's own SpriteCard shader: gain is the material's brightness and counts for every kind; what adds itself
+// on top (addself) keeps covering what is behind it, also in an additive material
 export const FRAG = /* glsl */ `
 uniform sampler2D map; uniform float additive; uniform float addself; uniform float gain;
 varying vec2 vUv; varying vec4 vColor;
 void main() {
 	vec4 t = texture2D(map, vUv); // sRGB texture: the sampler returns linear light
-	vec3 rgb = t.rgb * pow(vColor.rgb, vec3(2.2));
+	vec3 rgb = t.rgb * pow(vColor.rgb, vec3(2.2)) * gain;
 	float a = t.a * vColor.a;
-	gl_FragColor = additive > 0.5 ? vec4(rgb * a * gain, 0.0) : vec4(rgb * a * (1.0 + addself), a);
+	gl_FragColor = vec4(rgb * a * (1.0 + gain * addself * vColor.a), additive > 0.5 && addself == 0.0 ? 0.0 : a);
 	#include <colorspace_fragment>
 }`;

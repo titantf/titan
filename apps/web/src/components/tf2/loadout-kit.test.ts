@@ -348,9 +348,12 @@ describe("loadout kit", () => {
 		};
 		const drawn = (of: Kit, effect: LoadoutLink["effect"]) =>
 			mercSpec(null, "soldier", of, "primary", effect).unusual;
-		expect(drawn(kit, "")).toBe("burning-flames");
+		expect(drawn(kit, "")).toBe(13);
 		expect(drawn({ cosmetic1: kit.cosmetic1 }, "sunbeams")).toBeUndefined();
-		expect(drawn({}, "sunbeams")).toBe("sunbeams");
+		// Every hat effect of TF2 plays, not only the ones we have drawn.
+		expect(drawn({ cosmetic1: { defindex: 378, unusual: 38 } }, "")).toBe(38);
+		expect(drawn({}, "sunbeams")).toBe(17);
+		expect(drawn({}, "open-jar")).toBe("open-jar");
 	});
 
 	test("what 3D doesn't show yet is named", () => {

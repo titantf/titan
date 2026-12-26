@@ -17,6 +17,7 @@ import {
 import type { LookItemKind } from "@hype/contracts/tf2-items/look";
 import type { ItemLook, Wear } from "@hype/contracts/tf2-items/skin";
 import type { Quality } from "@hype/contracts/tf2-trading/item-spec";
+import { effectGroupOf } from "@hype/contracts/wardrobe-tf2";
 import {
 	type CatalogEntry,
 	type ClassCatalog,
@@ -30,7 +31,6 @@ import {
 	type TfClass,
 	UNUSUAL_BY_TF_ID,
 	type UnusualEffectId,
-	unusualId,
 } from "@hype/tf-stage";
 
 import { kitEntry, sameGun, sameItem } from "./gold-items";
@@ -327,7 +327,7 @@ export function kitPicks(kit: Kit): KitItem[] {
 	return SLOT_IDS.flatMap((slot) => (onMerc(slot) ? (kit[slot] ?? []) : []));
 }
 
-/** TF2's id of an effect the stage draws. */
+/** TF2's id of an effect of ours; undefined for one TF2 does not have. */
 function tfEffectId(effect: UnusualEffectId): number | undefined {
 	const id = Object.keys(UNUSUAL_BY_TF_ID).find(
 		(key) => UNUSUAL_BY_TF_ID[Number(key)] === effect
@@ -353,9 +353,13 @@ export function crownedKit(kit: Kit, effect: UnusualEffectId | ""): Kit {
 	return { ...kit, [slot]: { ...hat, unusual } };
 }
 
-/** The slot whose effect the stage draws: the first cosmetic with one it can. */
+/** The slot whose effect the stage plays: the first cosmetic with one that
+ * TF2 puts on a hat. */
 export function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
-	return COSMETIC_SLOTS.find((slot) => unusualId(kit[slot]?.unusual));
+	return COSMETIC_SLOTS.find((slot) => {
+		const effect = kit[slot]?.unusual;
+		return effect !== undefined && effectGroupOf(effect) === "hat";
+	});
 }
 
 /** What of a worn item the 3D merc does not show; the stage draws the effect
@@ -422,9 +426,11 @@ export function mercSpec(
 	team: TeamId = "red"
 ): MercSpec {
 	const effectSlot = kit ? drawnEffectSlot(kit) : undefined;
-	const own = effectSlot && unusualId(kit?.[effectSlot]?.unusual);
+	const own = effectSlot && kit?.[effectSlot]?.unusual;
 	const worn = kit !== null && hatEffects(kit).length > 0;
-	const unusual = worn ? own : effect || undefined;
+	// By TF2's own number: the stage plays the game's particles for it.
+	const alone = effect ? (tfEffectId(effect) ?? effect) : undefined;
+	const unusual = worn ? own : alone;
 	// RED is the stage's own look, left out as the stage leaves it.
 	const skin = team === "blu" ? { team } : {};
 	if (!catalog) {
