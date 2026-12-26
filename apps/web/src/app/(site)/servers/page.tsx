@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { ServerLobby } from "@/components/servers/server-lobby";
 import { ServersPage } from "@/components/servers/servers-page";
 import { pageMetadata } from "@/lib/seo";
 
@@ -20,7 +21,7 @@ export default async function Page({
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Play", path: "/servers" }])} />
-			<ServersPage connect={connect} region="" />
+			<ServersPage connect={connect} lobby={ServerLobby} region="" />
 		</>
 	);
 }

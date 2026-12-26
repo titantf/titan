@@ -8,6 +8,7 @@ import {
 	ServerDetail,
 	type ServerDetailResponse,
 } from "@/components/servers/server-detail";
+import { ServerLobbyLater } from "@/components/servers/server-lobby-later";
 import { ServersPage } from "@/components/servers/servers-page";
 import {
 	REGION_SLUGS,
@@ -72,7 +73,9 @@ export default async function Page({
 	const { slug } = await params;
 	if (REGION_SLUGS.has(slug)) {
 		const { connect } = await searchParams;
-		return <ServersPage connect={connect} region={slug} />;
+		return (
+			<ServersPage connect={connect} lobby={ServerLobbyLater} region={slug} />
+		);
 	}
 	if (!OBJECT_ID.test(slug)) {
 		notFound();
