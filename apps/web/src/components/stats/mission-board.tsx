@@ -16,7 +16,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
-import { WantBlock } from "@/components/servers/interested/want-block";
+import { WantBlock } from "@/components/servers/interested/want-later";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { BackLink } from "@/components/site/back-link";

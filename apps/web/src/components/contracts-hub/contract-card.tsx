@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
-import { ContractWant } from "@/components/servers/interested/contract-want";
+import { ContractWant } from "@/components/servers/interested/want-later";
 import { NewMark } from "@/components/site/new-mark";
 import { DropAction, ReportAction } from "./card-actions";
 import { ClaimButton } from "./claim-button";

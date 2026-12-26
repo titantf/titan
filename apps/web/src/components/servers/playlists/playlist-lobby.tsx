@@ -21,7 +21,7 @@ import { countLabel } from "@/lib/format";
 
 import type { Row } from "../browser-model";
 import { linkedPlaylist } from "../interested/interested-model";
-import { WantBlock } from "../interested/want-block";
+import { WantBlock } from "../interested/want-later";
 import { PlayButton } from "../lobby/play-panel";
 import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";

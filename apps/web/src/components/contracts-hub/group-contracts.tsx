@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
-import { ContractWant } from "@/components/servers/interested/contract-want";
+import { ContractWant } from "@/components/servers/interested/want-later";
 
 import { LocalTime } from "./hub-clock";
 import { ZoneHeading } from "./hub-states";

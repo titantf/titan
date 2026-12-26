@@ -37,7 +37,7 @@ import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { BoostBadge } from "./boosts/boost-badge";
 import { ServerBoostPanel } from "./boosts/server-boost-panel";
-import { WantBlock } from "./interested/want-block";
+import { WantBlock } from "./interested/want-later";
 import { mapHref } from "./rotation-model";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";

@@ -1,8 +1,6 @@
 "use client";
 
 import { interestedKey } from "@hype/contracts/interested-limits";
-import { Skeleton } from "@hype/ui/components/skeleton";
-import { cn } from "@hype/ui/lib/utils";
 import { useMemo } from "react";
 
 import {
@@ -13,6 +11,7 @@ import { useChallengeTargets } from "../challenge-now/use-challenge";
 import { nobodyYet } from "./interested-model";
 import { useInterestedList } from "./use-interested";
 import { WantLine } from "./want-block";
+import { WantLoading } from "./want-loading";
 
 /**
  * "I want to play this" on a contract (#2202): a daily, group, market, side or
@@ -38,11 +37,8 @@ export function ContractWant({
 		() => contractNeeds(contract, targets.data),
 		[contract, targets.data]
 	);
-	if (contract.tasks.length === 0) {
-		return null;
-	}
 	if (targets.isPending || list.isPending) {
-		return <Skeleton className={cn("h-9 w-40 rounded-lg", className)} />;
+		return <WantLoading className={className} look="contract" />;
 	}
 	if (needed === null || !list.data) {
 		return null;

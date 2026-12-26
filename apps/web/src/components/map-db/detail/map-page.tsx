@@ -1,6 +1,6 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
-import { WantBlock } from "@/components/servers/interested/want-block";
+import { WantBlock } from "@/components/servers/interested/want-later";
 import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";

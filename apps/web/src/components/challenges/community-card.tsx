@@ -26,7 +26,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
-import { ContractWant } from "@/components/servers/interested/contract-want";
+import { ContractWant } from "@/components/servers/interested/want-later";
 import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";

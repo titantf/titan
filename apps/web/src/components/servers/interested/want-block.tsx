@@ -5,12 +5,12 @@ import {
 	type InterestedTarget,
 	interestedKey,
 } from "@hype/contracts/interested-limits";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 
 import { InterestedPeople } from "./interested-people";
 import { useInterested } from "./use-interested";
 import { WantButton, type WantLook } from "./want-button";
+import { WantLoading } from "./want-loading";
 
 /** The button with who wants it and how many are missing beside it. */
 export function WantLine({
@@ -55,11 +55,7 @@ export function WantBlock({
 }) {
 	const { data: state, isPending } = useInterested(interestedKey(target));
 	if (isPending) {
-		return look === "lobby" ? (
-			<Skeleton className={cn("mt-2 h-21 w-full bg-white/10", className)} />
-		) : (
-			<Skeleton className={cn("h-9 w-64 max-w-full rounded-lg", className)} />
-		);
+		return <WantLoading className={className} look={look} />;
 	}
 	return state?.available ? (
 		<WantLine className={className} look={look} state={state} />

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
-import { WantBlock } from "@/components/servers/interested/want-block";
+import { WantBlock } from "@/components/servers/interested/want-later";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { serverHref } from "@/components/servers/utils";

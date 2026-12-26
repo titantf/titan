@@ -1,0 +1,42 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { type ComponentProps, Suspense } from "react";
+
+import type { ContractWant as ContractWantNow } from "./contract-want";
+import type { WantBlock as WantBlockNow } from "./want-block";
+import { WantLoading } from "./want-loading";
+
+// The button brings the party, queue and challenge code and the players'
+// pictures and badges, so it comes after the first load (the pages' size
+// limit, titantf/titan#966). Pages take it from here, not from the two files.
+const LaterContract = dynamic(() =>
+	import("./contract-want").then((m) => m.ContractWant)
+);
+const LaterBlock = dynamic(() =>
+	import("./want-block").then((m) => m.WantBlock)
+);
+
+/** "I want to play this" on a contract; nothing on one without tasks. */
+export function ContractWant(props: ComponentProps<typeof ContractWantNow>) {
+	return props.contract.tasks.length === 0 ? null : (
+		<Suspense
+			fallback={<WantLoading className={props.className} look="contract" />}
+		>
+			<LaterContract {...props} />
+		</Suspense>
+	);
+}
+
+/** "I want to play this" on the page of a server, playlist, map or mission. */
+export function WantBlock(props: ComponentProps<typeof WantBlockNow>) {
+	return (
+		<Suspense
+			fallback={
+				<WantLoading className={props.className} look={props.look ?? "page"} />
+			}
+		>
+			<LaterBlock {...props} />
+		</Suspense>
+	);
+}
