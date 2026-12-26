@@ -6,7 +6,10 @@
 
 #include <sourcemod>
 #include <sdktools>
+// The stocks know titan-api, which this server does not run.
+#undef REQUIRE_PLUGIN
 #include <titan/common/stocks>
+#define REQUIRE_PLUGIN
 
 #include "harness.sp"
 #include "../titan-consumables/truce.sp"

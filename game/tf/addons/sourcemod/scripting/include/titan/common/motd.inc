@@ -193,6 +193,10 @@ stock Action Titan_MotdWatchTimer(Handle timer, int client)
 		g_bTitanMotdWatchTicking[client] = false;
 		return Plugin_Stop;
 	}
+	if (!IsValidEntity(client)) // in game, but without a body for a moment after a map change (#2595)
+	{
+		return Plugin_Continue;
+	}
 	if ((GetClientButtons(client) & TITAN_MOTD_INPUT) == 0)
 	{
 		g_bTitanMotdWatchIdle[client] = true;

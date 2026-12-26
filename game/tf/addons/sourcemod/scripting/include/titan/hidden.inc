@@ -16,8 +16,11 @@
 // look of the player they copy instead (#1841): Titan_ShowsDisguise and
 // Titan_SeesDisguise below, and include/titan/disguise.inc, which follows it.
 //
-// Only conditions are known here. A plugin that only turns a player's render
-// alpha down sets none, so it does not count as hidden.
+// A prop in Prop Hunt is hidden for its whole life, without a condition
+// (#2594): Titan_IsProp. It gets its look back when it spawns as a hunter.
+//
+// Nothing else is known here. A plugin that only turns a player's render
+// alpha down sets no condition, so it does not count as hidden.
 #if defined _titan_hidden_included
  #endinput
 #endif
@@ -36,6 +39,36 @@ stock bool Titan_HidesCondition(TFCond condition)
 		|| condition == TFCond_StealthedUserBuffFade || condition == TFCond_Disguised;
 }
 
+/** Pure rule (tests/test-titan-overhead.sp): this team hides as props under this `sm_servertype`. */
+stock bool Titan_PropsHide(const char[] serverType, int team)
+{
+	return team == view_as<int>(TFTeam_Red) && StrContains(serverType, "Prop Hunt", false) != -1;
+}
+
+/** `client` (in game) is a prop in Prop Hunt. Asked in transmit hooks, so the server type is read once a second. */
+stock bool Titan_IsProp(int client)
+{
+	static ConVar serverType;
+	static float next;
+	static bool hide;
+	float now = GetEngineTime();
+	if (now >= next)
+	{
+		next = now + 1.0;
+		if (serverType == null)
+		{
+			serverType = FindConVar("sm_servertype");
+		}
+		char type[64];
+		if (serverType != null)
+		{
+			serverType.GetString(type, sizeof(type));
+		}
+		hide = Titan_PropsHide(type, view_as<int>(TFTeam_Red));
+	}
+	return hide && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+}
+
 /**
  * `client` (in game) is hidden right now. A cloaked Spy who flickers after a
  * bump still is: the game shows a shimmer then, not who it is.
@@ -46,7 +79,8 @@ stock bool Titan_IsHidden(int client)
 		|| TF2_IsPlayerInCondition(client, TFCond_DeadRingered)
 		|| TF2_IsPlayerInCondition(client, TFCond_Stealthed)
 		|| TF2_IsPlayerInCondition(client, TFCond_StealthedUserBuffFade)
-		|| TF2_IsPlayerInCondition(client, TFCond_Disguised);
+		|| TF2_IsPlayerInCondition(client, TFCond_Disguised)
+		|| Titan_IsProp(client);
 }
 
 /** What a disguise needs now (Titan_DisguiseNext). */
