@@ -65,6 +65,7 @@ export function useSellItem() {
 			);
 			return saved;
 		},
+		once: true,
 		request: (id) => ({ method: "POST", path: paths.inventorySell(id) }),
 		successMessage: (result) =>
 			`Sold ${result.item.name} for ${formatCredits(result.payout)} credits`,
@@ -88,6 +89,7 @@ export function useEquipItem() {
 export function useUseItem() {
 	return useApiMutation<string, UseResult>({
 		invalidate: (id) => [keys.inventory(), keys.inventoryItem(id), keys.me()],
+		once: true,
 		request: (id) => ({
 			method: "POST",
 			path: `${paths.inventoryItem(id)}/use`,

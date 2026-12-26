@@ -6,6 +6,7 @@ import { CurrencyAmount } from "@/components/currency-amount";
 import { Avatar, LinkRow, Refresh, StateView } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useLiveRefresh } from "@/hooks/use-live";
+import { useNow } from "@/hooks/use-now";
 import { formatCountdown, formatCredits, plural } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 
@@ -13,6 +14,7 @@ import { paths } from "@/lib/query-keys";
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
 function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
+	const now = useNow();
 	const entries =
 		giveaway.maxEntries > 0
 			? `${giveaway.entryCount}/${giveaway.maxEntries} entries`
@@ -20,7 +22,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 	return (
 		<Pressable
 			accessibilityHint="Opens the giveaway"
-			accessibilityLabel={`${giveaway.title}, worth ${formatCredits(giveaway.pot)} credits, ${entries}, ends in ${formatCountdown(giveaway.endsAt)}`}
+			accessibilityLabel={`${giveaway.title}, worth ${formatCredits(giveaway.pot)} credits, ${entries}, ends in ${formatCountdown(giveaway.endsAt, now)}`}
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
@@ -46,7 +48,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 					currency="credits"
 				/>
 				<Text className="text-muted text-xs">
-					{formatCountdown(giveaway.endsAt)}
+					{formatCountdown(giveaway.endsAt, now)}
 				</Text>
 			</View>
 		</Pressable>

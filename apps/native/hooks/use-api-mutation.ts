@@ -13,7 +13,9 @@ import {
 	type ApiAttempt,
 	type ApiRequest,
 	apiMutationKey,
+	findUnconfirmed,
 	isLastInScope,
+	sameRequest,
 } from "@/lib/mutations";
 import { PAUSED_MUTATION_LABEL, shouldAnnouncePaused } from "@/lib/offline";
 import { sessionGate } from "@/lib/session-store";
@@ -26,6 +28,13 @@ export interface ApiMutationOptions<V, D, C> {
 	 * With a `scope`, only the last mutation of a burst refetches.
 	 */
 	invalidate?: (vars: V, data: D | undefined) => QueryKey[];
+	/**
+	 * For actions that must count once (purchases, sales, trades, posts).
+	 * While nobody knows if the last one counted, the same request again is
+	 * that one again (same Idempotency-Key); and one cut off by a closed app
+	 * reports its result after the restart.
+	 */
+	once?: boolean;
 	/** Roll back optimistic changes (receives what `onMutate` returned). */
 	onError?: (error: Error, vars: V, context: C | undefined) => void;
 	/** Optimistic update: snapshot + edit the cache, return the snapshot. */
@@ -134,11 +143,18 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 		toast.show({ label: PAUSED_MUTATION_LABEL });
 	}, [pausedKey, toast]);
 
+	const userIdNow = () => sessionGate.getState().verifiedUserId ?? null;
 	const attemptFor = (vars: V): ApiAttempt<V> => {
-		const attempt = {
-			key: newIdempotencyKey(),
-			req: options.request(vars),
-			userId: sessionGate.getState().verifiedUserId ?? null,
+		const req = options.request(vars);
+		const userId = userIdNow();
+		const open = options.once
+			? findUnconfirmed(queryClient, req.path, userId)
+			: null;
+		const attempt: ApiAttempt<V> = {
+			key: open && sameRequest(open.req, req) ? open.key : newIdempotencyKey(),
+			...(options.once ? { once: true } : {}),
+			req,
+			userId,
 			vars,
 		};
 		last.current = attempt;
@@ -150,7 +166,7 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 		/** Queued offline; sent when the connection is back. */
 		isPaused: mutation.isPaused,
 		isPending: mutation.isPending,
-		/** New action: fresh Idempotency-Key. */
+		/** New action: fresh Idempotency-Key (see `once` for the exception). */
 		mutate: (vars: V, callbacks?: MutateCallbacks<D>) => {
 			mutation.mutate(
 				attemptFor(vars),
@@ -165,6 +181,11 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 			if (last.current) {
 				mutation.mutate(last.current);
 			}
+		},
+		/** What the last `once` action on `path` was, while its result is unknown. */
+		unconfirmed: (path: string): V | null => {
+			const open = findUnconfirmed(queryClient, path, userIdNow());
+			return open ? (open.vars as V) : null;
 		},
 		variables: mutation.variables?.vars,
 	};

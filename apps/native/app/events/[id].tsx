@@ -17,32 +17,37 @@ import {
 import { useApi } from "@/hooks/use-api";
 import { useConnect } from "@/hooks/use-connect";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { useRsvp } from "@/hooks/use-rsvp";
 import { assetUrl } from "@/lib/api";
 import { connectUrlFor, RSVP_LABEL } from "@/lib/events";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import {
 	cancelEventReminder,
+	followEvent,
 	getEventReminder,
 	scheduleEventReminder,
 } from "@/lib/push";
-import { reminderFailureCopy } from "@/lib/push-state";
+import {
+	type FollowedEvent,
+	REMINDER_MINUTES,
+	reminderFailureCopy,
+} from "@/lib/push-state";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-const REMINDER_MINUTES = 15;
-
-function useReminder(event: { id: string; startAt: string; title: string }) {
+function useReminder(event: FollowedEvent & { id: string }) {
 	const { toast } = useToast();
 	const [at, setAt] = useState<string | null>(null);
-	const { id } = event;
+	const { deleted, id, startAt, title } = event;
 	useEffect(() => {
-		getEventReminder(id)
+		followEvent(id, { deleted, startAt, title })
+			.then(() => getEventReminder(id))
 			.then((r) => setAt(r?.at ?? null))
 			.catch(() => setAt(null));
-	}, [id]);
+	}, [deleted, id, startAt, title]);
 	// A second tap while the first is still scheduling is ignored (and the
 	// button is disabled), so one tap = one reminder.
 	const [busy, setBusy] = useState(false);
@@ -235,6 +240,7 @@ export default function EventScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const userId = useUserId();
 	const detail = useApi<EventDetail>(id ? paths.event(id) : null);
+	const now = useNow();
 
 	const { data } = detail;
 	if (!data) {
@@ -249,8 +255,8 @@ export default function EventScreen() {
 		);
 	}
 	const { event } = data;
-	const started = new Date(event.startAt).getTime() <= Date.now();
-	const ended = new Date(event.endsAt).getTime() < Date.now();
+	const started = new Date(event.startAt).getTime() <= now;
+	const ended = new Date(event.endsAt).getTime() < now;
 
 	return (
 		<ScrollView
@@ -267,7 +273,10 @@ export default function EventScreen() {
 				<InfoRow label="Starts" value={formatDateTime(event.startAt)} />
 				<InfoRow label="Ends" value={formatDateTime(event.endsAt)} />
 				{started ? null : (
-					<InfoRow label="Starts in" value={formatCountdown(event.startAt)} />
+					<InfoRow
+						label="Starts in"
+						value={formatCountdown(event.startAt, now)}
+					/>
 				)}
 			</View>
 

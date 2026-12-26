@@ -75,7 +75,7 @@ export function keysForPush(data: unknown): (readonly unknown[])[] {
 			: "";
 	const out: (readonly unknown[])[] = [keys.notifications(), keys.me()];
 	if (type.startsWith("trade.")) {
-		out.push(keys.tradesAll(), keys.tradeCounts());
+		out.push(keys.tradesAll(), keys.tradeCounts(), keys.inventory());
 	}
 	if (type.startsWith("event.")) {
 		out.push(keys.events());
@@ -98,6 +98,46 @@ export const shouldSoftAsk = (input: {
 	asked: boolean;
 	permission: PushPermissionState;
 }): boolean => input.permission === "undetermined" && !input.asked;
+
+/** "Remind me 15 min before" on an event page. */
+export const REMINDER_MINUTES = 15;
+/** Scheduling needs a moment: never aim closer than this. */
+const REMINDER_MARGIN_MS = 10_000;
+const MINUTE_MS = 60_000;
+
+/** What a reminder needs to know about its event. */
+export interface FollowedEvent {
+	deleted: boolean;
+	startAt: string;
+	title: string;
+}
+
+/**
+ * What to do with a reminder on this phone, now that the event is known
+ * again: keep it, remove it, or set it anew (fewer minutes before the start
+ * when the new start is close).
+ */
+export function reminderChange(
+	entry: { at: string; startAt?: string },
+	event: FollowedEvent | null,
+	now: number
+): "keep" | "remove" | { minutes: number } {
+	const start = event && !event.deleted ? Date.parse(event.startAt) : 0;
+	if (!(start > now)) {
+		return "remove";
+	}
+	const setFor = entry.startAt
+		? Date.parse(entry.startAt)
+		: Date.parse(entry.at) + REMINDER_MINUTES * MINUTE_MS;
+	if (setFor === start) {
+		return "keep";
+	}
+	const minutes = Math.min(
+		REMINDER_MINUTES,
+		Math.floor((start - now - REMINDER_MARGIN_MS) / MINUTE_MS)
+	);
+	return minutes > 0 ? { minutes } : "remove";
+}
 
 /** Why a local event reminder could not be scheduled. */
 export type ReminderFailure = "denied" | "too-late" | "unsupported";

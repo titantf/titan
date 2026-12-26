@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { useTradeAction } from "@/hooks/use-trade-action";
 import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
@@ -117,6 +118,7 @@ export default function TradeScreen() {
 	const userId = useUserId();
 	const offer = useApi<TradeOffer>(userId && id ? paths.trade(id) : null);
 	const action = useTradeAction();
+	const now = useNow();
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to see this trade offer." />;
@@ -186,7 +188,7 @@ export default function TradeScreen() {
 			</View>
 			{data.status === "pending" ? (
 				<Text className="px-4 pt-2 text-muted text-xs">
-					Expires in {formatCountdown(data.expiresAt)}
+					Expires in {formatCountdown(data.expiresAt, now)}
 				</Text>
 			) : null}
 			{data.message ? (

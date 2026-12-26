@@ -1,3 +1,4 @@
+import type { EventDetail } from "@hype/contracts/events";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
@@ -8,7 +9,7 @@ import { AccessibilityInfo, AppState, Platform } from "react-native";
 import { useApi } from "@/hooks/use-api";
 import { useLiveStream } from "@/hooks/use-live";
 import { useSessionGate } from "@/hooks/use-me";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, isNotFound } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
 	incomingLinks,
@@ -20,7 +21,9 @@ import { onReplayOutcome, replayCopy } from "@/lib/mutations";
 import { openTarget } from "@/lib/navigate";
 import {
 	configureNotificationHandler,
+	followEvent,
 	markSoftAsked,
+	remindedEvents,
 	requestPushPermission,
 	setAppBadge,
 	shouldOfferPush,
@@ -138,8 +141,8 @@ function usePushRegistration(userId: string | null, queryClient: QueryClient) {
 		const refreshDevices = () =>
 			queryClient.invalidateQueries({ queryKey: keys.pushTokens() });
 		syncPushRegistration().catch(() => undefined);
-		const tokenSub = Notifications.addPushTokenListener(() => {
-			syncPushRegistration().catch(() => undefined);
+		const tokenSub = Notifications.addPushTokenListener((deviceToken) => {
+			syncPushRegistration({ deviceToken }).catch(() => undefined);
 		});
 		const appStateSub = AppState.addEventListener("change", (status) => {
 			if (status !== "active") {
@@ -239,6 +242,49 @@ function useForegroundPushes(userId: string | null, queryClient: QueryClient) {
 	}, [queryClient, userId]);
 }
 
+/** Compare the event reminders on this phone with their events (#2471). */
+async function followReminders(queryClient: QueryClient): Promise<void> {
+	const ids = await remindedEvents();
+	await Promise.all(
+		ids.map(async (id) => {
+			try {
+				const { event } = await queryClient.fetchQuery({
+					queryFn: ({ signal }) =>
+						apiFetch<EventDetail>(paths.event(id), { signal }),
+					queryKey: keys.event(id),
+					retry: false,
+					staleTime: 60_000,
+				});
+				await followEvent(id, event);
+			} catch (error) {
+				// Unreachable: the reminder stays as it is.
+				if (isNotFound(error)) {
+					await followEvent(id, null);
+				}
+			}
+		})
+	);
+}
+
+/** Event reminders follow their events: at start and on return to the app. */
+function useReminderSync(queryClient: QueryClient) {
+	useEffect(() => {
+		if (Platform.OS === "web") {
+			return;
+		}
+		const follow = () => {
+			followReminders(queryClient).catch(() => undefined);
+		};
+		follow();
+		const sub = AppState.addEventListener("change", (status) => {
+			if (status === "active") {
+				follow();
+			}
+		});
+		return () => sub.remove();
+	}, [queryClient]);
+}
+
 /** App icon badge = unread notifications (follows `/me`, also after mark-all-read). */
 function useBadge(userId: string | null) {
 	const me = useApi<Me>(userId ? paths.me : null);
@@ -312,8 +358,9 @@ function useIncomingWebLinks() {
 }
 
 /**
- * Toast the outcome of actions queued offline in an earlier session and
- * replayed after the restart: they have no screen left to report to.
+ * Toast the outcome of actions queued offline or cut off in an earlier
+ * session and replayed after the restart: they have no screen left to report
+ * to.
  */
 function useReplayToasts() {
 	const { toast } = useToast();
@@ -322,7 +369,8 @@ function useReplayToasts() {
 			onReplayOutcome((outcome) => {
 				const label = replayCopy(outcome);
 				AccessibilityInfo.announceForAccessibility(label);
-				toast.show({ label, variant: outcome.ok ? "success" : "danger" });
+				const failed = outcome.unconfirmed ? "warning" : "danger";
+				toast.show({ label, variant: outcome.ok ? "success" : failed });
 			}),
 		[toast]
 	);
@@ -337,6 +385,7 @@ export function AppBridge() {
 	usePushRegistration(userId, queryClient);
 	useNotificationRouting(userId, queryClient);
 	useForegroundPushes(userId, queryClient);
+	useReminderSync(queryClient);
 	useLiveStream(gate.verifiedUserId);
 	useBadge(userId);
 	usePushSoftAsk(userId, queryClient);

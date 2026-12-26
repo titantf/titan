@@ -57,6 +57,7 @@ export function useTradeAction() {
 			);
 			return saved;
 		},
+		once: true,
 		request: ({ action, id, taxPercent = 0 }) => ({
 			...(action === "accept" ? { body: { taxPercent } } : {}),
 			method: "POST",

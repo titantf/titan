@@ -1,11 +1,11 @@
 import type { EventItem, LiveAndSoon } from "@hype/contracts/events";
 import { router } from "expo-router";
-import { useState } from "react";
 import { Pressable, SectionList, Text, View } from "react-native";
 
 import { Pill, Refresh, SectionTitle, StateView } from "@/components/ui";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useLiveRefresh } from "@/hooks/use-live";
+import { useNow } from "@/hooks/use-now";
 import { mergeUpcoming, RSVP_LABEL, upcomingWindow } from "@/lib/events";
 import { formatCountdown, formatDateTime } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
@@ -14,9 +14,10 @@ import { paths } from "@/lib/query-keys";
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
 function EventRow({ event }: { event: EventItem }) {
+	const now = useNow();
 	const when = event.live
 		? "Live now"
-		: `${formatDateTime(event.startAt)} · in ${formatCountdown(event.startAt)}`;
+		: `${formatDateTime(event.startAt)} · in ${formatCountdown(event.startAt, now)}`;
 	return (
 		<Pressable
 			accessibilityHint="Opens the event"
@@ -45,7 +46,9 @@ function EventRow({ event }: { event: EventItem }) {
 }
 
 export default function EventsScreen() {
-	const [span] = useState(() => upcomingWindow(Date.now(), 30));
+	const now = useNow();
+	// Changes once a day, not with every tick.
+	const span = upcomingWindow(now, 30);
 	const liveRefresh = useLiveRefresh(60_000);
 	const current = useApi<LiveAndSoon>(paths.events, undefined, liveRefresh);
 	const range = useApi<{ items: EventItem[] }>(paths.eventsRange, span);
@@ -56,7 +59,7 @@ export default function EventsScreen() {
 	const upcoming = mergeUpcoming(
 		[...live, ...soon],
 		range.data?.items ?? [],
-		Date.now()
+		now
 	);
 	const sections = [
 		{ data: live, title: "Live now" },

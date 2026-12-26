@@ -40,12 +40,26 @@ const threadPath: To = (match, query, hash) => {
 		: `/forum/${match[1]}`;
 };
 
+const TRADE_HASH_RE = /^trade-([a-f0-9]{24})$/i;
+
+/** The offer when the link names one (`/trading#trade-<id>`), else the list. */
+const tradePath: To = (_match, _query, hash) => {
+	const id = TRADE_HASH_RE.exec(hash)?.[1];
+	return id ? `/trades/${id}` : "/trades";
+};
+
+/** The item when the link names one (`/inventory/me?inspect=<id>`: a gift). */
+const ownInventoryPath: To = (_match, query) => {
+	const id = query.get("inspect");
+	return id && OBJECT_ID_RE.test(id) ? `/inventory/${id}` : "/inventory";
+};
+
 /** Ordered: first match wins. Paths match without query/hash (rules get both). */
 const RULES: Rule[] = [
 	fixed("", "/"),
 	fixed("/home", "/"),
 	// trading
-	fixed("/trading(?:/(?:sent|history))?", "/trades"),
+	rule("/trading(?:/(?:sent|history))?", tradePath),
 	rule(`/trading/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	rule(`/trades/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	fixed("/trades", "/trades"),
@@ -53,7 +67,9 @@ const RULES: Rule[] = [
 	fixed("/market", "/market"),
 	fixed("/market/mine", "/market/mine"),
 	rule(`/market/item/(${OBJECT_ID}|${NUMBER})`, (m) => `/market/item/${m[1]}`),
+	rule(`/market/(${OBJECT_ID})`, (m) => `/market/item/${m[1]}`),
 	fixed("/inventory", "/inventory"),
+	rule("/inventory/me", ownInventoryPath),
 	rule(`/inventory/(?:item/)?(${OBJECT_ID})`, (m) => `/inventory/${m[1]}`),
 	// progression
 	fixed("/dailies", "/progress"),
@@ -87,6 +103,7 @@ const RULES: Rule[] = [
 ];
 
 const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
+const SAFE_HASH_RE = /^[\w-]+$/;
 const SAFE_PATH_RE = /^\/(?!\/)[\w\-./~%]*$/;
 const LEADING_SLASHES_RE = /^\/+/;
 const TRAILING_SLASHES_RE = /\/+$/;
@@ -158,8 +175,9 @@ export function resolveLink(raw: string, siteOrigin?: string): LinkTarget {
 		}
 	}
 	const search = split.query.toString();
+	const hash = SAFE_HASH_RE.test(split.hash) ? `#${split.hash}` : "";
 	return {
-		path: `${split.path || "/"}${search ? `?${search}` : ""}`,
+		path: `${split.path || "/"}${search ? `?${search}` : ""}${hash}`,
 		type: "web",
 	};
 }

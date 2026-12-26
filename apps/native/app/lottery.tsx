@@ -18,6 +18,7 @@ import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { keyedByOccurrence } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatNumber, plural } from "@/lib/format";
@@ -59,6 +60,7 @@ function useBuyTickets() {
 			);
 			return saved;
 		},
+		once: true,
 		request: ({ amount, lotteryId, start }) => ({
 			body: { amount, start },
 			method: "POST",
@@ -69,6 +71,25 @@ function useBuyTickets() {
 				? `Bought ${plural(result.purchased.length, "ticket")}${result.taken.length > 0 ? ` (${result.taken.length} were taken)` : ""}`
 				: "Those numbers are taken — try another start number",
 	});
+}
+
+/**
+ * The number typed in, else the one of a purchase still unconfirmed (so it is
+ * not bought twice, #2470), else a random one.
+ */
+function firstTicket(input: {
+	amount: number;
+	maxTicket: number;
+	open: BuyVars | null;
+	typed: number | null;
+}): number {
+	const { amount, maxTicket, open, typed } = input;
+	if (typed !== null) {
+		return typed;
+	}
+	return open?.amount === amount
+		? open.start
+		: 1 + Math.floor(Math.random() * Math.max(1, maxTicket - amount + 1));
 }
 
 function Stepper({
@@ -128,6 +149,7 @@ export default function LotteryScreen() {
 		userId && lotteryId ? paths.lotteryMine(lotteryId) : null
 	);
 	const buy = useBuyTickets();
+	const now = useNow();
 	const pull = usePullToRefresh(view.refresh, mine.refresh);
 	const [amount, setAmount] = useState(1);
 	const [start, setStart] = useState("");
@@ -153,13 +175,20 @@ export default function LotteryScreen() {
 		startNumber + amount - 1 <= rules.maxTicket;
 
 	const confirm = () => {
-		const first = validStart
-			? startNumber
-			: 1 +
-				Math.floor(Math.random() * Math.max(1, rules.maxTicket - amount + 1));
+		const open = buy.unconfirmed(paths.lotteryTickets(lottery.id));
+		const first = firstTicket({
+			amount,
+			maxTicket: rules.maxTicket,
+			open,
+			typed: validStart ? startNumber : null,
+		});
+		const again =
+			open?.amount === amount && open.start === first
+				? " Your last try is not confirmed yet: this repeats it and is never charged twice."
+				: "";
 		showAlert(
 			"Buy tickets",
-			`Buy ${plural(amount, "ticket")} (#${first}–#${first + amount - 1}) for ${plural(amount, "lucky coin")}? Numbers already taken are skipped and not charged.`,
+			`Buy ${plural(amount, "ticket")} (#${first}–#${first + amount - 1}) for ${plural(amount, "lucky coin")}? Numbers already taken are skipped and not charged.${again}`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -191,7 +220,7 @@ export default function LotteryScreen() {
 					size={36}
 				/>
 				<Text className="text-muted text-sm">
-					Draw in {formatCountdown(lottery.drawAt)}
+					Draw in {formatCountdown(lottery.drawAt, now)}
 				</Text>
 			</View>
 			<View className="mt-4 border-border border-t">

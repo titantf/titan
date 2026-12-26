@@ -12,6 +12,14 @@ describe("mutation error toast", () => {
 		expect(copy.announcement).toContain("Could not reach titan.tf");
 	});
 
+	test("an action that counted before is not called a failure", () => {
+		const copy = mutationErrorCopy(
+			new ApiError(409, "IDEMPOTENT_REPLAY_UNAVAILABLE", "Cannot be replayed")
+		);
+		expect(copy.label).toBe("This already went through");
+		expect(copy.actionLabel).toBeUndefined();
+	});
+
 	test("final errors show (and announce) the server message, no retry", () => {
 		const copy = mutationErrorCopy(
 			new ApiError(409, "FAVORITES_LIMIT", "You can favourite up to 50 servers")

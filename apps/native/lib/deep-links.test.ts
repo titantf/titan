@@ -25,6 +25,14 @@ describe("resolveLink — push urls from the server", () => {
 		// Pushes already on a phone keep the address they were sent with.
 		["/trading?view=sent", "/trades"],
 		[`/trading/${ID}`, `/trades/${ID}`],
+		// trade notifications name the offer after the # (#2467)
+		[`/trading#trade-${ID}`, `/trades/${ID}`],
+		[`/trading/history#trade-${ID}`, `/trades/${ID}`],
+		[`${SITE}/trading#trade-${ID}`, `/trades/${ID}`],
+		["/trading#trade-nope", "/trades"],
+		[`/inventory/me?inspect=${ID}`, `/inventory/${ID}`],
+		["/inventory/me", "/inventory"],
+		[`/market/${ID}`, `/market/item/${ID}`],
 		["/casino/giveaways/42", "/giveaways/42"],
 		["/casino/giveaways", "/giveaways"],
 		["/casino/lottery?round=17", "/lottery"],
@@ -63,6 +71,10 @@ describe("resolveLink — push urls from the server", () => {
 		});
 		expect(resolveLink("/u/76561198000000000?tab=comments", SITE)).toEqual({
 			path: "/u/76561198000000000?tab=comments",
+			type: "web",
+		});
+		expect(resolveLink(`/activity/${ID}#comment-${CID}`, SITE)).toEqual({
+			path: `/activity/${ID}#comment-${CID}`,
 			type: "web",
 		});
 	});

@@ -36,6 +36,7 @@ export function ReplyComposer({
 			keys.forumThread(threadId),
 			keys.forumThreads(),
 		],
+		once: true,
 		// Also after the toast's "Try again": the text must not be sent twice.
 		onSuccess: ({ comment }) => {
 			setText("");

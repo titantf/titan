@@ -13,12 +13,17 @@ import {
 	type ApiRequest,
 	apiMutationKey,
 	describeReplay,
+	findUnconfirmed,
 	isLastInScope,
 	onReplayOutcome,
 	type ReplayOutcome,
 	registerMutationReplay,
 	replayCopy,
+	resumeInFlight,
+	sameRequest,
+	shouldPersistMutation,
 } from "./mutations";
+import { ApiError, RequestTimeoutError } from "./request";
 
 const attempt = (userId: string | null, key = "key-1"): ApiAttempt => ({
 	key,
@@ -103,7 +108,10 @@ describe("replayed mutations report their outcome", () => {
 			req: { method: "POST", path: "/api/market/listings/l1/buy" },
 		};
 		const restored = await restoredClient(buy);
-		restored.wire("user-a", new Error("This item was already sold"));
+		restored.wire(
+			"user-a",
+			new ApiError(409, "LISTING_SOLD", "This item was already sold")
+		);
 		onlineManager.setOnline(true);
 		await restored.after.resumePausedMutations().catch(() => undefined);
 		const seen: ReplayOutcome[] = [];
@@ -122,7 +130,7 @@ describe("replayed mutations report their outcome", () => {
 		off();
 		expect(seen[1]).toEqual({ action: "saved action", ok: true });
 		expect(replayCopy(seen[0] as ReplayOutcome)).toBe(
-			"Your offline Marketplace purchase failed: This item was already sold"
+			"Your Marketplace purchase failed: This item was already sold"
 		);
 	});
 
@@ -137,6 +145,142 @@ describe("replayed mutations report their outcome", () => {
 			describeReplay({ method: "POST", path: "/api/forum/threads/t1/comments" })
 		).toBe("forum reply");
 		expect(describeReplay(undefined)).toBe("saved action");
+	});
+});
+
+const ticketsPath = "/api/casino/lottery/l1/tickets";
+const tickets = (key: string, start: number): ApiAttempt => ({
+	key,
+	once: true,
+	req: { body: { amount: 1, start }, method: "POST", path: ticketsPath },
+	userId: "user-a",
+	vars: { amount: 1, start },
+});
+
+/** Press the button: the mutation runs and settles as `answer` says. */
+function press(
+	client: QueryClient,
+	made: ApiAttempt,
+	answer: () => Promise<unknown>
+) {
+	return new MutationObserver<unknown, Error, ApiAttempt>(client, {
+		mutationFn: answer,
+		mutationKey: apiMutationKey(),
+		retry: false,
+	})
+		.mutate(made)
+		.catch(() => undefined);
+}
+
+const never = () => new Promise<unknown>(() => undefined);
+
+describe("a purchase cut off by a closed app (#2469)", () => {
+	const store = (client: QueryClient) => ({
+		clientState: JSON.parse(
+			JSON.stringify(
+				dehydrate(client, { shouldDehydrateMutation: shouldPersistMutation })
+			)
+		) as ReturnType<typeof dehydrate>,
+	});
+
+	test("asks again with the same key after the restart and tells the result", async () => {
+		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
+		onlineManager.setOnline(true);
+		const before = new QueryClient();
+		press(before, tickets("key-1", 7), never);
+		// Not marked `once`: nothing to report later.
+		press(before, attempt("user-a", "key-2"), never);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		const stored = store(before);
+		expect(stored.clientState.mutations).toHaveLength(1);
+
+		const after = new QueryClient();
+		const sent: string[] = [];
+		registerMutationReplay(after, {
+			currentUserId: () => Promise.resolve("user-a"),
+			send: (_req, key) => {
+				sent.push(key);
+				return Promise.resolve({ ok: true });
+			},
+		});
+		hydrate(after, resumeInFlight(stored).clientState);
+		await after.resumePausedMutations();
+		expect(sent).toEqual(["key-1"]);
+		const seen: ReplayOutcome[] = [];
+		onReplayOutcome((outcome) => seen.push(outcome))();
+		expect(seen.map(replayCopy)).toEqual([
+			"Your lottery ticket purchase went through.",
+		]);
+	});
+
+	test("is not sent again once the server forgot its key", async () => {
+		onlineManager.setOnline(true);
+		const client = new QueryClient();
+		press(client, tickets("key-1", 7), never);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		const nextDay = Date.now() + 24 * 60 * 60 * 1000;
+		expect(
+			resumeInFlight(store(client), nextDay).clientState.mutations
+		).toEqual([]);
+	});
+
+	test("no answer again is not called a failure; an old success is one", async () => {
+		const outcomeOf = async (error: Error) => {
+			const restored = await restoredClient(tickets("key-1", 7));
+			restored.wire("user-a", error);
+			onlineManager.setOnline(true);
+			await restored.after.resumePausedMutations().catch(() => undefined);
+			const seen: ReplayOutcome[] = [];
+			onReplayOutcome((outcome) => seen.push(outcome))();
+			return seen.map(replayCopy);
+		};
+		expect(await outcomeOf(new TypeError("Network request failed"))).toEqual([
+			"Couldn't confirm your lottery ticket purchase. Check if it went through before you try again.",
+		]);
+		expect(
+			await outcomeOf(
+				new ApiError(409, "IDEMPOTENT_REPLAY_UNAVAILABLE", "Already done")
+			)
+		).toEqual(["Your lottery ticket purchase went through."]);
+	});
+});
+
+describe("the same button pressed again (#2470)", () => {
+	const find = (client: QueryClient, now?: number) =>
+		findUnconfirmed(client, ticketsPath, "user-a", now)?.key ?? null;
+
+	test("repeats the attempt while nobody knows if it counted", async () => {
+		onlineManager.setOnline(true);
+		const client = new QueryClient();
+		expect(find(client)).toBeNull();
+		press(client, tickets("under-way", 7), never);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		expect(find(client)).toBe("under-way");
+		await press(client, tickets("timeout", 7), () =>
+			Promise.reject(new RequestTimeoutError(20_000))
+		);
+		expect(find(client)).toBe("timeout");
+		// Another account, another lottery, or much later: a new purchase.
+		expect(findUnconfirmed(client, ticketsPath, "user-b")).toBeNull();
+		expect(findUnconfirmed(client, "/api/x", "user-a")).toBeNull();
+		expect(find(client, Date.now() + 60 * 60 * 1000)).toBeNull();
+	});
+
+	test("an answer, good or bad, makes the next press a new one", async () => {
+		onlineManager.setOnline(true);
+		const client = new QueryClient();
+		await press(client, tickets("bought", 7), () => Promise.resolve({}));
+		expect(find(client)).toBeNull();
+		await press(client, tickets("refused", 7), () =>
+			Promise.reject(new ApiError(400, "NO_COINS", "Not enough lucky coins"))
+		);
+		expect(find(client)).toBeNull();
+	});
+
+	test("only the same request may use the key", () => {
+		const { req } = tickets("a", 7);
+		expect(sameRequest(req, tickets("b", 7).req)).toBe(true);
+		expect(sameRequest(req, tickets("b", 8).req)).toBe(false);
 	});
 });
 

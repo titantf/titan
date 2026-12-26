@@ -2,6 +2,7 @@ import { cn } from "heroui-native/utils";
 import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui";
+import { useNow } from "@/hooks/use-now";
 import { htmlToText, plural, timeAgo } from "@/lib/format";
 import type { ForumRow } from "@/lib/forum";
 import type { ForumAuthor, ForumComment } from "@/lib/types";
@@ -16,6 +17,7 @@ export function Byline({
 	author: ForumAuthor;
 	date: string;
 }) {
+	const now = useNow();
 	return (
 		<View className="flex-row items-center gap-2">
 			<Avatar size={24} uri={author.avatar} />
@@ -25,7 +27,7 @@ export function Byline({
 			>
 				{author.name}
 			</Text>
-			<Text className="text-muted text-xs">{timeAgo(date)}</Text>
+			<Text className="text-muted text-xs">{timeAgo(date, now)}</Text>
 		</View>
 	);
 }

@@ -8,6 +8,7 @@ import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useFavoriteServer } from "@/hooks/use-favorite-server";
 import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import { placeOf } from "@/lib/servers";
@@ -40,6 +41,7 @@ export default function ServersScreen() {
 		{ subscribed: liveRefresh.subscribed }
 	);
 	const toggle = useFavoriteServer();
+	const now = useNow();
 	const pull = usePullToRefresh(list.refresh, count.refresh, favorites.refresh);
 
 	const servers = [...(list.data?.servers ?? [])].sort(
@@ -114,7 +116,7 @@ export default function ServersScreen() {
 					</View>
 					{list.data ? (
 						<Text className="text-muted text-xs">
-							Updated {timeAgo(list.data.updatedAt)} · ▶ connects via Steam
+							Updated {timeAgo(list.data.updatedAt, now)} · ▶ connects via Steam
 							{userId ? " · ☆ favourites get seeding alerts" : ""}
 						</Text>
 					) : null}

@@ -10,6 +10,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useInfiniteApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import {
 	type InfiniteData,
 	type ItemsPage,
@@ -80,12 +81,13 @@ function NotificationRow({
 	item: NotificationItem;
 	onPress: () => void;
 }) {
+	const now = useNow();
 	return (
 		<Pressable
 			accessibilityHint={
 				item.href ? "Opens it and marks it read" : "Marks it read"
 			}
-			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.message}. ${timeAgo(item.createdAt)}`}
+			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.message}. ${timeAgo(item.createdAt, now)}`}
 			accessibilityRole="button"
 			className="flex-row gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={onPress}
@@ -104,7 +106,9 @@ function NotificationRow({
 						{item.message}
 					</Text>
 				) : null}
-				<Text className="text-muted text-xs">{timeAgo(item.createdAt)}</Text>
+				<Text className="text-muted text-xs">
+					{timeAgo(item.createdAt, now)}
+				</Text>
 			</View>
 		</Pressable>
 	);

@@ -25,11 +25,14 @@ const UNITS: [string, number][] = [
 	["m", 60],
 ];
 
-/** Compact relative time: "3m ago", "2d ago", "just now". */
-export function timeAgo(date: string | number | Date): string {
+/**
+ * Compact relative time: "3m ago", "2d ago", "just now". `now` comes from
+ * `useNow()`: a text that reads the time itself stands still (#2472).
+ */
+export function timeAgo(date: string | number | Date, now: number): string {
 	const seconds = Math.max(
 		0,
-		Math.round((Date.now() - new Date(date).getTime()) / 1000)
+		Math.round((now - new Date(date).getTime()) / 1000)
 	);
 	for (const [unit, size] of UNITS) {
 		if (seconds >= size) {
@@ -101,10 +104,10 @@ export function inQuietWindow(
 		: minute >= start || minute < end;
 }
 
-/** Remaining time until `date`: "2d 3h", "45m", "30s", or "now". */
+/** Time from `now` (`useNow()`) until `date`: "2d 3h", "45m", "30s", or "now". */
 export function formatCountdown(
 	date: string | number | Date,
-	now: number = Date.now()
+	now: number
 ): string {
 	let seconds = Math.floor((new Date(date).getTime() - now) / 1000);
 	if (!Number.isFinite(seconds) || seconds <= 0) {

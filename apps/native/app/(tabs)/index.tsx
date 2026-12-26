@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { UpdateNotice } from "@/components/update-notice";
 import { useApi } from "@/hooks/use-api";
+import { useNow } from "@/hooks/use-now";
 import { formatCompact, formatNumber, timeAgo } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import type { ActivityItem, HomeResponse, PlayerCount } from "@/lib/types";
@@ -20,6 +21,7 @@ import type { ActivityItem, HomeResponse, PlayerCount } from "@/lib/types";
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
 function ActivityRow({ item, text }: { item: ActivityItem; text: string }) {
+	const now = useNow();
 	return (
 		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
 			<Avatar size={28} uri={item.actor?.avatar} />
@@ -36,7 +38,7 @@ function ActivityRow({ item, text }: { item: ActivityItem; text: string }) {
 					{text}
 				</Text>
 			</View>
-			<Text className="text-muted text-xs">{timeAgo(item.createdAt)}</Text>
+			<Text className="text-muted text-xs">{timeAgo(item.createdAt, now)}</Text>
 		</View>
 	);
 }

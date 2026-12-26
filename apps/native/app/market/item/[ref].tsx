@@ -21,6 +21,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useMe } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { showAlert } from "@/lib/dialog";
 import {
 	formatCredits,
@@ -62,6 +63,7 @@ function useBuyListing(ref: string) {
 			);
 			return saved;
 		},
+		once: true,
 		request: (listing) => ({
 			method: "POST",
 			path: paths.listingBuy(listing.id),
@@ -73,6 +75,7 @@ function useBuyListing(ref: string) {
 export default function ItemListingsScreen() {
 	const { ref } = useLocalSearchParams<{ ref: string }>();
 	const me = useMe();
+	const now = useNow();
 	const page = useApi<ItemListings>(ref ? paths.itemListings(ref) : null, {
 		limit: 50,
 	});
@@ -165,7 +168,7 @@ export default function ItemListingsScreen() {
 								{own ? " (you)" : ""}
 							</Text>
 							<Text className="text-muted text-xs">
-								Listed {timeAgo(listing.createdAt)}
+								Listed {timeAgo(listing.createdAt, now)}
 							</Text>
 						</View>
 						{listing.stopped ? null : (

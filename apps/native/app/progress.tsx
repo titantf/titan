@@ -24,6 +24,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { dailyRewardLabel, dailyTaskAction } from "@/lib/dailies";
 import { formatCountdown, formatNumber } from "@/lib/format";
 import { openLink } from "@/lib/navigate";
@@ -61,6 +62,7 @@ function useClaimDaily() {
 				queryClient.setQueryData(keys.dailies(), result.state);
 			}
 		},
+		once: true,
 		request: (task) => ({ method: "POST", path: paths.dailyClaim(task) }),
 		// Claims run one at a time, so claim 1's answer never re-shows claim 2.
 		scope: "dailies",
@@ -71,6 +73,7 @@ function useClaimDaily() {
 
 function Dailies({ state }: { state: DailiesState }) {
 	const claim = useClaimDaily();
+	const now = useNow();
 	return (
 		<View>
 			<SectionTitle
@@ -99,7 +102,7 @@ function Dailies({ state }: { state: DailiesState }) {
 							<Text className="text-muted text-xs">
 								{task.available
 									? task.hint
-									: `Claimed · resets in ${task.resetsAt ? formatCountdown(task.resetsAt) : "24h"}`}
+									: `Claimed · resets in ${task.resetsAt ? formatCountdown(task.resetsAt, now) : "24h"}`}
 							</Text>
 						</View>
 						<DailyTaskAction
@@ -133,6 +136,7 @@ function Dailies({ state }: { state: DailiesState }) {
 
 function Battlepass({ campaign }: { campaign: CampaignSummary }) {
 	const detail = useApi<BattlepassDetail>(paths.battlepass(campaign.slug));
+	const now = useNow();
 	const progress = detail.data?.progress;
 	const maxLevel = detail.data?.maxLevel ?? 0;
 	const next = detail.data?.levels.find(
@@ -143,7 +147,7 @@ function Battlepass({ campaign }: { campaign: CampaignSummary }) {
 			<SectionTitle
 				action={
 					<Text className="text-muted text-xs">
-						ends in {formatCountdown(campaign.endsAt)}
+						ends in {formatCountdown(campaign.endsAt, now)}
 					</Text>
 				}
 			>

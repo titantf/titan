@@ -69,8 +69,8 @@ describe("time", () => {
 	});
 
 	test("timeAgo", () => {
-		expect(timeAgo(Date.now())).toBe("just now");
-		expect(timeAgo(Date.now() - 3 * 60_000)).toBe("3m ago");
+		expect(timeAgo(now, now)).toBe("just now");
+		expect(timeAgo(now - 3 * 60_000, now)).toBe("3m ago");
 	});
 });
 

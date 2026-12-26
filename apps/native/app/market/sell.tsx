@@ -83,6 +83,7 @@ function useCreateListing() {
 			);
 			return saved;
 		},
+		once: true,
 		request: (body) => ({ body, method: "POST", path: paths.listings }),
 		successMessage: (result) => result.message || "Listed on the market",
 	});

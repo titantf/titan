@@ -21,6 +21,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { keyedByOccurrence } from "@/lib/cache";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
@@ -48,6 +49,7 @@ function useJoinGiveaway(cacheKeyId: string) {
 			);
 			return saved;
 		},
+		once: true,
 		request: (id) => ({ method: "POST", path: paths.giveawayJoin(id) }),
 		successMessage: (result) => {
 			if (result.drawn) {
@@ -61,6 +63,7 @@ function useJoinGiveaway(cacheKeyId: string) {
 }
 
 export default function GiveawayScreen() {
+	const now = useNow();
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const userId = useUserId();
 	const detail = useApi<GiveawayDetail>(id ? paths.giveaway(id) : null);
@@ -136,7 +139,7 @@ export default function GiveawayScreen() {
 					label={active ? "Ends in" : "Ended"}
 					value={
 						active
-							? formatCountdown(g.endsAt)
+							? formatCountdown(g.endsAt, now)
 							: formatDateTime(g.endedAt ?? g.endsAt)
 					}
 				/>

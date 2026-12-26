@@ -7,9 +7,19 @@
 // AsyncStorage replayable after a restart (the defaults below supply the
 // `mutationFn` a dehydrated mutation lacks), safely (same key → the server
 // replays instead of acting twice) and only for the same account.
-import type { MutationKey, QueryClient } from "@tanstack/react-query";
+import type {
+	DehydratedState,
+	Mutation,
+	MutationKey,
+	QueryClient,
+} from "@tanstack/react-query";
 
-import type { HttpMethod } from "./request";
+import {
+	ApiError,
+	attemptFinished,
+	type HttpMethod,
+	outcomeUncertain,
+} from "./request";
 
 /** Resolved HTTP request of one mutation. */
 export interface ApiRequest {
@@ -22,6 +32,8 @@ export interface ApiRequest {
 export interface ApiAttempt<V = unknown> {
 	/** Idempotency-Key shared by every try of this attempt. */
 	key: string;
+	/** Must count once: see `useApiMutation`'s `once`. */
+	once?: boolean;
 	req: ApiRequest;
 	/** Signed-in account when the action was made (null: signed out). */
 	userId: string | null;
@@ -48,6 +60,93 @@ export function isLastInScope(client: QueryClient, scope?: string): boolean {
 	return client.isMutating({ mutationKey: apiMutationKey(scope) }) <= 1;
 }
 
+/** The server keeps an Idempotency-Key for 24 h; after that it would act again. */
+const KEY_LIFE_MS = 23 * 60 * 60 * 1000;
+/** How long a failed `once` action is repeated instead of made anew. */
+export const REPEAT_WINDOW_MS = 15 * 60 * 1000;
+
+/** The action counted, but the server no longer has its answer. */
+export const isAlreadyDone = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "IDEMPOTENT_REPLAY_UNAVAILABLE";
+
+/**
+ * The newest `once` attempt of this account on `path`, when nobody knows yet
+ * whether it counted: queued, under way, or failed without an answer. The
+ * same action pressed again must be this attempt, not a second one (#2470).
+ */
+export function findUnconfirmed(
+	client: QueryClient,
+	path: string,
+	userId: string | null,
+	now = Date.now()
+): ApiAttempt | null {
+	let newest: { attempt: ApiAttempt; state: Mutation["state"] } | null = null;
+	for (const { state } of client
+		.getMutationCache()
+		.findAll({ mutationKey: API_MUTATION_KEY })) {
+		const attempt = state.variables as ApiAttempt | undefined;
+		if (
+			attempt?.once &&
+			attempt.userId === userId &&
+			attempt.req.path === path &&
+			state.submittedAt >= (newest?.state.submittedAt ?? 0)
+		) {
+			newest = { attempt, state };
+		}
+	}
+	if (!newest) {
+		return null;
+	}
+	const { error, status, submittedAt } = newest.state;
+	const open =
+		status === "pending" ||
+		(status === "error" &&
+			!attemptFinished(error) &&
+			now - submittedAt < REPEAT_WINDOW_MS);
+	return open ? newest.attempt : null;
+}
+
+/** The same action: the server refuses a key that comes with another body. */
+export const sameRequest = (a: ApiRequest, b: ApiRequest): boolean =>
+	a.method === b.method &&
+	a.path === b.path &&
+	JSON.stringify(a.body) === JSON.stringify(b.body);
+
+/**
+ * Which mutations are stored with the cache: those waiting for a connection,
+ * and `once` actions under way, so a purchase cut off by a closed app still
+ * gets its answer after the restart (#2469).
+ */
+export function shouldPersistMutation({ options, state }: Mutation): boolean {
+	if (options.mutationKey?.[0] !== API_MUTATION_KEY[0]) {
+		return false;
+	}
+	const attempt = state.variables as ApiAttempt | undefined;
+	return state.isPaused || (state.status === "pending" && !!attempt?.once);
+}
+
+/**
+ * A stored cache as the app reads it back: actions that were under way are
+ * paused, so they resume with the queued ones (same key, so the server
+ * repeats its answer). One that may have been sent and is older than its key
+ * is left out: sending it now could count twice.
+ */
+export function resumeInFlight<T extends { clientState: DehydratedState }>(
+	stored: T,
+	now = Date.now()
+): T {
+	const mutations = stored.clientState.mutations
+		.filter(({ state }) => {
+			const maybeSent = !state.isPaused || state.failureCount > 0;
+			return !maybeSent || now - state.submittedAt < KEY_LIFE_MS;
+		})
+		.map((mutation) => ({
+			...mutation,
+			state: { ...mutation.state, isPaused: true },
+		}));
+	return { ...stored, clientState: { ...stored.clientState, mutations } };
+}
+
 /** A replayed mutation made by another account (or while signed out) is dropped. */
 export class ReplayDroppedError extends Error {
 	constructor() {
@@ -63,6 +162,8 @@ export interface ReplayOutcome {
 	/** Server/client message on failure. */
 	error?: string;
 	ok: boolean;
+	/** No answer again: it may have counted. */
+	unconfirmed?: boolean;
 }
 
 /** Path patterns of replayable actions → the words a toast uses for them. */
@@ -73,6 +174,11 @@ const ACTION_NAMES: [RegExp, string][] = [
 	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/, "trade $1"],
 	[/^\/api\/market\/trades/, "trade offer"],
 	[/^\/api\/commerce\//, "shop purchase"],
+	[/^\/api\/casino\/lottery\//, "lottery ticket purchase"],
+	[/^\/api\/casino\/giveaways\//, "giveaway entry"],
+	[/^\/api\/inventory\/items\/[^/]+\/sell$/, "item sale"],
+	[/^\/api\/inventory\/items\/[^/]+\/use$/, "item use"],
+	[/^\/api\/progression\/dailies\//, "daily reward claim"],
 	[/^\/api\/forum\/threads$/, "forum thread"],
 	[/^\/api\/forum\/threads\/[^/]+\/comments$/, "forum reply"],
 	[/^\/api\/forum\//, "forum action"],
@@ -98,9 +204,13 @@ export function describeReplay(req: ApiRequest | undefined): string {
 
 /** Toast text for a replay outcome (the user left the screen hours ago). */
 export function replayCopy(outcome: ReplayOutcome): string {
-	return outcome.ok
-		? `Your offline ${outcome.action} went through.`
-		: `Your offline ${outcome.action} failed: ${outcome.error ?? "Something went wrong"}`;
+	if (outcome.ok) {
+		return `Your ${outcome.action} went through.`;
+	}
+	if (outcome.unconfirmed) {
+		return `Couldn't confirm your ${outcome.action}. Check if it went through before you try again.`;
+	}
+	return `Your ${outcome.action} failed: ${outcome.error ?? "Something went wrong"}`;
 }
 
 type ReplayListener = (outcome: ReplayOutcome) => void;
@@ -168,10 +278,18 @@ export function registerMutationReplay(
 			return deps.send(a.req, a.key);
 		},
 		onError: (error: Error, attempt: unknown) => {
+			const action = describeReplay((attempt as ApiAttempt | undefined)?.req);
+			if (isAlreadyDone(error)) {
+				emitReplay({ action, ok: true });
+				return;
+			}
+			const unconfirmed =
+				!(error instanceof ReplayDroppedError) && outcomeUncertain(error);
 			emitReplay({
-				action: describeReplay((attempt as ApiAttempt | undefined)?.req),
+				action,
 				error: error.message,
 				ok: false,
+				...(unconfirmed ? { unconfirmed } : {}),
 			});
 		},
 		onSettled: () => client.invalidateQueries(),

@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";
 import { Avatar, Pill } from "@/components/ui";
+import { useNow } from "@/hooks/use-now";
 import { plural, timeAgo } from "@/lib/format";
 import { describeSide, STATUS_LABEL, sidesOf } from "@/lib/trades";
 
@@ -28,6 +29,7 @@ function SideLine({ side, title }: { side: OfferSide; title: string }) {
 }
 
 export function TradeRow({ offer }: { offer: TradeOffer }) {
+	const now = useNow();
 	const { mine, theirs } = sidesOf(offer);
 	const give = describeSide(mine);
 	const get = describeSide(theirs);
@@ -59,7 +61,9 @@ export function TradeRow({ offer }: { offer: TradeOffer }) {
 				<Pill inverted={offer.status === "pending"}>
 					{STATUS_LABEL[offer.status]}
 				</Pill>
-				<Text className="text-muted text-xs">{timeAgo(offer.createdAt)}</Text>
+				<Text className="text-muted text-xs">
+					{timeAgo(offer.createdAt, now)}
+				</Text>
 			</View>
 		</Pressable>
 	);
