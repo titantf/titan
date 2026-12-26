@@ -1,0 +1,134 @@
+/* Lantern Creek Camp: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="lantern-creek"] {
+	--pt-h: 150;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.43 0.09 155);
+	--pt-brand: oklch(0.78 0.14 70);
+}
+.flair-name--theme-lantern-creek {
+	--pt-name-1: oklch(0.35 0.08 160);
+	--pt-name-2: oklch(0.43 0.12 45);
+}
+.flair-plate--theme-lantern-creek {
+	--pt-paper: oklch(0.965 0.025 115);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
+	--day: url("/themes/lantern-creek/plate-day.webp");
+	--night: url("/themes/lantern-creek/plate-night.webp");
+}
+.dark [data-profile-theme="lantern-creek"] {
+	--pt-h: 185;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.86 0.12 135);
+	--pt-brand: oklch(0.82 0.13 70);
+}
+.dark .flair-name--theme-lantern-creek {
+	--pt-name-1: oklch(0.95 0.07 110);
+	--pt-name-2: oklch(0.85 0.12 70);
+}
+.dark .flair-plate--theme-lantern-creek {
+	--pt-paper: oklch(0.18 0.028 185);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+}
+.flair-frame--theme-lantern-creek {
+	--day: url("/themes/lantern-creek/frame.webp");
+	--lights-a: url("/themes/lantern-creek/frame-glow.webp");
+}
+.flair-backdrop--theme-lantern-creek {
+	--day: url("/themes/lantern-creek/backdrop-day.webp");
+	--night: url("/themes/lantern-creek/backdrop-night.webp");
+}
+.flair-banner--theme-lantern-creek {
+	--day: url("/themes/lantern-creek/banner-day.webp");
+	--night: url("/themes/lantern-creek/banner-night.webp");
+}
+.theme-thumb--lantern-creek {
+	--day: url("/themes/lantern-creek/thumb-day.webp");
+	--night: url("/themes/lantern-creek/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then nothing glows. */
+.living-stage--lantern-creek :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-lantern-creek::before,
+.flair-plate--theme-lantern-creek::before,
+.theme-thumb--lantern-creek::before {
+	content: "";
+}
+/* The light of the fire, over the picture. */
+.theme-thumb--lantern-creek::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--lantern-creek {
+	--glow: url("/themes/lantern-creek/card-glow-day.webp");
+}
+.dark .theme-thumb--lantern-creek {
+	--glow: url("/themes/lantern-creek/card-glow-night.webp");
+}
+/* The name stands on the left of a plate: the light comes up on the right, and
+ * stays low, for a long name reaches there too. */
+.flair-plate--theme-lantern-creek::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.88 0.12 90 / 0.3) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-lantern-creek::before {
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.85 0.12 65 / 0.16) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-lantern-creek::before {
+		animation: lantern-creek-flicker 4.3s ease-in-out infinite;
+	}
+	.flair-plate--theme-lantern-creek::before,
+	.theme-thumb--lantern-creek::before {
+		animation: lantern-creek-fire 7s ease-in-out infinite;
+	}
+}
+@keyframes lantern-creek-flicker {
+	0%,
+	to {
+		opacity: 1;
+	}
+	35% {
+		opacity: 0.7;
+	}
+	60% {
+		opacity: 0.9;
+	}
+	75% {
+		opacity: 0.72;
+	}
+}
+@keyframes lantern-creek-fire {
+	0%,
+	25%,
+	to {
+		opacity: 0;
+	}
+	45%,
+	75% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 0.7;
+	}
+}

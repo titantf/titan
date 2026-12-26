@@ -17,6 +17,7 @@ import { eyeaductArt } from "@/components/flair/living-eyeaduct";
 import { factoryArt } from "@/components/flair/living-factory";
 import { helltowerArt } from "@/components/flair/living-helltower";
 import { hydroArt } from "@/components/flair/living-hydro";
+import { lanternCreekArt } from "@/components/flair/living-lantern-creek";
 import { launchArt } from "@/components/flair/living-launch";
 import { mercenaryArt } from "@/components/flair/living-mercenary";
 import { pyrolandArt } from "@/components/flair/living-pyroland";
@@ -186,6 +187,7 @@ describe("profile themes", () => {
 				badwaterArt(night),
 				sawmillArt(night),
 				helltowerArt(night),
+				lanternCreekArt(night),
 				warehouseArt(night),
 				workshopArt(night),
 				pyrolandArt(night),

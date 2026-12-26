@@ -236,7 +236,15 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * and comes out by moving to THEME_FLAIR without it, and its set getting store
  * ids in ./site-items.
  */
-export const COMING_THEMES: readonly FlairItem[] = [];
+export const COMING_THEMES: readonly FlairItem[] = [
+	flairItem(
+		"theme",
+		"theme-lantern-creek",
+		"Lantern Creek Camp",
+		"A cook keeps a fire high up in the jungle. Two eyes light up in the bushes, a pan clangs, and the fruit thief runs for the trees.",
+		{ animated: true, event: "Not out yet", quality: "Legendary" }
+	),
+];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [
