@@ -73,6 +73,7 @@ export function LoadMore({
 	query,
 	noun = "items",
 	inPanel = false,
+	restoreId,
 }: {
 	query: {
 		data?: { pages: readonly unknown[] } | undefined;
@@ -86,6 +87,11 @@ export function LoadMore({
 	noun?: string;
 	/** Inside a dialog or drawer: no back-to-top button. */
 	inPanel?: boolean;
+	/**
+	 * The main list of its page: Back and Forward load the same pages again and
+	 * come back to the same spot. The name tells two lists on one page apart.
+	 */
+	restoreId?: string;
 }) {
 	return (
 		<InfiniteEnd
@@ -100,7 +106,8 @@ export function LoadMore({
 				isFetchingNextPage: query.isFetchingNextPage,
 				isFetchNextPageError: query.isFetchNextPageError ?? false,
 			}}
-			restore={false}
+			restore={restoreId !== undefined && !inPanel}
+			restoreId={restoreId}
 		/>
 	);
 }

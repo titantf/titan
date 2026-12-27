@@ -101,6 +101,22 @@ describe("signed-out shell stays light", () => {
 		expect(source).toContain('import("./festive-art")');
 	});
 
+	test("the look of an account loads with next/dynamic only", () => {
+		const imports = staticImports("./look-sync.tsx");
+		for (const heavy of [
+			"./account-look",
+			"./site-choice-sync",
+			"@/components/core/use-player-settings",
+		]) {
+			expect(imports).not.toContain(heavy);
+		}
+		const source = readFileSync(
+			new URL("./look-sync.tsx", import.meta.url),
+			"utf8"
+		);
+		expect(source).toContain('import("./account-look")');
+	});
+
 	test("only lib/auth-client.ts imports @hype/auth/client (Better Auth access control)", () => {
 		const offenders: string[] = [];
 		const src = fileURLToPath(new URL("../../", import.meta.url));

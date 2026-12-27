@@ -330,7 +330,6 @@
   "POST /api/commerce/plus/trial",
   "POST /api/commerce/promotions/redeem",
   "POST /api/content/packs",
-  "POST /api/core/bans/appeal",
   "POST /api/core/client-errors",
   "POST /api/core/format/preview",
   "POST /api/core/presence",

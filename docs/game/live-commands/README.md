@@ -10,7 +10,12 @@ generated output. For `main`, the generated references are
 - [titan.md](titan.md): the titan plugins, read from the `plugins-v3.1.0.136` tag and
   `game/server/plugins`. Aliases of one handler share a row.
 - [third-party.md](third-party.md): stock SourceMod 1.12, Ultimate Mapchooser and the
-  third-party plugins, one row per command, with where each was read.
+  third-party plugins, one row per command, with where each was read. A player command
+  shows on the website's commands page once its row has a description.
+
+Slender Fortress loads on its own maps only, so the plugin list of that day did not have it.
+Its player commands were added on 2026-12-27 from the source in
+`game/server/plugins/slender/fork.env` and are not in the 531.
 
 Flags are SourceMod admin flag letters (`a` reservation, `b` generic, `c` kick, `d` ban,
 `e` unban, `f` slay, `g` changemap, `h` convars, `i` config, `j` chat, `k` vote, `m` rcon,

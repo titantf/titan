@@ -144,15 +144,6 @@ static bool Cache_WasHeld(const char[] runId)
 	return false;
 }
 
-static void Cache_ResumeState(TitanObjectiveState now, TitanObjectiveState before)
-{
-	now.streakPoints = before.streakPoints;
-	now.timerStart = before.timerStart;
-	now.timerPoints = before.timerPoints;
-	now.startPoints = before.startPoints;
-	now.startRan = before.startRan;
-}
-
 /** The streak and timers of a task that was loaded before; its rules are the new ones. */
 static void Cache_Resume(ContractTask task)
 {
@@ -160,7 +151,7 @@ static void Cache_Resume(ContractTask task)
 	{
 		if (StrEqual(s_Kept[k].key, task.key))
 		{
-			Cache_ResumeState(task.st, s_Kept[k].st);
+			Objective_ResumeState(task.st, s_Kept[k].st);
 			return;
 		}
 	}

@@ -79,6 +79,13 @@ const POLL_MS = 10_000;
  */
 const RANKED = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 };
 
+/**
+ * How long the loaded posts are kept after the viewer left the feed: Back has
+ * the same posts, so it comes back to the same place. As long as their likes
+ * (like-cache.ts).
+ */
+const KEEP_MS = 30 * 60_000;
+
 const isNewsEntry = (entry: Entry): boolean =>
 	entry.kind === "post" && Boolean(entry.post.news);
 
@@ -208,6 +215,7 @@ export function ActivityFeed({
 	const feed = useInfiniteQuery({
 		...(ranked ? RANKED : {}),
 		enabled: (home.ready && filter.ready) || !showScope,
+		gcTime: KEEP_MS,
 		getNextPageParam: (last: FeedPage) => last.nextCursor ?? undefined,
 		initialData: firstRead(
 			first,

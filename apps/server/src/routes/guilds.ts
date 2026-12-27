@@ -34,6 +34,7 @@
 //   GET    /:tag/contracts/last-week          last week's final bars (member)
 //   GET    /:tag/rival-trophies               this week's rival and the trophy shelf (member)
 //   PATCH  /admin/:id                         staff rename (mod)
+//   POST   /admin/:id/owner                   staff: a new owner (admin)
 //   DELETE /admin/:id                         staff disband (admin)
 //
 // services/guilds (guards.ts) checks the rank in each transaction; this file only resolves who is asking.
@@ -52,8 +53,6 @@ import {
 	guildTagSchema,
 	guildTransferSchema,
 	myGuildsSchema,
-	staffGuildDisbandSchema,
-	staffGuildRenameSchema,
 	updateGuildSchema,
 } from "@hype/contracts/guilds";
 import { GUILD_RANK_LABELS as RANK } from "@hype/contracts/guilds-limits";
@@ -67,13 +66,11 @@ import {
 	currentUser,
 	objectId,
 	rateLimit,
-	requireRole,
 	requireUser,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
-import { staffActorOf } from "../lib/staff-audit";
 import { toSummary } from "../services/guilds/dto";
 import { invitePlayer, revokeInvite } from "../services/guilds/invites";
 import {
@@ -97,16 +94,15 @@ import {
 	leaderboardPosition,
 	listGuilds,
 } from "../services/guilds/read";
-import { staffDisbandGuild, staffRenameGuild } from "../services/guilds/staff";
 import { GUILD_LIST_CACHE } from "../services/guilds/stats";
 import { cached } from "../services/stats/cache";
 import { guildContractRoutes } from "./guilds/contracts";
 import { guildInviteRoutes } from "./guilds/invites";
 import { actorOf, mutationLimit, tagParam } from "./guilds/shared";
 import { guildSocialRoutes } from "./guilds/social";
+import { guildStaffRoutes } from "./guilds/staff";
 
 const memberParam = z.object({ tag: guildTagSchema, userId: objectId });
-const idParam = z.object({ id: objectId });
 const listQuery = pageQuerySchema.extend({
 	board: z.enum(GUILD_RANKING_BOARDS).default("season"),
 	q: z.string().trim().max(32).optional(),
@@ -118,63 +114,10 @@ const LIST_TTL_MS = 30_000;
 
 const ok = { ok: true as const };
 
-/* ---------------------------------- staff --------------------------------- */
-
-const staffRoutes = new Hono<AppEnv>()
-	.use(requireRole("mod"))
-	/** PATCH /api/guilds/admin/:id { name?, tag?, reason } (mod): rename a guild. */
-	.patch(
-		"/:id",
-		describe({
-			errors: [
-				{ code: "GUILD_NOT_FOUND", status: 404 },
-				{ code: "GUILD_TAG_TAKEN", status: 409 },
-				{ code: "GUILD_NAME_TAKEN", status: 409 },
-			],
-			response: z.object({ guild: guildSummarySchema }),
-			summary: "Rename a guild (staff)",
-			tags: ["guilds"],
-		}),
-		requireRole("mod"),
-		idempotent(),
-		validate("param", idParam),
-		validate("json", staffGuildRenameSchema),
-		async (c) => {
-			const { id } = c.req.valid("param");
-			const guild = await staffRenameGuild(
-				staffActorOf(c),
-				id,
-				c.req.valid("json")
-			);
-			return c.json({
-				guild: toSummary(guild, await leaderboardPosition(guild)),
-			});
-		}
-	)
-	/** DELETE /api/guilds/admin/:id { reason } (admin): disband a guild. */
-	.delete(
-		"/:id",
-		describe({
-			errors: [{ code: "GUILD_NOT_FOUND", status: 404 }],
-			response: guildOkSchema,
-			summary: "Disband a guild (staff)",
-			tags: ["guilds"],
-		}),
-		requireRole("admin"),
-		idempotent(),
-		validate("param", idParam),
-		validate("json", staffGuildDisbandSchema),
-		async (c) => {
-			const { id } = c.req.valid("param");
-			await staffDisbandGuild(staffActorOf(c), id, c.req.valid("json").reason);
-			return c.json(ok);
-		}
-	);
-
 /* --------------------------------- players -------------------------------- */
 
 export const guildsRoutes = new Hono<AppEnv>()
-	.route("/admin", staffRoutes)
+	.route("/admin", guildStaffRoutes)
 	.route("/", guildContractRoutes)
 	.route("/", guildInviteRoutes)
 	.route("/", guildSocialRoutes)

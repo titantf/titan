@@ -17,7 +17,7 @@ import {
 } from "@/lib/navbar";
 import { optionLabel } from "@/lib/player-settings";
 
-import { useSetNavbar } from "./look-sync";
+import { useSetNavbar } from "./use-set-look";
 
 const OPTION =
 	"group/nav flex h-11 items-center gap-2.5 rounded-full pr-4 pl-2 text-left font-semibold text-muted-foreground text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-pressed:bg-muted aria-pressed:text-foreground";

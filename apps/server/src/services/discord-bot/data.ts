@@ -18,6 +18,7 @@
 //   or a link that does not exist.
 import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { getActiveBan } from "../core/bans";
 import { levelTag, type ShownLevelSource } from "../core/shown-level";
 import { cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
@@ -229,6 +230,21 @@ export async function findPlayer(key: string): Promise<PlayerLookup> {
 		return NOT_FOUND;
 	}
 	return { player: await card(p), status: "ok" };
+}
+
+/**
+ * The linked player has an active site ban. The website refuses every change
+ * to a banned account (lib/ban-gate.ts); the bot has no session, so its route
+ * asks here before it removes a link.
+ */
+export async function linkHeldByBan(discordId: string): Promise<boolean> {
+	const link = await findLink(discordId);
+	const profile = link
+		? await ProfileModel.findOne({ userId: link.userId })
+				.select({ steamId: 1 })
+				.lean<{ steamId: string } | null>()
+		: null;
+	return profile ? Boolean(await getActiveBan(profile.steamId)) : false;
 }
 
 /**

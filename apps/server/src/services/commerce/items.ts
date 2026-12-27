@@ -97,14 +97,18 @@ export const salePrice = (price: number, sale: number | null | undefined) =>
 
 /* ------------------------------ item classes ------------------------------ */
 
-/** Gift cards and passes. The Giftapult (#276) is a consumable, not money. */
-const GIFT = /gift(?!apult)/iu;
+/**
+ * Gift cards and passes. The Giftapult (#276) is a consumable, not money, and
+ * `gifting_man` is a mini hat (contracts/mini-hat-names).
+ */
+const GIFT = /gift(?!apult|ing_man)/iu;
 const EXP_PACK = /exppack/iu;
 const PLUS = /plus/iu;
 /** Gift cards, Titan+ passes and EXP packs: credits, Titan+ time and XP. */
-export const VALUE_FUNCTION = /gift(?!apult)|exppack|plus/iu;
+export const VALUE_FUNCTION = /gift(?!apult|ing_man)|exppack|plus/iu;
 /** Items that stand in for money, never a deal (StoreItem.function). */
-export const NO_DEAL_FUNCTION = /gift(?!apult)|exppack|plus|refund|cheatcode/iu;
+export const NO_DEAL_FUNCTION =
+	/gift(?!apult|ing_man)|exppack|plus|refund|cheatcode/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
 const CHEAT_CODE = /^Item_CheatCode_/iu;
 

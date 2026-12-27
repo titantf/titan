@@ -283,12 +283,16 @@ async function dispatchPrefixes(
 		byPrefix.set(e.prefix, list);
 	}
 	const ignored: string[] = [];
+	const shared: CounterWindow = {
+		...window,
+		entriesOf: (prefix) => byPrefix.get(prefix) ?? [],
+	};
 	for (const [prefix, list] of [...byPrefix].sort(([x], [y]) =>
 		x.localeCompare(y)
 	)) {
 		const handler = getCounterPrefixHandler(prefix);
 		// biome-ignore lint/performance/noAwaitInLoops: prefix handlers run in order in one transaction
-		const res = handler ? await handler(ctx, list, window) : undefined;
+		const res = handler ? await handler(ctx, list, shared) : undefined;
 		ignored.push(...(res?.ignored ?? []));
 	}
 	return ignored;

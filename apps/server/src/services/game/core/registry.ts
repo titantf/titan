@@ -204,6 +204,8 @@ export interface CounterWindow {
 		perMinute: number,
 		burst: number
 	) => number;
+	/** What the same event reports under another prefix, clamped too. */
+	entriesOf?: (prefix: string) => readonly CounterEntryInput[];
 	from: Date;
 	to: Date;
 	/**

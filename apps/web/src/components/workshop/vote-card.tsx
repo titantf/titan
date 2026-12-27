@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge } from "@hype/ui/components/badge";
 import {
 	CheckIcon,
@@ -12,6 +14,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
 import { VoteCategoryBadge, VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
+import { useOwnBallot } from "./use-own-ballot";
 import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
 
 /**
@@ -66,7 +69,8 @@ export function Distribution({
 	);
 }
 
-export function VoteCard({ vote }: { vote: VoteCardData }) {
+export function VoteCard({ vote: sent }: { vote: VoteCardData }) {
+	const vote = useOwnBallot(sent);
 	return (
 		<Link
 			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"

@@ -9,7 +9,8 @@ import { useEffect, useRef } from "react";
  * loaded are kept per address in sessionStorage. When the viewer comes back
  * to that address with Back or Forward, the list loads the same number of
  * pages again (none when the query cache still has them) and then scrolls to
- * where they were. A plain link to the list always starts at the top.
+ * where they were. A plain link to the list always starts at the top, and the
+ * spot of an earlier visit is forgotten then.
  */
 
 const STORE_PREFIX = "titan:list:";
@@ -79,6 +80,23 @@ function write(key: string, saved: Saved) {
 	}
 }
 
+/**
+ * The spot a list goes back to, or null to start at the top. A fresh visit
+ * (`back` false) forgets the old spot: kept, a later Back to this visit would
+ * jump to where an earlier one was left.
+ */
+export function startSpot(key: string, back: boolean): Saved | null {
+	if (back) {
+		return read(key);
+	}
+	try {
+		window.sessionStorage.removeItem(key);
+	} catch {
+		// Storage is blocked: there is no old spot either.
+	}
+	return null;
+}
+
 /** The parts of an infinite query the restore needs. */
 export interface RestorableList {
 	data?: { pages: readonly unknown[] } | undefined;
@@ -107,7 +125,7 @@ export function useListRestore(
 		if (!enabled || target.current !== undefined) {
 			return;
 		}
-		target.current = cameBack() ? read(storeKey(id)) : null;
+		target.current = startSpot(storeKey(id), cameBack());
 	}, [enabled, id]);
 
 	// Load pages until the old count is back, then scroll to the old spot.

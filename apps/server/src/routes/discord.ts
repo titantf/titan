@@ -27,6 +27,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../env.server";
+import { bannedError } from "../lib/ban-gate";
 import { unauthorized } from "../lib/errors";
 import { type AppEnv, rateLimit, validate } from "../lib/http";
 import { logEvent } from "../lib/request-log";
@@ -35,6 +36,7 @@ import {
 	findPlayer,
 	leaderboardRows,
 	linkedPlayer,
+	linkHeldByBan,
 	linkSharing,
 	removeLink,
 	setLinkSharing,
@@ -170,6 +172,11 @@ bot.delete(
 	validate("header", discordUserHeaderSchema),
 	async (c) => {
 		const discordId = c.req.valid("header")[DISCORD_USER_HEADER];
+		// The same answer as Disconnect on the website: a ban keeps the link,
+		// so it also reaches this Discord account.
+		if (await linkHeldByBan(discordId)) {
+			throw bannedError();
+		}
 		const removed = await removeLink(discordId);
 		if (rolesEnabled) {
 			await checkRolesSoon(discordId);

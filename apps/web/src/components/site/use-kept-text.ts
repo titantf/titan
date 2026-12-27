@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { cameBack } from "./use-list-restore";
 
@@ -31,18 +31,34 @@ function loadedAgain(): boolean {
 const storeKey = (id: string) =>
 	`${STORE_PREFIX}${window.location.pathname}#${id}`;
 
+/**
+ * The text a search field starts with. A fresh visit (`back` false) starts
+ * empty and forgets the old text: kept, a later Back to this visit would
+ * bring back a search the viewer did not make in it.
+ */
+export function startText(key: string, back: boolean): string {
+	try {
+		if (back) {
+			return window.sessionStorage.getItem(key) ?? "";
+		}
+		window.sessionStorage.removeItem(key);
+	} catch {
+		// Storage is blocked: the field starts empty.
+	}
+	return "";
+}
+
 /** A search field's text; `id` tells two fields on one page apart. */
 export function useKeptText(id: string): [string, (text: string) => void] {
 	const [text, setText] = useState("");
+	/** The field whose start is decided: React runs the effect twice in dev. */
+	const started = useRef<string | null>(null);
 
 	// Before the first paint, so the whole list does not flash by.
 	useLayoutEffect(() => {
-		if (loadedAgain() || cameBack()) {
-			try {
-				setText(window.sessionStorage.getItem(storeKey(id)) ?? "");
-			} catch {
-				// Storage is blocked: the field starts empty.
-			}
+		if (started.current !== id) {
+			started.current = id;
+			setText(startText(storeKey(id), loadedAgain() || cameBack()));
 		}
 		return () => {
 			moved = true;

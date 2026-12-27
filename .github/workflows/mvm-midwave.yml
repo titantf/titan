@@ -1,0 +1,47 @@
+# Players who join, leave, come back and go to the spectators in the middle of an MvM wave (titantf/titan#2760 to #2771,
+# #2804), on a real TF2 server with bots: cash, Fast mode, perks, robot scaling, No Respawns, Hardcore, low gravity and
+# invalid runs. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB),
+# so it runs only when that code changes, or by hand. Steps: game/tests/mvm-midwave.sh.
+name: MvM players in the middle of a wave
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/mvm-midwave*
+      - game/tf/addons/sourcemod/scripting/titan-mvm/chaos-effects.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/fast.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/mods.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/mods-respawn.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/perks.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/perks-effects.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/perks-menu.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/scale-spend.sp
+      - .github/workflows/mvm-midwave.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mvm-midwave
+
+jobs:
+  waves:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-4, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bots on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/mvm-midwave.sh "$RUNNER_TEMP/mvm-midwave"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mvm-midwave
+          path: ${{ runner.temp }}/mvm-midwave
+          retention-days: 14

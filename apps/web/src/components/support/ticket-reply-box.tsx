@@ -11,11 +11,17 @@ import {
 	ticketPath,
 } from "@/components/support/close-ticket";
 import { useSubmit } from "@/components/support/use-submit";
+import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+
+const EMPTY = { message: "" };
 
 /**
  * Reply / close controls. `mode="user"` hits /api/support/tickets/:n,
  * `mode="staff"` hits /api/support/admin/tickets/:n (adds "Post & Close").
+ * What is typed stays in this tab until it is posted, so signing in again or a
+ * refresh keeps it.
  */
 export function TicketReplyBox({
 	name = "ticket",
@@ -33,7 +39,13 @@ export function TicketReplyBox({
 	mode: TicketMode;
 }) {
 	const router = useRouter();
-	const [message, setMessage] = useState("");
+	const { data: me } = useMe();
+	// The account that opened the box: the text stays theirs after a sign-out.
+	const [userId] = useState(() => me?.user.id ?? "");
+	const [{ message }, setDraft, clearDraft] = useSessionDraft(
+		`titan:ticket-reply:${userId}:${number}`,
+		EMPTY
+	);
 	const changed = () => {
 		onChanged?.();
 		router.refresh();
@@ -46,7 +58,9 @@ export function TicketReplyBox({
 			}),
 		{
 			onSuccess: () => {
-				setMessage("");
+				// Both: the box may close now, before an empty draft is saved.
+				clearDraft();
+				setDraft(EMPTY);
 				changed();
 			},
 			success: "Your reply has been posted.",
@@ -59,7 +73,7 @@ export function TicketReplyBox({
 		<div className="space-y-3">
 			<MarkdownEditor
 				maxLength={8000}
-				onChange={setMessage}
+				onChange={(next) => setDraft({ message: next })}
 				placeholder={
 					status === 0 ? `Reply to reopen this ${name}…` : "Leave a reply…"
 				}

@@ -185,6 +185,7 @@ public void OnClientDisconnect(int client)
 	Cards_Clear(client);
 	CardsMenu_ResetClient(client);
 	Globals_ResetClient(client);
+	Community_Forget(client);
 	CommunityPage_ResetClient(client);
 	Summary_ResetClient(client);
 	Titan_GoalReset(client);

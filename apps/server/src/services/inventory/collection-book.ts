@@ -1,5 +1,6 @@
 // load_collection.php / load_available_items_for_collection.php: the
-// collection book (slotted items) and checklist (owned items) views.
+// collection book (slotted items) and checklist (owned items, in the backpack
+// or in the book) views.
 import type { ItemOwnership } from "@hype/contracts/inventory";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import {
@@ -97,11 +98,12 @@ async function bookEntries(
 
 /**
  * load_collection.php. `view` = "book" counts slotted items (collection),
- * "checklist" counts owned items (store_inventory). `available` (owner only)
- * flags missing items the owner has in their inventory. The definitions come
- * from the in-process catalogue, sectioned once per copy of it. Each item the
- * player has or had says how many (#1666); kept weapons are a list of their
- * own that counts for nothing in the percentage.
+ * "checklist" counts owned items: those in the inventory, and those in the
+ * book, where a slotted copy is out of the inventory but still theirs (#1821).
+ * `available` (owner only) flags missing items the owner has in their
+ * inventory. The definitions come from the in-process catalogue, sectioned once
+ * per copy of it. Each item the player has or had says how many (#1666); kept
+ * weapons are a list of their own that counts for nothing in the percentage.
  */
 export async function collectionBook(
 	userId: Id,
@@ -112,9 +114,8 @@ export async function collectionBook(
 	const viewer = isOwner ? userId : viewerId;
 	const [catalog, slotted, ownership] = await Promise.all([
 		storeCatalog(),
-		view === "book"
-			? bookEntries(userId, viewer, counts || isOwner)
-			: new Map<string, BookEntry>(),
+		// Only the book shows what the slotted copies have.
+		bookEntries(userId, viewer, view === "book" && (counts || isOwner)),
 		counts || isOwner
 			? ownershipCounts(userId, { viewerId: viewer })
 			: Promise.resolve(new Map<string, ItemOwnership>()),
@@ -122,7 +123,8 @@ export async function collectionBook(
 	const hasNow = (itemId: string) => (ownership.get(itemId)?.now ?? 0) > 0;
 	const toView = (d: BookDef): CollectionItemView => {
 		const entry = slotted.get(d.itemId);
-		const isOwned = view === "book" ? Boolean(entry) : hasNow(d.itemId);
+		const isOwned =
+			Boolean(entry) || (view === "checklist" && hasNow(d.itemId));
 		const had = ownership.get(d.itemId);
 		return {
 			available: isOwner && view === "book" && !isOwned && hasNow(d.itemId),

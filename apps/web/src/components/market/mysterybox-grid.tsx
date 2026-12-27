@@ -143,7 +143,7 @@ export function MysteryboxGrid({
 						/>
 					))}
 				</div>
-				<LoadMore query={query} />
+				<LoadMore query={query} restoreId="bundles" />
 			</QueryState>
 			<BundleDialog
 				box={open}

@@ -6,7 +6,8 @@
 // the filter is evaluated with the frozen law.inc stocks (compiled once per
 // load); the stateful parts the filter declares (`streak`, `timer`,
 // `startTimer`, legacy `onelife`/`oneround`/`timer`/`stimer` parameters of
-// titan/law/function.sp `Client_CheckLaw`) are tracked per objective here.
+// titan/law/function.sp `Client_CheckLaw`) are tracked per objective in
+// titan/objective-state.inc.
 #if defined _titan_challenges_included
  #endinput
 #endif
@@ -25,45 +26,22 @@
 #include <titan/law>
 #include <titan/lawextra>
 #include <titan/modes>
+#include <titan/objective-state>
 #include <titan/common/time>
 
 #define TITAN_CHALLENGES_LIBRARY "titan-challenges"
 #define TITAN_CONTRACTS_LIBRARY "titan-contracts"
-
-#define OBJECTIVE_STREAK_NONE 0
-#define OBJECTIVE_STREAK_ONELIFE 1
-#define OBJECTIVE_STREAK_ONEROUND 2
-
-/** Per-objective state of the stateful filter parts. */
-enum struct TitanObjectiveState
-{
-	int streakKind;
-	int streakMax;
-	int streakPoints;
-	int timerCount;
-	int timerSeconds;
-	float timerStart;
-	int timerPoints;
-	int startCount;
-	int startSeconds;
-	int startPoints;
-	bool startRan;
-}
 
 /** Read `streak`, `timer`, `startTimer` of a filter (state counters reset). */
 stock void Objective_ReadState(JSONObject filter, TitanObjectiveState st)
 {
 	st.streakKind = OBJECTIVE_STREAK_NONE;
 	st.streakMax = 0;
-	st.streakPoints = 0;
 	st.timerCount = 0;
 	st.timerSeconds = 0;
-	st.timerStart = 0.0;
-	st.timerPoints = 0;
 	st.startCount = 0;
 	st.startSeconds = 0;
-	st.startPoints = 0;
-	st.startRan = false;
+	Objective_ClearState(st);
 	if (filter == null)
 	{
 		return;
@@ -137,33 +115,6 @@ stock bool Objective_Gate(TitanObjectiveState st, int points, float roundStart)
 	st.startPoints = s.startCounter;
 	st.startRan = s.startRan;
 	return pass;
-}
-
-/**
- * The player (re)spawned: `onelife` streaks restart (legacy internal_spawn), and
- * with them the window of a timer stacked on one (LawState_OnLife, #1003).
- */
-stock void Objective_OnSpawn(TitanObjectiveState st)
-{
-	if (st.streakKind == OBJECTIVE_STREAK_ONELIFE)
-	{
-		st.streakPoints = 0;
-		st.timerPoints = 0;
-		st.timerStart = 0.0;
-	}
-}
-
-/** A round started/ended: round-scoped state restarts (legacy internal_roundend). */
-stock void Objective_OnRound(TitanObjectiveState st)
-{
-	st.timerStart = 0.0;
-	st.timerPoints = 0;
-	st.startPoints = 0;
-	st.startRan = false;
-	if (st.streakKind == OBJECTIVE_STREAK_ONEROUND)
-	{
-		st.streakPoints = 0;
-	}
 }
 
 /** The gamemode name law filters compare against: the mode titan-modes detected, else `sm_servertype`. */

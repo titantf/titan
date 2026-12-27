@@ -142,6 +142,7 @@ describe("a request that is not right", () => {
 				redirect_uri: redirect,
 			});
 			expect(target.origin).toBe(site.origin);
+			expect(target.pathname).toBe("/connect/error");
 			expect(target.searchParams.get("error")).toBe("invalid_redirect");
 			expect(target.searchParams.get("code")).toBeNull();
 		}
@@ -164,6 +165,8 @@ describe("a request that is not right", () => {
 			code_challenge: newPkce().challenge,
 		});
 		expect(target.origin).toBe(site.origin);
+		// Our page says what is wrong; Better Auth's ends on the home page.
+		expect(target.pathname).toBe("/connect/error");
 		expect(target.searchParams.get("error")).toBe("invalid_client");
 	});
 

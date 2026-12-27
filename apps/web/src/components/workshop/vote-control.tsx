@@ -3,19 +3,14 @@
 import type { SetVoteResult, VoteValue } from "@hype/contracts/workshop-social";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	skipToken,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useState } from "react";
 import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
+import { useSharedChoice } from "./shared-choice";
 import { socialErrorToast } from "./social-feedback";
 
 export interface VoteState {
@@ -42,50 +37,8 @@ function moved(state: VoteState, to: VoteValue): VoteState {
 	};
 }
 
-/** What every control of one vote on the page shows (#2015). */
-interface SharedVote {
-	/** The server's numbers it started from. */
-	seen: string;
-	state: VoteState;
-}
-
 const markOf = ({ downvotes, myVote, upvotes }: VoteState) =>
 	`${myVote}:${upvotes}:${downvotes}`;
-
-/**
- * The state of the vote saved at `path`, one for the page: a vote in a dialog
- * shows in the list behind it too. New numbers from the server (a refetch,
- * another page) replace it.
- */
-function useSharedVote(path: string, initial: VoteState) {
-	const client = useQueryClient();
-	const queryKey = ["vote", path];
-	const mark = markOf(initial);
-	const start: SharedVote = { seen: mark, state: initial };
-	const { data: shared = start } = useQuery<SharedVote>({
-		initialData: start,
-		queryFn: skipToken,
-		queryKey,
-		staleTime: Number.POSITIVE_INFINITY,
-	});
-	/** The numbers from the server that this control passed on. */
-	const [passed, setPassed] = useState<string | null>(null);
-	const isNew = passed !== mark && shared.seen !== mark;
-	const write = (state: VoteState, seen: string) =>
-		client.setQueryData<SharedVote>(queryKey, { seen, state });
-	const pass = useEffectEvent(() => {
-		if (isNew) {
-			write(initial, mark);
-		}
-		setPassed(mark);
-	});
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once for each set of numbers.
-	useEffect(() => pass(), [mark, path]);
-	return {
-		setState: (state: VoteState) => write(state, isNew ? mark : shared.seen),
-		state: isNew ? initial : shared.state,
-	};
-}
 
 /**
  * The viewer's vote on a submission: saved with an idempotent
@@ -98,7 +51,11 @@ export function useVote(
 	path = `/api/workshop/submissions/${submissionId}/vote`
 ) {
 	const { data: me } = useMe();
-	const { setState, state } = useSharedVote(path, initial);
+	const [state, setState] = useSharedChoice({
+		initial,
+		mark: markOf(initial),
+		queryKey: ["vote", path],
+	});
 	const mutation = useMutation({
 		mutationFn: (value: VoteValue) => api.put<SetVoteResult>(path, { value }),
 		onError: (error, _value, previous) => {

@@ -126,6 +126,12 @@ export const staffGuildRenameSchema = z
 	});
 export type StaffGuildRenameInput = z.input<typeof staffGuildRenameSchema>;
 
+/** POST /api/guilds/admin/:id/owner (staff, admin): the member who gets the guild. */
+export const staffGuildOwnerSchema = guildTransferSchema.extend({
+	reason: staffReasonSchema.shape.reason,
+});
+export type StaffGuildOwnerInput = z.input<typeof staffGuildOwnerSchema>;
+
 /** DELETE /api/guilds/admin/:id (staff, admin) */
 export const staffGuildDisbandSchema = staffReasonSchema;
 

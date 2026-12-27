@@ -19,7 +19,7 @@ import { dropGuildPlots } from "../farm/guild-plots";
 import { guildChatDeleted } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
-import type { GuildLean } from "./dto";
+import type { GuildLean, MemberLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
 import { deleteGuildSocial, dropInvitesOf, logGuildEvent } from "./events";
 import { withdrawAnnouncement } from "./founding-post";
@@ -89,6 +89,62 @@ export async function setMemberRank(
 	});
 }
 
+/**
+ * Moves the guild from its owner to a member; the old owner becomes an
+ * officer. Shared by the owner's hand-over and the staff one; the caller has
+ * checked the right to do it. `byId`: the player who did it, none for staff.
+ */
+export async function giveOwnership(
+	guild: GuildLean,
+	{ from, to }: { from: MemberLean; to: MemberLean },
+	{ byId, message }: { byId?: string; message: string },
+	session: Session
+): Promise<void> {
+	const owner = await GuildModel.updateOne(
+		{ _id: guild._id, ownerId: from.userId },
+		{ $set: { ownerId: to.userId } },
+		opts(session)
+	);
+	const promoted = await GuildMemberModel.updateOne(
+		{ _id: to._id, rank: to.rank },
+		{ $set: { rank: "owner" } },
+		opts(session)
+	);
+	const stepped = await GuildMemberModel.updateOne(
+		{ _id: from._id, rank: "owner" },
+		{ $set: { rank: "officer" } },
+		opts(session)
+	);
+	if (
+		owner.matchedCount === 0 ||
+		promoted.matchedCount === 0 ||
+		stepped.matchedCount === 0
+	) {
+		throw guildChanged();
+	}
+	const by = byId ? { byId } : {};
+	await logGuildEvent(
+		guild._id,
+		"owner",
+		{ ...by, userId: to.userId },
+		session
+	);
+	await notifyAll(
+		[
+			{
+				message,
+				recipientId: to.userId,
+				...(byId ? { senderId: byId } : {}),
+				tag: guild.tag,
+				title: `You are the ${RANK.owner} now`,
+				type: "guild.owner",
+			},
+		],
+		session
+	);
+	await shareGuildMoment("guild_owner", to.userId, guild, session);
+}
+
 /** Owner hands the guild to another member; the old owner becomes an officer. */
 export async function transferOwnership(
 	actor: GuildActor,
@@ -105,48 +161,15 @@ export async function transferOwnership(
 		}
 		const target = await targetMember(guild, userId, session);
 		requireOtherAccount(self, target);
-		const owner = await GuildModel.updateOne(
-			{ _id: guild._id, ownerId: oid(actor.id) },
-			{ $set: { ownerId: target.userId } },
-			opts(session)
-		);
-		const promoted = await GuildMemberModel.updateOne(
-			{ _id: target._id, rank: target.rank },
-			{ $set: { rank: "owner" } },
-			opts(session)
-		);
-		const stepped = await GuildMemberModel.updateOne(
-			{ _id: self._id, rank: "owner" },
-			{ $set: { rank: "officer" } },
-			opts(session)
-		);
-		if (
-			owner.matchedCount === 0 ||
-			promoted.matchedCount === 0 ||
-			stepped.matchedCount === 0
-		) {
-			throw guildChanged();
-		}
-		await logGuildEvent(
-			guild._id,
-			"owner",
-			{ byId: actor.id, userId: target.userId },
+		await giveOwnership(
+			guild,
+			{ from: self, to: target },
+			{
+				byId: actor.id,
+				message: `${actor.name} made you the ${RANK.owner} of [${guild.tag}] ${guild.name}.`,
+			},
 			session
 		);
-		await notifyAll(
-			[
-				{
-					message: `${actor.name} made you the ${RANK.owner} of [${guild.tag}] ${guild.name}.`,
-					recipientId: target.userId,
-					senderId: actor.id,
-					tag: guild.tag,
-					title: `You are the ${RANK.owner} now`,
-					type: "guild.owner",
-				},
-			],
-			session
-		);
-		await shareGuildMoment("guild_owner", target.userId, guild, session);
 	});
 }
 

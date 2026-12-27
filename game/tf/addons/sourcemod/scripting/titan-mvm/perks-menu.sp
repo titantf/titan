@@ -1,28 +1,69 @@
 // titan-mvm: picking a gauntlet perk (#883, perks.sp). After a won wave every defender is offered
 // three perks in a menu; one who has another menu open gets a chat line instead. The offer stands
 // until the next wave begins, then an unpicked one gives its first perk.
-//   !perk          the offer again
-//   !perk <1-3>    pick without the menu
+//   !perk          the offer again, !perk <1-3> picks without the menu
 //   !perks         the perks you have
 
 static int g_iPerkOffer[MAXPLAYERS + 1][PERKS_OFFERS];
 static int g_iPerkOffers[MAXPLAYERS + 1];   // perks in the offer, 0 for no offer
 static int g_iPerksRound;                   // goes up with every offer; an older menu does nothing
+static StringMap g_hPerkOffersLeft;         // account id -> perks in the offer and the offer, of who left with one
 
 void PerksMenu_Init()
 {
 	RegConsoleCmd("sm_perk", Command_Perk, "Pick your gauntlet perk after a won wave (MvM)");
 	RegConsoleCmd("sm_perks", Command_Perks, "The gauntlet perks you have in this mission (MvM)");
+	g_hPerkOffersLeft = new StringMap();
+	HookEvent("player_spawn", Event_PerksMenuSpawn);
 }
 
-void PerksMenu_Forget(int client)
+/** The player leaves: an offer they did not pick from is there again when they come back. */
+void PerksMenu_Leave(int client)
 {
+	int account = GetSteamAccountID(client);
+	if (g_iPerkOffers[client] > 0 && account != 0)
+	{
+		char key[16];
+		IntToString(account, key, sizeof(key));
+		int left[PERKS_OFFERS + 1];
+		left[0] = g_iPerkOffers[client];
+		for (int slot = 0; slot < PERKS_OFFERS; slot++)
+		{
+			left[slot + 1] = g_iPerkOffer[client][slot];
+		}
+		g_hPerkOffersLeft.SetArray(key, left, sizeof(left));
+	}
 	g_iPerkOffers[client] = 0;
+}
+
+public void Event_PerksMenuSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (g_hPerkOffersLeft.Size == 0 || !Mods_IsDefender(client))
+	{
+		return;
+	}
+	char key[16];
+	IntToString(GetSteamAccountID(client), key, sizeof(key));
+	int left[PERKS_OFFERS + 1];
+	if (!g_hPerkOffersLeft.GetArray(key, left, sizeof(left)))
+	{
+		return;
+	}
+	g_hPerkOffersLeft.Remove(key);
+	Perks_Load(client);
+	g_iPerkOffers[client] = left[0];
+	for (int slot = 0; slot < PERKS_OFFERS; slot++)
+	{
+		g_iPerkOffer[client][slot] = left[slot + 1];
+	}
+	Titan_PrintToChat(client, "Your perk is still to pick: type %s!perk%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 }
 
 void PerksMenu_Reset()
 {
 	g_iPerksRound++;
+	g_hPerkOffersLeft.Clear();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_iPerkOffers[client] = 0;
@@ -32,6 +73,10 @@ void PerksMenu_Reset()
 /** Somebody has not picked yet. */
 bool PerksMenu_Open()
 {
+	if (g_hPerkOffersLeft.Size > 0)
+	{
+		return true;
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (g_iPerkOffers[client] > 0)
@@ -42,17 +87,28 @@ bool PerksMenu_Open()
 	return false;
 }
 
-/** The next wave begins: who has not picked gets the first perk of the offer. */
+/** The next wave begins: who has not picked gets the first perk of the offer, also a spectator or who left. */
 void PerksMenu_Close()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_iPerkOffers[client] > 0 && Mods_IsDefender(client))
+		if (g_iPerkOffers[client] > 0 && Mvm_IsHuman(client))
 		{
 			PerksMenu_Pick(client, 0);
 		}
 		g_iPerkOffers[client] = 0;
 	}
+	StringMapSnapshot accounts = g_hPerkOffersLeft.Snapshot();
+	char key[16];
+	int left[PERKS_OFFERS + 1];
+	for (int i = 0; i < accounts.Length; i++)
+	{
+		accounts.GetKey(i, key, sizeof(key));
+		g_hPerkOffersLeft.GetArray(key, left, sizeof(left));
+		Perks_AddAway(key, left[1]);
+	}
+	delete accounts;
+	g_hPerkOffersLeft.Clear();
 }
 
 /** Three perks for every defender after clearing `wave`. */

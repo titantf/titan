@@ -26,7 +26,11 @@ import { petCreditTenths, playCents, welcomeCreditPct } from "./play-credits";
 import type { EventCtx } from "./registry";
 import { resolveItem } from "./reward-items";
 import type { ObjectId } from "./types";
+import { runMilliXp, suspendXpBoostsForTests } from "./xp-boosts";
+import { joinXp, type XpRun } from "./xp-runs";
 import { exactXp, grantSeasonXp, settleXp, type XpUser } from "./xp-settle";
+
+export { registerXpBoostProvider, type XpBoostInput } from "./xp-boosts";
 
 export type Reward =
 	| { kind: "credits"; cents: number }
@@ -109,22 +113,6 @@ export const GEM_AUTOCONVERT_CENTS = 30;
 /** Level and 0..1 progress inside it (`services/core/level`). */
 export const levelForScore = levelProgress;
 
-export interface XpBoostInput {
-	baseMilliXp: number;
-	ctx: EventCtx;
-	reason: string;
-	userId: ObjectId;
-}
-
-/** Returns a multiplier (1 = none). Implemented by economy (raid, event, twilight, Friday, sponsor, Plus…). */
-export type XpBoostProvider = (input: XpBoostInput) => Promise<number> | number;
-
-const boostProviders: XpBoostProvider[] = [];
-
-export function registerXpBoostProvider(fn: XpBoostProvider): void {
-	boostProviders.push(fn);
-}
-
 export interface LevelUpInput {
 	from: number;
 	rebirths?: number; // for the level-up rebirth perks (#756)
@@ -144,7 +132,6 @@ const levelUpHooks: LevelUpHook[] = [];
  * run. Refused outside NODE_ENV=test.
  */
 let suspendLevelUp = false;
-let suspendXpBoosts = false;
 export function suspendRewardPluginsForTests(input: {
 	levelUp?: boolean;
 	xpBoosts?: boolean;
@@ -154,7 +141,9 @@ export function suspendRewardPluginsForTests(input: {
 		throw new Error("suspendRewardPluginsForTests: test-only");
 	}
 	suspendLevelUp = input.levelUp ?? suspendLevelUp;
-	suspendXpBoosts = input.xpBoosts ?? suspendXpBoosts;
+	if (input.xpBoosts !== undefined) {
+		suspendXpBoostsForTests(input.xpBoosts);
+	}
 }
 
 /** Level-up rewards (credits + chest) are economy's; they run inside the event transaction. */
@@ -193,41 +182,15 @@ interface GrantUser extends XpUser {
 	welcomePct: number;
 }
 
-/** The XP of a grant with every registered boost, before the rebirth boost. */
-async function boostedMilliXp(
-	ctx: EventCtx,
-	user: GrantUser,
-	reward: Extract<Reward, { kind: "xp" }>
-): Promise<number> {
-	let multiplier = 1;
-	for (const provider of suspendXpBoosts ? [] : boostProviders) {
-		// biome-ignore lint/performance/noAwaitInLoops: providers compose in order
-		const m = await provider({
-			baseMilliXp: reward.baseMilliXp,
-			ctx,
-			reason: reward.reason,
-			userId: user.userId,
-		});
-		if (Number.isFinite(m) && m > 0) {
-			multiplier *= m;
-		}
-	}
-	return Math.floor(reward.baseMilliXp * multiplier);
-}
-
+/** Pays a run of XP rewards with one write each to the player's XP rows. */
 async function grantXp(
 	ctx: EventCtx,
 	user: GrantUser,
-	reward: Extract<Reward, { kind: "xp" }>,
+	{ parts, rules: reward }: XpRun,
 	summary: GrantSummary,
 	line: XpLedgerLine
 ) {
-	if (!(Number.isSafeInteger(reward.baseMilliXp) && reward.baseMilliXp >= 0)) {
-		throw new GameRejection("INVALID_REWARD", "baseMilliXp must be >= 0");
-	}
-	const milliXp = reward.exact
-		? reward.baseMilliXp
-		: await boostedMilliXp(ctx, user, reward);
+	const milliXp = await runMilliXp(ctx, user.userId, parts);
 	const settled = reward.exact
 		? exactXp(milliXp)
 		: await settleXp(ctx, user, milliXp);
@@ -418,7 +381,7 @@ export async function grantRewards(
 		deltas[c] = (deltas[c] ?? 0) + n;
 	};
 	const found: GameFound[] = [];
-	for (const reward of rewards) {
+	for (const reward of joinXp(rewards)) {
 		switch (reward.kind) {
 			case "credits":
 				add("credits", playCents(reward.cents, user, opts.reason));
@@ -437,7 +400,7 @@ export async function grantRewards(
 				// biome-ignore lint/performance/noAwaitInLoops: grants are ordered
 				await grantItemReward(ctx, { found, opts, summary, user }, reward);
 				break;
-			case "xp":
+			case "xpRun":
 				await grantXp(ctx, user, reward, summary, ledgerLine(ctx, opts));
 				break;
 			case "battlepassXp":

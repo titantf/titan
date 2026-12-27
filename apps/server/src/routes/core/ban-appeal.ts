@@ -16,6 +16,7 @@ import { verifyBanToken } from "@hype/auth/lib/ban-token";
 import {
 	banAppealReplyResponse,
 	banAppealResponse,
+	banAppealSentResponse,
 } from "@hype/contracts/ban-appeal";
 import { UserModel } from "@hype/db";
 import { Hono } from "hono";
@@ -139,7 +140,19 @@ export const banAppealRoutes = new Hono<AppEnv>()
 	 */
 	.post(
 		"/appeal",
-		describe({ status: 201 }),
+		describe({
+			errors: [
+				{ code: "BAN_TOKEN_INVALID", status: 401 },
+				{ code: "NOT_BANNED", status: 409 },
+			],
+			response: banAppealSentResponse,
+			status: 201,
+			summary:
+				"Appeal the ban that holds now. With an appeal still open nothing new is sent: the answer is 200 with that appeal's number and `created: false`. Needs the ban token of a refused sign-in or your own session.",
+			tags: ["core"],
+		}),
+		// Checked in the handler: a ban token stands in for the session.
+		documentAuth({ role: "user", schemes: ["session"] }),
 		rateLimit({
 			by: "ip",
 			ipv6Prefix: 56,
@@ -179,9 +192,12 @@ export const banAppealRoutes = new Hono<AppEnv>()
 			],
 			response: banAppealReplyResponse,
 			status: 201,
-			summary: "Answer on your own open ban appeal",
+			summary:
+				"Answer on your own open ban appeal. Needs the ban token of a refused sign-in or your own session.",
 			tags: ["core"],
 		}),
+		// Checked in the handler: a ban token stands in for the session.
+		documentAuth({ role: "user", schemes: ["session"] }),
 		rateLimit({
 			by: "ip",
 			ipv6Prefix: 56,

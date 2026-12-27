@@ -2,16 +2,15 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, StarIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import type { RsvpResponse } from "./types";
+import { useEventAnswer } from "./use-event-answer";
 import { RSVP_LABELS } from "./utils";
 
 const ANSWERED: Record<
@@ -56,21 +55,11 @@ export function RsvpButtons({
 }) {
 	const router = useRouter();
 	const [saved, setSaved] = useState(initial);
-	const mutation = useMutation({
-		mutationFn: (response: RsvpResponse | null) =>
-			api.put<{ response: RsvpResponse | null }>(
-				`/api/events/${eventId}/rsvp`,
-				{ response }
-			),
-		onError: (error) =>
-			toast.error(error instanceof ApiError ? error.message : "Failed to save"),
-		onSuccess: (res) => {
-			setSaved(res.response);
-			toast.success(
-				res.response ? RSVP_LABELS[res.response] : "Response removed"
-			);
-			router.refresh();
-		},
+	// The lists of events the viewer goes back to change with it.
+	const mutation = useEventAnswer(eventId, (response) => {
+		setSaved(response);
+		toast.success(response ? RSVP_LABELS[response] : "Response removed");
+		router.refresh();
 	});
 	const busy = mutation.isPending;
 	// The answer shows on the tap, and goes back when it fails (#1533).

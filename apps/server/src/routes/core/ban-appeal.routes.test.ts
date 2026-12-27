@@ -87,6 +87,9 @@ const answer = (
 	user?: SessionUser
 ) => call("POST", REPLIES, { body, user });
 
+const send = (token?: string) =>
+	call("POST", APPEAL, { body: { message: MESSAGE, token } });
+
 const staffReply = async (number: number, message: string) => {
 	const res = await call("POST", `/api/admin/ban-appeals/${number}/replies`, {
 		body: { message },
@@ -222,6 +225,7 @@ describe("refused", () => {
 				401,
 				"BAN_TOKEN_INVALID"
 			);
+			await refused(await send(token), 401, "BAN_TOKEN_INVALID");
 		}
 		expect(await repliesOn(number)).toBe(0);
 	});

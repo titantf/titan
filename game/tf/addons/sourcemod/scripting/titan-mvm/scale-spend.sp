@@ -6,15 +6,18 @@
 //   a lost wave                  puts it back to the wave start, as TF2 does with upgrades and cash
 //   a jump to another wave       keeps it: TF2 keeps the upgrades (#2711)
 //   another mission or a restart starts at 0
+//   a player who leaves          has theirs again when they come back: TF2 keeps their upgrades
 
 static int s_iSpendUser[MAXPLAYERS + 1];      // userid the spend below belongs to
 static int s_iSpend[MAXPLAYERS + 1];          // credits spent this mission
 static int s_iSpendWave[MAXPLAYERS + 1];      // ... at the wave start
 static int s_iSpendCash[MAXPLAYERS + 1] = { -1, ... };  // cash at the last sample, -1 none
+static StringMap s_hSpendKept;                // account id: spend and spend at the wave start, also of who left
 
 /** From Scale_Init. */
 void ScaleSpend_Init()
 {
+	s_hSpendKept = new StringMap();
 	HookEvent("mvm_wave_failed", Event_SpendFailed, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_reset_stats", Event_SpendReset, EventHookMode_PostNoCopy);
 }
@@ -38,6 +41,56 @@ int ScaleSpend_Average()
 	return count == 0 ? 0 : total / count;
 }
 
+/** Remember the player's spend for when they leave and come back. */
+static void ScaleSpend_Keep(int client)
+{
+	int account = GetSteamAccountID(client);
+	if (account == 0)
+	{
+		return;
+	}
+	char key[16];
+	IntToString(account, key, sizeof(key));
+	int kept[2];
+	kept[0] = s_iSpend[client];
+	kept[1] = s_iSpendWave[client];
+	s_hSpendKept.SetArray(key, kept, sizeof(kept));
+}
+
+/** The spend of a player who was here before in this mission, 0 for a new one. */
+static void ScaleSpend_Load(int client)
+{
+	char key[16];
+	IntToString(GetSteamAccountID(client), key, sizeof(key));
+	int kept[2];
+	s_hSpendKept.GetArray(key, kept, sizeof(kept));
+	s_iSpend[client] = kept[0];
+	s_iSpendWave[client] = kept[1];
+}
+
+/** Everyone remembered: the wave start becomes what they have now (`failed` false), or the other way round. */
+static void ScaleSpend_KeptWave(bool failed)
+{
+	StringMapSnapshot accounts = s_hSpendKept.Snapshot();
+	char key[16];
+	int kept[2];
+	for (int i = 0; i < accounts.Length; i++)
+	{
+		accounts.GetKey(i, key, sizeof(key));
+		s_hSpendKept.GetArray(key, kept, sizeof(kept));
+		if (failed)
+		{
+			kept[0] = kept[1];
+		}
+		else
+		{
+			kept[1] = kept[0];
+		}
+		s_hSpendKept.SetArray(key, kept, sizeof(kept));
+	}
+	delete accounts;
+}
+
 /** Add each defender's cash drop since the last sample to their spend (a new player starts at 0). */
 void ScaleSpend_Sample()
 {
@@ -52,12 +105,12 @@ void ScaleSpend_Sample()
 		if (s_iSpendUser[client] != userid)
 		{
 			s_iSpendUser[client] = userid;
-			s_iSpend[client] = 0;
-			s_iSpendWave[client] = 0;
+			ScaleSpend_Load(client);
 		}
 		else if (s_iSpendCash[client] > cash)
 		{
 			s_iSpend[client] = Cash_Sum(s_iSpend[client], s_iSpendCash[client] - cash);
+			ScaleSpend_Keep(client);
 		}
 		s_iSpendCash[client] = cash;
 	}
@@ -70,6 +123,7 @@ void ScaleSpend_Checkpoint()
 	{
 		s_iSpendWave[client] = s_iSpend[client];
 	}
+	ScaleSpend_KeptWave(false);
 }
 
 /**
@@ -93,6 +147,7 @@ void ScaleSpend_OnRefund(int client, int before, int after)
 		s_iSpendWave[client] = s_iSpend[client];
 	}
 	s_iSpendCash[client] = after;
+	ScaleSpend_Keep(client);
 }
 
 /** A failed wave: TF2 puts upgrades and cash back to the wave start, so does the spend. A jump sends this too. */
@@ -108,6 +163,7 @@ public void Event_SpendFailed(Event event, const char[] name, bool dontBroadcast
 		s_iSpend[client] = s_iSpendWave[client];
 		s_iSpendCash[client] = -1;
 	}
+	ScaleSpend_KeptWave(true);
 }
 
 /** mvm_reset_stats: the mission restarted or changed, or a jump to another wave. */
@@ -121,6 +177,10 @@ public void Event_SpendReset(Event event, const char[] name, bool dontBroadcast)
 
 void ScaleSpend_Forget()
 {
+	if (s_hSpendKept != null)
+	{
+		s_hSpendKept.Clear();
+	}
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		s_iSpendUser[client] = 0;

@@ -37,9 +37,13 @@ import {
 } from "../core/registry";
 import { registerLevelUpHook, registerXpBoostProvider } from "../core/rewards";
 import { onPlaytime } from "../players-chat";
-import { buildBoostsSection, economyXpBoost } from "./boosts";
+import {
+	buildBoostsSection,
+	economyXpBoost,
+	UNBOOSTED_REASONS,
+} from "./boosts";
 import { applyBreakthrough } from "./breakthroughs";
-import { doubleXpBoost } from "./double-xp";
+import { doubleXpBoost, FIXED_REASONS } from "./double-xp";
 import { countEggPlay } from "./egg-drops";
 import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
@@ -83,8 +87,8 @@ export function register(): void {
 	registerCounterPrefix("stat", (ctx, entries, window) =>
 		applyStatCounters(ctx, entries, window)
 	);
-	registerCounterPrefix("amount", (ctx, entries) =>
-		applyAmountCounters(ctx, entries)
+	registerCounterPrefix("amount", (ctx, entries, window) =>
+		applyAmountCounters(ctx, entries, window)
 	);
 	registerEvent(economyBreakthrough, (ctx, payload) =>
 		applyBreakthrough(ctx, payload)
@@ -110,12 +114,12 @@ export function register(): void {
 	// A new player's starting credits, after the first active minutes (#1716).
 	onPlaytime(countWelcomePlay);
 
-	registerXpBoostProvider(economyXpBoost);
+	registerXpBoostProvider(economyXpBoost, UNBOOSTED_REASONS);
 	// A region owner's bonus, on top of the boosts above (services/titles).
-	registerXpBoostProvider(regionOwnerXpBoost);
-	registerXpBoostProvider(petXpBoost);
+	registerXpBoostProvider(regionOwnerXpBoost, UNBOOSTED_REASONS);
+	registerXpBoostProvider(petXpBoost, UNBOOSTED_REASONS);
 	// The Double XP cheat code, on top of every boost above (#264).
-	registerXpBoostProvider(doubleXpBoost);
+	registerXpBoostProvider(doubleXpBoost, FIXED_REASONS);
 	registerLevelUpHook(grantLevelUpRewards);
 
 	registerSnapshotSection("wallet", {

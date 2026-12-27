@@ -52,6 +52,11 @@ interface RowsAsked {
 	/** Only these rows. */
 	only?: readonly string[];
 	session?: mongoose.ClientSession;
+	/**
+	 * When the points were made that came in at `now`. A campaign that ended in
+	 * between has no place in the game's list, but its rows count.
+	 */
+	since?: Date;
 }
 
 /** The campaign of an event counts on the event's server only (#1495). */
@@ -68,7 +73,7 @@ export async function activeRows(
 	userId: Id,
 	now: Date,
 	server: GameServerAt & { id: unknown },
-	{ also = [], only, session }: RowsAsked = {}
+	{ also = [], only, session, since = now }: RowsAsked = {}
 ): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
 	const rows = await UserChallengeModel.find(
@@ -103,7 +108,7 @@ export async function activeRows(
 			// Nobody can finish it: the game never lists it (#2000).
 			!isStepOnHold(challenge.filter) &&
 			unlockTime(challenge.unlockAt) <= now.getTime() &&
-			isLive(set, now) &&
+			(isLive(set, now) || isLive(set, since)) &&
 			countsOn(set, server.id)
 		) {
 			out.push({
@@ -128,19 +133,22 @@ export async function activeRows(
 	const byName = (a: ActiveRow, b: ActiveRow) =>
 		a.challenge.name.localeCompare(b.challenge.name) ||
 		String(a.row._id).localeCompare(String(b.row._id));
+	const live = out.filter((r) => isLive(r.set, now));
 	const kept =
-		out.length > MAX_GAME_CHALLENGES
+		live.length > MAX_GAME_CHALLENGES
 			? keepForServer(
-					out,
+					live,
 					modules,
 					{ ...server, modes: await modesOnMap(server) },
 					byName,
 					MAX_GAME_CHALLENGES
 				)
-			: out;
+			: live;
 	const inList = new Set(kept);
 	const extra = out.filter(
-		(r) => !inList.has(r) && also.includes(String(r.row._id))
+		(r) =>
+			!inList.has(r) &&
+			(!isLive(r.set, now) || also.includes(String(r.row._id)))
 	);
 	const edges = [
 		...sets.flatMap((s) => [s.unlockAt, s.expiresAt]),
@@ -158,6 +166,10 @@ export async function activeRows(
  * The rows counters add to. What the server counted itself (a website play,
  * minutes with a pet) names rows the game's list may have no place for: they
  * count too (#2046). A website play has no list at all.
+ *
+ * A game sends its points up to 15 seconds after they were made: those from
+ * before the end of a campaign count when they come in after it. What the
+ * server counted itself has its own exact moment.
  */
 export async function counterRows(
 	ctx: EventCtx,
@@ -173,7 +185,7 @@ export async function counterRows(
 		{
 			session: ctx.session,
 			...(ctx.origin === "site" && { only: named }),
-			...(window.verified && { also: named }),
+			...(window.verified ? { also: named } : { since: window.from }),
 		}
 	);
 	return { ...active, map };

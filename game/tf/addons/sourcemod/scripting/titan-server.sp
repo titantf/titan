@@ -33,6 +33,7 @@
 // challenge.sp changes an empty server to the map and mission of a Challenge now request (#1894).
 // botred.sp moves bots to RED on maps where every player must join RED (#173).
 // botstuck.sp sends a bot that is wedged on a normal map back to its spawn (#2301).
+// trains.sp kills a player who is stuck in a train of the map, or in the ground behind it (#2913).
 // navmarker.sp keeps the route searches of TF2's bots and CBaseNPC apart, else a server can freeze for good (#2465).
 // hookkeep.sp keeps hooks on weapons in place between rounds, else each round start freezes the server (#2632).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
@@ -134,6 +135,7 @@
 #include "titan-server/botred.sp"
 #include "titan-server/botstuck-pure.sp"
 #include "titan-server/botstuck.sp"
+#include "titan-server/trains.sp"
 #include "titan-server/navmarker.sp"
 #include "titan-server/hookkeep.sp"
 #include "titan-server/mapslots-pure.sp"
@@ -209,6 +211,7 @@ public void OnPluginStart()
 	TeamGuard_Init();
 	BotRed_Init();
 	BotStuck_Init();
+	Trains_Init();
 	NavMarker_Separate();
 	HookKeep_Init();
 	Freezes_Init();
@@ -291,6 +294,7 @@ public void OnMapStart()
 	Door_OnMapStart();
 	Challenge_OnMapStart();
 	BotStuck_OnMapStart();
+	Trains_OnMapStart();
 	NavMarker_Separate();
 	Freezes_OnMapStart();
 }
@@ -305,6 +309,7 @@ public void OnMapEnd()
 	BotQuota_OnMapEnd();
 	BotRed_OnMapEnd();
 	BotStuck_OnMapEnd();
+	Trains_OnMapEnd();
 	Freezes_OnMapEnd();
 }
 

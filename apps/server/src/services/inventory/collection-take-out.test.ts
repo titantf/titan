@@ -186,6 +186,41 @@ describe("in and out", () => {
 		await takeOut(player, hat._id);
 		expect(await mine()).toEqual([1, 1]);
 	});
+
+	test("the checklist counts what is in the backpack or in the book", async () => {
+		const player = await makePlayer("Checker");
+		const [carried, slotted, old, never] = [
+			await makeStoreItem({ name: "Carried", type: "Trail" }),
+			await makeStoreItem({ name: "Slotted", type: "Trail" }),
+			await makeStoreItem({ name: "Old Entry", type: "Trail" }),
+			await makeStoreItem({ name: "Never Had", type: "Trail" }),
+		];
+		// The book reads the catalogue from memory.
+		invalidateStoreCatalog();
+		await giveCopy(player, carried._id);
+		const { id } = await giveCopy(player, slotted._id);
+		await slotIntoCollection(player, id);
+		// Slotted while that still used the copy up.
+		await CollectionSlotModel.create({
+			itemId: old._id,
+			steamId: player.steamId,
+			userId: player.userId,
+		});
+		const { count, sections } = await collectionBook(
+			player.userId,
+			"checklist",
+			true
+		);
+		const items = sections.flatMap((section) => section.items);
+		const ownedOf = (itemId: Oid) =>
+			items.find((item) => item.itemId === String(itemId))?.owned;
+		expect(
+			[carried, slotted, old, never].map(({ _id }) => ownedOf(_id))
+		).toEqual([true, true, true, false]);
+		expect(count).toBe(3);
+		// Taking out belongs to the book.
+		expect(items.some((item) => item.slotId || item.copy)).toBe(false);
+	});
 });
 
 describe("XP once", () => {

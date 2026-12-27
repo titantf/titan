@@ -77,7 +77,7 @@ export const SELL_RATE = 0.6;
 /** Items priced above $5000 cannot be sold back (load_inventory_item.php). */
 export const SELL_MAX_PRICE = 500_000;
 
-const NON_SELLABLE_FUNCTION_RE = /gift(?!apult)|exppack|cheatcode/i;
+const NON_SELLABLE_FUNCTION_RE = /gift(?!apult|ing_man)|exppack|cheatcode/i;
 
 /** What decides if the shop buys an item back. */
 type SellFields = KeepsakeFields & {
@@ -250,7 +250,7 @@ export const inLegacySet = (id: unknown, set: LegacyIdSet): boolean => {
  * fragments, website looks (sold in the shop only, #933) or Titanium.
  */
 export const DROP_EXCLUDED_FUNCTION_RE =
-	/gift|exppack|cheatcode|fragment|^site_/i;
+	/gift(?!ing_man)|exppack|cheatcode|fragment|^site_/i;
 
 /* ------------------------------ trading cards ----------------------------- */
 

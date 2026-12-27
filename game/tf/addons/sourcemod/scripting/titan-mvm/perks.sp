@@ -10,8 +10,7 @@
 // Perks end when the mission is won, another mission loads or it starts over (a lower wave without
 // a jump to it, #3012) and at the map's end. Who leaves and comes back in time has theirs again.
 //
-// This file keeps who has what; perks-effects.sp makes it work. titan-mvm.sp calls Perks_Init,
-// Perks_OnMapStart, Perks_OnMapEnd, Perks_OnPluginEnd, Perks_OnDisconnect and Perks_OnEntityCreated.
+// This file keeps who has what; perks-effects.sp makes it work. titan-mvm.sp calls Perks_Init and Perks_On*.
 
 #define PERKS_OFFER_DELAY 4.0
 
@@ -21,6 +20,7 @@ int g_iPerkLevel[MAXPLAYERS + 1][PERKS_COUNT];
 bool g_bPerksAny;                                  // somebody has a perk
 static bool g_bPerksLoaded[MAXPLAYERS + 1];        // the levels above are this player's
 static StringMap g_hPerksSaved;                    // account id -> levels
+static StringMap g_hPerksUsed;                     // account id -> what who left had used up in this wave
 static char g_sPerksPopfile[PLATFORM_MAX_PATH];    // the mission the perks are of
 static int g_iPerksWave;                           // the wave played now or last
 static int g_iPerksHighest;                        // the highest wave seen in the mission
@@ -30,6 +30,7 @@ void Perks_Init()
 	g_cvPerks = CreateConVar("titan_mvm_perks", "1", "Gauntlet perks (#883): after each won wave on mvm_ maps every defender picks one of three perks for the rest of the mission (0 off)", _, true, 0.0, true, 1.0);
 	g_cvPerks.AddChangeHook(Perks_OnSwitch);
 	g_hPerksSaved = new StringMap();
+	g_hPerksUsed = new StringMap();
 	HookEvent("mvm_begin_wave", Event_PerksWaveBegin);
 	HookEvent("mvm_wave_complete", Event_PerksWaveWon, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Event_PerksMissionWon, EventHookMode_PostNoCopy);
@@ -66,8 +67,9 @@ void Perks_OnDisconnect(int client)
 	{
 		return;
 	}
+	Perks_KeepUsed(client);
 	Perks_Forget(client);
-	PerksMenu_Forget(client);
+	PerksMenu_Leave(client);
 	PerksEffects_Forget(client);
 }
 
@@ -107,6 +109,34 @@ void Perks_Add(int client, int perk)
 	PerksEffects_Apply(client);
 }
 
+/** One more level of a perk for an account that is not on the server. */
+void Perks_AddAway(const char[] key, int perk)
+{
+	int levels[PERKS_COUNT];
+	g_hPerksSaved.GetArray(key, levels, sizeof(levels));
+	if (perk < 0 || perk >= PERKS_COUNT || levels[perk] >= Perks_MaxLevel(perk))
+	{
+		return;
+	}
+	levels[perk]++;
+	g_bPerksAny = true;
+	g_hPerksSaved.SetArray(key, levels, sizeof(levels));
+}
+
+/** Who leaves with a Second Wind or Phoenix used does not have it again when they come back in the same wave. */
+static void Perks_KeepUsed(int client)
+{
+	int used[2];
+	PerksEffects_GetUsed(client, used);
+	if (!g_bPerksLoaded[client] || (used[0] == 0 && used[1] == 0))
+	{
+		return;
+	}
+	char key[16];
+	IntToString(GetSteamAccountID(client), key, sizeof(key));
+	g_hPerksUsed.SetArray(key, used, sizeof(used));
+}
+
 /** The levels of a player who was here before in this mission. */
 void Perks_Load(int client)
 {
@@ -118,6 +148,12 @@ void Perks_Load(int client)
 	char key[16];
 	IntToString(GetSteamAccountID(client), key, sizeof(key));
 	g_hPerksSaved.GetArray(key, g_iPerkLevel[client], PERKS_COUNT);
+	int used[2];
+	if (g_hPerksUsed.GetArray(key, used, sizeof(used)))
+	{
+		PerksEffects_SetUsed(client, used);
+		g_hPerksUsed.Remove(key);
+	}
 }
 
 static void Perks_Forget(int client)
@@ -143,6 +179,7 @@ static void Perks_Reset()
 	}
 	g_bPerksAny = false;
 	g_hPerksSaved.Clear();
+	g_hPerksUsed.Clear();
 	g_sPerksPopfile[0] = '\0';
 	g_iPerksWave = 0;
 	g_iPerksHighest = 0;
@@ -205,6 +242,7 @@ public void Event_PerksWaveBegin(Event event, const char[] name, bool dontBroadc
 	Perks_CheckMission();
 	g_iPerksWave = event.GetInt("wave_index") + 1;
 	PerksMenu_Close(); // who has not picked gets the first one
+	g_hPerksUsed.Clear();
 	PerksEffects_WaveBegin();
 }
 

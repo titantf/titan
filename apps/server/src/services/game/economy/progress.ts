@@ -174,10 +174,12 @@ export async function applyStatCounters(
 		entries,
 		window
 	);
+	// The amounts of the same report, in the same write (applyAmountCounters).
+	const amounts = collectAmounts(window.entriesOf?.("amount") ?? []).inc;
 	if (clampedRounds > 0) {
 		ctx.audit({ clamped: true, roundsWonClamped: clampedRounds });
 	}
-	await addStats(ctx, inc);
+	await addStats(ctx, { ...inc, ...amounts });
 	await countBattleKills(ctx, {
 		kills: inc["stats.kills"],
 		robots: inc["stats.robotKills"],
@@ -303,15 +305,19 @@ export function collectAmounts(entries: readonly CounterEntryInput[]): {
 	return { ignored, inc };
 }
 
+/** Left to `applyStatCounters` when the report also has `stat:*` entries. */
 export async function applyAmountCounters(
 	ctx: EventCtx,
-	entries: CounterEntryInput[]
+	entries: CounterEntryInput[],
+	window: CounterWindow
 ): Promise<{ ignored?: string[] }> {
 	if (!(ctx.steamId && ctx.userId)) {
 		return { ignored: entries.map((e) => e.key) };
 	}
 	const { ignored, inc } = collectAmounts(entries);
-	await addStats(ctx, inc);
+	if (!window.entriesOf?.("stat").length) {
+		await addStats(ctx, inc);
+	}
 	return { ignored };
 }
 

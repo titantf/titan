@@ -43,4 +43,6 @@ test("only what is always sold at the full price ignores a sale", () => {
 	for (const name of ["Item_ExpPack1", "Item_Giftapult", "Item_Nuke", ""]) {
 		expect(ignoresSale(name)).toBe(false);
 	}
+	// The slug of a mini hat, not a gift card.
+	expect(ignoresSale("gifting_man")).toBe(false);
 });

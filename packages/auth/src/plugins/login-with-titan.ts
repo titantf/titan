@@ -32,6 +32,8 @@ export const ACCESS_TOKEN_PREFIX = "titan_token_";
 /** Pages of the web app (apps/web/src/app). */
 export const LOGIN_RESUME_PATH = "/connect/login";
 export const CONSENT_PATH = "/connect/authorize";
+/** For a request with no address to go back to (`?error=`). */
+export const CONNECT_ERROR_PATH = "/connect/error";
 
 export const CODE_LIFETIME_SECONDS = 5 * 60;
 export const ACCESS_TOKEN_LIFETIME_SECONDS = 60 * 60;

@@ -1,16 +1,13 @@
 import type { OauthConsentInfo } from "@hype/contracts/oauth-apps";
-import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 
-import { Logo } from "@/components/site/logo";
 import { apiGetOrNull } from "@/lib/api";
 import { connectLoginPath } from "@/lib/connect-login";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
+import { BrokenRequest, ConnectShell } from "../connect-shell";
 import { ConsentForm } from "./consent-form";
 
 export const metadata: Metadata = {
@@ -31,23 +28,6 @@ const hostOf = (address: string): string => {
 		return "";
 	}
 };
-
-function Shell({ children }: { children: ReactNode }) {
-	return (
-		<main className="flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-6 md:py-10">
-			<Link
-				aria-label="Titan home"
-				className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				href="/"
-			>
-				<Logo className="text-[4rem]" />
-			</Link>
-			<div className="w-full max-w-sm space-y-4 rounded-xl bg-tint p-6">
-				{children}
-			</div>
-		</main>
-	);
-}
 
 /**
  * The consent page of Login with Titan (#539). The OAuth provider sends a
@@ -80,28 +60,20 @@ export default async function ConnectAuthorizePage({
 	const redirectHost = hostOf(one(search.redirect_uri));
 	if (!(info && redirectHost)) {
 		return (
-			<Shell>
-				<h1 className="font-semibold text-lg tracking-tight">
-					This sign-in request does not work
-				</h1>
-				<p className="text-muted-foreground text-sm">
-					The app that sent you here is not registered with Titan any more, or
-					your account can't use it. Nothing was shared.
-				</p>
-				<Link className={buttonVariants({ variant: "outline" })} href="/">
-					Go to Titan
-				</Link>
-			</Shell>
+			<BrokenRequest>
+				The app that sent you here is not registered with Titan any more, or
+				your account can't use it. Nothing was shared.
+			</BrokenRequest>
 		);
 	}
 	return (
-		<Shell>
+		<ConnectShell>
 			<ConsentForm
 				info={info}
 				redirectHost={redirectHost}
 				sharesProfile={one(search.scope).split(" ").includes("profile")}
 				websiteHost={hostOf(info.app.website)}
 			/>
-		</Shell>
+		</ConnectShell>
 	);
 }

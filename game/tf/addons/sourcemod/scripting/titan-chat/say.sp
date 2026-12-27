@@ -279,9 +279,10 @@ public Action Timer_ChatFlush(Handle timer)
 }
 
 /**
- * Emit `chat.message`: at once for a `!gc` line, at the next tick for a public line
- * offered to every server (`crossChat`; it keeps its normal lifetime, so an API outage
- * does not cost the chat history), a little later for the others. Lines for other
+ * Emit `chat.message`: at the next tick for a `!gc` line and a public line offered to
+ * every server (`crossChat`), a little later for the others. All keep their normal
+ * lifetime, so an API outage does not cost the chat history; the API sends no line to
+ * the other servers that waited over a minute. Lines for other
  * servers carry `styled` (Say_FormatStyled), which those print as it is after the grey
  * server tag (titantf/titan#813). `bubble`: a chat bubble's phrase, kept for moderation
  * and shown in no chat (titantf/titan#1776).
@@ -306,14 +307,14 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 	{
 		payload.SetString("styled", styled);
 	}
-	TitanAPI_Emit(client, TITAN_EV_CHAT_MESSAGE, payload, global ? TitanEmit_Immediate : TITAN_EV_CHAT_MESSAGE_FLAGS);
+	TitanAPI_Emit(client, TITAN_EV_CHAT_MESSAGE, payload, TITAN_EV_CHAT_MESSAGE_FLAGS);
 	delete payload;
-	if (crossChat)
+	if (crossChat || global)
 	{
 		g_fLastChatFlush = GetEngineTime();
 		TitanAPI_RequestFlush();
 	}
-	else if (!global && !bubble)
+	else if (!bubble)
 	{
 		Say_RequestFlush();
 	}

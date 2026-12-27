@@ -230,7 +230,7 @@ export function CollectionBook({
 				description={
 					view === "book"
 						? "Items slotted into the collection book."
-						: "Items owned right now, whether slotted or not."
+						: "Items in the backpack or in the collection book right now."
 				}
 				title={
 					<>
@@ -253,10 +253,13 @@ export function CollectionBook({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<CollectorPanel
-				kind="items"
-				sets={sections.map((s) => ({ owned: s.count, total: s.total }))}
-			/>
+			{/* The level counts slotted items only, so the checklist has none. */}
+			{view === "book" ? (
+				<CollectorPanel
+					kind="items"
+					sets={sections.map((s) => ({ owned: s.count, total: s.total }))}
+				/>
+			) : null}
 			<BookTotal data={data} />
 			<BookSections
 				canSlot={canSlot}

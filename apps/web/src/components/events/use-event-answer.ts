@@ -13,13 +13,19 @@ import { EVENTS_LIVE_KEY, EVENTS_RANGE_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 const KEYS = [EVENTS_LIVE_KEY, EVENTS_RANGE_KEY];
+/** The tables of the viewer's own events (event-table.tsx). */
+const TABLES_KEY = ["events", "table"];
 
 /**
- * The viewer's answer to an event, given from a list of events
+ * The viewer's answer to an event, given from a list of events or from its page
  * (`PUT /api/events/:id/rsvp`; `null` takes it back). Both cached lists change
- * at once, then are read again.
+ * at once, then are read again, and so are the tables of their own events.
+ * `onSaved` gets the answer that the server kept.
  */
-export function useEventAnswer(eventId: string) {
+export function useEventAnswer(
+	eventId: string,
+	onSaved?: (response: RsvpResponse | null) => void
+) {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (response: RsvpResponse | null) =>
@@ -41,7 +47,10 @@ export function useEventAnswer(eventId: string) {
 		},
 		onSettled: () =>
 			Promise.all(
-				KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+				[...KEYS, TABLES_KEY].map((queryKey) =>
+					queryClient.invalidateQueries({ queryKey })
+				)
 			),
+		onSuccess: (saved) => onSaved?.(saved.response),
 	});
 }

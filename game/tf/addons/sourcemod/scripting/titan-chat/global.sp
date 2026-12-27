@@ -81,6 +81,10 @@ public Action Command_SendGlobalChat(int client, int args)
 	char styled[CHAT_MAX_FORMATTED];
 	Say_FormatStyled(client, message, false, false, false, styled, sizeof(styled), Global_LabelBytes());
 	Say_Log(client, message, true, false, styled);
+	if (!g_bApi || !TitanAPI_IsOnline())
+	{
+		Chat_Reply(client, "titan.tf cannot be reached, so the other servers may not see your message.");
+	}
 
 	Mentions_Finish(client);
 	if (Mentions_Has(message))

@@ -44,6 +44,7 @@ void Mods_Init()
 	HookEventEx("mvm_reset_stats", Event_ModsJump, EventHookMode_PostNoCopy);
 	CreateTimer(1.0, Timer_Mods, _, TIMER_REPEAT);
 	Mods_MenuInit();
+	Mods_RespawnInit();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -81,6 +82,7 @@ void Mods_OnDisconnect(int client)
 	{
 		return;
 	}
+	Mods_ForgetDown(client);
 	// The last defender standing may be leaving.
 	Mods_CheckWipeSoon();
 }
@@ -231,6 +233,7 @@ public Action Timer_Mods(Handle timer)
 	}
 	Mods_SyncGravity();
 	Mods_TickRespawns();
+	Mods_TickDown();
 	return Plugin_Continue;
 }
 
@@ -282,6 +285,7 @@ public void Event_ModsSpawn(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	Mods_HookDamage(client);
+	Mods_SpawnedAgain(client);
 	if (g_bModsGravity)
 	{
 		RequestFrame(Frame_ModsGravity, GetClientUserId(client));
@@ -357,7 +361,7 @@ public Action Mods_OnTakeDamage(int victim, int &attacker, int &inflictor, float
 
 // ---- Low Gravity ----
 
-/** Each second: Low Gravity on every living player, or their gravity back once it ends. */
+/** Each second: Low Gravity on every living player. Once it ends everybody has theirs back, also the dead and the spectators. */
 static void Mods_SyncGravity()
 {
 	bool want = Mods_Has(MODS_GRAVITY) && !g_bChaosOn;
@@ -369,7 +373,7 @@ static void Mods_SyncGravity()
 	float scale = want ? g_cvModsGravity.FloatValue : 1.0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && IsPlayerAlive(client) && !IsClientSourceTV(client) && !IsClientReplay(client)
+		if (IsClientInGame(client) && (!want || IsPlayerAlive(client)) && !IsClientSourceTV(client) && !IsClientReplay(client)
 			&& GetEntityGravity(client) != scale)
 		{
 			SetEntityGravity(client, scale);

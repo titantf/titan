@@ -16781,7 +16781,15 @@
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
-			"post": {"operationId":"post_api_core_bans_appeal","responses":{"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":16000},"token":{"type":"string","maxLength":128}},"required":["message"]}}},"required":true}}
+			"post": {
+				"operationId": "post_api_core_bans_appeal",
+				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"created":{"type":"boolean"},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["created","number"],"additionalProperties":false}}},"description":"Success"},"401":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BAN_TOKEN_INVALID`","x-error-codes":["BAN_TOKEN_INVALID"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_BANNED`","x-error-codes":["NOT_BANNED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["core"],
+				"summary": "Appeal the ban that holds now. With an appeal still open nothing new is sent: the answer is 200 with that appeal's number and `created: false`. Needs the ban token of a refused sign-in or your own session.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":16000},"token":{"type":"string","maxLength":128}},"required":["message"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
 		},
 		"/api/core/bans/appeal/replies": {
 			"post": {
@@ -16794,8 +16802,10 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["core"],
-				"summary": "Answer on your own open ban appeal",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":16000},"number":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647},"token":{"type":"string","maxLength":128}},"required":["message","number"]}}},"required":true}
+				"summary": "Answer on your own open ban appeal. Needs the ban token of a refused sign-in or your own session.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":16000},"number":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647},"token":{"type":"string","maxLength":128}},"required":["message","number"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/core/bans/status": {"get":{"operationId":"get_api_core_bans_status","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"parameters":[{"in":"query","name":"steamId","required":false,"schema":{"type":"string"}},{"in":"query","name":"token","required":false,"schema":{"type":"string","maxLength":128}}]}},
@@ -20628,372 +20638,6 @@
 				},
 				"tags": ["events"],
 				"summary": "The Overcharge Storm on now and those of the next 24 hours"
-			}
-		},
-		"/api/factions": {
-			"get": {
-				"operationId": "get_api_factions",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false}},
-										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
-									},
-									"required": ["items","limit","page","pages","total"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "Faction leaderboard (by total XP)",
-				"parameters": [{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":32}}]
-			},
-			"post": {
-				"operationId": "post_api_factions",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"faction":{"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false}},
-									"required": ["faction"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_IN_FACTION`; `FACTION_TAG_TAKEN`; `FACTION_NAME_TAKEN`","x-error-codes":["ALREADY_IN_FACTION","FACTION_TAG_TAKEN","FACTION_NAME_TAKEN"]},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "Create a faction",
-				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","enum":["#ef4444","#f97316","#eab308","#22c55e","#14b8a6","#3b82f6","#6366f1","#a855f7","#ec4899","#64748b"]},"description":{"default":"","type":"string","maxLength":280},"emblem":{"type":"string","enum":["shield","sword","skull","crown","flame","bolt","star","crosshair","rocket","wrench"]},"joinMode":{"default":"request","type":"string","enum":["open","request","invite"]},"name":{"type":"string","maxLength":64},"tag":{"type":"string","maxLength":16}},"required":["color","emblem","name","tag"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}": {
-			"delete": {
-				"operationId": "delete_api_factions_tag",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Disband the faction (owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			},
-			"get": {
-				"operationId": "get_api_factions_tag",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"faction": {
-											"type": "object",
-											"properties": {
-												"color": {"type":"string"},
-												"createdAt": {"type":"string"},
-												"emblem": {"type":"string"},
-												"id": {"type":"string"},
-												"joinMode": {"type":"string","enum":["open","request","invite"]},
-												"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-												"name": {"type":"string"},
-												"playtimeHours": {"type":"number"},
-												"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
-												"score": {"type":"number"},
-												"tag": {"type":"string"},
-												"description": {"type":"string"},
-												"owner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","steamId","userId"],"additionalProperties":false},{"type":"null"}]}
-											},
-											"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag","description","owner"],
-											"additionalProperties": false
-										},
-										"members": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"hoursPlayed":{"type":["number","null"]},"joinedAt":{"type":"string"},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"nameColor":{"type":"string"},"rank":{"type":"string","enum":["owner","officer","member"]},"rebirths":{"type":"integer","minimum":1,"maximum":9007199254740991},"steamId":{"type":"string"},"userId":{"type":"string"},"xp":{"type":"number"}},"required":["avatar","hoursPlayed","joinedAt","level","name","nameColor","rank","steamId","userId","xp"],"additionalProperties":false}},
-										"pending": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"invites": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"expiresAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["invite","request"]},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","steamId","userId"],"additionalProperties":false}},"required":["createdAt","expiresAt","id","kind","player"],"additionalProperties":false}},
-														"requests": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"expiresAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["invite","request"]},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","steamId","userId"],"additionalProperties":false}},"required":["createdAt","expiresAt","id","kind","player"],"additionalProperties":false}}
-													},
-													"required": ["invites","requests"],
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										},
-										"viewer": {"type":"object","properties":{"canJoin":{"type":"boolean"},"pending":{"anyOf":[{"type":"string","enum":["invite","request"]},{"type":"null"}]},"rank":{"anyOf":[{"type":"string","enum":["owner","officer","member"]},{"type":"null"}]},"signedIn":{"type":"boolean"},"staff":{"type":"object","properties":{"disband":{"type":"boolean"},"rename":{"type":"boolean"}},"required":["disband","rename"],"additionalProperties":false}},"required":["canJoin","pending","rank","signedIn","staff"],"additionalProperties":false}
-									},
-									"required": ["faction","members","pending","viewer"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_NOT_FOUND`","x-error-codes":["FACTION_NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "Faction page",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}}]
-			},
-			"patch": {
-				"operationId": "patch_api_factions_tag",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Change faction settings (owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","enum":["#ef4444","#f97316","#eab308","#22c55e","#14b8a6","#3b82f6","#6366f1","#a855f7","#ec4899","#64748b"]},"description":{"type":"string","maxLength":280},"emblem":{"type":"string","enum":["shield","sword","skull","crown","flame","bolt","star","crosshair","rocket","wrench"]},"joinMode":{"type":"string","enum":["open","request","invite"]}}}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/invites": {
-			"post": {
-				"operationId": "post_api_factions_tag_invites",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string","enum":["invited","joined"]}},"required":["status"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_IN_FACTION`; `FACTION_INVITE_LIMIT`","x-error-codes":["PLAYER_IN_FACTION","FACTION_INVITE_LIMIT"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Invite a player (officer, owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamId":{"type":"string","pattern":"^\\d{17}$"}},"required":["steamId"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/invites/{userId}": {
-			"delete": {
-				"operationId": "delete_api_factions_tag_invites_userId",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Revoke an invite (officer, owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"in":"path","name":"userId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/join": {
-			"post": {
-				"operationId": "post_api_factions_tag_join",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string","enum":["joined","requested"]}},"required":["status"],"additionalProperties":false}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_INVITE_ONLY`","x-error-codes":["FACTION_INVITE_ONLY"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_IN_FACTION`; `FACTION_FULL`; `FACTION_REQUEST_LIMIT`","x-error-codes":["ALREADY_IN_FACTION","FACTION_FULL","FACTION_REQUEST_LIMIT"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Join, accept an invite, or ask to join",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/leave": {
-			"post": {
-				"operationId": "post_api_factions_tag_leave",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OWNER_CANNOT_LEAVE`","x-error-codes":["OWNER_CANNOT_LEAVE"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Leave the faction",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/members/{userId}": {
-			"delete": {
-				"operationId": "delete_api_factions_tag_members_userId",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
-					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_KICK_SELF`","x-error-codes":["CANNOT_KICK_SELF"]},
-					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_RANK_TOO_LOW`","x-error-codes":["FACTION_RANK_TOO_LOW"]},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_NOT_FOUND`","x-error-codes":["MEMBER_NOT_FOUND"]},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "Remove a member (owner, officer)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"in":"path","name":"userId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/members/{userId}/rank": {
-			"put": {
-				"operationId": "put_api_factions_tag_members_userId_rank",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_CHANGE_OWNER_RANK`","x-error-codes":["CANNOT_CHANGE_OWNER_RANK"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_NOT_FOUND`","x-error-codes":["MEMBER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Promote or demote a member (owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"in":"path","name":"userId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"rank":{"type":"string","enum":["officer","member"]}},"required":["rank"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/pending": {
-			"delete": {
-				"operationId": "delete_api_factions_tag_pending",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Withdraw my request or decline my invite",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/requests/{userId}/accept": {
-			"post": {
-				"operationId": "post_api_factions_tag_requests_userId_accept",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`REQUEST_NOT_FOUND`","x-error-codes":["REQUEST_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_FULL`","x-error-codes":["FACTION_FULL"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Accept a join request (officer, owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"in":"path","name":"userId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/requests/{userId}/decline": {
-			"post": {
-				"operationId": "post_api_factions_tag_requests_userId_decline",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Decline a join request (officer, owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"in":"path","name":"userId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/{tag}/transfer": {
-			"post": {
-				"operationId": "post_api_factions_tag_transfer",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_OWNER`","x-error-codes":["ALREADY_OWNER"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`MEMBER_NOT_FOUND`","x-error-codes":["MEMBER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Hand the faction over (owner)",
-				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["userId"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/factions/admin/{id}": {
-			"delete": {
-				"operationId": "delete_api_factions_admin_id",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_NOT_FOUND`","x-error-codes":["FACTION_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["factions"],
-				"summary": "Disband a faction (staff)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "admin"
-			},
-			"patch": {
-				"operationId": "patch_api_factions_admin_id",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"faction":{"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false}},
-									"required": ["faction"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_NOT_FOUND`","x-error-codes":["FACTION_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FACTION_TAG_TAKEN`; `FACTION_NAME_TAKEN`","x-error-codes":["FACTION_TAG_TAKEN","FACTION_NAME_TAKEN"]},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "Rename a faction (staff)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","maxLength":64},"reason":{"type":"string","minLength":3,"maxLength":500},"tag":{"type":"string","maxLength":16}},"required":["reason"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/factions/me": {
-			"get": {
-				"operationId": "get_api_factions_me",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"invites": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"createdAt": {"type":"string"},
-													"expiresAt": {"type":"string"},
-													"faction": {"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false},
-													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["invite","request"]}
-												},
-												"required": ["createdAt","expiresAt","faction","id","kind"],
-												"additionalProperties": false
-											}
-										},
-										"membership": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"faction": {"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false},
-														"rank": {"type":"string","enum":["owner","officer","member"]}
-													},
-													"required": ["faction","rank"],
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										},
-										"requests": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"createdAt": {"type":"string"},
-													"expiresAt": {"type":"string"},
-													"faction": {"type":"object","properties":{"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","tag"],"additionalProperties":false},
-													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["invite","request"]}
-												},
-												"required": ["createdAt","expiresAt","faction","id","kind"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["invites","membership","requests"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["factions"],
-				"summary": "My faction, invites and requests",
-				"security": [{"session":[]}],
-				"x-required-role": "user"
 			}
 		},
 		"/api/farm": {
@@ -29176,6 +28820,24 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","maxLength":64},"reason":{"type":"string","minLength":3,"maxLength":500},"tag":{"type":"string","maxLength":16}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/guilds/admin/{id}/owner": {
+			"post": {
+				"operationId": "post_api_guilds_admin_id_owner",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_OWNER`","x-error-codes":["ALREADY_OWNER"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_NOT_FOUND`; `MEMBER_NOT_FOUND`","x-error-codes":["GUILD_NOT_FOUND","MEMBER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OWNER_NOT_BANNED`; `MEMBER_BANNED`","x-error-codes":["OWNER_NOT_BANNED","MEMBER_BANNED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["guilds"],
+				"summary": "Give a guild whose owner is banned for good to one of its members (staff)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["userId","reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/guilds/invite-links/{code}": {

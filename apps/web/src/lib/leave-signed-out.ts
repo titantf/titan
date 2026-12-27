@@ -1,3 +1,5 @@
+import { holdPage } from "@/lib/left-account";
+
 /**
  * What this browser does once its own session has ended (signed out, or
  * revoked in the device list). A full page load, not a client navigation:
@@ -7,6 +9,7 @@
  * to minutes.
  */
 export async function leaveSignedOut(): Promise<void> {
+	holdPage();
 	const { dropPushOnSignOut } = await import("@/lib/browser-push");
 	await dropPushOnSignOut();
 	window.location.assign("/");

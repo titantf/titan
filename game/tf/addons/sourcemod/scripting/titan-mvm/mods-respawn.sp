@@ -12,6 +12,10 @@
 // wave runs, by No Respawns all the time. The one second tick of mods.sp puts it back when TF2
 // resets it. When neither holds it any more, RED's own time comes back and the downed respawn;
 // someone a teammate is reviving at that moment is left to the revive first (#1680).
+//
+// Who is down is remembered by account: TF2 spawns a player who leaves and comes back as soon as they
+// pick a class, so they go down again. A defender who is dead but did not go down (they come from the
+// spectators in the middle of a wave) would wait for a respawn wave that never comes: they spawn at once.
 
 #undef REQUIRE_PLUGIN
 #include <titan/revives>
@@ -26,6 +30,16 @@ static bool g_bModsHeld;            // RED's respawn time is held
 static float g_fModsSavedRespawn;   // RED's own respawn time
 static int g_iModsPropOk = -1;      // m_TeamRespawnWaveTimes exists: 1 yes, 0 no, -1 not checked yet
 static int g_iModsReviveTries;      // looks so far at the downed who are being revived
+static StringMap g_hModsDown;       // account ids of the defenders who are down, also of those who left
+static bool g_bModsDownHere[MAXPLAYERS + 1];   // went down since they came to the server
+static int g_iModsDownTick[MAXPLAYERS + 1];    // the tick of that
+
+void Mods_RespawnInit()
+{
+	g_hModsDown = new StringMap();
+	HookEvent("teamplay_round_start", Event_ModsRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("player_team", Event_ModsLeftTeam);
+}
 
 static bool Mods_RespawnPropOk()
 {
@@ -69,6 +83,101 @@ void Mods_TickRespawns()
 	GameRules_SetPropFloat("m_TeamRespawnWaveTimes", MODS_RESPAWN_LOCK, view_as<int>(TFTeam_Red), true);
 }
 
+// ---- who is down ----
+
+static bool Mods_DownKey(int client, char[] key, int maxlen)
+{
+	int account = GetSteamAccountID(client);
+	IntToString(account, key, maxlen);
+	return account != 0;
+}
+
+static void Mods_ClearDown()
+{
+	if (g_hModsDown != null)
+	{
+		g_hModsDown.Clear();
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_bModsDownHere[client] = false;
+	}
+}
+
+/** A lost wave starts again, or another mission: TF2 brings everyone back. */
+public void Event_ModsRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	Mods_ClearDown();
+}
+
+/**
+ * TF2 kills a living player who leaves the team. Between two waves nobody was beaten: they come back alive.
+ * In a wave it counts, or a walk to the spectators would be a free heal.
+ */
+public void Event_ModsLeftTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client != 0 && !event.GetBool("disconnect") && g_bModsDownHere[client] && g_iModsDownTick[client] == GetGameTickCount()
+		&& event.GetInt("team") != view_as<int>(TFTeam_Red) && !Mods_WaveRunning())
+	{
+		Mods_SpawnedAgain(client);
+	}
+}
+
+/** The player leaves; their account stays down. */
+void Mods_ForgetDown(int client)
+{
+	g_bModsDownHere[client] = false;
+}
+
+/** A player who went down here is not down any more: a revive, or the server brought them back. */
+void Mods_SpawnedAgain(int client)
+{
+	if (!g_bModsDownHere[client])
+	{
+		return;
+	}
+	g_bModsDownHere[client] = false;
+	char key[16];
+	if (Mods_DownKey(client, key, sizeof(key)))
+	{
+		g_hModsDown.Remove(key);
+	}
+}
+
+/** Each second while respawns are held: who came back to the server goes down again, who never went down spawns. */
+void Mods_TickDown()
+{
+	RoundState state = GameRules_GetRoundState();
+	if (!g_bModsHeld || (state != RoundState_RoundRunning && state != RoundState_BetweenRounds))
+	{
+		return;
+	}
+	char key[16];
+	bool there;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Mods_IsDefender(client) || g_bModsDownHere[client] || TF2_GetPlayerClass(client) == TFClass_Unknown)
+		{
+			continue;
+		}
+		bool left = Mods_DownKey(client, key, sizeof(key)) && g_hModsDown.GetValue(key, there);
+		if (left && IsPlayerAlive(client))
+		{
+			LogMessage("titan-mvm: %N went down before they left, they stay down", client);
+			Titan_PrintToChat(client, "You were down when you left, so you stay down.");
+			ForcePlayerSuicide(client);
+		}
+		else if (!left && !IsPlayerAlive(client))
+		{
+			LogMessage("titan-mvm: %N joined while respawns are held, they spawn now", client);
+			TF2_RespawnPlayer(client);
+		}
+	}
+}
+
+// ---- the hold ends ----
+
 /** RED's own respawn time back; the downed respawn a moment later when `respawnDowned`. */
 void Mods_ReleaseRespawns(bool respawnDowned)
 {
@@ -77,9 +186,17 @@ void Mods_ReleaseRespawns(bool respawnDowned)
 		return;
 	}
 	g_bModsHeld = false;
+	Mods_ClearDown();
 	if (Mods_RespawnPropOk())
 	{
 		GameRules_SetPropFloat("m_TeamRespawnWaveTimes", g_fModsSavedRespawn, view_as<int>(TFTeam_Red), true);
+		// TF2 sets the time of RED's next respawn wave when one has passed. The one it set during the hold is a day
+		// away, and nobody would respawn before it.
+		float next = GetGameTime() + (g_fModsSavedRespawn > 0.0 ? g_fModsSavedRespawn : 1.0);
+		if (GameRules_GetPropFloat("m_flNextRespawnWave", view_as<int>(TFTeam_Red)) > next)
+		{
+			GameRules_SetPropFloat("m_flNextRespawnWave", next, view_as<int>(TFTeam_Red), true);
+		}
 	}
 	if (respawnDowned)
 	{
@@ -126,6 +243,13 @@ void Mods_DefenderDown(int client)
 		return;
 	}
 	Mods_TickRespawns();
+	g_bModsDownHere[client] = true;
+	g_iModsDownTick[client] = GetGameTickCount();
+	char key[16];
+	if (Mods_DownKey(client, key, sizeof(key)))
+	{
+		g_hModsDown.SetValue(key, true);
+	}
 	if (Mods_Has(MODS_NO_RESPAWNS))
 	{
 		Titan_PrintHint(client, "No Respawns\nOnly a revive at your grave brings you back");

@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { useMe } from "@/hooks/use-me";
+import { fetchMe, useMe } from "@/hooks/use-me";
+import { watchAccount } from "@/lib/left-account";
 import { browserLiveOptions } from "@/lib/live/browser";
 import { createLiveCacheSync } from "@/lib/live/cache-sync";
 import { type LiveClient, startLiveClient } from "@/lib/live/client";
@@ -16,7 +17,8 @@ const isHidden = () => document.visibilityState === "hidden";
  * (`GET /api/live`), turns its hints into query refetches and keeps the
  * live status that `livePoll` and `useLiveStatus` read. Reports the viewer,
  * so the stream reopens with the new session after a sign-in or sign-out
- * in any tab.
+ * in any tab, and loads this tab again once it no longer belongs to the
+ * account it showed.
  */
 export function LiveProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
@@ -26,6 +28,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 	const client = useRef<LiveClient | null>(null);
 	const viewerRef = useRef(viewer);
 	viewerRef.current = viewer;
+	const [report] = useState(() =>
+		watchAccount({
+			ask: async () => (await fetchMe())?.user.id ?? null,
+			leave: () => window.location.reload(),
+		})
+	);
 
 	useEffect(() => {
 		const sync = createLiveCacheSync(queryClient, isHidden);
@@ -63,7 +71,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 		if (viewer !== undefined) {
 			client.current?.setViewer(viewer);
 		}
-	}, [viewer]);
+		report(viewer);
+	}, [report, viewer]);
 
 	return children;
 }

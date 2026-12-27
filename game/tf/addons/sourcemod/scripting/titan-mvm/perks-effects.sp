@@ -94,6 +94,19 @@ void PerksEffects_Forget(int client)
 	}
 }
 
+/** What the player used up in this wave: Second Winds and Phoenix. */
+void PerksEffects_GetUsed(int client, int used[2])
+{
+	used[0] = g_iPerksWinds[client];
+	used[1] = g_bPerksRisen[client] ? 1 : 0;
+}
+
+void PerksEffects_SetUsed(int client, const int used[2])
+{
+	g_iPerksWinds[client] = used[0];
+	g_bPerksRisen[client] = used[1] != 0;
+}
+
 /** The player's levels changed, or they got new weapons. */
 void PerksEffects_Apply(int client)
 {

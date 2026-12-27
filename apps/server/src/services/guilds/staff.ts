@@ -1,7 +1,8 @@
-// Staff tools for guilds: rename (name and/or tag) and disband. The routes
-// gate them with requireRole (rename: mod, disband: admin) and pass the
+// Staff tools for guilds: rename (name and/or tag), a new owner and disband. The
+// routes gate them with requireRole (rename: mod, the others: admin) and pass the
 // staff member as `actor`; every action writes its own staff log entry with
 // the before and after values and the reason, inside the transaction.
+import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import {
 	GuildMemberModel,
 	GuildModel,
@@ -11,9 +12,10 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { getActiveBan } from "../core/bans";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
-import { guildNotFound } from "./errors";
+import { GuildError, guildChanged, guildNotFound } from "./errors";
 import { renameAnnouncement } from "./founding-post";
 import {
 	guildKeys,
@@ -22,8 +24,9 @@ import {
 	nameTaken,
 	tagClash,
 	tagTaken,
+	targetMember,
 } from "./guards";
-import { deleteGuild } from "./ranks";
+import { deleteGuild, giveOwnership } from "./ranks";
 import { GUILD_LIST_CACHE } from "./stats";
 
 async function loadById(
@@ -113,6 +116,65 @@ export async function staffRenameGuild(
 	} finally {
 		clearCache(GUILD_LIST_CACHE);
 	}
+}
+
+/**
+ * Staff (admin): give a guild to one of its members (#3030). Only for a guild
+ * whose owner is banned for good: they can not sign in, so they can not hand it
+ * over. The old owner stays in the guild as an officer.
+ */
+export async function staffNewOwner(
+	actor: StaffActor,
+	id: string,
+	{ reason, userId }: { reason: string; userId: string }
+): Promise<void> {
+	await withTransaction(async (session) => {
+		const guild = await loadById(id, session);
+		const from = await targetMember(guild, String(guild.ownerId), session);
+		const to = await targetMember(guild, userId, session);
+		if (String(from._id) === String(to._id)) {
+			throw new GuildError(
+				400,
+				"ALREADY_OWNER",
+				"This player owns the guild already."
+			);
+		}
+		if (!(from.steamId && to.steamId)) {
+			throw guildChanged();
+		}
+		const [ownerBan, memberBan] = await Promise.all([
+			getActiveBan(from.steamId),
+			getActiveBan(to.steamId),
+		]);
+		if (!ownerBan?.permanent) {
+			throw new GuildError(
+				409,
+				"OWNER_NOT_BANNED",
+				"The owner is not banned for good, so they can hand the guild over themselves."
+			);
+		}
+		if (memberBan) {
+			throw new GuildError(
+				409,
+				"MEMBER_BANNED",
+				"This member is banned. Pick another one."
+			);
+		}
+		await giveOwnership(
+			guild,
+			{ from, to },
+			{
+				message: `Staff made you the ${GUILD_RANK_LABELS.owner} of ${label(guild)}.`,
+			},
+			session
+		);
+		await logStaffAction(
+			actor,
+			`gave guild ${label(guild)} (${String(guild._id)}) from ${from.steamId} to ${to.steamId} (${reason})`,
+			{ session }
+		);
+	});
+	clearCache(GUILD_LIST_CACHE);
 }
 
 /** Staff (admin): disband a guild. */

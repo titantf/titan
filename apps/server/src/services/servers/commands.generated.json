@@ -1968,6 +1968,108 @@
 		"description": "Does the Smug Dance."
 	},
 	{
+		"alias": "!rockthevote",
+		"category": "More server plugins",
+		"command": "!rtv",
+		"description": "Vote for another map"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!nominate",
+		"description": "Pick a map for the next map vote"
+	},
+	{
+		"alias": "!sl, !sf2",
+		"category": "More server plugins",
+		"command": "!slender",
+		"description": "Slender Fortress menu, on Slender Fortress maps"
+	},
+	{
+		"alias": "!sltutorial, !sltuto, !sf2tutorial, !sf2tuto",
+		"category": "More server plugins",
+		"command": "!slhelp",
+		"description": "How to play Slender Fortress, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slghost",
+		"description": "Ghost mode on or off while you are out of the round, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!flashlight",
+		"description": "Flashlight on or off while you are alive in the round, on Slender Fortress maps"
+	},
+	{
+		"alias": "!sf2pack",
+		"category": "More server plugins",
+		"command": "!slpack",
+		"description": "The boss pack that plays now, on Slender Fortress maps"
+	},
+	{
+		"alias": "!sf2nextpack",
+		"category": "More server plugins",
+		"command": "!slnextpack",
+		"description": "The boss pack that won the vote, on Slender Fortress maps"
+	},
+	{
+		"alias": "!slviewbosslist",
+		"category": "More server plugins",
+		"command": "!slbosslist",
+		"description": "The bosses that can come, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slnext",
+		"description": "Who plays next, with everyone's queue points, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slgroup",
+		"description": "Make or join a group to play the round together, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slafk [on / off]",
+		"description": "[on / off] Wait without a turn in the round, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slsettings",
+		"description": "Slender Fortress settings, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slhud",
+		"description": "Pick the new or the old Slender Fortress HUD, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slviewbob",
+		"description": "View bobbing on or off, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slupdate",
+		"description": "What is new in Slender Fortress, on Slender Fortress maps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!slcredits",
+		"description": "Who made Slender Fortress, on Slender Fortress maps"
+	},
+	{
 		"alias": "",
 		"category": "More server plugins",
 		"command": "!hide",

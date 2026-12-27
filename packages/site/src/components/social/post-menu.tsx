@@ -1,6 +1,10 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import {
 	BellIcon,
 	BellOffIcon,
@@ -31,10 +35,10 @@ import { useHighlightMenu } from "./highlight";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
 import { NewsSettingsDialog } from "./news/news-settings-dialog";
-import { useApplyEdit, withPostOptions } from "./post-edits";
+import { useApplyEdit, withPostOptions, withSubscription } from "./post-edits";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
-import type { FeedPost } from "./types";
+import type { FeedPage, FeedPost } from "./types";
 import { useAwardMenu } from "./use-award";
 import { countShare } from "./view-source";
 
@@ -194,7 +198,15 @@ export function PostMenu({
 	const [options, setOptions] = useState<boolean | null>(null);
 	const [editing, setEditing] = useState<boolean | null>(null);
 	const applyEdit = useApplyEdit();
-	const [saved, setSaved] = useState(post.subscribed);
+	const queryClient = useQueryClient();
+	const [saved, setSaved] = useState({
+		on: post.subscribed,
+		sent: post.subscribed,
+	});
+	// Changed in a window over the feed, or read again.
+	if (saved.sent !== post.subscribed) {
+		setSaved({ on: post.subscribed, sent: post.subscribed });
+	}
 	const me = useMe();
 	/** Staff removing someone else's post: say so, not "your post". */
 	const asStaff =
@@ -223,7 +235,12 @@ export function PostMenu({
 		failed: (next) =>
 			next ? "You are not subscribed" : "You are still subscribed",
 		onSaved: (data) => {
-			setSaved(data.subscribed);
+			setSaved({ on: data.subscribed, sent: post.subscribed });
+			// The feeds keep the post for Back.
+			queryClient.setQueriesData<InfiniteData<FeedPage>>(
+				{ queryKey: ["social", "feed"] },
+				(feed) => withSubscription(feed, post.id, data.subscribed)
+			);
 			toast.success(
 				data.subscribed
 					? "You will be notified about new comments."
@@ -236,10 +253,10 @@ export function PostMenu({
 				subscribed: next,
 			}),
 		scope: ["post-subscription", post.id],
-		// No list holds it: the menu shows the tap itself.
+		// The menu shows the tap itself.
 		views: [],
 	});
-	const subscribed = subscribe.isPending ? subscribe.variables : saved;
+	const subscribed = subscribe.isPending ? subscribe.variables : saved.on;
 	const signedIn = post.canReport || post.canDelete || post.canEdit;
 	const copyLink = async () => {
 		try {

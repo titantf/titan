@@ -22,6 +22,7 @@ const { createApp } = await import("../app");
 const { featureOn, GATED_MOUNTS, heldOffBy } = await import(
 	"../lib/feature-gate"
 );
+const { API_INFO, generateOpenApi } = await import("../lib/openapi");
 
 const { ENV } = await import("../env.server");
 
@@ -43,6 +44,13 @@ describe("feature flags held off by default", () => {
 	test("every flag is off when unset", () => {
 		expect(featureOn("FACTIONS_API_ENABLED")).toBe(false);
 		expect(featureOn("PLAYER_JOBS_COMMUNITY_ENABLED")).toBe(false);
+	});
+
+	test("the API reference leaves their routes out", () => {
+		const paths = Object.keys(generateOpenApi(app, API_INFO).paths);
+		for (const mount of Object.keys(GATED_MOUNTS)) {
+			expect(paths.filter((path) => path.startsWith(mount))).toEqual([]);
+		}
 	});
 
 	for (const [mount, flag] of Object.entries(GATED_MOUNTS)) {

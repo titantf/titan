@@ -22,7 +22,7 @@
 //
 // Every reply sets allowed_mentions to none and escapes player names, so a
 // name can never ping @everyone or carry a masked link.
-import type { LeaderboardRow, Sharing } from "./backend";
+import { BackendError, type LeaderboardRow, type Sharing } from "./backend";
 import type { PlayerCard } from "./backend-player";
 import { type Command, type CommandDeps, commandContext } from "./context";
 import {
@@ -200,7 +200,17 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 			return notice("Could not read your Discord account.");
 		}
 		// Only ever the caller's own id, taken from the signed interaction.
-		const removed = await backend.unlink(me.id);
+		let removed: boolean;
+		try {
+			removed = await backend.unlink(me.id);
+		} catch (error) {
+			if (error instanceof BackendError && error.status === 403) {
+				return notice(
+					`Your Titan account is banned, so its links cannot be changed. You can see the ban and appeal it at ${site("/banned")}.`
+				);
+			}
+			throw error;
+		}
 		return notice(
 			removed
 				? "Done. Your Discord is no longer linked to your Steam account. Use /link to link it again."

@@ -61,6 +61,7 @@ import {
 	banLockoutOf,
 	bannedError,
 } from "./lib/ban-gate";
+import { connectErrorPage } from "./lib/connect-error";
 import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
 import { hostUploadLimit, isHostUpload } from "./lib/host-upload-limit";
@@ -401,7 +402,7 @@ export function createApp() {
 		// A failed Discord/GitHub link only shows up as `?error=` on the
 		// redirect back to the site; log its code so it can be traced (#786).
 		reportLinkFailure(c.req.path, response, userId);
-		return steamLimitPage(c.req.raw, response);
+		return steamLimitPage(c.req.raw, connectErrorPage(c.req.raw, response));
 	});
 
 	app.use("/api/*", noStoreByDefault);

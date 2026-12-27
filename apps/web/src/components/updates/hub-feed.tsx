@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { QueryError } from "@/components/site/query-state";
+import { useListRestore } from "@/components/site/use-list-restore";
 import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -64,7 +65,8 @@ export function rangeText({
  * next one loads as the reader nears the end. Under the list a plain
  * "Load older updates" link (newer ones when the oldest come first) to the
  * next page stays, so the history still pages without scripts and for search
- * engines (`rel="next"`).
+ * engines (`rel="next"`). Back and Forward load the same pages again and come
+ * back to the same spot.
  */
 export function HubFeed({
 	initial,
@@ -107,6 +109,7 @@ export function HubFeed({
 		isFetchNextPageError,
 		isFetchingNextPage,
 	} = query;
+	useListRestore(query, { id: "updates" });
 	const items = joinPages(pages);
 	const last = pages.at(-1) ?? initial;
 	const { total } = last;

@@ -30,6 +30,7 @@ const {
 	steamIds,
 	userIds,
 } = await bootBotApi();
+const { BanModel } = await import("@hype/db");
 
 const putSharing = (body: unknown, discordId?: string) =>
 	call("/link/sharing", { body, discordId, method: "PUT" });
@@ -265,6 +266,20 @@ describe("request log", () => {
 });
 
 describe("unlink", () => {
+	test("a banned player keeps the link until the ban is over", async () => {
+		const ban = await BanModel.create({
+			permanent: true,
+			reason: "Aimbot",
+			steamId: steamIds.Bravo,
+		});
+		const kept = await call("/link", { discordId: ID.bravo, method: "DELETE" });
+		expect(kept.status).toBe(403);
+		expect(kept.body.error?.code).toBe("BANNED");
+		expect(await discordLink(ID.bravo)).not.toBeNull();
+		// The next test unlinks Bravo, so without the ban it works again.
+		await BanModel.deleteOne({ _id: ban._id });
+	});
+
 	test("DELETE removes only that Discord link and never the Steam account", async () => {
 		const gone = await call("/link", { discordId: ID.bravo, method: "DELETE" });
 		expect(gone.body).toEqual({ removed: true });

@@ -82,6 +82,7 @@ void Objectives_Load(int client, ChallengeSlot slot)
 		else
 		{
 			Objective_ReadState(filter, o.st);
+			Cache_Resume(o.key, o.st);
 			if (!Law_CompileFilter(filter, g_Scratch))
 			{
 				Law_ReportUnread("challenge", o.key, o.name);

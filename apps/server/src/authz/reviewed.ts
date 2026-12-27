@@ -49,6 +49,18 @@ export const KNOWN: Record<string, string> = {
 	),
 	"game POST /api/game/v1/players/:steamId64/auto-seed/stop":
 		"player not present on the server (403 NOT_PRESENT)",
+	// A banned player's own appeal: a ban token in the body stands in for the
+	// session, so the body is read first and the empty one of the probe is
+	// refused for that. Without a token and a session the handler answers 401
+	// (routes/core/ban-appeal.routes.test.ts, "refused").
+	...Object.fromEntries(
+		["anon", "game"].flatMap((p) =>
+			["appeal", "appeal/replies"].map((path) => [
+				`${p} POST /api/core/bans/${path}`,
+				"the body is checked before the ban token (400 VALIDATION_ERROR)",
+			])
+		)
+	),
 	// Moderators have no live console until an owner allows it (#1748):
 	// routes/servers/admin/console.routes.test.ts and
 	// console-messages.routes.test.ts (#2906) test who gets in.

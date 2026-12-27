@@ -5,18 +5,20 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { StarIcon } from "lucide-react";
-import { useState } from "react";
 
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toastSignedOut } from "@/lib/signed-out";
+import { useSharedChoice } from "./shared-choice";
 import { socialErrorToast } from "./social-feedback";
 
 /**
  * Favourite toggle for a submission or a collection: an idempotent
- * PUT { favourited }, shown at once and rolled back if the server refuses.
+ * PUT { favourited }, shown at once and rolled back if the server refuses. The
+ * stars of one target share their state, so a list behind a dialog, or one the
+ * viewer goes Back to, shows the change too.
  * On: the star is filled in the player's accent and the button is
  * `aria-pressed` (never colour alone). `compact` is the icon-only card form.
  */
@@ -41,13 +43,11 @@ export function FavouriteButton({
 }) {
 	const { data: me } = useMe();
 	const initial = { count: initialCount, on: initialFavourited };
-	const [state, setState] = useState(initial);
-	// New numbers from the server (a refetch) replace ours.
-	const [seen, setSeen] = useState(initial);
-	if (seen.on !== initial.on || seen.count !== initial.count) {
-		setSeen(initial);
-		setState(initial);
-	}
+	const [state, setState] = useSharedChoice({
+		initial,
+		mark: `${initial.on}:${initial.count}`,
+		queryKey: ["favourite", endpoint],
+	});
 	const mutation = useMutation({
 		mutationFn: (favourited: boolean) =>
 			api.put<SetFavouriteResult>(endpoint, { favourited }),

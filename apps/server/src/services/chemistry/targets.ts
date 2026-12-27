@@ -61,7 +61,7 @@ export const EXCLUDED_TARGET_TYPES = [
  * expanders, egg baskets, anything naming credits, gems or XP.
  */
 export const MINTING_FUNCTION_RE =
-	/gift|exppack|refund|plus|mystery|chest|fragment|expander|egg|credit|gem|xp/i;
+	/gift(?!ing_man)|exppack|refund|plus|mystery|chest|fragment|expander|egg|credit|gem|xp/i;
 
 /** Currency-like items by legacy id (voting tickets) and by name. */
 export const CURRENCY_LIKE_LEGACY_IDS = [VOTING_TICKET_LEGACY_ITEM_ID] as const;

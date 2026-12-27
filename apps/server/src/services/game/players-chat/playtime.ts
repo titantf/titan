@@ -167,12 +167,8 @@ async function handlePlaytime(
 	const to = Math.min(window.to.getTime(), ctx.occurredAt.getTime());
 	const elapsed = Math.max(0, (to - window.from.getTime()) / 1000);
 	const day = utcDay(ctx.receivedAt);
-	const bucket = await GamePlaytimeDayModel.findOne(
-		{ day, steamId },
-		{ total: 1 },
-		{ session: ctx.session }
-	).lean<{ total?: number }>();
-	const leftToday = MAX_SECONDS_PER_DAY - (bucket?.total ?? 0);
+	const before = await secondsBefore(ctx, steamId, day);
+	const leftToday = MAX_SECONDS_PER_DAY - before.today;
 	let budget = Math.max(0, Math.min(elapsed + cap.burst, leftToday));
 	// Cross-key, session-cumulative: one burst per session, never per event.
 	if (window.allow) {
@@ -243,7 +239,7 @@ async function handlePlaytime(
 			);
 		}
 	}
-	const weekly = await secondsSinceTx(ctx, steamId, 7);
+	const weekly = before.week + kept.total;
 	ctx.hot(steamId, "social.weeklyHours", hoursOf(weekly));
 	if ((await claimEarnedTiers(ctx, steamId, weekly)).length > 0) {
 		ctx.touch(steamId, "social");
@@ -257,18 +253,21 @@ async function handlePlaytime(
 	return { ignored };
 }
 
-/** `secondsSince` inside the event transaction (sees this event's own write). */
-async function secondsSinceTx(
+/** Seconds of `day` and of the 7 days up to it, before this event adds its own. */
+async function secondsBefore(
 	ctx: EventCtx,
 	steamId: string,
-	days: number
-): Promise<number> {
+	day: string
+): Promise<{ today: number; week: number }> {
 	const rows = await GamePlaytimeDayModel.find(
-		{ day: { $gte: daysBefore(ctx.receivedAt, days - 1) }, steamId },
-		{ total: 1 },
+		{ day: { $gte: daysBefore(ctx.receivedAt, 6) }, steamId },
+		{ day: 1, total: 1 },
 		{ session: ctx.session }
-	).lean<{ total?: number }[]>();
-	return rows.reduce((sum, r) => sum + (r.total ?? 0), 0);
+	).lean<{ day: string; total?: number }[]>();
+	return {
+		today: rows.find((r) => r.day === day)?.total ?? 0,
+		week: rows.reduce((sum, r) => sum + (r.total ?? 0), 0),
+	};
 }
 
 export function registerPlaytime(): void {

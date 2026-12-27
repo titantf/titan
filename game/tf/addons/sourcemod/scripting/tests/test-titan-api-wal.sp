@@ -93,7 +93,7 @@ static void Test_Fill()
 	Wal_Init();
 	SQL_FastQuery(g_DB, "DROP TABLE IF EXISTS t");
 	SQL_FastQuery(g_DB, "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT NOT NULL)");
-	char sql[128];
+	char sql[256];
 	FormatEx(sql, sizeof(sql), "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < %d) INSERT INTO t SELECT i, hex(zeroblob(1500)) FROM n", ROWS - 1);
 	AssertTrue("the rows are written", SQL_FastQuery(g_DB, sql));
 	AssertTrue("the rows are changed", SQL_FastQuery(g_DB, "UPDATE t SET v = v || 'x'"));

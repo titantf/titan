@@ -136,6 +136,22 @@ describe("auto cross-server chat (#813)", () => {
 		});
 	});
 
+	test("a line that waited over a minute is kept, not sent on", async () => {
+		const sim = await createSimServer(app, { name: "Titan.TF | One" });
+		sim.clockOffset = -(CROSS_CHAT_STALE_MS / 1000 + 5);
+		sim.connect(A, "Alpha");
+		sim.emit("chat.message", A, { global: true, message: "late" });
+		sim.emit("chat.message", A, { crossChat: true, message: "late too" });
+		sim.clockOffset = 0;
+		sim.emit("chat.message", A, { global: true, message: "now" });
+		await sim.flush();
+		expect(await globalByMessage()).toEqual({
+			late: false,
+			"late too": false,
+			now: true,
+		});
+	});
+
 	test("bans and gags of any server also stop the lines, `!gc` included", async () => {
 		const one = await createSimServer(app, { name: "Titan.TF | One" });
 		const two = await createSimServer(app, { name: "Titan.TF | Two" });

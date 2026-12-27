@@ -78,6 +78,14 @@ export const withEditedPost = (
 ): InfiniteData<FeedPage> | undefined =>
 	withChangedPost(data, post.id, (item) => ({ ...item, ...editedPart(post) }));
 
+/** A loaded feed after the viewer turned a post's notifications on or off. */
+export const withSubscription = (
+	data: InfiniteData<FeedPage> | undefined,
+	id: string,
+	subscribed: boolean
+): InfiniteData<FeedPage> | undefined =>
+	withChangedPost(data, id, (post) => ({ ...post, subscribed }));
+
 /** The post after its reply settings, or who reads it, were saved. */
 export const withPostOptions = (
 	post: FeedPost,

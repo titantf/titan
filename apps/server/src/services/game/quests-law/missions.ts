@@ -36,7 +36,7 @@ import {
 
 const MS = 1000;
 
-const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/i;
+const EXCLUDED_FUNCTIONS = /Gift(?!ing_man)|EXPPack|Fragment/i;
 
 /** Legacy `GetRandomItem` rarity roll (1–100). */
 export function rarityFor(roll: number): string {

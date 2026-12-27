@@ -221,3 +221,4 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - The maps (`mvm_ma_ep1_3_v4` to `mvm_ma_ep16b_3_v6`) and their nav meshes are on the FastDL
   (`https://zeus.titan.tf/tf/maps/`) and come down on demand; `game/server/rotations/mvm.txt` is the
   ready MvM rotation. Episode 11's `healthbar11.nut` is inside the map, so it is not here.
+  After a change to that rotation, build and publish the launcher's `maps-mvm` pack again (`apps/desktop/README.md`).

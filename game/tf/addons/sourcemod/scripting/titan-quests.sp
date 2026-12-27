@@ -59,6 +59,7 @@
 
 #include "titan-quests-law/shared.sp"
 #include "titan-quests/globals.sp"
+#include "titan-quests/keep-pure.sp"
 #include "titan-quests/cache.sp"
 #include "titan-quests/group.sp"
 #include "titan-quests/progress.sp"

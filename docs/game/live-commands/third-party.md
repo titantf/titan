@@ -113,14 +113,43 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_rtv` | player |  |  | game/server/plugins/umc |
-| `sm_rockthevote` | player |  |  | game/server/plugins/umc |
+| `sm_rtv` | player |  | Vote for another map | game/server/plugins/umc |
+| `sm_rockthevote` | player |  | Vote for another map | game/server/plugins/umc |
 
 ## Nominations
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_nominate` | player |  |  | game/server/plugins/umc |
+| `sm_nominate` | player |  | Pick a map for the next map vote | game/server/plugins/umc |
+
+## Slender Fortress
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_slender` | player |  | Slender Fortress menu, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sl` | player |  | Slender Fortress menu, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sf2` | player |  | Slender Fortress menu, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slhelp` | player |  | How to play Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sltutorial` | player |  | How to play Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sltuto` | player |  | How to play Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sf2tutorial` | player |  | How to play Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sf2tuto` | player |  | How to play Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slghost` | player |  | Ghost mode on or off while you are out of the round, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_flashlight` | player |  | Flashlight on or off while you are alive in the round, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slpack` | player |  | The boss pack that plays now, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sf2pack` | player |  | The boss pack that plays now, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slnextpack` | player |  | The boss pack that won the vote, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_sf2nextpack` | player |  | The boss pack that won the vote, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slbosslist` | player |  | The bosses that can come, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slviewbosslist` | player |  | The bosses that can come, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slnext` | player |  | Who plays next, with everyone's queue points, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slgroup` | player |  | Make or join a group to play the round together, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slafk` | player |  | [on / off] Wait without a turn in the round, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slsettings` | player |  | Slender Fortress settings, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slhud` | player |  | Pick the new or the old Slender Fortress HUD, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slviewbob` | player |  | View bobbing on or off, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slupdate` | player |  | What is new in Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
+| `sm_slcredits` | player |  | Who made Slender Fortress, on Slender Fortress maps | titantf/Slender-Fortress-Modified-Versions, game/server/plugins/slender/fork.env |
 
 ## Trails Chroma
 

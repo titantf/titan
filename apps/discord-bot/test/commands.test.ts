@@ -283,6 +283,16 @@ describe("link and unlink", () => {
 		expect(notLinked.data.content).toContain("Settings > Connections");
 	});
 
+	test("/unlink tells a banned player that the link stays, and where to appeal", async () => {
+		const { backend, run } = setup();
+		backend.unlink = () =>
+			Promise.reject(new BackendError("backend answered 403", 403));
+		const res = await run(command("unlink", ID.bravo));
+		expect(res.data.flags).toBe(64);
+		expect(res.data.content).toContain("banned");
+		expect(res.data.content).toContain("/banned");
+	});
+
 	test("the owner of a private profile can see their own link", async () => {
 		const { run } = setup();
 		const res = await run(command("link", ID.hidden));

@@ -188,3 +188,10 @@ void Community_ResetClient(int client, bool spawn)
 		Objective_OnRound(g_CommunityState[client]);
 	}
 }
+
+/** The player left: the next one in this slot starts from nothing. */
+void Community_Forget(int client)
+{
+	Objective_ClearState(g_CommunityState[client]);
+	g_iCommunityContribution[client] = 0;
+}

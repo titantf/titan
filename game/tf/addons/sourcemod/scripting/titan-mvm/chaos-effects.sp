@@ -60,12 +60,12 @@ static bool ChaosFx_IsRobot(int client)
 	return IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
 }
 
-/** Effects that stay on the player end with Chaos (conditions run out on their own). */
+/** Effects that stay on the player end with Chaos (conditions run out on their own), also on who is a spectator by now. */
 void ChaosFx_Clear()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (ChaosFx_IsDefender(client))
+		if (IsClientInGame(client) && !IsFakeClient(client))
 		{
 			SetEntityGravity(client, 1.0);
 		}

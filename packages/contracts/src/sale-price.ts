@@ -18,7 +18,7 @@ export function priceOnSale(price: number, sale: number): number {
 	return Math.floor((price * keep + WHOLE / 2) / WHOLE);
 }
 
-const FULL_PRICE = /gift(?!apult)|plus|cheatcode/i;
+const FULL_PRICE = /gift(?!apult|ing_man)|plus|cheatcode/i;
 
 /**
  * Gift cards, Titan+ passes and cheat codes are always sold at the full price

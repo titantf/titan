@@ -90,9 +90,50 @@ void Cache_StepText(int client, const ChallengeSlot slot, char[] task, int taskL
 	Cache_GetString(client, slot.index, "reward", pays, paysLen);
 }
 
+/**
+ * What a reload keeps, by counter key: a streak, or a time that runs, goes on
+ * when another challenge is done or a new one comes.
+ */
+static StringMap s_hKept;
+
+static void Cache_Keep(int client)
+{
+	if (s_hKept == null)
+	{
+		s_hKept = new StringMap();
+	}
+	s_hKept.Clear();
+	TitanObjectiveState st;
+	ChallengeSlot slot;
+	for (int i = 0; i < Cache_Count(client); i++)
+	{
+		g_hSlots[client].GetArray(i, slot, sizeof(slot));
+		Objective_ResumeState(st, slot.st);
+		s_hKept.SetArray(slot.key, st, sizeof(st));
+	}
+	ChallengeObjective o;
+	for (int i = 0; g_hObjectives[client] != null && i < g_hObjectives[client].Length; i++)
+	{
+		g_hObjectives[client].GetArray(i, o, sizeof(o));
+		Objective_ResumeState(st, o.st);
+		s_hKept.SetArray(o.key, st, sizeof(st));
+	}
+}
+
+/** The streak and timers of `key` from before the reload; its rule is the new one. */
+void Cache_Resume(const char[] key, TitanObjectiveState st)
+{
+	TitanObjectiveState before;
+	if (s_hKept.GetArray(key, before, sizeof(before)))
+	{
+		Objective_ResumeState(st, before);
+	}
+}
+
 /** Rebuild every objective of `client` from the snapshot (filters compiled once). */
 void Cache_Load(int client)
 {
+	Cache_Keep(client);
 	Cache_Clear(client);
 	if (!g_bApi || !Challenges_IsHuman(client))
 	{
@@ -145,6 +186,7 @@ void Cache_Load(int client)
 		if (filter != null)
 		{
 			Objective_ReadState(filter, slot.st);
+			Cache_Resume(slot.key, slot.st);
 			if (!Law_CompileFilter(filter, g_Scratch))
 			{
 				Law_ReportUnread("challenge", slot.id, slot.name);

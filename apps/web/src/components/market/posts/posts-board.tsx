@@ -157,7 +157,7 @@ export function PostsBoard({
 						))}
 					</ul>
 					<div className="pt-1">
-						<LoadMore query={query} />
+						<LoadMore query={query} restoreId="posts" />
 					</div>
 				</QueryState>
 			</div>

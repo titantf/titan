@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, type Accent, TEAM_ACCENTS } from "@/lib/accent";
 
-import { useSetAccent } from "./look-sync";
+import { useSetAccent } from "./use-set-look";
 
 /**
  * Accent swatches. `teams` (the rail and the drawer): the four TF2 team

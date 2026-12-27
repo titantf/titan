@@ -241,6 +241,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/admin/users/:id/move",
 		"POST /api/admin/users/:id/move/resume",
 		"POST /api/chemistry/admin/grants",
+		// A guild, with its land and its place on the boards (#3030).
+		"POST /api/guilds/admin/:id/owner",
 		"POST /api/titles/admin/:id/revoke",
 		"PUT /api/admin/users/:id/community-titles/:title",
 		"PUT /api/admin/users/:id/levels/:role",

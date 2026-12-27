@@ -93,6 +93,12 @@ export const banAppealResponse = z.object({
 });
 export type BanAppealResponse = z.infer<typeof banAppealResponse>;
 
+/** `created` is false when an open appeal was already there: `number` is that one. */
+export const banAppealSentResponse = z.object({
+	created: z.boolean(),
+	number: z.number().int(),
+});
+
 export const banAppealReplyResponse = z.object({
 	number: z.number().int(),
 	replyId: z.string(),

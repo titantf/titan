@@ -54,7 +54,10 @@ export interface Backend extends GameBackend, TicketBackend {
 	setSharing: (discordId: string, shared: boolean) => Promise<Sharing>;
 	/** The sharing setting of a Discord account. */
 	sharing: (discordId: string) => Promise<Sharing>;
-	/** Remove the link of a Discord account. True when one existed. */
+	/**
+	 * Remove the link of a Discord account. True when one existed. A banned
+	 * player keeps the link: the backend answers 403.
+	 */
 	unlink: (discordId: string) => Promise<boolean>;
 }
 

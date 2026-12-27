@@ -155,7 +155,20 @@ export async function claimEarnedTiers(
 	weeklySeconds: number
 ): Promise<WeeklyTier[]> {
 	const granted: WeeklyTier[] = [];
-	for (const tier of earnedTiers(weeklySeconds)) {
+	const earned = earnedTiers(weeklySeconds);
+	if (earned.length === 0) {
+		return granted;
+	}
+	// Most reports come after the tiers were claimed: one read says so.
+	const profile = await ProfileModel.findOne(
+		{ userId: ctx.userId },
+		{ weekly: 1 },
+		{ session: ctx.session }
+	).lean<{ weekly?: Partial<Record<WeeklyTier["flag"], unknown>> }>();
+	const open = earned.filter(({ flag }) =>
+		OPEN.includes((profile?.weekly?.[flag] ?? null) as (typeof OPEN)[number])
+	);
+	for (const tier of open) {
 		// biome-ignore lint/performance/noAwaitInLoops: tiers are claimed in order in one transaction
 		if (await claimTier(ctx, steamId, tier)) {
 			granted.push(tier);

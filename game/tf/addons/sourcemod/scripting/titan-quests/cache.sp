@@ -120,6 +120,19 @@ void Cache_OnTrackingUpdated(int client)
 	}
 }
 
+/** The streaks and timers from before a reload, by the slot they were in (keep-pure.sp). */
+static LawState s_KeptState[QUESTS_MAX];
+
+static void Cache_Keep(int client)
+{
+	for (int slot = 0; slot < QUESTS_MAX; slot++)
+	{
+		int index = Quest_Index(client, slot);
+		Keep_Set(slot, g_Quest[index].id);
+		s_KeptState[slot] = g_QuestState[index];
+	}
+}
+
 void Cache_Load(int client)
 {
 	if (!QL_IsHuman(client) || !TitanAPI_IsPlayerLoaded(client))
@@ -138,6 +151,7 @@ void Cache_Load(int client)
 	char id[QUEST_ID_LEN];
 	char key[48];
 	int held = 0;
+	Cache_Keep(client);
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
 	{
 		int index = Quest_Index(client, slot);
@@ -163,6 +177,11 @@ void Cache_Load(int client)
 			TitanAPI_SanitizeRemoteText(g_Quest[index].description, QUEST_DESC_LEN);
 			Cache_GetString(client, slot, "code", g_Quest[index].code, 64);
 			Cache_CompileFilter(client, slot);
+			int before = Keep_Find(id);
+			if (before != -1)
+			{
+				g_QuestState[index] = s_KeptState[before];
+			}
 		}
 		g_Quest[index].goal = Cache_GetInt(client, "quests.items.%d.%s", slot, "goal", 1);
 		if (g_Quest[index].goal < 1)

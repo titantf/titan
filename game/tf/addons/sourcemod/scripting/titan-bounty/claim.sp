@@ -9,6 +9,15 @@
 
 static int s_ClaimVictim[MAXPLAYERS + 1];   // killer → userid of the victim being claimed
 
+/** The claim never reached titan.tf: nobody was paid and the bounty is still open. */
+static void Claim_TellUnsent(int killer, int victim)
+{
+	char money[24], name[TITAN_CHAT_NAME_BYTES];
+	Casino_Money(g_OpenCents[victim], money, sizeof(money));
+	Casino_Name(victim, name, sizeof(name));
+	Casino_Reply(killer, "titan.tf cannot be reached. The $%s bounty on %s%s stays open.", money, name, CASINO_WHITE);
+}
+
 /** `players.look` class names, by TFClassType. */
 static const char s_ClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
@@ -57,6 +66,10 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	{
 		s_ClaimVictim[killer] = GetClientUserId(victim);
 	}
+	else
+	{
+		Claim_TellUnsent(killer, victim);
+	}
 }
 
 void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
@@ -68,7 +81,7 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 	}
 	if (result == null || (status != TitanEvent_Applied && status != TitanEvent_Duplicate))
 	{
-		// NO_BOUNTY (already claimed), victim left, offline: nothing to show.
+		// NO_BOUNTY (already claimed), victim left: nothing to show.
 		if (pendingVictim > 0)
 		{
 			g_ClaimPending[pendingVictim] = false;
@@ -76,6 +89,10 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 			{
 				g_OpenCents[pendingVictim] = 0;
 				TitanAPI_RefreshPlayer(pendingVictim, "bounty");
+			}
+			else if (status == TitanEvent_Expired)
+			{
+				Claim_TellUnsent(killer, pendingVictim);
 			}
 		}
 		return;

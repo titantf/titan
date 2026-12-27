@@ -28,7 +28,7 @@ const LINK = "underline underline-offset-2";
 
 function Fact({ children, label }: { children: ReactNode; label: string }) {
 	return (
-		<div className="min-w-0 bg-card px-4 py-3">
+		<div className="min-w-0 px-4 py-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="break-words font-semibold tabular-nums">{children}</dd>
 		</div>
@@ -39,7 +39,7 @@ function Fact({ children, label }: { children: ReactNode; label: string }) {
 function Facts({ run }: { run: MissionRunDetail }) {
 	const { creditGrade, lostTries, seconds, server, stars, tries, waves } = run;
 	return (
-		<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/60 sm:grid-cols-4">
+		<dl className="grid grid-cols-2 rounded-xl bg-card sm:grid-cols-4">
 			{seconds === null ? null : (
 				<Fact label={run.status === "older" ? "Whole run" : "Time"}>
 					{missionTime(seconds, run.exact)}

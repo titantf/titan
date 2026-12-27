@@ -66,12 +66,12 @@ const page =
 	});
 
 /** No tickets yet, and nothing sent in. */
-export const ticketsNone = page(() => ({ balance: 0, earned: 0, spent: 0 }), {
+const ticketsNone = page(() => ({ balance: 0, earned: 0, spent: 0 }), {
 	"/api/commerce/ledger": () => ({ items: [], nextCursor: null }),
 });
 
 /** Enough for two redemptions, with Titan+ still on. */
-export const ticketsReady = page(() => ({
+const ticketsReady = page(() => ({
 	balance: 23,
 	earned: 33,
 	pending: TICKETS_WAITING(),
@@ -79,7 +79,7 @@ export const ticketsReady = page(() => ({
 	spent: 10,
 }));
 
-export const ticketsLifetime = page(() => ({
+const ticketsLifetime = page(() => ({
 	balance: 3,
 	earned: 13,
 	pending: TICKETS_WAITING(),
@@ -87,3 +87,10 @@ export const ticketsLifetime = page(() => ({
 	plusUntil: "9999-12-31T00:00:00.000Z",
 	spent: 10,
 }));
+
+/** The sets, by the name that `SHOT_FIXTURES` asks for. */
+export const ticketSets = {
+	"tickets-lifetime": ticketsLifetime,
+	"tickets-none": ticketsNone,
+	"tickets-ready": ticketsReady,
+};

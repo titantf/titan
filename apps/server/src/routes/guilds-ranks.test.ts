@@ -18,6 +18,7 @@ import {
 } from "./guilds-test-kit";
 
 const {
+	BanModel,
 	GuildMemberModel,
 	GuildModel,
 	GuildPendingModel,
@@ -308,7 +309,58 @@ describe("guild page and leaderboard", () => {
 	});
 });
 
-describe("staff rename and disband", () => {
+describe("staff rename, new owner and disband", () => {
+	test("a new owner: only an admin, and only while the owner is banned for good", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const path = `/admin/${guild.id}/owner`;
+		const body = { reason: "owner banned", userId: officer.id };
+		const mod = await makeUser({ role: "mod" });
+		expect((await call("POST", path, mod, { body })).status).toBe(403);
+		const admin = await makeUser({ role: "admin" });
+		const early = await call("POST", path, admin, { body });
+		expect(await errorCode(early)).toBe("OWNER_NOT_BANNED");
+
+		const banOf = (user: TestUser) => ({
+			bannedById: admin.id,
+			createdAt: new Date(),
+			lengthSeconds: 0,
+			permanent: true,
+			reason: "cheating",
+			steamId: user.steamId,
+			userId: user.id,
+		});
+		await BanModel.create([banOf(owner), banOf(member)]);
+		const toBanned = await call("POST", path, admin, {
+			body: { ...body, userId: member.id },
+		});
+		expect(await errorCode(toBanned)).toBe("MEMBER_BANNED");
+		const toOwner = await call("POST", path, admin, {
+			body: { ...body, userId: owner.id },
+		});
+		expect(await errorCode(toOwner)).toBe("ALREADY_OWNER");
+		expect(await rankOf(owner)).toBe("owner");
+
+		expect((await call("POST", path, admin, { body })).status).toBe(200);
+		expect(await rankOf(officer)).toBe("owner");
+		expect(await rankOf(owner)).toBe("officer");
+		const stored = await GuildModel.findById(guild.id).lean<{
+			ownerId: unknown;
+		}>();
+		expect(String(stored?.ownerId)).toBe(officer.id);
+		expect(
+			await ServerLogModel.countDocuments({
+				actorId: admin.id,
+				message: { $regex: "gave guild" },
+			})
+		).toBe(1);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: officer.id,
+				type: "guild.owner",
+			})
+		).toBe(1);
+	});
+
 	test("rename needs mod and a reason, and is written to the staff log", async () => {
 		const owner = await makeUser();
 		const guild = await createGuild(owner);

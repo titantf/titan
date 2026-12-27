@@ -55,6 +55,9 @@ void Fast_Init()
 	HookEvent("mvm_wave_failed", Event_FastFailed, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", Event_FastRestore, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_reset_stats", Event_FastReset, EventHookMode_PostNoCopy);
+	HookEvent("player_team", Event_FastTeam);
+	AddCommandListener(Command_FastJoinTeam, "jointeam");
+	AddCommandListener(Command_FastJoinTeam, "autoteam");
 }
 
 bool Fast_On()
@@ -215,6 +218,68 @@ static void Fast_Pay(int client)
 	{
 		g_bFastGiven = true;
 		SetEntProp(client, Prop_Send, "m_nCurrency", cash + bonus);
+	}
+}
+
+static bool g_bFastTeamAsked[MAXPLAYERS + 1]; // a jointeam of this tick is looked at in the next frame
+
+/**
+ * TF2 sets the cash of everyone who joins RED afresh, also of a player who comes back from the spectators:
+ * the bonus is not in it any more. A new player gets it when they spawn.
+ */
+public void Event_FastTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client == 0 || event.GetBool("disconnect") || event.GetInt("team") != view_as<int>(TFTeam_Red))
+	{
+		return;
+	}
+	g_bFastPaid[client] = false;
+	if (event.GetInt("oldteam") != 0)
+	{
+		RequestFrame(Frame_FastPay, GetClientUserId(client));
+	}
+}
+
+public void Frame_FastPay(any userid)
+{
+	Fast_Pay(GetClientOfUserId(userid));
+}
+
+/** "jointeam red" on RED changes no team, but TF2 sets the cash afresh then too. */
+public Action Command_FastJoinTeam(int client, const char[] command, int argc)
+{
+	if (client < 1 || g_bFastTeamAsked[client] || Fast_BonusIn(client) <= 0 || !Mvm_IsHuman(client)
+		|| GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	{
+		return Plugin_Continue;
+	}
+	g_bFastTeamAsked[client] = true;
+	DataPack pack = new DataPack();
+	pack.WriteCell(client);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(GetEntProp(client, Prop_Send, "m_nCurrency"));
+	RequestFrame(Frame_FastJoinTeam, pack);
+	return Plugin_Continue;
+}
+
+public void Frame_FastJoinTeam(DataPack pack)
+{
+	pack.Reset();
+	int client = pack.ReadCell();
+	int userid = pack.ReadCell();
+	int before = pack.ReadCell();
+	delete pack;
+	g_bFastTeamAsked[client] = false;
+	if (GetClientOfUserId(userid) != client || !Mvm_IsHuman(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	{
+		return;
+	}
+	int bonus = Fast_BonusIn(client);
+	if (bonus > 0 && before - GetEntProp(client, Prop_Send, "m_nCurrency") >= bonus)
+	{
+		g_bFastPaid[client] = false;
+		Fast_Pay(client);
 	}
 }
 

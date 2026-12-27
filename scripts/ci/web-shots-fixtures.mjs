@@ -7,6 +7,7 @@
 
 import { age } from "./web-shots-age.mjs";
 import { avatarCrowd } from "./web-shots-avatar-crowd.mjs";
+import { backAnswers } from "./web-shots-back.mjs";
 import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
@@ -59,11 +60,7 @@ import { styles } from "./web-shots-styles.mjs";
 import { MIXED_LOOK, theme } from "./web-shots-theme.mjs";
 import { designer } from "./web-shots-theme-designer.mjs";
 import { themeSeen } from "./web-shots-theme-seen.mjs";
-import {
-	ticketsLifetime,
-	ticketsNone,
-	ticketsReady,
-} from "./web-shots-tickets.mjs";
+import { ticketSets } from "./web-shots-tickets.mjs";
 import { tournament } from "./web-shots-tournament.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
@@ -379,6 +376,7 @@ export const FIXTURES = {
 	"age-none": age(TEST_VIEWER, "16plus"),
 	"age-under18": age(TEST_VIEWER, "under18"),
 	"avatar-crowd": avatarCrowd(TEST_VIEWER),
+	"back-answers": backAnswers(TEST_VIEWER),
 	bank: bank(TEST_VIEWER),
 	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
@@ -454,9 +452,7 @@ export const FIXTURES = {
 	"theme-mixed": theme(TEST_VIEWER, inventory, MIXED_LOOK),
 	"theme-seen": themeSeen(TEST_VIEWER),
 	tickets: tickets(TEST_VIEWER),
-	"tickets-lifetime": ticketsLifetime,
-	"tickets-none": ticketsNone,
-	"tickets-ready": ticketsReady,
+	...ticketSets,
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	tournament: tournament(TEST_VIEWER),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),

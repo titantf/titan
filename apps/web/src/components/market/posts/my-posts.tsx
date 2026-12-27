@@ -138,7 +138,7 @@ export function MyPosts({ initial }: { initial?: TradePostPage }) {
 					))}
 				</ul>
 				<div className="pt-1">
-					<LoadMore query={query} />
+					<LoadMore query={query} restoreId="my-posts" />
 				</div>
 			</QueryState>
 		</div>

@@ -147,7 +147,15 @@ export function BothTrades({
 			empty
 		);
 	}
+	const loaded = [trades.data?.pages ?? [], posts.query.data?.pages ?? []];
 	const more = {
+		// Both load together: the one with more pages says how far it got.
+		data: {
+			pages: loaded.reduce<readonly unknown[]>(
+				(most, pages) => (pages.length > most.length ? pages : most),
+				[]
+			),
+		},
 		fetchNextPage: () => {
 			if (tf2More) {
 				trades.fetchNextPage();
@@ -179,7 +187,7 @@ export function BothTrades({
 				))}
 			</ul>
 			<div className="pt-1">
-				<LoadMore query={more} />
+				<LoadMore query={more} restoreId="both" />
 			</div>
 		</div>
 	);

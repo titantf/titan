@@ -130,6 +130,26 @@ export async function loadCommunitySection(ctx: SectionLoadCtx) {
 	};
 }
 
+/**
+ * The player's new part in the game. After the end of the week the game may
+ * show the next one already, so it asks for the part of that one instead.
+ */
+function showPart(
+	ctx: EventCtx,
+	week: { expiresAt: Date; overtime?: unknown },
+	part: Parameters<typeof ownOvertimePoints>[0]
+): void {
+	const steamId = ctx.steamId as string;
+	if (week.expiresAt.getTime() <= ctx.occurredAt.getTime()) {
+		ctx.touch(steamId, "community");
+		return;
+	}
+	ctx.hot(steamId, "community.contribution", Math.floor(part.points));
+	if (week.overtime) {
+		ctx.hot(steamId, "community.overtimePoints", ownOvertimePoints(part));
+	}
+}
+
 /** `community:<weekId>` handler. */
 export async function applyCommunityCounters(
 	ctx: EventCtx,
@@ -156,8 +176,8 @@ export async function applyCommunityCounters(
 						{ session: ctx.session }
 					).lean()
 				: null;
-		// Points earned before the week expired still count when flushed late.
-		if (!week || week.expiresAt.getTime() <= ctx.occurredAt.getTime()) {
+		// Points made before the week ended count when they are sent after it.
+		if (!week || week.expiresAt.getTime() <= window.from.getTime()) {
 			ignored.push(entry.key);
 			continue;
 		}
@@ -200,17 +220,8 @@ export async function applyCommunityCounters(
 					upsert: true,
 				}
 			).lean();
-		ctx.hot(
-			steamId,
-			"community.contribution",
-			Math.floor(contribution?.points ?? 0)
-		);
-		if (week.overtime && contribution) {
-			ctx.hot(
-				steamId,
-				"community.overtimePoints",
-				ownOvertimePoints(contribution)
-			);
+		if (contribution) {
+			showPart(ctx, week, contribution);
 		}
 		const weekKey = String(week._id);
 		ctx.afterCommit(async () => {

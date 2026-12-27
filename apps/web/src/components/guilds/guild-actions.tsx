@@ -41,6 +41,10 @@ const StaffRename = dynamic(
 	() => import("./guild-staff-actions").then((m) => m.StaffRename),
 	{ loading: () => null }
 );
+const StaffNewOwner = dynamic(
+	() => import("./guild-staff-actions").then((m) => m.StaffNewOwner),
+	{ loading: () => null }
+);
 const StaffDisband = dynamic(
 	() => import("./guild-staff-actions").then((m) => m.StaffDisband),
 	{ loading: () => null }
@@ -224,6 +228,7 @@ export function GuildActions({ detail }: { detail: Detail }) {
 		buttons.push(<StaffRename detail={detail} key="staff-rename" />);
 	}
 	if (viewer.staff.disband) {
+		buttons.push(<StaffNewOwner detail={detail} key="staff-owner" />);
 		buttons.push(<StaffDisband detail={detail} key="staff-disband" />);
 	}
 	if (buttons.length === 0) {

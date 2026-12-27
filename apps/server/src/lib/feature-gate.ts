@@ -9,6 +9,7 @@ import { HttpError } from "./errors";
 // featureOn (game player jobs) must not, or a test file with its own
 // database is already connected to the shared one.
 import type { AppEnv } from "./http";
+import { tagRoute } from "./route-meta";
 
 /** The env flags that hold a restored feature off (see apps/server/.env.schema). */
 export type FeatureFlag =
@@ -30,11 +31,17 @@ export const heldOffBy = (path: string): FeatureFlag | undefined =>
 			(path === mount || path.startsWith(`${mount}/`)) && !featureOn(flag)
 	)?.[1];
 
-/** Middleware: 404 for every request under the mount while `flag` is off. */
+/**
+ * Middleware: 404 for every request under the mount while `flag` is off. Such a
+ * mount also stays out of the API reference until its gate is taken away.
+ */
 export const featureGate = (flag: FeatureFlag) =>
-	createMiddleware<AppEnv>(async (_c, next) => {
-		if (!featureOn(flag)) {
-			throw new HttpError(404, "FEATURE_OFF", "Not found");
-		}
-		await next();
-	});
+	tagRoute(
+		createMiddleware<AppEnv>(async (_c, next) => {
+			if (!featureOn(flag)) {
+				throw new HttpError(404, "FEATURE_OFF", "Not found");
+			}
+			await next();
+		}),
+		{ kind: "flag", listed: false }
+	);

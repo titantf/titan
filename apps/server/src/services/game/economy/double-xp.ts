@@ -17,7 +17,7 @@ import type { XpBoostInput } from "../core/rewards";
 import type { ClientSession, ObjectId } from "../core/types";
 
 /** XP that is a fixed amount written on an item, as on the website. */
-const FIXED_REASONS: ReadonlySet<string> = new Set(["expPack"]);
+export const FIXED_REASONS: ReadonlySet<string> = new Set(["expPack"]);
 
 /**
  * The player's Double XP code at `at` (from its start up to, not including,

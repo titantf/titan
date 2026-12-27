@@ -84,7 +84,7 @@ export function settle(id: ModeId): {
 /**
  * The account value this browser last took in or saved (localStorage), so
  * the account's mode is brought in only when it changes on another device,
- * never over a pick made here (components/site/look-sync.tsx).
+ * never over a pick made here (components/site/account-look.tsx).
  */
 export const ACCOUNT_MODE_KEY = "titan-account-mode";
 

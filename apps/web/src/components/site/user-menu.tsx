@@ -49,7 +49,6 @@ import type { Me } from "@/lib/types";
 import { CustomiseRow } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
-import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
 import {
 	MENU_ROW,
@@ -65,6 +64,7 @@ import {
 	ThemeSnowRow,
 	ThemeSubmenu,
 } from "./theme-options";
+import { useSetAccent } from "./use-set-look";
 
 const AvatarPicker = dynamic(
 	() => import("@/components/flair/avatar-picker").then((m) => m.AvatarPicker),

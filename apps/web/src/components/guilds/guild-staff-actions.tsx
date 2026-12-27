@@ -1,9 +1,10 @@
 "use client";
 
-// Staff tools on a guild page: rename (mod) and disband (admin). The server
+// Staff tools on a guild page: rename (mod), a new owner and disband (admin). The server
 // checks the role again (requireRole) and writes the staff log.
 import type { GuildDetail } from "@hype/contracts/guilds";
 import {
+	GUILD_RANK_LABELS,
 	normalizeGuildName,
 	normalizeGuildTag,
 } from "@hype/contracts/guilds-limits";
@@ -11,6 +12,7 @@ import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -23,6 +25,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { SimpleSelect } from "@/components/admin/simple-select";
 import {
 	MIN_REASON_LENGTH,
 	ReasonDialog,
@@ -140,6 +143,113 @@ export function StaffRename({ detail }: { detail: Detail }) {
 						</Button>
 						<Button busy={rename.isPending} type="submit">
 							Rename
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+const OWNER = GUILD_RANK_LABELS.owner;
+
+/** Staff: the guild of an owner who is banned for good goes to a member (#3030). */
+export function StaffNewOwner({ detail }: { detail: Detail }) {
+	const form = useFormErrors();
+	const { guild, members } = detail;
+	const [open, setOpen] = useState(false);
+	const [userId, setUserId] = useState("");
+	const [reason, setReason] = useState("");
+	const give = useGuildAction(
+		() =>
+			api.post(`/api/guilds/admin/${guild.id}/owner`, {
+				reason: reason.trim(),
+				userId,
+			}),
+		{
+			onDone: () => {
+				setOpen(false);
+				setUserId("");
+				setReason("");
+			},
+			success: `The guild has a new ${OWNER}.`,
+		}
+	);
+	const options = members
+		.filter((m) => m.rank !== "owner")
+		.map((m) => ({
+			label: `${m.name} (${GUILD_RANK_LABELS[m.rank]})`,
+			value: m.userId,
+		}));
+	if (options.length === 0) {
+		return null;
+	}
+	return (
+		<Dialog onOpenChange={setOpen} open={open}>
+			<DialogTrigger render={<Button size="sm" variant="outline" />}>
+				New {OWNER} (staff)
+			</DialogTrigger>
+			<DialogContent>
+				<form
+					className="space-y-4"
+					noValidate
+					onSubmit={form.onSubmit(
+						() => give.mutate(),
+						() => ({
+							"staff-owner-member": userId ? null : "Pick a member.",
+							"staff-owner-reason":
+								reason.trim().length >= MIN_REASON_LENGTH
+									? null
+									: "Give a reason for the audit log.",
+						})
+					)}
+				>
+					<DialogHeader>
+						<DialogTitle>New {OWNER} (staff)</DialogTitle>
+						<DialogDescription>
+							Only works while the {OWNER} is banned for good. They stay in the
+							guild as an {GUILD_RANK_LABELS.officer}.
+						</DialogDescription>
+					</DialogHeader>
+					<Field>
+						<FieldLabel htmlFor="staff-owner-member">Member</FieldLabel>
+						<SimpleSelect
+							className="w-full"
+							id="staff-owner-member"
+							onChange={(value) => {
+								setUserId(value);
+								form.clear("staff-owner-member");
+							}}
+							options={options}
+							value={userId}
+						/>
+						{form.error("staff-owner-member")}
+					</Field>
+					<Field>
+						<FieldLabel htmlFor="staff-owner-reason">Reason</FieldLabel>
+						<Textarea
+							id="staff-owner-reason"
+							maxLength={500}
+							onChange={(e) => {
+								setReason(e.target.value);
+								form.clear("staff-owner-reason");
+							}}
+							rows={3}
+							value={reason}
+							{...form.invalid("staff-owner-reason")}
+						/>
+						{form.error("staff-owner-reason")}
+					</Field>
+					<DialogFooter>
+						<Button
+							onClick={() => setOpen(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
+						</Button>
+						<Button busy={give.isPending} type="submit">
+							Give the guild
 						</Button>
 					</DialogFooter>
 				</form>

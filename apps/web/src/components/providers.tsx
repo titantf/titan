@@ -19,6 +19,7 @@ import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { leaveForBanned } from "@/lib/ban-lockout";
 import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { setItemSlots } from "@/lib/item-slots";
+import { holdPage } from "@/lib/left-account";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import {
 	type ErrorEffects,
@@ -197,6 +198,10 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 				// A ban landed (#835): the whole page goes to the ban page.
 				if (leaveForBanned(error)) {
 					return;
+				}
+				if (isUnauthorized(error)) {
+					// The toast below says so: do not reload it away.
+					holdPage();
 				}
 				applyEffects(
 					mutationErrorEffects(error, {
