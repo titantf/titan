@@ -11,13 +11,14 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 
 import { PageContainer } from "@/components/site/page-header";
+import { SignInLink } from "@/components/site/sign-in-link";
+import { useIsSample } from "@/components/site/skullet";
 import { ItemCounter } from "@/components/stats/item-counter";
 import { useLimitedOffers } from "@/components/supply/hooks";
 import type { MarketSection } from "@/config/market-sections";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 import { livePoll } from "@/lib/query-policy";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
 	clearedFilters,
@@ -107,7 +108,9 @@ function MarketDialogs({
  *
  * Nothing here moves credits or items: the grid and the shelves only read,
  * and every buy, sell and trade goes through the market's and the Supply
- * Store's own routes from their dialogs.
+ * Store's own routes from their dialogs. The loading screen draws the tabs, the
+ * tape's place and the title itself (market-title.tsx), so its sample starts
+ * under them.
  */
 export function MarketBrowser({
 	initialView,
@@ -125,6 +128,7 @@ export function MarketBrowser({
 	initialLimited?: SupplyPage;
 }) {
 	const t = useT();
+	const sample = useIsSample();
 	const { data: me } = useMe();
 	const { view, update } = useMarketView(initialView);
 	const [sellOpen, setSellOpen] = useState(false);
@@ -176,18 +180,19 @@ export function MarketBrowser({
 			{t("Sell")}
 		</Button>
 	) : (
-		<Button
-			nativeButton={false}
-			render={<a href={steamSignInUrl("/market")} />}
-		>
+		<Button nativeButton={false} render={<SignInLink callbackURL="/market" />}>
 			{t("Sign in to sell")}
 		</Button>
 	);
 
-	return (
-		<PageContainer>
-			<MarketTabs inPlace={{ onTab: setTab, view }} />
-			<MarketTicker sales={pulse.data?.ticker ?? []} />
+	const parts = (
+		<>
+			{sample ? null : (
+				<>
+					<MarketTabs inPlace={{ onTab: setTab, view }} />
+					<MarketTicker sales={pulse.data?.ticker ?? []} />
+				</>
+			)}
 			<MarketHeader
 				facts={pulse.data?.facts ?? null}
 				limited={limitedLive > 0 ? limitedLive : null}
@@ -250,6 +255,7 @@ export function MarketBrowser({
 				sellShown={sellShown}
 				signedIn={signedIn}
 			/>
-		</PageContainer>
+		</>
 	);
+	return sample ? parts : <PageContainer>{parts}</PageContainer>;
 }

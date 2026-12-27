@@ -1,7 +1,8 @@
 // titan-hop: `!hop` / `!servers` / `!serverhop` menus. Every step asks the
 // shared list first (cache.sp refreshes it when it is older than
 // HOP_REFRESH_SECONDS), then draws from it:
-//   top        Recommended, By region, By mode, Favourites (when allowed), partner rows
+//   top        Recommended, By region, By mode, Favourites (when allowed), Who wants to
+//              play what (titan-players/party_wants.sp, #2202), partner rows
 //              (partners.sp: Renown for MvM, also listed under By mode > its mode)
 //   lists      "[HK] name · map · players/slots" with (you're here) / (full) /
 //              (password) marks (globals.sp Hop_RowText); the current, full and
@@ -123,6 +124,10 @@ void Menu_ShowTop(int client)
 	{
 		menu.AddItem("fav", "Favourites");
 	}
+	if (CommandExists("sm_wants"))
+	{
+		menu.AddItem("wants", "Who wants to play what");
+	}
 	Partners_AddRows(menu, "");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -156,6 +161,10 @@ public int Menu_TopHandler(Menu menu, MenuAction action, int client, int item)
 		else if (StrEqual(info, "fav"))
 		{
 			Menu_Show(client, HopView_Favorites, "");
+		}
+		else if (StrEqual(info, "wants"))
+		{
+			FakeClientCommand(client, "sm_wants");
 		}
 	}
 	return 0;

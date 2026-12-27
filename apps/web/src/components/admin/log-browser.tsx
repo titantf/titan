@@ -7,7 +7,6 @@ import {
 	type ServerLogSort,
 	type ServerLogStatus,
 } from "@hype/contracts/admin";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -35,6 +34,7 @@ import {
 import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/lib/types";
@@ -177,7 +177,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 			) : null}
 			{rows.length > 0 ? (
 				<div className="overflow-hidden rounded-xl bg-card">
-					<StackTable stack="5xl">
+					<StackTable aria-label="Staff log" stack="5xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead className="w-16">ID</TableHead>
@@ -238,17 +238,13 @@ export function LogBrowser({ actor }: { actor?: string }) {
 					</StackTable>
 				</div>
 			) : null}
-			{logs.hasNextPage ? (
-				<div className="flex justify-center">
-					<Button
-						disabled={logs.isFetchingNextPage}
-						onClick={() => logs.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
+			{logs.isSuccess ? (
+				<InfiniteEnd
+					count={rows.length}
+					noun="log lines"
+					query={logs}
+					skeletonClassName="h-10 rounded-lg"
+				/>
 			) : null}
 		</div>
 	);

@@ -16,6 +16,7 @@ import type { BirthdayGiftReturnReason } from "@hype/contracts/birthday-gifts";
 import { BirthdayGiftModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
 	type GiftDoc,
@@ -150,9 +151,14 @@ export async function returnOrphanedGifts(
 					returnGift(gift._id, "account_gone", now, session)
 				);
 				returned += done ? 1 : 0;
-			} catch {
+			} catch (error) {
 				// Left wrapped: the next run tries again.
 				failed += 1;
+				logEvent(
+					"warn",
+					{ action: "birthday.return_failed", giftId: String(gift._id) },
+					error
+				);
 			}
 		}
 	}

@@ -136,14 +136,14 @@ export function announceExplosion(exploded: SafeDoc, next: SafeDoc) {
 		description:
 			"The safe could not be unlocked in time by anyone. It has been blown into pieces. Maybe we could retrieve the loot next time.",
 		title: `Safe #${exploded.number} Exploded`,
-		url: siteUrl("/casino/breakthesafe"),
+		url: siteUrl("/arcade/breakthesafe"),
 	});
 	announce({
 		color: 0x1f_de_a7,
 		description:
 			"A new safe has spawned. Earn lucky coins by playing on the servers and attempt as many number codes as you can to unlock the safe and retrieve the loot before it explodes!",
 		title: `Safe #${next.number} Spawned`,
-		url: siteUrl("/casino/breakthesafe"),
+		url: siteUrl("/arcade/breakthesafe"),
 	});
 }
 
@@ -271,7 +271,7 @@ export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 				color: 0x1f_de_a7,
 				description: `${name} has unlocked the ${ordinal(won.number)} safe containing ${safeLoot(won)}!`,
 				title: `Safe #${won.number} Unlocked`,
-				url: siteUrl("/casino/breakthesafe"),
+				url: siteUrl("/arcade/breakthesafe"),
 			}),
 		won,
 	};
@@ -410,7 +410,7 @@ export async function safeReport() {
 		color: 0x4b_de_ff,
 		description: `The ${ordinal(safe.number)} safe currently has ${safeLoot(safe)} with a total of ${safe.attemptCount.toLocaleString("en-US")} unlock attempts.`,
 		title: "Safe Report",
-		url: siteUrl("/casino/breakthesafe"),
+		url: siteUrl("/arcade/breakthesafe"),
 	});
 	return safe;
 }

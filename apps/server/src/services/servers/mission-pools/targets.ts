@@ -4,6 +4,7 @@
 // up: the missions of the pool stay the same.
 import {
 	type MissionPoolPlaces,
+	type MissionPoolPlacesBody,
 	type MissionTarget,
 	type MissionTargetRow,
 	missionTargetKey,
@@ -16,7 +17,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { badRequest } from "../../../lib/errors";
+import { badRequest, HttpError } from "../../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "../format";
 import { liveHostnames } from "../live-names";
 import type { LogSave, MayChange } from "../templates/shared";
@@ -26,7 +27,7 @@ import {
 	poolOfTarget,
 	serversWithTemplate,
 } from "./lookup";
-import { missionPoolGone } from "./shared";
+import { MISSION_POOL_PLACES_CHANGED, missionPoolGone } from "./shared";
 
 type Session = mongoose.ClientSession;
 
@@ -133,13 +134,28 @@ async function knownTargets(session: Session) {
 	return out;
 }
 
+const keysOf = (places: MissionPoolPlaces) =>
+	new Set(targetsOf(places).map(missionTargetKey));
+
+/** The save names the whole list, so one from an old page would undo others. */
+function assertSeen(had: ReadonlySet<string>, was: MissionPoolPlaces): void {
+	const seen = keysOf(was);
+	if (seen.size !== had.size || [...seen].some((key) => !had.has(key))) {
+		throw new HttpError(
+			409,
+			MISSION_POOL_PLACES_CHANGED.code,
+			"Somebody changed where this pool plays. Look again and save once more."
+		);
+	}
+}
+
 /**
  * Set where a pool plays, as a whole. `mayChange` gets the servers whose
  * missions this changes and throws to refuse (staff limited to some servers).
  */
 export const setMissionPoolTargets = (
 	id: string,
-	places: MissionPoolPlaces,
+	places: MissionPoolPlacesBody,
 	log: LogSave,
 	mayChange?: MayChange
 ): Promise<void> =>
@@ -148,6 +164,10 @@ export const setMissionPoolTargets = (
 		const pool = pools.find((other) => String(other._id) === id);
 		if (!pool) {
 			throw missionPoolGone();
+		}
+		const had = keysOf(placesOf(pool));
+		if (places.was) {
+			assertSeen(had, places.was);
 		}
 		const known = await knownTargets(session);
 		const wanted = new Map(
@@ -162,7 +182,6 @@ export const setMissionPoolTargets = (
 				);
 			}
 		}
-		const had = new Set(targetsOf(placesOf(pool)).map(missionTargetKey));
 		const on = [...wanted.values()].filter(
 			(target) => !had.has(missionTargetKey(target))
 		);

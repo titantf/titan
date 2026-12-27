@@ -63,6 +63,7 @@ function DealRow({
 			>
 				{/* The offer's item opens its preview card, as on the store page. */}
 				<ItemTile
+					beside={main?.name === offer.title ? "name" : undefined}
 					className="cursor-[inherit]"
 					item={main ?? null}
 					size={40}

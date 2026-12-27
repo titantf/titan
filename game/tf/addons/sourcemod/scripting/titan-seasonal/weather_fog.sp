@@ -9,7 +9,7 @@
 // map's fog is never changed, so players with `snow` off keep the map's look,
 // and turning it off, another weather or the end of the weather puts that look
 // back. The fog is thin on purpose (at most 30% at any distance), so nobody can
-// hide in it.
+// hide in it. Slender maps have none of ours: there the bosses see as far as a player's fog (Fog_MapKeeps).
 //
 // The storm's lightning is the storm fog itself: every 25 to 55 seconds (in a mix or a preset
 // more or less often) its colour glides a little brighter over 1.2 s and back over 1.2 s (the client
@@ -85,6 +85,14 @@ void Fog_OnClientDisconnect(int client)
 WeatherType Fog_Look()
 {
 	return s_eFogLook;
+}
+
+/** This map keeps its own fog: no fog of a theme or a weather. */
+bool Fog_MapKeeps()
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	return Theme_KeepsMapFog(map);
 }
 
 /** The env_fog_controller named `name`, or -1. */
@@ -287,7 +295,7 @@ static bool Fog_Stormy()
 void Fog_Preview(int client, ThemeId theme)
 {
 	Fog_PreviewEnd();
-	if (theme != Theme_None && Theme_HasFog(theme))
+	if (theme != Theme_None && Theme_HasFog(theme) && !Fog_MapKeeps())
 	{
 		Fog_Make(Weather_Theme, theme, FOG_PREVIEW_NAME); // no room for it: a preview without fog
 	}

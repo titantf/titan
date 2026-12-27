@@ -35,7 +35,7 @@ import { poolOf } from "./drop-pool";
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
 import { rollPaint } from "./found-paint";
-import { takeGoldenKey } from "./golden-key";
+import { assertNoGoldenKey, takeGoldenKey } from "./golden-key";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { endCopy } from "./item-gateway";
 import {
@@ -102,6 +102,18 @@ export function chestDropFilter(
 	return null;
 }
 
+/**
+ * True for a chest that can roll the next rarity. A Legendary chest has none:
+ * its next rarity is Legendary again, so it has one pool and no upgrade (#2419).
+ */
+export function rollsNextRarity(chest: {
+	function?: string | null;
+	quality?: string | null;
+}): boolean {
+	const quality = chest.quality ?? "Common";
+	return rollsRarity(chest.function) && nextRarity(quality) !== quality;
+}
+
 /** What `openChest` grants for a roll. */
 interface GrantedRoll {
 	/** The paint a paintable item came out with (#309). */
@@ -151,7 +163,7 @@ async function rollChest(
 ): Promise<GrantedRoll> {
 	// rand(1, 100) > 97
 	const upgraded =
-		rollsRarity(chest.function) && randomInt(1, 101) > CHEST_UPGRADE_THRESHOLD;
+		rollsNextRarity(chest) && randomInt(1, 101) > CHEST_UPGRADE_THRESHOLD;
 	const filter = chestDropFilter(chest, upgraded);
 	if (!filter) {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
@@ -242,6 +254,9 @@ export function openChest(
 		assertNotCollectable(chest, "chest");
 		assertNotWrapped(row, "opened");
 		assertCapsuleReady(chest.function, row);
+		if (origin.auto) {
+			await assertNoGoldenKey(owner, session);
+		}
 		const capsule = chest.function === TIME_CAPSULE_FUNCTION;
 		let roll = await rollChest(chest, session, row);
 		const second = capsule ? await rollChest(chest, session, row) : null;

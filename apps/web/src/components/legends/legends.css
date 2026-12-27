@@ -240,24 +240,31 @@
 	/*
 	 * The seven, standing in a row in front of the gate. Phones: a row under
 	 * the buttons. Wide screens: on the right, feet on the hero's floor.
+	 * Their pictures are all as tall but not as wide (a long weapon is wide),
+	 * so they share a height; one width for all would make a wide one small.
 	 */
 	.rotl-hero-lineup {
 		position: relative;
 		z-index: 2;
 		display: flex;
 		align-items: flex-end;
+		justify-content: center;
 		width: min(100% - 2rem, 30rem);
 		padding-top: 0.5rem;
 		margin-inline: auto;
+		container-type: inline-size;
 	}
 	.rotl-hero-lineup > li {
 		position: relative;
 		flex: none;
-		width: 20%;
 		transition: translate 220ms ease-out;
 	}
 	.rotl-hero-lineup > li + li {
-		margin-left: -6.66%;
+		margin-left: -8.1cqi;
+	}
+	/* The second one's glove would hide the first one's face. */
+	.rotl-hero-lineup > li:nth-child(2) {
+		margin-left: -4.5cqi;
 	}
 	.rotl-hero-lineup > li:nth-child(4) {
 		z-index: 3;
@@ -284,8 +291,9 @@
 	}
 	.rotl-hero-lineup img {
 		display: block;
-		width: 100%;
-		height: auto;
+		width: auto;
+		max-width: none;
+		height: 30.5cqi;
 		filter: drop-shadow(0 0.6rem 0.9rem rgb(0 0 0 / 0.65));
 	}
 	/* Phones and tablets: the words sit over the gate, so the night comes

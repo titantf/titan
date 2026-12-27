@@ -177,7 +177,7 @@ function ChatPanel({
 	return (
 		<>
 			{dock === "collapsed" ? (
-				<div className="fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-full bg-popover p-1 shadow-xl md:right-[calc(1rem+var(--corner-shift,0rem))] md:bottom-4">
+				<div className="fixed right-[calc(0.75rem+var(--corner-shift,0rem))] bottom-[calc(5.5rem+env(safe-area-inset-bottom)+var(--party-room,0rem))] z-40 flex items-center gap-1 rounded-full bg-popover p-1 shadow-xl md:right-[calc(1rem+var(--corner-shift,0rem))] md:bottom-[calc(1rem+var(--party-lift,0rem))]">
 					<Button
 						aria-label={`Open chat: ${name}`}
 						className="h-10 gap-2 rounded-full pr-4 pl-1.5"
@@ -196,7 +196,7 @@ function ChatPanel({
 				className={cn(
 					"flex flex-col overflow-hidden",
 					floating
-						? "fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 h-[min(520px,60svh)] rounded-3xl bg-popover shadow-2xl md:inset-x-auto md:right-[calc(1rem+var(--corner-shift,0rem))] md:bottom-4 md:h-[520px] md:max-h-[calc(100svh-2rem)] md:w-[380px]"
+						? "fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom)+var(--party-room,0rem))] z-40 h-[min(520px,60svh)] rounded-3xl bg-popover shadow-2xl md:inset-x-auto md:right-[calc(1rem+var(--corner-shift,0rem))] md:bottom-[calc(1rem+var(--party-lift,0rem))] md:h-[520px] md:max-h-[calc(100svh-2rem-var(--party-lift,0rem))] md:w-[380px]"
 						: "h-[440px] rounded-2xl bg-muted/60",
 					dock === "collapsed" && "hidden"
 				)}

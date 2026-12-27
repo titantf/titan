@@ -9,6 +9,7 @@ import {
 	ServerStatModel,
 } from "@hype/db";
 
+import { inTurn } from "../../lib/in-turn";
 import { STATS_TIME_ZONE, WINDOWS } from "./formulas";
 import { aggregateSamples } from "./samples";
 import type { Aggregatable } from "./sources";
@@ -192,15 +193,15 @@ export async function games(): Promise<NonNullable<StatisticsData["games"]>> {
 		bucketed(ServerDisconnectModel, "createdAt", w, b, {
 			playtimeHours: { $sum: { $divide: ["$sessionTime", SECONDS_TO_HOURS] } },
 		});
-	const [h24, h1w, d1w, p1w, month, p1m, all, pAll] = await Promise.all([
-		sessions(WINDOWS["24h"], "hour"),
-		sessions(WINDOWS["1w"], "hour"),
-		sessions(WINDOWS["1w"], "day"),
-		playtime(WINDOWS["1w"], "day"),
-		counted(ServerConnectModel, "sessions", WINDOWS["1M"]),
-		playtime(WINDOWS["1M"], "weekday"),
-		counted(ServerConnectModel, "sessions", null),
-		playtime(null, "weekday"),
+	const [h24, h1w, d1w, p1w, month, p1m, all, pAll] = await inTurn([
+		() => sessions(WINDOWS["24h"], "hour"),
+		() => sessions(WINDOWS["1w"], "hour"),
+		() => sessions(WINDOWS["1w"], "day"),
+		() => playtime(WINDOWS["1w"], "day"),
+		() => counted(ServerConnectModel, "sessions", WINDOWS["1M"]),
+		() => playtime(WINDOWS["1M"], "weekday"),
+		() => counted(ServerConnectModel, "sessions", null),
+		() => playtime(null, "weekday"),
 	]);
 	return {
 		"1M": {
@@ -216,12 +217,12 @@ export async function games(): Promise<NonNullable<StatisticsData["games"]>> {
 export async function chat(): Promise<NonNullable<StatisticsData["chat"]>> {
 	const count = (w: number | null, b: Bucket) =>
 		bucketed(ChatMessageModel, "createdAt", w, b, { messages: { $sum: 1 } });
-	const [h24, h1w, d1w, month, all] = await Promise.all([
-		count(WINDOWS["24h"], "hour"),
-		count(WINDOWS["1w"], "hour"),
-		count(WINDOWS["1w"], "day"),
-		counted(ChatMessageModel, "messages", WINDOWS["1M"]),
-		counted(ChatMessageModel, "messages", null),
+	const [h24, h1w, d1w, month, all] = await inTurn([
+		() => count(WINDOWS["24h"], "hour"),
+		() => count(WINDOWS["1w"], "hour"),
+		() => count(WINDOWS["1w"], "day"),
+		() => counted(ChatMessageModel, "messages", WINDOWS["1M"]),
+		() => counted(ChatMessageModel, "messages", null),
 	]);
 	return {
 		"1M": month,

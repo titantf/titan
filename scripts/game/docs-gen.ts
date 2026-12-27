@@ -12,6 +12,8 @@
  *     every player and staff command plus the live server's stock and
  *     third-party ones (docs/game/live-commands); the API syncs the site's
  *     list from it at each start (titantf/titan#103, commands-site.ts).
+ *   - Slender packs    → apps/fumadocs/content/docs/servers/game-modes.mdx
+ *     (between its markers), which bosses each pack has (docs-gen-slender.ts).
  *
  * Each plugin of game/plugins.txt is walked through its include graph (like
  * spcomp), comments are stripped, and every `RegConsoleCmd` / `RegAdminCmd` /
@@ -34,6 +36,7 @@ import { allConvars, serverConvars } from "./docs-gen-convars";
 import { devPages } from "./docs-gen-dev-commands";
 import { idPages } from "./docs-gen-ids";
 import { nativePages } from "./docs-gen-natives";
+import { slenderPages } from "./docs-gen-slender";
 import {
 	COMMANDS_END,
 	COMMANDS_START,
@@ -116,6 +119,7 @@ export function generate(): Map<string, string> {
 		...idPages(),
 		...nativePages(),
 		...devPages(commands, convars),
+		...slenderPages(),
 	]);
 }
 

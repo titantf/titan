@@ -13,6 +13,8 @@ import {
 	useRef,
 } from "react";
 
+import { NewBadge } from "./new-badge";
+
 export interface SubNavItem {
 	/**
 	 * The lit tab, when the page knows it better than the URL does (a tab
@@ -195,7 +197,9 @@ function SubNavBar({
 					<Link
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-2 text-muted-foreground transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground",
+							// The focus ring is drawn inside the tab: the bar scrolls
+							// sideways and cuts off all that is outside it.
+							"relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
 							active && "font-medium text-foreground after:bg-brand"
 						)}
 						href={hrefOf(item) as Route}
@@ -210,10 +214,14 @@ function SubNavBar({
 									}
 								: undefined
 						}
-						prefetch={prefetch}
+						// A tab that switches in place never opens its page: loading that
+						// ahead built the whole profile once per tab (#1459).
+						prefetch={item.onSelect ? false : prefetch}
 						scroll={scroll}
 					>
 						{item.title}
+						{/* The tab leads to something new (#2914). */}
+						<NewBadge href={item.href} />
 					</Link>
 				);
 			})}

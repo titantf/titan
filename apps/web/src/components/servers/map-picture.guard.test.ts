@@ -54,10 +54,12 @@ describe("map pictures", () => {
 		]);
 	});
 
-	test("the covers are read in one place", () => {
+	test("the covers are read in one place, and in one for pages", () => {
 		expect(using(COVERS_READ)).toEqual([
 			// The launcher's stand-in for the API (vite dev and its tests).
 			"apps/desktop/src/site/mock-api.ts",
+			// Pages that send their first pictures with the HTML (#3099).
+			"apps/web/src/lib/map-covers.ts",
 			"packages/contracts/src/public-reads.ts",
 			`${SERVERS}/use-map-thumbnails.ts`,
 		]);

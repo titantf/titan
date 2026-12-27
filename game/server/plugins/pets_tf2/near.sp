@@ -29,7 +29,7 @@ void Near_Spikes(int client, int pet, int type)
 		return;
 	g_Act[client].spikes = near;
 	Acts_Wear(client, pet, near ? model : g_Pet[type].model);
-	Acts_Sound(pet, near ? ACT_OUT : ACT_IN, 0.25);
+	Acts_Sound(client, pet, near ? ACT_OUT : ACT_IN, 0.25);
 }
 
 /** An enemy this near whom the owner can see: in front of them with no wall between, so the pet tells them nothing new. */
@@ -89,7 +89,7 @@ bool Acts_Loose(int client, int type, PetMove move, const float owner[3], float 
 			g_Act[client].until = now + ACT_KICK_LONGEST;
 			int pet = PetEntity(client);
 			if (pet != -1)
-				Acts_Sound(pet, ACT_SMACK, 0.3);
+				Acts_Sound(client, pet, ACT_SMACK, 0.3);
 			Acts_Done(type);
 			break;
 		}
@@ -128,7 +128,7 @@ bool Acts_Loose(int client, int type, PetMove move, const float owner[3], float 
 			move.vel[1] = 0.65 * (move.vel[1] - 2.0 * into * normal[1]);
 			int pet = PetEntity(client);
 			if (pet != -1 && into < -120.0)
-				Acts_Sound(pet, ACT_BOUNCE, 0.2);
+				Acts_Sound(client, pet, ACT_BOUNCE, 0.2);
 		}
 	}
 	move.pos[0] += move.vel[0] * step;

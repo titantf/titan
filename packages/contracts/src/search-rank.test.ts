@@ -59,6 +59,33 @@ describe("matchScore", () => {
 		expect(matchScore("hat rocket", "Santa Hat")).toBe(0);
 	});
 
+	test("a space more or less does not matter, not even with a slip (#2323)", () => {
+		expect(matchScore("coin flip", "Coinflips")).toBe(MATCH.nearly);
+		expect(matchScore("batlepass", "Battle Pass")).toBeCloseTo(
+			MATCH.nameTypo,
+			0
+		);
+		expect(
+			matchScore("batlepass", "Battle Passes", ["battle pass"])
+		).toBeGreaterThan(0);
+		expect(matchScore("cat", "Ca T-shirt")).toBeLessThan(MATCH.nearly);
+	});
+
+	test("the words may be in its name and its other words (#2920)", () => {
+		const quarry = [
+			"Quarry",
+			["mvm_coaltown", "mvm_coaltown_quarry_x"],
+		] as const;
+		expect(matchScore("quarry coaltown", ...quarry)).toBeGreaterThan(0);
+		expect(matchScore("coaltown quar", ...quarry)).toBeGreaterThan(0);
+		expect(matchScore("quarry bigrock", ...quarry)).toBe(0);
+		expect(matchScore("report hacker", "Report", ["hacker"])).toBe(
+			MATCH.spread
+		);
+		// None of them in the name: those words are about something else.
+		expect(matchScore("free hacker", "Report", ["hacker", "free"])).toBe(0);
+	});
+
 	test("nothing typed, nothing found", () => {
 		expect(matchScore("", "Market")).toBe(0);
 		expect(matchScore("!!", "Market")).toBe(0);

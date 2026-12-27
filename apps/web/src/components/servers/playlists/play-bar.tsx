@@ -1,14 +1,13 @@
 "use client";
 
 import { type RefObject, useEffect, useState } from "react";
-
+import { prettyMap } from "@/components/servers/rotation-model";
 import { prefersReducedMotion } from "@/lib/a11y";
-
 import type { Row } from "../browser-model";
 import { PlayButton } from "../lobby/play-panel";
-import { prettyMap } from "../rotation-model";
 import { Art } from "./playlist-art";
 import type { Playlist } from "./playlist-model";
+import "@/servers-list.css";
 
 /** Whether the page is scrolled past the element: it is above the window. */
 function usePassed(ref: RefObject<HTMLElement | null>): boolean {

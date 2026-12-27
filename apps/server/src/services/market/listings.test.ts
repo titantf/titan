@@ -8,9 +8,10 @@ import {
 	MarketListingModel,
 	NotificationModel,
 	ProfileModel,
+	StoreItemModel,
 } from "@hype/db";
 
-import { MarketError } from "./common";
+import { loadItemViews, MarketError } from "./common";
 import {
 	buyListing,
 	createListing,
@@ -55,6 +56,42 @@ describe("marketplace listings", () => {
 		const overview = await listingOverview();
 		expect(overview).toHaveLength(1);
 		expect(overview[0]?.minPrice).toBe(2000);
+	});
+
+	test("an item priced in gems is capped at the gem rate, and so are its variants (#233)", async () => {
+		const seller = await makeTrader("seller");
+		const gems = { currency: "gems", currencyPrice: 20, price: 0 } as const;
+		const item = await StoreItemModel.create({
+			...gems,
+			name: "Gem Hat",
+			quality: "Rare",
+		});
+		const crafted = await StoreItemModel.create({
+			name: "Gem Hat",
+			parentId: item._id,
+			price: 0,
+			quality: "Holy",
+		});
+		const titanium = await StoreItemModel.create({
+			name: "Gem Hat",
+			price: 0,
+			quality: "Titanium",
+		});
+		for (const { _id } of [item, crafted, titanium]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one listing at a time
+			const inv = await giveItem(seller, _id);
+			// 20 gems are worth $6.00, so the cap is $12.00.
+			await expect(createListing(seller, inv._id, 1201)).rejects.toMatchObject({
+				code: "PRICE_TOO_HIGH",
+			});
+			expect((await createListing(seller, inv._id, 1200)).price).toBe(1200);
+		}
+		const views = await loadItemViews([item._id, crafted._id]);
+		expect(views.get(String(item._id))).toMatchObject({
+			price: 0,
+			shopValue: 600,
+		});
+		expect(views.get(String(crafted._id))?.shopValue).toBeUndefined();
 	});
 
 	test("items without a shop price have no cap", async () => {
@@ -161,6 +198,56 @@ describe("marketplace listings", () => {
 		await expect(removeListing(seller, listing.id)).rejects.toBeInstanceOf(
 			MarketError
 		);
+	});
+
+	test("a listing that ended while its page was open says what happened (#2963)", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 5000 });
+		const thief = await makeTrader("thief");
+		const item = await makeItem(1000);
+		const first = await giveItem(seller, item._id);
+		const removed = await createListing(seller, first._id, 1000);
+		await removeListing(seller, removed.id);
+		// Nobody bought it, so the buyer is not told that somebody did.
+		await expect(buyListing(buyer, removed.id)).rejects.toMatchObject({
+			code: "SOLD",
+			message:
+				"This listing is gone: someone else bought it, or the seller removed it.",
+		});
+		expect((await balanceOf(buyer)).credits).toBe(5000);
+		const second = await giveItem(seller, item._id);
+		const sold = await createListing(seller, second._id, 1000);
+		await buyListing(buyer, sold.id);
+		await expect(removeListing(seller, sold.id)).rejects.toMatchObject({
+			code: "SOLD",
+		});
+		// Only its seller learns that it sold.
+		await expect(removeListing(thief, sold.id)).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+	});
+
+	test("a sale and a removal at once: one of them wins, the item stays one", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 5000 });
+		const item = await makeItem(1000);
+		const inv = await giveItem(seller, item._id);
+		const listing = await createListing(seller, inv._id, 1000);
+		const [bought, removed] = await Promise.allSettled([
+			buyListing(buyer, listing.id),
+			removeListing(seller, listing.id),
+		]);
+		expect(bought.status === removed.status).toBe(false);
+		const sold = bought.status === "fulfilled";
+		const [copy, ...others] = await InventoryItemModel.find({
+			itemId: item._id,
+		}).lean();
+		expect(others).toHaveLength(0);
+		expect(String(copy?.userId)).toBe(
+			String(sold ? buyer.userId : seller.userId)
+		);
+		expect((await balanceOf(buyer)).credits).toBe(sold ? 4000 : 5000);
+		expect((await balanceOf(seller)).credits).toBe(sold ? 1000 : 0);
 	});
 });
 

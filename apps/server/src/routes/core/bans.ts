@@ -17,7 +17,12 @@ import { pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, cacheFor, rateLimit, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	cacheFor,
+	publicReadLimit,
+	validate,
+} from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { banBoard } from "../../services/core/public-bans";
 
@@ -41,13 +46,7 @@ export const banBoardRoutes = new Hono<AppEnv>()
 				"The public Ban Board: every ban, newest first. Filter by status (active, expired, lifted or all), by steamId, or search q by player name or SteamID64. type adds the mutes and gags of the old SourceBans (ban, mute, gag or all; bans only without it): history, never active.",
 			tags: ["core"],
 		}),
-		rateLimit({
-			by: "ip",
-			key: "core.ban-board",
-			max: 60,
-			store: "memory",
-			windowMs: 60_000,
-		}),
+		publicReadLimit("core.ban-board"),
 		validate("query", boardQuery),
 		async (c) => {
 			const page = await banBoard(c.req.valid("query"));

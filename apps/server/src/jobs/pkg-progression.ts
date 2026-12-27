@@ -28,14 +28,19 @@ import { defineJob, type Job } from "./types";
  * Manual "new only" restock: POST /api/progression/admin/contracts/restock.
  */
 export const restockContractsJob = defineJob({
+	catchUp: true,
 	name: "restock-contracts",
+	onTheMinute: true,
 	async run(ctx) {
-		const now = ctx.startedAt;
+		// A late run stocks what the scheduled one would have: the same slots
+		// (a cut-off run left some) with the same end, so tomorrow's run finds
+		// them expired and stocks again.
+		const now = ctx.slot ?? ctx.startedAt;
 		const result = await restockContracts({
 			now,
 			runKey: `${ctx.trigger}:${now.toISOString().slice(0, 13)}`,
 		});
-		const broadcast = await broadcastRestock(now);
+		const broadcast = await broadcastRestock(ctx.startedAt);
 		ctx.log("contracts restocked", { ...result, broadcast });
 		return { ...result, broadcast };
 	},
@@ -228,6 +233,9 @@ export const seedHalloweenJobsJob = defineJob({
  */
 export const seasonRolloverJob = defineJob({
 	name: "season-rollover",
+	onTheMinute: true,
+	partFailed:
+		"Some players did not get their title for a finished season. It tries again every 5 minutes.",
 	async run(ctx) {
 		const result = await runSeasonRollover(ctx.startedAt, {
 			signal: ctx.signal,
@@ -239,7 +247,8 @@ export const seasonRolloverJob = defineJob({
 			paid: result.paid,
 			titles,
 		});
-		return { ...result, titles };
+		const failed = titles.reduce((sum, season) => sum + season.failed, 0);
+		return { ...result, failed, titles };
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 30 * 60_000,

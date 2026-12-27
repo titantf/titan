@@ -46,6 +46,7 @@ public void OnPluginStart()
 	Tests_Run("WornPure_Key", Test_WornKey);
 	Tests_Run("Voice_IsFastDl", Test_VoiceIsFastDl);
 	Tests_Run("Voice_Files", Test_VoiceFiles);
+	Tests_Run("Voice_IsDiscoTaunt", Test_VoiceDiscoTaunt);
 	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
 	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
 	Tests_End();
@@ -224,8 +225,8 @@ void Test_WornKinds()
 // #1690: a first join waits for every file in the table.
 void Test_WornRoom()
 {
-	AssertEq("a short table", WornPure_Room(60), WORN_OFFER_FILES);
-	AssertEq("up to the goal", WornPure_Room(WORN_LIST_GOAL - 30), 30);
+	AssertEq("a short table", WornPure_Room(20), WORN_OFFER_FILES);
+	AssertEq("up to the goal", WornPure_Room(WORN_LIST_GOAL - 15), 15);
 	AssertEq("a map with many files of its own", WornPure_Room(338), WORN_OFFER_LEAST);
 	AssertTrue("a texture", WornPure_IsTexture("materials/Titan2/Content/Items/emote/1_2.vtf"));
 	AssertFalse("a material", WornPure_IsTexture("materials/Titan2/Content/Items/emote/1_2.vmt"));
@@ -304,6 +305,19 @@ void Test_VoiceFiles()
 	AssertEq("reversed death cry", VoiceFiles("death", "reversed", first, sizeof(first)), 9);
 	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
 	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
+	AssertEq("Explosion has no file (#2277)", VoiceFiles("taunt", TAUNT_EXPLOSION, first, sizeof(first)), 0);
+	AssertEq("another kind with its number has", VoiceFiles("battle", TAUNT_EXPLOSION, first, sizeof(first)), 1);
+}
+
+// #2278: the first of the four never played.
+void Test_VoiceDiscoTaunt()
+{
+	AssertFalse("a track of the Shred Alert", Voice_IsDiscoTaunt("1423"));
+	AssertTrue("Aurea Carmina", Voice_IsDiscoTaunt("1424"));
+	AssertTrue("the last one", Voice_IsDiscoTaunt("1427"));
+	AssertFalse("the one after it", Voice_IsDiscoTaunt("1428"));
+	AssertFalse("a name", Voice_IsDiscoTaunt("ws_laugh"));
+	AssertFalse("empty slot", Voice_IsDiscoTaunt(""));
 }
 
 // #1690: two variants a day, and every variant has its turn.

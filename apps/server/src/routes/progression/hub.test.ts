@@ -16,6 +16,7 @@ import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
 	HubDropResultSchema,
+	HubTakeResultSchema,
 } from "@hype/contracts/contracts-hub";
 import {
 	ContractRunModel,
@@ -42,7 +43,7 @@ import { hubHarness } from "../../testing/hub-harness";
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-const { card, codeOf, hubOf, send } = await hubHarness();
+const { app, card, codeOf, hubOf, send } = await hubHarness();
 const { restockContractsJob } = await import("../../jobs/pkg-progression");
 
 setDefaultTimeout(60_000);
@@ -402,5 +403,42 @@ describe("admin", () => {
 		);
 		const hub = await hubOf(await send("GET", "/hub", null));
 		expect(hub.side.perDay).toBe(10);
+	});
+});
+
+describe("a take whose answer was lost", () => {
+	test("the retry gets the answer again, also when the hub is very large", async () => {
+		const me = await player(0);
+		const job = await seedContract(
+			"Street Sweeper",
+			{ author: "x".repeat(600 * 1024), category: "job" },
+			2
+		);
+		const key = crypto.randomUUID();
+		const take = () =>
+			app.request(
+				`/api/progression/hub/contracts/${String(job.contractId)}/take`,
+				{
+					body: "{}",
+					headers: {
+						"content-type": "application/json",
+						"idempotency-key": key,
+						"x-test-user": String(me.userId),
+					},
+					method: "POST",
+				}
+			);
+		const first = await take();
+		expect(first.status).toBe(200);
+		const answer = await first.text();
+		expect(answer.length).toBeGreaterThan(512 * 1024);
+
+		const again = await take();
+		expect(again.status).toBe(200);
+		const { runId } = HubTakeResultSchema.parse(JSON.parse(answer));
+		expect(HubTakeResultSchema.parse(await again.json()).runId).toBe(runId);
+		expect(await ContractRunModel.countDocuments({ userId: me.userId })).toBe(
+			1
+		);
 	});
 });

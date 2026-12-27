@@ -29,6 +29,7 @@ import { RunInvalid } from "@/components/stats/run-invalid";
 import { countLabel } from "@/lib/format";
 
 import { ProfileInvalidRuns } from "./profile-invalid-runs";
+import { ProfileTabLink } from "./profile-tab-link";
 
 function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 	const { completedAt, exact, extended, id, map, name, seconds } = time;
@@ -81,7 +82,13 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 }
 
 /** The MvM records section, or nothing without a run. */
-export function ProfileMissions({ data }: { data: PlayerMissionTimes | null }) {
+export function ProfileMissions({
+	data,
+	steamId,
+}: {
+	data: PlayerMissionTimes | null;
+	steamId: string;
+}) {
 	if (!data || data.items.length + data.invalid.length === 0) {
 		return null;
 	}
@@ -111,8 +118,16 @@ export function ProfileMissions({ data }: { data: PlayerMissionTimes | null }) {
 					<p className="text-muted-foreground text-sm">No ranked time yet.</p>
 				)}
 				{total > items.length ? (
-					<p className="mt-2 text-muted-foreground text-xs">
+					<p className="mt-2 flex flex-wrap items-center gap-x-3 text-muted-foreground text-xs">
 						{items.length} of {countLabel(total, "mission time")}
+						<ProfileTabLink
+							className="inline-flex items-center rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
+							jump
+							steamId={steamId}
+							tab="runs"
+						>
+							See every run
+						</ProfileTabLink>
 					</p>
 				) : null}
 				{invalid.length > 0 ? (

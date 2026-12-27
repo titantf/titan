@@ -58,12 +58,7 @@ export function ItemsGrid({
 								</span>
 								<QualityTag quality={item.quality} />
 								<span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
-									<ItemPrice
-										fn={item.function}
-										price={item.price}
-										sale={item.sale}
-										salePrice={item.salePrice}
-									/>
+									<ItemPrice item={item} />
 									<span className="text-muted-foreground text-xs tabular-nums">
 										{countLabel(item.owned, "copy", "copies")} owned
 									</span>

@@ -11,7 +11,8 @@
 // Also keeps each player's most kills in one life this round for the round's
 // record (`maps.round.end` players[].bestLife).
 
-#define COMBAT_FLUSH 30.0
+// A crash loses what waits here.
+#define COMBAT_FLUSH 10.0
 
 /** Rows not sent yet (JSON objects in the contract's MapKillRow shape). */
 JSONArray g_hKillRows;

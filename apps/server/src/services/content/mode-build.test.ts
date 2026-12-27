@@ -48,6 +48,7 @@ describe("MODE_PACKS", () => {
 	test("has the packs of every mode, each with sources that exist", async () => {
 		expect(MODE_PACKS.map((mode) => mode.key)).toEqual([
 			"mode-mvm",
+			"maps-mvm",
 			"mode-vsh",
 			"mode-deathrun",
 			"mode-surf",
@@ -66,12 +67,17 @@ describe("MODE_PACKS", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 			await access(join(GAME, path));
 		}
+		// Two packs leave out one more.
+		const alsoOut: Record<string, string[]> = {
+			"maps-mvm": ["maps-ma"],
+			"mode-vsh": [FF2_PACK.key],
+		};
 		for (const mode of MODE_PACKS.filter((other) => other !== MVM_PACK)) {
-			expect(mode.excludePacks).toEqual(
-				mode.key === "mode-vsh"
-					? ["core", "mode-mvm", FF2_PACK.key]
-					: ["core", "mode-mvm"]
-			);
+			expect(mode.excludePacks).toEqual([
+				"core",
+				"mode-mvm",
+				...(alsoOut[mode.key] ?? []),
+			]);
 			// Slender Fortress has its maps in maps-slender.
 			expect(mode.mapPrefixes.length > 0).toBe(mode.key !== "mode-sf2");
 			for (const path of mode.mapConfigs) {

@@ -1,9 +1,11 @@
 // titan-tf2loadout/pure.sp and titan/loadout-off (titantf/titan#1726). The random
-// loadout event is in tf2loadout-random.sp, random slots in tf2loadout-slots.sp.
+// loadout event is in tf2loadout-random.sp, random slots in tf2loadout-slots.sp,
+// a site that is away and weapons that are off in tf2loadout-late.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/ask-again>
 #include "harness.sp"
 #include "../titan-tf2loadout/effects_data.sp"
 #include "../titan-tf2loadout/pure.sp"
@@ -40,6 +42,9 @@ public void OnPluginStart()
 	Tests_Run("drops", Test_Drops);
 	Tests_Run("off", Test_Off);
 	Tests_Run("changes", Test_Changes);
+	Tests_Run("asked again until the site answers", Test_AskWait);
+	Tests_Run("weapons that are off", Test_Refused);
+	Tests_Run("why weapons are off", Test_RefusedText);
 	Tests_Run("taunt slots", Test_TauntSlots);
 	Tests_Run("random weapons", Test_RandomTable);
 	Tests_Run("random pick", Test_RandomPick);
@@ -440,5 +445,6 @@ public void Test_TauntSlots()
 	AssertTrue("a hat has no taunt slot", !Tf2L_IsTauntAt(item, 1, 0));
 }
 
+#include "tf2loadout-late.sp"
 #include "tf2loadout-random.sp"
 #include "tf2loadout-slots.sp"

@@ -16,20 +16,15 @@ import { usePathname } from "next/navigation";
 
 import { countWords, RowCount } from "@/components/site/nav-row";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
-import { entryId } from "@/config/nav-places";
-import type { NavEntry, NavItem } from "@/config/nav-types";
-import { useFlags } from "@/hooks/use-flags";
+import { isActivePath, PLAY_HREF } from "@/config/nav";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
 import { useT } from "@/i18n/provider";
 import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
-import type { NewBadgeId } from "@/lib/new-badges/registry";
-import { viewerOf } from "@/lib/staff-role";
 import { IntentLink } from "./intent-link";
-import { NewBadge } from "./new-badge";
+import { NewInMenu } from "./new-badge";
 import {
 	PHONE_BAR_ITEM as ITEM,
 	PhoneBar,
@@ -46,19 +41,6 @@ interface Tab {
 
 const HOME: Tab = { href: "/", icon: HouseIcon, title: "Home" };
 const SEARCH: Tab = { href: "/search", icon: SearchIcon, title: "Search" };
-
-/**
- * The menu's rows that carry a "New" badge: the menu button carries a dot
- * while one the viewer can see still shows.
- */
-const NEW_ROWS: (NavItem & { newBadge: NewBadgeId })[] = navGroups.flatMap(
-	(group) =>
-		group.items.flatMap((item) =>
-			!item.external && item.newBadge
-				? [{ ...item, newBadge: item.newBadge }]
-				: []
-		)
-);
 
 // The signed-in player's picture with hat, frame, backdrop and streak (#1604):
 // loaded only when signed in, so signed-out visitors never download flair art.
@@ -144,10 +126,8 @@ export function BottomTabs() {
 	const { openMobile, setOpenMobile } = useSidebar();
 	const unread = me?.unreadNotifications ?? 0;
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
-	const flags = useFlags();
-	const { isHidden, rows } = useNavPlaces();
-	const inMenu = (item: NavEntry) =>
-		isNavVisible(item, viewerOf(me), flags) && !isHidden(entryId(item));
+	const { rows } = useNavPlaces();
+	const menuRows = [...rows("main"), ...rows("menu")];
 	// Everything new or to claim in the rows the player kept, as one number
 	// (#1559); the "New" dot of a section only shows while there is none.
 	const hydrated = useHydrated();
@@ -156,10 +136,9 @@ export function BottomTabs() {
 		: [];
 	const { claim, count, why } = useNavMarks()([
 		...festive,
-		...[...rows("main"), ...rows("menu")].map((row) => row.entry),
+		...menuRows.map((row) => row.entry),
 	]);
 	const marked = claim || count > 0;
-	const newRows = marked ? [] : NEW_ROWS.filter(inMenu);
 	const menuName = me ? t("Menu and account") : t("Menu");
 
 	const renderTab = (tab: Tab) => {
@@ -186,7 +165,7 @@ export function BottomTabs() {
 				{renderTab(SEARCH)}
 			</div>
 			{/* The room the raised Servers button takes in the middle. */}
-			<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
+			<div aria-hidden="true" className="w-19 shrink-0" />
 			<div className="flex min-w-0 flex-1 items-center">
 				{me ? (
 					<PhoneBell
@@ -221,18 +200,16 @@ export function BottomTabs() {
 							why={why}
 						/>
 						{/* A row of the menu is new: the dot of the bell, in the same
-						    place. One per badge, stacked, so it goes once all are opened. */}
-						{newRows.map((item) => (
-							<NewBadge
+						    place. It goes once all of them were opened. */}
+						{marked ? null : (
+							<NewInMenu
 								className={cn(
 									"absolute -top-1 -right-1.5 ring-2",
 									openMobile ? "ring-background" : "ring-muted"
 								)}
-								id={item.newBadge}
-								key={item.newBadge}
-								look="dot"
+								rows={menuRows}
 							/>
-						))}
+						)}
 					</PhoneBarFace>
 				</button>
 				{me ? null : <SignedOutSlot pending={isPending} />}
@@ -240,7 +217,7 @@ export function BottomTabs() {
 			<IntentLink
 				aria-current={serversActive ? "page" : undefined}
 				aria-label={t("Servers")}
-				className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
+				className="group absolute top-0 left-1/2 grid size-15 -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
 				href={PLAY_HREF}
 			>
 				<ZapIcon

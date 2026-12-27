@@ -13,13 +13,12 @@ import { StoreItemModel } from "@hype/db";
 
 import { toItemDefView } from "./catalog";
 import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
-import { chestDropFilter } from "./chests";
+import { chestDropFilter, rollsNextRarity } from "./chests";
 import { InventoryError } from "./errors";
 import { paintedChance } from "./found-paint";
 import { dropCandidates, type Id, type StoreItemDoc } from "./items";
 import { chestWeaponOdds, poolShare } from "./random-weapons/chest";
 import { getRandomWeaponSettings } from "./random-weapons/settings";
-import { rollsRarity } from "./time-capsule";
 import { unusualOdds } from "./unusual";
 
 /** Items listed per pool at most; `total` still counts the whole pool. */
@@ -57,8 +56,8 @@ async function pool(
 
 /**
  * The pools of the chest definition `itemId`: a plain chest draws from its own
- * rarity, or (CHEST_UPGRADE_CHANCE_PCT) from the next one; a seasonal chest
- * from one fixed pool. Each pool is drawn uniformly. The weapons with random
+ * rarity, or (CHEST_UPGRADE_CHANCE_PCT) from the next one when there is one; a
+ * seasonal chest from one fixed pool. Each pool is drawn uniformly. The weapons with random
  * stats of a plain chest (#1838) take their chance from both pools alike.
  */
 export async function chestContents(itemId: Id): Promise<ChestContents> {
@@ -74,9 +73,7 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 	if (!base) {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
 	}
-	const upgrade = rollsRarity(chest.function)
-		? chestDropFilter(chest, true)
-		: null;
+	const upgrade = rollsNextRarity(chest) ? chestDropFilter(chest, true) : null;
 	const settings = await getRandomWeaponSettings();
 	const share = poolShare(chest, settings);
 	const all = [base, ...(upgrade ? [upgrade] : [])].map((filter) =>

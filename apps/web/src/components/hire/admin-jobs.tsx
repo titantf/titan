@@ -23,6 +23,7 @@ import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -172,23 +173,17 @@ export function HireAdminList() {
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
-				<ul className="grid gap-3">
+				<ul className="grid grid-cols-1 gap-3">
 					{jobs.map((job) => (
 						<Job job={job} key={job.id} />
 					))}
 				</ul>
-				{query.hasNextPage ? (
-					<div className="flex justify-center">
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={() => query.fetchNextPage()}
-							size="sm"
-							variant="outline"
-						>
-							{query.isFetchingNextPage ? "Loading…" : "Load more"}
-						</Button>
-					</div>
-				) : null}
+				<InfiniteEnd
+					count={jobs.length}
+					noun="jobs"
+					query={query}
+					skeletonClassName="h-28 rounded-xl"
+				/>
 			</QueryState>
 		</div>
 	);

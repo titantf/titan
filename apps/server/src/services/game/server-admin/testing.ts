@@ -13,6 +13,7 @@ import {
 
 /** Non-`Game*` models whose unique indexes these suites rely on. */
 export const SERVER_ADMIN_MODELS = [
+	"AnticheatDetection",
 	"Ban",
 	"GameContentFile",
 	"GameWelcome",

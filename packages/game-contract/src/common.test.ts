@@ -1,7 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
 
-import { cleanStyledText, keyedShape, styledText } from "./common";
+import {
+	cleanString,
+	cleanStyledText,
+	cutText,
+	keyedShape,
+	styledText,
+} from "./common";
 
 describe("keyedShape", () => {
 	it("puts the same schema under every key, in key order", () => {
@@ -20,6 +26,17 @@ describe("keyedShape", () => {
 
 	it("is empty for no keys", () => {
 		expect(keyedShape([], z.number())).toEqual({});
+	});
+});
+
+describe("cutText", () => {
+	it("never leaves half an emoji at the cut", () => {
+		expect(cutText("ab😀cd", 2)).toBe("ab");
+		expect(cutText("ab😀cd", 3)).toBe("ab");
+		expect(cutText("ab😀cd", 4)).toBe("ab😀");
+		expect(cutText("ab😀", 4)).toBe("ab😀");
+		expect(cleanString(3).parse("ab😀cd")).toBe("ab");
+		expect(cleanStyledText("ab😀cd", 3)).toBe("ab");
 	});
 });
 

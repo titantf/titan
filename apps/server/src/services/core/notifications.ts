@@ -150,7 +150,7 @@ const LINK_RULES: LinkRule[] = [
 	],
 	[
 		titleHas("Super Jackpot #"),
-		withParam("/casino/jackpot", (p) => `/casino/jackpot?round=${p}`),
+		withParam("/arcade/jackpot", (p) => `/arcade/jackpot?round=${p}`),
 	],
 	[
 		titleHas("Lottery #"),
@@ -158,7 +158,7 @@ const LINK_RULES: LinkRule[] = [
 	],
 	[
 		titleHas("Coinflip #"),
-		withParam("/casino/coinflips", (p) => `/casino/coinflips/${p}`),
+		withParam("/arcade/coinflips", (p) => `/arcade/coinflips/${p}`),
 	],
 	[
 		titleHas("Giveaway #"),

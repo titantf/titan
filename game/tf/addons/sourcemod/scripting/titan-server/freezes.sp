@@ -5,6 +5,9 @@
 // them: how long, the map, how far into it, who was on, the entities made in that frame and the event just before.
 // The line at the end of the map has the count, the worst one and the total. A frame that never ends (the watchdog stops
 // the server) leaves no line here.
+//
+// The start of a map gets two more lines, so a slow first minute can be told from a slow download: "Loaded:" for each
+// player who gets into the map, and "Start of" at the end of the map with the slow frames of its first 5 minutes.
 
 #include <profiler>
 
@@ -17,10 +20,17 @@ int g_iFreezeWorst;           // ms, this map
 int g_iFreezeMade;            // entities made since the last frame
 char g_sFreezeEvent[32];      // the last event that makes the server work
 float g_flFreezeEvent;        // GetEngineTime() of it
+int g_iFreezeSpanCount[FREEZE_SPANS]; // slow frames in the first minutes of this map
+int g_iFreezeSpanWorst[FREEZE_SPANS]; // ms
+int g_iFreezeJoined;          // players who got into this map
+int g_iFreezeLastMap[MAXPLAYERS + 1]; // user id of who was on when the last map ended
+ConVar g_cvFreezeSpeed;       // host_timescale: some bosses slow the game down
+float g_flFreezeSpeed = 1.0;  // its value in the last frame
 
 void Freezes_Init()
 {
 	g_hFreezeClock = new Profiler();
+	g_cvFreezeSpeed = FindConVar("host_timescale");
 	HookEvent("teamplay_round_start", Event_FreezeRound, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_win", Event_FreezeRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_begin_wave", Event_FreezeWave, EventHookMode_PostNoCopy);
@@ -66,7 +76,27 @@ void Freezes_OnClientPutInServer(int client)
 	if (!IsFakeClient(client))
 	{
 		Freezes_Note("player joined");
+		Freezes_LogLoaded(client);
 	}
+}
+
+/** How long a player needed to get into this map. No name: only the times are of use. */
+static void Freezes_LogLoaded(int client)
+{
+	g_iFreezeJoined++;
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	int table = FindStringTable("downloadables");
+	int files = table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table);
+	float into = GetEngineTime() - g_flFreezeMapStart;
+	if (g_iFreezeLastMap[client] == GetClientUserId(client))
+	{
+		LogMessage("Loaded: %s, %.0f s after the map change, %d files in the download list", map, into, files);
+		g_iFreezeLastMap[client] = 0; // once per map
+		return;
+	}
+	LogMessage("Loaded: %s, %.0f s into the map, a new player after %.0f s, %d files in the download list",
+		map, into, GetClientTime(client), files);
 }
 
 void Freezes_OnEntityCreated()
@@ -79,6 +109,11 @@ void Freezes_OnMapStart()
 	g_flFreezeMapStart = GetEngineTime();
 	g_iFreezeCount = g_iFreezeTotal = g_iFreezeWorst = g_iFreezeMade = 0;
 	g_sFreezeEvent[0] = '\0';
+	g_iFreezeJoined = 0;
+	for (int span = 0; span < FREEZE_SPANS; span++)
+	{
+		g_iFreezeSpanCount[span] = g_iFreezeSpanWorst[span] = 0;
+	}
 	Freezes_StopClock();
 }
 
@@ -90,6 +125,19 @@ void Freezes_OnMapEnd()
 			g_iFreezeCount, FREEZE_MS, g_iFreezeWorst, g_iFreezeTotal);
 	}
 	g_iFreezeCount = 0;
+	if (g_iFreezeJoined > 0)
+	{
+		char map[PLATFORM_MAX_PATH];
+		GetCurrentMap(map, sizeof(map));
+		LogMessage("Start of %s: frames of %d ms or more with players on: %d up to 10 s (worst %d ms), %d up to 1 min (worst %d ms), %d up to 5 min (worst %d ms); %d players got in, the map ran %.0f s",
+			map, FREEZE_MS, g_iFreezeSpanCount[0], g_iFreezeSpanWorst[0], g_iFreezeSpanCount[1], g_iFreezeSpanWorst[1],
+			g_iFreezeSpanCount[2], g_iFreezeSpanWorst[2], g_iFreezeJoined, GetEngineTime() - g_flFreezeMapStart);
+		g_iFreezeJoined = 0;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_iFreezeLastMap[client] = IsClientConnected(client) && !IsFakeClient(client) ? GetClientUserId(client) : 0;
+	}
 	Freezes_StopClock();
 }
 
@@ -113,6 +161,10 @@ void Freezes_OnGameFrame()
 	}
 	g_hFreezeClock.Start();
 	g_bFreezeClock = true;
+	// The frame in which the speed goes back to normal was still a slow one.
+	float speed = g_cvFreezeSpeed == null ? 1.0 : g_cvFreezeSpeed.FloatValue;
+	ms = Freeze_Beyond(ms, GetTickInterval(), speed < g_flFreezeSpeed ? speed : g_flFreezeSpeed);
+	g_flFreezeSpeed = speed;
 	int made = g_iFreezeMade;
 	g_iFreezeMade = 0;
 	if (ms >= FREEZE_MS)
@@ -140,6 +192,15 @@ static void Freezes_Log(int ms, int made)
 	}
 	float now = GetEngineTime();
 	float into = now - g_flFreezeMapStart;
+	int span = Freeze_Span(into);
+	if (span != -1 && humans > 0)
+	{
+		g_iFreezeSpanCount[span]++;
+		if (ms > g_iFreezeSpanWorst[span])
+		{
+			g_iFreezeSpanWorst[span] = ms;
+		}
+	}
 	if (!Freeze_Is(ms, into, humans))
 	{
 		return;

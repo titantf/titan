@@ -4,6 +4,7 @@
 // go on. After MAX_ATTEMPTS failures, or one that only staff can fix, the
 // row stops until a moderator presses Retry.
 import { DomainError } from "@hype/contracts/errors";
+import type { ShopCurrency } from "@hype/contracts/shop-currency";
 import {
 	WORKSHOP_PUBLISH_STEP_LABEL,
 	WORKSHOP_PUBLISH_STEPS,
@@ -97,6 +98,7 @@ function runOf(row: WorkshopPublishRow): PublishRun {
 }
 
 interface Outcome {
+	currency?: ShopCurrency;
 	message: string;
 	price?: number;
 	/** Only staff can fix it. */
@@ -136,6 +138,7 @@ async function workStep(
 	await run.save({
 		[`steps.${id}`]: {
 			at: new Date(),
+			currency: null,
 			message: "",
 			price: null,
 			state: "running",
@@ -145,6 +148,7 @@ async function workStep(
 	await run.save({
 		[`steps.${id}`]: {
 			at: new Date(),
+			currency: outcome.currency ?? null,
 			message: outcome.message,
 			price: outcome.price ?? null,
 			state: outcome.state,
@@ -287,7 +291,7 @@ const OLD_PRICE = /^For sale at (\d+)\.(\d\d) /;
 
 function stepView(
 	id: WorkshopPublishStepId,
-	{ at, message, price, state }: WorkshopPublishStep
+	{ at, currency, message, price, state }: WorkshopPublishStep
 ): WorkshopPublishStepView {
 	const old = OLD_PRICE.exec(message);
 	const amount = old ? Number(`${old[1]}${old[2]}`) : price;
@@ -295,7 +299,7 @@ function stepView(
 		at: at?.toISOString() ?? null,
 		id,
 		message: old ? FOR_SALE : message,
-		price: amount ? { amount, currency: "credits" } : null,
+		price: amount ? { amount, currency: currency ?? "credits" } : null,
 		state,
 	};
 }

@@ -148,10 +148,29 @@ function perkOnPage(
 }
 
 /**
+ * Players that match the filter. Without a filter the exact count read all
+ * 473,000 profiles, half a second each time staff opened the list (#3042).
+ * Free-text totals are capped (the pager shows "1000+" pages worth).
+ */
+async function countProfiles(
+	filter: Record<string, unknown>,
+	freeText: boolean
+): Promise<number> {
+	if (Object.keys(filter).length === 0) {
+		return await ProfileModel.estimatedDocumentCount();
+	}
+	return await ProfileModel.countDocuments(
+		filter,
+		freeText ? { limit: USER_SEARCH_COUNT_CAP } : {}
+	);
+}
+
+/**
  * Search players by name / username (case-insensitive prefix) or any SteamID
  * format (exact), optionally filtered by role, staff, ban state or Titan
  * Plus, sorted by last seen (default), join date or name. Pages and totals
- * are exact for the filters; free-text totals are capped.
+ * are exact for the filters; free-text totals are capped, and the total of
+ * everybody comes from the collection's own count, like the "All" chip.
  */
 export async function searchUsers(
 	input: UserSearch,
@@ -173,11 +192,7 @@ export async function searchUsers(
 	}
 	const [profiles, total] = await Promise.all([
 		page.lean<ProfileLite[]>(),
-		// Free-text totals are capped (the pager shows "1000+" pages worth).
-		ProfileModel.countDocuments(
-			profileFilter,
-			input.q ? { limit: USER_SEARCH_COUNT_CAP } : {}
-		),
+		countProfiles(profileFilter, Boolean(input.q)),
 	]);
 	const users = await UserModel.find(
 		{ _id: { $in: profiles.map((p) => p.userId) } },

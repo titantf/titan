@@ -17,38 +17,17 @@ import {
 	HuntPrize,
 	HuntWon,
 } from "./hunt-prize";
-import { huntRules } from "./hunt-words";
+import { HuntStandings } from "./hunt-standings";
+import { HuntSteps } from "./hunt-steps";
 import { useHunt, useHuntClaim, useHuntMine } from "./use-hunt";
 
 type Next = HuntAnswer["next"];
 
 const NO_CARDS: readonly number[] = [];
 
-function Rules({ returnDays }: { returnDays: number | null }) {
-	return (
-		<section aria-labelledby="hunt-rules" className="space-y-4">
-			<h2
-				className="font-display font-extrabold text-2xl uppercase leading-none"
-				id="hunt-rules"
-			>
-				How it works
-			</h2>
-			<ol className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-				{huntRules(returnDays).map((rule, index) => (
-					<li className="flex gap-3 text-sm" key={rule}>
-						<span
-							aria-hidden="true"
-							className="font-display font-extrabold text-2xl text-muted-foreground leading-none"
-						>
-							{index + 1}
-						</span>
-						<span className="text-pretty">{rule}</span>
-					</li>
-				))}
-			</ol>
-		</section>
-	);
-}
+/** The main part, and what goes with it: beside it where there is room. */
+const COLUMNS =
+	"grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-y-10";
 
 /** No hunt has run yet: what it will be, and nothing made up. */
 function NoHunt({
@@ -75,10 +54,10 @@ function NoHunt({
 					</p>
 				</section>
 			)}
+			<HuntSteps returnDays={returnDays} />
 			<div className="mx-auto max-w-3xl">
 				<HuntCardsToCome cards={cards} />
 			</div>
-			<Rules returnDays={returnDays} />
 		</div>
 	);
 }
@@ -118,8 +97,8 @@ function Hunt({
 				</p>
 				{hunt.endsAt && !won ? <HuntEnds at={hunt.endsAt} /> : null}
 			</div>
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
-				<div className="space-y-4 lg:col-start-2 lg:row-start-1">
+			<div className={COLUMNS}>
+				<div className="space-y-4">
 					{won ? <HuntWon claimed={claimed} hunt={hunt} mine={iWon} /> : null}
 					{!won && full ? (
 						<HuntClaim busy={claim.isPending} onClaim={() => claim.mutate()} />
@@ -127,44 +106,58 @@ function Hunt({
 					{won || full ? null : <HuntNowPanel hunt={hunt} />}
 					{won && next ? <NextHunt next={next} /> : null}
 				</div>
-				<div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+				<HuntPrize prize={hunt} />
+			</div>
+			<HuntSteps returnDays={returnDays} />
+			{won ? (
+				<div className="mx-auto max-w-3xl">
 					<HuntCards held={held} hunt={hunt} />
 				</div>
-				<div className="lg:col-start-2 lg:row-start-2">
-					<HuntPrize prize={hunt}>
-						{won ? null : (
-							<HuntHand
-								failed={mine.isError && mine.data === undefined}
-								held={held.length}
-								loading={Boolean(me) && mine.isPending}
-								onRetry={() => mine.refetch()}
-								signedIn={Boolean(me)}
-								total={hunt.cards.length}
-							/>
-						)}
-						{won || !hand ? null : (
-							<HuntLeaves hunt={hunt} leaves={hand.leaves} />
-						)}
-					</HuntPrize>
+			) : (
+				<div className={COLUMNS}>
+					<HuntCards held={held} hunt={hunt} />
+					<HuntStandings
+						footer={
+							hand ? <HuntLeaves hunt={hunt} leaves={hand.leaves} /> : null
+						}
+						hunt={hunt}
+						viewer={me?.user.steamId}
+					>
+						<HuntHand
+							failed={mine.isError && mine.data === undefined}
+							held={held.length}
+							loading={Boolean(me) && mine.isPending}
+							onRetry={() => mine.refetch()}
+							signedIn={Boolean(me)}
+							total={hunt.cards.length}
+						/>
+					</HuntStandings>
 				</div>
-			</div>
-			<Rules returnDays={returnDays} />
+			)}
 		</div>
 	);
 }
 
 function HuntSkeleton() {
 	return (
-		<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-			<Skeleton className="h-48 rounded-2xl lg:order-last" />
-			<Skeleton className="h-[36rem] rounded-2xl" />
+		<div className="space-y-10">
+			<Skeleton className="h-14 max-w-sm rounded-xl" />
+			<div className={COLUMNS}>
+				<Skeleton className="h-72 rounded-2xl" />
+				<Skeleton className="h-44 rounded-2xl lg:h-72" />
+			</div>
+			<Skeleton className="h-44 rounded-2xl" />
+			<div className={COLUMNS}>
+				<Skeleton className="h-[60rem] rounded-2xl" />
+				<Skeleton className="h-96 rounded-2xl" />
+			</div>
 		</div>
 	);
 }
 
 /**
- * The Hunt (#387): the nine cards, who found which, the clues to the next one
- * and the prize. `cards` are the nine as they look, for before the first hunt.
+ * The Hunt (#387): what to do now, how to play, who holds which
+ * card and who is ahead. `cards` are the nine as they look, for before the first hunt.
  */
 export function HuntPage({
 	cards,

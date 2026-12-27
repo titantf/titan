@@ -36,6 +36,7 @@ import {
 	voidWorkshopReview,
 } from "../../workshop-reviews/store";
 import { addMissionToPools } from "../mission-pools/add";
+import { endMissionTest } from "../mission-pools/end-test";
 import { missionSubmissionDetail } from "./admin";
 import { assertStillSafe } from "./prepare";
 import {
@@ -46,6 +47,7 @@ import {
 	type SubmissionWithFile,
 	sentMissions,
 	submissionGone,
+	testServers,
 	toRowWithFile,
 	WITH_FILE,
 } from "./shared";
@@ -139,6 +141,26 @@ const tellMaker = (
 		session
 	);
 
+/** Its test server stops playing it, unless a version of it was approved. */
+const endTest = async (
+	staff: StaffActor,
+	row: SubmissionWithFile,
+	why: string,
+	session: Session
+) => {
+	if (!row.approvedVersion) {
+		await endMissionTest(
+			{
+				log: (text, s) => logStaffAction(staff, text, { session: s }),
+				serverIds: testServers(row),
+				submissionId: String(row._id),
+				why,
+			},
+			session
+		);
+	}
+};
+
 /** What the staff vote on a mission is about. */
 export interface MissionProposal {
 	targets: MissionTarget[];
@@ -156,8 +178,15 @@ async function saveToPools(
 	row: SubmissionWithFile,
 	{ targets, tier }: Pick<PoolInput, "targets" | "tier">,
 	session: Session,
-	/** False when an admin was checked against these servers before. */
-	inScope = true
+	{
+		inScope = true,
+		replaces,
+	}: {
+		/** False when an admin was checked against these servers before. */
+		inScope?: boolean;
+		/** Approved: it takes the place of the version that plays now. */
+		replaces: boolean;
+	}
 ) {
 	assertStillSafe(row.popfile, row.map);
 	if (await isNameTaken(row, session)) {
@@ -181,6 +210,7 @@ async function saveToPools(
 				tier,
 				waves: row.waveCount,
 			},
+			replaces,
 			targets,
 		},
 		session
@@ -212,7 +242,7 @@ async function assertFitsPools(
 ): Promise<void> {
 	try {
 		await withTransaction(async (session) => {
-			await saveToPools(staff, row, input, session);
+			await saveToPools(staff, row, input, session, { replaces: true });
 			throw new TrialDone();
 		});
 	} catch (error) {
@@ -294,7 +324,10 @@ export async function acceptMission(
 		},
 		session
 	);
-	await saveToPools(staff, row, input, session, false);
+	await saveToPools(staff, row, input, session, {
+		inScope: false,
+		replaces: true,
+	});
 	const tickets = await grantWorkshopTickets(inWorkshop(staff), row, session);
 	const about = { id: input.id, name: row.title };
 	await shareThings("workshop_accepted", row.userId, [about], { session });
@@ -314,7 +347,11 @@ export async function acceptMission(
 	);
 }
 
-/** Saves the mission to the pool of one server; it goes on waiting. */
+/**
+ * Saves the mission to the pool of one server; it goes on waiting. Servers
+ * share one file of a mission, so a new version is refused while others play
+ * an earlier one: they would play what nobody approved.
+ */
 export async function testMission(
 	staff: StaffActor,
 	{
@@ -337,8 +374,19 @@ export async function testMission(
 			staff,
 			row,
 			{ targets, tier: tier ?? row.tier },
-			session
+			session,
+			{ replaces: false }
 		);
+		if (
+			result.newFile &&
+			result.serverIds.some((other) => other !== serverId)
+		) {
+			throw new HttpError(
+				409,
+				CODES.playsElsewhere,
+				"Other servers play an earlier version of this mission, and a test would replace it there too. Test it on your own computer, or let the staff vote decide."
+			);
+		}
 		await logStaffAction(
 			staff,
 			`saved ${inLog(row)} to the mission pool of server ${serverId} for a test`,
@@ -376,6 +424,7 @@ export async function askForChanges(
 			session,
 			staff
 		);
+		await endTest(staff, row, "staff asked for changes", session);
 		await logStaffAction(
 			staff,
 			`asked for changes to ${inLog(row)}. Reason: ${reason}`,
@@ -411,6 +460,7 @@ export async function declineMission(
 	);
 	// Of an earlier version that was approved, as when a mod closes it.
 	await reverseWorkshopTickets(inWorkshop(staff), row, reason, session);
+	await endTest(staff, row, "staff declined it", session);
 	await tellMaker(
 		row,
 		{

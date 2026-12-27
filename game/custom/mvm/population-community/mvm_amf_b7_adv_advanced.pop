@@ -883,6 +883,7 @@ WaveSchedule
 				ClassIcon heavy_steelfist
 				Health	500
 				WeaponRestrictions	MeleeOnly
+				Item "Fists of Steel"
 				ItemAttributes
 				{
 					ItemName	"fists of steel"

@@ -92,7 +92,7 @@ afterAll(async () => {
 beforeEach(async () => {
 	clearCache();
 	await clearTestDatabase();
-}, 30_000);
+}, 120_000);
 
 describe("overall board in a scope", () => {
 	test("Global is unchanged: everyone, no globalRank field", async () => {

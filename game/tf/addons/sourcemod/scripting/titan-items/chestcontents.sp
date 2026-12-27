@@ -96,11 +96,12 @@ static void Contents_Menu(int client, JSONObject body)
 	}
 
 	Menu menu = new Menu(Contents_Handler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	// #1449: the chance of a title from this chest to come out Unusual.
-	char unusual[48];
+	// #1449, #1722, #1727: the chance of an item that can have one (a title, an
+	// emote, a Mini Hat, a custom taunt and others) to come out Unusual.
+	char unusual[80];
 	if (body.HasKey("unusual") && body.GetString("unusual", unusual, sizeof(unusual)))
 	{
-		Format(unusual, sizeof(unusual), "\nTitles: %s to be Unusual", unusual);
+		Format(unusual, sizeof(unusual), "\nTitles, emotes, hats and taunts: %s to be Unusual", unusual);
 	}
 	else
 	{

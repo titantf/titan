@@ -1,5 +1,7 @@
 !clearmotd||Close the MOTD panel|Profile, settings and stats
 !afk||Mark yourself AFK, or back again.|Profile, settings and stats
+!party|!parties|Your party: play together, invite players and get a server.|Profile, settings and stats
+!wants [words]||Who wants to play what: join in, or find it by name: sm_wants [words]|Profile, settings and stats
 !invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
 !inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
 !gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
@@ -52,6 +54,7 @@
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !dm <player> <message>|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm <player> <message>|Chat
 !r <message>|!reply|Answer the last player who wrote to you in private: sm_r <message>|Chat
+!pc [message]||Write to your party, or read its chat: sm_pc [message]|Chat
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix [name or short]|!prefix|Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short]|Chat
 !hidechat||Hide other players' chat messages|Chat
@@ -214,6 +217,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !glow|!rainbow|Turn a rainbow outline around you on or off|Cosmetics
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
+!missioninfo||Show what the running MvM mission changes, such as weapons, upgrades and banned items|Mann vs. Machine
+!missionitems||Show the extra weapons the running MvM mission has for your class|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
 !autoupgrade [on/off]||Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on/off]|Mann vs. Machine
 !upgradeorder||Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades|Mann vs. Machine

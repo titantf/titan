@@ -31,6 +31,7 @@ import { reportModelFailure } from "@/lib/model-failure";
 import { PodiumFigureSlot } from "./podium-figure-slot";
 import { type PodiumRank, podiumLook } from "./podium-model";
 import { PodiumStandee } from "./podium-standee";
+import "@/podium.css";
 
 const MercStageView = dynamic(
 	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),

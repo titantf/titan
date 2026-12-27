@@ -16,7 +16,7 @@ earns nothing.
 | Key | Meaning |
 | --- | --- |
 | `pack`, `mission` | Catalogue pack (`ma`, `wave30`, `hellburg`) and mission id |
-| `popfile` | Glob the running popfile must match. Shared by the whole file and its includes. When the map changes to another mission, these goals start again at its first wave |
+| `popfile` | Glob the running popfile must match. Shared by the whole file and its includes. When the map changes to another mission, these goals start again at its first wave. When the same mission starts over from wave 1, every goal does |
 | `finish` | `\|` list of signals that end the map. Machine Attacks: the relay that sends `changelevel` |
 | `include` | A shared file (e.g. `wave30-milestones`) with its own pack and mission |
 | `sword` | The ep1 pickup: `anchor` (entity glob `class:name#hammer`), `offset` (`x y z` from the anchor), `boss` (robot name), `bonus` (melee damage multiplier) |
@@ -29,7 +29,7 @@ Every other block is a challenge.
 | --- | --- |
 | `name`, `desc`, `win` | As in the catalogue. `win 1` marks a W challenge: a bonus win, paid the most |
 | `normal 1` | An ordinary step of the mission: a step of the normal pack, reported without a chat line. The rest are the hard pack |
-| `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads |
+| `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads or the mission starts over |
 | `once 1` | `start` arms the window only the first time |
 | `goal` | `\|` list of signals that count. Empty with a robot filter: the kill itself |
 | `count` | Goal hits needed (default 1) |
@@ -57,7 +57,7 @@ Every other block is a challenge.
 - `kill:<robot>`, `kill:<robot>#<n>` (the n-th death of that name), `spawn:<robot>`, `giant_spawn`.
 - `death:<inflictor name>`, `death:#<hammer>` (RED deaths to a map hazard), `red_death`.
 - `wave_start`, `wave_complete`, `wave_failed`, `tank_destroyed`.
-- `finish`: once per map, on mission complete or one of the root's `finish` signals.
+- `finish`: once per run of the mission, on mission complete or one of the root's `finish` signals.
 - `sword`: a RED player picked up the ep1 sword.
 
 Patterns are case-insensitive. The hammer ids and relay names come from the map sources (every

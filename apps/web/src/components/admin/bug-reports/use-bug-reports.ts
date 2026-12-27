@@ -17,7 +17,10 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	type FilterMemory,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
@@ -37,10 +40,10 @@ export type SetBugFilters = (
 	patch: Partial<Record<BugFilterKey, string>>
 ) => void;
 
-/** The list's filters from the address bar (checked), and their setter. */
-export function useBugFilters(): [BugFilters, SetBugFilters] {
-	const [raw, setFilters] = useUrlFilters(BUG_FILTER_DEFAULTS);
-	return [readBugFilters(raw), setFilters];
+/** The list's filters (checked), their setter, and what is remembered. */
+export function useBugFilters(): [BugFilters, SetBugFilters, FilterMemory] {
+	const [raw, setFilters, memory] = useUrlFilters(BUG_FILTER_DEFAULTS);
+	return [readBugFilters(raw), setFilters, memory];
 }
 
 /** Every bug report that matches, a cursor page at a time (#873). */

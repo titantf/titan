@@ -42,12 +42,12 @@ public void OnPluginStart()
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
-	Tests_Run("Staged_StepAt wait, round end, now", Test_StagedStep);
-	Tests_Run("Staged_WarnMark 10, 5 and 1 min once each", Test_StagedWarn);
+	Tests_Run("Tf2Update_RunHolds a run is not cut", Test_Tf2UpdateRun);
 	Tests_Run("NetLimits_FitVelocity 3000 per axis, same direction", Test_NetVelocity);
 	Tests_Run("NetLimits_FitRate, FitPitch and AmmoTooHigh", Test_NetRateAmmo);
 	Tests_Run("JoinHelp_Why each kind of drop", Test_JoinHelpWhy);
 	Tests_Run("JoinHelp_FailsAgain only when a plain retry fails", Test_JoinHelpFailsAgain);
+	Tests_Run("JoinHelp_TriesMirror one time, for a missing map", Test_JoinHelpTriesMirror);
 	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
 	Tests_Run("Door_IsOn from the start to the end", Test_DoorIsOn);
 	Tests_Run("Door_MinutesLeft rounds up", Test_DoorMinutesLeft);
@@ -61,6 +61,7 @@ public void OnPluginStart()
 	Tests_Run("Process_Uptime from Linux's own numbers", Test_ProcessUptime);
 	Tests_Run("Rules_IsCore core and moderation plugins are never off", Test_RulesCore);
 	Tests_Run("Rules_KeepNeeded a plugin others need stays on with them", Test_RulesNeeded);
+	Tests_Run("Rules_Missing a plugin that every MvM server has", Test_RulesMissing);
 	Tests_End();
 }
 
@@ -126,6 +127,33 @@ void Test_RulesNeeded()
 	AssertTrue("nothing there needs it", Rules_KeepNeeded(off, have) == 0);
 	delete have;
 	delete off;
+}
+
+void Test_RulesMissing()
+{
+	ArrayList files = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+	ArrayList missing = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+	files.PushString("titan-api.smx");
+	Rules_Missing(files, missing);
+	AssertTrue("not an MvM server", missing.Length == 0);
+	files.PushString("disabled/mvm_headshots.smx");
+	files.PushString("translationhook.smx");
+	Rules_Missing(files, missing);
+	AssertTrue("one MvM plugin makes no MvM server", missing.Length == 0);
+	for (int i = 0; i < sizeof(s_RulesMvm); i++)
+	{
+		if (!StrEqual(s_RulesMvm[i], "titan-ma-balance.smx") && files.FindString(s_RulesMvm[i]) == -1)
+		{
+			files.PushString(s_RulesMvm[i]);
+		}
+	}
+	Rules_Missing(files, missing);
+	AssertTrue("the one that is not there", missing.Length == 1 && missing.FindString("titan-ma-balance.smx") == 0);
+	files.PushString("titan-ma-balance.smx");
+	Rules_Missing(files, missing);
+	AssertTrue("all there", missing.Length == 0);
+	delete files;
+	delete missing;
 }
 
 void Test_IdleNameCanJoin()
@@ -254,6 +282,15 @@ void Test_JoinHelpFailsAgain()
 	AssertFalse("other", JoinHelp_FailsAgain(JoinDrop_Other, 5));
 }
 
+void Test_JoinHelpTriesMirror()
+{
+	AssertTrue("missing", JoinHelp_TriesMirror(JoinDrop_MapMissing, false));
+	AssertFalse("missing from the mirror too", JoinHelp_TriesMirror(JoinDrop_MapMissing, true));
+	AssertFalse("downloads off", JoinHelp_TriesMirror(JoinDrop_DownloadOff, false));
+	AssertFalse("another file", JoinHelp_TriesMirror(JoinDrop_MapDiffers, false));
+	AssertFalse("left", JoinHelp_TriesMirror(JoinDrop_Left, false));
+}
+
 void Test_JoinHelpMessage()
 {
 	char message[256];
@@ -266,24 +303,15 @@ void Test_JoinHelpMessage()
 	AssertTrue("names the file", StrContains(message, "mvm_a_map_name_of_28_letters.bsp") != -1);
 }
 
-void Test_StagedStep()
+void Test_Tf2UpdateRun()
 {
-	AssertTrue("just staged", Staged_StepAt(0, 10800) == StagedStep_Wait);
-	AssertTrue("a second short", Staged_StepAt(10799, 10800) == StagedStep_Wait);
-	AssertTrue("3 h", Staged_StepAt(10800, 10800) == StagedStep_RoundEnd);
-	AssertTrue("just under 6 h", Staged_StepAt(21599, 10800) == StagedStep_RoundEnd);
-	AssertTrue("6 h", Staged_StepAt(21600, 10800) == StagedStep_Now);
-}
-
-void Test_StagedWarn()
-{
-	AssertTrue("3 h: nothing yet", Staged_WarnMark(10800, 10800, 0) == 0);
-	AssertTrue("10 min left", Staged_WarnMark(21000, 10800, 0) == 10);
-	AssertTrue("not twice", Staged_WarnMark(21030, 10800, 10) == 0);
-	AssertTrue("5 min left", Staged_WarnMark(21300, 10800, 10) == 5);
-	AssertTrue("1 min left", Staged_WarnMark(21540, 10800, 5) == 1);
-	AssertTrue("last mark only once", Staged_WarnMark(21570, 10800, 1) == 0);
-	AssertTrue("first check is late: still starts at 10", Staged_WarnMark(30000, 10800, 0) == 10);
+	AssertFalse("no run: the deadline stands", Tf2Update_RunHolds(false, false, 0));
+	AssertTrue("before the deadline", Tf2Update_RunHolds(true, false, -600));
+	AssertTrue("a wave at the deadline", Tf2Update_RunHolds(true, true, 0));
+	AssertTrue("between two waves at the deadline", Tf2Update_RunHolds(true, false, 0));
+	AssertFalse("between two waves, 3 h late", Tf2Update_RunHolds(true, false, TF2UPDATE_RUN_WAIT));
+	AssertTrue("a wave, 3 h late", Tf2Update_RunHolds(true, true, TF2UPDATE_RUN_WAIT));
+	AssertFalse("4 h late", Tf2Update_RunHolds(true, true, TF2UPDATE_RUN_MAX));
 }
 
 void Test_OrphanWeapon()

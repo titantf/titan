@@ -1,5 +1,5 @@
 // titan-players: the text after a command that opens a list (#1915). The search
-// itself is in lists_pure.sp.
+// itself is in lists_pure.sp. And numbers kept in a menu, in hidden rows.
 
 /** What the player typed after the command. `args` is 0 when a menu opens the list. False when there is no text. */
 bool Lists_Typed(int args, char[] out, int maxlen)
@@ -64,4 +64,27 @@ int Lists_Players(const char[] typed, ArrayList hits)
 	delete names;
 	delete users;
 	return hits.Length;
+}
+
+/** Store an int in a menu as a hidden item (ITEMDRAW_IGNORE: never drawn or selectable). */
+void PushMenuCell(Menu menu, const char[] key, int value)
+{
+	char info[32];
+	Format(info, sizeof(info), "%s=%d", key, value);
+	menu.AddItem(info, "", ITEMDRAW_IGNORE);
+}
+
+int MenuCell(Menu menu, const char[] key)
+{
+	char info[32], prefix[24];
+	Format(prefix, sizeof(prefix), "%s=", key);
+	for (int i = menu.ItemCount - 1; i >= 0; i--)
+	{
+		menu.GetItem(i, info, sizeof(info));
+		if (StrContains(info, prefix) == 0)
+		{
+			return StringToInt(info[strlen(prefix)]);
+		}
+	}
+	return 0;
 }

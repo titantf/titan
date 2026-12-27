@@ -5,7 +5,7 @@
 // GET /chat/messages stays open at the API, which answers it the moment a line
 // for this server is saved; the answer is printed and the next call starts in
 // the same frame. Nothing here runs on a polling timer. Players with
-// `globalChat` off see neither. A line looks exactly like local chat (Say_FormatStyled)
+// `globalChat` off see neither, only their own `!gc` lines. A line looks exactly like local chat (Say_FormatStyled)
 // after a grey "(server)" tag (titantf/titan#813). "is changing to" and "is now on" of
 // another server's map change are lines without a sender, sent like these (#1513), and
 // so are the joins, leaves and hops of the other servers (titantf/titan#1569). A line
@@ -15,6 +15,9 @@
 #define GLOBAL_CURSOR_LEN 64
 // Seconds one listen call may stay open (the API allows 20 at most).
 #define GLOBAL_LISTEN_WAIT 20
+// A listen call without an answer after this many seconds is lost (it times out
+// after 30): an answer titan-api could not read never comes back.
+#define GLOBAL_LISTEN_LOST 120.0
 // Ids of the lines printed last. The API delivers every line at least once
 // (twice at most, after it restarted), so a known id is skipped.
 #define GLOBAL_SEEN_MAX 64
@@ -24,6 +27,8 @@ static char g_sCursor[GLOBAL_CURSOR_LEN];
 static char g_sSeen[GLOBAL_SEEN_MAX][GLOBAL_ID_LEN];
 static int g_iSeenNext;
 static int g_iListenFailures;
+static int g_iListenCall;
+static float g_fListenAt;
 bool g_bListening;
 
 void Global_Init()
@@ -101,21 +106,32 @@ void Global_DeliverOwn(int client, const char[] styled)
 	Global_Deliver(client, server, styled);
 }
 
-/** Open the listen call unless one is open. */
+/** Open the listen call unless one is open. A lost one is given up. */
 void Global_Listen()
 {
-	if (!g_bApi || g_bListening)
+	if (!g_bApi)
 	{
 		return;
 	}
+	if (g_bListening)
+	{
+		if (GetEngineTime() - g_fListenAt < GLOBAL_LISTEN_LOST)
+		{
+			return;
+		}
+		// The same cursor would bring the same answer: go on from "now".
+		g_sCursor[0] = '\0';
+	}
 	g_bListening = true;
+	g_fListenAt = GetEngineTime();
+	g_iListenCall++;
 	StringMap query = new StringMap();
 	if (g_sCursor[0] != '\0')
 	{
 		query.SetString("after", g_sCursor);
 	}
 	// The first call only fetches the cursor of "now" and returns at once.
-	TitanAPI_Get("/chat/messages", query, OnGlobalListen, 0, 0, g_sCursor[0] != '\0' ? GLOBAL_LISTEN_WAIT : 0);
+	TitanAPI_Get("/chat/messages", query, OnGlobalListen, g_iListenCall, 0, g_sCursor[0] != '\0' ? GLOBAL_LISTEN_WAIT : 0);
 	delete query;
 }
 
@@ -129,6 +145,11 @@ public Action Timer_GlobalListen(Handle timer)
 
 public void OnGlobalListen(int status, JSON body, const char[] error, any data)
 {
+	if (data != g_iListenCall)
+	{
+		// Given up before it came.
+		return;
+	}
 	g_bListening = false;
 	if (status != 200 || body == null)
 	{
@@ -192,8 +213,8 @@ static bool Global_Seen(const char[] id)
  * "(server) " tag, then the line exactly as the sender's own server draws it
  * (Say_FormatStyled: *DEAD* or *SPEC*, prefix, name paint, title, divider, chat paint). The same
  * filters as local chat: players with `globalChat` off and players with
- * `hideChat` on (other players' lines) do not receive it. `author` is the
- * sender when they are on this server, else 0.
+ * `hideChat` on do not receive the lines of others. `author` is the sender
+ * when they are on this server, else 0: they always see what they sent.
  */
 static void Global_Deliver(int author, const char[] server, const char[] styled)
 {
@@ -201,7 +222,7 @@ static void Global_Deliver(int author, const char[] server, const char[] styled)
 	Format(line, sizeof(line), "\x01%s(%s) \x01%s", C_GREY, server, styled);
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!Chat_IsHuman(i) || !g_Cache[i].globalChat || (i != author && g_Cache[i].hideChat))
+		if (!Chat_IsHuman(i) || (i != author && (!g_Cache[i].globalChat || g_Cache[i].hideChat)))
 		{
 			continue;
 		}

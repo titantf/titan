@@ -39,7 +39,7 @@ const accountDeletionSchema = new Schema(
 		accountHash: { default: null, type: String },
 		/** Rows kept without the player's SteamID or name, by collection. */
 		anonymised: { default: {}, type: Mixed },
-		/** Runs started, for the retry limit. */
+		/** Runs started, for the retry limit; a run that was put off is none. */
 		attempts: { default: 0, type: Number },
 		cancelledAt: { default: null, type: Date },
 		completedAt: { default: null, type: Date },

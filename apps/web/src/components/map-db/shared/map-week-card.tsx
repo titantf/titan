@@ -9,6 +9,7 @@ import { Countdown } from "@/components/casino/countdown";
 
 import { InRotationChip, mapHref, PlayersNowChip } from "../list/map-card";
 import { MapCover } from "./map-cover";
+import { MapFileName } from "./map-file-name";
 import { RatingLine } from "./stars";
 
 /** Draws nothing while the week has no map. */
@@ -61,7 +62,9 @@ export function MapWeekCard({
 					</Link>
 				</h2>
 				{map.title.toLowerCase() === map.name.toLowerCase() ? null : (
-					<p className="truncate text-muted-foreground text-xs">{map.name}</p>
+					<p className="text-muted-foreground text-xs">
+						<MapFileName name={map.name} />
+					</p>
 				)}
 				<RatingLine rating={map.rating} />
 				<p className="text-muted-foreground text-sm">

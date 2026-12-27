@@ -247,7 +247,13 @@ export function PostRow({
 			</TableCell>
 			<TableCell className="hidden lg:table-cell">
 				{row.author ? (
-					<Person id={row.author.id} name={row.author.name} size="sm" />
+					<Person
+						avatar={row.author.avatar}
+						id={row.author.id}
+						name={row.author.name}
+						size="sm"
+						steamId={row.author.steamId}
+					/>
 				) : (
 					<span className="text-muted-foreground">Unknown</span>
 				)}

@@ -112,6 +112,8 @@ describe("role matrix", () => {
 
 	test("every field as an admin: presentation fields pass, the rest is refused and nothing is written", async () => {
 		const samples: Record<string, unknown> = {
+			currency: "gems",
+			currencyPrice: 500,
 			description: "A new description",
 			failChance: 25,
 			featured: true,

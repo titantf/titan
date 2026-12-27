@@ -75,7 +75,6 @@ export function ConsentForm({
 						<Link
 							className="underline underline-offset-4"
 							href={`/u/${app.owner.steamId}`}
-							target="_blank"
 						>
 							{app.owner.name}
 						</Link>

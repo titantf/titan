@@ -147,6 +147,8 @@ describe("settings from outside the game", () => {
 		const defaults = {
 			afkAutoplay: true,
 			afkServerOffer: true,
+			autoHatchEggs: false,
+			autoOpenChests: false,
 			autoSeed: false,
 			buildingHats: true,
 			contractSummary: true,
@@ -178,6 +180,8 @@ describe("settings from outside the game", () => {
 			patch: {
 				afkAutoplay: 0,
 				afkServerOffer: 0,
+				autoHatchEggs: 1,
+				autoOpenChests: 1,
 				autoSeed: 1,
 				buildingHats: 0,
 				contractSummary: 0,
@@ -204,6 +208,8 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({
 			afkAutoplay: false,
 			afkServerOffer: false,
+			autoHatchEggs: true,
+			autoOpenChests: true,
 			autoSeed: true,
 			buildingHats: false,
 			contractSummary: false,

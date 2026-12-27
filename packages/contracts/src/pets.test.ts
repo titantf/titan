@@ -22,6 +22,7 @@ import {
 	petHunger,
 	shownPetFood,
 } from "./pets/care";
+import { petSkin } from "./pets/genes";
 import { checkPetName } from "./pets/names";
 import { PET_SPECIES, petSkins, petSpecies } from "./pets/species";
 
@@ -70,6 +71,23 @@ describe("species", () => {
 			throw new Error("species 1 is missing");
 		}
 		expect(petSkins({ ...species, skin: 2, skins: 4 })).toEqual([2, 0, 1, 3]);
+	});
+
+	test("an owned pet keeps its place, whatever number the skin has (#2672)", () => {
+		const spy = petSpecies(54);
+		const book = petSpecies(91);
+		if (!(spy && book)) {
+			throw new Error("species 54 or 91 is missing");
+		}
+		const inSkin = (place: number) => ({
+			skin: { hidden: [0, 0] as [number, number], shown: place },
+		});
+		expect(petSkins(spy)).toEqual([0, 1, 2, 3, 22, 23, 24, 25]);
+		expect(petSkin(inSkin(4), spy)).toBe(22);
+		expect(petSkin(inSkin(7), spy)).toBe(25);
+		// The second skin it never had: such a pet looks as it always did.
+		expect(petSkins(book)).toEqual([0]);
+		expect(petSkin(inSkin(1), book)).toBe(0);
 	});
 });
 

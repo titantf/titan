@@ -143,7 +143,7 @@ export const setWeaponResponseSchema = z.object({
 });
 export type SetWeaponResponse = z.infer<typeof setWeaponResponseSchema>;
 
-/** The robot a custom weapon came from, as it was when it died. */
+/** The robot a custom weapon came from, as it was when it died, or the one the site drew for it (#2929). */
 export const weaponRobotSchema = z.object({
 	/** Its own player attributes, not the weapon's. */
 	attrs: z.array(weaponAttrSchema),
@@ -151,6 +151,8 @@ export const weaponRobotSchema = z.object({
 	health: z.number().int().min(1),
 	/** Its player model ("models/bots/heavy_boss/bot_heavy_boss.mdl"). */
 	model: z.string(),
+	/** Its name; only on a weapon with random stats (#2929). */
+	name: z.string().optional(),
 	/** Its size: 1 is a normal player. */
 	scale: z.number(),
 });

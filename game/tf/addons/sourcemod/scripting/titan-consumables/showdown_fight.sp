@@ -18,6 +18,7 @@ bool Showdown_Apply(int client, int targetUserId, const char[] eventId)
 		return false;
 	}
 	if (!Showdown_CanFight(client) || !Showdown_CanFight(target) || GetClientTeam(client) == GetClientTeam(target)
+		|| ShowGuard_OnObjective(client) || ShowGuard_OnObjective(target)
 		|| !TitanAPI_GetSteamId64(client, s_sDownSteamId[0], sizeof(s_sDownSteamId[]))
 		|| !TitanAPI_GetSteamId64(target, s_sDownSteamId[1], sizeof(s_sDownSteamId[])))
 	{

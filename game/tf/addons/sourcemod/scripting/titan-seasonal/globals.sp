@@ -48,6 +48,17 @@ void Seasonal_LoadSettings(int client)
 	}
 }
 
+/** True once per visit of a player: `told` keeps the user ID each slot was told with, so a map change does not repeat a line. */
+bool Seasonal_TellOnce(int client, int told[MAXPLAYERS + 1])
+{
+	if (!Seasonal_IsHuman(client) || told[client] == GetClientUserId(client))
+	{
+		return false;
+	}
+	told[client] = GetClientUserId(client);
+	return true;
+}
+
 void Seasonal_Reply(int client, const char[] format, any ...)
 {
 	char buffer[254];

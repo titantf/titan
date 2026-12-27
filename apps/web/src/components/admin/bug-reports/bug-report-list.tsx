@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
 	FilterChips,
+	FilterReset,
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
@@ -27,6 +28,7 @@ import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import { PlayerSearch } from "@/components/admin/pickers/player-search";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
@@ -36,8 +38,10 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import {
 	AREA_OPTIONS,
+	activeFilters,
 	type BugFilters,
 	bugReportHref,
+	emptyBugReports,
 	ISSUE_OPTIONS,
 	SEVERITY_OPTIONS,
 	SEVERITY_TONE,
@@ -57,12 +61,6 @@ const FilterSheet = dynamic(
 	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
 	{ ssr: false }
 );
-
-/** Filters that are on, for "Filters (2)" (the search box is apart). */
-const activeFilters = (f: BugFilters): number => {
-	const on = [f.area, f.issue, f.reporter, f.severity, f.status !== "open"];
-	return on.filter(Boolean).length;
-};
 
 const CLEARED = { area: "", issue: "", reporter: "", severity: "", status: "" };
 
@@ -203,8 +201,9 @@ function PhoneFilters(props: {
 	);
 }
 
+/* Six columns need a wide screen; below it the facts go under the bug. */
 const COLUMNS =
-	"sm:grid sm:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_6.5rem_minmax(0,1fr)_5rem_7.5rem] sm:items-center sm:gap-4";
+	"xl:grid xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_6.5rem_minmax(0,1fr)_5rem_7.5rem] xl:items-center xl:gap-4";
 
 const quiet = "text-muted-foreground";
 
@@ -212,20 +211,26 @@ function Row({ row }: { row: BugReportRow }) {
 	const when = row.lastReplyAt ?? row.createdAt;
 	return (
 		<Link
-			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
+			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring sm:grid sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center sm:gap-x-4 ${COLUMNS}`}
 			href={bugReportHref(row.number)}
 		>
 			<span className="grid min-w-0 gap-0.5">
-				<span className="truncate font-medium text-sm">
+				<span className="wrap-anywhere font-medium text-sm">
 					<span className={`${quiet} tabular-nums`}>#{row.number}</span>{" "}
 					{row.subject}
 				</span>
-				<span className={`truncate text-xs ${quiet}`}>
-					{row.category} · <StaffTime date={when} />
+				<span className={`text-xs ${quiet}`}>
+					{row.category} ·{" "}
+					<StaffTime className="inline-block align-top" date={when} />
 				</span>
 			</span>
-			<Person avatar={row.reporter.avatar} name={row.reporter.name} size="sm" />
-			<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:contents">
+			<Person
+				avatar={row.reporter.avatar}
+				name={row.reporter.name}
+				size="sm"
+				steamId={row.reporter.steamId}
+			/>
+			<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:col-span-2 xl:contents">
 				<span>
 					{row.severity ? (
 						<StatusPill tone={SEVERITY_TONE[row.severity]}>
@@ -253,16 +258,20 @@ function Row({ row }: { row: BugReportRow }) {
 
 /** Bug reports with the issue's five filters, newest first. */
 export function BugReportList() {
-	const [filters, setFilters] = useBugFilters();
+	const [filters, setFilters, memory] = useBugFilters();
 	const [search, setSearch] = useSearchText(filters.q ?? "", (next) =>
 		setFilters({ q: next })
 	);
 	const { items, query, reporter } = useBugReportList(filters);
-	const filtered = Boolean(filters.q) || activeFilters(filters) > 0;
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const controls = { filters, reporter, setFilters };
+	const { action, hint, title } = emptyBugReports(filters);
 	return (
 		<div className="space-y-3">
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					label="Search bug reports"
 					onChange={setSearch}
@@ -270,6 +279,10 @@ export function BugReportList() {
 					value={search}
 				/>
 				<PhoneFilters {...controls} />
+				{/* On a phone the sheet clears them. */}
+				<div className="hidden sm:contents">
+					<FilterReset />
+				</div>
 			</div>
 			<div className="hidden sm:block">
 				<FilterControls {...controls} />
@@ -277,13 +290,24 @@ export function BugReportList() {
 			<QueryState
 				empty={
 					<EmptyState
-						hint={
-							filtered
-								? "Clear a filter to see more."
-								: "Bugs from the Bug Report form, the in-game !report menu and staff show up here."
+						action={
+							action ? (
+								<Button
+									onClick={() => {
+										if (action.patch.q === "") {
+											setSearch("");
+										}
+										setFilters(action.patch);
+									}}
+									variant="outline"
+								>
+									{action.label}
+								</Button>
+							) : undefined
 						}
+						hint={hint}
 						icon={BugIcon}
-						title={filtered ? "No bug report matches" : "No bug reports"}
+						title={title}
 					/>
 				}
 				error={query.error}
@@ -300,7 +324,7 @@ export function BugReportList() {
 					<span>Issue</span>
 					<span>Status</span>
 				</div>
-				<ul className="grid gap-1">
+				<ul className="grid grid-cols-1 gap-1">
 					{items.map((row) => (
 						<li key={row.number}>
 							<Row row={row} />

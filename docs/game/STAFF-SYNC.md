@@ -144,6 +144,20 @@ for every server takes a player out of them.
   game, in a public log or on a page outside the staff console may mention it.
 - It fails open: only a live answer counts, never the copy titan-api cached.
 
+`comms`, for official servers; any other server always reads `null` twice:
+
+```json
+{ "gagUntil": 1765900000, "muteUntil": null }
+```
+
+- Staff mutes, gags and silences last until these times on every server, through a reconnect and
+  a map change (`titan-admin/comms.sp`): basecomm alone forgets them at both. The length is the
+  minutes after the name (`sm_gag <player> <minutes>`, at most 7 days), else 60 minutes.
+- titan-admin sends each one as `admin.comms`; 0 minutes lifts it, from any server.
+- One from a player vote or the server console stays on its server and is not in the section.
+- With the API down the mute holds on the server where it was given; other servers follow when
+  the event arrives.
+
 Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` per player
 (`flags`, `immunity`, `role` = `siteRole`, `servers`), `bans[]` = `bans.active` per player
 (`reason`, `expiresAt`, `servers`).
@@ -197,6 +211,13 @@ and `sm_titan_partner`. Test: `apps/server/src/services/partner-xp/titan-staff.t
 Every add, edit, remove, ban and unban on the website writes the staff audit log
 (`logStaffAction`, `ServerLog` with hostname `Website`), shown on /admin/logs, with the scope
 in words ("on mode mvm", "on server #12"). Unbans are logged with their reason.
+
+- A staff command or admin menu item that changes something calls `LogAction` after it worked:
+  that line is the staff log on the website (`titan-admin/log.sp`, event `admin.log`).
+  `LogMessage` and `ShowActivity` do not reach it. When it changes nothing it says why.
+  `ReplyToCommand` in a menu callback goes to the console, so set
+  `SetCmdReplySource(SM_REPLY_TO_CHAT)` around it. `scripts/game/staff-log.test.ts` checks the
+  commands it lists; add a new one there.
 
 ## Plugin safety
 

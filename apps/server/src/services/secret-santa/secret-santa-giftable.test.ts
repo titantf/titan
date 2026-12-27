@@ -131,6 +131,18 @@ describe("gift picker list", () => {
 		expect(values.get(String(loose))).toBe(0);
 	});
 
+	test("an item priced in gems is worth its gems at the site's rate (#233)", async () => {
+		const gems = await makeDef({ price: 0 });
+		await StoreItemModel.updateOne(
+			{ _id: gems },
+			{ $set: { currency: "gems", currencyPrice: 100 } }
+		);
+		const crafted = await makeDef({ parentId: gems, quality: "Holy" });
+		const values = await giftValues(await loadGiftDefs([gems, crafted]));
+		expect(values.get(String(gems))).toBe(3000);
+		expect(values.get(String(crafted))).toBe(3000);
+	});
+
 	test("a crafted variant listed as giftable can really be wrapped", async () => {
 		const { event, players } = await openEvent(3);
 		const [santa] = players as [SantaActor];

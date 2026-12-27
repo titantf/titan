@@ -210,12 +210,18 @@ int SeqFromEventIdOf(const char[] installId, const char[] id)
 /**
  * Ordering chain of a row: the player's steamid, or '#<type>' for a
  * server-scoped row, so a retrying heartbeat never blocks a jackpot draw.
+ * The end of an MvM mission shares the chain of its waves: the API pays the run
+ * from the waves it has, so the end must never overtake a wave that is resent.
  */
 void Outbox_ChainKey(const char[] steamid, const char[] type, char[] chain, int maxlen)
 {
 	if (steamid[0] != '\0')
 	{
 		strcopy(chain, maxlen, steamid);
+	}
+	else if (StrEqual(type, "mvm.mission.complete"))
+	{
+		strcopy(chain, maxlen, "#mvm.wave");
 	}
 	else
 	{

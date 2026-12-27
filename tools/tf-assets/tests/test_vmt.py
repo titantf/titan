@@ -40,6 +40,21 @@ class VmtTest(unittest.TestCase):
         looped = vmt.params(read, "materials/loop/a.vmt")
         self.assertEqual((looped["$a"], looped["$b"]), ("1", "2"))
 
+    def test_lines_for_one_kind_of_machine(self):
+        text = '''
+SpriteCard
+{
+    "srgb?$overbrightfactor" "5"
+    "!srgb?$overbrightfactor" "1.2"
+    "360?$ENDFADESIZE" ".625"
+    "$addself" ".5"
+}
+'''
+        self.assertEqual(
+            vmt.params({"fire": text}.get, "fire"),
+            {"$addself": ".5", "$overbrightfactor": "5"},
+        )
+
     def test_texture_key(self):
         self.assertEqual(
             vmt.texture_key("Models\\Player\\Items\\Scout\\Cap_Red.vtf"),

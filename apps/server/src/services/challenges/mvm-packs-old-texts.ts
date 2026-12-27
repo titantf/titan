@@ -138,4 +138,45 @@ export const OLD_STEP_TEXTS: ReadonlyMap<string, string> = new Map([
 		"ma/ep9/never_wiped",
 		"Reach the final area without the robots ever winning.",
 	],
+	["wave30/adv_ep1/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/adv_ep1/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+	["wave30/adv_ep2/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/adv_ep2/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+	["wave30/adv_ep3/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/adv_ep3/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+	["wave30/adv_ep4/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/adv_ep4/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+	["wave30/adv_ep5/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/adv_ep5/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+	["wave30/milestones/wave_10", "Reach wave 10 from wave 1."],
+	["wave30/milestones/wave_20", "Reach wave 20 from wave 1."],
+	["wave30/milestones/wave_30", "Reach wave 30 from wave 1."],
+	["wave30/on_titan/finish", "Finish all 30 waves, from wave 1."],
+	[
+		"wave30/on_titan/iron_wall",
+		"Finish all 30 waves from wave 1 without a failed wave.",
+	],
+]);
+
+/**
+ * The maps a set's steps counted on before more were added (#2444), by
+ * `ChallengeSet.seasonKey`. Steps that still have them get the mission's now.
+ */
+export const OLD_SET_MAPS: ReadonlyMap<string, readonly string[]> = new Map([
+	["wave30-milestones", ["mvm_adventure_of_30wave_", "mvm_on_titan"]],
 ]);

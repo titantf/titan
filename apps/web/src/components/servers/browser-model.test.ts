@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { pingPointOf } from "@/components/servers/ping-point";
 import { REGION_PING_POINTS } from "@/lib/ping/regions";
 import {
 	bestRow,
@@ -8,7 +9,6 @@ import {
 	kindsPresent,
 	NO_FILTERS,
 	pingOutage,
-	pingPointOf,
 	pingTargets,
 	readPing,
 	regionIdOf,
@@ -143,8 +143,8 @@ describe("pingTargets", () => {
 				server(1),
 				server(2),
 				server(3, { code: "DE" }),
-				server(4, { pingUrl: "http://plain.example/" }),
-				server(5, { pingUrl: "" }),
+				server(4, { pingUrl: "http://plain.example/", region: "BR" }),
+				server(5, { pingUrl: "", region: "BR" }),
 			])
 		).toEqual([point("SG"), point("DE")]);
 	});
@@ -170,7 +170,7 @@ describe("region ping points (#942)", () => {
 		expect(pingPointOf(server(1, { region: "HK" }))).toEqual({
 			target: point("SG"),
 		});
-		expect(pingPointOf(server(2, { pingUrl: "", region: "SEA" }))).toBeNull();
+		expect(pingPointOf(server(2, { pingUrl: "", region: "BR" }))).toBeNull();
 	});
 
 	test("a region reading says where it was timed to", () => {

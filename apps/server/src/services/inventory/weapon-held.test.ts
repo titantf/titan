@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	givesBody,
+	givesStats,
 	HELD_BODY,
 	HELD_ON_WEAPON,
 	HELD_STATS,
@@ -148,6 +150,28 @@ describe("heldStats", () => {
 			{ text: "Body size 0.75×", tone: "plain" },
 			{ text: "You look like a robot Heavy", tone: "plain" },
 		]);
+	});
+});
+
+describe("a robot the site drew (#2929)", () => {
+	const named = { attrs: [], health: 5000, name: "Giant Heavy", scale: 1.75 };
+
+	test("is named first, and on the 3D view of an Exotic", () => {
+		const exotic = heavy({ robot: named, tier: "exotic" });
+		expect(heldStats(exotic)[0]?.text).toBe("Robot: Giant Heavy");
+		expect(weaponBody(exotic)?.name).toBe("Giant Heavy");
+	});
+
+	test("a robot that only makes the holder worse off has none to give", () => {
+		expect(givesStats([{ id: 107, value: 0.5 }])).toBe(false);
+		expect(givesStats([{ id: 107, value: 1.25 }])).toBe(true);
+	});
+
+	test("a plain robot has no body to give, a bigger or tougher one has", () => {
+		expect(givesBody(6, { health: 300, scale: 1 })).toBe(false);
+		expect(givesBody(6, { health: 60, scale: 0.75 })).toBe(false);
+		expect(givesBody(6, { health: 900, scale: 1 })).toBe(true);
+		expect(givesBody(6, { health: 300, scale: 1.5 })).toBe(true);
 	});
 });
 

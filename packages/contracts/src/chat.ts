@@ -1,5 +1,5 @@
 /**
- * Chat package contracts (cross-server chat, emotes, LFG, couples) shared by
+ * Chat package contracts (cross-server chat, emotes, couples) shared by
  * the server (validation, DTO shapes) and the web / native clients (types).
  *
  * Date fields are generic: the server builds DTOs with `Date`, clients read
@@ -16,17 +16,11 @@ import {
 	EMOTE_NAME_MAX,
 	EMOTE_NAME_RE,
 	isValidChannel,
-	LFG_DESCRIPTION_MAX,
-	LFG_MAX_TAGS,
-	LFG_PLAYERS_DEFAULT,
-	LFG_PLAYERS_MAX,
-	LFG_PLAYERS_MIN,
-	LFG_TITLE_MAX,
 } from "./chat-limits";
 import type { FlairLoadout } from "./flair-catalog";
 import type { LeaveReason } from "./leave-reasons";
 import type { NameTags } from "./name-tags";
-import type { PageResult, SearchedPage } from "./pagination";
+import type { PageResult } from "./pagination";
 import type { PlayerMarkFields } from "./player-marks";
 import type { TitleRef } from "./titles-catalog";
 
@@ -41,12 +35,6 @@ export {
 	EMOTE_NAME_RE,
 	GLOBAL_CHANNEL,
 	isValidChannel,
-	LFG_DESCRIPTION_MAX,
-	LFG_MAX_TAGS,
-	LFG_PLAYERS_DEFAULT,
-	LFG_PLAYERS_MAX,
-	LFG_PLAYERS_MIN,
-	LFG_TITLE_MAX,
 } from "./chat-limits";
 
 /* -------------------------------- constants ------------------------------- */
@@ -99,34 +87,6 @@ export const createEmoteBodySchema = z.object({
 		),
 });
 export type CreateEmoteBody = z.input<typeof createEmoteBodySchema>;
-
-/** `POST /api/chat/lfg` (tags are checked against the server's tag list). */
-export const createPartyBodySchema = z.object({
-	description: z.string().max(LFG_DESCRIPTION_MAX).default(""),
-	players: z
-		.number()
-		.int()
-		.min(LFG_PLAYERS_MIN)
-		.max(LFG_PLAYERS_MAX)
-		.default(LFG_PLAYERS_DEFAULT),
-	tags: z.array(z.string().max(64)).max(LFG_MAX_TAGS).default([]),
-	title: z.string().trim().min(1, "Title is required").max(LFG_TITLE_MAX),
-	voice: z.boolean().default(false),
-});
-export type CreatePartyBody = z.input<typeof createPartyBodySchema>;
-
-/** `POST /api/chat/lfg/invites`: invite a player to the caller's open party. */
-export const partyInviteBodySchema = z.object({
-	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
-});
-
-/** `already`: the player has an invite to this party; nothing was sent. */
-export const partyInviteResponseSchema = z.object({
-	partyId: z.string(),
-	status: z.enum(["invited", "already"]),
-	title: z.string(),
-});
-export type PartyInviteResponse = z.infer<typeof partyInviteResponseSchema>;
 
 /* ---------------------------------- DTOs ---------------------------------- */
 
@@ -182,7 +142,6 @@ export interface ChatChannel<D = string> {
 /** Preview of a channel's newest message. */
 export interface ChatChannelLast<D = string> {
 	at: D;
-	/** Author display name. */
 	author: string;
 	/** Message text, cut to {@link CHAT_PREVIEW_MAX} characters. */
 	message: string;
@@ -195,6 +154,8 @@ export interface ChannelList<D = string> extends ChatReadMarks<D> {
 	/** Emote images used in the previews (token name → URL). */
 	emotes: Record<string, string>;
 	global: { players: number; slots: number };
+	/** Stream cursor from before the read: the list's stream starts there. */
+	live: string;
 }
 
 /** A player a line mentions, as the server found them (titantf/titan#1568). */
@@ -282,10 +243,7 @@ export interface ChatMapChange<D = string> {
 	mode: string | null;
 	/** The server is about to load the map ("is changing to"); it did not start yet. */
 	phase?: "changing";
-	/**
-	 * Global channel only: the server, for "<name> changed map to <map>" and
-	 * its Connect link.
-	 */
+	/** Global channel only: the server, for the line's text and its Connect link. */
 	server?: ChatMapChangeServer;
 	/** Map picture from the map database, null when it has none. */
 	thumbnail: { tint: string | null; url: string } | null;
@@ -452,27 +410,6 @@ export interface CreatedEmote {
 /** `POST /api/chat/emotes/:id/favourite`. */
 export interface FavouriteResponse<D = string> {
 	favouritedAt: D;
-}
-
-export interface LfgParty<D = string> {
-	createdAt: D;
-	description: string;
-	expiresAt: D;
-	id: string;
-	leader: ChatAuthor;
-	players: number;
-	tags: string[];
-	title: string;
-	voice: boolean;
-}
-
-/** `GET /api/chat/lfg?cursor=&limit=`. */
-export type LfgPartiesResponse<D = string> = SearchedPage<LfgParty<D>>;
-
-/** `GET /api/chat/lfg/tags`. */
-export interface LfgTagsResponse {
-	groups: { label: string; tags: readonly string[] }[];
-	players: { default: number; max: number; min: number };
 }
 
 export interface Couple<D = string> {

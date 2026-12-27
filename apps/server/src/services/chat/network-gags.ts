@@ -1,16 +1,18 @@
 // Gags and mutes that hold on every titan server (titantf/titan#813).
-// basecomm gags or mutes a player on one server only, until the map or their
-// session ends; the `admin.log` event of that action marks the player here, so
-// cross-server chat stops sending their lines to the other servers. A mark
-// ends with its undo (ungag, unmute, unsilence), or after NETWORK_GAG_MS (the
-// `rate_limits` TTL on `resetAt` removes the row).
+// Staff gag or mute a player on one server. titan-admin sends it with its
+// length (`admin.comms`, setNetworkGag) and every titan server reads the marks
+// back in the `comms` section; cross-server chat stops the player's lines too.
+// The `admin.log` event of the same action marks the player for
+// NETWORK_GAG_MS, unless a mark is there already. A mark ends with its undo
+// (ungag, unmute, unsilence) or at `resetAt` (the `rate_limits` TTL removes
+// the row).
 import { RateLimitModel } from "@hype/db";
 import type { AdminLogAction } from "@hype/game-contract";
 
-/** A gag or mute holds on the other servers this long (about a map). */
+/** A gag or mute without a length holds this long (COMMS_DEFAULT_MINUTES in titan-admin). */
 export const NETWORK_GAG_MS = 60 * 60_000;
 
-type Mark = "gag" | "mute";
+export type Mark = "gag" | "mute";
 const MARKS: readonly Mark[] = ["gag", "mute"];
 
 export interface NetworkGagChange {
@@ -50,11 +52,56 @@ export async function markNetworkGag(
 		keys.map((key) =>
 			RateLimitModel.updateOne(
 				{ key },
-				{ $set: { count: 1, resetAt } },
-				{ upsert: true }
+				[
+					{
+						$set: {
+							count: 1,
+							// A mark that still runs keeps the end staff gave it.
+							resetAt: {
+								$cond: [{ $gt: ["$resetAt", now] }, "$resetAt", resetAt],
+							},
+						},
+					},
+				],
+				{ updatePipeline: true, upsert: true }
 			)
 		)
 	);
+}
+
+/** Mark the player until `until`, whatever was there; null lifts it. */
+export async function setNetworkGag(
+	steamId: string,
+	mark: Mark,
+	until: Date | null
+): Promise<void> {
+	const key = markKey(mark, steamId);
+	if (!until) {
+		await RateLimitModel.deleteOne({ key });
+		return;
+	}
+	await RateLimitModel.updateOne(
+		{ key },
+		{ $set: { count: 1, resetAt: until } },
+		{ upsert: true }
+	);
+}
+
+/** When the marks that run now end, null for one that is not there. */
+export async function networkGagEnds(
+	steamId: string,
+	now = new Date()
+): Promise<Record<Mark, Date | null>> {
+	const rows = await RateLimitModel.find(
+		{
+			key: { $in: MARKS.map((mark) => markKey(mark, steamId)) },
+			resetAt: { $gt: now },
+		},
+		{ key: 1, resetAt: 1 }
+	).lean<{ key: string; resetAt: Date }[]>();
+	const end = (mark: Mark) =>
+		rows.find((row) => row.key === markKey(mark, steamId))?.resetAt ?? null;
+	return { gag: end("gag"), mute: end("mute") };
 }
 
 export async function isNetworkGagged(

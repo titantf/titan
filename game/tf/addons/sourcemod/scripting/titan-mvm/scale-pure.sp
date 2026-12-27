@@ -277,3 +277,9 @@ int Scale_SpawnCountOf(const char[] line)
 	int count = StringToInt(value);
 	return count > 0 ? count : 0;
 }
+
+/** Credits still in upgrades after `given` came back: never under 0 (a refund also gives what a mission starts with). */
+int Scale_SpentAfter(int spent, int given)
+{
+	return given >= spent ? 0 : spent - given;
+}

@@ -103,6 +103,7 @@ public Action Command_SpawnVehicle(int client, int args)
 	{
 		g_iVehicleData[iVehicle][i] = 0;
 	}
+	LogAction(client, -1, "\"%L\" spawned vehicle %d", client, iVehicleType + 1);
 	return Plugin_Handled;
 }
 
@@ -114,12 +115,17 @@ public Action Command_RemoveVehicle(int client, int args)
 		if (TF2_IsEntityVehicle(iEntity))
 		{
 			AcceptEntityInput(iEntity, "Kill");
+			LogAction(client, -1, "\"%L\" removed a vehicle", client);
 			ReplyToCommand(client, "%sRemoved Vehicle %i", TITAN_TAG_PLAIN, iEntity);
 		}
 		else
 		{
 			ReplyToCommand(client, "%sNot a Valid Vehicle", TITAN_TAG_PLAIN);
 		}
+	}
+	else
+	{
+		ReplyToCommand(client, "%sThis command can only be used in-game!", TITAN_TAG_PLAIN);
 	}
 	return Plugin_Handled;
 }
@@ -136,6 +142,10 @@ public Action Command_RemoveVehicleAll(int client, int args)
 			iCount++;
 		}
 	}
+	if (iCount > 0)
+	{
+		LogAction(client, -1, "\"%L\" removed all vehicles (%d)", client, iCount);
+	}
 	ReplyToCommand(client, "%sRemoved %i Vehicles successfully!", TITAN_TAG_PLAIN, iCount);
 	return Plugin_Handled;
 }
@@ -145,6 +155,10 @@ public Action Command_VehicleMenu(int client, int args)
 	if (IsValidClient(client))
 	{
 		ShowVehicleMenu(client);
+	}
+	else
+	{
+		ReplyToCommand(client, "%sThis command can only be used in-game!", TITAN_TAG_PLAIN);
 	}
 	return Plugin_Handled;
 }

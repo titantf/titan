@@ -91,6 +91,7 @@ import { keepPageCsp } from "./lib/page-csp";
 import { readDeadline } from "./lib/read-deadline";
 import { recordEconomy } from "./lib/request-log";
 import { listStaffRoutesOf } from "./lib/staff-routes";
+import { steamLimitPage } from "./lib/steam-sign-in-limit";
 import { createLogDrain, type LogDrain } from "./lib/telemetry";
 import { apiRoutes } from "./routes";
 import { reportDiscordBotConfig } from "./routes/discord";
@@ -400,7 +401,7 @@ export function createApp() {
 		// A failed Discord/GitHub link only shows up as `?error=` on the
 		// redirect back to the site; log its code so it can be traced (#786).
 		reportLinkFailure(c.req.path, response, userId);
-		return response;
+		return steamLimitPage(c.req.raw, response);
 	});
 
 	app.use("/api/*", noStoreByDefault);

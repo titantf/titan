@@ -41,6 +41,8 @@ export interface PostDeps {
 	target?: FeedTarget | null;
 	/** Shorthand for a webhook target (null: the feed is off). */
 	webhook?: string | null;
+	/** Webhooks that are not in the environment, by feed (seeds). */
+	webhooks?: Partial<Record<DiscordFeed, string>>;
 }
 
 /** The feed's target: the one given, else the server's settings. */
@@ -51,7 +53,8 @@ export function targetOf(feed: DiscordFeed, deps: PostDeps): FeedTarget | null {
 	if (deps.webhook !== undefined) {
 		return deps.webhook ? { kind: "webhook", url: deps.webhook } : null;
 	}
-	return feedTarget(feed);
+	const url = deps.webhooks?.[feed];
+	return feedTarget(feed) ?? (url ? { kind: "webhook", url } : null);
 }
 
 /** The webhook to use when Discord refuses the bot, if there is one. */
@@ -60,7 +63,7 @@ function fallbackOf(feed: DiscordFeed, deps: PostDeps): string | null {
 		return deps.fallback;
 	}
 	const fromSettings = deps.target === undefined && deps.webhook === undefined;
-	return fromSettings ? feedWebhook(feed) : null;
+	return fromSettings ? (deps.webhooks?.[feed] ?? feedWebhook(feed)) : null;
 }
 
 export interface PostOptions {
@@ -361,6 +364,10 @@ export async function retryPosts(
 				{ $set: { state: "failed" }, $unset: { body: 1, nextAttemptAt: 1 } }
 			);
 			summary.failed += 1;
+			logEvent("warn", {
+				action: "discord-feed.dropped",
+				feed: { name: row.feed, reason: target ? "too-late" : "off" },
+			});
 			continue;
 		}
 		const result = await deliver(row, target, deps);

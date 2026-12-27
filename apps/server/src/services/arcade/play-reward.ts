@@ -48,6 +48,12 @@ export interface ArcadePlay<G extends ArcadePlayGame = ArcadePlayGame> {
 }
 
 export interface ArcadePlayOptions {
+	/**
+	 * The moment the play counts at in campaigns, when that is not `now`: a run
+	 * that was started in time and ends after its campaign did. XP and the daily
+	 * limits always go by `now`.
+	 */
+	countsAt?: Date;
 	/** The game event the play came in on (in-game farm); else the website. */
 	event?: EventCtx;
 	now: Date;
@@ -173,7 +179,7 @@ export async function grantArcadePlay(
 		xpToday: before + xp,
 	};
 	if (xp === 0) {
-		await countArcadeTasks(owner.ctx, play);
+		await countArcadeTasks(owner.ctx, play, options.countsAt);
 		return reward;
 	}
 	totals[xpKey(play.game)] = before + xp;
@@ -203,7 +209,7 @@ export async function grantArcadePlay(
 			(e.result as { applied?: boolean } | null)?.applied === true
 	);
 	// After the XP: both raise the same `daily` totals document.
-	await countArcadeTasks(owner.ctx, play);
+	await countArcadeTasks(owner.ctx, play, options.countsAt);
 	return {
 		...reward,
 		battlepassXp: applied ? bp : 0,

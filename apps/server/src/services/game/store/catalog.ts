@@ -23,6 +23,7 @@ import type {
 import {
 	cleanItemDescription,
 	cleanItemName,
+	otherCurrencyOf,
 	type StoreItemLean,
 } from "../../commerce/items";
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
@@ -49,6 +50,8 @@ type CatalogDoc = StoreItemLean & {
 
 const PROJECTION = {
 	createdAt: 1,
+	currency: 1,
+	currencyPrice: 1,
 	function: 1,
 	legacyId: 1,
 	loadoutSlot: 1,
@@ -98,15 +101,17 @@ export function toCatalogItem(
 	doc: CatalogDoc,
 	parentRefs: Map<string, string> = new Map()
 ): CatalogItem {
+	const cur = otherCurrencyOf(doc);
 	const item: CatalogItem = {
 		at: unix(doc.createdAt),
+		...(cur ? { cur } : {}),
 		f: (doc.function ?? "").slice(0, FUNCTION_MAX),
 		id: itemRefOf(doc),
 		l: Math.trunc(doc.loadoutSlot ?? 0),
 		n: cleanItemName(doc.name).slice(0, NAME_MAX),
-		p: Math.trunc(doc.price ?? 0),
+		p: Math.trunc((cur ? doc.currencyPrice : doc.price) ?? 0),
 		q: doc.quality ?? "Common",
-		s: Math.min(1, Math.max(0, doc.sale ?? 0)),
+		s: cur ? 0 : Math.min(1, Math.max(0, doc.sale ?? 0)),
 		sold: Math.trunc(doc.sold ?? 0),
 		// The plugin lists an item under the category of this name (#1829).
 		t: shopCategoryOf(doc.type).slice(0, TYPE_MAX),
@@ -126,6 +131,13 @@ export function toCatalogItem(
 	}
 	return item;
 }
+
+/**
+ * For a plugin that does not know prices in gems (#233), which it would show as
+ * credits: not sold, and without a price.
+ */
+const withoutGems = ({ cur, ...item }: CatalogItem): CatalogItem =>
+	cur ? { ...item, gone: true, p: 0 } : item;
 
 let sectionCache: { at: number; value: CatalogSection } | null = null;
 
@@ -190,8 +202,10 @@ const windowChangedFilter = (since: number, now: number) =>
  * change themselves, and a server that is up still has them on its shelf. So do
  * tools and Paint Cans, which moved to Consumable (#1829), and the items whose
  * sale started or ended since then (#312).
+ * Without `gems` an item priced in gems is not in the shop (#233).
  */
 export async function catalogPage(query: {
+	gems?: "1";
 	limit: number;
 	page: number;
 	since?: number;
@@ -199,7 +213,7 @@ export async function catalogPage(query: {
 	const now = Date.now();
 	const filter =
 		query.since === undefined
-			? inShopFilter(now)
+			? { ...inShopFilter(now), ...(query.gems ? {} : { price: { $gt: 0 } }) }
 			: {
 					$or: [
 						{ updatedAt: { $gte: new Date(query.since * 1000) } },
@@ -219,7 +233,9 @@ export async function catalogPage(query: {
 	]);
 	const parents = await parentRefsOf(docs);
 	const page: CatalogPage = {
-		items: docs.map((d) => toCatalogItem(d, parents)),
+		items: docs
+			.map((d) => toCatalogItem(d, parents))
+			.map((item) => (query.gems ? item : withoutGems(item))),
 		page: query.page,
 		pages: Math.ceil(total / query.limit),
 		rev: section.rev,

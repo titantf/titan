@@ -72,9 +72,9 @@ export function LiveReward({
 			<span className="truncate font-semibold text-sm">
 				{item?.name ?? name}
 			</span>
-			<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+			<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
 				{item ? <Quality quality={item.quality} /> : null}
-				<span className="truncate">for everyone who helps</span>
+				<span>for everyone who helps</span>
 			</span>
 		</span>
 	);

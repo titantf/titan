@@ -18,9 +18,9 @@ import type {
 	CraftViewer,
 	OwnedItem,
 } from "@hype/contracts/blueprints";
-import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { BackButton } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { formatCredits } from "@/lib/format";
 
@@ -181,14 +181,7 @@ export function Workbench({
 
 	return (
 		<PageContainer className="space-y-4">
-			<button
-				className="inline-flex items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-				onClick={onBack}
-				type="button"
-			>
-				<ArrowLeftIcon className="size-4" />
-				All blueprints
-			</button>
+			<BackButton onClick={onBack}>All blueprints</BackButton>
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div className="space-y-4">
 					<BlueprintSheet

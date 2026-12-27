@@ -6,7 +6,7 @@
 // extend, refresh, sweep) and the reads of who is on a server; the event-time
 // rules live in ./presence-checks.ts, the `session.start` admission in
 // ./presence-admission.ts.
-import { GamePresenceModel } from "@hype/db";
+import { GamePresenceModel, ProfileModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
 
 import { shortLivedWrite } from "../../../lib/short-lived-write";
@@ -174,6 +174,22 @@ export async function touchPresenceBySteamIds(
 	return res.modifiedCount;
 }
 
+/**
+ * The player's "Playing on" goes with a swept session, as `session.end` does
+ * it: a server that went offline never says goodbye, and the launcher and the
+ * profile named it until it came back. A status set after the session's last
+ * sign of life belongs to a newer join and stays.
+ */
+const clearPlayingOn = (steamId: string, lastSeenAt: Date) =>
+	ProfileModel.updateOne(
+		{
+			lastPlayedAt: { $lte: lastSeenAt },
+			serverIp: { $ne: "" },
+			steamId,
+		},
+		{ $set: { lastPlayedAt: lastSeenAt, serverIp: "", status: "" } }
+	);
+
 /** Job `game-presence-sweep`: provisionally close sessions silent for 10 min. */
 export async function sweepPresence(
 	now = new Date(),
@@ -184,7 +200,7 @@ export async function sweepPresence(
 		endedAt: null,
 		lastSeenAt: { $lt: cutoff },
 	})
-		.select("_id lastSeenAt")
+		.select("_id lastSeenAt steamId")
 		.limit(5000)
 		.lean();
 	let closed = 0;
@@ -198,7 +214,10 @@ export async function sweepPresence(
 			{ _id: p._id, endedAt: null },
 			{ $set: endFields(p.lastSeenAt, "sweep") }
 		);
-		closed += res.modifiedCount;
+		if (res.modifiedCount > 0) {
+			closed += 1;
+			await clearPlayingOn(p.steamId, p.lastSeenAt);
+		}
 	}
 	return closed;
 }

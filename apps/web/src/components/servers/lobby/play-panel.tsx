@@ -5,12 +5,12 @@ import { seedingTarget } from "@hype/contracts/servers-limits";
 import { cn } from "@hype/ui/lib/utils";
 import { LoaderCircleIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-
+import { announceJoin } from "@/components/servers/announce-join";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { announceJoin } from "../announce-join";
 import type { Row } from "../browser-model";
 import { SeedingAlertSwitch } from "../favorite-toggle";
 import { serverName } from "../utils";
+import "@/servers-list.css";
 
 /** Steam takes about this long to bring the game up after a press. */
 const JOINING_MS = 10_000;
@@ -65,9 +65,10 @@ export function PlayButton({
 			className={cn("lobby-play", className)}
 			data-joining={busy ? "" : undefined}
 			href={row.server.connectUrl}
-			onClick={() => {
-				setJoining(serverId);
-				announceJoin();
+			onClick={(event) => {
+				if (announceJoin(event)) {
+					setJoining(serverId);
+				}
 			}}
 		>
 			{busy ? (

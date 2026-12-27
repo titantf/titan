@@ -26,10 +26,14 @@ bool Autoplay_IsEarnedType(const char[] type)
 	return Autoplay_InList(type, s_sEarnedTypes, sizeof(s_sEarnedTypes));
 }
 
-/** Time on the server still counts; XP, stats and every kind of progress do not. */
+/**
+ * Time on the server still counts; XP, stats and other progress do not. The
+ * points of a Campaign Contract pass: titan-law already stops every law code
+ * for these players but the New Year show, where being there is enough (#1684).
+ */
 bool Autoplay_CounterCounts(const char[] key)
 {
-	return strncmp(key, "playtime:", 9) == 0;
+	return strncmp(key, "playtime:", 9) == 0 || strncmp(key, "challenge:", 10) == 0;
 }
 
 /**

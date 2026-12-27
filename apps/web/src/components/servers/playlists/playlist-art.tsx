@@ -1,5 +1,6 @@
 import { Settled } from "@/components/site/settled";
 import { mapSources } from "@/lib/art-src";
+import "@/servers-list.css";
 
 /** A playlist's key art, filling the tile or the bar around it. */
 export function Art({ src }: { src: string }) {

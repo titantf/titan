@@ -1,0 +1,57 @@
+# The train of cp_orange_transport_alpha3b leaves no player stuck, on a real TF2 server with bots (titantf/titan#2913). The
+# runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when
+# the train fix changes, or by hand. Steps: game/tests/train-stuck.sh.
+name: Train on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/train-stuck*
+      - game/tf/addons/sourcemod/scripting/titan-server/trains.sp
+      - .github/workflows/train-stuck.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-stuck
+
+jobs:
+  # The test waits an hour or more for its turn, so a typo in its plugin shows here first.
+  compiles:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: game
+      - name: The test plugin compiles
+        env:
+          VENDOR_CACHE: ${{ runner.temp }}/vendor
+        run: |
+          mkdir -p "$RUNNER_TEMP/sm"
+          bash game/scripts/vendor.sh fetch compiler "$RUNNER_TEMP/sm"
+          S=game/tf/addons/sourcemod/scripting SM="$RUNNER_TEMP/sm/addons/sourcemod/scripting"
+          "$SM/spcomp64" game/tests/train-stuck-test.sp "-i$SM/include" "-i$S" "-i$S/include" "-o$RUNNER_TEMP/test.smx"
+  train:
+    needs: compiles
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-3, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stand in the way of the train
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/train-stuck.sh "$RUNNER_TEMP/train-stuck"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: train-stuck
+          path: ${{ runner.temp }}/train-stuck
+          retention-days: 14

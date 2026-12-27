@@ -83,36 +83,14 @@ static void Showdown_Forget(int client)
 	s_bDownNoAsks[client] = false;
 }
 
-/** Disconnect: the opponent wins a running fight, and a consume that still waits is refunded. */
+/** Disconnect: the opponent wins a running fight. */
 void Showdown_ResetClient(int client)
 {
 	if (Cons_IsHuman(client))
 	{
-		if (g_bApi)
-		{
-			Showdown_RefundWaiting(client);
-		}
 		Showdown_Lost(client, "left");
 	}
 	Showdown_Forget(client);
-}
-
-static void Showdown_RefundWaiting(int client)
-{
-	int userid = GetClientUserId(client);
-	StringMapSnapshot keys = g_Pending.Snapshot();
-	char eventId[80];
-	ConsumePending pending;
-	for (int i = 0; i < keys.Length; i++)
-	{
-		keys.GetKey(i, eventId, sizeof(eventId));
-		if (g_Pending.GetArray(eventId, pending, sizeof(pending)) && pending.userid == userid
-			&& pending.state == CONSUME_WAIT && StrEqual(pending.func, SHOWDOWN_FUNCTION))
-		{
-			Results_Undelivered(client, eventId, pending.func);
-		}
-	}
-	delete keys;
 }
 
 void Showdown_OnConditionAdded(int client, TFCond condition)
@@ -143,7 +121,8 @@ int Showdown_Side(int client)
 
 bool Showdown_CanFight(int client)
 {
-	return Cons_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Red) && !PlayerBoss_IsOn(client);
+	return Cons_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Red) && !PlayerBoss_IsOn(client)
+		&& !Colossus_Is(client); // up to 100,000 health is no fair fight
 }
 
 /** A living, active player of the other team who may be asked now. */
@@ -166,6 +145,10 @@ bool Showdown_CheckUsable(int client)
 	else if (GameRules_GetProp("m_bInSetup") != 0)
 	{
 		Titan_PrintPlain(client, "\x07FF4040Wait until the setup time is over. The item was not consumed.");
+	}
+	else if (Colossus_Is(client))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You cannot start a Showdown as a Royal Titan or a Mega Hulk. The item was not consumed.");
 	}
 	else if (!Showdown_CanFight(client))
 	{
@@ -382,7 +365,7 @@ static void Showdown_Accept(int target)
 		g_bDownShowAgain = true; // on the next tick
 		return;
 	}
-	if (!Showdown_CanFight(client) || !Showdown_CanFight(target) || Slots_IsWaiting(client))
+	if (!Showdown_CanFight(client) || !Showdown_CanFight(target) || Slots_IsWaiting(client) || Slots_IsWaiting(target))
 	{
 		Showdown_CallOff("a player was not ready");
 		return;

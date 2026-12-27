@@ -1,0 +1,87 @@
+/*
+ * Finger-sized buttons (WCAG 2.5.8). On a touch screen every shared button,
+ * toggle, select and tab takes a tap in an area of 44 by 44px, laid around
+ * it unseen, so it looks the same as with a mouse.
+ *
+ * The area never lies on a neighbour. `--tap-x` and `--tap-y` are how far it
+ * may grow past the button, each one border width more, because it starts
+ * inside the border:
+ * - next to another control: 4px to the side, 2px in a very small gap, and
+ *   nothing where the parent sets no gap;
+ * - in a stack, a grid or a row that wraps: 6px up and down, less in the same
+ *   way beside another control;
+ * - in a strip that scrolls sideways: nothing up and down, or the strip would
+ *   scroll that way too.
+ *
+ * A control that draws its own `after:` layer (tabs: `before:`) or is marked
+ * `data-tap` (feed-touch.css) keeps its own. For a small link or chip in a
+ * line of text use TAP_LINE (packages/site/src/lib/tap-area.ts).
+ */
+@layer components {
+	@media (pointer: coarse) {
+		:where([class*="overflow-x-auto"]:not(:has(table))) {
+			--tap-y: 0px;
+		}
+
+		:where(
+			[class~="group/button"],
+			[class~="group/toggle"],
+			[data-slot="select-trigger"]
+		) {
+			&:where(:not([class*="after:"], [data-tap])) {
+				position: relative;
+			}
+			&:where(:not([class*="after:"], [data-tap]))::after {
+				position: absolute;
+				inset: max(var(--tap-y, -22px), min(0px, (100% - 44px) / 2))
+					max(var(--tap-x, -22px), min(0px, (100% - 44px) / 2));
+				content: "";
+			}
+			:where([class~="flex-wrap"], [class~="flex-col"], [class~="grid"]) > & {
+				--tap-y: -7px;
+			}
+			/* Beside another control. */
+			&:where(
+				:is(a, button, input, [role="button"])
+					+ :is(a, button, [role="button"]),
+				:has(+ :is(a, button, input, [role="button"]))
+			) {
+				--tap-x: 0px;
+
+				:where([class~="flex-wrap"], [class~="flex-col"], [class~="grid"]) > & {
+					--tap-y: 0px;
+				}
+				:where([class*="gap-"]:not([data-spacing="0"])) > & {
+					--tap-x: -5px;
+				}
+				:where(
+						[class~="flex-wrap"],
+						[class~="flex-col"],
+						[class~="grid"]
+					):where([class*="gap-"])
+					> & {
+					--tap-y: -7px;
+				}
+				:where(
+						[class~="flex-wrap"],
+						[class~="flex-col"],
+						[class~="grid"]
+					):where([class~="gap-1"], [class~="gap-1.5"])
+					> & {
+					--tap-y: -5px;
+				}
+				:where([class~="gap-0.5"], [class~="gap-px"]) > & {
+					--tap-x: -3px;
+					--tap-y: -3px;
+				}
+			}
+		}
+
+		/* Tabs sit side by side, so theirs only grows up and down. */
+		:where([data-slot="tabs-trigger"]):where(:not([class*="before:"]))::before {
+			position: absolute;
+			inset: max(var(--tap-y, -22px), min(0px, (100% - 44px) / 2)) 0;
+			content: "";
+		}
+	}
+}

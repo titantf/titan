@@ -67,6 +67,6 @@ public Action Command_Volume(int client, int args)
 		return Plugin_Handled;
 	}
 	Volume_Set(client, percent);
-	PrintToChat(client, "%s Volume: \x0764E765%d%%\x07FFFFFF", CHAT_TAG, Volume_Get(client));
+	PrintToChat(client, "%s Volume: \x0764E765%d%%\x07FFFFFF.", CHAT_TAG, Volume_Get(client));
 	return Plugin_Handled;
 }

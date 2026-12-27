@@ -9,6 +9,8 @@
 // nobody is readied up, those readied here are taken back, TF2's clock is stopped
 // (#2097), and chat says that the wave waits: that clock starts the wave once one
 // player is ready, and no empty wave may start. An AFK player who readied up by hand is there.
+// TF2 keeps the ready of a player who leaves or goes to the spectators: it is cleared here, and
+// the clock is stopped when no ready player is left.
 // The /ready vote is game/server/plugins/mvm_speedmode.sp (#1439).
 
 /** Seconds of setup before Fast mode readies everyone: the first wave, then the others. */
@@ -160,6 +162,11 @@ public Action Timer_Ready(Handle timer)
 	{
 		return Plugin_Continue; // TF2 clears the ready states when it restarts the round of a lost wave
 	}
+	if (Ready_ClearLeavers() && ReadyVote_LeaverStopsClock(Ready_Count(), GameRules_GetPropFloat("m_flRestartRoundTime")))
+	{
+		Ready_StopClock();
+		return Plugin_Continue;
+	}
 	int defenders;
 	int active;
 	for (int client = 1; client <= MaxClients; client++)
@@ -191,6 +198,52 @@ public Action Timer_Ready(Handle timer)
 		Ready_Afk();
 	}
 	return Plugin_Continue;
+}
+
+/**
+ * TF2 clears a ready only for the `jointeam` command. Without this the next player in the slot of
+ * one who left is ready at once. The state is written, as TF2 takes no unready in its last seconds
+ * and none at all from an empty slot. True when a ready was cleared.
+ */
+static bool Ready_ClearLeavers()
+{
+	bool cleared;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Ready_IsReady(client) || (IsClientInGame(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator)))
+		{
+			continue;
+		}
+		GameRules_SetProp("m_bPlayerReady", 0, 1, client, true);
+		Ready_ResetClient(client);
+		cleared = true;
+	}
+	return cleared;
+}
+
+/** The ready players on a playing team, bots too. */
+static int Ready_Count()
+{
+	int count;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator) && Ready_IsReady(client))
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/** The last ready player left: what TF2 does when the last one takes the ready back. The setup starts afresh, for Fast mode's wait. */
+static void Ready_StopClock()
+{
+	GameRules_SetPropFloat("m_flRestartRoundTime", -1.0);
+	GameRules_SetProp("m_bTeamReady", 0, 1, view_as<int>(TFTeam_Red), true);
+	GameRules_SetProp("m_bTeamReady", 0, 1, view_as<int>(TFTeam_Blue), true);
+	g_fReadySetupAt = 0.0;
+	g_bReadyFastDone = false;
+	LogMessage("The last ready player left: stopped the countdown to wave %d.", Mvm_CurrentWave());
 }
 
 /** Fast mode's countdown ran out: every defender not ready yet is readied up. */

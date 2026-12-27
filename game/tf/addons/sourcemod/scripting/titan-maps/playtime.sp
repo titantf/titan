@@ -5,7 +5,8 @@
 // Closed seconds wait in `pending` until they are sent (every PLAYTIME_FLUSH
 // seconds, at round end before the rating check, at disconnect and map end).
 
-#define PLAYTIME_FLUSH 300.0
+// A crash loses what waits here, so not longer than a minute.
+#define PLAYTIME_FLUSH 60.0
 /** Index 0 is unused (TFClass_Unknown); 1..9 follow TFClassType. */
 #define PLAYTIME_CLASSES 10
 /** `pending` holds RED's classes, then BLU's: (team - 2) * PLAYTIME_CLASSES + class. */

@@ -19,8 +19,8 @@
 //   tune:<selector>      give a file field a 40 s made-up tune (test-tune.wav)
 //   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
 //   tap:<a> -> <css>     click a, log the ms until the css selector is on screen
-//   touch:<selector>     a finger's tap in its middle (phone sizes)
-//   turn                 turn the device on its side, or back
+//   touch:<selector>     a finger's tap in it; leads:<selector> logs where a link goes
+//   turn                 the device on its side, or back; text:24 larger browser text
 //   picture:<selector>   give a file field a picture of a map
 //   reload               load the page again
 //   cpu:<times>          a slower processor (4: a mid-range phone, 1: its own speed)

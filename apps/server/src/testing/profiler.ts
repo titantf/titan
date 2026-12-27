@@ -85,6 +85,27 @@ export async function profileOps<T>(
 	return { ops, result };
 }
 
+/** How often `profileReads` runs its reads before it gives up. */
+const READ_TRIES = 3;
+
+/**
+ * `profileOps` for a call that only reads. MongoDB now and then keeps no entry
+ * of a call at all, also after the probe (#2200), so a call without a single
+ * matching operation runs again. Not for a call that writes: it can run up to
+ * three times.
+ */
+export async function profileReads<T>(
+	fn: () => Promise<T>,
+	filter: mongoose.mongo.Filter<mongoose.mongo.Document> = {}
+): Promise<{ ops: ProfiledOp[]; result: T }> {
+	let last = await profileOps(fn, filter);
+	for (let i = 1; i < READ_TRIES && last.ops.length === 0; i += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: one try after the other
+		last = await profileOps(fn, filter);
+	}
+	return last;
+}
+
 /** `<database>.<collection>`, the `ns` of a profiled operation. */
 export function namespaceOf(collection: string): string {
 	const { db } = mongoose.connection;

@@ -125,7 +125,7 @@ elif [[ $WHAT == extended ]]; then
 	send "uptest extended"
 	wait_for 300 "UPTEST DONE extended" 1 || die "the test did not end"
 	OWN='upgrade lists: \S+'
-	check "the Scout has the Scout's station" "$OWN scout has the Scout list now .*: 10 s after the spawn"
+	check "the Scout has the Scout's station" "$OWN scout has the Scout list now .*: join"
 	check "the Soldier has the Soldier's station" "$OWN soldier has the Soldier list now .*: join"
 	check "a class change gives the new class's station" "$OWN pyro has the Pyro list now .*: class change"
 	check "the Scout buys an extended upgrade at the station" "$OWN scout bought \"restore health on kill\" .* from the Scout list, place 63 is 63 of all"

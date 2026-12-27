@@ -33,6 +33,7 @@ import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
+import { countSitePetTask } from "../../challenges/pet-tasks";
 import { notify } from "../../core/notifications";
 import { tradedCopies } from "../auto-slot-rules";
 import { InventoryError, itemNotFound } from "../errors";
@@ -246,6 +247,8 @@ export async function hatchBredEgg(
 			unusual,
 		});
 		await recordUnboxed(owner, itemRefs(ids, def._id), "web", session);
+		const ref = { id: egg._id, type: "PetBreeding" };
+		await countSitePetTask({ now, ref, userId }, "pet_hatch", session);
 		const [id] = ids;
 		const row =
 			id &&

@@ -8,6 +8,7 @@ import type { WebPushConfig } from "@hype/contracts/push";
 import { MAX_SHOWN_IDS } from "@hype/contracts/push-limits";
 
 import { api } from "@/lib/api-client";
+import { type Device, isAppleMobile, isPhone } from "@/lib/phone";
 
 const PATH = "/api/core/web-push";
 const WORKER = "/sw.js";
@@ -18,27 +19,15 @@ const KEPT_KEY = "titan.push.kept";
 const HOUR_MS = 3_600_000;
 /** Signing out never waits longer than this for the browser. */
 const SIGN_OUT_WAIT_MS = 1500;
-const APPLE_MOBILE = /iPhone|iPad|iPod/u;
-const OTHER_MOBILE = /Android|Mobile/u;
 
 export type PushState =
 	/** iPhone or iPad: the site must be on the home screen first. */
 	"install" | "unsupported" | "blocked" | "on" | "off";
 
-export interface PushDevice {
+export interface PushDevice extends Device {
 	hasPush: boolean;
-	maxTouchPoints: number;
 	standalone: boolean;
-	userAgent: string;
 }
-
-/** An iPad asks for desktop pages as a Mac; only it has a touch screen. */
-const isAppleMobile = ({ maxTouchPoints, userAgent }: PushDevice): boolean =>
-	APPLE_MOBILE.test(userAgent) ||
-	(userAgent.includes("Macintosh") && maxTouchPoints > 1);
-
-export const isPhone = (device: PushDevice): boolean =>
-	isAppleMobile(device) || OTHER_MOBILE.test(device.userAgent);
 
 /** What keeps this device from asking; null when it can. */
 export function pushObstacle(

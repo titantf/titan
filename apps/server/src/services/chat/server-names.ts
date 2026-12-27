@@ -153,6 +153,19 @@ export function clearChatServerNames(): void {
 }
 
 /**
+ * A server's name as something else saved it (a find, a kept weapon). A server
+ * without an alias was saved by its address: it reads as what the registry
+ * calls it now, and as "" when nobody knows (#2873).
+ */
+export const savedServerName = (
+	names: ChatServerNames,
+	saved: string | null | undefined
+): string => {
+	const server = names.get(saved ?? "");
+	return usable(saved) || usable(server?.hostname) || usable(server?.alias);
+};
+
+/**
  * The name a new game line stores: the server's registry name, else its live
  * hostname, never only its address.
  */

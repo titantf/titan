@@ -141,10 +141,15 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
-	/** A chat line. A chat bubble's phrase is in no chat (titantf/titan#1776). */
-	const publishMessage = (row: ChatLiveRow & { bubble?: boolean | null }) => {
+	/**
+	 * A chat line. A chat bubble's phrase (titantf/titan#1776) and team chat
+	 * (titantf/titan#2805) are in no public chat.
+	 */
+	const publishMessage = (
+		row: ChatLiveRow & { bubble?: boolean | null; teamOnly?: boolean | null }
+	) => {
 		sawId(row._id);
-		if (row.bubble !== true) {
+		if (!(row.bubble || row.teamOnly)) {
 			hub.publish({ kind: "message", row });
 		}
 	};

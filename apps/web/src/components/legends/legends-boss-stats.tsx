@@ -24,6 +24,7 @@ import {
 	bossSearch,
 	readBossState,
 } from "./legends-boss-url";
+import { LegendsLoadFailed } from "./legends-load-failed";
 import "./legends-boss-stats.css";
 
 /** The stats change with every fold; a read a minute is plenty. */
@@ -85,17 +86,16 @@ function Summary({ stats }: { stats: LegendBossStats }) {
 	);
 }
 
-function BossBody({
-	legend,
-	set,
-	state,
-}: {
+interface BossProps {
 	legend: BossLegend;
 	set: (next: Partial<BossState>) => void;
 	state: BossState;
-}) {
+}
+
+function BossBody(props: BossProps) {
+	const { legend } = props;
 	const hydrated = useHydrated();
-	const { data, isError, isFetched } = useQuery({
+	const { data, isError, refetch } = useQuery({
 		queryFn: () =>
 			api.get<LegendBossStats>(`/api/legends/stats/${legend.slot}`),
 		queryKey: ["legends", "stats", legend.slot],
@@ -109,11 +109,30 @@ function BossBody({
 	if (!hydrated) {
 		return <div aria-busy="true" className="rotl-boss-wait" />;
 	}
-	if (isError) {
-		return <p className="rotl-board-empty">The stats did not load.</p>;
-	}
-	if (!(isFetched && data)) {
-		return <div aria-busy="true" className="rotl-boss-wait" />;
+	return (
+		<BossShown {...props} data={data} failed={isError} onRetry={refetch} />
+	);
+}
+
+/** The stats that were read last: a refresh that failed leaves them there. */
+export function BossShown({
+	data,
+	failed,
+	legend,
+	onRetry,
+	set,
+	state,
+}: BossProps & {
+	data: LegendBossStats | undefined;
+	failed: boolean;
+	onRetry: () => unknown;
+}) {
+	if (!data) {
+		return failed ? (
+			<LegendsLoadFailed onRetry={onRetry} what="stats" />
+		) : (
+			<div aria-busy="true" className="rotl-boss-wait" />
+		);
 	}
 	if (data.participants === 0) {
 		return <p className="rotl-board-empty">No hits on {legend.name} yet.</p>;
@@ -172,7 +191,7 @@ export function LegendsBossStats({
 			id="boss-stats"
 		>
 			<header className="rotl-board-head">
-				<h4 id="rotl-boss-title">Boss stats</h4>
+				<h3 id="rotl-boss-title">Boss stats</h3>
 				<button
 					aria-controls="rotl-boss-body"
 					aria-expanded={open}

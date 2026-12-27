@@ -1,11 +1,13 @@
 // Objectives of one game mode (@hype/contracts/game-modes) and the arcade
-// tasks the website counts (@hype/contracts/arcade-tasks, #989) need a row in
-// law_modules like every other objective: contract tasks and challenges point
-// at it. The `law-ensure-mode-modules` job adds the missing ones; a text
-// staff changed stays.
+// and pet tasks the website counts (@hype/contracts/arcade-tasks, #989;
+// @hype/contracts/pets/tasks, #2592) need a row in law_modules like every other
+// objective: contract tasks and challenges point at it. The
+// `law-ensure-mode-modules` job adds the missing ones; a text staff changed
+// stays.
 import { ARCADE_TASK_RULES } from "@hype/contracts/arcade-tasks";
 import { GAME_MODE_OBJECTIVES } from "@hype/contracts/game-modes";
 import { LEGEND_COUNT } from "@hype/contracts/legends-hunt";
+import { PET_TASK_RULES } from "@hype/contracts/pets/tasks";
 import { LawModuleModel } from "@hype/db";
 
 /** The objective of the MvM pack steps (./mvm-packs.ts, #1482). */
@@ -65,6 +67,9 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	),
 	...Object.fromEntries(
 		Object.entries(ARCADE_TASK_RULES).map(([code, r]) => [code, r.description])
+	),
+	...Object.fromEntries(
+		Object.entries(PET_TASK_RULES).map(([code, r]) => [code, r.description])
 	),
 };
 

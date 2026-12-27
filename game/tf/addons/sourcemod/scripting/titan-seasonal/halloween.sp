@@ -8,7 +8,8 @@
 // - death: in Halloween a killed player may raise a skeleton (1 in 8, bots
 //   1 in 80) and drop a crumpkin (1 in 3, bots 1 in 30): crit candy on pickup,
 //   law `pickup_crumpkin`;
-// - round start: the spell HUD and a tip; MvM switches to the 666 popfile
+// - round start: the spell HUD and, where spells are given, a tip once per
+//   visit of a player; MvM switches to the 666 popfile
 //   type (Halloween bomb / tank skins);
 // - outside Halloween the Halloween health kit model and soul packs are removed,
 //   except on Ghost Town, whose challenge set counts souls all year (#363).
@@ -18,6 +19,7 @@
 
 /** This map keeps its soul packs outside Halloween (set on each map start). */
 static bool g_bHalloweenKeepSouls;
+static int s_iSpellTipTold[MAXPLAYERS + 1];
 
 static const int g_iHalloweenBotHats[] =
 {
@@ -156,7 +158,14 @@ public void Event_HolidayRoundStart(Event event, const char[] name, bool dontBro
 		return;
 	}
 	Halloween_EnableSpellHud();
-	PrintToChatAll("%sHalloween season is active. Equip your spellbook to get a random spell every minute during the event.", TIP_TAG);
+	bool spells = Spells_MapAllowed() && !Seasonal_NoSpawnMode();
+	for (int client = 1; spells && client <= MaxClients; client++)
+	{
+		if (Seasonal_TellOnce(client, s_iSpellTipTold))
+		{
+			PrintToChat(client, "%sHalloween season is active. Equip your spellbook to get a random spell every 20 seconds during the event.", TIP_TAG);
+		}
+	}
 	if (Seasonal_IsMvM())
 	{
 		Halloween_Force666();

@@ -9,6 +9,7 @@
 // own, with its own records; so are runs with the extended upgrades (#1640).
 // A run with cheats or staff commands also has the reason in `invalid` (#1831).
 import { nameWord, playedMapName } from "@hype/contracts/map-names";
+import { MISSION_TIER_WORDS } from "@hype/contracts/mission-difficulty";
 import {
 	type MissionBestStars,
 	type MissionBestTimes,
@@ -148,8 +149,6 @@ const episodeName = (map: string, id: string): string | undefined =>
 		? EPISODES.find(({ maps }) => maps.some((own) => map.startsWith(own)))?.name
 		: undefined;
 
-const TIER_WORDS = new Set(["666", "adv", "exp", "int", "nor"]);
-
 /**
  * A map's own mission has no name but "Default", or the one of its map's file:
  * it is called like the map.
@@ -173,7 +172,9 @@ export function nameFromFile(map: string, id: string): string {
 	const rest = id.startsWith(`${map}_`) ? id.slice(map.length + 1) : id;
 	const words = rest.split("_").filter(Boolean);
 	const own =
-		words.length > 1 && TIER_WORDS.has(words[0] ?? "") ? words.slice(1) : words;
+		words.length > 1 && MISSION_TIER_WORDS.has(words[0] ?? "")
+			? words.slice(1)
+			: words;
 	return listedName(map, own.join(" "));
 }
 
@@ -220,6 +221,28 @@ export async function missionNamed(
 	const id = missionId(saved);
 	const known = (await catalogue()).get(id);
 	return { id, name: known?.name ?? nameFromFile(mapKey(saved.map), id) };
+}
+
+/**
+ * What the pages call the mission a server has on. The server cuts the map from
+ * the popfile's name ("adv_ambush" on mvm_decoy), so the lists are asked for the
+ * whole name first. Lists that cannot be read never take the server list down.
+ */
+export async function liveMissionNames(): Promise<
+	(map: string, mission: string) => string
+> {
+	const listed = await catalogue().catch(() => new Map<string, Listed>());
+	return (map, mission) => {
+		if (mission === "") {
+			return "";
+		}
+		const own = mapKey(map);
+		const id = missionId({ map, popfile: mission });
+		const known =
+			listed.get(missionId({ map, popfile: `${own}_${mission}` })) ??
+			listed.get(id);
+		return known?.name ?? nameFromFile(own, id);
+	};
 }
 
 interface RunsRow {

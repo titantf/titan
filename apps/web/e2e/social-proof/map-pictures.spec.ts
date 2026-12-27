@@ -245,7 +245,8 @@ async function seeOnTop(shot: Shot, id: string, open: Opener) {
 		await page.reload();
 		await expect(first).toHaveAttribute("src", address, { timeout: 3000 });
 	}).toPass(SHARED);
-	await expectPicture(first, 1280);
+	// A phone gets a smaller copy of it (#1459).
+	await expectPicture(first, shot.width === "phone" ? 960 : 1280);
 	await shoot("426-thumbnail");
 	await screen.context.close();
 }

@@ -23,15 +23,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MapPicture } from "@/components/servers/map-picture";
 import { type ModeKey, modeOf } from "@/components/servers/modes";
-import { api } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
 import {
 	filterRotation,
 	groupHas,
 	mapHref,
 	mapTimeLabel,
 	prettyMap,
-} from "./rotation-model";
+} from "@/components/servers/rotation-model";
+import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
+import { TAP_LINE } from "@/lib/tap-area";
 import type { ServerView } from "./types";
 import { serverName } from "./utils";
 
@@ -223,7 +224,10 @@ export function PlaylistButton({
 		<>
 			<button
 				aria-haspopup="dialog"
-				className="inline-flex h-5 min-w-0 max-w-48 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-medium text-[11px] text-muted-foreground leading-none outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className={cn(
+					"inline-flex h-5 min-w-0 max-w-48 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-medium text-[11px] text-muted-foreground leading-none outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+					TAP_LINE
+				)}
 				onClick={() => setOpen(true)}
 				title={`${rotation.name}: ${countLabel(maps, "map")} in rotation`}
 				type="button"

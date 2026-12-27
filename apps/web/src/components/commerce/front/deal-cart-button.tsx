@@ -10,8 +10,8 @@ import {
 	SALE_BLOCK_TEXT,
 	useSaleBlock,
 } from "@/components/commerce/use-sale-block";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { useMe } from "@/hooks/use-me";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 /** A large or wide deal's "Add to cart"; signed out it signs in first. */
 export function DealCartButton({
@@ -31,7 +31,7 @@ export function DealCartButton({
 			<Button
 				className={cn("max-md:h-11", className)}
 				nativeButton={false}
-				render={<a href={steamSignInUrl("/shop")} />}
+				render={<SignInLink callbackURL="/shop" />}
 				variant="outline"
 			>
 				Sign in to buy

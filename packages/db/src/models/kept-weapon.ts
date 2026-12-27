@@ -43,6 +43,8 @@ const keptWeaponRobotSchema = new Schema(
 		health: { min: 1, required: true, type: Number },
 		/** Its player model ("models/bots/heavy_boss/bot_heavy_boss.mdl"). */
 		model: { required: true, type: String },
+		/** Its name ("Giant Soldier"); only when the site drew it for a weapon with random stats (#2929). */
+		name: { type: String },
 		/** Its size: 1 is a normal player. */
 		scale: { min: 0.1, required: true, type: Number },
 	},
@@ -121,7 +123,7 @@ export const keptWeaponSchema = new Schema(
 		 * is from before the kit and changes nothing.
 		 */
 		repairs: { min: 0, type: Number },
-		/** The robot that dropped it; absent on weapons kept before #1656. */
+		/** The robot that dropped it, or the one a Mythic or Exotic with random stats comes with (#2929); absent on weapons kept before #1656. */
 		robot: { default: undefined, type: keptWeaponRobotSchema },
 		/** The stats the site rolled (#1838), for the website; absent on a weapon that dropped in a mission. */
 		rolls: { default: undefined, type: [keptWeaponRollSchema] },

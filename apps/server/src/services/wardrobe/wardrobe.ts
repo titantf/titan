@@ -26,6 +26,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
+import { takeLookSaleRules } from "../commerce/look-sale-rules";
 import { heldSiteItems } from "../inventory/site-items";
 import { ensureTf2LookItem } from "../inventory/tf2-look-items";
 import { Tf2CatalogUnavailable } from "../tf2/catalog/json-source";
@@ -228,8 +229,10 @@ async function settleExisting(
 /**
  * Spend the item's price in credits and own it, in one transaction. Already
  * owned: `409 ALREADY_OWNED`, nothing spent (a retry of the same request
- * replays the unlock). A pose that is not sold any more: `409 NOT_SOLD`. Not
- * enough credits: the wallet's `INSUFFICIENT_FUNDS`, nothing written.
+ * replays the unlock). A pose that is not sold any more: `409 NOT_SOLD`.
+ * Outside its sale dates, Titan+ only or sold out: refused as in the shop
+ * (../commerce/sale-rules.ts). Not enough credits: the wallet's
+ * `INSUFFICIENT_FUNDS`, nothing written.
  */
 export async function unlockItem(
 	userId: Id,
@@ -250,6 +253,11 @@ export async function unlockItem(
 			if ((await ownedItemIds(userId, session)).includes(item.id)) {
 				throw alreadyOwned();
 			}
+			await takeLookSaleRules(
+				userId,
+				{ id: item.id, source: "wardrobe" },
+				session
+			);
 			// The unlock of a copy since sold or traded makes room for this one.
 			await WardrobeUnlockModel.deleteOne(
 				{ itemId: item.id, itemisedAt: { $ne: null }, userId },

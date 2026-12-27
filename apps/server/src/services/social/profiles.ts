@@ -2,7 +2,7 @@
 // the profile view. Wall comments live in ./wall, the directory in
 // ./directory, the activity score in ./activity-score.
 
-import { hasRole } from "@hype/auth";
+import { hasRole, highestRole } from "@hype/auth";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
@@ -50,7 +50,7 @@ import {
 	type ProfileLinksView,
 	profileLinksOf,
 } from "./profile-links";
-import type { Viewer } from "./viewer";
+import { isModerator, type Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -342,8 +342,14 @@ async function livePresenceOf(
 	return away.has(profile.steamId) ? { ...presence, away: true } : presence;
 }
 
-/** The player's name chip: account and name tags, read together. */
-async function profileSummary(profile: ProfileDocLean): Promise<AuthorSummary> {
+/**
+ * The player's name chip: account and name tags, read together. The real role
+ * of undercover staff (#1242) is in it for themselves and staff only.
+ */
+async function profileSummary(
+	profile: ProfileDocLean,
+	viewer: Viewer | null
+): Promise<AuthorSummary> {
 	const [user, tags] = await Promise.all([
 		UserModel.findById(profile.userId).select("role name image").lean(),
 		loadNameTags([
@@ -351,8 +357,10 @@ async function profileSummary(profile: ProfileDocLean): Promise<AuthorSummary> {
 		]),
 	]);
 	const summary = toAuthorSummary(profile, user?.role, user ?? undefined);
+	const seesRole = viewer?.id === summary.id || isModerator(viewer);
 	return {
 		...summary,
+		role: seesRole ? highestRole(user?.role) : summary.role,
 		// Titles, shared links and labels take it as plain text (#2380).
 		name: plainPlayerName(summary.name) || "Unknown",
 		tags: tags.get(String(profile.userId)) ?? null,
@@ -367,10 +375,11 @@ export interface PrivateProfileView {
 }
 
 const privateView = async (
-	profile: ProfileDocLean
+	profile: ProfileDocLean,
+	viewer: Viewer | null
 ): Promise<PrivateProfileView> => ({
 	isPrivate: true,
-	user: await profileSummary(profile),
+	user: await profileSummary(profile, viewer),
 	viewable: false,
 });
 
@@ -381,7 +390,7 @@ export async function getProfileView(
 	const profile = await loadProfileDoc(steamId);
 	return canViewProfile(profile, viewer)
 		? await openView(profile, viewer)
-		: await privateView(profile);
+		: await privateView(profile, viewer);
 }
 
 /** The view with the badges of the player's roles, as the page shows it. */
@@ -399,7 +408,7 @@ export async function getProfilePage(
 ): Promise<PrivateProfileView | ProfilePage> {
 	const profile = await loadProfileDoc(steamId);
 	if (!canViewProfile(profile, viewer)) {
-		return await privateView(profile);
+		return await privateView(profile, viewer);
 	}
 	const [view, levels] = await Promise.all([
 		openView(profile, viewer),
@@ -434,7 +443,7 @@ async function openView(
 		plusTier,
 		presence,
 	] = await Promise.all([
-		profileSummary(profile),
+		profileSummary(profile, viewer),
 		profileAggregates(profile, isOwner),
 		featuredItems(profile.userId, profile.settings?.featuredItems, copies),
 		badgeShowcase(

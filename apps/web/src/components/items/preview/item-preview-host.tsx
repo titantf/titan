@@ -5,6 +5,8 @@
 // On phones it is a bottom drawer instead (item-preview.css, #1041).
 import { HoverCardPrimitive } from "@hype/ui/components/hover-card";
 import { FLOATING_LAYER } from "@hype/ui/lib/layers";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 import { ItemNowHost } from "@/components/inventory/item-now-host";
 
@@ -20,6 +22,14 @@ const UNTIL_READ =
 	"has-[>[data-filling]]:invisible has-[>[data-filling]]:opacity-0";
 
 export function ItemPreviewHost() {
+	const pathname = usePathname();
+	// Its picture is gone with the old page (#2631, as profile-hover.tsx).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the card.
+	useEffect(() => {
+		if (itemPreviewHandle.isOpen) {
+			itemPreviewHandle.close();
+		}
+	}, [pathname]);
 	return (
 		<>
 			<HoverCardPrimitive.Root

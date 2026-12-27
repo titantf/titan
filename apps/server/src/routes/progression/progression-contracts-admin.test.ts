@@ -5,6 +5,8 @@ import { describe, expect, test } from "bun:test";
 
 import { RANK_DEFAULTS } from "@hype/contracts/contract-ranks";
 import {
+	BattlepassRewardModel,
+	CampaignModel,
 	ContractModel,
 	ContractOfferModel,
 	ContractTaskModel,
@@ -36,6 +38,62 @@ describe("making a contract", () => {
 			name: "Naughty List",
 		});
 		expect(res.status).toBe(403);
+	});
+});
+
+describe("an item sold for gems is no reward (#233)", () => {
+	test("of a contract, nor of a battle pass, and the old rewards stay", async () => {
+		const admin = await makeUser();
+		const as = { role: "admin" };
+		const plain = await StoreItemModel.create({ name: "Plain", price: 100 });
+		const sold = await StoreItemModel.create({
+			currency: "gems",
+			currencyPrice: 200,
+			name: "Sold for gems",
+			price: 0,
+		});
+		const contract = await ContractModel.create({ name: "Gem rewards" });
+		const campaign = await CampaignModel.create({
+			endsAt: new Date(Date.now() + 3_600_000),
+			name: "Gem rewards",
+			slug: "gem-rewards",
+			startsAt: new Date(),
+		});
+		const contractId = String(contract._id);
+		const campaignId = String(campaign._id);
+		const ofContract = (id: unknown) =>
+			send(
+				"PUT",
+				`/admin/contracts/${contractId}/rewards`,
+				admin,
+				{ rewards: [{ itemId: String(id), quantity: 1 }] },
+				as
+			);
+		const ofPass = (id: unknown) =>
+			send(
+				"PUT",
+				`/admin/campaigns/${campaignId}/rewards`,
+				admin,
+				{ rewards: [{ itemId: String(id), level: 1 }] },
+				as
+			);
+		expect((await ofContract(plain._id)).status).toBe(200);
+		expect((await ofPass(plain._id)).status).toBe(200);
+
+		const contractAnswer = await ofContract(sold._id);
+		expect(contractAnswer.status).toBe(409);
+		expect(await codeOf(contractAnswer)).toBe("REWARD_COSTS_GEMS");
+		const passAnswer = await ofPass(sold._id);
+		expect(passAnswer.status).toBe(409);
+		expect(await codeOf(passAnswer)).toBe("REWARD_COSTS_GEMS");
+
+		const itemId = plain._id;
+		expect(
+			await GameContractRewardModel.countDocuments({ contractId, itemId })
+		).toBe(1);
+		expect(
+			await BattlepassRewardModel.countDocuments({ campaignId, itemId })
+		).toBe(1);
 	});
 });
 
@@ -103,6 +161,25 @@ describe("contract templates (tasks + rewards)", () => {
 		);
 		expect(badParams.status).toBe(400);
 		expect(await codeOf(badParams)).toBe("INVALID_LAW_PARAMETERS");
+		// So is a mode no server runs (#2910).
+		const badMode = await send(
+			"PUT",
+			`/admin/contracts/${contractId}/tasks`,
+			admin,
+			{
+				tasks: [
+					{
+						description: "x",
+						gamemode: "*uberupgrades",
+						goal: 5,
+						lawModuleId: String(module._id),
+					},
+				],
+			},
+			as
+		);
+		expect(badMode.status).toBe(400);
+		expect(await codeOf(badMode)).toBe("UNKNOWN_GAMEMODE");
 		const badModule = await send(
 			"PUT",
 			`/admin/contracts/${contractId}/tasks`,

@@ -2,9 +2,9 @@
 // (#1608), made when the first such pet hatches. Everything else about a pet
 // is on its copy (`InventoryItem.pet`).
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
-import type { PetRarity } from "@hype/contracts/pets/genes";
+import { PET_RARITIES, type PetRarity } from "@hype/contracts/pets/genes";
 import { petPicture } from "@hype/contracts/pets/picture";
-import type { PetSpecies } from "@hype/contracts/pets/species";
+import { type PetSpecies, petSpecies } from "@hype/contracts/pets/species";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
 import { invalidateItemCaches } from "../staff-items/audit";
@@ -17,6 +17,37 @@ export const petKey = (species: number, rarity: PetRarity): string =>
 export const ADOPTED_PET_KEY = /^\d+:Common:adopted$/;
 const adoptedPetKey = (species: number): string =>
 	`${petKey(species, "Common")}:adopted`;
+
+/** What every pet of one item has in common. */
+export interface PetKind {
+	adopted: boolean;
+	rarity: PetRarity;
+	species: PetSpecies;
+}
+
+/** What a key stands for; null when pets.cfg no longer has the species. */
+export function readPetKey(key: string): PetKind | null {
+	const [number, strength] = key.split(":");
+	const species = petSpecies(Number(number));
+	const rarity = PET_RARITIES.find((name) => name === strength);
+	return species && rarity
+		? { adopted: ADOPTED_PET_KEY.test(key), rarity, species }
+		: null;
+}
+
+/** Every pet item there is, by the id of the item. */
+export async function petKinds(): Promise<Map<string, PetKind>> {
+	const items = await StoreItemModel.find(
+		{ petKey: { $type: "string" } },
+		{ petKey: 1 }
+	).lean();
+	return new Map(
+		items.flatMap(({ _id, petKey: key }) => {
+			const kind = readPetKey(key ?? "");
+			return kind ? [[String(_id), kind] as const] : [];
+		})
+	);
+}
 
 export interface PetDef {
 	_id: mongoose.Types.ObjectId;

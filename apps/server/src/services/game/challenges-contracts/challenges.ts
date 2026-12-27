@@ -13,11 +13,7 @@ import {
 	type mongoose,
 	UserChallengeModel,
 } from "@hype/db";
-import {
-	type ChallengesSection,
-	type challengesPin,
-	MAX_GAME_CHALLENGES,
-} from "@hype/game-contract";
+import type { ChallengesSection, challengesPin } from "@hype/game-contract";
 import type { z } from "zod";
 
 import {
@@ -25,7 +21,7 @@ import {
 	hasFixedRewards,
 } from "../../challenges/fixed-rewards";
 import { countsAtTime } from "../../challenges/newyear-show";
-import { isLive, unlockTime } from "../../challenges/rules";
+import { unescapeNewlines } from "../../challenges/rules";
 import { addGuildXp } from "../../guilds/xp";
 import { taskPot } from "../../item-rewards/campaign";
 import { refuseIdleLaw } from "../core/idle-server";
@@ -35,37 +31,24 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
-import {
-	type ActiveRow,
-	CHALLENGE_FIELDS,
-	opensAtOf,
-	ROW_FIELDS,
-	SET_FIELDS,
-} from "./active-row";
+import { type ActiveRow, opensAtOf } from "./active-row";
+import { activeRows, counterRows, listMoved } from "./active-rows";
 import { challengeLaw } from "./bot-tasks";
 import { noteFirstPoints } from "./campaign-proof";
-import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, unix } from "./caps";
 import {
-	lawModulesOf,
 	objectiveProgress,
 	objectivesDone,
 	sectionObjectives,
 } from "./challenge-objectives";
 import { targetsOf } from "./challenge-target";
-import { firstStepViews } from "./first-steps-section";
-import {
-	type GameServerAt,
-	isStepOnHold,
-	keepForServer,
-	STEP_IN_PLAY,
-	STEP_ON_HOLD,
-} from "./game-fit";
+import { stepViews } from "./first-steps-section";
+import { STEP_IN_PLAY, STEP_ON_HOLD } from "./game-fit";
 import { payWithinLimit } from "./limited-payout";
-import { modesOnMap } from "./map-modes";
 import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
 import { sectionRewardLimit } from "./reward-limit";
-import { counterMap, snapshotMap } from "./session-map";
+import { snapshotMap } from "./session-map";
 import { paySetBonus, setBonusReached } from "./set-bonus";
 
 type Id = mongoose.Types.ObjectId;
@@ -74,102 +57,6 @@ type Id = mongoose.Types.ObjectId;
 const GAME_NAME_BYTES = 63;
 
 /* --------------------------------- section --------------------------------- */
-
-interface ActiveRows {
-	/** LAW module codes by module id. */
-	modules: Map<string, string>;
-	rows: ActiveRow[];
-}
-
-/** The campaign of an event counts on the event's server only (#1495). */
-const countsOn = (
-	set: { eventId?: Id | null; serverId?: Id | null },
-	serverId: unknown
-) => !set.eventId || String(set.serverId) === String(serverId);
-
-/**
- * The user's progressable challenges on this server, with its tags and map,
- * in snapshot order (name, then id). The snapshot and the counters both read
- * it for the same game session, so a counter's index is the one the server
- * was sent. A website play has no list: `only` names the rows it adds to, so
- * that a player who holds more than the game takes still gets them (#2046).
- */
-async function activeRows(
-	userId: Id,
-	now: Date,
-	server: GameServerAt & { id: unknown },
-	session?: mongoose.ClientSession,
-	only?: readonly string[]
-): Promise<ActiveRows> {
-	const opts = session ? { session } : {};
-	const rows = await UserChallengeModel.find(
-		{ ...(only && { _id: { $in: only } }), status: "active", userId },
-		ROW_FIELDS,
-		opts
-	).lean();
-	if (rows.length === 0) {
-		return { modules: new Map(), rows: [] };
-	}
-	const [challenges, sets] = await Promise.all([
-		ChallengeModel.find(
-			{ _id: { $in: rows.map((r) => r.challengeId) } },
-			CHALLENGE_FIELDS,
-			opts
-		).lean(),
-		ChallengeSetModel.find(
-			{ _id: { $in: [...new Set(rows.map((r) => String(r.setId)))] } },
-			SET_FIELDS,
-			opts
-		).lean(),
-	]);
-	const challengeById = new Map(challenges.map((c) => [String(c._id), c]));
-	const setById = new Map(sets.map((s) => [String(s._id), s]));
-	const out: ActiveRow[] = [];
-	for (const row of rows) {
-		const challenge = challengeById.get(String(row.challengeId));
-		const set = setById.get(String(row.setId));
-		if (
-			challenge &&
-			set &&
-			// Nobody can finish it: the game never lists it (#2000).
-			!isStepOnHold(challenge.filter) &&
-			unlockTime(challenge.unlockAt) <= now.getTime() &&
-			isLive(set, now) &&
-			countsOn(set, server.id)
-		) {
-			out.push({
-				challenge: challenge as ActiveRow["challenge"],
-				row: {
-					_id: row._id,
-					objectiveProgress: row.objectiveProgress,
-					pinned: row.pinned,
-					progress: row.progress,
-					receivedAt: row.receivedAt,
-					setId: row.setId,
-				},
-				set: set as ActiveRow["set"],
-			});
-		}
-	}
-	const modules = await moduleCodes(
-		out.flatMap((r) => lawModulesOf(r.challenge)),
-		session
-	);
-	const byName = (a: ActiveRow, b: ActiveRow) =>
-		a.challenge.name.localeCompare(b.challenge.name) ||
-		String(a.row._id).localeCompare(String(b.row._id));
-	const kept =
-		out.length > MAX_GAME_CHALLENGES
-			? keepForServer(
-					out,
-					modules,
-					{ ...server, modes: await modesOnMap(server) },
-					byName,
-					MAX_GAME_CHALLENGES
-				)
-			: out;
-	return { modules, rows: kept.sort(byName) };
-}
 
 export async function loadChallengesSection(
 	ctx: SectionLoadCtx
@@ -184,7 +71,7 @@ export async function loadChallengesSection(
 		map,
 		tags: ctx.server.tags,
 	});
-	const firstSteps = await firstStepViews(rows);
+	const stepTexts = await stepViews(rows);
 	return {
 		...(await sectionRewardLimit(ctx.userId, now)),
 		items: rows.map(({ challenge, row, set }) => {
@@ -200,7 +87,11 @@ export async function loadChallengesSection(
 				categoryId: String(set.categoryId),
 				challengeId: String(challenge._id),
 				expiresAt: unix(set.expiresAt),
-				...firstSteps.get(String(row._id)),
+				...(law.description && {
+					// The game drops a line break: the words around it would touch.
+					task: unescapeNewlines(law.description).replaceAll("\n", " "),
+				}),
+				...stepTexts.get(String(row._id)),
 				filter: law.filter,
 				goal: Math.max(0, Math.floor(challenge.points)),
 				id: String(row._id),
@@ -349,11 +240,25 @@ export async function completeChallenge(
 	});
 }
 
-/** The rows a website play adds to; undefined on a game server (`activeRows`). */
-const namedRows = (ctx: EventCtx, entries: readonly CounterEntryInput[]) =>
-	ctx.origin === "site"
-		? entries.map(({ parts }) => parts[0]).filter(isObjectId)
-		: undefined;
+/**
+ * The new points in the game, by their place in its list. `edges` is null when
+ * an item was completed. A completed or ended item leaves the list: indexes
+ * shift, so the game fetches it again.
+ */
+async function showPoints(
+	ctx: EventCtx,
+	hot: readonly [string, number][],
+	edges: readonly number[] | null
+): Promise<void> {
+	const steamId = ctx.steamId as string;
+	if (!edges || (hot.length > 0 && (await listMoved(ctx, edges)))) {
+		ctx.touch(steamId, "challenges");
+		return;
+	}
+	for (const [path, value] of hot) {
+		ctx.hot(steamId, path, value);
+	}
+}
 
 /** `challenge:<userChallengeId>[:<objective>]` handler. */
 export async function applyChallengeCounters(
@@ -362,15 +267,8 @@ export async function applyChallengeCounters(
 	window: CounterWindow
 ): Promise<{ ignored: string[] }> {
 	const userId = ctx.userId as Id;
-	const steamId = ctx.steamId as string;
-	const map = await counterMap(ctx);
-	const active = await activeRows(
-		userId,
-		ctx.occurredAt,
-		{ id: ctx.server._id, map, tags: ctx.server.tags },
-		ctx.session,
-		namedRows(ctx, entries)
-	);
+	const active = await counterRows(ctx, entries, window);
+	const { map } = active;
 	const targetOf = targetsOf(active.rows, active.modules);
 	const paid = refuseIdleLaw(
 		ctx,
@@ -391,6 +289,12 @@ export async function applyChallengeCounters(
 	const ignored = [...paid.refused, ...refused];
 	let touched = false;
 	const hot: [string, number][] = [];
+	// One the game's list has no place for has nothing to show there.
+	const show = (i: number, value: [string, number]) => {
+		if (i < active.listed) {
+			hot.push(value);
+		}
+	};
 	// Progress writes go out in one bulkWrite, flushed before each completion
 	// and at the end, so they reach the database in order.
 	let pending: {
@@ -463,7 +367,7 @@ export async function applyChallengeCounters(
 				_id: row._id,
 				set: { objectiveProgress: points, progress: row.progress },
 			});
-			hot.push([`${path}.objectives.${n}.progress`, points[n] ?? 0]);
+			show(i, [`${path}.objectives.${n}.progress`, points[n] ?? 0]);
 		}
 		if (row.progress >= needed) {
 			finished.add(r);
@@ -475,16 +379,9 @@ export async function applyChallengeCounters(
 		if (n === null) {
 			pending.push({ _id: row._id, set: { progress: row.progress } });
 		}
-		hot.push([`${path}.progress`, row.progress]);
+		show(i, [`${path}.progress`, row.progress]);
 	}
 	await flush();
-	if (touched) {
-		// A completed item leaves the list: indexes shift, refetch the section.
-		ctx.touch(steamId, "challenges");
-	} else {
-		for (const [path, value] of hot) {
-			ctx.hot(steamId, path, value);
-		}
-	}
+	await showPoints(ctx, hot, touched ? null : active.edges);
 	return { ignored };
 }

@@ -106,6 +106,21 @@ const byName = (
 	b: Pick<BoostServer, "name" | "region">
 ): number => a.name.localeCompare(b.name) || a.region.localeCompare(b.region);
 
+const USUAL_PORT = /:27015$/u;
+
+/** Two with one name in one place: their address says which is which. */
+const toldApart = (
+	servers: readonly BoostServer[],
+	addresses: ReadonlyMap<string, string>
+): BoostServer[] =>
+	servers.map((server) => {
+		const twin = servers.some(
+			(other) => other.id !== server.id && byName(other, server) === 0
+		);
+		const address = addresses.get(server.id)?.replace(USUAL_PORT, "");
+		return twin ? { ...server, name: `${server.name} (${address})` } : server;
+	});
+
 /** Extra XP first, then the most boosts, then the name. */
 const byBoost = (a: BoostedServer, b: BoostedServer): number =>
 	Number(b.xpEndsAt !== null) - Number(a.xpEndsAt !== null) ||
@@ -165,16 +180,20 @@ export async function myServerBoosts(
 		listedNodes(),
 	]);
 	const docs = await loadLive(nodes.map((node) => node._id));
-	const servers = nodes
-		.map((node): BoostServer => {
-			const id = String(node._id);
-			return {
-				id,
-				name: nameOf(node, docs.get(id)),
-				region: serverRegion(node),
-			};
-		})
-		.sort(byName);
+	const named = nodes.map((node): BoostServer => {
+		const id = String(node._id);
+		const doc = docs.get(id);
+		return {
+			id,
+			name: nameOf(node, doc),
+			online: doc ? isLive(doc, now) : false,
+			region: serverRegion(node),
+		};
+	});
+	const servers = toldApart(
+		named,
+		new Map(nodes.map((node) => [String(node._id), node.address]))
+	).sort((a, b) => Number(b.online) - Number(a.online) || byName(a, b));
 	const serverById = new Map(servers.map((server) => [server.id, server]));
 	const boosts = Array.from(
 		{ length: SERVER_BOOST_SLOTS },

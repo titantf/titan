@@ -12,9 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { eventsRangeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
@@ -33,6 +35,7 @@ import {
 	type QuarterId,
 	quarterRange,
 	startOfDay,
+	weekStrip,
 } from "./utils";
 
 type RangeId = "week" | QuarterId;
@@ -45,7 +48,6 @@ const dayHeading = new Intl.DateTimeFormat("en-GB", {
 	month: "long",
 });
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" });
-const weekdayShort = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 interface Group {
 	day: Date;
@@ -110,6 +112,8 @@ export function Upcoming() {
 	const groups = groupEvents(range, from, shown);
 	const nonEmpty = groups.filter((g) => g.events.length > 0);
 	const filtered = filters.going || !!filters.type;
+	const hydrated = useHydrated();
+	const strip = weekStrip(hydrated ? from : new Date(), !hydrated);
 
 	return (
 		<RememberedList
@@ -129,7 +133,7 @@ export function Upcoming() {
 						}
 						value={range}
 					>
-						<TabsList>
+						<TabsList aria-label="Range">
 							<TabsTrigger value="week">This week</TabsTrigger>
 							{QUARTERS.map((q) => (
 								<TabsTrigger key={q.id} title={q.months} value={q.id}>
@@ -149,6 +153,7 @@ export function Upcoming() {
 					<div className="grid grid-cols-7 gap-1">
 						{groups.map((g, i) => (
 							<button
+								aria-current={i === 0 ? "date" : undefined}
 								className={cn(
 									"flex flex-col items-center rounded-xl py-2 text-xs transition-colors",
 									i === 0
@@ -160,15 +165,20 @@ export function Upcoming() {
 								onClick={() => scrollToDay(g.key)}
 								type="button"
 							>
-								<span>{weekdayShort.format(g.day)}</span>
+								<span>{strip[i]?.weekday}</span>
 								<span className="font-display font-extrabold text-lg tabular-nums leading-tight">
-									{g.day.getDate()}
+									{strip[i]?.day}
 								</span>
 								<span className="flex h-1.5 items-center">
 									{g.events.length > 0 ? (
 										<span className="block size-1.5 rounded-full bg-red-600" />
 									) : null}
 								</span>
+								{data ? (
+									<span className="sr-only">
+										{countLabel(g.events.length, "event")}
+									</span>
+								) : null}
 							</button>
 						))}
 					</div>

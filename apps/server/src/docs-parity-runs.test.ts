@@ -168,10 +168,19 @@ describe("MvM record rewards", () => {
 				"First time with 2, 3, 4 or 5 stars on a mission",
 				`A ${stars[2]}, ${stars[3]}, ${stars[4]} or ${stars[5]} Chest`
 			),
-			row("5 stars on every mission of a map", `A ${map.chest} Chest`),
+			row(
+				`5 stars on every mission of a map with ${map.minMissions} or more missions that count`,
+				`A ${map.chest} Chest`
+			),
 		]) {
 			expect(levels).toContain(line);
 		}
+	});
+
+	test("the daily limit, which a WR's chest is in and star chests are not", () => {
+		expect(levelsText).toContain(
+			`wave times pay in up to **${MVM_RATING.paidPerDay} missions a day** (UTC), the same ones that pay a rating bonus. After that a WR gives no chest either. Chests for stars`
+		);
 	});
 
 	test("what a good place of the week pays", () => {

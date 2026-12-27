@@ -435,21 +435,21 @@ public Action Command_WrongWords(int client, int args)
 		}
 		DymCommand command;
 		ArrayList matches = Dym_FindMatches(0, word);
-		ReplyToCommand(client, "%s!%s: typed %d times, offers a player %d commands here.", TITAN_CHAT_TAG, word, Dym_Counted(s_hWrong, word), matches.Length);
+		ReplyToCommand(client, "%s!%s: typed %d times, offers a player %d commands here.", TITAN_TAG_PLAIN, word, Dym_Counted(s_hWrong, word), matches.Length);
 		for (int i = 0; i < matches.Length; i++)
 		{
 			matches.GetArray(i, command);
-			ReplyToCommand(client, "%s%d. !%s: %s", TITAN_CHAT_TAG, i + 1, command.name, command.desc);
+			ReplyToCommand(client, "%s%d. !%s: %s", TITAN_TAG_PLAIN, i + 1, command.name, command.desc);
 		}
 		delete matches;
 		return Plugin_Handled;
 	}
 	ArrayList words = Dym_Sorted(s_hWrong);
-	ReplyToCommand(client, "%s%d wrong words typed on this server, the most typed first:", TITAN_CHAT_TAG, words.Length);
+	ReplyToCommand(client, "%s%d wrong words typed on this server, the most typed first:", TITAN_TAG_PLAIN, words.Length);
 	for (int i = 0; i < words.Length && i < DYM_TOP_WORDS; i++)
 	{
 		words.GetString(i, word, sizeof(word));
-		ReplyToCommand(client, "%s!%s: %d", TITAN_CHAT_TAG, word, Dym_Counted(s_hWrong, word));
+		ReplyToCommand(client, "%s!%s: %d", TITAN_TAG_PLAIN, word, Dym_Counted(s_hWrong, word));
 	}
 	delete words;
 	return Plugin_Handled;

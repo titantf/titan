@@ -21,19 +21,11 @@ import type {
 	HubTask,
 } from "@hype/contracts/contracts-hub";
 import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
-import {
-	ChallengeModel,
-	ChallengeRequirementModel,
-	ChallengeSetModel,
-	LawModuleModel,
-	type mongoose,
-	UserChallengeModel,
-} from "@hype/db";
+import { type mongoose, UserChallengeModel } from "@hype/db";
 
-import { buildHub as buildChallengeHub } from "../../challenges/hub";
+import { readHub as readChallengeHub } from "../../challenges/hub";
 import type { RewardView } from "../../challenges/views";
-import { challengeLaw } from "../../game/challenges-contracts/bot-tasks";
-import { isoOf, moduleDescriptions, ruleOf } from "./hub-parts";
+import { isoOf, ruleOf } from "./hub-parts";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -50,44 +42,6 @@ async function finishedAt(userId: Id): Promise<Map<string, Date>> {
 	);
 	return new Map(
 		rows.flatMap((r) => (r.at ? [[String(r._id), r.at] as const] : []))
-	);
-}
-
-interface Rule {
-	filter: unknown;
-	module: string;
-}
-
-/** Module code and filter of each challenge, as the game counts it. */
-async function challengeRules(ids: string[]): Promise<Map<string, Rule>> {
-	if (ids.length === 0) {
-		return new Map();
-	}
-	const rows = await ChallengeModel.find(
-		{ _id: { $in: ids } },
-		{
-			description: 1,
-			filter: 1,
-			lawModuleId: 1,
-			map: 1,
-			name: 1,
-			parameters: 1,
-		}
-	).lean();
-	const moduleIds = [
-		...new Set(rows.flatMap((r) => (r.lawModuleId ? [r.lawModuleId] : []))),
-	];
-	const modules = await LawModuleModel.find(
-		{ _id: { $in: moduleIds } },
-		{ code: 1 }
-	).lean();
-	const codes = new Map(modules.map((m) => [String(m._id), m.code]));
-	return new Map(
-		rows.map((r): [string, Rule] => {
-			const module = codes.get(String(r.lawModuleId)) ?? "";
-			const { filter } = challengeLaw(r, module);
-			return [String(r._id), { filter, module }];
-		})
 	);
 }
 
@@ -129,37 +83,6 @@ const packRewards = (set: HubSet, open: HubChallenge[]): HubReward[] =>
 		[...set.rewards, ...open.flatMap((c) => c.rewards)],
 		set.plusMonths
 	);
-
-/** Packs to finish first, in the order staff added them. */
-async function prerequisites(setIds: string[]): Promise<Map<string, string[]>> {
-	if (setIds.length === 0) {
-		return new Map();
-	}
-	const rows = await ChallengeRequirementModel.find(
-		{ setId: { $in: setIds } },
-		{ requiredSetId: 1, setId: 1 }
-	)
-		.sort({ _id: 1 })
-		.lean();
-	const sets = await ChallengeSetModel.find(
-		{ _id: { $in: [...new Set(rows.map((r) => String(r.requiredSetId)))] } },
-		{ name: 1 }
-	).lean();
-	const names = new Map(sets.map((s) => [String(s._id), s.name]));
-	const out = new Map<string, string[]>();
-	for (const row of rows) {
-		const name = names.get(String(row.requiredSetId));
-		if (!name) {
-			continue;
-		}
-		const list = out.get(String(row.setId)) ?? [];
-		if (!list.includes(name)) {
-			list.push(name);
-		}
-		out.set(String(row.setId), list);
-	}
-	return out;
-}
 
 /**
  * The steps of a pack in reading order: "Wave 2" before "Wave 10", "Stage V"
@@ -346,8 +269,8 @@ export async function heldChallenges(
 	userId: Id,
 	now: Date
 ): Promise<HubContract[]> {
-	const [hub, done] = await Promise.all([
-		buildChallengeHub(userId, now),
+	const [{ content, hub }, done] = await Promise.all([
+		readChallengeHub(userId, now, true),
 		finishedAt(userId),
 	]);
 	const all = hub.categories.flatMap((category) =>
@@ -376,23 +299,16 @@ export async function heldChallenges(
 	const packs = all.filter(
 		(p) => p.status !== "rewarded" || recent.includes(p)
 	);
-	const [rules, after] = await Promise.all([
-		challengeRules(packs.flatMap((p) => p.steps.map((c) => c.id))),
-		prerequisites(packs.map((p) => p.set.id)),
-	]);
-	const descriptions = await moduleDescriptions(
-		[...rules.values()].map((r) => r.module)
-	);
 	const ruleFor = (c: HubChallenge) => {
-		const rule = rules.get(c.id);
-		return ruleOf(rule?.module ?? "", rule?.filter ?? null, descriptions);
+		const law = content.laws.get(c.id);
+		return ruleOf(law?.module ?? "", law?.filter ?? null, content.descriptions);
 	};
 	return packs.map(({ doneAt, group, open, set, status, steps }) =>
 		packCard(
 			set,
 			status,
 			{
-				after: after.get(set.id) ?? [],
+				after: content.after.get(set.id) ?? [],
 				group,
 				previews: new Map(
 					steps.filter((c) => c.locked).map((c) => [c.id, ruleFor(c)])

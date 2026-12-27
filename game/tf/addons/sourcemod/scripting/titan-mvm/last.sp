@@ -264,7 +264,7 @@ public Action Command_LastSpot(int client, int args)
 	int wait = Last_SpotWait(g_fLastSpotReady[client], now);
 	if (wait > 0)
 	{
-		Titan_PrintToChat(client, "You can spot again in %d seconds.", wait);
+		Titan_PrintToChat(client, "You can spot again in %d %s.", wait, wait == 1 ? "second" : "seconds");
 		return Plugin_Handled;
 	}
 	g_fLastSpotUntil[client] = now + g_cvLastSpotSeconds.FloatValue;
@@ -276,7 +276,7 @@ public Action Command_LastSpot(int client, int args)
 		return Plugin_Handled;
 	}
 	g_fLastSpotReady[client] = now + g_cvLastSpotCooldown.FloatValue;
-	Titan_PrintToChat(client, "Spotted %d robots for %d seconds.", shown, g_cvLastSpotSeconds.IntValue);
+	Titan_PrintToChat(client, "Spotted %d %s for %d seconds.", shown, shown == 1 ? "robot" : "robots", g_cvLastSpotSeconds.IntValue);
 	return Plugin_Handled;
 }
 

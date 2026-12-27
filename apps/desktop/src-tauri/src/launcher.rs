@@ -26,8 +26,14 @@ pub struct ServerState {
     pub hostname: String,
     #[serde(default)]
     pub players: u32,
+    /// Players still loading in; not part of `players`.
+    #[serde(default)]
+    pub connecting: u32,
     #[serde(default)]
     pub slots: u32,
+    /// The last free slots, kept for Titan+ and staff.
+    #[serde(default)]
+    pub reserved: u32,
     #[serde(default)]
     pub bots: u32,
     #[serde(default)]
@@ -380,6 +386,16 @@ mod tests {
         assert_eq!(r.servers[0].state.as_ref().map(|s| s.players), Some(5));
         assert!(r.servers[1].state.is_none());
         assert!(!r.servers[0].daily_raid);
+    }
+
+    #[test]
+    fn kept_seats_and_loading_players_come_through() {
+        let json = r##"{"servers":[{"id":"#1","serverId":"a","alias":"","address":"1.2.3.4:27015","state":{"players":8,"connecting":1,"slots":10,"reserved":1}},{"id":"#2","serverId":"b","alias":"","address":"5.6.7.8:27015","state":{"players":5,"slots":6}}]}"##;
+        let r: ServersResponse = serde_json::from_str(json).expect("parse");
+        let out = serde_json::to_value(&r.servers).expect("serializes");
+        assert_eq!(out[0]["state"]["connecting"], 1);
+        assert_eq!(out[0]["state"]["reserved"], 1);
+        assert_eq!(out[1]["state"]["reserved"], 0);
     }
 
     #[test]

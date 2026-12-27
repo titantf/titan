@@ -326,7 +326,14 @@ export const minigamesTargetWin = defineEvent({
 
 /* ---------------------------------- map end --------------------------------- */
 
-export const MapEndPayload = z.object({ map: z.string().max(64) });
+export const MapEndPayload = z.object({
+	/**
+	 * The casino plugin started: a new plugin picks up the open jackpot round
+	 * again but knows no open tower or duel, so only those are given back (#2982).
+	 */
+	keepJackpot: z.boolean().optional(),
+	map: z.string().max(64),
+});
 export type MapEndPayload = z.infer<typeof MapEndPayload>;
 
 export const MapEndResult = z.object({
@@ -343,7 +350,7 @@ export type MapEndResult = z.infer<typeof MapEndResult>;
 export const casinoMapEnd = defineEvent({
 	class: "casino",
 	description:
-		"Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).",
+		"Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. With `keepJackpot` (the plugin started) only the tower runs and duels. Server-scoped and not immediate (it must not expire).",
 	domain: "casino",
 	emitters: ["titan-casino"],
 	limits: { perServerPerMinute: 10 },

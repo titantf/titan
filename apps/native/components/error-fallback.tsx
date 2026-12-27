@@ -47,7 +47,12 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
 		>
 			<Text
 				accessibilityRole="header"
-				style={{ color: foreground, fontSize: 18, fontWeight: "600" }}
+				style={{
+					color: foreground,
+					fontSize: 18,
+					fontWeight: "600",
+					textAlign: "center",
+				}}
 			>
 				Something went wrong
 			</Text>
@@ -55,7 +60,14 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
 				This screen could not be shown. Try again, or go back to the home
 				screen.
 			</Text>
-			<View style={{ flexDirection: "row", gap: 12 }}>
+			<View
+				style={{
+					flexDirection: "row",
+					flexWrap: "wrap",
+					gap: 12,
+					justifyContent: "center",
+				}}
+			>
 				<Pressable
 					accessibilityRole="button"
 					onPress={() => {

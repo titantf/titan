@@ -11,6 +11,13 @@ bool Slots_IgnoresRound(const char[] fn)
 	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1 || StrEqual(fn, FIREWORKS_FUNCTION);
 }
 
+/** May a dead player pick this item in the !c panel? Its own check has the last word. */
+bool Slots_WorksDead(const char[] fn)
+{
+	return StrEqual(fn, "Item_Reanimate") || Slender_WorksDead(fn) || CashPack_Size(fn) != -1 || StrEqual(fn, "Item_EncoreTicket")
+		|| StrEqual(fn, FIREWORKS_FUNCTION) || StrEqual(fn, FINALE_FUNCTION) || RtdAll_Is(fn) || Results_IsServerSide(fn);
+}
+
 /** An item of this player waits for the server's answer (#804 pending lock). */
 bool Slots_IsWaiting(int client)
 {
@@ -67,6 +74,14 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		Cons_Refuse(client, fn, false, "playerboss", "You cannot use other items while you are a boss. The item was not consumed.");
 		return false;
+	}
+	if (!Slender_CheckPlayer(client, fn))
+	{
+		return false; // #2742, #2743, #2744: a ghost, a proxy, escaped, or nobody a respawn helps
+	}
+	if (!Player_CheckUsable(client, fn))
+	{
+		return false; // dead, in spectator, or already on
 	}
 	if (StrEqual(fn, SHOWDOWN_FUNCTION))
 	{
@@ -209,6 +224,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, SLENDER_ENTRY) || StrEqual(fn, SLENDER_ESCAPE))
 	{
 		return Slender_CheckTicket(client, fn); // #1731: who waits may enter, who is in the round may escape
+	}
+	if (!Bridge_CheckNextRound(client, fn))
+	{
+		return false; // #2603: a player already set it for the next Slender round
 	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).

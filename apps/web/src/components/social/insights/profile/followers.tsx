@@ -86,6 +86,7 @@ function GrowthChart({ data, view }: { data: ProfileInsights; view: View }) {
 						config={{ [view]: CONFIG[view] }}
 					>
 						<AreaChart
+							aria-label={`${label}. The left and right arrow keys show each ${step}.`}
 							data={rows}
 							margin={{ bottom: 0, left: 0, right: 8, top: 8 }}
 						>

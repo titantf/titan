@@ -1,6 +1,6 @@
 import { useFavorites } from "../lib/favorites";
 import { bestServer } from "../lib/home";
-import { useCommand, useServers } from "../lib/queries";
+import { useAccount, useCommand, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 
@@ -13,7 +13,8 @@ export function StormJoin({ className }: { className: string }) {
 	const servers = useServers();
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
-	const best = bestServer(servers.data ?? [], favorites);
+	const plus = useAccount().data?.plus ?? false;
+	const best = bestServer(servers.data ?? [], favorites, plus);
 	if (!best) {
 		return (
 			<button

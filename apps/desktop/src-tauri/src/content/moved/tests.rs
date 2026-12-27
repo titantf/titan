@@ -80,6 +80,22 @@ fn a_large_pack_takes_over_a_small_share() {
 }
 
 #[test]
+fn only_packs_that_can_take_over_are_asked_for() {
+    let paths: Vec<String> = (0..60).map(|i| format!("maps/{i}.bsp")).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    for size in [0, 1, 3, 4, 5, 36, 37, 40, 41, 60] {
+        for count in 1..=12 {
+            let leaving: HashSet<&str> = paths[..count].iter().copied().collect();
+            let pack = manifest("maps-koth", &paths[..size]);
+            if takes_over(&pack, &leaving) {
+                assert!(can_take_over(size as u64, count), "{count} files leave, the pack has {size}");
+            }
+        }
+    }
+    assert!(!can_take_over(5, 1) && !can_take_over(321, 9), "their lists stay on the server");
+}
+
+#[test]
 fn an_update_that_drops_nothing_moves_nothing() {
     let files = installed(&["a.wav"]);
     assert!(leaving_paths(&files, &manifest("core", &["a.wav", "b.wav"])).is_empty());
@@ -165,6 +181,11 @@ impl Site {
             routes.insert(format!("/api/content/packs/{key}/manifest"), summary.to_string().into_bytes());
         }
         routes.insert("/api/content/packs".to_owned(), json!({ "packs": list }).to_string().into_bytes());
+    }
+
+    fn lists_of(&self, key: &str) -> usize {
+        let path = format!("/api/content/packs/{key}/manifest");
+        self.requests.lock().expect("lock").iter().filter(|asked| asked.starts_with(&path)).count()
     }
 
     pub(crate) fn downloads(&self) -> usize {
@@ -262,6 +283,50 @@ async fn a_small_share_of_a_large_pack_moves_too() {
         assert!(!player.has(&format!("custom/titan-core/{path}")), "{path}");
     }
     assert!(player.install("mode-ff2").await.expect("check").up_to_date);
+}
+
+/// Every other pack's file list was asked for, one after the other: 7 seconds
+/// for one dropped file (measured with 0.2.47).
+#[tokio::test]
+async fn one_dropped_file_asks_for_no_other_list() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    let maps = [("maps/a.bsp", "a"), ("maps/b.bsp", "b"), ("maps/c.bsp", "c"), ("maps/d.bsp", "d"), ("maps/e.bsp", "e")];
+    site.publish(&[("core", "1", &[SOUND, BOSS]), ("maps-koth", "1", &maps)]);
+    player.install("core").await.expect("first install");
+    site.publish(&[("core", "2", &[SOUND]), ("maps-koth", "1", &maps)]);
+    assert!(player.install("core").await.expect("update").moved.is_empty());
+    assert!(!player.has("custom/titan-core/models/freak_fortress/boss.mdl"));
+    assert_eq!(site.lists_of("maps-koth"), 0);
+}
+
+/// titan.tf answers 60 lists a minute: every update that drops many files
+/// asked for all of them, so the third one in a row was refused.
+#[tokio::test]
+async fn a_list_is_asked_for_once_for_each_version() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    let names: Vec<String> = (0..MOVED_FILES).map(|i| format!("models/{i}.mdl")).collect();
+    let many: Vec<(&str, &str)> = names.iter().map(|name| (name.as_str(), name.as_str())).collect();
+    let mut old = vec![SOUND];
+    old.extend(&many);
+    site.publish(&[("core", "1", &old), ("mode-mvm", "1", &old), ("maps-koth", "1", &[BOSS])]);
+    for key in ["core", "mode-mvm"] {
+        player.install(key).await.expect("first install");
+    }
+    let next = |koth| [("core", "2", &[SOUND][..]), ("mode-mvm", "2", &[SOUND][..]), ("maps-koth", koth, &[BOSS][..])];
+    site.publish(&next("1"));
+    for key in ["core", "mode-mvm"] {
+        assert!(player.install(key).await.expect("update").moved.is_empty());
+    }
+    assert_eq!(site.lists_of("maps-koth"), 1);
+
+    // A new version of the other pack is asked for.
+    site.publish(&[("core", "3", &old), ("maps-koth", "1", &[BOSS])]);
+    player.install("core").await.expect("update");
+    site.publish(&next("2"));
+    player.install("core").await.expect("update");
+    assert_eq!(site.lists_of("maps-koth"), 2);
 }
 
 #[tokio::test]

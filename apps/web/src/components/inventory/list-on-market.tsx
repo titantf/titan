@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useT } from "@/i18n/provider";
 
-import { useInvalidateInventory } from "./hooks";
+import { useInvalidateWithout } from "./hooks";
 import type { InspectResult } from "./types";
 
 /* The sell form is a chunk of its own, loaded on first open. */
@@ -41,7 +41,7 @@ export function ListOnMarket({
 	const t = useT();
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	if (actions.marketLocked) {
 		return null;
 	}
@@ -63,7 +63,7 @@ export function ListOnMarket({
 					initialItemId={id}
 					onListed={() => {
 						onDone();
-						invalidate().catch(() => undefined);
+						itemsGone(id).catch(() => undefined);
 					}}
 					onOpenChange={setOpen}
 					open={open}

@@ -69,9 +69,26 @@ describe("the Fireworks Show in titan-consumables", () => {
 	});
 
 	test("who leaves before the answer gets it back", () => {
+		// Every use that still waits is given back (#2446), except what the website
+		// gives by itself: the Fireworks Show must not be one of those.
+		const refund = read("titan-consumables/results_refund.sp");
+		expect(body(refund, "void Results_OnLeaving(")).toContain(
+			"Results_RefundWaiting(client);"
+		);
+		const waiting = body(refund, "static void Results_RefundWaiting(");
+		expect(waiting).toContain("pending.state == CONSUME_WAIT");
+		expect(waiting).toContain("!Results_IsServerSide(pending.func)");
+		expect(waiting).toContain(
+			"Results_Undelivered(client, eventId, pending.func);"
+		);
+		for (const given of ["Results_IsServerSide(", "Results_IsApiOnly("]) {
+			expect(body(results, `bool ${given}`)).not.toContain(
+				"FIREWORKS_FUNCTION"
+			);
+		}
 		expect(
-			body(read("titan-consumables/fieldgear.sp"), "void Field_ResetClient(")
-		).toContain("StrEqual(pending.func, FIREWORKS_FUNCTION)");
+			body(read("titan-consumables.sp"), "public void OnClientDisconnect(")
+		).toContain("Results_OnLeaving(client, false);");
 	});
 
 	test("it needs no running round", () => {

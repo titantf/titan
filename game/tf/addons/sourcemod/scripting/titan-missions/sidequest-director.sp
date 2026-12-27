@@ -117,6 +117,7 @@ static void SideQuest_Weights(int weights[SQ_KIND_COUNT])
 	char list[512];
 	g_cvSqWeights.GetString(list, sizeof(list));
 	SideQuest_ParseWeights(list, weights);
+	weights[SQ_KIND_ESCORT] *= g_iSqCivilianOften; // he is not on every map
 }
 
 /** `kind` may start by itself: its weight is not 0. */

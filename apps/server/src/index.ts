@@ -5,6 +5,7 @@ import { createApp, flushLogDrain, MAX_REQUEST_BODY_BYTES } from "./app";
 import { ENV } from "./env.server";
 import { overdueJobs, startScheduler, stopJobs } from "./jobs";
 import { listenHost } from "./lib/deploy-config";
+import { lastAnswer } from "./lib/drain";
 import { disposeAppRuntime, startAppRuntime } from "./lib/effect/runtime";
 import {
 	markReady,
@@ -14,6 +15,7 @@ import {
 } from "./lib/health";
 import { assertCriticalIndexes } from "./lib/indexes";
 import { createShutdown } from "./lib/shutdown";
+import { warmStart } from "./lib/warm-start";
 import { startAchievementSync } from "./services/achievements/sync-soon";
 import { startEmailPipeline } from "./services/email";
 import { logGameError } from "./services/game/core/log";
@@ -58,6 +60,11 @@ startEmailPipeline();
 if (ENV.NODE_ENV !== "test") {
 	startMedalSync();
 	startAchievementSync();
+}
+
+// Before the jobs, which would compete with these reads.
+if (ENV.NODE_ENV !== "test") {
+	await warmStart();
 }
 
 if (ENV.JOBS_ENABLED !== false && ENV.NODE_ENV !== "test") {
@@ -105,7 +112,8 @@ if (ENV.LIVE_STREAM !== false && ENV.NODE_ENV !== "test") {
 }
 
 const server = serve({
-	fetch: app.fetch,
+	fetch: async (request, bunServer) =>
+		lastAnswer(await app.fetch(request, bunServer)),
 	hostname: listenHost(ENV),
 	idleTimeout: IDLE_TIMEOUT_SECONDS,
 	// Backstop for the per-route `bodyLimit` middleware (Bun's default is 128 MB).

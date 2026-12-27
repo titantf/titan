@@ -41,7 +41,7 @@ function visibility(event: Pick<EventLean, "deleted" | "pending">) {
 }
 
 /** `"Title" (id)`, plus how many dates changed when it was more than one. */
-const label = (event: Pick<EventLean, "_id" | "title">) =>
+export const label = (event: Pick<EventLean, "_id" | "title">) =>
 	`event "${event.title}" (${String(event._id)})`;
 const dates = (n: number) => (n > 1 ? `; ${n} dates` : "");
 

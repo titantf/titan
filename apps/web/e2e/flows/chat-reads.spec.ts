@@ -59,6 +59,12 @@ test("a channel read on the PC has no New messages line on the phone", async ({
 	// Not read anywhere yet: the line is there.
 	const line = "[data-unread-divider]";
 	await expect(page.locator(line)).toHaveCount(1);
+	// The channel opens with one screen of lines; the others come in after it
+	// without moving the line out of view (#2536).
+	await expect(
+		page.getByRole("log").filter({ has: page.locator(line) })
+	).toHaveAttribute("aria-live", "polite", SLOW);
+	await expect(page.locator(line)).toBeInViewport();
 	// More than a screen is new: the list opens at the line, and the channel is
 	// read once the player goes down to the newest message.
 	const down = page.getByRole("button", { name: GO_DOWN });

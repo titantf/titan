@@ -34,9 +34,9 @@ concurrency:
 jobs:
   server:
     name: Two Scouts on a server
-    # Two game server tests at a time over all workflows: the site's CI goes
+    # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
-    concurrency: { group: game-server-tests-2, queue: max }
+    concurrency: { group: game-server-tests-4, queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 60
     steps:

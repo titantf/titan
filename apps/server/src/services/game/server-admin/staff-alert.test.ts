@@ -43,6 +43,12 @@ describe("the message", () => {
 		expect(embed?.description.split("```")).toHaveLength(3);
 	});
 
+	test("a nearly full disk has its own title", () => {
+		const message = staffAlertMessage("a", { ...alert, kind: "diskFull" });
+		const [embed] = message.embeds as Embed[];
+		expect(embed?.title).toBe("The disk of a game server is nearly full");
+	});
+
 	test("no log lines, no code block", () => {
 		const message = staffAlertMessage("a", { ...alert, log: [] });
 		const [embed] = message.embeds as Embed[];

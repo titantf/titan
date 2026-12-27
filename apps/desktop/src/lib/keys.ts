@@ -21,7 +21,6 @@ export const keys = {
 	huds: ["custom", "huds"],
 	info: ["info"],
 	/** Who waits for others on a quiet server (#1922). */
-	interested: ["interested"],
 	keyPrice: ["key-price"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],
@@ -46,5 +45,7 @@ export const keys = {
 	updates: ["updates"],
 	/** The last upload test's bytes per second (#1928). */
 	uploadSpeed: ["upload-speed"],
+	/** Who the site says is signed in: when they joined, what they saw (#2999). */
+	viewer: ["viewer"],
 	windowChrome: ["window-chrome"],
 } as const satisfies Record<string, QueryKey>;

@@ -162,14 +162,16 @@ describe("A2S liveness", () => {
 		// Still counted (A, or anyone else): the plugin's list stands.
 		applyA2sAnswer(doc, answer({ players: 1 }), at(30));
 		expect(listed(doc)).toEqual([A]);
-		// A crashed out; B joined as the server answered.
-		apply(doc, player("join", B), mark(2, 44), 44);
+		// A crashed out; B joined as the server answered the second time.
 		applyA2sAnswer(doc, answer({ bots: 1, players: 1 }), at(45));
+		expect(listed(doc)).toEqual([A]);
+		apply(doc, player("join", B), mark(2, 59), 59);
+		applyA2sAnswer(doc, answer({ bots: 1, players: 1 }), at(60));
 		expect(listed(doc)).toEqual([B]);
 		// The same event delivered again does not bring A back, a new one does.
-		apply(doc, player("join", A), mark(1, 1), 46);
+		apply(doc, player("join", A), mark(1, 1), 61);
 		expect(listed(doc)).toEqual([B]);
-		apply(doc, player("join", A), mark(3, 47), 47);
+		apply(doc, player("join", A), mark(3, 62), 62);
 		expect(listed(doc)).toEqual([A, B]);
 	});
 

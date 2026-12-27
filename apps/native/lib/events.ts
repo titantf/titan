@@ -1,5 +1,98 @@
 // Pure event helpers (bun-tested).
+import {
+	type AgentTagsLeft,
+	agentTagsLine,
+	isAgentTagsTag,
+} from "@hype/contracts/agent-tags";
+import { eventEffectOf, eventEffects } from "@hype/contracts/event-effects";
 import type { EventItem, RsvpResponse } from "@hype/contracts/events";
+
+import { formatCountdown, formatDateTime } from "./format";
+
+const DAY_MS = 86_400_000;
+
+type EventTimes = Pick<EventItem, "allDay" | "endAt" | "startAt">;
+
+/**
+ * When an event is over, in ms: an all-day event 24 hours after its start,
+ * one without an end at its start (`effectiveEnd` of the server).
+ */
+export function eventEnd(event: EventTimes): number {
+	const start = new Date(event.startAt).getTime();
+	if (event.allDay) {
+		return start + DAY_MS;
+	}
+	return event.endAt ? new Date(event.endAt).getTime() : start;
+}
+
+export type EventPhase = "ended" | "live" | "upcoming";
+
+/**
+ * Where an event is at `now` (`useNow()`). `event.live` is what it was when
+ * the server answered: on an open screen or without a network it gets old.
+ */
+export function eventPhase(event: EventTimes, now: number): EventPhase {
+	if (now < new Date(event.startAt).getTime()) {
+		return "upcoming";
+	}
+	return now <= eventEnd(event) ? "live" : "ended";
+}
+
+/** "Fri, Dec 25": an all-day event has a date, no hours. */
+const formatDay = (date: string): string =>
+	new Date(date).toLocaleDateString("en-US", {
+		day: "numeric",
+		month: "short",
+		weekday: "short",
+	});
+
+/** The time rows of an event's page. */
+export function eventTimes(
+	event: EventTimes
+): { label: string; value: string }[] {
+	if (event.allDay) {
+		return [{ label: "All day", value: formatDay(event.startAt) }];
+	}
+	const start = { label: "Starts", value: formatDateTime(event.startAt) };
+	return event.endAt
+		? [start, { label: "Ends", value: formatDateTime(event.endAt) }]
+		: [start];
+}
+
+/** The time line of an event in the list. */
+export function eventWhen(event: EventTimes, now: number): string {
+	const phase = eventPhase(event, now);
+	if (phase !== "upcoming") {
+		return phase === "live" ? "Live now" : "Ended";
+	}
+	const at = event.allDay
+		? `${formatDay(event.startAt)}, all day`
+		: formatDateTime(event.startAt);
+	return `${at} · in ${formatCountdown(event.startAt, now)}`;
+}
+
+/** Tags to show: those that switch something on in the game are codes. */
+export const shownTags = (tags: readonly string[]): string[] =>
+	tags.filter((tag) => !(eventEffectOf(tag) || isAgentTagsTag(tag)));
+
+/** What an event brings, one line each: its effects, name tags and boosts. */
+export function eventPerks({
+	agentTags,
+	boosts,
+	event,
+}: {
+	agentTags?: AgentTagsLeft | null;
+	boosts: readonly { id: string; text: string }[];
+	event: { tags: readonly string[] };
+}): { id: string; text: string }[] {
+	return [
+		...eventEffects(event.tags).map((e) => ({ id: e.tag, text: e.label })),
+		...(agentTags
+			? [{ id: "agent-tags", text: agentTagsLine(agentTags) }]
+			: []),
+		...boosts.map(({ id, text }) => ({ id, text })),
+	];
+}
 
 type RsvpFields = Pick<EventItem, "counts" | "myRsvp">;
 
@@ -25,7 +118,7 @@ export function upcomingWindow(
 ): { from: string; to: string } {
 	const start = new Date(now);
 	start.setUTCHours(0, 0, 0, 0);
-	const end = new Date(start.getTime() + days * 86_400_000);
+	const end = new Date(start.getTime() + days * DAY_MS);
 	return { from: start.toISOString(), to: end.toISOString() };
 }
 
@@ -38,7 +131,7 @@ export function mergeUpcoming(
 	const seen = new Set(shown.map((e) => e.id));
 	return range
 		.filter((e) => !(seen.has(e.id) || e.deleted))
-		.filter((e) => new Date(e.endAt ?? e.startAt).getTime() >= now)
+		.filter((e) => eventPhase(e, now) !== "ended")
 		.sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 

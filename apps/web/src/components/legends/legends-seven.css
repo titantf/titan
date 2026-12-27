@@ -113,13 +113,15 @@
 			),
 			linear-gradient(180deg, var(--team), var(--team-deep));
 	}
+	/* The cut-outs touch the top and bottom of their file, so the frame leaves
+	   them air: any taller and it slices their hats and shoes off. */
 	.rotl-tile-art img {
 		position: absolute;
-		bottom: -3%;
+		bottom: 0;
 		left: 50%;
 		width: auto;
 		max-width: none;
-		height: 106%;
+		height: 95%;
 		transform-origin: 50% 100%;
 		translate: -50% 0;
 		transition:
@@ -128,7 +130,6 @@
 	}
 	/* The hunt's own art (not a cut-out) fills the frame instead. */
 	.rotl-tile-art img:not([data-cutout]) {
-		bottom: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

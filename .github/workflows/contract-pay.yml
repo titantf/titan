@@ -1,0 +1,47 @@
+# Team contracts start, count, end and pay once, on real TF2 servers: a normal map, an x1000 map and MvM side by side.
+# The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs
+# only when that code changes, or by hand. Steps: game/tests/contract-pay.sh.
+name: Team contracts pay once on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      plays:
+        description: The parts to run
+        default: "normal x1000 mvm"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/tests/contract-pay*
+      - game/tf/addons/sourcemod/scripting/titan-missions/sidequest-lifecycle.sp
+      - game/tf/addons/sourcemod/scripting/titan-missions/sidequest-kinds-tick.sp
+      - .github/workflows/contract-pay.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-pay
+
+jobs:
+  contracts:
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-4, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Contracts on three servers
+        env:
+          PLAYS: ${{ inputs.plays || 'normal x1000 mvm' }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY,PLAYS bash game/tests/contract-pay.sh "$RUNNER_TEMP/contract-pay"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: contract-pay
+          path: ${{ runner.temp }}/contract-pay
+          retention-days: 14

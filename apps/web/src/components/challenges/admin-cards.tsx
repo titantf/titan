@@ -22,6 +22,7 @@ import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -157,23 +158,17 @@ export function CardAdminCards() {
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
-				<ul className="grid gap-3">
+				<ul className="grid grid-cols-1 gap-3">
 					{cards.map((card) => (
 						<Card card={card} key={card.id} />
 					))}
 				</ul>
-				{query.hasNextPage ? (
-					<div className="flex justify-center">
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={() => query.fetchNextPage()}
-							size="sm"
-							variant="outline"
-						>
-							{query.isFetchingNextPage ? "Loading…" : "Load more"}
-						</Button>
-					</div>
-				) : null}
+				<InfiniteEnd
+					count={cards.length}
+					noun="cards"
+					query={query}
+					skeletonClassName="h-28 rounded-xl"
+				/>
 			</QueryState>
 		</div>
 	);

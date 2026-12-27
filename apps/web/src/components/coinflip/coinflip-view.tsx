@@ -123,7 +123,7 @@ function JoinBar({
 		<div className="flex justify-end gap-2">
 			{signedIn ? (
 				<Button onClick={onJoin}>
-					<SideDot side={side} />
+					<SideDot decorative side={side} />
 					Join as {SIDE_LABEL[side]} for
 					<CurrencyAmount amount={coins} currency="luckycoins" />
 				</Button>

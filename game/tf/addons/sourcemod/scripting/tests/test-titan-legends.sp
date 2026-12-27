@@ -6,6 +6,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 
 #include <titan/difficulty>
 #include "harness.sp"
@@ -335,7 +336,7 @@ void Test_MissionTier()
 	AssertEq("intermediate", Titan_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
 	AssertEq("expert", Titan_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
 	AssertEq("a community title", Titan_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
-	AssertEq("no difficulty: normal", Titan_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
+	AssertEq("no difficulty: normal", Titan_MissionTier("mvm_decoy", "mvm_decoy"), LegendMode_Normal);
 	AssertEq("wave 666", Titan_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
 	AssertEq("another map's mission", Titan_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
 	AssertEq("empty: normal", Titan_MissionTier("", "mvm_decoy"), LegendMode_Normal);

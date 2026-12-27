@@ -11,6 +11,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { announceJoin } from "@/components/servers/announce-join";
 import {
 	drawMenuBackdrop,
 	isHalloween,
@@ -23,16 +24,19 @@ import {
 	mapBackdrop,
 } from "@/components/servers/map-pictures";
 import { Settled } from "@/components/site/settled";
-import { mapSrc } from "@/lib/art-src";
+import { mapHeroSources } from "@/lib/art-src";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
 import { SEASON_QUERY } from "@/lib/seasonal-theme";
-import { announceJoin } from "../announce-join";
 import type { Row } from "../browser-model";
 import { FavoriteStar } from "../favorite-toggle";
 import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import { PlayButton } from "../lobby/play-panel";
-import { SquadFaces, SquadFlanks } from "../lobby/squad-flanks";
+import {
+	SquadFaces,
+	SquadFlanks,
+	type SquadParty,
+} from "../lobby/squad-flanks";
 import { type LobbyMe, YouFigure } from "../lobby/you-figure";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
@@ -40,9 +44,13 @@ import { plusSeats } from "../server-status";
 import type { LivePlayer } from "../types";
 import type { ListFavorites } from "../use-favorites";
 import { serverHref, serverName } from "../utils";
+import "@/servers-list.css";
 
 /** The backdrop covers the hero's width (a phone: the 16:9 width of its height). */
 const BACKDROP_SIZES = "(max-aspect-ratio: 1/1) 160vh, 100vw";
+
+/** A phone, upright or on its side. */
+const PHONE = "(max-width: 767.98px), (max-height: 480px)";
 
 const never = () => () => undefined;
 
@@ -101,10 +109,22 @@ function MenuImage({ backdrop }: { backdrop: MenuBackdrop }) {
 }
 
 /** One file of a map's picture. */
-function MapFile({ first, src }: { first: boolean; src: string }) {
+function MapFile({
+	first,
+	phone,
+	src,
+	srcSet,
+}: {
+	first: boolean;
+	/** The file a phone draws instead. */
+	phone?: string;
+	src: string;
+	srcSet?: string;
+}) {
 	const { onLoad, ref, up } = useShown();
 	return (
 		<picture>
+			{phone ? <source media={PHONE} srcSet={phone} /> : null}
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad only fades the picture in once it has loaded; nothing here takes input */}
 			<img
 				alt=""
@@ -116,6 +136,7 @@ function MapFile({ first, src }: { first: boolean; src: string }) {
 				onLoad={onLoad}
 				ref={ref}
 				src={src}
+				srcSet={srcSet}
 				width={1280}
 			/>
 		</picture>
@@ -125,14 +146,20 @@ function MapFile({ first, src }: { first: boolean; src: string }) {
 /**
  * Another picture of the map (a staff thumbnail, the Harvest render). It is up
  * to 2560px wide and 660 KB, seconds on a slow phone (#1459): a small copy
- * (about 50 KB) comes first, the full picture covers it once it is here.
+ * (about 50 KB) comes first and is all a phone loads. On a larger screen a
+ * wide copy covers it once it is here, on a sharp one the full picture.
  */
 function MapImage({ src }: { src: string }) {
-	const small = mapSrc(src, 1024);
+	const { phone, src: wide, srcSet } = mapHeroSources(src);
+	if (!phone) {
+		return <MapFile first src={wide} />;
+	}
 	return (
 		<>
-			{small === src ? null : <MapFile first src={small} />}
-			<MapFile first={small === src} src={src} />
+			<MapFile first src={phone} />
+			<Settled>
+				<MapFile first={false} phone={phone} src={wide} srcSet={srcSet} />
+			</Settled>
 		</>
 	);
 }
@@ -184,11 +211,9 @@ export function randomPool(rows: readonly Row[]): Row[] {
 /** Opens Steam on a random server from `pool`. */
 export function joinRandom(pool: readonly Row[]): void {
 	const row = pool[Math.floor(Math.random() * pool.length)];
-	if (!row) {
-		return;
+	if (row && announceJoin()) {
+		window.location.href = row.server.connectUrl;
 	}
-	announceJoin();
-	window.location.href = row.server.connectUrl;
 }
 
 /** "Random": any server with room, short so it fits beside its neighbour. */
@@ -310,8 +335,8 @@ export interface StageFigure {
 /**
  * The top of the Play page, one stage like Renown's: the map's picture, the
  * title with the live count, YOU in the middle as your class (3D where the
- * models are served) with the people on the card's server beside you, and
- * one card with PLAY and the quick joins. With no server up, `fallback`
+ * models are served) with your party or the people on the card's server
+ * beside you, and one card with PLAY and the quick joins. With no server up, `fallback`
  * (what is true instead, and what to do) takes the card's place. Always drawn dark (art
  * under it). Styles: servers-play.css.
  */
@@ -327,6 +352,7 @@ export function PlayHero({
 	figure,
 	favorites,
 	friends,
+	party,
 	slots,
 	heroRef,
 	thumbnails,
@@ -350,7 +376,9 @@ export function PlayHero({
 	favorites: ListFavorites;
 	/** Who you follow that is playing now (friends-playing.tsx). */
 	friends?: ReactNode;
-	/** The four places beside the figure (`flankSlots`, null = open). */
+	/** Set while the places are your party's (party/play-party.tsx, #2202). */
+	party?: SquadParty;
+	/** The four places beside the figure (null = open). */
 	slots: readonly (LivePlayer | null)[];
 	heroRef: RefObject<HTMLElement | null>;
 	/** Staff map thumbnails by map, for the picture. */
@@ -400,15 +428,25 @@ export function PlayHero({
 					</div>
 				</div>
 				<div className="play-hero-left">
-					<SquadFlanks live3d={figure.live3d} side="left" slots={slots} />
+					<SquadFlanks
+						live3d={figure.live3d}
+						party={party}
+						side="left"
+						slots={slots}
+					/>
 				</div>
 				<div className="play-hero-you">
 					<YouFigure {...figure}>
-						<SquadFaces live3d={figure.live3d} slots={slots} />
+						<SquadFaces live3d={figure.live3d} party={party} slots={slots} />
 					</YouFigure>
 				</div>
 				<div className="play-hero-right">
-					<SquadFlanks live3d={figure.live3d} side="right" slots={slots} />
+					<SquadFlanks
+						live3d={figure.live3d}
+						party={party}
+						side="right"
+						slots={slots}
+					/>
 				</div>
 				{rail ? <div className="play-hero-rail">{rail}</div> : null}
 				<div className="play-hero-card">

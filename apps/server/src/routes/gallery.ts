@@ -13,20 +13,14 @@ import {
 } from "@hype/contracts/gallery";
 import { Hono } from "hono";
 
-import { type AppEnv, cacheFor, rateLimit, validate } from "../lib/http";
+import { type AppEnv, cacheFor, publicReadLimit, validate } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { listGallery } from "../services/gallery/images";
 
 /** Seconds browsers, the CDN and the web's data cache reuse a page. */
 export const GALLERY_CACHE_SECONDS = 300;
 
-const galleryReadLimit = rateLimit({
-	by: "ip",
-	key: "gallery.read",
-	max: 120,
-	store: "memory",
-	windowMs: 60_000,
-});
+const galleryReadLimit = publicReadLimit("gallery.read");
 
 export const galleryRoutes = new Hono<AppEnv>().get(
 	"/:set",

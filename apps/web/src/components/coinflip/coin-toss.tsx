@@ -26,6 +26,7 @@ import {
 	tossPose,
 } from "./coin-flight";
 import type { Side } from "./types";
+import "@/arcade-coin.css";
 
 /** idle: the lobby waits, or the toss is about to start. */
 type CoinState = "idle" | "toss" | "landed";

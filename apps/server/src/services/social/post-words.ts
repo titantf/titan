@@ -14,6 +14,15 @@ export const price = (cents: number) =>
 
 export const fmt = (n: number) => n.toLocaleString("en-US");
 
+/**
+ * The lists of trades: TF2 items, and items of titan. /market/posts was the
+ * second one; one trade post is still /market/posts/<code>.
+ */
+export const TRADE_BOARDS = {
+	tf2: "/outpost",
+	titan: "/outpost?kind=titan",
+} as const;
+
 /** "1 item", "3 items". */
 export const count = (n: number, noun: string) =>
 	`${fmt(n)} ${noun}${n === 1 ? "" : "s"}`;

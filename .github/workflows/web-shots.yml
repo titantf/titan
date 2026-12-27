@@ -63,6 +63,8 @@ jobs:
         with:
           sparse-checkout: |
             scripts/ci/web-shots*.mjs
+            packages/ui/src/styles/site-themes.css
+            packages/ui/src/styles/site-themes/
           sparse-checkout-cone-mode: false
       - name: Take the shots
         env:

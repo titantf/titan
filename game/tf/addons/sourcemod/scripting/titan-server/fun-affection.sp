@@ -158,7 +158,7 @@ static void Affection_Do(int client, int target, bool hug)
 {
 	if (target == client)
 	{
-		ReplyToCommand(client, "%sYou can't %s yourself.", TITAN_CHAT_TAG, hug ? "hug" : "kiss");
+		ReplyToCommand(client, "%sYou can't %s yourself.", TITAN_TAG_PLAIN, hug ? "hug" : "kiss");
 		return;
 	}
 	char name[MAX_NAME_LENGTH];

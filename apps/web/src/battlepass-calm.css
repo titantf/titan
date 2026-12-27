@@ -10,8 +10,7 @@
 		.bp-xp-fill,
 		.bp-buy,
 		.bp-stub,
-		.bp-stub-art,
-		.bp-stub-lock-word {
+		.bp-stub-art {
 			transition: none;
 		}
 		.bp-xp-fill,

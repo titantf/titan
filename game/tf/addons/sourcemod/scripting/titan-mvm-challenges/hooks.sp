@@ -20,6 +20,7 @@ void Hooks_Init()
 	HookEvent("player_spawn", Hooks_PlayerSpawn);
 	HookEvent("teamplay_round_start", Hooks_RoundStart, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_win", Hooks_RoundWin);
+	HookEventEx("mvm_reset_stats", Hooks_ResetStats, EventHookMode_PostNoCopy);
 }
 
 /** Hook every `class:…​.Output` the loaded challenges name. */
@@ -127,6 +128,37 @@ void Hooks_NewMission()
 		return;
 	}
 	strcopy(g_sPopfile, sizeof(g_sPopfile), pop);
+	Hooks_StartOver(false);
+}
+
+/** TF2 sends this when the mission starts over or changes, and for a jump to another wave; never for a lost wave. */
+void Hooks_ResetStats(Event event, const char[] name, bool dontBroadcast)
+{
+	RequestFrame(Hooks_AfterReset);
+}
+
+/** Next frame, when the game has set its wave: the same mission from wave 1 is a new run, so every goal starts again. */
+void Hooks_AfterReset()
+{
+	char pop[PLATFORM_MAX_PATH];
+	// Another mission is for its first wave (Hooks_NewMission).
+	if (!g_bLoaded || !Mvmc_Popfile(pop, sizeof(pop)) || !StrEqual(pop, g_sPopfile, false))
+	{
+		return;
+	}
+	int res = FindEntityByClassname(-1, "tf_objective_resource");
+	if (GetEntProp(res, Prop_Send, "m_nMannVsMachineWaveCount") > 1)
+	{
+		return; // a jump: the run goes on
+	}
+	g_bLost = false;
+	g_bWaveOn = false;
+	Hooks_StartOver(true);
+}
+
+/** The run and its goals as at map load; without `all` only the goals of one `popfile`. */
+void Hooks_StartOver(bool all)
+{
 	g_iWave = 0;
 	g_bSkipped = false;
 	g_bFinished = false;
@@ -135,7 +167,7 @@ void Hooks_NewMission()
 	for (int i = 0; i < g_Challenges.Length; i++)
 	{
 		g_Challenges.GetArray(i, c);
-		if (c.popfile[0] == '\0')
+		if (!all && c.popfile[0] == '\0')
 		{
 			continue;
 		}

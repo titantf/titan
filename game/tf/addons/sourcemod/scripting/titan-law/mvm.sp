@@ -13,6 +13,7 @@
 
 static float s_flMissionStart;    // GetEngineTime() of wave 1's start, 0.0 = unknown
 static int s_iMissionWave = -1;   // last wave started, from 0; -1 = none
+static bool s_bWaveWon;           // win_wave was sent for this wave
 
 void MvM_Init()
 {
@@ -34,6 +35,7 @@ void MvM_Init()
 void MvM_OnMapStart()
 {
 	MvM_ClearMissionTime();
+	s_bWaveWon = false;
 }
 
 static void MvM_ClearMissionTime()
@@ -44,6 +46,7 @@ static void MvM_ClearMissionTime()
 
 public void MvM_WaveBegin(Event event, const char[] name, bool dontBroadcast)
 {
+	s_bWaveWon = false;
 	int wave = event.GetInt("wave_index", -1); // from 0
 	if (wave == 0)
 	{
@@ -134,11 +137,22 @@ public void MvM_SharedPowerup(Event event, const char[] name, bool dontBroadcast
 
 public void MvM_WaveComplete(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_FireAll(LAW_WIN_WAVE);
+	MvM_WinWave();
+}
+
+/** Once a wave: the last wave of a Machine Attacks episode has no mvm_wave_complete of its own (#1789). */
+static void MvM_WinWave()
+{
+	if (!s_bWaveWon)
+	{
+		s_bWaveWon = true;
+		Law_FireAll(LAW_WIN_WAVE);
+	}
 }
 
 public void MvM_MissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
+	MvM_WinWave();
 	int seconds = MvM_MissionSeconds();
 	LogMessage("titan-law: mission won, complete_mission time %d s%s", seconds, seconds < 0 ? " (start not seen)" : "");
 	Law_FireAll(LAW_COMPLETE_MISSION, 0, 0, seconds);

@@ -24,12 +24,13 @@ import {
 	type Session,
 	santaNotify,
 } from "./common";
-import { putRows, returnParcel } from "./parcels";
+import { putRows, returnParcel, trySettle } from "./parcels";
 import { requireEvent } from "./schedule";
 
 /**
  * The opened gift is a moment for the feed (#1739), unless the giver kept it
- * off. A present inside stays a present: the post never says what is in it.
+ * off. Not for a gift that was delivered: nobody opened that one. A present
+ * inside stays a present: the post never says what is in it.
  */
 async function shareGift(
 	parcel: ParcelDoc,
@@ -85,7 +86,9 @@ async function deliver(
 		{ steamId: recipient.steamId, userId: recipientId },
 		session
 	);
-	await shareGift(parcel, recipientId, now, session);
+	if (!auto) {
+		await shareGift(parcel, recipientId, now, session);
+	}
 	// From here on the Santa is no secret: the recipient has the gift.
 	const santaName = cards.get(String(parcel.santaId))?.name || "A player";
 	await santaNotify(
@@ -103,7 +106,9 @@ async function deliver(
 					? `Your Secret Santa gift was delivered to ${recipient.name || "your recipient"}.`
 					: `${recipient.name || "Your recipient"} opened your Secret Santa gift.`,
 				recipientId: parcel.santaId,
-				title: "Secret Santa: your gift was opened",
+				title: auto
+					? "Secret Santa: your gift was delivered"
+					: "Secret Santa: your gift was opened",
 				type: "santa.gift_opened",
 			},
 		],
@@ -192,7 +197,7 @@ async function deliverOrReturn(
 /**
  * Deliver every parcel still wrapped once the open window is over
  * (`deliverAt`), one transaction per parcel so a late or repeated run is
- * safe. Marks the event when none is left.
+ * safe. One that fails holds up no other. Marks the event when none is left.
  */
 export async function autoDeliver(
 	eventId: ObjectId,
@@ -215,12 +220,15 @@ export async function autoDeliver(
 		{ eventId, live: true, recipientId: null, state: "wrapped" },
 		{ _id: 1 }
 	).lean<{ _id: ObjectId }[]>();
-	for (const { _id } of orphans) {
-		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel
-		await withTransaction((session) => returnParcel(_id, "solo", now, session));
-	}
 	let delivered = 0;
 	let failed = 0;
+	for (const { _id } of orphans) {
+		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel
+		const back = await trySettle(_id, (session) =>
+			returnParcel(_id, "solo", now, session)
+		);
+		failed += back === null ? 1 : 0;
+	}
 	let after: ObjectId | null = null;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batched sweep, one transaction per parcel
@@ -241,16 +249,13 @@ export async function autoDeliver(
 		}
 		for (const { _id } of due) {
 			after = _id;
-			try {
-				// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel keeps the sweep idempotent
-				const done = await withTransaction((session) =>
-					deliverOrReturn(_id, now, session)
-				);
-				delivered += done ? 1 : 0;
-			} catch {
-				// Left wrapped: the next run tries again, and the event stays unmarked.
-				failed += 1;
-			}
+			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel keeps the sweep idempotent
+			const done = await trySettle(_id, (session) =>
+				deliverOrReturn(_id, now, session)
+			);
+			delivered += done ? 1 : 0;
+			// Left wrapped: the next run tries again, and the event stays unmarked.
+			failed += done === null ? 1 : 0;
 		}
 	}
 	if (failed === 0 && !signal?.aborted) {

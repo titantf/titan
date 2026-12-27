@@ -47,6 +47,7 @@ import {
 	sourceId,
 	type UnifiedContract,
 } from "./unified";
+import "@/contracts.css";
 
 /** Item chips shown before "+N more". */
 const MAX_ITEMS = 3;

@@ -88,12 +88,27 @@ This is what each action pays before your boosts:
 | Assist | 15 |
 | Round won | 500 |
 | Round completed | 300 |
-| MvM wave completed | 200 |
+| MvM wave completed, except the last wave of a mission | 200 |
+| MvM wave lost after a minute or more | 100 |
 | Tank destroyed | 50 |
 | Giant killed | 15 |
+| MvM robot destroyed, other than a giant | 0.325 |
+| Teammate revived | 15 |
 | Mission completed | 2,000 |
 
+- A round shorter than **60 seconds** pays no XP for the round. Neither does a win against an empty
+  team, except in Slender Fortress.
+- The XP for completed missions stops at **16,000 XP a day** (UTC), which is 8 full missions. Waves, kills
+  and tanks keep paying after that.
+- In MvM Fast mode (`!fastmode`) waves and missions pay **half**: 100 XP for a completed wave, 50 XP
+  for a lost one and 1,000 XP for the mission. Fast mode runs also get no rating bonus.
+
 Daily contracts, other contracts and Campaign contracts pay XP on top.
+
+In [Slender Fortress](/docs/servers/game-modes#slender-fortress) you win the round when you get out or
+live to the end. Everyone else gets the XP for a completed round, also when the boss gets the whole
+team. Each page that is found pays **20 XP** to everyone on RED, for up to 400 pages a day, and
+getting out pays you **50 XP** more, up to 60 times a day.
 
 ## Breakthroughs
 
@@ -112,6 +127,8 @@ screen tell you which one it was and how much XP you got.
   per visit to a server. A map change does not end your visit.
 - Phantom Siege starts over after it pays, and after a lost round or wave. Rounds shorter than a
   minute, or without a real player on the other team, count for nothing.
+- On Slender Fortress you win a round when you get out or live to its end, and lose it when the boss
+  gets you. Waiting for the next round changes nothing.
 - Outside Mann vs. Machine only kills, assists and damage on real players who are not AFK count.
 - Time you are AFK does not count, and you can't reach a breakthrough while AFK.
 - The daily limit is for all servers together and starts again at midnight UTC.
@@ -156,6 +173,7 @@ towards the 500 XP or the daily task.
 
 Every finished Mann vs. Machine mission gets **1 to 5 stars** for its time and a **grade** for the
 money your team picked up. Both pay bonus XP on top of the 2,000 XP for the mission.
+A mission whose robots drop no money has no grade.
 
 | Stars | Your time is among | Bonus | XP |
 | --- | --- | --- | --- |
@@ -179,6 +197,8 @@ money your team picked up. Both pay bonus XP on top of the 2,000 XP for the miss
   they have and how long they take to come. Each finished run makes that part smaller.
 - When the game can't read at least half of a mission's waves, the mission has no star times before
   its 10th finished run.
+- A Machine Attacks episode also has no star times before its 10th finished run with the same number of
+  players. Until then only the grade pays.
 - Star times change once a day and only get harder in small steps. Stars you have earned stay.
 - The star times are in chat before the first wave and in `!times`. After each wave, chat shows
   the next star time you can still make.
@@ -194,6 +214,10 @@ money your team picked up. Both pay bonus XP on top of the 2,000 XP for the miss
   **10%** of the XP for the mission and its rating, and no blueprints, record rewards, chests or
   places of the week. Its times and stars still count on the boards. How fast you finish a mission
   never changes this.
+- The XP for the mission itself also has a daily limit: **16,000 XP** (UTC), before boosts. That is
+  8 whole missions. When it is used up, the game tells you after the mission.
+- After a jump to another wave, the mission pays XP only for the waves your team won. Win
+  2 of 7 waves and you get 2/7 of the mission XP.
 
 ## MvM record rewards
 
@@ -208,11 +232,13 @@ the stars you still miss.
 | Players passed on the board | 100 XP each, up to 1,000 XP |
 | New best time of a wave | 20 XP for your own, 100 XP for everyone's, up to 500 XP a run |
 | First time with 2, 3, 4 or 5 stars on a mission | A Common, Uncommon, Rare or Epic Chest |
-| 5 stars on every mission of a map | A Legendary Chest |
+| 5 stars on every mission of a map with 2 or more missions that count | A Legendary Chest |
 
 - You must have played in at least half of the waves. Your [boosts](#boosts) count for the XP.
 - A PR and a WR pay once a day per mission, and passing the same player pays once.
-- The XP is part of the **8 missions a day** that pay a rating bonus.
+- PRs, WRs, passed players and wave times pay in up to **8 missions a day** (UTC), the same ones that
+  pay a rating bonus. After that a WR gives no chest either. Chests for stars and places of the week
+  have no daily limit.
 - The first time on an empty board is a PR, not a WR.
 - When a mission ends, chat says what you got and why. It stays on the page of the run and in the
   runs on your profile.

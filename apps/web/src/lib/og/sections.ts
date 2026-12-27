@@ -46,7 +46,7 @@ export const SECTION_CARDS = {
 	advent: {
 		alt: "Titan's Advent Calendar",
 		kind: "Event",
-		line: "One door a day until Christmas: play 30 minutes on a Titan server to open it.",
+		line: "One door a day from 1 to 25 December: play 30 minutes on a Titan server that day to open it.",
 		picture: `${SCENES}/fireplace.webp`,
 		title: "Advent Calendar",
 	},
@@ -98,7 +98,7 @@ export const SECTION_CARDS = {
 	calendar: {
 		alt: "The Titan calendar of events and announcements",
 		kind: "Calendar",
-		line: "Townhall announcements and seasonal events, each with its banner and date.",
+		line: "Townhall announcements, each with its banner and date.",
 		picture: `${STAGES}/calendar.webp`,
 		stage: true,
 		title: "Calendar",

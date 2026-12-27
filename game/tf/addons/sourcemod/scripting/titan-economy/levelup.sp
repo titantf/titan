@@ -13,8 +13,6 @@
 // The rewards (chat line, hint, panel, chest offer) are in levelreward.sp.
 // A jump of several levels (#1701) announces the highest tier it passed.
 
-Handle g_hLevelHud;
-
 static const char g_sTierNames[6][] = { "Civilian", "Freelance", "Mercenary", "Commando", "Assassin", "Elite" };
 static const char g_sTierColors[6][] = { "5E98D9", "5E98D9", "4B69FF", "8847FF", "D32CE6", "EB4B4B" };
 static const char g_sTierNumerals[9][] = { "", "", "II", "III", "IV", "V", "VI", "VII", "VIII" };

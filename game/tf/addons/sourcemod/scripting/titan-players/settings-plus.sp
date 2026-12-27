@@ -75,7 +75,7 @@ void Settings_SelectPlus(int client, int def)
 	char command[24];
 	if (!Settings_PlusCommand(def, command, sizeof(command)))
 	{
-		Motd_OpenSite(client, "/settings/plus");
+		Motd_OpenSite(client, "/plus/perks");
 	}
 	else if (StrEqual(command, "sm_ctrail") || StrEqual(command, "sm_hudstatus"))
 	{

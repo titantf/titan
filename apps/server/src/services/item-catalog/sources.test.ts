@@ -6,9 +6,10 @@ import { PETS_PUBLIC } from "@hype/contracts/pets";
 import {
 	BattlepassRewardModel,
 	CampaignModel,
-	type mongoose,
+	mongoose,
 	StoreItemModel,
 	SupplyOfferModel,
+	SupplyOrderModel,
 } from "@hype/db";
 
 import { CHEST_UPGRADE_CHANCE_PCT } from "../inventory/chest-reel";
@@ -33,6 +34,7 @@ beforeEach(async () => {
 		BattlepassRewardModel.deleteMany({}),
 		CampaignModel.deleteMany({}),
 		SupplyOfferModel.deleteMany({}),
+		SupplyOrderModel.deleteMany({}),
 	]);
 	clearCache("items:catalog:");
 });
@@ -137,6 +139,32 @@ test("the Supply Store counts while the offer is on sale", async () => {
 	]);
 	expect(await waysOf(over)).toMatchObject([
 		{ label: "Was in the Supply Store", state: "past" },
+	]);
+});
+
+test("a Supply Store order is not a sale of the Shop", async () => {
+	const [supplyOnly, both] = await Promise.all([
+		makeItem({ price: 0, sold: 2 }),
+		makeItem({ price: 0, sold: 3 }),
+	]);
+	const id = () => new mongoose.Types.ObjectId();
+	await SupplyOrderModel.create({
+		buyerId: id(),
+		currency: "gems",
+		deliverAt: NOW,
+		items: [
+			{ itemId: supplyOnly._id, quantity: 2 },
+			{ itemId: both._id, quantity: 2 },
+		],
+		offerId: id(),
+		price: 300,
+		purchaseId: id(),
+		recipientId: id(),
+	});
+	expect(await waysOf(supplyOnly)).toEqual([]);
+	// One copy more than the Supply Store sold: the Shop had it once.
+	expect(await waysOf(both)).toMatchObject([
+		{ label: "Was sold in the Shop", source: "shop", state: "past" },
 	]);
 });
 

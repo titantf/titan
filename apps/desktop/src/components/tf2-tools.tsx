@@ -8,11 +8,14 @@ import {
 	matchesGameSettings,
 } from "../lib/game-settings";
 import { matchesKeyPrice } from "../lib/key-price";
+import { GAME_MARKS } from "../lib/setting-dates";
 import { matchesSounds } from "../lib/sounds";
+import { useNewSettings } from "../lib/use-new-settings";
 import type { ViewMode } from "../lib/view-mode";
 import { DlButton, DownloadItem } from "./download-item";
 import { DownloadsSection } from "./downloads-head";
 import { KeyPriceCard } from "./key-price-card";
+import { WayMark } from "./new-setting";
 import { SoundsItem } from "./sounds-item";
 
 function GameSettingsItem({
@@ -23,6 +26,8 @@ function GameSettingsItem({
 	view: ViewMode;
 }) {
 	const { description, meta, name } = GAME_SETTINGS;
+	const all = useNewSettings();
+	const fresh = GAME_MARKS.some(({ id }) => all.has(id));
 	return (
 		<DownloadItem
 			action={
@@ -37,6 +42,9 @@ function GameSettingsItem({
 			art={null}
 			description={description}
 			icon={<SlidersHorizontalIcon />}
+			mark={
+				<WayMark className="ml-2 align-middle" way={fresh ? "itself" : null} />
+			}
 			meta={meta}
 			name={name}
 			onOpen={onOpen}

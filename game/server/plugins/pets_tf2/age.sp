@@ -97,7 +97,7 @@ void Age_Party(int client, const float pos[3])
 	int viewers[MAXPLAYERS + 1], count = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientInGame(i) && !IsFakeClient(i) && !LowPerf_Is(i) && !LowPerf_NoEffects(i))
+		if (IsClientInGame(i) && !IsFakeClient(i) && !LowPerf_Is(i) && !LowPerf_NoEffects(i) && !Alone_Hides(client, i))
 			viewers[count++] = i;
 	}
 	float at[3];

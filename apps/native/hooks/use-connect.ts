@@ -2,6 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { useToast } from "heroui-native/toast";
 import { Linking } from "react-native";
 
+import { announceOnIos } from "@/lib/announce";
 import {
 	CONNECT_FALLBACK_TITLE,
 	connectAddress,
@@ -19,7 +20,11 @@ export function useConnect() {
 	const { toast } = useToast();
 	const copy = (address: string) => {
 		Clipboard.setStringAsync(address)
-			.then(() => toast.show({ label: `Copied ${address}` }))
+			.then(() => {
+				const label = `Copied ${address}`;
+				announceOnIos(label);
+				toast.show({ label });
+			})
 			.catch(() => undefined);
 	};
 	const connect = async (url: string) => {

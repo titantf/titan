@@ -37,9 +37,9 @@
 // each player, from the site; fetch_random their random slots), items (making
 // one item), weapons, hats, worn (what a player gets: chosen and random items;
 // slots_pure its rules, worn_tell who hears of it), give (after a spawn or
-// resupply), counts (what Strange weapons count; kills and
-// parts: when a Strange Part counts; counters: what an item counts by itself,
-// counters_pure its rules, events when it does), menu
+// resupply; late: the loadout came after it; refused: why its weapons are off),
+// counts (what Strange weapons count; kills and parts: when a Strange Part counts;
+// counters: what an item counts by itself, counters_pure its rules, events when it does), menu
 // (!tf2loadout, also in !loadout; menu_random the random slots), random (the event; random_players for one
 // player, random_pure its rules, random_data its weapons). The taunt is played
 // by titan-cosmetics (taunt_loadout.sp), which asks here.
@@ -52,6 +52,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
+#include <titan/ask-again>
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/entity>
@@ -114,6 +115,8 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/worn.sp"
 #include "titan-tf2loadout/give.sp"
+#include "titan-tf2loadout/late.sp"
+#include "titan-tf2loadout/refused.sp"
 #include "titan-tf2loadout/worn_tell.sp"
 #include "titan-tf2loadout/random.sp"
 #include "titan-tf2loadout/random_players.sp"
@@ -210,6 +213,7 @@ public void OnLibraryRemoved(const char[] name)
 	else if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = false;
+		Fetch_OnApiGone();
 	}
 }
 

@@ -55,7 +55,13 @@ const FILES: Record<SettingsTabId, string[]> = {
 	],
 	game: [`${PAGES}/game/game-settings.tsx`],
 	sessions: [`${PAGES}/sessions/sessions-settings.tsx`],
-	connections: [`${PAGES}/connections/connections-settings.tsx`],
+	connections: [
+		`${PAGES}/connections/connections-settings.tsx`,
+		`${PAGES}/connections/discord-chat-row.tsx`,
+		`${PAGES}/connections/discord-messages-row.tsx`,
+		`${PAGES}/connections/connected-apps.tsx`,
+		`${PAGES}/connections/your-apps.tsx`,
+	],
 	data: [`${PAGES}/data/data-settings.tsx`],
 };
 

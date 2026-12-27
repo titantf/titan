@@ -35,13 +35,14 @@ static char g_Migration2[][] = {
 bool Store_Open()
 {
 	char error[256];
+	bool inMemory = Store_ReadAhead();
 	g_DB = SQLite_UseDatabase("titan_local", error, sizeof(error));
 	if (g_DB == null)
 	{
 		LogError("%s SQLite_UseDatabase failed: %s", PLUGIN_TAG, error);
 		return false;
 	}
-	if (!Store_QuickCheck())
+	if (inMemory && !Store_QuickCheck())
 	{
 		// A malformed file would fail every write forever: quarantine it and
 		// start with a fresh one (the server keeps what was already sent).
@@ -59,44 +60,6 @@ bool Store_Open()
 	SQL_FastQuery(g_DB, "PRAGMA busy_timeout=50");
 	Wal_Init();
 	return Store_Migrate();
-}
-
-/** PRAGMA quick_check == "ok". */
-static bool Store_QuickCheck()
-{
-	DBResultSet rs = SQL_Query(g_DB, "PRAGMA quick_check");
-	if (rs == null)
-	{
-		return false;
-	}
-	char result[64];
-	result[0] = '\0';
-	if (rs.FetchRow())
-	{
-		rs.FetchString(0, result, sizeof(result));
-	}
-	delete rs;
-	return StrEqual(result, "ok");
-}
-
-/** Rename titan_local.sq3 (+ WAL/SHM) to titan_local.corrupt-<time>.sq3. */
-static void Store_Quarantine()
-{
-	char base[PLATFORM_MAX_PATH], target[PLATFORM_MAX_PATH], from[PLATFORM_MAX_PATH], to[PLATFORM_MAX_PATH];
-	BuildPath(Path_SM, base, sizeof(base), "data/sqlite/titan_local.sq3");
-	BuildPath(Path_SM, target, sizeof(target), "data/sqlite/titan_local.corrupt-%d.sq3", GetTime());
-	RenameFile(target, base);
-	char suffixes[][] = { "-wal", "-shm" };
-	for (int i = 0; i < sizeof(suffixes); i++)
-	{
-		Format(from, sizeof(from), "%s%s", base, suffixes[i]);
-		Format(to, sizeof(to), "%s%s", target, suffixes[i]);
-		if (FileExists(from))
-		{
-			RenameFile(to, from);
-		}
-	}
-	LogError("%s local database failed PRAGMA quick_check: moved to %s and recreated (unsent events in it are lost)", PLUGIN_TAG, target);
 }
 
 static int Store_CurrentVersion()

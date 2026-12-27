@@ -116,7 +116,7 @@ function doneFor(reward: MvmRunReward): string {
 	switch (reward.kind) {
 		case "pr":
 			return seconds === undefined
-				? "New PR, your first time here"
+				? "New PR, first time here"
 				: `New PR, ${fasterText(seconds)}`;
 		case "wr":
 			return seconds === undefined

@@ -4,7 +4,6 @@ import type {
 	BirthdayGift,
 	BirthdayGiftList,
 } from "@hype/contracts/birthday-gifts";
-import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -13,6 +12,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { useState } from "react";
 
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 
 import { PresentCard } from "./present-card";
@@ -99,16 +99,7 @@ export function ReceivedPresents({
 					</li>
 				))}
 			</ul>
-			{list.hasNextPage ? (
-				<Button
-					disabled={list.isFetchingNextPage}
-					onClick={() => list.fetchNextPage()}
-					size="sm"
-					variant="outline"
-				>
-					{list.isFetchingNextPage ? "Loading…" : "Show more presents"}
-				</Button>
-			) : null}
+			<InfiniteEnd inPanel noun="presents" query={list} />
 			<PresentDialog gift={target} onClose={close} pressed={shown !== null} />
 		</section>
 	);

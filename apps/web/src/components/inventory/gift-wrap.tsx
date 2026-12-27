@@ -28,6 +28,7 @@ import { toast } from "@/lib/toast";
 import { INVENTORY_KEY } from "./hooks";
 import { ItemFullName } from "./item-full-name";
 import type { InventoryRow } from "./types";
+import { useCopyReads } from "./use-inspect";
 import { type PresentControls, usePresent } from "./use-present";
 
 /** Wrap an item you own, or pick the item a Gift Wrap is used on. */
@@ -48,11 +49,14 @@ export function GiftWrapPanel({
 	);
 }
 
-const useWrapState = (id: string) =>
-	useQuery({
+function useWrapState(id: string) {
+	const reads = useCopyReads(id);
+	return useQuery({
+		enabled: reads,
 		queryFn: () => api.get<GiftWrapState>(`/api/inventory/items/${id}/wrap`),
 		queryKey: [...INVENTORY_KEY, "item", id, "wrap"],
 	});
+}
 
 function WrapAction({ id, present }: { id: string; present: PresentControls }) {
 	const { data } = useWrapState(id);
@@ -201,7 +205,6 @@ function GiftWrapUse({ onDone }: { onDone: () => void }) {
 					description={t(
 						"Pick one item. Nothing is used up until you hold to wrap it."
 					)}
-					doneLabel={t("Close")}
 					empty={
 						<p className="text-muted-foreground text-sm">
 							{t("You have no items that can be wrapped.")}
@@ -222,6 +225,7 @@ function GiftWrapUse({ onDone }: { onDone: () => void }) {
 					open={picking}
 					picked={target ? [target.id] : []}
 					remember="gift-wrap"
+					single
 					title={t("Choose an item to wrap")}
 				/>
 			</ToolCard>

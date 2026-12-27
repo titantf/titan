@@ -18,7 +18,6 @@ import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
 import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { SKULLET_BLOCK } from "@/components/site/skullet";
-import { TitleStyleButton } from "@/components/styles/copy-styles";
 
 import { inGameUse } from "./equip-words";
 import type { ShownSlot } from "./loadout-changes";
@@ -46,6 +45,13 @@ const WeaponLoadout = dynamic(
 		),
 		ssr: false,
 	}
+);
+
+/* Only for a player who wears a title: the style picker is a chunk of its own. */
+const TitleStyleButton = dynamic(
+	() =>
+		import("@/components/styles/copy-styles").then((m) => m.TitleStyleButton),
+	{ ssr: false }
 );
 
 /** The groups whose picker says how a slot is used in game (its keys). */
@@ -136,7 +142,9 @@ export function LoadoutSlots({
 				}
 				slot={slot}
 			/>
-			{slot.slot === TITLE_SLOT_ID ? <TitleStyleButton slot={slot} /> : null}
+			{slot.slot === TITLE_SLOT_ID && slot.item ? (
+				<TitleStyleButton slot={slot} />
+			) : null}
 		</Fragment>
 	);
 

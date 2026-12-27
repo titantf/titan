@@ -55,6 +55,7 @@
 #include <titan/afk>
 #include <titan/autoplay>
 #include <titan/playerboss>
+#include <titan/slender>
 #include <titan/stafftest>
 
 #include "titan-economy/pure.sp"
@@ -90,12 +91,14 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Natives_Register();
 	Progression_MarkOptional();
+	TitanSlender_MarkOptional();
 	RegPluginLibrary("titan-economy");
 	return APLRes_Success;
 }
 
 public void OnPluginStart()
 {
+	LoadTranslations("common.phrases"); // FindTarget of !bal <player>
 	Progression_Init();
 	Stats_Init();
 	Round_Init();
@@ -213,6 +216,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	else if (StrEqual(section, "season"))
 	{
 		Player_CacheSeason(client, g_bLoaded[client]);
+	}
+	else if (StrEqual(section, "limits"))
+	{
+		Player_CacheLimits(client);
 	}
 	else if (StrEqual(section, "settings"))
 	{

@@ -17,6 +17,7 @@ import type { AdventAdminCalendar } from "@hype/contracts/advent";
 import { idOfPiece } from "@hype/contracts/flair-piece";
 import { PIECE_START } from "@hype/contracts/flair-piece-options";
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { AdventCalendarModel, mongoose, ServerLogModel } from "@hype/db";
 import { Hono } from "hono";
 
@@ -293,6 +294,51 @@ describe("root", () => {
 			{ amount: 1000, kind: "credits" },
 		]);
 		expect(await logs()).toHaveLength(0);
+	});
+
+	test("an item sold for gems is refused, in a door and as the keepsake (#233)", async () => {
+		const sold = { currency: "gems", currencyPrice: 40, function: "" };
+		const item = await makeItem("Gem Hat", sold);
+		const off = await makeItem("Old Gem Hat", { ...sold, currencyPrice: 0 });
+		const put = (path: string, { _id }: { _id: unknown }) =>
+			send(
+				"PUT",
+				path,
+				"root",
+				edit([{ itemId: String(_id), kind: "item", quantity: 1 }])
+			);
+		for (const path of [DOOR_13, "/calendars/2026/streak-reward"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request per place
+			const res = await put(path, item);
+			expect(res.status).toBe(400);
+			expect(await codeOf(res)).toBe("ADVENT_REWARD_INVALID");
+		}
+		expect(await logs()).toHaveLength(0);
+		// Without a gem price it is an item like any other.
+		expect((await put(DOOR_13, off)).status).toBe(200);
+	});
+
+	test("a look sold for gems is refused, in a door and as the keepsake (#233)", async () => {
+		const flairId = "frame-ring";
+		const look = await makeItem("Thin ring", {
+			currency: "gems",
+			currencyPrice: 40,
+			function: `Site_Flair:${flairId}`,
+			legacyId: siteItemLegacyId({ id: flairId, source: "flair" }),
+			type: "Site Look",
+		});
+		const put = (path: string) =>
+			send("PUT", path, "root", edit([{ flairId, kind: "flair" }]));
+		for (const path of [DOOR_13, "/calendars/2026/streak-reward"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request per place
+			const res = await put(path);
+			expect(res.status).toBe(400);
+			expect(await codeOf(res)).toBe("ADVENT_REWARD_INVALID");
+		}
+		expect(await logs()).toHaveLength(0);
+		// Later tests put this look in a door as well.
+		await look.deleteOne();
+		expect((await put(DOOR_13)).status).toBe(200);
 	});
 
 	test("sets and clears the streak keepsake", async () => {

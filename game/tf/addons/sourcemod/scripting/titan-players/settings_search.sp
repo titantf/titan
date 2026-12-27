@@ -10,6 +10,11 @@
 static char g_sSettingsTyped[MAXPLAYERS + 1][TITAN_SEARCH_LEN];
 static int g_iSettingsFound[MAXPLAYERS + 1]; // first row of the page of the list
 
+void SettingsSearch_Init()
+{
+	AddCommandListener(Listener_Settings, "sm_settings");
+}
+
 void SettingsSearch_Clear(int client)
 {
 	g_sSettingsTyped[client][0] = '\0';
@@ -19,6 +24,7 @@ void SettingsSearch_Clear(int client)
 void Settings_OnDisconnect(int client)
 {
 	SettingsSearch_Clear(client);
+	SettingsNew_OnDisconnect(client);
 	g_iSettingsFirst[client] = 0;
 }
 
@@ -32,6 +38,17 @@ public Action Command_Settings(int client, int args)
 		SettingsSearch_Open(client, typed);
 	}
 	return Plugin_Handled;
+}
+
+/** Client Preferences has a sm_settings too (its cookie menu, also !cookies): a player gets this menu only. */
+public Action Listener_Settings(int client, const char[] command, int args)
+{
+	if (!Players_IsHuman(client))
+	{
+		return Plugin_Continue;
+	}
+	Command_Settings(client, args);
+	return Plugin_Stop;
 }
 
 /** `!hud` is the HUD page at once; with a text it finds a setting, like `!settings`. */
@@ -52,6 +69,7 @@ public Action Command_Hud(int client, int args)
 void SettingsSearch_Open(int client, const char[] typed)
 {
 	strcopy(g_sSettingsTyped[client], sizeof(g_sSettingsTyped[]), typed);
+	SettingsNew_Ask(client);
 	Titan_LoadingUntil(client, Players_SettingsReady, SettingsSearch_OpenLoaded, 0, "Loading your settings");
 }
 
@@ -115,9 +133,21 @@ static void SettingsSearch_Collect(int client, ArrayList names, ArrayList labels
 	keys.PushString(SETTINGS_FOUND_PAGES);
 }
 
+/** A hit that is new: a setting, or a page with one. */
+static bool SettingsSearch_IsNew(int client, const char[] key)
+{
+	if (strncmp(key, "page=", 5) == 0)
+	{
+		return SettingsNew_HasSection(client, StringToInt(key[5]));
+	}
+	int def = TitanSettings_Find(key);
+	return def != -1 && SettingsNew_Has(client, def);
+}
+
 /** Show the hits of g_sSettingsTyped; `open`: the only one opens at once. False when there is no list to show. */
 static bool SettingsSearch_Show(int client, bool open)
 {
+	SettingsNew_Leave(client);
 	ArrayList names = new ArrayList(ByteCountToCells(64));
 	ArrayList labels = new ArrayList(ByteCountToCells(64));
 	ArrayList keys = new ArrayList(ByteCountToCells(32));
@@ -140,7 +170,7 @@ static bool SettingsSearch_Show(int client, bool open)
 	}
 	if (found > 1)
 	{
-		Menu menu = new Menu(Menu_SettingsFound, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+		Menu menu = new Menu(Menu_SettingsFound, MENU_ACTIONS_DEFAULT | MenuAction_Cancel | MenuAction_DisplayItem);
 		char title[TITAN_MENU_WIDTH * 4 + 4], label[64], row[64], key[32];
 		Lists_Row(title, sizeof(title), "Settings -> ", g_sSettingsTyped[client], "");
 		Titan_MenuTitle(menu, "%s", title);
@@ -148,11 +178,15 @@ static bool SettingsSearch_Show(int client, bool open)
 		{
 			labels.GetString(hits.Get(i), label, sizeof(label));
 			keys.GetString(hits.Get(i), key, sizeof(key));
-			TitanMenu_Fit(row, sizeof(row), label);
+			SettingsNew_Text(row, sizeof(row), label, SettingsSearch_IsNew(client, key));
 			menu.AddItem(key, row);
 		}
 		menu.ExitBackButton = true;
-		menu.DisplayAt(client, Lists_First(g_iSettingsFound[client], menu.ItemCount), MENU_TIME_FOREVER);
+		int first = Lists_First(g_iSettingsFound[client], menu.ItemCount);
+		if (menu.DisplayAt(client, first, MENU_TIME_FOREVER))
+		{
+			SettingsNew_Shown(client, SettingsView_Found, first);
+		}
 	}
 	delete names;
 	delete labels;
@@ -169,6 +203,12 @@ static bool SettingsSearch_Show(int client, bool open)
 	}
 	SettingsSearch_Pick(client, only);
 	return true;
+}
+
+void SettingsSearch_Redraw(int client, int first)
+{
+	g_iSettingsFound[client] = first;
+	SettingsSearch_Show(client, false);
 }
 
 /** The page with exactly this name ("hud"), or -1: it opens at once, whatever settings also fit. */
@@ -239,12 +279,14 @@ public int Menu_SettingsFound(Menu menu, MenuAction action, int client, int item
 		case MenuAction_Select:
 		{
 			char key[32];
+			SettingsNew_Closed(client);
 			menu.GetItem(item, key, sizeof(key));
 			g_iSettingsFound[client] = menu.Selection;
 			SettingsSearch_Pick(client, key);
 		}
 		case MenuAction_Cancel:
 		{
+			SettingsNew_Closed(client);
 			if (item == MenuCancel_Exit)
 			{
 				Settings_Saved(client);
@@ -253,6 +295,10 @@ public int Menu_SettingsFound(Menu menu, MenuAction action, int client, int item
 			{
 				Command_Settings(client, 0);
 			}
+		}
+		case MenuAction_DisplayItem:
+		{
+			SettingsNew_Drawn(client, item);
 		}
 		case MenuAction_End:
 		{

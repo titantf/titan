@@ -298,6 +298,34 @@ describe("syncContributorLevels", () => {
 		});
 	});
 
+	test("a server error or an unfinished search is asked again", async () => {
+		const judy = await linkedPlayer(111, "judy");
+		const answers = [
+			() => new Response("Bad Gateway", { status: 502 }),
+			() => Response.json({ incomplete_results: true, items: [] }),
+			() =>
+				Response.json({
+					incomplete_results: false,
+					items: [item({ userId: 111 })],
+				}),
+		];
+		const waits: number[] = [];
+		const result = await syncContributorLevels({
+			fetch: () =>
+				Promise.resolve(
+					answers.shift()?.() ?? new Response("", { status: 404 })
+				),
+			token: "t",
+			wait: (ms) => {
+				waits.push(ms);
+				return Promise.resolve();
+			},
+		});
+		expect(result).toMatchObject({ changed: 1, checked: 1 });
+		expect(waits.filter((ms) => ms >= 5000)).toEqual([5000, 30_000]);
+		expect(await countsOf(judy)).toEqual({ completedIssues: 1, mergedPrs: 0 });
+	});
+
 	test("waits out a spent search limit once, then asks again", async () => {
 		await linkedPlayer(107, "frank");
 		let first = true;

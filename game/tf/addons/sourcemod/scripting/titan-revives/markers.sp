@@ -294,8 +294,23 @@ void Beam_Update(int record, int marker, int helper)
 	ActivateEntity(beam);
 	AcceptEntityInput(beam, "Start");
 	EmitSoundToAll(REVIVE_HEAL_SOUND, helper, SNDCHAN_STATIC);
+#if defined TITAN_BOTS_REVIVE
+	LogMessage("REVTEST heal sound on %d", GetClientUserId(helper));
+#endif
 	g_Markers.Set(record, EntIndexToEntRef(beam), Rec_Beam);
 	g_Markers.Set(record, helper, Rec_BeamHelper);
+}
+
+/** This player leaves the server. Their heal sound loops, and only a player who is still here can be made silent. */
+void Beam_StopFrom(int helper)
+{
+	for (int record = 0; g_Markers != null && record < g_Markers.Length; record++)
+	{
+		if (g_Markers.Get(record, Rec_BeamHelper) == helper)
+		{
+			Beam_Stop(record);
+		}
+	}
 }
 
 void Beam_Stop(int record)
@@ -314,6 +329,9 @@ void Beam_Stop(int record)
 	if (helper > 0 && helper <= MaxClients && IsClientInGame(helper))
 	{
 		StopSound(helper, SNDCHAN_STATIC, REVIVE_HEAL_SOUND);
+#if defined TITAN_BOTS_REVIVE
+		LogMessage("REVTEST heal sound off %d", GetClientUserId(helper));
+#endif
 	}
 	g_Markers.Set(record, -1, Rec_Beam);
 	g_Markers.Set(record, 0, Rec_BeamHelper);

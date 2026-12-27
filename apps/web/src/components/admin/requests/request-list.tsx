@@ -108,15 +108,24 @@ function Row({ path, row }: { path: string; row: SectionListRow }) {
 			href={`${path}/${row.number}` as Route}
 		>
 			<span className="grid min-w-0 gap-0.5">
-				<span className="truncate font-medium text-sm">
+				<span className="wrap-anywhere font-medium text-sm">
 					<span className={`${quiet} tabular-nums`}>#{row.number}</span>{" "}
 					{row.subject}
 				</span>
-				<span className={`truncate text-xs ${quiet}`}>
-					{row.category} · <StaffTime date={row.lastReplyAt ?? row.createdAt} />
+				<span className={`text-xs ${quiet}`}>
+					{row.category} ·{" "}
+					<StaffTime
+						className="inline-block align-top"
+						date={row.lastReplyAt ?? row.createdAt}
+					/>
 				</span>
 			</span>
-			<Person avatar={row.player.avatar} name={row.player.name} size="sm" />
+			<Person
+				avatar={row.player.avatar}
+				name={row.player.name}
+				size="sm"
+				steamId={row.player.steamId}
+			/>
 			<span>
 				<StatusPill tone={statusTone(row.status)}>
 					{statusWords(row.status)}
@@ -137,7 +146,7 @@ export function RequestList({ section }: { section: RequestSection }) {
 	const filtered = Boolean(filters.q) || filters.status !== "open";
 	return (
 		<div className="space-y-3">
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					label={`Search ${noun}`}
 					onChange={setSearch}
@@ -168,7 +177,7 @@ export function RequestList({ section }: { section: RequestSection }) {
 					<span>Player</span>
 					<span>Status</span>
 				</div>
-				<ul className="grid gap-1">
+				<ul className="grid grid-cols-1 gap-1">
 					{items.map((row) => (
 						<li key={row.number}>
 							<Row path={path} row={row} />

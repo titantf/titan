@@ -29,7 +29,7 @@ import {
 	type AppEnv,
 	cacheFor,
 	notFound,
-	rateLimit,
+	publicReadLimit,
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
@@ -45,13 +45,7 @@ export const MAP_LIST_CACHE_SECONDS = 30;
 export const MAP_DETAIL_CACHE_SECONDS = 30;
 
 /** Abuse guard per address; the shared caches answer most reads. */
-export const mapsReadLimit = rateLimit({
-	by: "ip",
-	key: "maps.read",
-	max: 240,
-	store: "memory",
-	windowMs: 60_000,
-});
+export const mapsReadLimit = publicReadLimit("maps.read");
 
 export const mapsRoutes = new Hono<AppEnv>()
 	.get(

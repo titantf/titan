@@ -1,5 +1,4 @@
-// Shared item contract (owned by the inventory package; other packages import
-// these models but must not edit this file).
+// Shared item contract of the inventory package: others import it, never edit it.
 //
 // Legacy tables: store_items (catalog), store_inventory (player backpack),
 // bank (copies a game holds; the players' bank was retired 3 Dec 2026),
@@ -24,6 +23,7 @@ import { itemSearchName } from "./item-names";
 import { itemPetSchema } from "./item-pet";
 import { itemTagFields, OWN_FIELDS, strangePlugin } from "./item-tags";
 import { keptWeaponSchema } from "./kept-weapon";
+import { shopCurrencyFields } from "./shop-paid";
 
 const { ObjectId } = Schema.Types;
 
@@ -44,8 +44,8 @@ export const qualityRank = (quality: string): number =>
 const storeItemSchema = new Schema(
 	{
 		...legacyField, // item_id
-		// item_desc. Stored with LF line breaks once (#1257): every write
-		// (create, save, $set) goes through the one normaliser.
+		...shopCurrencyFields, // #233
+		// item_desc. Every write stores LF line breaks, by the one normaliser (#1257).
 		description: {
 			default: "",
 			set: (value: unknown) =>

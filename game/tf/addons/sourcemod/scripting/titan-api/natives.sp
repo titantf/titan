@@ -27,6 +27,8 @@ void Natives_Register()
 	CreateNative("TitanAPI_Emit", Native_Emit);
 	CreateNative("TitanAPI_EmitEx", Native_EmitEx);
 	CreateNative("TitanAPI_EmitWithCallback", Native_EmitWithCallback);
+	CreateNative("TitanAPI_EmitHeld", Native_EmitHeld);
+	CreateNative("TitanAPI_ReleaseHeld", Native_ReleaseHeld);
 	CreateNative("TitanAPI_FlushNow", Native_FlushNow);
 	CreateNative("TitanAPI_RequestFlush", Native_RequestFlush);
 	CreateNative("TitanAPI_SetWaitText", Native_SetWaitText);

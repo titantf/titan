@@ -21,6 +21,12 @@ describe("pictureAddress", () => {
 		);
 	});
 
+	test("gives a site look the picture it is drawn with", () => {
+		expect(pictureAddress("/site-look/theme-badlands")).toBe(
+			"/themes/badlands/day.webp"
+		);
+	});
+
 	test("leaves an address as it is", () => {
 		for (const src of [
 			"/assets/images/items/dust.png",

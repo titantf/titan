@@ -9,6 +9,7 @@ describe("cleanServerName", () => {
 			["titan.tf VA | x1000", "x1000"],
 			["titan.tf DE | MvM x1000", "MvM x1000"],
 			["Titan.TF | VA | Hub", "Hub"],
+			["Titan.TF | MY | Hub", "Hub"],
 			["Titan.TF | [DE] | Hub", "Hub"],
 			["titan.tf HK - Fortress Royale", "Fortress Royale"],
 			["Titan.TF [SG-1] | Machine Attacks ►", "Machine Attacks"],

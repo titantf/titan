@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
 import { FLOATING_LAYER } from "../lib/layers";
+import { MenuGrip } from "./menu-grip";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
 	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -22,6 +23,7 @@ function DropdownMenuContent({
 	align = "start",
 	alignOffset = 0,
 	anchor,
+	children,
 	collisionPadding,
 	side = "bottom",
 	sideOffset = 4,
@@ -67,7 +69,10 @@ function DropdownMenuContent({
 					)}
 					data-slot="dropdown-menu-content"
 					{...props}
-				/>
+				>
+					<MenuGrip />
+					{children}
+				</MenuPrimitive.Popup>
 			</MenuPrimitive.Positioner>
 		</MenuPrimitive.Portal>
 	);

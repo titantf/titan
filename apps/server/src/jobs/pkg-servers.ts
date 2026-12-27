@@ -7,6 +7,7 @@ import { syncServerCommands } from "../services/servers/command-sync";
 import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
+import { moveToKualaLumpurOnce } from "../services/servers/kuala-lumpur-move";
 import { pollServers } from "../services/servers/live-state/poller";
 import { runMapAdds } from "../services/servers/map-adds/run";
 import { runMapWeek } from "../services/servers/map-week/run";
@@ -58,6 +59,24 @@ const serverCountryFill = defineJob({
 	run: () => fillMissingCountries(),
 	schedule: "17 * * * *",
 	timeoutMs: 3 * 60_000,
+});
+
+/**
+ * The MvM and Idle servers moved to Kuala Lumpur (titantf/titan#1190): their
+ * rows get Malaysia's code and flag at the first deploy, a single marker read
+ * after that (services/servers/kuala-lumpur-move.ts).
+ */
+const kualaLumpurMove = defineJob({
+	name: "server-kuala-lumpur-move",
+	async run(ctx) {
+		const servers = await moveToKualaLumpurOnce(new Date());
+		if (servers) {
+			ctx.log("moved servers say Malaysia", { servers });
+		}
+		return servers;
+	},
+	runOnStart: true,
+	schedule: "41 * * * *",
 });
 
 /**
@@ -192,6 +211,7 @@ export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
 	serverCountryFill,
+	kualaLumpurMove,
 	serverCostSync,
 	fxRates,
 	publishedBuildSync,

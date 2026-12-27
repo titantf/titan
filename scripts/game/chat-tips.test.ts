@@ -67,6 +67,10 @@ const NO_TIP: Record<string, string[]> = {
 		"welcome",
 	],
 	"closed while it changes to Lucky Coins (#1770)": ["jackpot", "towers"],
+	"named in chat by the missions that need it (#2462)": [
+		"missioninfo",
+		"missionitems",
+	],
 	"needed only inside another menu or for one item": [
 		"cqr",
 		"divorce",

@@ -18,10 +18,10 @@ import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
 import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
+import { SeenBadges } from "@/components/site/new-badge";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { PageBehind } from "@/components/site/route-dialog/behind";
 import { RouteDialogHost } from "@/components/site/route-dialog/host";
-import { SeenBadges } from "@/components/site/seen-badges";
 import {
 	RailBalance,
 	SHELL_MEASURES,
@@ -123,7 +123,7 @@ export default async function SiteLayout({
 							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]",
 						launcher || ingame
 							? "[--page-side:0rem]"
-							: "[--page-side:0.5rem] md:[--page-side:1rem] xl:[--page-side:0rem]"
+							: "[--page-side:calc(var(--spacing)*2)] md:[--page-side:1rem] xl:[--page-side:0rem]"
 					)}
 					keptOpen={railKeptOpen}
 					savedWidth={railWidth.parse(

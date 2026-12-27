@@ -104,7 +104,6 @@ export function Chosen({
 					<span
 						aria-hidden="true"
 						className="flex shrink-0 cursor-grab touch-none items-center gap-1 self-stretch pl-2 text-muted-foreground active:cursor-grabbing"
-						data-sheet-nodrag=""
 						onPointerDown={start(option.id)}
 					>
 						<GripVerticalIcon className="size-4" />

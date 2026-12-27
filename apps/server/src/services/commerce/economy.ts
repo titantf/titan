@@ -306,6 +306,7 @@ async function topHolders(
 			balance: t.balance,
 			country: t.country,
 			name: card?.name ?? "",
+			steamId: card?.steamId ?? "",
 			userId: String(t.userId),
 		};
 	});

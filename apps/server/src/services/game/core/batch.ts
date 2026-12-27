@@ -20,6 +20,7 @@ import { shortLivedWrite } from "../../../lib/short-lived-write";
 import { flushBatchRevs } from "./after-commit";
 import { applyEvent } from "./apply";
 import type { BatchState } from "./batch-state";
+import { teamReports } from "./batch-teams";
 import { countDevRefusedStarts, flagDevServerStrangers } from "./dev-guard";
 import { formatIssues } from "./event-checks";
 import { storeInvalidEnvelope } from "./event-rows";
@@ -306,6 +307,7 @@ async function applyBatch(
 		server,
 		sessionIds: new Set(),
 		stored,
+		teamReports: teamReports(shell.data.events),
 		terminal: new Set(),
 	};
 	const raw = shell.data.events;

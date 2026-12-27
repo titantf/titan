@@ -6,7 +6,9 @@
 // answers "drops per ten minutes, with and without snow" (as counted on
 // titantf/titan#900). Two drops within a minute while it snows turn the snow
 // off on this server until an admin runs titan_snow_reset: a file in
-// data/ keeps that over restarts. No names or accounts in the log.
+// data/ keeps that over restarts. A player without a class is still coming
+// in: some maps drop them there without snow too, so that drop is logged and
+// does not count for the two (#2895). No names or accounts in the log.
 
 #define SNOWWATCH_FILE     "data/titan-snow-off.txt"
 #define SNOWWATCH_SAMPLES  10 // minutes in a block
@@ -85,7 +87,8 @@ public Action Event_SnowDrop(Event event, const char[] name, bool dontBroadcast)
 	char reason[128];
 	event.GetString("reason", reason, sizeof(reason));
 	// A player who is still loading the map is not one: slow downloads time out too.
-	if (!SnowWatch_IsDrop(reason) || !Seasonal_IsHuman(GetClientOfUserId(event.GetInt("userid"))))
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (!SnowWatch_IsDrop(reason) || !Seasonal_IsHuman(client))
 	{
 		return Plugin_Continue;
 	}
@@ -93,9 +96,10 @@ public Action Event_SnowDrop(Event event, const char[] name, bool dontBroadcast)
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	s_iSnowBlockDrops++;
-	bool group = SnowWatch_Group(s_iSnowLastDrop, GetTime());
+	bool playing = TF2_GetPlayerClass(client) != TFClass_Unknown;
+	bool group = playing && SnowWatch_Group(s_iSnowLastDrop, GetTime());
 	LogMessage("[Snow] drop: map=%s players=%d snow=%s%s", map, SnowWatch_Players(), snow ? "on" : "off",
-		group ? " (second within a minute)" : "");
+		!playing ? " (no class yet, not counted)" : group ? " (second within a minute)" : "");
 	if (group && snow)
 	{
 		SnowWatch_Block(map);

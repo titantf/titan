@@ -41,6 +41,52 @@ void Results_Undelivered(int client, const char[] consumeEventId, const char[] f
 	}
 }
 
+/** titan-api closes the player's session next: the last moment a refund can be queued. */
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Results_OnLeaving(client, mapChange);
+}
+
+/** The player leaves, or the map ends with them on it: every use that can no longer happen is given back. */
+void Results_OnLeaving(int client, bool mapChange)
+{
+	Results_RefundWaiting(client);
+	Reanimate_OnLeaving(client, mapChange);
+	Designer_ResetClient(client);
+	if (mapChange)
+	{
+		Megaphone_OnMapChange(client);
+	}
+}
+
+/**
+ * Consumes that still wait for the website: their refund is queued behind them. The
+ * answer may come when nobody is here any more, or on the next map.
+ */
+static void Results_RefundWaiting(int client)
+{
+	if (!g_bApi || !Cons_IsHuman(client))
+	{
+		return;
+	}
+	int userid = GetClientUserId(client);
+	StringMapSnapshot keys = g_Pending.Snapshot();
+	char eventId[80];
+	ConsumePending pending;
+	for (int i = 0; i < keys.Length; i++)
+	{
+		keys.GetKey(i, eventId, sizeof(eventId));
+		if (g_Pending.GetArray(eventId, pending, sizeof(pending)) && pending.userid == userid && pending.state == CONSUME_WAIT
+			&& !Results_IsServerSide(pending.func) && TitanSpell_Index(pending.func) == -1) // the website gives those, and keeps a spell
+		{
+			pending.state = CONSUME_REFUNDING; // its answer runs no effect any more
+			g_Pending.SetArray(eventId, pending, sizeof(pending));
+			Results_Undelivered(client, eventId, pending.func);
+		}
+	}
+	delete keys;
+}
+
 void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const char[] code)
 {
 	if (status == TitanEvent_Retry)
@@ -59,11 +105,13 @@ void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const cha
 		return;
 	}
 	// CONSUME_NOT_FOUND: the consume itself was refused, so nothing was taken (its refusal was shown).
+	// NOT_REFUNDABLE: it failed on its own chance (FailChance_Fizzled told them).
+	bool rule = StrEqual(code, "CONSUME_NOT_FOUND") || StrEqual(code, "NOT_REFUNDABLE");
 	char what[96];
-	Format(what, sizeof(what), "refuse kind=%s reason=refund_refused:%s", StrEqual(code, "CONSUME_NOT_FOUND") ? "rule" : "fault", code[0] != '\0' ? code : "-");
+	Format(what, sizeof(what), "refuse kind=%s reason=refund_refused:%s", rule ? "rule" : "fault", code[0] != '\0' ? code : "-");
 	Cons_Log(client, "", what);
 	LogMessage("store.consume.undelivered refused for %N: %s", client, code);
-	if (!StrEqual(code, "CONSUME_NOT_FOUND"))
+	if (!rule)
 	{
 		Titan_PrintPlain(client, "\x07FF4040Your unused item could not be returned automatically (%s). Contact staff with the time and we will return it.", code[0] != '\0' ? code : "no reason given");
 	}

@@ -10,7 +10,6 @@ import {
 	ChartContainer,
 	ChartTooltip,
 } from "@hype/ui/components/chart";
-import { cn } from "@hype/ui/lib/utils";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -18,6 +17,7 @@ import {
 	IN_PLACE,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
+import { FilterChip } from "@/components/site/filter-chip";
 
 import { DayTooltip } from "./chart-bits";
 import { GRID, rangeText, shortDay } from "./format";
@@ -91,6 +91,7 @@ export function ActionsChart({
 							config={CONFIG}
 						>
 							<BarChart
+								aria-label="Staff actions. The left and right arrow keys show each day."
 								data={days}
 								margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
 							>
@@ -125,37 +126,22 @@ export function ActionsChart({
 						</ChartContainer>
 					</figure>
 					<ul className="mt-3 flex flex-wrap gap-2">
-						{KINDS.map((k) => {
-							const on = !hidden.has(k);
-							return (
-								<li key={k}>
-									<button
-										aria-pressed={on}
-										className={cn(
-											"inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-											on
-												? "bg-tint-strong text-foreground"
-												: "bg-tint text-muted-foreground"
-										)}
-										onClick={() => toggle(k)}
-										type="button"
-									>
-										<span
-											aria-hidden
-											className={cn(
-												"size-2 rounded-[2px]",
-												on ? null : "opacity-40"
-											)}
-											style={{ backgroundColor: CONFIG[k].color }}
-										/>
-										{CONFIG[k].label}
-										<span className="text-muted-foreground tabular-nums">
-											{fullNumber(totals[k])}
-										</span>
-									</button>
-								</li>
-							);
-						})}
+						{KINDS.map((k) => (
+							<li key={k}>
+								<FilterChip
+									count={totals[k]}
+									onClick={() => toggle(k)}
+									pressed={!hidden.has(k)}
+								>
+									<span
+										aria-hidden
+										className="size-2 rounded-[2px]"
+										style={{ backgroundColor: CONFIG[k].color }}
+									/>
+									{CONFIG[k].label}
+								</FilterChip>
+							</li>
+						))}
 					</ul>
 				</>
 			)}

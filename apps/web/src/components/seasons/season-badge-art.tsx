@@ -6,6 +6,8 @@ import { seasonTheme } from "@/components/seasons/season-theme";
 import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { HollySprig } from "./xmas-motif";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /** The badges the seasons API gives out at season end. */
 export type SeasonBadgeArtKind = SeasonBadgeKind;

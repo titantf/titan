@@ -68,7 +68,7 @@ void Hats_Keep(int client)
 				break;
 			UsedEdict();
 			Put(client, pet, type, hat, origin);
-			LowPerf_Hook(hat);
+			LowPerf_Hook(client, hat);
 			s_Hat[slot] = EntIndexToEntRef(hat);
 		}
 		if (s_Worn[slot].unusual != UNUSUAL_NONE && MiniHat_Entity(s_Shine[slot]) == -1 && FreeEdicts() > reserve + HATS_SHINE)
@@ -243,9 +243,9 @@ static int Lowest(int client)
 	return n;
 }
 
-/** The first player with Low Performance Mode is here. */
+/** LowPerf_HookAll. */
 void Hats_LowPerf(int client)
 {
 	for (int n = 0; n < MINIHAT_LIMIT; n++)
-		LowPerf_HookRef(s_Hat[client * MINIHAT_LIMIT + n]);
+		LowPerf_HookRef(client, s_Hat[client * MINIHAT_LIMIT + n]);
 }

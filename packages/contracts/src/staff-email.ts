@@ -181,6 +181,7 @@ export const staffEmailMemberSchema = z.object({
 	name: z.string(),
 	nickname: z.string(),
 	role: z.string(),
+	steamId: z.string().nullable(),
 });
 export type StaffEmailMember = z.infer<typeof staffEmailMemberSchema>;
 

@@ -33,11 +33,12 @@ bool g_bChargeGiant[MAXPLAYERS + 1];
 bool g_bChargeGuest[MAXPLAYERS + 1];
 static bool g_bChargeRolled[MAXPLAYERS + 1];
 static float g_fChargeBaseScale[MAXPLAYERS + 1];
-static int g_iChargePaid[MAXPLAYERS + 1];
+static StringMap g_hChargePaid; // account id -> base XP from charged robots on this map, also after a reconnect
 static float g_fChargeNoticeAt;
 
 void Charge_Init()
 {
+	g_hChargePaid = new StringMap();
 	g_cvCharge = CreateConVar("titan_mvm_charge", "1", "Charged robots (#883): some robots of mvm_ maps spawn Overclocked, Australium or Cursed, with more health, damage and size (0 off)", _, true, 0.0, true, 1.0);
 	g_cvChargeChance = CreateConVar("titan_mvm_charge_chance", "15", "Percent of robots charged on wave 1 with 6 or more defenders", _, true, 0.0, true, 100.0);
 	g_cvChargeStep = CreateConVar("titan_mvm_charge_step", "1.5", "Percent more charged robots each wave after the first", _, true, 0.0, true, 20.0);
@@ -64,10 +65,10 @@ void Charge_Init()
 
 void Charge_OnMapStart()
 {
+	g_hChargePaid.Clear();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Charge_Forget(client);
-		g_iChargePaid[client] = 0;
 	}
 	g_fChargeNoticeAt = 0.0;
 	Look_OnMapStart();
@@ -112,7 +113,6 @@ void Charge_OnDisconnect(int client)
 	Look_ForgetViewer(client);
 	Visitor_OnDisconnect(client);
 	Special_Forget(client);
-	g_iChargePaid[client] = 0;
 	g_bChargeRolled[client] = false;
 }
 
@@ -376,10 +376,14 @@ static bool Charge_Pay(int client, int baseXp, const char[] reason)
 	}
 	if (baseXp > 0 && GetFeatureStatus(FeatureType_Native, "TitanEconomy_AwardXP") == FeatureStatus_Available)
 	{
-		int pay = Charge_CapXp(baseXp, g_iChargePaid[client], g_cvChargeXpCap.IntValue);
+		char account[16];
+		IntToString(GetSteamAccountID(client), account, sizeof(account));
+		int paid;
+		g_hChargePaid.GetValue(account, paid);
+		int pay = Charge_CapXp(baseXp, paid, g_cvChargeXpCap.IntValue);
 		if (pay > 0)
 		{
-			g_iChargePaid[client] += pay;
+			g_hChargePaid.SetValue(account, paid + pay);
 			TitanEconomy_AwardXP(client, pay * 1000, reason);
 		}
 	}

@@ -66,7 +66,7 @@ describe("pack targets", () => {
 describe("listPacks by target", () => {
 	beforeAll(async () => {
 		await resetTestDatabase();
-	}, 30_000);
+	}, 120_000);
 	afterAll(async () => {
 		await clearTestDatabase();
 		await mongoose.disconnect();

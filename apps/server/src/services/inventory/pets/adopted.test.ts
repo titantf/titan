@@ -36,6 +36,7 @@ setupHistoryDb();
 /** A free species and one that needed Titan+ (pets.cfg). */
 const FREE = 1;
 const PLUS = 119;
+const SPY = 54;
 const [STAFF = 0] = STAFF_PET_SPECIES;
 const NO_SUCH_PET = 250;
 
@@ -206,6 +207,14 @@ describe("the move", () => {
 		expect(species && petSkin(plain?.pet?.genes ?? {}, species)).toBe(
 			species?.skin ?? null
 		);
+	});
+
+	test("a zombie Spy stays one: the old choice is a place, not the model's number (#2672)", async () => {
+		const player = await adopter("Ann", SPY, { "gameSettings.petSkin": 5 });
+		await moveAdoptedPets();
+		const species = petSpecies(SPY);
+		const [copy] = await petsOf(player);
+		expect(species && petSkin(copy?.pet?.genes ?? {}, species)).toBe(23);
 	});
 
 	test("keeps the old choice as it was", async () => {

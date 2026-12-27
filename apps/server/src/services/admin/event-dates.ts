@@ -24,7 +24,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
-import { syncEventPack } from "../events/campaign-dates";
+import { refreshPlayers, syncEventPack } from "../events/campaign-dates";
 import { setHuntEnd } from "../legends/roster";
 import { setSeasonEnd } from "../progression/seasons/end";
 import { seasonAtTime } from "../progression/seasons/seasons";
@@ -284,7 +284,12 @@ export async function setEventDate(
 				{ expiresAt: 1, name: 1, unlockAt: 1 }
 			)
 				.session(session)
-				.lean<{ expiresAt?: Date | null; name: string; unlockAt: Date }>();
+				.lean<{
+					_id: Id;
+					expiresAt?: Date | null;
+					name: string;
+					unlockAt: Date;
+				}>();
 			if (!set?.expiresAt || set.expiresAt <= now) {
 				throw notFound();
 			}
@@ -294,6 +299,8 @@ export async function setEventDate(
 				{ $set: { expiresAt: endsAt } },
 				{ session }
 			);
+			// The game stops counting at the end it was sent.
+			await refreshPlayers(set._id, now, session);
 			await logStaffAction(
 				actor,
 				`moved the end of the challenge pack "${set.name}" from ${set.expiresAt.toISOString()} to ${endsAt.toISOString()}. Reason: ${why}`,

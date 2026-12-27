@@ -5,6 +5,7 @@ import { ClassIcon } from "@/components/core/class-icon";
 import { BackdropArt, TeamWall } from "@/components/flair/art";
 import { smallAvatar } from "@/lib/avatar";
 import { classAvatar, isTfClass } from "@/lib/class-avatar";
+import "@/podium.css";
 
 const LookMotion = dynamic(
 	() => import("@/components/flair/look-motion").then((m) => m.LookMotion),

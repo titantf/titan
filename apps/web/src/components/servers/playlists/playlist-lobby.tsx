@@ -1,6 +1,5 @@
 "use client";
 
-import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested-limits";
 import type { PlayLive } from "@hype/contracts/play-live";
 import { PLAY_LIVE_PATH } from "@hype/contracts/play-live-paths";
 import {
@@ -10,24 +9,25 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, LayoutGridIcon, ListIcon, UsersIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type RefObject, useEffect, useRef, useState } from "react";
-
+import { linkedPlaylist } from "@/components/servers/interested/interested-model";
+import { prettyMap } from "@/components/servers/rotation-model";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { TAP_LINE } from "@/lib/tap-area";
 
 import type { Row } from "../browser-model";
-import { joinedPlaylist } from "../interested/interested-model";
-import { InterestedPanel } from "../interested/interested-panel";
+import { WantBlock } from "../interested/want-later";
 import { PlayButton } from "../lobby/play-panel";
 import { PingMeter } from "../ping-meter";
 import { RandomButton, randomPool } from "../play/play-hero";
 import { QueueButton } from "../queue/queue-button";
-import { prettyMap } from "../rotation-model";
 import { ModeTag, SeatCount } from "../server-card";
 import { regionName, serverHref, serverName } from "../utils";
 import { Art } from "./playlist-art";
@@ -41,6 +41,7 @@ import {
 	RAIL_TILES,
 	railPlaylists,
 } from "./playlist-model";
+import "@/servers-list.css";
 
 /** The pick, kept on this device so the stage opens on it next time. */
 const PICK_KEY = "titan.play.playlist";
@@ -70,8 +71,8 @@ export function usePlaylistLobby({
 		retry: false,
 	});
 	const [picked, setPicked] = useState<string | null>(null);
-	// "Enough players" (#1922) opens its playlist until another is picked.
-	const invited = joinedPlaylist(useSearchParams().get(INTERESTED_JOIN_PARAM));
+	// A link to a playlist (#1922, #2202) opens it until another is picked.
+	const invited = linkedPlaylist(useSearchParams());
 	const [left, setLeft] = useState<string | null>(null);
 	// Read after mount, so the server HTML and the first client render agree.
 	useEffect(() => {
@@ -399,9 +400,9 @@ export function PlaylistCard({
 					</div>
 				) : null}
 			</dl>
-			<div className="mt-3 flex items-center justify-between gap-3 text-sm">
+			<div className="mt-3 flex items-center justify-between gap-3 text-sm max-[19rem]:flex-wrap">
 				<Link
-					className="lobby-link wrap-anywhere min-w-0"
+					className={cn("lobby-link wrap-anywhere min-w-0", TAP_LINE)}
 					href={serverHref(target.server) as Route}
 				>
 					{placeName(target, playlist.name)}
@@ -413,7 +414,7 @@ export function PlaylistCard({
 				<PlayButton playingHere={playingHere} row={target} />
 			</div>
 			<QueueButton playlist={playlist} />
-			<InterestedPanel
+			<WantBlock
 				look="lobby"
 				target={{ kind: "mode", playlist: playlist.key }}
 			/>

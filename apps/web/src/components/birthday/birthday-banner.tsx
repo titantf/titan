@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { BirthdayCake } from "./cake";
 import { BannerGiftActionLazy } from "./gifts/banner-gift-action-lazy";
+import "@/birthday-cake.css";
 
 /** Bunting flags across the top, in the gradient's own stops. */
 const FLAGS = 14;
@@ -24,7 +25,7 @@ function Bunting() {
  * owner sees, in `voucher`, this year's shop voucher from titan.tf
  * (birthday-voucher.tsx) and, in `presents`, the presents their friends sent
  * (gifts/received-presents.tsx).
- * Styles: `.bday-banner` in birthday.css. It clips with `overflow: clip`,
+ * Styles: `.bday-banner` in birthday-cake.css. It clips with `overflow: clip`,
  * not hidden: a hidden box can still be scrolled, and focusing or scrolling
  * to a present's Unwrap button inside it slid the cake and bunting out of
  * view on phones.

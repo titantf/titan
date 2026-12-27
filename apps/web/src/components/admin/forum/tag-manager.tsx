@@ -45,6 +45,8 @@ function Row({
 	const [draft, setDraft] = useState<Draft>(toDraft(initial));
 	const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
 		setDraft((d) => ({ ...d, [key]: value }));
+	// Every row has the same fields: their names say which tag they are for.
+	const tag = initial?.name ?? "the new tag";
 	return (
 		<form
 			className="grid items-center gap-2 border-b px-3 py-2 last:border-b-0 sm:grid-cols-[16px_1fr_2fr_96px_72px_auto]"
@@ -62,32 +64,33 @@ function Row({
 				style={{ backgroundColor: hexColor(draft.color) }}
 			/>
 			<Input
-				aria-label="Tag name"
+				aria-label={`Name of ${tag}`}
 				onChange={(e) => set("name", e.target.value)}
 				placeholder="Name"
 				value={draft.name}
 			/>
 			<Input
-				aria-label="Tag description"
+				aria-label={`Description of ${tag}`}
 				onChange={(e) => set("description", e.target.value)}
 				placeholder="Description"
 				value={draft.description}
 			/>
 			<Input
-				aria-label="Colour (hex, no #)"
+				aria-label={`Colour of ${tag} (hex, no #)`}
 				className="font-mono"
 				onChange={(e) => set("color", e.target.value.replace("#", ""))}
 				placeholder="hex"
 				value={draft.color}
 			/>
 			<Input
-				aria-label="Priority"
+				aria-label={`Priority of ${tag}`}
 				onChange={(e) => set("priority", Number(e.target.value) || 0)}
 				type="number"
 				value={draft.priority}
 			/>
 			<div className="flex gap-1">
 				<Button
+					aria-label={`${initial ? "Save" : "Add"} ${tag}`}
 					busy={saving}
 					disabled={!draft.name.trim()}
 					size="sm"
@@ -101,10 +104,10 @@ function Row({
 						description="Threads keep existing but lose this tag."
 						destructive
 						onConfirm={onDelete}
-						title="Delete tag"
+						title={`Delete the tag ${tag}?`}
 						trigger={
 							<Button
-								aria-label="Delete tag"
+								aria-label={`Delete the tag ${tag}`}
 								busy={deleting}
 								size="icon-sm"
 								type="button"

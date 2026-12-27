@@ -911,11 +911,10 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
+					Name "Cold Medic"
+					Item "The Gentleman's Ushanka"
 					ItemAttributes 
 					{
-				        Name "Cold Medic"
-					    Item "The Gentleman's Ushanka"
-					    Item "Festive Medigun 2011"
 						ItemName "TF_WEAPON_MEDIGUN"
 						"uber duration bonus" 4
 					}

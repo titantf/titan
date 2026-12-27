@@ -1,5 +1,6 @@
 import { createFromSource } from "fumadocs-core/search/server";
 
+import { guideAddress } from "@/lib/guide-address";
 import { rankResults } from "@/lib/search-rank";
 import { source } from "@/lib/source";
 
@@ -26,5 +27,9 @@ export async function GET(request: Request) {
 		locale: params.get("locale"),
 		tag: params.get("tag")?.split(","),
 	});
-	return Response.json(rankResults(results, query).slice(0, limit));
+	return Response.json(
+		rankResults(results, query)
+			.slice(0, limit)
+			.map((result) => ({ ...result, url: guideAddress(result.url) }))
+	);
 }

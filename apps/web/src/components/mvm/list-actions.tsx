@@ -55,7 +55,6 @@ export function Grip({
 			aria-label={`Move ${label}: drag, or use the arrow keys`}
 			className={`cursor-grab touch-none active:cursor-grabbing ${TOUCH_ICON}`}
 			data-grip=""
-			data-sheet-nodrag=""
 			onKeyDown={onKeyDown}
 			onPointerDown={onPointerDown}
 			size="icon-sm"

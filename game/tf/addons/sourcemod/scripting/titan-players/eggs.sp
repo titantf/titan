@@ -39,6 +39,8 @@ void Eggs_OnFound(int client, JSONObject data)
 	{
 		Titan_PrintPlain(client, "You have found: \x07%s%s", color, name);
 	}
-	PrintHintText(client, "You found a pet egg! Hatch it on titan.tf.");
+	PrintHintText(client, Setting_Get(client, "autoHatchEggs", 0) != 0
+		? "You found a pet egg! It hatches by itself." // #2281
+		: "You found a pet egg! Hatch it on titan.tf.");
 	EmitSoundToClient(client, "ui/quest_alert.wav");
 }

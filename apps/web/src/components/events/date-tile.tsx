@@ -17,7 +17,7 @@ export function DateTile({
 	return (
 		<span
 			className={cn(
-				"flex size-12 shrink-0 flex-col overflow-hidden rounded-xl bg-muted text-center",
+				"flex size-12 shrink-0 flex-col overflow-hidden rounded-xl bg-muted text-center max-[19rem]:h-auto max-[19rem]:min-h-12",
 				className
 			)}
 		>

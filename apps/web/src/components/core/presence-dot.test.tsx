@@ -41,4 +41,17 @@ describe("presence (#200)", () => {
 		expect(away).toContain("bg-amber-500");
 		expect(renderToStaticMarkup(<AwayMark />)).toContain("Away");
 	});
+
+	test("away is a ring and online a full dot, so colour is not the only sign", () => {
+		const ring = "mask-image:radial-gradient";
+		expect(renderToStaticMarkup(<OnlineDot away />)).toContain(ring);
+		expect(renderToStaticMarkup(<AwayMark />)).toContain(ring);
+		expect(renderToStaticMarkup(<PresenceDot presence={AWAY} />)).toContain(
+			ring
+		);
+		expect(renderToStaticMarkup(<OnlineDot />)).not.toContain(ring);
+		expect(
+			renderToStaticMarkup(<PresenceDot presence={PLAYING} />)
+		).not.toContain(ring);
+	});
 });

@@ -171,34 +171,42 @@ export function MapHero({
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
 				/>
-				<div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4 sm:p-6 lg:p-8">
-					<ModeChip className="self-start" mode={mode} onMedia />
-					<h1 className={TITLE}>{title}</h1>
-					<p className="flex flex-wrap items-center gap-x-2 text-sm text-white/80">
-						<span>{name}</span>
-						{creators.length > 0 ? <HeroCreators creators={creators} /> : null}
-						{credit ? (
-							<span className="before:mr-2 before:content-['·']">{credit}</span>
-						) : null}
-					</p>
+				{/* From lg the title shares a row with the controls, so a long one
+				    wraps beside them. Below lg they are in the top corner. */}
+				<div className="pointer-events-none absolute inset-0 flex items-end gap-4 p-4 sm:p-6 lg:p-8">
+					<div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2">
+						<ModeChip className="self-start" mode={mode} onMedia />
+						<h1 className={TITLE}>{title}</h1>
+						<p className="flex flex-wrap items-center gap-x-2 text-sm text-white/80">
+							<span>{name}</span>
+							{creators.length > 0 ? (
+								<HeroCreators creators={creators} />
+							) : null}
+							{credit ? (
+								<span className="before:mr-2 before:content-['·']">
+									{credit}
+								</span>
+							) : null}
+						</p>
+					</div>
+					{count > 1 ? (
+						<HeroControls
+							autoplay={autoplay}
+							caption={caption}
+							count={count}
+							go={go}
+							index={index}
+							paused={paused}
+							reduced={reduced}
+							setPaused={setPaused}
+						/>
+					) : null}
+					{count === 1 && caption ? (
+						<p className="absolute top-3 right-3 rounded-md bg-black/55 px-2 py-1 text-white text-xs lg:static lg:shrink-0">
+							{caption}
+						</p>
+					) : null}
 				</div>
-				{count > 1 ? (
-					<HeroControls
-						autoplay={autoplay}
-						caption={caption}
-						count={count}
-						go={go}
-						index={index}
-						paused={paused}
-						reduced={reduced}
-						setPaused={setPaused}
-					/>
-				) : null}
-				{count === 1 && caption ? (
-					<p className="absolute top-3 right-3 rounded-md bg-black/55 px-2 py-1 text-white text-xs sm:top-auto sm:right-6 sm:bottom-6">
-						{caption}
-					</p>
-				) : null}
 			</section>
 		</MediaViewer>
 	);

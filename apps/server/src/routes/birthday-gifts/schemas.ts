@@ -7,6 +7,7 @@ import {
 	BIRTHDAY_GIFT_NOTE_MAX,
 	BIRTHDAY_GIFT_RETURN_REASONS,
 	BIRTHDAY_GIFT_STATES,
+	BIRTHDAY_GIFTABLE_MAX,
 	BIRTHDAY_GIFTABLE_PAGE,
 	BIRTHDAY_WRAPS,
 	DEFAULT_BIRTHDAY_WRAP,
@@ -43,7 +44,7 @@ export const giftableQuery = pageQuerySchema.extend({
 		.number()
 		.int()
 		.min(1)
-		.max(100)
+		.max(BIRTHDAY_GIFTABLE_MAX)
 		.default(BIRTHDAY_GIFTABLE_PAGE),
 });
 

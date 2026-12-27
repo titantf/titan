@@ -7,10 +7,28 @@
 // before that is deleted by the move; one written later is seen here, because
 // the user already names the other SteamID64. Until this returns a session its
 // token has not left the server.
+import { APIError } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 
+import { isBanned, type LinkUser } from "./email-link";
 import type { Ctx } from "./steam-state";
 import type { SteamUser } from "./steam-user";
+
+/**
+ * Refuse a banned account before an app gets its one-time code, so the browser
+ * shows the ban. Read again: the sign-in may have just copied the ban over.
+ */
+export async function refuseBanned(ctx: Ctx, userId: string): Promise<void> {
+	const user = (await ctx.context.internalAdapter.findUserById(
+		userId
+	)) as LinkUser | null;
+	if (user && isBanned(user)) {
+		throw APIError.from("FORBIDDEN", {
+			code: "BANNED_USER",
+			message: "This account is banned.",
+		});
+	}
+}
 
 /** Make a session for `userId`, or null when `steamId` no longer holds it. */
 export async function createSteamSession(

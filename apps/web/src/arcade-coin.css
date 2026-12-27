@@ -2,7 +2,7 @@
  * The coinflip coin (components/coinflip/coin-toss.tsx), split from
  * arcade.css. Plain CSS, no animation library (curves from micro.css).
  * Reduced motion and the Quiet look: the coin does not travel and shows the
- * result at once. Imported by index.css.
+ * result at once. Imported by the component that draws it.
  */
 @layer components {
 	/*

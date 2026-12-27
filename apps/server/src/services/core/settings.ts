@@ -118,6 +118,9 @@ export const gameSettingsSchema = z
 		afkServerOffer: z.boolean(),
 		// AFK players move to a server that needs players (#1691)
 		autoSeed: z.boolean(),
+		// New chests and Pet Eggs open by themselves (#2281)
+		autoHatchEggs: z.boolean(),
+		autoOpenChests: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel

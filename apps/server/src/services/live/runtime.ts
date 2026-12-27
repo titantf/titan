@@ -47,7 +47,9 @@ export async function startLive(
 			hub: liveHub(),
 			onState: (state) => {
 				log.info({ action: "live.feed", state });
-				if (state !== "live") {
+				if (state === "live") {
+					liveHub().heard();
+				} else {
 					// A stream that hears nothing must not look live: clients
 					// reconnect, are refused while the feed is down, and poll.
 					closeLiveStreams(state === "stopped" ? "shutdown" : "feed");

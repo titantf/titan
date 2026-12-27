@@ -19,6 +19,11 @@
  * (`data-staff-console` on <html>) and a `.light` document keep the site's
  * normal look. Contrast: site-themes.contrast.test.ts.
  *
+ * Not part of globals.css: most players wear none, and it is large (#2933).
+ * The website loads it for who wears or tries one (apps/web
+ * components/site-themes/site-theme-sheet.tsx); the launcher, which reads its
+ * styles from the disk, always has it.
+ *
  * Every block is as specific as the most specific one in classic.css and
  * navy.css and comes after them, so a theme wins over the player's own accent
  * and dark depth without touching them: they are back when the theme goes.

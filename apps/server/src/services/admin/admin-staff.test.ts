@@ -2,7 +2,7 @@
 // Admin services, part 2: staff roles (RoleGrant is the only store), user
 // search, the session redaction in user detail, the contracts agreeing with
 // the models, and Discord embeds. Shared setup in admin.fixtures.ts.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	ADMIN_CURRENCY_VALUES,
 	SERVER_LOG_STATUS_VALUES,
@@ -126,11 +126,17 @@ describe("staff roles (RoleGrant is the only store)", () => {
 			nickname: "Boss",
 			role: "admin",
 		});
+		// Their Titan 3D avatar, not the Steam picture behind it (#2581).
+		await ProfileModel.updateOne(
+			{ userId: u.id },
+			{ $set: { avatar: "/chosen.webp", steamAvatar: "/steam.jpg" } }
+		);
 		const row = (await listTeam({ manage: true })).find(
 			(s) => s.id === String(u.id)
 		);
 		expect(row).toMatchObject({
 			grant: { flags: "b:50", nickname: "Boss" },
+			image: "/chosen.webp",
 			role: "admin",
 		});
 		const detail = await getUserDetail(u.id, { id: "x", role: "root" });
@@ -208,6 +214,15 @@ describe("user search", () => {
 		expect(notBanned.items.some((i) => i.banned)).toBe(false);
 		const total = await ProfileModel.countDocuments();
 		expect(notBanned.total).toBe(total - 5);
+
+		// Nobody filtered out: the total is everybody, on every page.
+		// It comes from the collection's own count, never from counting them all.
+		const counted = spyOn(ProfileModel, "countDocuments");
+		const everyone = await searchUsers({ limit: 2, page: 2 });
+		expect(counted).not.toHaveBeenCalled();
+		counted.mockRestore();
+		expect(everyone.total).toBe(total);
+		expect(everyone.items).toHaveLength(2);
 
 		// Legacy users without a role field still match role=user.
 		const legacy = await makeUser();

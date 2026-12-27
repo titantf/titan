@@ -1,5 +1,5 @@
 // titan-admin: `!calladmin` / `!call` (#1875). A player picks who it is about
-// and a reason, and staff get it on Discord: titan-api posts it to
+// and a reason (this file), and staff get it on Discord (call_send.sp): titan-api posts it to
 // `POST /server/staff-call`, which keeps it as a player report and answers what
 // really became of it. Staff who play on this server read it in chat too.
 //
@@ -25,6 +25,12 @@
 #define CALL_OWN_REASON "own"
 // Longer than titan-api waits; an answer lost in a plugin reload blocks nobody for good.
 #define CALL_SEND_TIME 30
+// The website may have the call, but no answer that says so came back.
+#define CALL_UNSURE "unsure"
+// So many seconds into a map players may still be loading it.
+#define CALL_JOIN_TIME 90.0
+// A typed word this long can be the start of a player's name; a shorter one is a word.
+#define CALL_NAME_LEN 4
 
 static const char CALL_REASONS[][] = {
 	"Cheating",
@@ -37,13 +43,13 @@ static const char CALL_REASONS[][] = {
 };
 
 // Who the player picked in the menu (userid, 0 = nobody).
-static int g_iCallTarget[MAXPLAYERS + 1];
+int g_iCallTarget[MAXPLAYERS + 1];
 // Until when `!call <text>` is the reason for that player (0 = no).
-static int g_iCallTyping[MAXPLAYERS + 1];
+int g_iCallTyping[MAXPLAYERS + 1];
 // Until when a call of this player waits for its answer (0 = none on its way).
-static int g_iCallSending[MAXPLAYERS + 1];
+int g_iCallSending[MAXPLAYERS + 1];
 // "by:<account>" and "for:<account>" -> until when. By account: a reconnect keeps it.
-static StringMap g_hCallWaits;
+StringMap g_hCallWaits;
 
 void StaffCall_Init()
 {
@@ -65,15 +71,23 @@ public Action Command_Call(int client, int args)
 {
 	if (!Admin_IsHuman(client))
 	{
-		ReplyToCommand(client, "%sCall staff in game.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sCall staff in game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	char reason[CALL_REASON_LEN];
-	if (args > 0 && g_iCallTyping[client] > GetTime())
+	// The whole line, not its arguments: those split "can't" in three.
+	char line[MAX_NAME_LENGTH + CALL_REASON_LEN], pattern[MAX_NAME_LENGTH];
+	GetCmdArgString(line, sizeof(line));
+	TrimString(line);
+	int rest = BreakString(line, pattern, sizeof(pattern));
+	// "#12" of a player here is always that player, never the start of a reason.
+	bool byId = pattern[0] == '#' && GetClientOfUserId(StringToInt(pattern[1])) != 0;
+	if (args > 0 && !byId && g_iCallTyping[client] > GetTime())
 	{
-		GetCmdArgString(reason, sizeof(reason));
-		StripQuotes(reason);
-		StaffCall_FromMenu(client, reason);
+		if (rest == -1 || !StaffCall_AskWho(client, pattern))
+		{
+			StripQuotes(line);
+			StaffCall_FromMenu(client, line);
+		}
 		return Plugin_Handled;
 	}
 	g_iCallTyping[client] = 0;
@@ -86,8 +100,7 @@ public Action Command_Call(int client, int args)
 		StaffCall_ShowPlayers(client);
 		return Plugin_Handled;
 	}
-	char pattern[MAX_NAME_LENGTH], name[MAX_TARGET_LENGTH], arg[128];
-	GetCmdArg(1, pattern, sizeof(pattern));
+	char name[MAX_TARGET_LENGTH];
 	bool ml;
 	int targets[1];
 	// Staff can be called for as well, so immunity does not count here.
@@ -98,23 +111,59 @@ public Action Command_Call(int client, int args)
 		PrintToChat(client, "%sType !call alone to pick the player from a list.", TITAN_CHAT_TAG);
 		return Plugin_Handled;
 	}
-	if (args == 1)
+	if (rest == -1)
 	{
 		g_iCallTarget[client] = GetClientUserId(targets[0]);
 		StaffCall_ShowReasons(client);
 		return Plugin_Handled;
 	}
-	for (int i = 2; i <= args; i++)
-	{
-		GetCmdArg(i, arg, sizeof(arg));
-		if (i > 2)
-		{
-			StrCat(reason, sizeof(reason), " ");
-		}
-		StrCat(reason, sizeof(reason), arg);
-	}
+	char reason[CALL_REASON_LEN];
+	strcopy(reason, sizeof(reason), line[rest]);
+	StripQuotes(reason);
 	StaffCall_Send(client, targets[0], reason);
 	return Plugin_Handled;
+}
+
+/**
+ * A reason was asked for, but the text starts with the name of another player
+ * than the one picked: `!call Bob cheating`. Asks who is meant and sends
+ * nothing, so nobody is reported by mistake. False when it is just a reason.
+ */
+static bool StaffCall_AskWho(int client, const char[] word)
+{
+	int picked = GetClientOfUserId(g_iCallTarget[client]);
+	if (!Admin_IsHuman(picked) || StaffCall_StartsName(picked, word))
+	{
+		return false;
+	}
+	for (int other = 1; other <= MaxClients; other++)
+	{
+		if (other == client || other == picked || !Admin_IsHuman(other) || !StaffCall_StartsName(other, word))
+		{
+			continue;
+		}
+		PrintToChat(client, "%sNot sent yet: who is it about?", TITAN_CHAT_TAG);
+		StaffCall_HowTo(client, picked);
+		StaffCall_HowTo(client, other);
+		return true;
+	}
+	return false;
+}
+
+/** How to call staff about `target` and nobody else. */
+static void StaffCall_HowTo(int client, int target)
+{
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(target, name, sizeof(name));
+	Titan_PrintNamed(client, "%s%s: type /call #%d and your reason.", TITAN_CHAT_TAG, name, GetClientUserId(target));
+}
+
+/** True when `word` is the player's name, or a long enough start of it. */
+static bool StaffCall_StartsName(int client, const char[] word)
+{
+	char name[MAX_NAME_LENGTH];
+	GetClientName(client, name, sizeof(name));
+	return StrEqual(name, word, false) || (strlen(word) >= CALL_NAME_LEN && StrContains(name, word, false) == 0);
 }
 
 /** False (and the player is told) while a call is on its way or the last one is too fresh. */
@@ -251,211 +300,4 @@ static int StaffCall_MenuTarget(int client)
 		return 0;
 	}
 	return target;
-}
-
-/* ----------------------------------- call ---------------------------------- */
-
-static void StaffCall_Send(int client, int target, const char[] reason)
-{
-	if (client == target)
-	{
-		PrintToChat(client, "%sYou can not call staff about yourself. For help: titan.tf/tickets/new", TITAN_CHAT_TAG);
-		return;
-	}
-	char text[CALL_REASON_LEN], name[MAX_NAME_LENGTH], targetName[MAX_NAME_LENGTH];
-	strcopy(text, sizeof(text), reason);
-	IpBans_Redact(text, sizeof(text));
-	TrimString(text);
-	if (strlen(text) < CALL_MIN_REASON)
-	{
-		PrintToChat(client, "%sGive a reason of at least %d characters.", TITAN_CHAT_TAG, CALL_MIN_REASON);
-		return;
-	}
-	g_iCallTarget[client] = 0;
-	g_iCallTyping[client] = 0;
-	GetClientName(client, name, sizeof(name));
-	GetClientName(target, targetName, sizeof(targetName));
-	LogMessage("\"%L\" called staff about \"%L\" (reason \"%s\")", client, target, text);
-
-	DataPack pack = new DataPack();
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(GetSteamAccountID(client));
-	pack.WriteCell(GetClientUserId(target));
-	pack.WriteCell(GetSteamAccountID(target));
-	pack.WriteString(name);
-	pack.WriteString(targetName);
-	pack.WriteString(text);
-
-	char steamId[32], targetSteamId[32], map[PLATFORM_MAX_PATH];
-	// Only official servers may post it (Admin_CanEmit).
-	if (Admin_CanEmit() && GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") == FeatureStatus_Available
-		&& TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
-		&& TitanAPI_GetSteamId64(target, targetSteamId, sizeof(targetSteamId)))
-	{
-		GetCurrentMap(map, sizeof(map));
-		JSONObject body = new JSONObject();
-		body.SetString("callerName", name);
-		body.SetString("callerSteamId", steamId);
-		body.SetString("map", map);
-		body.SetString("reason", text);
-		body.SetString("targetName", targetName);
-		body.SetString("targetSteamId", targetSteamId);
-		g_iCallSending[client] = GetTime() + CALL_SEND_TIME;
-		TitanAPI_Post(CALL_ROUTE, body, StaffCall_OnAnswer, pack);
-		delete body;
-	}
-	else
-	{
-		StaffCall_Finish(pack, "", 0, 0);
-	}
-}
-
-public void StaffCall_OnAnswer(int status, JSON body, const char[] error, any data)
-{
-	char result[16];
-	int report, wait;
-	if (status == 200 && body != null)
-	{
-		JSONObject answer = view_as<JSONObject>(body);
-		answer.GetString("result", result, sizeof(result));
-		wait = answer.GetInt("waitSeconds");
-		if (!answer.IsNull("report"))
-		{
-			report = answer.GetInt("report");
-		}
-	}
-	else
-	{
-		LogMessage("staff call not taken by the website: HTTP %d %s", status, error);
-	}
-	StaffCall_Finish(view_as<DataPack>(data), result, report, wait);
-}
-
-/** Tell staff in game and the caller. `result` "" = the website did not take the call. */
-static void StaffCall_Finish(DataPack pack, const char[] result, int report, int wait)
-{
-	char name[MAX_NAME_LENGTH], targetName[MAX_NAME_LENGTH], reason[CALL_REASON_LEN];
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int account = pack.ReadCell();
-	int targetId = pack.ReadCell();
-	int targetAccount = pack.ReadCell();
-	pack.ReadString(name, sizeof(name));
-	pack.ReadString(targetName, sizeof(targetName));
-	pack.ReadString(reason, sizeof(reason));
-	delete pack;
-
-	bool here = Admin_IsHuman(client);
-	if (here)
-	{
-		g_iCallSending[client] = 0;
-	}
-	if (StrEqual(result, "wait"))
-	{
-		if (here)
-		{
-			PrintToChat(client, "%sYou just called staff. You can call again in %d seconds.", TITAN_CHAT_TAG, wait);
-		}
-		return;
-	}
-	if (StrEqual(result, "duplicate") || (result[0] == '\0' && StaffCall_Wait("for", targetAccount) > 0))
-	{
-		if (here)
-		{
-			PrintToChat(client, "%sStaff already have a call about %s. No need to call again.", TITAN_CHAT_TAG, targetName);
-		}
-		return;
-	}
-	int told = StaffCall_TellStaff(client, targetId, name, targetName, reason);
-	if (told > 0)
-	{
-		// Staff read it: also when Discord failed, the same player does not call at once again.
-		StaffCall_SetWait("by", account, CALL_WAIT);
-		if (result[0] == '\0')
-		{
-			StaffCall_SetWait("for", targetAccount, CALL_TARGET_WAIT);
-		}
-	}
-	if (here)
-	{
-		StaffCall_Answer(client, targetName, result, report, told);
-	}
-}
-
-/** What the caller reads: only what really happened. */
-static void StaffCall_Answer(int client, const char[] targetName, const char[] result, int report, int told)
-{
-	if (StrEqual(result, "sent"))
-	{
-		PrintToChat(client, "%sStaff got your call about %s on Discord. Thank you.", TITAN_CHAT_TAG, targetName);
-	}
-	else if (StrEqual(result, "queued"))
-	{
-		PrintToChat(client, "%sYour call about %s is saved as report #%d. Discord did not take it yet: we try again for 15 minutes.", TITAN_CHAT_TAG, targetName, report);
-	}
-	else if (result[0] != '\0')
-	{
-		PrintToChat(client, "%sDiscord did not take your call about %s. It is saved as report #%d for staff.", TITAN_CHAT_TAG, targetName, report);
-		PrintToChat(client, "%sAdd proof on titan.tf/tickets/%d, or report the player on %s", TITAN_CHAT_TAG, report, CALL_PAGE);
-	}
-	else
-	{
-		PrintToChat(client, "%sYour call about %s could not be sent to staff on Discord.", TITAN_CHAT_TAG, targetName);
-		PrintToChat(client, "%sReport the player on %s", TITAN_CHAT_TAG, CALL_PAGE);
-	}
-	if (told > 0)
-	{
-		PrintToChat(client, "%sStaff on this server who got your call: %d.", TITAN_CHAT_TAG, told);
-	}
-	else
-	{
-		PrintToChat(client, "%sThere was no staff on this server to tell.", TITAN_CHAT_TAG);
-	}
-}
-
-/** Print the call to the staff in game, not to the caller or the player it is about. */
-static int StaffCall_TellStaff(int caller, int targetId, const char[] name, const char[] targetName, const char[] reason)
-{
-	int told;
-	int target = GetClientOfUserId(targetId);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (client == caller || client == target || !Admin_IsHuman(client) || (GetUserFlagBits(client) & (ADMFLAG_GENERIC | ADMFLAG_ROOT)) == 0)
-		{
-			continue;
-		}
-		// Two lines: names and reason together can be longer than one chat line.
-		PrintToChat(client, "%s%s calls staff about %s (#%d)%s", TITAN_CHAT_TAG, name, targetName, targetId, target == 0 ? ", who left" : "");
-		PrintToChat(client, "%sReason: %s", TITAN_CHAT_TAG, reason);
-		told++;
-	}
-	return told;
-}
-
-/* ---------------------------------- waits ---------------------------------- */
-
-static void StaffCall_SetWait(const char[] kind, int account, int seconds)
-{
-	char key[24];
-	FormatEx(key, sizeof(key), "%s:%d", kind, account);
-	g_hCallWaits.SetValue(key, GetTime() + seconds);
-}
-
-/** Seconds left of a wait, 0 when there is none. */
-static int StaffCall_Wait(const char[] kind, int account)
-{
-	char key[24];
-	int until;
-	FormatEx(key, sizeof(key), "%s:%d", kind, account);
-	if (!g_hCallWaits.GetValue(key, until))
-	{
-		return 0;
-	}
-	int left = until - GetTime();
-	if (left <= 0)
-	{
-		g_hCallWaits.Remove(key);
-		return 0;
-	}
-	return left;
 }

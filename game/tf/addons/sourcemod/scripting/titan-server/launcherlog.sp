@@ -10,6 +10,8 @@
 //   [Join] [U:1:123] dropped before entering: launcher=no cl_allowdownload=0
 //     cl_downloadfilter=all map=<map> after=12s why=download_off reason="Map is missing"
 //
+// from=mirror after the map: this try got the second download address (joinhelp.sp, #1690).
+//
 // why (#1584) sorts the drops: download_off, map_missing, map_differs, timed_out,
 // long_wait (left after a minute or more of loading), left (sooner) or other.
 // joinhelp.sp tells the player what to do when the next try would fail too.
@@ -427,8 +429,8 @@ static void LauncherLog_Line(int client, const char[] id, const char[] what, cha
 {
 	char map[PLATFORM_MAX_PATH];
 	Server_GetMapName(map, sizeof(map));
-	Format(line, maxlen, "[Join] %s %s launcher=%s cl_allowdownload=%s cl_downloadfilter=%s map=%s",
-		id, what, LAUNCHERLOG_ANSWER, s_sAllow[client], s_sFilter[client], map);
+	Format(line, maxlen, "[Join] %s %s launcher=%s cl_allowdownload=%s cl_downloadfilter=%s map=%s%s",
+		id, what, LAUNCHERLOG_ANSWER, s_sAllow[client], s_sFilter[client], map, JoinHelp_FromMirror(client) ? " from=mirror" : "");
 }
 
 static void LauncherLog_EnteredLine(int client, const char[] id, char[] line, int maxlen)

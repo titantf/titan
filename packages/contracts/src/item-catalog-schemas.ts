@@ -17,6 +17,7 @@ import {
 } from "./item-catalog";
 import { historyPlayerSchema } from "./item-history";
 import { itemCirculationSchema, itemSalesSchema } from "./item-sales";
+import { SHOP_CURRENCIES } from "./shop-currency";
 
 /** GET /api/items/catalog query. Empty strings mean "any". */
 export const catalogQuerySchema = z.object({
@@ -51,7 +52,7 @@ export const catalogItemSchema = z.object({
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
 	colouredName: z.string().optional(),
 	/** "credits" (cents) or "gems" for gem-priced gift shop items. */
-	currency: z.enum(["credits", "gems"]),
+	currency: z.enum(SHOP_CURRENCIES),
 	description: z.string(),
 	/** A text item's `#RRGGBB|text` (item-effects), else null. */
 	effect: z.string().nullable(),
@@ -125,7 +126,7 @@ export const catalogWaySchema = z.object({
 	label: z.string(),
 	/** What it costs there: credits in cents, or gems. Null when not sold. */
 	price: z
-		.object({ amount: z.number(), currency: z.enum(["credits", "gems"]) })
+		.object({ amount: z.number(), currency: z.enum(SHOP_CURRENCIES) })
 		.nullable(),
 	source: z.enum(CATALOG_SOURCE_IDS),
 	state: z.enum(CATALOG_WAY_STATES),

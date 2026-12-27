@@ -1,4 +1,4 @@
-// The class models a first join downloads (titan-cosmetics/skin_offered.sp, titantf/titan#1690): only those in use on the
+// The class models a first join downloads (titan-cosmetics/skin_offered.sp, titantf/titan#1690): only those worn lately on the
 // server, and a player who does not have a left-out one gets the class model instead. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -20,18 +20,19 @@ const body = (source: string, head: string): string => {
 const OFFERED = read("titan-cosmetics", "skin_offered.sp");
 const VIEWERS = read("titan-cosmetics", "skin_viewers.sp");
 
-describe("a first join downloads the class models in use (#1690)", () => {
+describe("a first join downloads the class models worn lately (#1690)", () => {
 	test("every model of a statue or fitted skin goes through the choice", () => {
 		const statue = read("titan-cosmetics", "skin_statue.sp");
 		const fitted = read("titan-cosmetics", "skin_fitted.sp");
-		expect(statue).toContain(
-			"SkinOffered_Model(path, g_sStatueSkin[kind], c);"
-		);
-		expect(fitted).toContain("SkinOffered_Model(model, s_sSkin[kind], cls);");
+		expect(statue).toContain("SkinOffered_Model(path, g_sStatueSkin[kind], c)");
+		expect(fitted).toContain("SkinOffered_Model(model, s_sSkin[kind], cls)");
 		expect(statue).not.toContain("AddFileToDownloadsTable(path);");
+		expect(read("titan-cosmetics", "skin_tail.sp")).toContain(
+			"SkinOffered_Model(s_sModel, SKIN_FOX_TAIL, 0)"
+		);
 	});
 
-	test("the saved skins are read before the models are offered, and all are offered without them", () => {
+	test("the choice starts fresh before the models of a map are offered", () => {
 		const main = body(
 			read("titan-cosmetics", "skin.sp"),
 			"void Skin_OnMapStart()"
@@ -46,18 +47,27 @@ describe("a first join downloads the class models in use (#1690)", () => {
 		const first = statue.indexOf("SkinOffered_OnMapStart();");
 		expect(first).toBeGreaterThan(-1);
 		expect(first).toBeLessThan(statue.indexOf("SkinStatue_Precache(kind);"));
-		expect(body(OFFERED, "void SkinOffered_Model(")).toContain(
-			"if (!s_bKnown || slot == -1 || s_bUsed[slot][cls]"
+		expect(body(OFFERED, "bool SkinOffered_Model(")).toContain(
+			"if (hours == 0 || UsedLately(name, hours))"
 		);
 	});
 
-	test("a pick and every saved skin of a player count from the next map on", () => {
-		expect(read("titan-cosmetics", "globals.sp")).toContain(
-			"SkinOffered_Note(g_sSkins[client][i], i);"
-		);
+	test("a pick and a skin that a player has on count from the next map on", () => {
+		expect(
+			body(read("titan-cosmetics", "skin_apply.sp"), "void SkinApply_Resolve(")
+		).toContain("SkinOffered_OnWear(client, model, Skin_ClassIndex(client));");
 		expect(
 			body(read("titan-cosmetics", "skin.sp"), "void Skin_Set(")
 		).toContain("SkinOffered_Note(model, cls);");
+	});
+
+	test("gold and ice share a model: both materials come with it", () => {
+		expect(
+			body(
+				read("titan-cosmetics", "skin_statue.sp"),
+				"void SkinStatue_OnMapStart()"
+			)
+		).toContain("offered[STATUE_ICE] = offered[STATUE_GOLD];");
 	});
 
 	test("a left-out model is only sent to players whose launcher has it, the class model to the others", () => {

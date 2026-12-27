@@ -51,7 +51,7 @@ import { removeMedia } from "../media/uploads";
 import { drawnLook, dropDrawn } from "./avatar-look";
 
 /** What a profile holds about its picture (a lean read or a document). */
-export interface AvatarFields {
+interface AvatarFields {
 	avatar?: string | null;
 	avatarChoice?: {
 		act?: string | null;

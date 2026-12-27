@@ -92,6 +92,7 @@ void Today_Show(int client)
 		return;
 	}
 	PrintHintText(client, "Hey %N!\n%s", client, g_sTodayMessages[GetRandomInt(0, sizeof(g_sTodayMessages) - 1)]);
+	SettingsNew_Ask(client);
 	JSONObject feed = Today_Cached(client);
 	if (feed != null)
 	{
@@ -194,9 +195,25 @@ public void OnToday(int status, JSON body, const char[] error, any userid)
 	}
 }
 
-static void Today_Render(int client, JSONObject feed)
+/** The menu on screen again from row `first`, for the mark at Settings (settings_new.sp). Without a kept feed it stays. */
+void Today_Redraw(int client, int first)
 {
-	Menu menu = new Menu(Menu_Today, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	JSONObject feed = Today_Cached(client);
+	if (feed != null)
+	{
+		int kept = s_TodayFirst[client];
+		s_TodayFirst[client] = first;
+		Today_Render(client, feed, true);
+		s_TodayFirst[client] = kept;
+	}
+}
+
+/** `quiet`: without the contract sound, which the player just heard. */
+static void Today_Render(int client, JSONObject feed, bool quiet = false)
+{
+	SettingsNew_Leave(client);
+	Menu menu = new Menu(Menu_Today, MENU_ACTIONS_DEFAULT | MenuAction_Cancel | MenuAction_DisplayItem);
+	bool ring = false;
 	float hoursWeek = g_Player[client].weeklyHours;
 	float hoursMonth = 0.0;
 	char text[256];
@@ -275,7 +292,7 @@ static void Today_Render(int client, JSONObject feed)
 	if (held > 1)
 	{
 		Format(text, sizeof(text), "Your contracts (%d)", held); // each one is in its menu (#1858)
-		EmitSoundToClient(client, "ui/quest_alert.wav");
+		ring = !quiet;
 	}
 	else if (g_bApi && TitanAPI_GetString(client, "contracts.active.name", contract, sizeof(contract)) && contract[0] != '\0')
 	{
@@ -287,13 +304,17 @@ static void Today_Render(int client, JSONObject feed)
 		Titan_DurationToString(remaining < 0 ? -remaining : remaining, left, sizeof(left));
 		TitanMenu_Fit(fit, sizeof(fit), contract, TODAY_CONTRACT_WIDTH);
 		Format(text, sizeof(text), "%s (%s%s)", fit, remaining < 0 ? "overdue " : "", left);
-		EmitSoundToClient(client, "ui/quest_alert.wav");
+		ring = !quiet;
 	}
 	else
 	{
 		strcopy(text, sizeof(text), "ConTracker");
 	}
 	menu.AddItem("contracts", text);
+	if (ring)
+	{
+		EmitSoundToClient(client, "ui/quest_alert.wav");
+	}
 
 	// Happening now / upcoming (website events + boosts): the counts, their menus have the names
 	int now = Events_Count(client, Category_HappeningNow);
@@ -313,13 +334,16 @@ static void Today_Render(int client, JSONObject feed)
 	menu.AddItem("casino", "Arcade");
 	menu.AddItem("outpost", "Outpost");
 	menu.AddItem("plus", "Titan Plus");
-	menu.AddItem("settings", "Settings");
+	SettingsNew_Text(text, sizeof(text), "Settings", SettingsNew_HasAny(client));
+	menu.AddItem("settings", text);
 	menu.AddItem("commands", "Commands List");
 	menu.AddItem("profile", "Profile");
 	menu.ExitBackButton = true;
-	if (menu.DisplayAt(client, Lists_First(s_TodayFirst[client], menu.ItemCount), MENU_TIME_FOREVER))
+	int first = Lists_First(s_TodayFirst[client], menu.ItemCount);
+	if (menu.DisplayAt(client, first, MENU_TIME_FOREVER))
 	{
 		s_TodayMenu[client] = menu;
+		SettingsNew_Shown(client, SettingsView_Today, first);
 	}
 }
 
@@ -400,6 +424,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 		case MenuAction_Select:
 		{
 			char info[32];
+			SettingsNew_Closed(client);
 			menu.GetItem(item, info, sizeof(info));
 			s_TodayFirst[client] = menu.Selection;
 			if (StrEqual(info, "news")) FakeClientCommand(client, "sm_news");
@@ -426,6 +451,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 		}
 		case MenuAction_Cancel:
 		{
+			SettingsNew_Closed(client);
 			// Back from what a row opened shows this page again; closed is closed.
 			if (item == MenuCancel_Exit || item == MenuCancel_ExitBack)
 			{
@@ -435,6 +461,10 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 			{
 				FakeClientCommand(client, "sm_welcome");
 			}
+		}
+		case MenuAction_DisplayItem:
+		{
+			SettingsNew_Drawn(client, item);
 		}
 		case MenuAction_End:
 		{

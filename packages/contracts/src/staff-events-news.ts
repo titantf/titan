@@ -124,7 +124,12 @@ export type StaffPostFilter = StaffPostState | "all";
 export interface StaffPostRow {
 	/** The Discord announcement was sent. */
 	announced: boolean;
-	author: { id: string; name: string } | null;
+	author: {
+		avatar: string;
+		id: string;
+		name: string;
+		steamId: string;
+	} | null;
 	/** Public page (`/blog/:id`, `/patches/:number`). */
 	href: string;
 	id: string;

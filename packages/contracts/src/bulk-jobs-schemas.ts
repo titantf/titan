@@ -44,6 +44,9 @@ export const bulkDropSchema = z.object({
 });
 
 export const bulkJobSchema = z.object({
+	auto: z
+		.boolean()
+		.describe("Started by the player's own setting, not by a press"),
 	best: bulkDropSchema.nullable(),
 	createdAt: z.string(),
 	done: z.number().int(),
@@ -85,6 +88,7 @@ export const bulkDetailSchema = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("contracts"),
 		rewards: z.array(HubRewardSchema),
+		unpaid: z.array(z.string()).optional(),
 	}),
 	z.object({ kind: z.literal("lottery"), result: lotteryBatchResultSchema }),
 	z.object({ kind: z.literal("safe"), result: safeBatchResultSchema }),

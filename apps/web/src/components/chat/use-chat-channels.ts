@@ -4,6 +4,7 @@ import type { ChannelList, ChatChannel } from "@hype/contracts/chat";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 import { takeAccountReads } from "./chat-reads";
 
 /** Player counts move: the list refreshes this often while it is shown. */
@@ -25,7 +26,7 @@ export function useChatChannels(q = "", { enabled = true } = {}) {
 			return list;
 		},
 		queryKey: ["chat", "channels", q],
-		refetchInterval: CHANNELS_REFRESH_MS,
+		refetchInterval: livePoll(CHANNELS_REFRESH_MS),
 	});
 }
 

@@ -1,5 +1,6 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
+import { WantBlock } from "@/components/servers/interested/want-later";
 import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
@@ -20,7 +21,12 @@ import { MapRatingPanel } from "./map-rating";
 import { MapScreenshots } from "./map-screenshots";
 import { MapRotation, MapServers } from "./map-servers";
 import { MapVersions, OldVersionNotice } from "./map-versions";
-import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
+import {
+	hasPlayStats,
+	heroShots,
+	missionsMapOf,
+	pickJoinServer,
+} from "./view-model";
 
 /**
  * The map's page. Draws only what it is given: the map record and the
@@ -85,11 +91,12 @@ export function MapPage({
 							}
 						: null
 				}
-				missionsMap={detail.mode === "mvm" ? detail.name : null}
+				missionsMap={missionsMapOf(detail)}
 				playersNow={detail.playersNow}
 				serversNow={detail.serversNow}
 				workshopId={detail.workshopId}
 			/>
+			<WantBlock target={{ kind: "map", map: detail.name }} />
 			<OldVersionNotice detail={detail} />
 			{detail.description ? (
 				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">
@@ -119,7 +126,7 @@ export function MapPage({
 					<div className="min-w-0 space-y-4">{side}</div>
 				</div>
 			) : (
-				<div className="grid items-start gap-4 md:grid-cols-2">{side}</div>
+				side
 			)}
 			<MapScreenshots map={{ name: detail.name, title: detail.title }} />
 			<MapActivity byHour={detail.byHour} daily={detail.daily} />
@@ -130,7 +137,10 @@ export function MapPage({
 						<MapClasses byClass={detail.byClass} />
 						<MapTopPlayers players={detail.topPlayers} />
 						<div className="@2xl:col-span-2 @5xl:col-span-1 min-w-0">
-							<MapRecords records={detail.records} />
+							<MapRecords
+								missionsMap={missionsMapOf(detail)}
+								records={detail.records}
+							/>
 						</div>
 					</div>
 				</div>

@@ -56,7 +56,20 @@ const CLOSE_TWICE = `
 `;
 
 const pageOf = (id: string) => `/market/auctions/${id}`;
-const creditsOf = async (api: Api) => (await me(api)).balances.credits;
+
+/**
+ * The credits this auction holds of the player or took for good, in cents. Not
+ * the balance: walks beside this one buy things with the same players (#2875).
+ */
+async function spentOn(api: Api, id: string): Promise<number> {
+	const { body, status } = await api.get<{
+		items: { delta: number; href: string | null }[];
+	}>("/api/commerce/ledger?currency=credits&limit=100");
+	expect(status).toBe(200);
+	return body.items
+		.filter(({ href }) => href === pageOf(id))
+		.reduce((sum, { delta }) => sum - delta, 0);
+}
 
 /** As if the auction ends `left` milliseconds from now. */
 const endsIn = (id: string, left: number) =>
@@ -139,26 +152,24 @@ async function putUp(root: Screen): Promise<StaffAuction> {
 async function bidLowest(player: Screen, root: Screen, id: string) {
 	const { api, page, press } = player;
 	await page.goto(pageOf(id));
-	const had = await creditsOf(api);
 	const dialog = page.getByRole("dialog", { name: "Place a bid" });
 	await pressToOpen(player, page.getByRole("button", { name: BID }), dialog);
-	await press(dialog.getByRole("button", { name: PLACE }));
+	const place = dialog.getByRole("button", { name: PLACE });
+	// On the screen without scrolling the drawer (#2635).
+	await expect(place).toBeInViewport(SLOW);
+	await press(place);
 	await expect(page.getByText("You lead", { exact: true })).toBeVisible(SLOW);
 	const bid = (await auctionOf(root, id)).currentBid ?? 0;
 	expect(bid).toBeGreaterThanOrEqual(START);
 	// Held at once, and no more than the bid.
-	expect(await creditsOf(api)).toBe(had - bid);
+	expect(await spentOn(api, id)).toBe(bid);
 	return bid;
 }
 
 /** From the first bid to the won item. */
 async function sell(root: Screen, first: Screen, second: Screen) {
 	const { id } = await putUp(root);
-	const had = {
-		first: await creditsOf(first.api),
-		items: await owned(first.api),
-		second: await creditsOf(second.api),
-	};
+	const had = await owned(first.api);
 
 	const tile = first.page.locator(`a[href="${pageOf(id)}"]`).first();
 	await expect(async () => {
@@ -173,7 +184,7 @@ async function sell(root: Screen, first: Screen, second: Screen) {
 
 	expect(await bidLowest(second, root, id)).toBeGreaterThan(START);
 	// The bid that was beaten is back.
-	expect(await creditsOf(first.api)).toBe(had.first);
+	expect(await spentOn(first.api, id)).toBe(0);
 	await first.page.reload();
 	await expect(
 		first.page.getByText("You were outbid", { exact: true })
@@ -189,7 +200,7 @@ async function sell(root: Screen, first: Screen, second: Screen) {
 		first.page.getByText("the clock went back to 5:00").first()
 	).toBeVisible(SLOW);
 	await first.shoot("244-late-bid");
-	expect(await creditsOf(second.api)).toBe(had.second);
+	expect(await spentOn(second.api, id)).toBe(0);
 
 	endsIn(id, -1000);
 	const said = inDatabase("end an auction", CLOSE_TWICE, {
@@ -197,9 +208,9 @@ async function sell(root: Screen, first: Screen, second: Screen) {
 		KEY: "root",
 	});
 	expect(said).toContain("closed=sold,null");
-	expect(await owned(first.api)).toBe(had.items + 1);
-	expect(await creditsOf(first.api)).toBe(had.first - paid);
-	expect(await creditsOf(second.api)).toBe(had.second);
+	expect(await owned(first.api)).toBe(had + 1);
+	expect(await spentOn(first.api, id)).toBe(paid);
+	expect(await spentOn(second.api, id)).toBe(0);
 	await first.page.reload();
 	await expect(first.page.getByText("You won", { exact: true })).toBeVisible(
 		SLOW
@@ -221,7 +232,6 @@ async function cancel(root: Screen, player: Screen, itemId: string) {
 		startPrice: "1.00",
 		startsAt: null,
 	});
-	const had = await creditsOf(player.api);
 	await bidLowest(player, root, id);
 	await page.reload();
 	const sure = page.getByRole("alertdialog");
@@ -231,7 +241,7 @@ async function cancel(root: Screen, player: Screen, itemId: string) {
 	await shoot("244-cancel");
 	await press(sure.getByRole("button", { name: "Cancel auction" }));
 	await expect(rowOf(page, id)).toContainText("Cancelled", SLOW);
-	expect(await creditsOf(player.api)).toBe(had);
+	expect(await spentOn(player.api, id)).toBe(0);
 }
 
 /** One that starts tomorrow shows its start, and takes no bid until then. */
@@ -243,7 +253,6 @@ async function plan(root: Screen, player: Screen, itemId: string) {
 		startsAt: new Date(Date.now() + DAY_MS).toISOString(),
 	});
 	const { api, page, shoot } = player;
-	const had = await creditsOf(api);
 	await page.goto(pageOf(id));
 	await expect(page.getByText("Starts in", { exact: true })).toBeVisible(SLOW);
 	await expect(page.getByRole("button", { name: BID })).toHaveCount(0);
@@ -252,7 +261,7 @@ async function plan(root: Screen, player: Screen, itemId: string) {
 		amount: "5.00",
 	});
 	expect(refused.status).toBe(409);
-	expect(await creditsOf(api)).toBe(had);
+	expect(await spentOn(api, id)).toBe(0);
 	await write(root.api, "POST", `${STAFF_API}/${id}/cancel`, {});
 }
 

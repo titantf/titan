@@ -5,12 +5,18 @@ import type { EventItem } from "@hype/contracts/events";
 import {
 	applyRsvp,
 	connectUrlFor,
+	eventPerks,
+	eventPhase,
+	eventTimes,
+	eventWhen,
 	mergeUpcoming,
+	shownTags,
 	upcomingWindow,
 } from "./events";
 
 const event = (over: Partial<EventItem>): EventItem =>
 	({
+		allDay: false,
 		counts: { maybe: 0, no: 0, yes: 0 },
 		deleted: false,
 		endAt: null,
@@ -61,6 +67,95 @@ describe("mergeUpcoming", () => {
 		expect(
 			mergeUpcoming([{ id: "live" }], items, now).map((e) => e.id)
 		).toEqual(["a", "b"]);
+	});
+});
+
+describe("eventPhase", () => {
+	const christmas = event({
+		endAt: "2026-12-26T12:00:00.000Z",
+		// What the server said while it ran: the clock decides, not this.
+		live: true,
+		startAt: "2026-12-24T10:00:00.000Z",
+	});
+
+	test("starts, runs and ends by the clock", () => {
+		const at = (iso: string) => eventPhase(christmas, Date.parse(iso));
+		expect(at("2026-12-24T09:59:59.000Z")).toBe("upcoming");
+		expect(at("2026-12-24T10:00:00.000Z")).toBe("live");
+		expect(at("2026-12-26T12:00:00.000Z")).toBe("live");
+		expect(at("2026-12-26T12:00:01.000Z")).toBe("ended");
+		expect(at("2027-01-05T12:00:00.000Z")).toBe("ended");
+	});
+
+	test("an all-day event runs for 24 hours, one without an end is over once it began", () => {
+		const start = "2026-12-25T12:00:00.000Z";
+		const allDay = event({ allDay: true, endAt: start, startAt: start });
+		expect(eventPhase(allDay, Date.parse("2026-12-26T11:00:00.000Z"))).toBe(
+			"live"
+		);
+		expect(eventPhase(allDay, Date.parse("2026-12-26T12:01:00.000Z"))).toBe(
+			"ended"
+		);
+		expect(
+			eventPhase(
+				event({ endAt: null, startAt: start }),
+				Date.parse("2026-12-25T12:01:00.000Z")
+			)
+		).toBe("ended");
+	});
+});
+
+describe("event times", () => {
+	// Noon UTC: the same date in every zone a test runs in.
+	const start = "2026-12-25T12:00:00.000Z";
+	const allDay = event({ allDay: true, endAt: start, startAt: start });
+
+	test("an all-day event has its date and no hours", () => {
+		expect(eventTimes(allDay)).toEqual([
+			{ label: "All day", value: "Fri, Dec 25" },
+		]);
+		expect(eventWhen(allDay, Date.parse("2026-12-24T12:00:00.000Z"))).toBe(
+			"Fri, Dec 25, all day · in 1d"
+		);
+	});
+
+	test("other events have a start, and an end when they have one", () => {
+		const rows = (endAt: string | null) =>
+			eventTimes(event({ endAt, startAt: start })).map((r) => r.label);
+		expect(rows("2026-12-25T14:00:00.000Z")).toEqual(["Starts", "Ends"]);
+		expect(rows(null)).toEqual(["Starts"]);
+	});
+
+	test("the list says live or ended by the clock", () => {
+		const e = event({ endAt: "2026-12-25T14:00:00.000Z", startAt: start });
+		expect(eventWhen(e, Date.parse("2026-12-25T13:00:00.000Z"))).toBe(
+			"Live now"
+		);
+		expect(eventWhen(e, Date.parse("2026-12-25T15:00:00.000Z"))).toBe("Ended");
+	});
+});
+
+describe("what an event brings", () => {
+	const tags = ["Community", "boss-fight", "supply-x3", "agent-tags"];
+
+	test("codes are not shown as tags", () => {
+		expect(shownTags(tags)).toEqual(["Community"]);
+	});
+
+	test("they are lines that say what players get, before the boosts", () => {
+		expect(
+			eventPerks({
+				agentTags: { left: 40, total: 100 },
+				boosts: [{ id: "b", text: "Double XP" }],
+				event: { tags },
+			}).map((p) => p.text)
+		).toEqual([
+			"3x supply drops, supply chests and item boxes",
+			"Bosses attack Orange servers",
+			"A numbered name tag for the first 100 players, 40 of 100 left",
+			"Double XP",
+		]);
+		expect(eventPerks({ boosts: [], event: { tags: [] } })).toEqual([]);
 	});
 });
 

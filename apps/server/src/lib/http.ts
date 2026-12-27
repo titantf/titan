@@ -42,6 +42,7 @@ import {
 	scopeAllows,
 	skipsWebSession,
 } from "./session-reads";
+import { renewSession } from "./session-renewal";
 import { markStaffAudited, staffAuditTrail } from "./staff-audit";
 import { withShownRole } from "./staff-buttons";
 import { closedGateError, confirmCritical } from "./staff-gate";
@@ -159,17 +160,6 @@ export const withPlayerRights = <T extends { role?: string | null }>(
 	user: T
 ): T => ({ ...user, role: "user" });
 
-/** Better Auth would refresh this session now (`expiresAt - expiresIn + updateAge <= now`). */
-async function refreshDue(expiresAt: Date | string): Promise<boolean> {
-	const { sessionConfig } = await auth.$context;
-	return (
-		new Date(expiresAt).getTime() -
-			sessionConfig.expiresIn * 1000 +
-			sessionConfig.updateAge * 1000 <=
-		Date.now()
-	);
-}
-
 /** Revoke a scoped session that outlived its hard lifetime (best effort). */
 async function revokeSession(token: string | undefined): Promise<void> {
 	if (token) {
@@ -241,18 +231,15 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 		return next();
 	}
 	// Read without Better Auth's sliding refresh first: a scoped MOTD session
-	// must never be extended (§9.5). Ordinary sessions are then refreshed the
-	// way Better Auth would (once `updateAge` has passed).
-	let result = await auth.api.getSession({
+	// must never be extended (§9.5). Ordinary sessions are renewed after the
+	// handler (lib/session-renewal.ts).
+	const result = await auth.api.getSession({
 		headers: c.req.raw.headers,
 		query: { disableRefresh: true },
 	});
+	let renewable: Date | string | null = null;
 	if (result) {
 		const scope = (result.session as { scope?: string | null }).scope ?? null;
-		if (scope !== MOTD_SCOPE && (await refreshDue(result.session.expiresAt))) {
-			result =
-				(await auth.api.getSession({ headers: c.req.raw.headers })) ?? result;
-		}
 		if (scope === MOTD_SCOPE) {
 			if (motdSessionExpired(result.session)) {
 				await revokeSession(result.session.token);
@@ -266,6 +253,7 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 			}
 		}
 		const { session } = result;
+		renewable = scope === MOTD_SCOPE ? null : session.expiresAt;
 		const user = await actingUser(c, result.user, session.id);
 		identifyOnEvent(c, { session, user }, scope);
 		c.set("user", user);
@@ -278,7 +266,10 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 		c.set("profile", profile ?? null);
 	}
 	const gate = c.get("staffGate");
-	return withShownRole(gate && gateClosed(gate) ? gate.role : null, next);
+	await withShownRole(gate && gateClosed(gate) ? gate.role : null, next);
+	if (renewable) {
+		await renewSession(c, renewable);
+	}
 });
 
 /** 401 unless signed in. */
@@ -458,6 +449,7 @@ export {
 	CLIENT_IP_FORWARD_HEADER,
 	getClientIp,
 	memoryRateLimits,
+	publicReadLimit,
 	type RateLimitOptions,
 	rateLimit,
 } from "./rate-limit";

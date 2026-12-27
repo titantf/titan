@@ -97,8 +97,12 @@ export function ShopShelves({
 		newItems.length > 0 ? (
 			<NewShelf items={newItems} newIds={newIds} onInspect={onInspect} />
 		) : null;
-	// Something came since the last visit: the New shelf goes on top.
-	const newOnTop = newItems.some((item) => newIds.has(item.id));
+	// Something came since the last visit: the New shelf goes on top, from the
+	// start or not at all. What is new is known late when the page itself loads;
+	// moved then, the shelf pushed the deals away under the player's finger.
+	const [newOnTop] = useState(() =>
+		newItems.some((item) => newIds.has(item.id))
+	);
 	return (
 		<>
 			{front || query.isError ? null : <ShelvesSkeleton />}

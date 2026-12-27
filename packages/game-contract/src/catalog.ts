@@ -38,6 +38,8 @@ export const SNAPSHOT_SECTIONS = {
 	},
 	/** Active personal cheat codes of the player (store). */
 	cheats: { hotPaths: [], owner: "store", visibility: "private" },
+	/** Until when staff muted or gagged the player. */
+	comms: { hotPaths: [], owner: "server-admin", visibility: "private" },
 	community: {
 		hotPaths: ["community.contribution", "community.overtimePoints"],
 		owner: "challenges-contracts",
@@ -66,6 +68,8 @@ export const SNAPSHOT_SECTIONS = {
 	/** Own part of the group contracts of the server, team and party (#196). */
 	groupQuests: { hotPaths: [], owner: "quests-law", visibility: "private" },
 	inventory: { hotPaths: [], owner: "items", visibility: "private" },
+	/** What is left of the daily XP limit for finished missions (#2943). */
+	limits: { hotPaths: ["limits.*"], owner: "economy", visibility: "private" },
 	loadout: { hotPaths: [], owner: "items", visibility: "public" },
 	plus: { hotPaths: [], owner: "presentation-gamemodes", visibility: "public" },
 	profile: {

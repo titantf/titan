@@ -55,6 +55,13 @@ describe("player settings list", () => {
 		}
 	});
 
+	test("Snow/Fog is not a Christmas setting: it hides rain, leaves and fog too", () => {
+		const snow = LIST.find(({ key }) => key === "snow");
+		expect(snow).not.toHaveProperty("seasonal");
+		expect(snow?.description).toContain("rain, leaves and fog");
+		expect(snow?.description).not.toContain("Christmas");
+	});
+
 	test("choice values are unique, and the default is open to everyone", () => {
 		for (const setting of LIST) {
 			if (setting.type !== "choice") {

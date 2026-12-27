@@ -1,9 +1,9 @@
 // Slender Fortress boss profiles (titantf/titan#43): the numbered lists sf2.smx reads ("download", "mat_download",
-// "mod_download", "mod_precache", "sound_*"). The plugin reads "1", "2", ... and stops at the first gap, and a
+// "mod_download", "mod_precache", the "paths" of a sound). The plugin reads "1", "2", ... and stops at the first gap, and a
 // repeated number hides the later entry, so a list must be numbered 1..n. mat_download names a material without
 // extension (the plugin adds .vtf and .vmt), and a download names whole files (".dx80" alone is not one).
-// A file of a pack is one boss, by its outer name, and a helper ("companions") must be in the same pack or in core
-// (titantf/titan#2272, #2273).
+// A file of a pack is one boss, by its outer name, and a helper (the "bosses" of "companions") must be in the same pack or in core
+// (titantf/titan#2272, #2273). The names of the settings: sf2-profile-keys.test.ts.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,6 +20,7 @@ const LISTS = new Set([
 	"mat_download",
 	"mod_download",
 	"mod_precache",
+	"paths",
 ]);
 const MATERIAL_EXT = /\.(?:vmt|vtf)$/i;
 const BARE_VTX = /\.dx[89]0$/i;
@@ -33,6 +34,12 @@ const PACK = /\{([^{}]*)\}/g;
 const IN_VOTE = /"show_in_vote"\s+"1"/;
 const NEVER_PICKED = /"enable_random_selection"\s+"0"/;
 const COMMENT_LINES = /^\s*\/\/.*$/gm;
+/** The configs of the slender_ maps, and the pack one of them picks. */
+const MAPS = join(ROOT, "game/custom/hub/map-cfg/slender");
+const OWN_PACK = /^\s*sf2_boss_profile_pack(?:_default)?\s+"([^"]*)"/gm;
+/** A pack of profiles_packs.cfg by its key, with its settings. */
+const NAMED_PACK = /"([^"]+)"\s*\{([^{}]*)\}/g;
+const SHOWN_NAME = /"name"\s+"([^"]+)"/;
 
 interface List {
 	entries: { n: number; value: string }[];
@@ -93,18 +100,27 @@ const BOSS_FILES = [
 	.flatMap((m) => cfgFiles(join(PACKS, m[1] ?? "")))
 	.filter((file) => readCfg(file).trim());
 
+/** The folders of the packs in the vote. */
+const VOTED = [...readCfg(join(SF2, "profiles_packs.cfg")).matchAll(PACK)]
+	.map((m) => m[1] ?? "")
+	.filter((pack) => IN_VOTE.test(pack))
+	.map((pack) => ([...pack.matchAll(PACK_FILE)][0]?.[1] ?? "").toLowerCase());
+
 const PROFILE_LISTS = [
 	join(SF2, "profiles.cfg"),
 	...cfgFiles(join(SF2, "profiles")),
 ]
 	.flatMap(lists)
-	.filter((list) => LISTS.has(list.name) || list.name.startsWith("sound_"));
+	.filter((list) => LISTS.has(list.name));
 
 describe("Slender Fortress boss profile lists (#43)", () => {
 	test("the profiles have download lists", () => {
 		expect(
 			PROFILE_LISTS.filter((list) => list.name === "mod_download").length
 		).toBeGreaterThan(100);
+		expect(
+			PROFILE_LISTS.filter((list) => list.name === "paths").length
+		).toBeGreaterThan(1000);
 	});
 
 	test("every list is numbered 1..n", () => {
@@ -132,10 +148,15 @@ describe("Slender Fortress boss profile lists (#43)", () => {
 					`${packOf(file)}/${readCfg(file).match(BOSS)?.[1]?.toLowerCase()}`
 			)
 		);
-		const bad = BOSS_FILES.flatMap((file) =>
-			lists(file)
-				.filter((list) => list.name === "companions")
-				.flatMap((list) => list.entries)
+		const helpers = BOSS_FILES.map((file) => ({
+			file,
+			entries: lists(file)
+				.filter((list) => list.name === "bosses")
+				.flatMap((list) => list.entries),
+		}));
+		expect(helpers.flatMap((h) => h.entries).length).toBeGreaterThan(20);
+		const bad = helpers.flatMap(({ entries, file }) =>
+			entries
 				.filter(({ value }) =>
 					[packOf(file), "core"].every(
 						(pack) => !bosses.has(`${pack}/${value.toLowerCase()}`)
@@ -146,18 +167,36 @@ describe("Slender Fortress boss profile lists (#43)", () => {
 		expect(bad).toEqual([]);
 	});
 
+	test("a boss that brings helpers can be picked in every pack of the vote (#2772)", () => {
+		const leaders = BOSS_FILES.filter(
+			(file) =>
+				VOTED.includes(packOf(file)) &&
+				lists(file).some((list) => list.name === "bosses")
+		);
+		expect(leaders.length).toBeGreaterThan(9);
+		const bad = leaders
+			.filter((file) => NEVER_PICKED.test(readCfg(file)))
+			.map((file) => relative(PACKS, file).replaceAll("\\", "/"));
+		expect(bad).toEqual([]);
+	});
+
 	test("every pack in the vote has a boss that can be picked (#2300)", () => {
-		const voted = [...readCfg(join(SF2, "profiles_packs.cfg")).matchAll(PACK)]
-			.map((m) => m[1] ?? "")
-			.filter((pack) => IN_VOTE.test(pack))
-			.map((pack) => [...pack.matchAll(PACK_FILE)][0]?.[1] ?? "");
-		expect(voted.length).toBeGreaterThan(30);
-		const bad = voted.filter((pack) =>
-			BOSS_FILES.filter((file) => packOf(file) === pack.toLowerCase()).every(
-				(file) => NEVER_PICKED.test(readCfg(file))
+		expect(VOTED.length).toBeGreaterThan(30);
+		const bad = VOTED.filter((pack) =>
+			BOSS_FILES.filter((file) => packOf(file) === pack).every((file) =>
+				NEVER_PICKED.test(readCfg(file))
 			)
 		);
 		expect(bad).toEqual([]);
+	});
+
+	test("the boss of the Dr. Trager Ticket is on every map (#2435)", () => {
+		const file = BOSS_FILES.find(
+			(path) =>
+				packOf(path) === "core" && readCfg(path).match(BOSS)?.[1] === "drtrager"
+		);
+		expect(file).toBeDefined();
+		expect(readCfg(file ?? "")).toMatch(NEVER_PICKED);
 	});
 
 	test("mat_download names materials without extension", () => {
@@ -180,5 +219,22 @@ describe("Slender Fortress boss profile lists (#43)", () => {
 				.map((e) => `${list.file}: ${e.value}`)
 		);
 		expect(bad).toEqual([]);
+	});
+
+	test("a map picks a pack that is in the list, by a name of its own (#3035)", () => {
+		const names = new Map<string, string>();
+		for (const [, key = "", settings = ""] of readCfg(
+			join(SF2, "profiles_packs.cfg")
+		).matchAll(NAMED_PACK)) {
+			names.set(key, settings.match(SHOWN_NAME)?.[1] ?? "");
+		}
+		const shown = [...names.values()].filter((name) => name !== "");
+		expect(new Set(shown).size).toBe(shown.length);
+		const picked = readdirSync(MAPS).flatMap((file) =>
+			[...readCfg(join(MAPS, file)).matchAll(OWN_PACK)].map((m) => m[1] ?? "")
+		);
+		expect(picked.length).toBeGreaterThan(20);
+		// The chat names the pack: without a name it would say nothing.
+		expect(picked.filter((pack) => !names.get(pack))).toEqual([]);
 	});
 });

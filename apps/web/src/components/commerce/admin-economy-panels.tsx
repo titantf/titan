@@ -308,6 +308,7 @@ export function TopHoldersPanel({
 									className="flex-1"
 									name={h.name || "No name"}
 									size="sm"
+									steamId={h.steamId}
 									sub={h.country}
 								/>
 								<span className="font-medium tabular-nums">

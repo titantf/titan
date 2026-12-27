@@ -413,6 +413,6 @@ export const LOST_EFFECTS: readonly (readonly [number, string])[] = [
 	[126, "Wicked Wood"],
 	[402, "Winter Whiteout"],
 	[415, "Wispful Wings"],
-	[363, "Ãœber Blaze (BLU)"],
-	[362, "Ãœber Blaze (RED)"],
+	[363, "Über Blaze (BLU)"],
+	[362, "Über Blaze (RED)"],
 ];

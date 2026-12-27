@@ -1441,8 +1441,8 @@
 	}
 	"589" //Eureka Effect
 	{
-		"Construction rate decreased" "-6"	//700% Decreased Construction Rate
-		"metal_pickup_decreased"	"-6"	//700% Decreased Metal from Pickups and Dispensers
+		"Construction rate decreased" "0.3"	//70% Decreased Construction Rate. A multiplier: below 0 a hit undoes the building (#2901)
+		"metal_pickup_decreased"	"0.5"	//50% Decreased Metal from Pickups and Dispensers
 		"mod teleporter cost"	"-500"	//Build Teleporter, Get metal?
 		"gesture speed increase" "1000"
 		"provide on active" "1"

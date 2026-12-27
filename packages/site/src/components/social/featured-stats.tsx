@@ -213,6 +213,13 @@ export function FeaturedStatsShort({
 	}
 	const tiles = query.data?.tiles.slice(0, FEATURED_STATS_SHORT) ?? [];
 	return (
-		<FeaturedStatTiles className={cn("grid-cols-3", className)} tiles={tiles} />
+		<FeaturedStatTiles
+			// A long label or value takes room from the short ones beside it.
+			className={cn(
+				"grid-cols-[repeat(3,minmax(0,auto))] [&>div]:px-2",
+				className
+			)}
+			tiles={tiles}
+		/>
 	);
 }

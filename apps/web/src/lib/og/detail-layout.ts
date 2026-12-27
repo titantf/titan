@@ -82,24 +82,49 @@ export function detailTitleStep(title: string): TextStep {
 }
 
 /** Lines `text` takes in the title face, word by word like the card itself. */
-export function wrappedLines(text: string, size: number): number {
+export function wrappedLines(
+	text: string,
+	size: number,
+	column: number = DETAIL_TEXT
+): number {
 	const space = textWidth(" ", size);
 	let lines = 1;
 	let at = 0;
 	for (const word of text.split(" ")) {
 		const width = textWidth(word, size);
-		if (at > 0 && at + space + width > DETAIL_TEXT) {
+		if (at > 0 && at + space + width > column) {
 			lines += 1;
 			at = 0;
 		}
 		at += (at > 0 ? space : 0) + width;
 		// A word wider than the column goes on in the next line.
-		while (at > DETAIL_TEXT) {
+		while (at > column) {
 			lines += 1;
-			at -= DETAIL_TEXT;
+			at -= column;
 		}
 	}
 	return lines;
+}
+
+/** Each step's lines stay under 240px, the room between the date and the foot. */
+const EVENT_STEPS = [
+	[22, 72, 3],
+	[44, 56, 4],
+	[Number.POSITIVE_INFINITY, 46, 5],
+] as const;
+
+/**
+ * Title of an event card (event-card.tsx): 72px up to 22 characters, 56px up
+ * to 44, 46px beyond, and a size smaller while a word or a line would be cut.
+ */
+export function eventTitleStep(title: string, column: number): TextStep {
+	const { size } = stepFor(title, EVENT_STEPS);
+	const fits = ([, step, lines]: (typeof EVENT_STEPS)[number]) =>
+		title.split(" ").every((word) => textWidth(word, step) <= column) &&
+		wrappedLines(title, step, column) <= lines;
+	const hit =
+		EVENT_STEPS.find((step) => step[1] <= size && fits(step)) ?? EVENT_STEPS[2];
+	return { lines: hit[2], size: hit[1] };
 }
 
 /** Lines the title will take, to place the text under it. */

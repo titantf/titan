@@ -7,13 +7,13 @@ import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
 	ContractOfferModel,
-	ContractRunModel,
 	ContractTaskModel,
 	STAFF_CONTRACT_FILTER,
 } from "@hype/db";
 import { Hono } from "hono";
 
 import { type AppEnv, currentUser, requireUser } from "../../lib/http";
+import { myContracts } from "../../services/progression/my-contracts";
 
 interface TaskLean {
 	_id: mongoose.Types.ObjectId;
@@ -87,44 +87,7 @@ export const contractsRoutes = new Hono<AppEnv>()
 			.sort((a, b) => a.name.localeCompare(b.name));
 		return c.json({ items });
 	})
-	/** My accepted contracts (runs created by the game plugin) with per-run tasks. */
-	.get("/mine", requireUser, async (c) => {
-		const user = currentUser(c);
-		const runs = await ContractRunModel.find({ userId: user.id })
-			.sort({ createdAt: -1 })
-			.limit(50)
-			.populate<{
-				contractId: {
-					_id: mongoose.Types.ObjectId;
-					description?: string;
-					legacyId?: unknown;
-					name?: string;
-				} | null;
-			}>("contractId", { description: 1, legacyId: 1, name: 1 })
-			.lean();
-		const tasks = await ContractTaskModel.find({
-			runId: { $in: runs.map((r) => r._id) },
-		})
-			.sort({ _id: 1 })
-			.lean<TaskLean[]>();
-		const items = runs.map((run) => {
-			const runTasks = tasks
-				.filter((t) => String(t.runId) === String(run._id))
-				.map(toTask);
-			return {
-				acceptedAt: run.createdAt?.toISOString() ?? null,
-				completed:
-					runTasks.length > 0 && runTasks.every((t) => t.progress >= t.goal),
-				contract: run.contractId
-					? {
-							description: contractWords(run.contractId.description ?? ""),
-							id: String(run.contractId._id),
-							name: contractWords(run.contractId.name ?? "") || "Contract",
-						}
-					: null,
-				id: String(run._id),
-				tasks: runTasks,
-			};
-		});
-		return c.json({ items });
-	});
+	/** The contracts I hold: active, or finished and waiting for a claim. */
+	.get("/mine", requireUser, async (c) =>
+		c.json({ items: await myContracts(currentUser(c).id) })
+	);

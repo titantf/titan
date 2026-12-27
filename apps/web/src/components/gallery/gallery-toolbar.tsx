@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { ShuffleIcon } from "lucide-react";
 
-import { Num } from "@/components/core/num";
+import { FilterChip } from "@/components/site/filter-chip";
 import { PhoneFilters } from "@/components/site/phone-filters";
 
 import type { GalleryOrder } from "./types";
@@ -19,9 +19,6 @@ const ORDERS: { label: string; value: GalleryOrder }[] = [
 
 const isOrder = (value: unknown): value is GalleryOrder =>
 	ORDERS.some((o) => o.value === value);
-
-const CHIP =
-	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
 /** "All years" and each year with how many pictures it holds. */
 function YearChips({
@@ -42,25 +39,15 @@ function YearChips({
 			<legend className="sr-only">Year</legend>
 			{[["all", total] as const, ...list].map(([value, count]) => {
 				const picked = value === "all" ? year === null : year === value;
-				const label = value === "all" ? "All years" : value;
 				return (
-					<button
-						aria-pressed={picked}
-						className={cn(
-							CHIP,
-							picked
-								? "bg-brand text-brand-foreground"
-								: "bg-tint hover:bg-tint-strong"
-						)}
+					<FilterChip
+						count={count}
 						key={value}
 						onClick={() => onYearChange(value === "all" ? null : value)}
-						type="button"
+						pressed={picked}
 					>
-						<span>{label}</span>
-						<span className="text-xs tabular-nums opacity-80">
-							<Num value={count} />
-						</span>
-					</button>
+						{value === "all" ? "All years" : String(value)}
+					</FilterChip>
 				);
 			})}
 		</fieldset>

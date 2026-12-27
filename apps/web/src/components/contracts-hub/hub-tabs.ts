@@ -90,16 +90,19 @@ export const TAB_TITLE: Record<HeaderTab, string> = {
  * on the big tabs (where the banner says it) for search results only.
  */
 export const TAB_LINE: Record<HeaderTab, string> = {
-	campaign: "Long-running sets that count on their own.",
+	campaign:
+		"Long-running contract sets that count on their own while you play on our servers.",
 	community:
 		"One goal for everyone on our servers, new every week. Help and get paid.",
-	daily: "Drops while you play. Finish them for credits and XP.",
+	daily:
+		"Contracts that drop while you play on our servers. Finish them for credits and XP.",
 	elite:
 		"The hardest contracts on the board, for players who earned their rank.",
-	guild: "What your guild works on together this week, and what it pays.",
+	guild:
+		"The contracts your guild works on together this week, how far you are and what they pay.",
 	market:
 		"Take a contract from the Contract market, finish it in time, get paid.",
-	side: "Quick favours: little work, a short clock, paid when you claim.",
+	side: "Quick favours from the Contract board: little work, a short clock, paid when you claim.",
 	team: "Team Contracts start on a server during the match. Help your team win one and get paid.",
 };
 

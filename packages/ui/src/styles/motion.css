@@ -92,6 +92,19 @@
 	--shake-dur-b: 60ms;
 }
 
+/* The menus of menu-phone.css move with `!important` in a layer, which wins
+   over the rule in globals.css and lite.css, so these two stop here. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--panel-open-dur: 0.01ms;
+		--panel-close-dur: 0.01ms;
+	}
+}
+:root[data-lite] {
+	--panel-open-dur: 0.01ms;
+	--panel-close-dur: 0.01ms;
+}
+
 @layer components {
 	/* A surface that grows from its trigger. Base UI gives the popup its
 	   `--transform-origin`; the primitives set it with `origin-(...)`. */

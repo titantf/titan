@@ -3,7 +3,10 @@
 // a missed day resets it. AFK time, idle and community servers do not count.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import type { BattleStreak } from "@hype/contracts/progression";
+import {
+	type BattleStreak,
+	ROBOTS_PER_KILL,
+} from "@hype/contracts/progression";
 import {
 	GamePlayerSocialModel,
 	GamePlaytimeDayModel,
@@ -15,6 +18,7 @@ import { doc } from "../../../testing/docs";
 import { createSimServer, type SimServer } from "../testing/sim";
 import {
 	BATTLE_STREAK,
+	battleKills,
 	battleStreakGems,
 	battleStreakOf,
 	isBattleDay,
@@ -106,6 +110,16 @@ describe("rules", () => {
 		expect(isBattleDay({})).toBe(false);
 	});
 
+	test("robots count for a part of a kill, whole kills only", () => {
+		const robots = minKills * ROBOTS_PER_KILL;
+		expect(isBattleDay({ active: MIN_SECONDS, robots })).toBe(true);
+		expect(isBattleDay({ active: MIN_SECONDS, robots: robots - 1 })).toBe(
+			false
+		);
+		expect(battleKills({ kills: 2, robots: 3 * ROBOTS_PER_KILL - 1 })).toBe(4);
+		expect(battleKills(null)).toBe(0);
+	});
+
 	test("the reward grows with the days and stops at the cap", () => {
 		expect([1, 2, 7, 8].map(battleStreakGems)).toEqual([5, 10, 35, 35]);
 	});
@@ -129,6 +143,44 @@ describe("counting a day", () => {
 		play(sim);
 		await sim.flush();
 		expect((await streak()).days).toBe(1);
+		expect(await paid()).toEqual([["gems", 5]]);
+	});
+
+	test("an MvM player earns the day with robots only, paid once", async () => {
+		const sim = await connected();
+		await seedToday(MIN_SECONDS, 0);
+		const shoot = async (robots: number) => {
+			sim.counter(A, "stat:robotKills", robots);
+			sim.flushCounters(A);
+			await sim.flush({ duplicate: true });
+		};
+		await shoot(minKills * ROBOTS_PER_KILL - 1);
+		expect(await streak()).toMatchObject({
+			doneToday: false,
+			kills: minKills - 1,
+		});
+		expect(await paid()).toEqual([]);
+		await shoot(1);
+		expect(await streak()).toMatchObject({
+			days: 1,
+			doneToday: true,
+			kills: minKills,
+		});
+		await shoot(ROBOTS_PER_KILL);
+		expect(await paid()).toEqual([["gems", 5]]);
+	});
+
+	test("the play that comes after the robots counts the day too", async () => {
+		const sim = await connected();
+		await seedToday(MIN_SECONDS - 5, 0);
+		await GamePlaytimeDayModel.updateOne(
+			{ steamId: A },
+			{ $set: { robots: minKills * ROBOTS_PER_KILL } }
+		);
+		sim.counter(A, "playtime:red", 10);
+		sim.flushCounters(A);
+		await sim.flush();
+		expect(await streak()).toMatchObject({ days: 1, doneToday: true });
 		expect(await paid()).toEqual([["gems", 5]]);
 	});
 
@@ -257,6 +309,7 @@ describe("where it shows", () => {
 		expect(page).toContain(
 			`**${BATTLE_STREAK.minActiveMinutes} minutes** of play and **${minKills} kills**`
 		);
+		expect(page).toContain(`every **${ROBOTS_PER_KILL} robots**`);
 		expect(page).toContain(`**N × ${BATTLE_STREAK.gemsPerDay} gems**`);
 		const gems = [1, 2, 3, 4, 5, 6, 7].map(battleStreakGems).join(" | ");
 		expect(page).toContain(`| Gems | ${gems} |`);

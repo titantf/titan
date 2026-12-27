@@ -35,6 +35,11 @@ import type { Actor } from "./tickets";
 const OTHERS_MAX = 50;
 /** Lock rows expire on their own (TTL index on `rate_limits.resetAt`). */
 const LOCK_TTL_MS = 60_000;
+/**
+ * Every send of one player waits on one lock row, so a few quick sends must
+ * not use up the tries and answer 503 while the first one was saved.
+ */
+export const APPEAL_TX = { maxRetries: 20 };
 
 const statusView = (
 	a: Pick<AppealRow, "createdAt" | "number" | "status">
@@ -185,7 +190,7 @@ export async function createBanAppeal(
 			session
 		);
 		return { created: true, number };
-	});
+	}, APPEAL_TX);
 	if (result.created) {
 		alertStaff({
 			color: DISCORD_COLORS.created,

@@ -5,7 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, LockIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -88,6 +88,15 @@ function VoteForm({
 	poll: PollView;
 }) {
 	const [choice, setChoice] = useState<string | null>(null);
+	const form = useRef<HTMLFormElement>(null);
+	// An answer picked while the page was still loading counts too.
+	useEffect(() => {
+		const picked =
+			form.current?.querySelector<HTMLInputElement>("input:checked");
+		if (picked) {
+			setChoice(picked.value);
+		}
+	}, []);
 	return (
 		<form
 			className="space-y-2"
@@ -97,6 +106,7 @@ function VoteForm({
 					onVote(choice);
 				}
 			}}
+			ref={form}
 		>
 			<fieldset className="space-y-1.5">
 				<legend className="sr-only">{poll.question}</legend>

@@ -338,8 +338,6 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 	{
 		return;
 	}
-	char status[96];
-	char why[96];
 	if (Titan_IsMvM() && g_iSqSettled == 0)
 	{
 		if (event.GetInt("team") != g_iSqTeam)
@@ -352,24 +350,33 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 			g_bSqWaveOver = true;
 		}
 	}
-	int result = SideQuestKinds_Tick(false, status, sizeof(status), why, sizeof(why));
-	if (result != 0 && (g_iSqSettled != 0 || g_iSqKillsWinner != 0 || g_iSqKind == SQ_KIND_MONEY))
-	{
-		SideQuest_Finish(result, why, false);
-		return;
-	}
-	SideQuest_Finish(-1, "the round ended", false);
+	SideQuest_LastTick();
 }
 
-/** A stalemate ends the quest; one an event already decided keeps its result. */
+/**
+ * The last tick of a quest that the round ends: a goal met, or a clock that ran out, since the
+ * tick before still counts. A giant or buster gone with its wave is no kill: a kill is settled.
+ */
+static void SideQuest_LastTick()
+{
+	char status[160];
+	char why[96];
+	int result = SideQuestKinds_Tick(GetGameTime() >= g_flSqEndsAt, status, sizeof(status), why, sizeof(why));
+	bool robot = g_iSqKind == SQ_KIND_GIANT || g_iSqKind == SQ_KIND_BUSTER;
+	if (result == 0 || (robot && g_iSqSettled == 0))
+	{
+		result = -1;
+		strcopy(why, sizeof(why), "the round ended");
+	}
+	SideQuest_Finish(result, why, false);
+}
+
+/** A stalemate ends the quest; one already decided keeps its result. */
 public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	g_flSqGiantWaitUntil = 0.0;
-	if (g_iSqSettled != 0)
+	if (!SideQuest_IsActive())
 	{
-		char why[96];
-		strcopy(why, sizeof(why), g_sSqSettledWhy);
-		SideQuest_Finish(g_iSqSettled, why, false);
 		return;
 	}
 	if (g_iSqKind == SQ_KIND_SIMON)
@@ -377,9 +384,9 @@ public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadc
 		SideQuest_Finish(SQ_RESULT_OFF, "the round ended", false); // #1245: nobody lost
 		return;
 	}
-	if (SideQuestCoop_RoundOver("the round ended"))
+	if (g_iSqSettled == 0 && SideQuestCoop_RoundOver("the round ended"))
 	{
 		return;
 	}
-	SideQuest_Finish(-1, "the round ended", false);
+	SideQuest_LastTick();
 }

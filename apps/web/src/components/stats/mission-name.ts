@@ -1,4 +1,5 @@
 import { prettyMap } from "@/components/servers/rotation-model";
+import { fitTitle } from "@/lib/fit-title";
 
 interface NamedMission {
 	map: string;
@@ -18,4 +19,20 @@ export function mapThenMission({ map, name }: NamedMission): string {
 export function missionWithMap({ map, name }: NamedMission): string {
 	const mapName = prettyMap(map);
 	return mapName === name ? name : `${name} (${mapName})`;
+}
+
+/**
+ * The title of a mission's page: "Doe's Drill (Decoy): MvM records". The map
+ * is in it because many maps have a mission called "Expert" or "Advanced".
+ */
+export function missionTitle(
+	mission: NamedMission,
+	page: "records" | "run"
+): string {
+	const name = missionWithMap(mission);
+	return fitTitle(
+		`${name}: MvM ${page}`,
+		`${name}: MvM`,
+		`${mission.name}: MvM ${page}`
+	);
 }

@@ -190,18 +190,25 @@ function previewEffect(
  * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
  * text item's text, a site look as worn, a bounty head. Null for every other item.
  */
-function ownArt(
-	effect: EffectItem | undefined,
-	alt: string,
-	image: string | null | undefined,
-	quality: string | null | undefined
-): ReactElement | null {
+function ownArt({
+	alt,
+	effect,
+	image,
+	priority,
+	quality,
+}: {
+	alt: string;
+	effect: EffectItem | undefined;
+	image: string | null | undefined;
+	priority: boolean;
+	quality: string | null | undefined;
+}): ReactElement | null {
 	if (effect?.head) {
 		return <HeadArt label={alt} look={effect.head} />;
 	}
 	const look = siteFlairOfImage(image);
 	if (look) {
-		return <SiteLookArt id={look} name={alt} />;
+		return <SiteLookArt id={look} name={alt} priority={priority} />;
 	}
 	const tf2Look = tf2WardrobeOfImage(image);
 	if (tf2Look) {
@@ -280,7 +287,7 @@ function useItemArt({
 			</span>
 		);
 	}
-	const own = placed ?? ownArt(effect, alt, image, quality);
+	const own = placed ?? ownArt({ alt, effect, image, priority, quality });
 	if (own) {
 		return (
 			<span className={cn("block size-full select-none", className)}>

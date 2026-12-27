@@ -329,7 +329,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				return yield* marketFail(
 					409,
 					"SOLD",
-					"The item you were trying to purchase has already been purchased by someone else."
+					"This listing is gone: someone else bought it, or the seller removed it."
 				);
 			}
 			if (String(listing.sellerId) === String(actor.userId)) {
@@ -444,6 +444,10 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 export const buyListing = (actor: Actor, listingId: Id) =>
 	runPromise(buyListingEffect(actor, listingId));
 
+/** Removing a listing that ended while its page was open (#2963). */
+const ALREADY_SOLD = "Too late to remove it: this item was just sold.";
+const ALREADY_GONE = "This listing is already gone.";
+
 /** remove_listing.php: the seller cancels a listing; the item returns to their inventory. */
 export const removeListingEffect = Effect.fn("market.removeListing")(function* (
 	actor: Actor,
@@ -465,11 +469,17 @@ export const removeListingEffect = Effect.fn("market.removeListing")(function* (
 				).lean<ListingLean>()
 			);
 			if (!listing) {
-				return yield* marketFail(
-					404,
-					"NOT_FOUND",
-					"The item you were trying to unlist does not exist."
+				const sold = yield* fromPromise(() =>
+					MarketListingModel.exists({
+						_id: toObjectId(listingId),
+						sellerId: actor.userId,
+						status: "sold",
+					}).session(session)
 				);
+				if (sold) {
+					return yield* marketFail(409, "SOLD", ALREADY_SOLD);
+				}
+				return yield* marketFail(404, "NOT_FOUND", ALREADY_GONE);
 			}
 			yield* fromPromise(() =>
 				moveFromMarket(listing, actor, "unlisted", session)

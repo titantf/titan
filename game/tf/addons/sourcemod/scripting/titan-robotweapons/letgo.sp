@@ -33,6 +33,7 @@ public Action LetGo_Command(int client, int args)
 {
 	if (!RobotWeapons_IsHuman(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Players drop their weapon in the game.");
 		return Plugin_Handled;
 	}
 	if (Hold_IsOut(client))

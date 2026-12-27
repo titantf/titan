@@ -1,17 +1,45 @@
 // What the Home page picks (issue #570), pure and unit tested: the servers it
 // lists, the one "Join best server" dials and the picture it opens on.
+import { seedingTarget } from "@hype/contracts/servers-limits";
+
 import { seasonOn } from "./season";
-import { isFavoriteIn } from "./servers";
+import { isFavoriteIn, playedServer } from "./servers";
 import type { FavoriteServer, Server } from "./types";
 
 const players = (server: Server) => server.state?.players ?? 0;
+
+/** Seats nobody is on or loading into. */
+const freeSeats = ({ state }: Server) =>
+	state ? state.slots - state.players - (state.connecting ?? 0) : 0;
 
 /** Live, not password locked and with a free seat. */
 export const isJoinable = (server: Server) =>
 	server.live &&
 	server.state !== null &&
 	!server.state.locked &&
-	server.state.players < server.state.slots;
+	freeSeats(server) > 0;
+
+/** Only the seats kept for Titan+ and staff are free: others are sent away. */
+const onlyPlusSeats = (server: Server) =>
+	freeSeats(server) <= (server.state?.reserved ?? 0);
+
+/**
+ * The servers of `shown` worth waiting for others on (#1922): empty or nearly
+ * empty (fewer players than the map needs to get going), open to everybody,
+ * and not the one being played on.
+ */
+export function quietServers(
+	shown: readonly Server[],
+	playingOn: string | null | undefined
+): Server[] {
+	const mine = playedServer(shown, playingOn ?? "");
+	return shown.filter(
+		(server) =>
+			server !== mine &&
+			isJoinable(server) &&
+			players(server) < seedingTarget(server.state?.map ?? "")
+	);
+}
 
 /** Live servers for the Home list: favourites first, then the busiest. */
 export function topServers(
@@ -31,17 +59,19 @@ export function topServers(
 
 /**
  * Where "Join best server" goes: the joinable server with the most players,
- * a favourite winning a tie. Null when no server has a free seat.
+ * a favourite winning a tie. One with only Titan+ seats left comes after every
+ * server that is open to everybody, and only for a member (`plus`): the server
+ * turns others away. Null when no server has a seat for this player.
  */
 export function bestServer(
 	servers: readonly Server[],
-	favorites: readonly FavoriteServer[]
+	favorites: readonly FavoriteServer[],
+	plus: boolean
 ): Server | null {
+	const joinable = servers.filter(isJoinable);
+	const open = joinable.filter((server) => !onlyPlusSeats(server));
 	let best: Server | null = null;
-	for (const server of servers) {
-		if (!isJoinable(server)) {
-			continue;
-		}
+	for (const server of open.length > 0 || !plus ? open : joinable) {
 		if (
 			!best ||
 			players(server) > players(best) ||

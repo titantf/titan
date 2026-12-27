@@ -4,7 +4,7 @@ and a server with players gets one chat warning per map. Linux (a FIFO stands in
 
     python3 game/server/plugin_load_test.py
 """
-import contextlib, io, json, os, shutil, sys, tempfile, time, types, unittest
+import contextlib, io, json, os, re, shutil, sys, tempfile, time, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -169,6 +169,17 @@ class LoadTest(unittest.TestCase):
         self.assertIn("staged, not loaded yet: 2 plugin files from 1 pulls", load.status(self.a))
         shutil.rmtree(os.path.join(self.root, "sourcemod", "logs"))
         self.assertIn("unknown", load.status(self.a))
+
+
+class MvmPluginsTest(unittest.TestCase):
+    def test_a_missing_mvm_plugin_is_reported(self):
+        """The MvM plugins of setup.sh are the ones titan-server looks for (#2633): a release never adds a plugin."""
+        with open(os.path.join(HERE, "setup.sh"), encoding="utf-8") as f:
+            lines = re.findall(r"^\[\[ \$TITAN_GAMEMODES == mvm \]\] && own\+=\(([^)]*)\)", f.read(), re.M)
+        rules = os.path.join(HERE, "..", "tf", "addons", "sourcemod", "scripting", "titan-server", "plugin-rules.sp")
+        with open(rules, encoding="utf-8") as f:
+            known = re.search(r"s_RulesMvm\[\]\[\] = \{(.*?)\};", f.read(), re.S).group(1)
+        self.assertEqual(sorted(re.findall(r'"([^"]+)\.smx"', known)), sorted(" ".join(lines).split()))
 
 
 if __name__ == "__main__":

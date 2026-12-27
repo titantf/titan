@@ -14,6 +14,8 @@ export const QUEUE_FRESH_MS = 90_000;
 export interface QueueServer {
 	/** The server listed everyone on it: a player not in `playing` is not there. */
 	complete: boolean;
+	/** People still loading in, without names: they may hold a kept place. */
+	connecting: number;
 	connectUrl: string;
 	/** Seats nobody holds: people, joiners and Titan+ seats taken off. */
 	free: number;
@@ -27,6 +29,8 @@ export interface QueueServer {
 	people: number;
 	/** SteamID64 of the people on it. */
 	playing: ReadonlySet<string>;
+	/** Only the seats for Titan+ and staff are left; others are sent away. */
+	plusOnly: boolean;
 }
 
 export interface QueueRow {
@@ -86,10 +90,20 @@ function seatsOf(
 	for (const server of servers.values()) {
 		seats.set(server.id, { free: server.free, people: server.people, server });
 	}
+	// `free` is without the seats of people who load in. Kept places come off
+	// after those: a matched player who loads in takes one seat, not two.
+	const loading = new Map(
+		[...servers.values()].map((server) => [server.id, server.connecting])
+	);
 	for (const row of rows) {
 		const seat = seats.get(row.serverId ?? "");
 		if (seat && holdsSeat(row, servers, now)) {
-			seat.free -= 1;
+			const left = loading.get(seat.server.id) ?? 0;
+			if (left > 0) {
+				loading.set(seat.server.id, left - 1);
+			} else {
+				seat.free -= 1;
+			}
 			seat.people += 1;
 		}
 	}
@@ -283,11 +297,15 @@ export function waitingInfo(
 	};
 }
 
-/** What became of a kept place; null: still on the way. */
+/**
+ * What became of a kept place; null: still on the way. `plus`: the player may
+ * take the seats kept for Titan+ and staff.
+ */
 export function matchEnd(
 	row: QueueRow,
 	servers: Servers,
-	now: Date
+	now: Date,
+	plus: boolean
 ): "arrived" | "expired" | "lost" | null {
 	const server = servers.get(row.serverId ?? "");
 	if (server?.playing.has(row.steamId)) {
@@ -298,8 +316,10 @@ export function matchEnd(
 	}
 	// Full only counts when the server named everyone on it: a list that runs
 	// behind may miss the player who took the last seat.
-	const full = server?.packed === true && server.complete;
-	return !server || full ? "lost" : null;
+	// Somebody who is loading in may be this player, who then has a seat.
+	const full =
+		server?.packed || (server?.plusOnly && server.connecting === 0 && !plus);
+	return !server || (full && server.complete) ? "lost" : null;
 }
 
 /** The server they queued for with a game on where the player is already. */

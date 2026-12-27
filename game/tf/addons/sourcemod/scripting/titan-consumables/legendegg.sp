@@ -18,8 +18,8 @@
 #define LEGEND_EGG_PREFIX "Item_LegendEgg"
 #define LEGEND_EGG_EVENT_LEN 80
 
-static int s_iLegendEggUser;                      // userid of the egg whose neutral legend is coming (0 = none)
-static char s_sLegendEggEvent[LEGEND_EGG_EVENT_LEN]; // its consume, refunded when the legend never comes
+static int s_iLegendEggUser[MAXPLAYERS + 1];                      // userid of a player whose neutral legend is coming (0 = none)
+static char s_sLegendEggEvent[MAXPLAYERS + 1][LEGEND_EGG_EVENT_LEN]; // its consume, refunded when the legend never comes
 
 /** The roster slot (1-7) of a Legend Egg function; 0 when `fn` is not one. */
 int LegendEgg_Slot(const char[] fn)
@@ -146,8 +146,8 @@ bool LegendEgg_Apply(int client, const char[] fn, const char[] eventId)
 		return false;
 	}
 	// A robot server's legend is out now; a normal server's bot joins in a moment.
-	s_iLegendEggUser = GetClientUserId(client);
-	strcopy(s_sLegendEggEvent, sizeof(s_sLegendEggEvent), eventId);
+	s_iLegendEggUser[client] = GetClientUserId(client);
+	strcopy(s_sLegendEggEvent[client], sizeof(s_sLegendEggEvent[]), eventId);
 
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
@@ -159,21 +159,21 @@ bool LegendEgg_Apply(int client, const char[] fn, const char[] eventId)
 /** titan-legends: the neutral legend of an egg never came: give the egg back. */
 public void TitanLegends_OnEggFailed(int userid, int slot)
 {
-	if (userid == 0 || userid != s_iLegendEggUser)
-	{
-		return;
-	}
-	s_iLegendEggUser = 0;
 	int client = GetClientOfUserId(userid);
-	char fn[24];
-	Format(fn, sizeof(fn), "%s%d", LEGEND_EGG_PREFIX, slot);
 	if (client == 0 || !IsClientInGame(client))
 	{
-		LogMessage("Legend Egg: the legend of slot %d never came and its user left: no refund (consume %s)", slot, s_sLegendEggEvent);
+		LogMessage("Legend Egg: the legend of slot %d never came and its user left: no refund", slot);
 		return;
 	}
-	LogMessage("Legend Egg: the legend of slot %d never came: refund of %L's consume %s", slot, client, s_sLegendEggEvent);
-	Results_Undelivered(client, s_sLegendEggEvent, fn);
+	if (userid != s_iLegendEggUser[client])
+	{
+		return;
+	}
+	s_iLegendEggUser[client] = 0;
+	char fn[24];
+	Format(fn, sizeof(fn), "%s%d", LEGEND_EGG_PREFIX, slot);
+	LogMessage("Legend Egg: the legend of slot %d never came: refund of %L's consume %s", slot, client, s_sLegendEggEvent[client]);
+	Results_Undelivered(client, s_sLegendEggEvent[client], fn);
 }
 
 /** Short name of a result for the server log. */

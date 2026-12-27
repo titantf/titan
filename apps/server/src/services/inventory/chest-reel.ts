@@ -8,10 +8,9 @@ import { StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
 import { CHEST_UPGRADE_THRESHOLD, toItemDefView } from "./catalog";
-import { chestDropFilter } from "./chests";
+import { chestDropFilter, rollsNextRarity } from "./chests";
 import { InventoryError } from "./errors";
 import { type Id, loadOwned, type Owner } from "./items";
-import { rollsRarity } from "./time-capsule";
 
 /** Tiles in one reel. The web lands the real result near the end of the strip. */
 export const REEL_TILES = 40;
@@ -51,10 +50,8 @@ export async function chestReel(
 	if (!base) {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
 	}
-	// Only plain chests can roll the next rarity (seasonal chests have a fixed pool).
-	const rare = rollsRarity(chest.function)
-		? chestDropFilter(chest, true)
-		: null;
+	// A seasonal chest has a fixed pool and a Legendary one no next rarity.
+	const rare = rollsNextRarity(chest) ? chestDropFilter(chest, true) : null;
 	let upgrades = 0;
 	if (rare) {
 		for (let tile = 0; tile < REEL_TILES; tile += 1) {

@@ -5,6 +5,8 @@
 // Styles: .xmas-reward* in xmas-season.css.
 import { onCircle, Sitter, useUid } from "./reward-art-kit";
 import { Tf2Bulb, Tf2LightDefs, Tf2Wire, tf2Tone } from "./tf2-lights";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /** Santa hat flair: cranberry felt, a floppy tip, fur brim, a sprig of holly. */
 export function SantaHatArt({ className }: { className?: string }) {

@@ -11,6 +11,7 @@ export default function SupplyOrdersPage() {
 	return (
 		<RequireSignIn
 			callbackURL="/supply/orders"
+			description="Sign in with Steam to see your Supply Store orders."
 			nav={<PurchasesNav />}
 			title="Supply orders"
 		>

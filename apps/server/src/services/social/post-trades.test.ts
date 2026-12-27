@@ -74,7 +74,7 @@ describe("a trade of titan items", () => {
 			{
 				closed: true,
 				has: { list: [], more: 0 },
-				href: "/market/posts",
+				href: "/outpost?kind=titan",
 				id,
 				wants: { list: [], more: 0 },
 			},

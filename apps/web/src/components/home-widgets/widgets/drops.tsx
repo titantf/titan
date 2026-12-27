@@ -72,6 +72,7 @@ function DropLine({ row }: { row: DropRow }) {
 				href="/drops"
 			>
 				<ItemTile
+					beside="name"
 					className="cursor-[inherit]"
 					item={{ ...item, gift: row.gift, serial: row.serial }}
 					size={36}

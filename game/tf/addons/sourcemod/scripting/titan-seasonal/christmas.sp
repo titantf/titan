@@ -411,7 +411,7 @@ public Action Command_Christmas(int client, int args)
 	{
 		s_iPreviewUntil = GetTime() + XM_PREVIEW;
 		s_iWordsRetryAt = 0;
-		LogMessage("Christmas: preview started by %L for %d s", client, XM_PREVIEW);
+		LogAction(client, -1, "\"%L\" started the Christmas preview for %d s", client, XM_PREVIEW);
 		Christmas_Check(); // now, not with the timer: an empty server sleeps
 		Christmas_Where(text, sizeof(text));
 		Seasonal_Reply(client, "Christmas preview for %d minutes, %s: %s (sm_christmas stop ends it).", XM_PREVIEW / 60,
@@ -423,7 +423,7 @@ public Action Command_Christmas(int client, int args)
 		bool day = s_cvChristmas.BoolValue && XM_Active(GetTime());
 		s_iPreviewUntil = 0;
 		s_bWordsStopped = true;
-		LogMessage("Christmas: stopped by %L", client);
+		LogAction(client, -1, "\"%L\" stopped the Christmas words", client);
 		Christmas_TakeDown("stopped");
 		Seasonal_Reply(client, day ? "The words are down until the next map (titan_christmas 0 keeps them off)." : "The preview is over.");
 		return Plugin_Handled;

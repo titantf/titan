@@ -27,7 +27,7 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SAMPLE_PROFILE_SESSIONS } from "@/components/social/social-samples";
 import type { ProfileSession } from "@/components/social/types";
-import { missionMapHref } from "@/components/stats/mission-times";
+import { missionMapHref } from "@/components/stats/mission-path";
 import { api } from "@/lib/api-client";
 
 /** "1h 05m" / "12m" / "40s". */

@@ -16,9 +16,9 @@ import {
 	muted,
 	oneLine,
 } from "./card-parts";
+import { eventTitleStep } from "./detail-layout";
 import { Frame, PAD, PanelMark } from "./frame";
 import { picture } from "./images";
-import type { TextStep } from "./layout";
 import { clampText, dayOf } from "./text";
 import { COLORS, FONT, OG_REVALIDATE, OG_SIZE } from "./theme";
 
@@ -104,15 +104,6 @@ export async function loadEvent(
 	}
 	return eventCard(detail);
 }
-
-/** Event title: 72px up to 22 characters, 58px up to 44, 46px beyond; three lines at most. */
-const titleStep = (title: string): TextStep => {
-	const n = [...title].length;
-	if (n <= 22) {
-		return { lines: 2, size: 72 };
-	}
-	return n <= 44 ? { lines: 3, size: 58 } : { lines: 3, size: 46 };
-};
 
 function CalendarPage({ day, month }: { day: string; month: string }) {
 	return (
@@ -203,7 +194,7 @@ export function EventCard({
 				{title ? (
 					<Heading
 						lineHeight={1.02}
-						step={titleStep(title)}
+						step={eventTitleStep(title, TEXT_WIDTH)}
 						text={title}
 						width={TEXT_WIDTH}
 					/>

@@ -6,10 +6,11 @@ import {
 	InventoryItemModel,
 	ItemHistoryModel,
 	NotificationModel,
+	PostModel,
 	SecretSantaParcelModel,
 } from "@hype/db";
 
-import { cancelEvent } from "./cancel";
+import { cancelEvent, returnWrappedParcels } from "./cancel";
 import type { SantaActor } from "./common";
 import { autoDeliver, openParcel } from "./delivery";
 import { finalMatch } from "./matching";
@@ -19,6 +20,7 @@ import {
 	codeOf,
 	dec,
 	give,
+	holdUp,
 	inCycleOrder,
 	inOrder,
 	inventoryOf,
@@ -30,6 +32,7 @@ import {
 	wipe,
 	wrapOne,
 } from "./test-helpers";
+import { buildState } from "./views";
 
 setupSantaDb();
 beforeEach(wipe);
@@ -124,6 +127,71 @@ describe("opening day", () => {
 		});
 		expect((await census()).size).toBe(3);
 	});
+
+	test("a delivered gift is never called opened: notice, page and feed", async () => {
+		const { event, players } = await matchedEvent(3);
+		await finalMatch(event._id, dec(24, 23));
+		const [a, b] = (await inCycleOrder(players)) as [SantaActor, SantaActor];
+		await openParcel(b, dec(25));
+		const after = new Date(Date.UTC(2027, 0, 24));
+		await autoDeliver(event._id, after);
+		const titleFor = async (who: SantaActor) =>
+			(
+				await NotificationModel.findOne({
+					recipientId: who.userId,
+					type: "santa.gift_opened",
+				}).lean()
+			)?.title;
+		expect(await titleFor(a)).toBe("Secret Santa: your gift was opened");
+		expect(await titleFor(b)).toBe("Secret Santa: your gift was delivered");
+		expect((await buildState(a, after)).viewer?.outgoing).toMatchObject({
+			autoDelivered: false,
+			state: "opened",
+		});
+		expect((await buildState(b, after)).viewer?.outgoing).toMatchObject({
+			autoDelivered: true,
+			state: "opened",
+		});
+		const posts = await PostModel.find({ kind: "santa_opened" }).lean();
+		expect(posts.map(({ authorId }) => String(authorId))).toEqual([b.userId]);
+	});
+
+	test("one gift that fails holds up no other and is tried again", async () => {
+		const { event, players } = await matchedEvent(4);
+		await finalMatch(event._id, dec(24, 23));
+		const [a, b, c] = (await inCycleOrder(players)) as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		// `a`'s gift lost its recipient, and neither it nor `b`'s can move.
+		await SecretSantaParcelModel.updateOne(
+			{ santaId: a.userId },
+			{ $unset: { recipientId: 1 } }
+		);
+		const release = [await holdUp(a), await holdUp(b)];
+		const after = new Date(Date.UTC(2027, 0, 24));
+		expect(await autoDeliver(event._id, after)).toEqual({
+			delivered: 2,
+			failed: 2,
+		});
+		expect((await loadEvent()).deliveredAt ?? null).toBeNull();
+		expect(
+			await SecretSantaParcelModel.countDocuments({ state: "wrapped" })
+		).toBe(2);
+		await inOrder(release, (free) => free());
+		const later = new Date(Date.UTC(2027, 0, 24, 0, 1));
+		expect(await autoDeliver(event._id, later)).toEqual({
+			delivered: 1,
+			failed: 0,
+		});
+		expect((await loadEvent()).deliveredAt).toEqual(later);
+		// `a` has the gift from the last player and their own one back.
+		expect(await inventoryOf(a)).toHaveLength(2);
+		expect(await inventoryOf(b)).toHaveLength(0);
+		expect(await inventoryOf(c)).toHaveLength(1);
+		expect((await census()).size).toBe(4);
+	});
 });
 
 describe("cancel", () => {
@@ -157,6 +225,29 @@ describe("cancel", () => {
 			returned: 0,
 		});
 		expect(await finalMatch(event._id, dec(24, 23))).toBeNull();
+	});
+
+	test("one gift that cannot go back holds up no other", async () => {
+		const { event, players } = await openEvent(2);
+		const [a, b] = players as [SantaActor, SantaActor];
+		const rowsA = await wrapOne(a);
+		const rowsB = await wrapOne(b);
+		const free = await holdUp(a);
+		expect(await cancelEvent(event._id, "Test reason", dec(16))).toEqual({
+			cancelled: true,
+			returned: 1,
+		});
+		expect(await inventoryOf(b)).toEqual(rowsB);
+		expect(await returnWrappedParcels(event._id, dec(16))).toEqual({
+			failed: 1,
+			returned: 0,
+		});
+		await free();
+		expect(await returnWrappedParcels(event._id, dec(16))).toEqual({
+			failed: 0,
+			returned: 1,
+		});
+		expect(await inventoryOf(a)).toEqual(rowsA);
 	});
 
 	test("not once parcels can be opened", async () => {

@@ -95,6 +95,22 @@ const robots = rule((filter) =>
 		: null
 );
 
+/** Another mode instead of one that no server runs. */
+const inMode = (from: string, to: string): Change =>
+	rule((filter) =>
+		filter.gamemodes?.any?.includes(from)
+			? {
+					...filter,
+					gamemodes: {
+						...filter.gamemodes,
+						any: filter.gamemodes.any.map((mode) =>
+							mode === from ? to : mode
+						),
+					},
+				}
+			: null
+	);
+
 const onMap = (from: string, to: string): Change =>
 	rule((filter) =>
 		filter.maps?.any?.some((map) => map.pattern === from)
@@ -234,6 +250,23 @@ export const CONTRACT_FITS: readonly ContractFit[] = [
 			"description",
 			"Deal Boss Damage in a Round",
 			"Deal 2,500 Boss Damage in a Round"
+		),
+	}),
+];
+
+/**
+ * Tasks of a mode that no server runs any more (#2910). The step stays the same
+ * row, so whoever holds it keeps the points they have.
+ */
+export const CONTRACT_FITS_RETIRED_MODES: readonly ContractFit[] = [
+	...fits("challenges", {
+		"6b17f60bc0fdef37b6a6e855": both(
+			set(
+				"name",
+				"Deflect Projectiles in MvM Uberupgrades",
+				"Deflect Projectiles in MvM"
+			),
+			inMode("*uberupgrades", "*mvm*")
 		),
 	}),
 ];

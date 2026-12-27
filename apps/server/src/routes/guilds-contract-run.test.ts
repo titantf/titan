@@ -1,6 +1,7 @@
 // HTTP tests for the tasks on a picked guild contract (#1655): each member
-// reads their own progress, and only this week's answer carries it.
-import { describe, expect, test } from "bun:test";
+// reads their own progress, and only this week's answer carries it. The page
+// reads the roster and the contracts once (#1459).
+import { describe, expect, spyOn, test } from "bun:test";
 
 import {
 	call,
@@ -11,13 +12,20 @@ import {
 } from "./guilds-test-kit";
 
 const { WEEK_MS, weekStart } = await import("@hype/contracts/guilds-week");
-const { pickGuildContract } = await import("../services/guilds/contracts");
+const { guildContractWeek, pickGuildContract } = await import(
+	"../services/guilds/contracts"
+);
+const { barsFrom, pointsOf, rosterOf, toDtos, weekRow } = await import(
+	"../services/guilds/contract-bars"
+);
+const { oid } = await import("../services/guilds/guards");
 
 const {
 	ContractModel,
 	ContractRunModel,
 	ContractTaskModel,
 	GuildContractWeekModel,
+	GuildMemberModel,
 } = db;
 
 registerGuildTestDb();
@@ -95,5 +103,70 @@ describe("the tasks of a picked contract", () => {
 			{ $set: { weekStart: new Date(pickedAt - WEEK_MS) } }
 		);
 		expect(await read(member, "contracts/last-week")).toEqual([]);
+	});
+
+	test("shared reads give the same answer as separate ones (#1459)", async () => {
+		const { guild, member, officer } = await crew();
+		const contract = await ContractModel.create({
+			enabled: true,
+			name: "One task",
+		});
+		const id = String(contract._id);
+		const task = { contractId: id, description: "Kills", goal: 10 };
+		await ContractTaskModel.create(task);
+		const now = Date.now();
+		const pickedAt = weekStart(now);
+		// Past the wait of a new member, so the run counts.
+		await GuildMemberModel.updateMany(
+			{ guildId: guild.id },
+			{ $set: { joinedAt: new Date(pickedAt - WEEK_MS) } }
+		);
+		await pickGuildContract(officer, guild.tag, id, pickedAt);
+		const run = await ContractRunModel.create({
+			acceptedAt: new Date(pickedAt),
+			contractId: id,
+			status: "active",
+			steamId: member.steamId,
+			userId: member.id,
+		});
+		await ContractTaskModel.create({ ...task, progress: 5, runId: run._id });
+
+		const contracts = spyOn(ContractModel, "find");
+		const members = spyOn(GuildMemberModel, "find");
+		const tasks = spyOn(ContractTaskModel, "find");
+		const shared = await guildContractWeek(guild.tag, member.id, now);
+		const rosters = members.mock.calls.filter((args) =>
+			JSON.stringify(args).includes('"guildId":"')
+		);
+		// Tasks: the contract's own, those of the counted runs, the viewer's.
+		const reads = [
+			contracts.mock.calls.length,
+			rosters.length,
+			tasks.mock.calls.length,
+		];
+		for (const spy of [contracts, members, tasks]) {
+			spy.mockRestore();
+		}
+		expect(reads).toEqual([1, 1, 3]);
+
+		const week = await weekRow(oid(guild.id), pickedAt);
+		if (!week) {
+			throw new Error("the pick made no week");
+		}
+		const raw = await pointsOf(week, now + 1);
+		const separate = await toDtos(week, barsFrom(week, raw), {
+			nowMs: now,
+			raw,
+			roster: await rosterOf(week.guildId),
+			viewerId: member.id,
+		});
+		expect(separate[0]?.mine?.raw).toBeGreaterThan(0);
+		expect(separate[0]?.members).toHaveLength(3);
+		expect(JSON.stringify(shared.contracts)).toBe(
+			JSON.stringify(
+				separate.map((dto, i) => ({ ...dto, run: shared.contracts[i]?.run }))
+			)
+		);
+		expect(seen(shared.contracts[0]?.run)).toEqual(["active", "Kills 5/10"]);
 	});
 });

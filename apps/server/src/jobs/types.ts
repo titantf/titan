@@ -21,13 +21,36 @@ export interface JobContext {
 	name: string;
 	/** Aborted when the lock timeout elapses: check it in long loops. */
 	signal: AbortSignal;
+	/**
+	 * The scheduled time a cron run is for: long before `startedAt` when the
+	 * run makes up a missed one (`Job.catchUp`). Not set for other triggers.
+	 */
+	slot?: Date;
 	startedAt: Date;
 	trigger: JobTrigger;
 }
 
 export interface Job {
+	/**
+	 * Daily and weekly jobs that pay or reset: a scheduled run that was missed,
+	 * cut off or failed is made up for within minutes, not at the next slot
+	 * (./catch-up.ts). The job must have its effect once however often it runs.
+	 */
+	catchUp?: boolean;
 	/** Unique, kebab-case. Also the URL segment for POST /api/jobs/:name/run. */
 	name: string;
+	/**
+	 * Start at second 0 of the scheduled minute, not at the job's own second
+	 * (./spread.ts): only for jobs that open or close something for players at
+	 * an exact time. All of them ask the database at the same moment.
+	 */
+	onTheMinute?: boolean;
+	/**
+	 * What staff read when a run did a part of its work and `failed` in its
+	 * result is above 0 (./part-failed.ts), at most once a day: plain words, no
+	 * player ids, and whether it tries again. Log the reason where it fails.
+	 */
+	partFailed?: string;
 	/**
 	 * Run the slot again when a shutdown (each deploy) cut its run off, instead
 	 * of waiting for the next slot (`resumeRuns`, ./runner.ts): for jobs that
@@ -44,11 +67,20 @@ export interface Job {
 	runOnStart?: boolean;
 	/**
 	 * 5/6-field cron expression, evaluated in UTC. For jobs the queue runs at
-	 * exact times this is the slow backstop sweep.
+	 * exact times this is the slow backstop sweep. With 5 fields a run starts up
+	 * to 59 seconds into the minute (./spread.ts), except with `onTheMinute`.
 	 */
 	schedule: string;
-	/** Lock duration / soft timeout. Default 10 minutes. */
+	/**
+	 * Lock duration / soft timeout. Default 10 minutes. A run that is still
+	 * busy then counts as failed, also when it returns early on `ctx.signal`.
+	 */
 	timeoutMs?: number;
+	/**
+	 * Works until `timeoutMs` on purpose, and the next run goes on where this
+	 * one stopped: such a run is a success.
+	 */
+	untilLimit?: boolean;
 }
 
 /** Identity helper for typed job definitions. */

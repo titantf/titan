@@ -20,6 +20,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 #   gh workflow run e2e-one.yml --ref main -f suite=challenge  (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=pets       (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=touch      (windows on an iPad, in WebKit)
 #   gh workflow run e2e-one.yml --ref main -f suite=extension  (with screenshots)
 # A change that is not pushed yet, as in try.yml (it says how to make the blob):
 #   gh workflow run e2e-one.yml --ref main -f suite=journeys -f grep="its list" -f patch=<base commit>:<blob>
@@ -30,7 +31,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, staff, pets, in-game, desktop, extension]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, staff, pets, touch, in-game, desktop, extension]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -97,7 +98,7 @@ jobs:
         run: bash scripts/ci/apply-patch.sh "$PATCH"
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof", "staff", "pets"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof", "staff", "pets", "touch"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -126,7 +127,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Install Chromium for Playwright
         working-directory: apps/web
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium ${{ inputs.suite == 'touch' && 'webkit' || '' }}
       - name: Build, seed, serve, run Playwright
         env:
           E2E_WEBPERF_RUNS: "1"
@@ -195,6 +196,8 @@ jobs:
               fi ;;
             pets)
               E2E_PETS=1 bun run test:e2e -- --project pets "${args[@]}" ;;
+            touch)
+              E2E_TOUCH=1 bun run test:e2e -- --project touch "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac

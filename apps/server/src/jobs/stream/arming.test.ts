@@ -32,7 +32,7 @@ const { contractOverdueAt } = await import(
 );
 const { triggerRules } = await import("./triggers");
 const { jobs } = await import("../registry");
-const { scheduleIntervalMs } = await import("../status");
+const { scheduleIntervalMs } = await import("../interval");
 const { queueRows } = await import("../test-helpers");
 
 type ArmRule = import("./arming").ArmRule;

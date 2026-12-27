@@ -20,6 +20,12 @@ import type { LiveState } from "./types";
 const latest = (a: Date | null, b: Date): Date =>
 	a && new Date(a).getTime() > b.getTime() ? a : b;
 
+/** Looks in a row that must count nobody before the people are gone. */
+const EMPTY_LOOKS = 2;
+
+const hasPeople = (doc: LiveState) =>
+	doc.players > 0 || doc.connecting > 0 || doc.playerList.length > 0;
+
 /** The server answered A2S_INFO (and A2S_PLAYER when it was asked). */
 export function applyA2sAnswer(
 	doc: LiveState,
@@ -34,14 +40,21 @@ export function applyA2sAnswer(
 ): LiveState {
 	const stamp = a2sStamp(now);
 	const lastAnswer = doc.a2s.answeredAt;
-	doc.a2s = { answeredAt: now, error: "", polledAt: now, rttMs: answer.rttMs };
+	const { info } = answer;
+	const empty = info.players > info.bots ? 0 : (doc.a2s.empty ?? 0) + 1;
+	doc.a2s = {
+		answeredAt: now,
+		empty,
+		error: "",
+		polledAt: now,
+		rttMs: answer.rttMs,
+	};
 	doc.misses = 0;
 	doc.lastSeenAt = latest(doc.lastSeenAt, now);
 	if (!doc.online) {
 		doc.online = true;
 		doc.since = now;
 	}
-	const { info } = answer;
 	if (info.map !== doc.map && doc.map !== "") {
 		// New map seen by A2S first: the old map's round state is void. The
 		// reset is stamped with the last answer that still showed the old map,
@@ -61,6 +74,13 @@ export function applyA2sAnswer(
 	doc.locked = info.locked;
 	doc.gameVersion = info.version;
 	doc.stamps.info = stamp;
+
+	if (empty > 0 && empty < EMPTY_LOOKS && hasPeople(doc)) {
+		// A full server can count nobody for a moment while it changes map. One
+		// such answer would free every seat for the queue (#2202), so the people
+		// stay until the next look says the same.
+		return doc;
+	}
 
 	const pluginList = pluginListFresh(doc, now);
 	// Our own target on the server is a real player to A2S, but nobody who

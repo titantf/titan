@@ -11,6 +11,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { JoinLink } from "@/components/servers/join-link";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -65,12 +66,12 @@ export default async function ServerPage({
 				actions={
 					<>
 						{s.ip && s.status === "active" ? (
-							<a
+							<JoinLink
 								className={buttonVariants({ size: "sm", variant: "outline" })}
 								href={steamConnectUrl(s.ip)}
 							>
 								<PlayIcon /> Connect
-							</a>
+							</JoinLink>
 						) : null}
 						{res.data.canEdit ? (
 							<Link

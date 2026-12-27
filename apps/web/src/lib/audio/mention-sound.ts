@@ -160,7 +160,14 @@ const playFile = (
 	start(ctx, sound).catch(() => undefined);
 };
 
-/** Makes the audio output inside the player's first press on the page. */
+/**
+ * How long after the first press the audio output is made. Starting it holds
+ * the page for a fifth of a second on a phone, so the press shows its result
+ * first (#2533). Browsers let a page start sound any time after a press.
+ */
+export const WAKE_AFTER_MS = 300;
+
+/** Makes the audio output, once the player pressed something on the page. */
 function wake(): void {
 	if (context || typeof AudioContext === "undefined") {
 		return;
@@ -203,8 +210,13 @@ export const checkAfterCount = (): void => check(COUNT_QUIET_MS);
 export function listenForMentions(): () => void {
 	const stop = new AbortController();
 	const { signal } = stop;
-	window.addEventListener("click", wake, { capture: true, signal });
-	window.addEventListener("keydown", wake, { capture: true, signal });
+	let waking: ReturnType<typeof setTimeout> | undefined;
+	const pressed = () => {
+		waking ??= setTimeout(wake, WAKE_AFTER_MS);
+	};
+	signal.addEventListener("abort", () => clearTimeout(waking));
+	window.addEventListener("click", pressed, { capture: true, signal });
+	window.addEventListener("keydown", pressed, { capture: true, signal });
 	if (typeof BroadcastChannel !== "undefined") {
 		const channel = new BroadcastChannel(LIVE_CHANNEL_NAME);
 		channel.addEventListener("message", ({ data }) => {

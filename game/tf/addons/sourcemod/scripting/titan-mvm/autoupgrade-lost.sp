@@ -168,7 +168,8 @@ static void AutoLost_Pay(int client, int class, ArrayList has, bool weapons, Los
 /** Gives the price of upgrades back: TF2 counts it as not spent. */
 void AutoLost_Cash(int client, int cash)
 {
-	int after = Cash_Sum(AutoUpgrade_Cash(client), cash);
+	int before = AutoUpgrade_Cash(client);
+	int after = Cash_Sum(before, cash);
 	char text[48];
 	FormatEx(text, sizeof(text), "self.RemoveCurrency(%d)", -cash);
 	SetVariantString(text);
@@ -177,6 +178,7 @@ void AutoLost_Cash(int client, int cash)
 	{
 		SetEntProp(client, Prop_Send, "m_nCurrency", after); // past TF2's own limit
 	}
+	ScaleSpend_OnRefund(client, before, after);
 }
 
 /** Where TF2 has the list of what the player bought, Address_Null for nowhere. `populator` is the entity that sends it. */

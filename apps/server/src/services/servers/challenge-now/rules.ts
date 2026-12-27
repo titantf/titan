@@ -97,7 +97,7 @@ export function isOn(
 }
 
 /** What is on there now, by its real names. */
-function placeNow(server: ChallengeServer): Place {
+export function placeNow(server: ChallengeServer): Place {
 	const map =
 		server.maps.find((name) => isOn(server, name, null)) ?? server.map;
 	return {
@@ -109,6 +109,10 @@ function placeNow(server: ChallengeServer): Place {
 		modes: server.modesOn(map),
 	};
 }
+
+/** Does what is on there now count for the target? */
+export const runsNow = (server: ChallengeServer, target: PlaceTarget) =>
+	placeFits(target, placeNow(server));
 
 /** The mission a target asks for by name, else null. */
 const askedMission = (target: PlaceTarget, place: Place) =>
@@ -136,8 +140,7 @@ export const placesOf = (
 /** Can some server run it, once it is free? */
 export const canRun = (servers: Servers, target: PlaceTarget): boolean =>
 	[...servers.values()].some(
-		(server) =>
-			placeFits(target, placeNow(server)) || placesOf(server, target).length > 0
+		(server) => runsNow(server, target) || placesOf(server, target).length > 0
 	);
 
 /** The nearest first; one without a ping counts as a middling one. */
@@ -176,8 +179,7 @@ export function chooseServer(
 			serverId: server.id,
 		};
 	};
-	const onNow = (server: ChallengeServer) =>
-		placeFits(target, placeNow(server));
+	const onNow = (server: ChallengeServer) => runsNow(server, target);
 
 	// Their own party's server, then one where people play it already. Neither
 	// is changed, so nothing is kept.
@@ -386,6 +388,5 @@ export const playingIt = <S extends ChallengeServer>(
 	steamId: string
 ): S | null =>
 	[...servers.values()].find(
-		(server) =>
-			server.playing.has(steamId) && placeFits(target, placeNow(server))
+		(server) => server.playing.has(steamId) && runsNow(server, target)
 	) ?? null;

@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
 import { LiveStatus } from "@/components/live/live-status";
+import { announceJoin } from "@/components/servers/announce-join";
 import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
@@ -73,7 +74,7 @@ export function ServerLobby({
 
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
-		if (connect && CONNECT_RE.test(connect)) {
+		if (connect && CONNECT_RE.test(connect) && announceJoin()) {
 			window.location.href = steamConnectUrl(connect);
 		}
 	}, [connect]);

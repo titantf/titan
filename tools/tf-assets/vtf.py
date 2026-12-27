@@ -7,10 +7,11 @@ Needs Pillow (its DDS decoder reads the DXT blocks).
 """
 
 import io
+import math
 import os
 import struct
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 _HIGH_RES = b"\x30\x00\x00"
 _ENVMAP = 0x4000
@@ -28,6 +29,10 @@ _FORMATS = {
     15: ("DXT5", None),
     16: ("BGRX", 32),  # BGRX8888
 }
+# A lossy WebP that far from the texture (PSNR in dB) looks the same on screen.
+_LOOKS_THE_SAME = 40
+# A picture that packs under this without loss is left without loss.
+_SMALL = 30_000
 _BLOCK_BYTES = {"DXT1": 8, "DXT3": 16, "DXT5": 16}
 
 
@@ -166,10 +171,42 @@ def unsaved(png):
     return [path for path in (png, os.path.splitext(png)[0] + ".webp") if not os.path.exists(path)]
 
 
+def _distance(image, other):
+    """How near two pictures' colours are, in dB (PSNR); more is nearer."""
+    apart = ImageStat.Stat(ImageChops.difference(image.convert("RGB"), other.convert("RGB")))
+    error = sum(apart.sum2) / sum(apart.count)
+    return 10 * math.log10(255**2 / error) if error else math.inf
+
+
+def webp(image):
+    """The image as WebP. Exact: the shaders read the colours under alpha 0
+    too, and alpha is always kept as it is. A large picture loses what nobody
+    can see when that saves a fifth of it; the flames of one hat were 695 KB
+    without loss (#2490)."""
+
+    def packed(**options):
+        out = io.BytesIO()
+        image.save(out, "WEBP", exact=True, **options)
+        return out.getvalue()
+
+    whole = packed(lossless=True)
+    if len(whole) < _SMALL:
+        return whole
+    for quality in (88, 93, 97):
+        small = packed(quality=quality, alpha_quality=100, method=6)
+        if len(small) >= 0.8 * len(whole):
+            break
+        with Image.open(io.BytesIO(small)) as seen:
+            if _distance(image, seen) >= _LOOKS_THE_SAME:
+                return small
+    return whole
+
+
 def save(image, path):
-    """Writes the image without loss, as PNG or WebP by the path's ending. The
-    WebP is exact: the shaders read the colours under alpha 0 too."""
+    """Writes the image as PNG, without loss, or as WebP (see webp), by the
+    path's ending."""
     if path.endswith(".webp"):
-        image.save(path, "WEBP", lossless=True, exact=True)
+        with open(path, "wb") as handle:
+            handle.write(webp(image))
     else:
         image.save(path, "PNG", optimize=True)

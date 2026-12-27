@@ -133,6 +133,14 @@ native bool TitanAPI_EmitEx(int client, const char[] type, JSONObject payload, T
                             char[] eventIdOut, int eventIdLen);                 // returns '<installId>:<seq>'
 native bool TitanAPI_EmitWithCallback(int client, const char[] type, JSONObject payload,
                           TitanEmitFlags flags, TitanResultCallback callback, any data = 0);
+// An event that still gets its last numbers: it is saved at once and sent `holdSeconds` later, so a crash
+// or restart before that does not lose it (it then goes with what it has). TitanAPI_ReleaseHeld gives it its
+// final payload and sends it now; false when it was sent already. Never for immediate events. Other events of
+// the same player (or, without a player, of the same type) wait behind it. Newer than some titan-api builds:
+// check GetFeatureStatus(FeatureType_Native, "TitanAPI_EmitHeld") before the call.
+native bool TitanAPI_EmitHeld(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, int holdSeconds,
+                              char[] eventIdOut, int eventIdLen, TitanResultCallback callback, any data = 0);
+native bool TitanAPI_ReleaseHeld(const char[] eventId, JSONObject payload);
 native void TitanAPI_FlushNow();
 // Send the events that are ready at the next worker tick (within about 1 s) instead of
 // waiting for the 5 s debounce. Unlike FlushNow it does not flush the hot counters, and
@@ -243,6 +251,8 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_Emit");
 	MarkNativeAsOptional("TitanAPI_EmitEx");
 	MarkNativeAsOptional("TitanAPI_EmitWithCallback");
+	MarkNativeAsOptional("TitanAPI_EmitHeld");
+	MarkNativeAsOptional("TitanAPI_ReleaseHeld");
 	MarkNativeAsOptional("TitanAPI_FlushNow");
 	MarkNativeAsOptional("TitanAPI_RequestFlush");
 	MarkNativeAsOptional("TitanAPI_SetWaitText");

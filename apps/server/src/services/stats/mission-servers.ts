@@ -11,6 +11,7 @@ import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { serverLabel } from "../chat/server-names";
 import { serverRegion } from "../servers/format";
 import { cached, STALE_MS } from "./cache";
+import { WITH_PAGE } from "./mission-run-item";
 
 const NAMES_CACHE_MS = 60_000;
 const CHOICES_CACHE_MS = 10 * 60_000;
@@ -60,14 +61,21 @@ export const runServers = (): Promise<Map<string, MissionRunServer>> =>
 		STALE_MS
 	);
 
-/** The servers with a finished run, by name. */
-export const playedServers = (): Promise<{ id: string; name: string }[]> =>
+/**
+ * The servers with a finished run that has a page, by name. The ones with only
+ * runs that do not count are left out, unless `invalid` asks for those too.
+ */
+export const playedServers = (
+	invalid = false
+): Promise<{ id: string; name: string }[]> =>
 	cached(
-		"mission-runs:played-servers",
+		`mission-runs:played-servers:${invalid}`,
 		CHOICES_CACHE_MS,
 		async () => {
 			const [ids, servers] = await Promise.all([
 				NovusMissionCompletionModel.distinct("serverId", {
+					...WITH_PAGE,
+					...(invalid ? {} : { invalid: null }),
 					serverId: { $type: "objectId" },
 				}),
 				runServers(),

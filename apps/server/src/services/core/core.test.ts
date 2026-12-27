@@ -188,7 +188,7 @@ describe("notifications", () => {
 		).toBe("/forum/thread/5#comment9");
 		expect(
 			linkFor({ payload: { parameters: "77" }, title: "Coinflip #77 won" })
-		).toBe("/casino/coinflips/77");
+		).toBe("/arcade/coinflips/77");
 		expect(
 			linkFor({ payload: { parameters: "<script>" }, title: "x" })
 		).toBeNull();

@@ -4,7 +4,7 @@
 import type { Quality } from "./item-spec";
 
 /** TF2's Unique yellow, the colour of every item that is not special. */
-export const TF2_UNIQUE = "#e7b53b";
+export const TF2_UNIQUE = "#ffd700";
 
 /** TF2's own item colours, by quality. */
 export const QUALITY_COLOR: Readonly<Record<Quality, string>> = {

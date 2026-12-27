@@ -9,10 +9,13 @@
 // `accrual.petActiveAt` is the note ./pet-perks.ts reads: last seen playing
 // with a pet, and `accrual.petActiveId` which one. One AFK second in a report
 // takes both away.
+//
+// The same minutes count for contracts that ask for play with a pet (#2592).
 import { petFoodAfter, petHunger } from "@hype/contracts/pets/care";
 import { petLevel } from "@hype/contracts/pets/perks";
 import { GamePlayerStateModel, type mongoose } from "@hype/db";
 
+import { countPetTask } from "../../challenges/pet-tasks";
 import { changePet } from "../../inventory/item-gateway-pet";
 import type { PetRow } from "../../inventory/pets/views";
 import { activeSecondsOf } from "../../welcome-boost/start";
@@ -46,13 +49,19 @@ async function stopPerks(ctx: EventCtx, steamId: string): Promise<void> {
 	);
 }
 
-/** Count the seconds of one report; returns the whole minutes it filled. */
+/** The whole minutes a report filled, and when the last of them was full. */
+interface TakenMinutes {
+	filledAt: Date;
+	minutes: number;
+}
+
+/** Count the seconds of one report. */
 async function takeMinutes(
 	ctx: EventCtx,
 	{ petId, steamId }: { petId: mongoose.Types.ObjectId; steamId: string },
 	seconds: { active: number; afk: number },
 	window: { from: Date; to: Date }
-): Promise<number> {
+): Promise<TakenMinutes> {
 	const state = await GamePlayerStateModel.findOne(
 		{ steamId },
 		{ accrual: 1 },
@@ -84,7 +93,13 @@ async function takeMinutes(
 		},
 		{ session: ctx.session, upsert: true }
 	);
-	return Math.floor(total / MINUTE);
+	// The seconds left over were played after the last full minute.
+	const end = Math.min(window.to.getTime(), now);
+	const start = Math.min(window.from.getTime(), end);
+	return {
+		filledAt: new Date(Math.max(start, end - (total % MINUTE) * 1000)),
+		minutes: Math.floor(total / MINUTE),
+	};
 }
 
 /** The pet after `minutes` of play; the game hears of it when it matters. */
@@ -131,7 +146,7 @@ export async function countPetPlay(
 		await stopPerks(ctx, steamId);
 		return;
 	}
-	const minutes = await takeMinutes(
+	const { filledAt, minutes } = await takeMinutes(
 		ctx,
 		{ petId: row._id, steamId },
 		{ active, afk },
@@ -141,6 +156,9 @@ export async function countPetPlay(
 		return;
 	}
 	const pet = await growPet(ctx, { steamId, userId }, row, minutes);
+	// The report comes up to 15 seconds after the minute: one played before a
+	// Campaign ended still counts there, one played before it opened does not.
+	await countPetTask(ctx, "pet_play", { amount: minutes, countsAt: filledAt });
 	if (afk === 0) {
 		await petPresent(
 			ctx,

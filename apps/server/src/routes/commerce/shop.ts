@@ -8,6 +8,8 @@ import {
 	giftRequestSchema,
 	itemRefSchema,
 	ownedItemsSchema,
+	type PricedBuyRequest,
+	pricedBuyRequestSchema,
 	purchaseResultSchema,
 	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
@@ -21,7 +23,7 @@ import {
 	shopBundlesSchema,
 } from "@hype/contracts/shop-bundles";
 import { shopFrontSchema } from "@hype/contracts/shop-front";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import {
@@ -100,6 +102,13 @@ const PRICE_CHANGED: RouteError[] = [{ code: "PRICE_CHANGED", status: 409 }];
 
 /** Never made, switched off, or an item in it is no longer sold. */
 const BUNDLE_GONE: RouteError[] = [{ code: "BUNDLE_NOT_FOUND", status: 404 }];
+
+/** An EXP pack or a cheat code, never for more gems than the buyer saw. */
+const buyForGems = (
+	c: Context<AppEnv>,
+	buy: typeof buyExpPack,
+	{ amount, expectedPrice, itemId }: PricedBuyRequest
+) => buy(currentUser(c).id, itemId, requestKey(c), amount, expectedPrice);
 
 export const shopRoutes = new Hono<AppEnv>()
 	/** GET /shop/items?category&kind&search&order=1..10&page&limit (load_shop_items.php). */
@@ -242,19 +251,26 @@ export const shopRoutes = new Hono<AppEnv>()
 			return c.json(deals);
 		}
 	)
-	/** POST /shop/buy { amount?, expectedPrice?, itemId } (buy_item.php). */
 	.post(
 		"/shop/buy",
-		purchased("Buy copies of one shop item with credits", PRICE_CHANGED),
+		purchased("Buy copies of one item, in its currency", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
 		validate("json", shopBuyRequestSchema),
 		async (c) => {
-			const { amount, expectedPrice, itemId } = c.req.valid("json");
+			const b = c.req.valid("json");
 			const { id, role } = currentUser(c);
 			return c.json(
-				await buyItem(id, itemId, requestKey(c), expectedPrice, amount, role)
+				await buyItem(
+					id,
+					b.itemId,
+					requestKey(c),
+					b.expectedPrice,
+					b.amount,
+					role,
+					b.currency
+				)
 			);
 		}
 	)
@@ -338,10 +354,10 @@ export const shopRoutes = new Hono<AppEnv>()
 			return c.json({ ...res, cart: await getCart(user.id) });
 		}
 	)
-	/** POST /cart/checkout { expectedTotal?, recipientId? } (checkout_cart.php). */
+	/** POST /cart/checkout: `cartCheckoutRequestSchema` (checkout_cart.php). */
 	.post(
 		"/cart/checkout",
-		purchased("Pay the whole cart with credits (optionally as a gift)", [
+		purchased("Pay the whole cart, in each item's currency, or gift it", [
 			...PRICE_CHANGED,
 			...VOUCHER_REFUSED,
 		]),
@@ -359,7 +375,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					requestKey(c),
 					b.recipientId,
 					b.offFeed,
-					b.expectedTotal
+					b.expectedTotal,
+					b.expectedOther
 				)
 			);
 		}
@@ -421,19 +438,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		requireUser,
 		purchaseLimit,
 		idempotent(),
-		validate("json", shopBuyRequestSchema),
-		async (c) => {
-			const { amount, expectedPrice, itemId } = c.req.valid("json");
-			return c.json(
-				await buyExpPack(
-					currentUser(c).id,
-					itemId,
-					requestKey(c),
-					amount,
-					expectedPrice
-				)
-			);
-		}
+		validate("json", pricedBuyRequestSchema),
+		async (c) => c.json(await buyForGems(c, buyExpPack, c.req.valid("json")))
 	)
 	/** POST /cheatcodes/buy { amount?, itemId } (gems, like EXP packs; used in game only). */
 	.post(
@@ -442,19 +448,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		requireUser,
 		purchaseLimit,
 		idempotent(),
-		validate("json", shopBuyRequestSchema),
-		async (c) => {
-			const { amount, expectedPrice, itemId } = c.req.valid("json");
-			return c.json(
-				await buyCheatCode(
-					currentUser(c).id,
-					itemId,
-					requestKey(c),
-					amount,
-					expectedPrice
-				)
-			);
-		}
+		validate("json", pricedBuyRequestSchema),
+		async (c) => c.json(await buyForGems(c, buyCheatCode, c.req.valid("json")))
 	)
 	/**
 	 * GET /recipients?q= (gift recipient search, 3+ characters). With no q:

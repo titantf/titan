@@ -77,8 +77,8 @@ export const HELP_REDIRECTS: [string, string][] = [
 	]),
 	// Printed in game when a player has no copy of the map (pure.sp).
 	["/missing-map", "/docs/help/troubleshooting#missing-map"],
-	// Legacy short link to the article about custom sounds.
-	["/crash", "/docs/help/troubleshooting#i-cant-hear-custom-item-sounds"],
+	// The old short link for a game that crashes: no article of its own any more.
+	["/crash", "/docs/help/troubleshooting"],
 	// The Help home, "write an article", other lists and deleted articles.
 	["/help/:path*", HELP_HOME],
 ];

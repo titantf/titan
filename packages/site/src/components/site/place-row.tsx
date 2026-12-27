@@ -83,8 +83,6 @@ function Grip({
 				box
 			)}
 			data-grip=""
-			// In the phone's sheet a finger here moves the row, not the sheet.
-			data-sheet-nodrag=""
 			onKeyDown={onKeyDown}
 			type="button"
 		>

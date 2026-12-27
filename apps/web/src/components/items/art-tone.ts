@@ -1,8 +1,11 @@
 // Item pictures that are only black or only white: on a tile of the same tone
 // they cannot be seen, so item-frame.css gives them a soft glow there.
 
-/** The tone of each such picture, by its path under /assets. */
+/** The tone of each such picture, by its path under /assets or on the site. */
 const TONES = new Map<string, "dark" | "light">([
+	["/art/pets/items/black-hugcrab.webp", "dark"],
+	["/art/pets/items/crow.webp", "dark"],
+	["/art/pets/items/spider.webp", "dark"],
 	["images/items/trails/blade.png", "light"],
 	["images/items/trails/footprint.png", "light"],
 	["images/items/trails/heart.png", "dark"],

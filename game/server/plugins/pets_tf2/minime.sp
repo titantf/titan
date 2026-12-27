@@ -39,6 +39,8 @@ void Mini_Dress(int client, int pet, int type)
 	}
 	if (outfit == g_Act[client].outfit)
 		return;
+	if (count > 0 && !Parts_Room(count)) // all of it or nothing, and tried again at the next look
+		return;
 	g_Act[client].outfit = outfit;
 	Acts_Remove(client);
 	SetEntProp(pet, Prop_Send, "m_nBody", GetEntProp(who, Prop_Send, "m_nBody")); // a hat takes the class's own hat off

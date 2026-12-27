@@ -181,7 +181,7 @@ probes() { # the kernel notes when a frame of the engine starts and ends, and wh
 probe() { [[ -z $PROBES ]] || echo "$1" >$TRACE/events/pc/enable || true; }
 
 session() { # number, with | without | timed | autoplay, round
-	local mode=$2 window=$WINDOW i file ready='on=1'
+	local mode=$2 window=$WINDOW i file side ready='on=1'
 	[[ $mode != autoplay ]] || window=$((WINDOW < 105 ? WINDOW : 105)) # titan-autoplay plays for 120 s
 	NAME=$(printf 's%02d-%s' "$1" "$mode") LOG=$OUT/$NAME.log
 	say "session $NAME"
@@ -210,11 +210,16 @@ session() { # number, with | without | timed | autoplay, round
 		send 'sm_cvar mp_waitingforplayers_cancel 1'; send pc_wave
 		ready='red=10 .*on=1'
 	else
-		send 'sm_cvar tf_bot_join_after_player 0' # titan-server puts 1 back after server.cfg: no bots without a player
-		send 'sm_cvar tf_bot_quota_mode normal'; send "sm_cvar tf_bot_quota $SLOTS"
-		if [[ $CASE == slender && $mode != without ]]; then ready='on=1 boss=[1-9]'; else send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
+		# The game adds no bots by itself while nobody is on (nav-mesh.sh), whatever the quota is: each one goes in by hand.
+		send 'sm_cvar tf_bot_quota_mode normal'; send 'sm_cvar tf_bot_quota 0'
+		send 'sm_cvar tf_bot_reevaluate_class_in_spawnroom 0'; send 'sm_cvar tf_bot_keep_class_after_death 1'
+		for ((i = 0; i < SLOTS; i++)); do
+			if ((i % 2)); then side=blue; else side=red; fi
+			send "tf_bot_add 1 ${CLASSES[i / 2 % 9]} $side noquota"
+		done
+		if [[ $CASE == slender && $mode != without ]]; then ready='on=1 boss=[1-9]'; else ready='alive=([6-9]|[12][0-9]) on=1'; send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
 	fi
-	mark; wait_new 240 "PC state .*$ready" || { failed "the game does not run"; return 1; }
+	mark; wait_new 240 "PC state .*$ready" || { send status; sleep 3; failed "the game does not run"; return 1; }
 	sleep $WARM
 	alive || { failed "in the first $WARM s"; return 1; }
 

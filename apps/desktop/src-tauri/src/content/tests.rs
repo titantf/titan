@@ -72,6 +72,47 @@ async fn recovers_an_interrupted_swap() {
     // Nothing to do when the pack is in place.
     paths.recover().await.expect("noop");
     assert!(paths.enabled.is_dir());
+    // On another drive the old version waits beside the pack.
+    let (old, new) = (tf.join("custom/.titan-old-titan-core"), tf.join("custom/.titan-new-titan-core"));
+    std::fs::rename(&paths.enabled, &old).expect("rename");
+    std::fs::create_dir(&new).expect("mkdir");
+    paths.recover().await.expect("recover");
+    assert!(paths.enabled.join("a.vtf").is_file());
+    assert!(!old.exists() && !new.exists());
+}
+
+#[test]
+fn a_pack_comes_off_whole_or_not_at_all() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf = dir.path().join("tf");
+    let tf2 = Tf2Install {
+        game_dir: dir.path().to_path_buf(),
+        custom_dir: tf.join("custom"),
+        tf_dir: tf.clone(),
+        patch_version: None,
+        source: "manual",
+    };
+    let paths = PackPaths::new(&tf2, "core");
+    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
+        std::fs::create_dir_all(folder).expect("mkdir");
+        std::fs::write(folder.join("a.vtf"), "a").expect("write");
+        std::fs::write(folder.join("b.vtf"), "b").expect("write");
+    }
+    // Only Windows keeps a file in place while a program has it open.
+    #[cfg(windows)]
+    {
+        let held = std::fs::File::open(paths.enabled.join("b.vtf")).expect("open");
+        let refused = disk::take_off(&tf2, "core");
+        assert!(matches!(refused, Err(AppError::InUse { .. })), "{refused:?}");
+        assert!(paths.enabled.join("a.vtf").is_file() && paths.enabled.join("b.vtf").is_file());
+        drop(held);
+    }
+    disk::take_off(&tf2, "core").expect("off");
+    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
+        assert!(!folder.exists(), "{}", folder.display());
+    }
+    assert!(tf2.custom_dir.is_dir());
+    disk::take_off(&tf2, "core").expect("not there is fine");
 }
 
 #[tokio::test]

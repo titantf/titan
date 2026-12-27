@@ -33,6 +33,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
+#include <titan/common/connect>
 #include <titan/common/loading>
 #include <titan/common/fit>
 #include <titan/common/wrap>

@@ -434,7 +434,7 @@ WaveSchedule
 			Scale 0.6
 			ItemAttributes
 			{
-				Item "TF_WEAPON_BAT"
+				ItemName "TF_WEAPON_BAT"
 				"damage bonus" 0.35
 			}
 			CharacterAttributes

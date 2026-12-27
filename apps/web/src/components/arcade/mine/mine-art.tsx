@@ -1,7 +1,9 @@
 /**
  * The mine's pictures: Team Fortress 2's own models, rendered to WebP
  * (sources in apps/web/ART-CREDITS.md). All of them are decoration: the words
- * beside them say what they are.
+ * beside them say what they are. Only the rock loads at once; the rest waits
+ * for the layout, so it does not hold up the site's styles on a slow line
+ * (#1459).
  */
 import type { MineHelperId } from "@hype/contracts/mine-rules";
 import { cn } from "@hype/ui/lib/utils";
@@ -22,11 +24,13 @@ const PICTURES = {
 function Picture({
 	className,
 	h,
+	loading = "lazy",
 	src,
 	w,
 }: {
 	className?: string;
 	h: number;
+	loading?: "eager" | "lazy";
 	src: string;
 	w: number;
 }) {
@@ -39,6 +43,7 @@ function Picture({
 			decoding="async"
 			draggable={false}
 			height={h}
+			loading={loading}
 			src={src}
 			width={w}
 		/>
@@ -75,6 +80,7 @@ export function RockArt({
 		<Picture
 			className={className}
 			h={640}
+			loading="eager"
 			src={`/arcade/mine/tf2/rock-${stage}.webp`}
 			w={640}
 		/>

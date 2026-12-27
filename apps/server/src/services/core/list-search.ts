@@ -1,4 +1,4 @@
-// Text search inside one list page (blog, patch notes, LFG, couples, …), the
+// Text search inside one list page (blog, patch notes, couples, …), the
 // rules in @hype/contracts/search-words: every word must appear, in any order,
 // in one of the given fields; case does not matter and part of a word counts.
 // A word may also be a number staff and players quote ("#1042") or name a

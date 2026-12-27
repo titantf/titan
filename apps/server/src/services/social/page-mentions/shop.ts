@@ -1,11 +1,12 @@
 // Shop items in a text (#1757): the item and what it costs now. An item the
 // Shop does not sell (any more) is not available.
+import { shopAmountText } from "@hype/contracts/shop-currency";
 import { StoreItemModel } from "@hype/db";
 
 import {
 	cleanItemName,
 	type StoreItemLean,
-	salePrice,
+	shopPriceOf,
 } from "../../commerce/items";
 import { inShopFilter, isInShopNow } from "../../commerce/sale-window";
 import { loadDefinitions } from "../../core/item-links";
@@ -20,6 +21,14 @@ import {
 	toFind,
 } from "./source";
 
+/** "$12.50" or "200 gems" (#233). */
+function priceText(item: StoreItemLean): string {
+	const { currency, price } = shopPriceOf(item);
+	return currency === "credits"
+		? plainCredits(price)
+		: shopAmountText(currency, price);
+}
+
 /** What the Shop sells now, newest first. */
 const findShopItems = nameSearch({
 	cost: 0,
@@ -29,7 +38,7 @@ const findShopItems = nameSearch({
 			(doc) => {
 				const item = toItemDefView(doc as unknown as StoreItemLike);
 				return {
-					description: plainCredits(salePrice(item.price, item.sale)),
+					description: priceText(doc as unknown as StoreItemLean),
 					href: `/shop?item=${item.itemId}`,
 					id: item.itemId,
 					image: item.image,
@@ -54,15 +63,16 @@ export const shopPages: PageSource = {
 			if (!(item && isInShopNow(doc))) {
 				continue;
 			}
-			const full = doc.price ?? 0;
-			const cents = salePrice(full, doc.sale);
+			const { currency, price } = shopPriceOf(doc);
+			const inCredits = currency === "credits";
 			const body: PageBody = {
 				action: "View",
 				facts: [
 					{
-						cents,
-						label: cents < full ? "Sale price" : "Price",
-						value: plainCredits(cents),
+						...(inCredits ? { cents: price } : {}),
+						label:
+							inCredits && price < (doc.price ?? 0) ? "Sale price" : "Price",
+						value: priceText(doc),
 					},
 				],
 				image: null,

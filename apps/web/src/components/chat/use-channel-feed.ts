@@ -21,6 +21,7 @@ import {
 import { withoutAuthors } from "@/components/chat/message-groups";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { takeAccountReads } from "./chat-reads";
 import { AWAY_LINES, keepNewest, READING_LINES } from "./feed-limit";
@@ -242,7 +243,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	 * first; lines already shown are dropped by id. Runs when the page is
 	 * shown again, the network comes back and the stream reconnects.
 	 */
-	const catchUp = useCallback((): Promise<void> => {
+	const readGap = useCallback((): Promise<void> => {
 		if (!readyRef.current) {
 			return Promise.resolve();
 		}
@@ -262,16 +263,21 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 				from = next;
 			}
 		};
-		const running = run()
-			// Offline or the API is away: the next return, reconnect or
-			// `online` event reads again.
-			.catch(() => undefined)
-			.finally(() => {
-				catching.current = null;
-			});
+		const running = run().finally(() => {
+			catching.current = null;
+		});
 		catching.current = running;
 		return running;
 	}, [applyRead, read]);
+
+	/**
+	 * The same for everybody but the poll. Offline or the API is away: the next
+	 * return, reconnect or `online` event reads again.
+	 */
+	const catchUp = useCallback(
+		(): Promise<void> => readGap().catch(() => undefined),
+		[readGap]
+	);
 
 	/**
 	 * Read the loaded span again after a block or unblock: lines by a player
@@ -360,13 +366,16 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	useQuery({
 		enabled: ready && status === "fallback",
 		queryFn: async () => {
-			await catchUp();
+			// Its failure is the poll's: the next question waits longer.
+			await readGap();
 			return null;
 		},
 		queryKey: ["chat", "poll", channelId],
 		// Also evaluated while a linked channel renders on the server.
-		refetchInterval: () =>
-			pollInterval(typeof document !== "undefined" && document.hidden),
+		refetchInterval: livePoll(
+			() => pollInterval(typeof document !== "undefined" && document.hidden),
+			{ paced: true, unseen: HIDDEN_POLL_MS }
+		),
 		refetchIntervalInBackground: true,
 		refetchOnWindowFocus: "always",
 		retry: false,

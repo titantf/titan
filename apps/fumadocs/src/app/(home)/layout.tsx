@@ -11,7 +11,7 @@ import { source } from "@/lib/source";
  */
 export default function Layout({ children }: LayoutProps<"/">) {
 	return (
-		<SiteShell>
+		<SiteShell contentId="docs-home">
 			<DocsLayout tree={source.getPageTree()} {...baseOptions()}>
 				{children}
 			</DocsLayout>

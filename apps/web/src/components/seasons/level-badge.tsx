@@ -2,6 +2,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { tierFor } from "@/components/seasons/season-look";
 import { formatNumber, formatNumberFull } from "@/lib/format";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 const SIZES = { xs: 18, sm: 24, md: 36, lg: 64, xl: 112 } as const;
 

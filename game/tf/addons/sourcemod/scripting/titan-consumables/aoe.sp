@@ -21,7 +21,7 @@ enum AoeEffect
 	AoeEffect_HealRadius = 0,   // RadiusHealOnDamage + InHealRadius
 	AoeEffect_SpeedBoost,       // HalloweenSpeedBoost
 	AoeEffect_RobotRadiowave,   // MVMBotRadiowave on bots (MvM only)
-	AoeEffect_LowGravity,       // gravity 0.1 inside, 1.0 outside
+	AoeEffect_LowGravity,       // gravity 0.1 inside any of them, 1.0 again on the way out
 	AoeEffect_Giant,            // HalloweenGiant
 	AoeEffect_Stealth           // Stealthed
 }
@@ -54,6 +54,7 @@ static int s_iFlag[MAXPLAYERS + 1][AOE_KINDS];
 /** Beast Soul: whose field made this player giant (0 = none), and the health before it. */
 static int s_iGiantOwner[MAXPLAYERS + 1];
 static int s_iGiantHealth[MAXPLAYERS + 1];
+static bool s_bAoeLow[MAXPLAYERS + 1]; // an Anomaly holds this player's gravity low
 /** TF2 class health by TFClassType (scout, sniper, soldier, demo, medic, heavy, pyro, spy, engineer). */
 static const int s_iClassHealth[10] = { 0, 125, 125, 200, 175, 150, 300, 175, 125, 125 };
 
@@ -329,10 +330,7 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 	if (flag == INVALID_ENT_REFERENCE)
 	{
 		s_hTimer[owner][i] = null;
-		if (s_Kinds[i].effect == AoeEffect_Giant)
-		{
-			Aoe_GiantOffAll(owner);
-		}
+		Aoe_Remove(owner, i); // a round restart took the flag: nobody stays a giant or light
 		return Plugin_Stop;
 	}
 	float center[3], pos[3];
@@ -345,7 +343,7 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 			continue;
 		}
 		GetClientAbsOrigin(target, pos);
-		bool inside = GetVectorDistance(center, pos) <= s_Kinds[i].radius;
+		bool inside = GetVectorDistance(center, pos) <= s_Kinds[i].radius && !Slender_IsGhost(target);
 		switch (s_Kinds[i].effect)
 		{
 			case AoeEffect_HealRadius:
@@ -372,7 +370,7 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 			}
 			case AoeEffect_LowGravity:
 			{
-				SetEntityGravity(target, inside ? 0.1 : 1.0);
+				Aoe_Gravity(target, i);
 			}
 			case AoeEffect_Giant:
 			{
@@ -421,6 +419,38 @@ public Action Timer_AoeEnd(Handle timer, DataPack pack)
 	return Plugin_Stop;
 }
 
+/** Anomaly: low in anyone's field, normal once out of all of them. Other gravity (Moon Boots, RTD, a Slender ghost) is left alone. */
+static void Aoe_Gravity(int target, int kind)
+{
+	float pos[3], center[3];
+	GetClientAbsOrigin(target, pos);
+	bool inside, ghost = Slender_IsGhost(target);
+	for (int owner = 1; owner <= MaxClients && !inside && !ghost; owner++)
+	{
+		int flag = EntRefToEntIndex(s_iFlag[owner][kind]);
+		if (flag > MaxClients)
+		{
+			GetEntPropVector(flag, Prop_Data, "m_vecAbsOrigin", center);
+			inside = GetVectorDistance(center, pos) <= s_Kinds[kind].radius;
+		}
+	}
+	if (inside)
+	{
+		SetEntityGravity(target, 0.1);
+	}
+	else if (s_bAoeLow[target] && !ghost && GetEntityGravity(target) < 0.15)
+	{
+		SetEntityGravity(target, 1.0);
+	}
+	s_bAoeLow[target] = inside;
+}
+
+/** The gravity an Anomaly holds this player at, 0.0 for none. */
+float Aoe_HeldGravity(int client)
+{
+	return s_bAoeLow[client] ? 0.1 : 0.0;
+}
+
 static void Aoe_Remove(int owner, int i)
 {
 	Titan_ClearTimer(s_hTimer[owner][i]);
@@ -440,7 +470,7 @@ static void Aoe_Remove(int owner, int i)
 		{
 			if (Cons_IsValid(target))
 			{
-				SetEntityGravity(target, 1.0);
+				Aoe_Gravity(target, i);
 			}
 		}
 	}
@@ -456,6 +486,7 @@ void Aoe_ResetClient(int client)
 		}
 	}
 	s_iGiantOwner[client] = 0;
+	s_bAoeLow[client] = false;
 }
 
 void Aoe_RemoveAll()

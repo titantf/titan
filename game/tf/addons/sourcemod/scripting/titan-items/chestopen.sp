@@ -450,6 +450,11 @@ static void ChestOpen_ResultMenu(int client)
 	{
 		menu.AddItem("list", "Your chests");
 	}
+	int on;
+	if (!s_Open[client].fragment && g_bApi && TitanAPI_GetSetting(client, "autoOpenChests", on) && on == 0)
+	{
+		menu.AddItem("auto", "Open new chests by themselves"); // #2281
+	}
 	menu.AddItem("close", "Close");
 	menu.ExitButton = false;
 	Titan_FitMenu(menu, "chest result");
@@ -483,6 +488,11 @@ public int ChestOpen_ResultHandler(Menu menu, MenuAction action, int client, int
 		{
 			Backpack_Open(client, View_Chests, "");
 		}
+	}
+	else if (StrEqual(info, "auto") && g_bApi)
+	{
+		TitanAPI_SetSetting(client, "autoOpenChests", 1);
+		Titan_PrintToChat(client, "%s", "New chests now open by themselves. Turn it off in !settings.");
 	}
 	return 0;
 }

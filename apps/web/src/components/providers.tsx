@@ -113,6 +113,11 @@ const RestOffScreen = dynamic(
 		import("@/components/site/rest-off-screen").then((m) => m.RestOffScreen),
 	{ ssr: false }
 );
+/** Holds GIFs and moving emotes at one frame while nothing may move. */
+const StillPictures = dynamic(
+	() => import("@/components/site/still-pictures").then((m) => m.StillPictures),
+	{ ssr: false }
+);
 /**
  * Follows a change of the viewer's zone (#960). `createQueryClient` has set the
  * zone before the first render, so nothing is drawn in a wrong one meanwhile.
@@ -306,6 +311,7 @@ export default function Providers({
 					<BulkJobsHost />
 					<LiteWatch />
 					<RestOffScreen />
+					<StillPictures />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

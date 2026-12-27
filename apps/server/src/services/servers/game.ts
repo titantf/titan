@@ -4,6 +4,7 @@
 // with a random Bearer token whose sha256 is stored on GameServer.apiKeyHash
 // (./tokens.ts).
 import { hoursPlayed } from "@hype/contracts/achievements";
+import { SERVER_MESSAGE_MAX_AGE_MS } from "@hype/contracts/server-messages";
 import {
 	isSecretRcon,
 	redactRcon,
@@ -286,6 +287,17 @@ export const BROADCAST_JOB = "website_job";
  */
 export const BROADCAST_MAX_AGE_MS = 30 * 60 * 1000;
 
+/** `issuerJob` of a staff message to many servers (./console/server-messages). */
+export const STAFF_MESSAGE_JOB = "staff_message";
+
+/** Lines for the players of the moment: how long each kind may wait. */
+const MAX_AGE_MS: Readonly<Record<string, number>> = {
+	[BROADCAST_JOB]: BROADCAST_MAX_AGE_MS,
+	[STAFF_MESSAGE_JOB]: SERVER_MESSAGE_MAX_AGE_MS,
+};
+const freshFrom = (now: Date, maxAgeMs: number) =>
+	new Date(now.getTime() - maxAgeMs);
+
 /**
  * No console output stored yet. Rows queued outside the API may carry `""`
  * instead of `null`, and their ack must still be accepted (#826).
@@ -302,16 +314,19 @@ export async function claimRconCommands(
 	limit = 10,
 	now = new Date()
 ) {
-	const freshFrom = new Date(now.getTime() - BROADCAST_MAX_AGE_MS);
+	const mayRun = [
+		{ issuerJob: { $nin: Object.keys(MAX_AGE_MS) } },
+		...Object.entries(MAX_AGE_MS).map(([issuerJob, maxAgeMs]) => ({
+			createdAt: { $gte: freshFrom(now, maxAgeMs) },
+			issuerJob,
+		})),
+	];
 	const claimed: { command: string; id: string }[] = [];
 	for (let i = 0; i < limit; i += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential atomic claims
 		const doc = await RconCommandModel.findOneAndUpdate(
 			{
-				$or: [
-					{ issuerJob: { $ne: BROADCAST_JOB } },
-					{ createdAt: { $gte: freshFrom } },
-				],
+				$or: mayRun,
 				issued: false,
 				serverId,
 			},
@@ -333,12 +348,14 @@ export async function claimRconCommands(
 	return claimed;
 }
 
-/** Delete broadcasts that were never claimed in time. Returns how many. */
+/** Delete broadcasts and staff messages never claimed in time. Returns how many. */
 export async function expireStaleBroadcasts(now = new Date()) {
 	const res = await RconCommandModel.deleteMany({
-		createdAt: { $lt: new Date(now.getTime() - BROADCAST_MAX_AGE_MS) },
+		$or: Object.entries(MAX_AGE_MS).map(([issuerJob, maxAgeMs]) => ({
+			createdAt: { $lt: freshFrom(now, maxAgeMs) },
+			issuerJob,
+		})),
 		issued: false,
-		issuerJob: BROADCAST_JOB,
 	});
 	return res.deletedCount;
 }

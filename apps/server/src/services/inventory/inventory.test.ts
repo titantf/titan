@@ -8,11 +8,13 @@ import {
 	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
+	PLUS_LIFETIME,
 	ProfileModel,
 	StoreItemModel,
 	XpDayModel,
 } from "@hype/db";
-import { primaryAction, sellPrice } from "./catalog";
+import { roleTitleSyncsSettled } from "../titles/role-sync-soon";
+import { PLUS_GIFT_MS, primaryAction, sellPrice } from "./catalog";
 import { craftSet, openChest } from "./chests";
 import { slotIntoCollection } from "./collection";
 import { collectionBook } from "./collection-book";
@@ -178,15 +180,42 @@ describe("use item", () => {
 		expect(await InventoryItemModel.countDocuments()).toBe(1);
 	});
 
+	test("a Titan+ Pass adds its days, and is not consumed with lifetime Titan+", async () => {
+		const pass = await makeItem({ function: "Item_GiftPlus" });
+		const [first, second] = await grantItems(owner, pass._id, 2);
+		const mine = { userId: owner.userId };
+		const passes = () =>
+			InventoryItemModel.countDocuments({ ...mine, itemId: pass._id });
+		const until = async () =>
+			(await ProfileModel.findOne(mine).lean())?.plusUntil?.getTime();
+		const paid = Date.now() + 86_400_000;
+		await ProfileModel.updateOne(mine, { plusUntil: new Date(paid) });
+		await applyItem(owner, String(first));
+		await roleTitleSyncsSettled();
+		expect(await until()).toBe(paid + PLUS_GIFT_MS);
+		expect(await passes()).toBe(1);
+
+		await ProfileModel.updateOne(mine, { plusUntil: PLUS_LIFETIME });
+		await expect(applyItem(owner, String(second))).rejects.toMatchObject({
+			code: "PLUS_LIFETIME",
+		});
+		expect(await until()).toBe(PLUS_LIFETIME.getTime());
+		expect(await passes()).toBe(1);
+	});
+
 	test("Item_Mystery consumes the bundle and grants 5× 2330 + 5× 2331", async () => {
 		const bundle = await makeItem({ function: "Item_Mystery" });
 		const [a, b] = await Promise.all([
-			makeItem({ legacyId: 2330 }),
-			makeItem({ legacyId: 2331 }),
+			makeItem({ legacyId: 2330, name: "Naughty Chest" }),
+			makeItem({ legacyId: 2331, name: "Nice Chest" }),
 		]);
 		const [id] = await grantItems(owner, bundle._id);
 		const result = await applyItem(owner, String(id));
 		expect(result.consumed).toBe(true);
+		// The answer names what came out of it.
+		expect(result.message).toBe(
+			"Merry Christmas! You got 5× Naughty Chest and 5× Nice Chest."
+		);
 		const rows = await InventoryItemModel.find({
 			deleted: { $ne: true },
 			userId: owner.userId,

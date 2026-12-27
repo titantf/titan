@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
-import { listingCap } from "@/components/market/browse/price-words";
+import {
+	creditPrice,
+	listingCap,
+} from "@/components/market/browse/price-words";
 import type { InventoryEntry } from "@/components/market/types";
 
 /**
@@ -22,7 +25,7 @@ export function PickedItem({
 	/** What the price cap means in this form. */
 	capNote: (cap: number) => string;
 }) {
-	const cap = entry ? listingCap(entry.item.price) : null;
+	const cap = entry ? listingCap(creditPrice(entry.item)) : null;
 	return (
 		<div className="flex min-w-0 items-center gap-3">
 			<ItemTile

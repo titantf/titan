@@ -24,6 +24,11 @@ export interface Platform {
 	 */
 	gifs?: boolean;
 	/**
+	 * Goes to a server titan.tf keeps a place on, from its steam://connect link.
+	 * Titan Desktop joins in the game that runs, or starts it.
+	 */
+	joinServer: (connectUrl: string) => void;
+	/**
 	 * Opens a page of the site in a new tab. Not set where the browser does that
 	 * itself (the website).
 	 */
@@ -40,6 +45,11 @@ export interface Platform {
 	 * `usePathname` follows, and Back returns.
 	 */
 	pushUrl: (href: string) => void;
+	/**
+	 * The player's ping to our servers in ms, by server id, where the app
+	 * measures it itself. The website times its ping points (lib/ping).
+	 */
+	serverPings?: () => Promise<Record<string, number>>;
 	/** Goes to a sign-in address (`steamSignInUrl`). */
 	signIn: (url: string) => void;
 	/**
@@ -55,6 +65,9 @@ const site: Platform = {
 	// Looked up on each call, so a test can stand in for the global.
 	fetch: (path, init) => fetch(path, init),
 	gifs: true,
+	joinServer: (connectUrl) => {
+		window.location.href = connectUrl;
+	},
 	openVideo: null,
 	origin: () => window.location.origin,
 	// Next.js keeps its own state in the entry and tells usePathname.

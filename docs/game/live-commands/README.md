@@ -18,15 +18,17 @@ Flags are SourceMod admin flag letters (`a` reservation, `b` generic, `c` kick, 
 
 ## Collisions
 
-Two plugins on the live server register each of these names, so both handlers run.
-`scripts/game/collisions.ts` does not see them: it reads the titan plugins and the
-enabled vendored plugins, not the Hub plugins of `TITAN_HUB_PLUGINS`.
+Two plugins on the live server register each of these names. The titan plugin answers a
+player first, with a command listener that stops the other one:
 
-| Command | Plugins |
-| --- | --- |
-| `sm_help` | Titan Players, Admin Help |
-| `sm_settings` | Titan Players, Client Preferences |
-| `sm_trail`, `sm_trails` | Titan Items, Trails Chroma |
+| Command | Answers | Stopped |
+| --- | --- | --- |
+| `sm_help` | Titan Players | Admin Help |
+| `sm_settings` | Titan Players | Client Preferences (`!cookies` still opens its menu) |
+| `sm_trail`, `sm_trails` | Titan Items | Trails Chroma |
+
+`scripts/game/collisions.ts` reads [third-party.md](third-party.md) and the Hub plugins that
+`game/server/setup.sh` builds (`scripts/game/hub-regs.ts`), so a new overlap fails the check.
 
 ## Not covered
 

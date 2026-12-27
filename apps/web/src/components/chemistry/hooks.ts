@@ -13,7 +13,7 @@ import { toastBuyError } from "@/components/commerce/use-api-error";
 import {
 	INVENTORY_KEY,
 	toastError,
-	useInvalidateInventory,
+	useInvalidateWithout,
 } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -37,9 +37,11 @@ export function useChemistry() {
 function useBenchMutation<TVars, TResult>(
 	run: (vars: TVars, key: string) => Promise<TResult>,
 	onDone?: (result: TResult) => void,
-	failed: (error: unknown) => void = toastError
+	failed: (error: unknown) => void = toastError,
+	/** The copies it uses up: they are not read again (#2199). */
+	usedUp: (vars: TVars) => string[] = () => []
 ) {
-	const invalidate = useInvalidateInventory();
+	const invalidate = useInvalidateWithout();
 	const attempt = useAttemptKey();
 	return useMutation({
 		mutationFn: (vars: TVars) => run(vars, attempt.keyFor(vars)),
@@ -47,10 +49,10 @@ function useBenchMutation<TVars, TResult>(
 			attempt.settle(error);
 			failed(error);
 		},
-		onSuccess: (result) => {
+		onSuccess: (result, vars) => {
 			attempt.reset();
 			onDone?.(result);
-			invalidate();
+			invalidate(...usedUp(vars));
 		},
 	});
 }
@@ -63,7 +65,9 @@ export const useStartSet = (onDone?: (run: ChemistryProgressView) => void) =>
 				{ inventoryId },
 				{ idempotencyKey: key }
 			),
-		onDone
+		onDone,
+		toastError,
+		(inventoryId) => [inventoryId]
 	);
 
 export const useAddCopies = (onDone?: (res: ChemistryAddResult) => void) =>

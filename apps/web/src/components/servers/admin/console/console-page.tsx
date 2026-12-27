@@ -26,6 +26,7 @@ import { CommandBox } from "./command-box";
 import { useConsoleFeed, useConsoleServers } from "./console-queries";
 import { ConsoleSearch, KindToggles, kindsOf } from "./feed-filters";
 import { FeedView, type Hold } from "./feed-view";
+import { MessagePanel } from "./message-panel";
 import { ModAccess } from "./mod-access";
 import { ServerPicker } from "./server-picker";
 import { WebhookButton } from "./webhook-dialog";
@@ -191,7 +192,10 @@ function ConsoleBody({
 				/>
 			</Panel>
 			{access.commands === "none" ? null : (
-				<CommandBox commands={access.commands} servers={shown} />
+				<>
+					<CommandBox commands={access.commands} servers={shown} />
+					<MessagePanel servers={servers} />
+				</>
 			)}
 			{canRoot ? <ModAccess mods={access.mods} /> : null}
 		</StaffPage>

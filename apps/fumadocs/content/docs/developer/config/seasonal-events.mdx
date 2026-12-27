@@ -11,7 +11,7 @@ Configuration of `titan-seasonal`: 19 convars. Overview: [Config](/docs/develope
 
 Files under `addons/sourcemod` it builds a path to (`BuildPath`; `*` is filled in at run time):
 
-- `data/titan-snow-off.txt` ([`titan-seasonal/snowwatch.sp:25`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/snowwatch.sp#L25))
+- `data/titan-snow-off.txt` ([`titan-seasonal/snowwatch.sp:27`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/snowwatch.sp#L27))
 - `data/titan-themes.txt` ([`titan-seasonal/themes_choose.sp:297`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/themes_choose.sp#L297))
 - `data/titan-theme-presets.json` ([`titan-seasonal/themes_presets.sp:41`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/themes_presets.sp#L41))
 
@@ -30,7 +30,7 @@ No config file: set these convars in `server.cfg`.
 | `titan_christmas_week` | `1` | 0 to 1 | The theme Twilight with heavy snow on every map from 24 December until New Year; only an admin's choice for the map goes before it (1 = on) [`titan-seasonal/themes_dates.sp:23`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/themes_dates.sp#L23) |
 | `titan_christmas_week_mvm_snow` | `0` | 0 to 3 | Snowflakes around each player on MvM maps in Christmas week: 0 = only the fog of snow, 1 = light, 2 = normal, 3 = heavy [`titan-seasonal/themes_dates.sp:25`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/themes_dates.sp#L25) |
 | `titan_fools_ducks` | `1` | 0 to 1 | Ducks out of players who take damage during April Fools (1 = on) [`titan-seasonal/fools_ducks.sp:25`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/fools_ducks.sp#L25) |
-| `titan_orange_no_cap_win` | `1` | 0 to 1 | On Orange servers / cp\_orange\_ maps, capturing control points does not win the round (0 = off) [`titan-seasonal/gamemodes.sp:40`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/gamemodes.sp#L40) |
+| `titan_orange_no_cap_win` | `1` | 0 to 1 | On Orange servers, capturing control points does not win the round (0 = off) [`titan-seasonal/gamemodes.sp:42`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/gamemodes.sp#L42) |
 | `titan_newyear_intensity` | `1.0` | 0 to 2 | How much of the New Year fireworks and confetti each player is sent (1 = normal, 0 = countdown only) [`titan-seasonal/newyear_fx.sp:91`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_fx.sp#L91) |
 | `titan_newyear` | `1` | 0 to 1 | New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on) [`titan-seasonal/newyear.sp:60`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/newyear.sp#L60) |
 | `titan_christmas` | `1` | 0 to 1 | Merry Christmas in the sky while it is 25 December anywhere (1 = on) [`titan-seasonal/christmas.sp:57`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/christmas.sp#L57) |

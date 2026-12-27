@@ -10,9 +10,13 @@ const ERRORS: Record<string, string> = {
 	account_moved:
 		"This account was moved to another Steam account. Sign in with that one.",
 	banned_user: "This account is banned.",
+	motd_expired:
+		"This sign-in link from the game no longer works. Open the page again in the game, or sign in here.",
 	steam_state_expired: "Your sign-in session expired. Please try again.",
 	steam_state_mismatch: "Your sign-in session expired. Please try again.",
 	steam_verification_failed: "Steam could not verify your sign-in.",
+	too_many_sign_ins:
+		"Too many sign-ins were started from your network. Wait a minute, then try again.",
 };
 
 const LINK_CALLBACKS = [

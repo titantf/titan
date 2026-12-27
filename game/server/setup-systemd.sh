@@ -104,10 +104,11 @@ Unit=titan-tf2-restart.service
 [Install]
 WantedBy=multi-user.target
 UNIT
-# StAC watch (#995): staff Discord alert when the anti-cheat unloads and stays off while the server runs.
+# StAC watch (#995): staff Discord alert when the anti-cheat unloads and stays off while the server runs,
+# and when it detects a player (#2911).
 unit titan-stac-watch.service <<UNIT
 [Unit]
-Description=titan: tell staff when StAC is really off (game/server/stac-watch.py, titantf/titan#995)
+Description=titan: tell staff when StAC is off or detects a player (game/server/stac-watch.py, titantf/titan#995)
 After=titan-tf2.service
 [Service]
 ExecStart=/usr/bin/python3 -I $R/bin/stac-watch.py
@@ -127,3 +128,12 @@ systemctl restart titan-mapfetch.service titan-stac-watch.service
 systemctl start titan-tf2-update.timer titan-tf2-restart.path
 sh "$G/server/console-feed-install.sh" >/dev/null   # live console on titan.tf (#1748)
 sh "$G/server/health-check-install.sh" >/dev/null   # start it when down, restart it when it hangs (#1803)
+# Console log (#1580): the default keeps 15% of the disk free, so on a full disk the log went back only hours.
+# One journal for all users, 2 GB of disk left free, and 2 GB at most: the system's own limit is 10% of the disk,
+# which maps need more (#2441). A server that has its own file keeps it, except the short one an older setup wrote.
+jc=/etc/systemd/journald.conf.d/titan.conf
+if [[ ! -e $jc || $(<"$jc") == $'[Journal]\nSystemMaxUse=2000M' ]]; then
+	install -d -m 755 /etc/systemd/journald.conf.d
+	printf '[Journal]\nSplitMode=none\nSystemMaxUse=2000M\nSystemKeepFree=2G\n' > "$jc"
+	systemctl restart systemd-journald.service
+fi

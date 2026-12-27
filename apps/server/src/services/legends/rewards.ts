@@ -232,12 +232,13 @@ async function settleHunt(huntId: Id, now: Date): Promise<number> {
 
 /**
  * The `legends-settle` job: banners of beaten bosses not paid yet (a payout
- * the fold could not finish), and the legends' own banners of hunts whose
+ * the fold could not finish), the crest of hunts whose payout was cut off
+ * after the last boss's banners, and the legends' own banners of hunts whose
  * season ended.
  */
 export async function settleLegends(
 	now: Date = new Date()
-): Promise<{ bosses: number; settled: number }> {
+): Promise<{ bosses: number; crests: number; settled: number }> {
 	const unpaid = await LegendBossModel.find(
 		{ bannersPaidAt: null, beatenAt: { $ne: null } },
 		{ _id: 1 }
@@ -245,6 +246,15 @@ export async function settleLegends(
 	for (const boss of unpaid) {
 		// biome-ignore lint/performance/noAwaitInLoops: one boss at a time
 		await payBossBanners(boss._id, now);
+	}
+	const uncrowned = await LegendHuntModel.find(
+		{ crestPaidAt: null },
+		{ _id: 1 }
+	).lean<{ _id: Id }[]>();
+	let crests = 0;
+	for (const hunt of uncrowned) {
+		// biome-ignore lint/performance/noAwaitInLoops: one hunt a season
+		crests += await payCrest(hunt._id, now);
 	}
 	const ended = await LegendHuntModel.find(
 		{ endsAt: { $lte: now }, settledAt: null },
@@ -255,5 +265,5 @@ export async function settleLegends(
 		// biome-ignore lint/performance/noAwaitInLoops: one hunt a season
 		settled += await settleHunt(hunt._id, now);
 	}
-	return { bosses: unpaid.length, settled };
+	return { bosses: unpaid.length, crests, settled };
 }

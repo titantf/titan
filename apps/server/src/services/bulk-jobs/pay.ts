@@ -7,6 +7,7 @@ import { BULK_JOB_KEEP_MS, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { grantArcadePlay } from "../arcade/play-reward";
+import { autoEnd, tellOpened } from "./auto";
 import { loadHeld, released, saveStep } from "./claims";
 import { stored } from "./drops";
 import type { BulkJobRow, Session } from "./types";
@@ -88,6 +89,7 @@ export async function finishJob(
 			{
 				$set: {
 					...released(),
+					...autoEnd(job),
 					expiresAt,
 					finishedAt,
 					play,
@@ -98,5 +100,6 @@ export async function finishJob(
 			},
 			session
 		);
+		await tellOpened(job, session);
 	});
 }

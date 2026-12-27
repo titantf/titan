@@ -1,7 +1,8 @@
 // Win runs (#213): a finished round. It counts with enough real players on both
 // teams who really played it. The team someone played longest on decides, so
 // going to the winning team near the end does not help. A round that a map
-// change cuts off never gets here.
+// change cuts off never gets here. On Slender Fortress everybody plays RED
+// (titan-maps/roundtime.sp), so those rounds never have a second team.
 import { WIN_RUN } from "@hype/contracts/win-run";
 import type { mapsRoundEnd } from "@hype/game-contract";
 import type { z } from "zod";

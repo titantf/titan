@@ -20,6 +20,8 @@ export function goToPageComments() {
 		return;
 	}
 	section
-		.querySelector<HTMLElement>("[data-comment-composer] [contenteditable]")
+		.querySelector<HTMLElement>(
+			"[data-comment-composer] :is([contenteditable], textarea)"
+		)
 		?.focus({ preventScroll: true });
 }

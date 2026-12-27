@@ -7,6 +7,16 @@ import { BusyButton } from "./busy-button";
 const buttonClasses = cva(
 	"group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 	{
+		// Text so large that the window is under 19rem (200% on a phone; a phone
+		// at the usual size never is): the words wrap and the button grows, where
+		// it ran out of the window before.
+		compoundVariants: [
+			{
+				className:
+					"max-[19rem]:h-auto max-[19rem]:min-h-8 max-[19rem]:max-w-full max-[19rem]:shrink max-[19rem]:whitespace-normal",
+				size: ["default", "lg", "sm", "xs"],
+			},
+		],
 		defaultVariants: {
 			size: "default",
 			variant: "default",
@@ -28,7 +38,7 @@ const buttonClasses = cva(
 			variant: {
 				default: "bg-primary text-primary-foreground hover:bg-primary/80",
 				destructive:
-					"bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive dark:bg-destructive/20 dark:focus-visible:ring-destructive dark:hover:bg-destructive/30",
+					"bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive dark:focus-visible:ring-destructive",
 				ghost:
 					"hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
 				link: "text-primary underline-offset-4 hover:underline",

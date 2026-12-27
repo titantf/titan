@@ -4588,7 +4588,7 @@ population
 			Attributes MiniBoss
 			ItemAttributes
 			{
-				Item	"the family business"
+				ItemName	"the family business"
 				"fire rate bonus" 0.6
 				"bullets per shot bonus" 10
 				"damage penalty" 0.6

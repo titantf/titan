@@ -2,7 +2,8 @@
 // of the pet; legacy
 // titan/misc/{skin,body,respawn}.sp, §16 rows 1–12) and the public
 // `cosmetics` snapshot section. Values are allow-listed against the legacy
-// menus; Titan+ values (and `Random`) need an active Titan+. Per-key
+// menus; Titan+ values (and `Random`) need an active Titan+, to pick them and
+// to show them: the section leaves them out once it ended. Per-key
 // last-write-wins against `GameCosmetics.updatedAt`.
 import { GameCosmeticsModel } from "@hype/db";
 import {
@@ -23,6 +24,7 @@ import {
 	TF_CLASSES,
 } from "@hype/game-contract";
 
+import { isPlusActive } from "../../core/badges";
 import type { EventCtx } from "../core/registry";
 import {
 	actor,
@@ -132,9 +134,14 @@ const clamp255 = (v: unknown) =>
 const str = (v: unknown, max: number) =>
 	typeof v === "string" ? v.slice(0, max) : "";
 
-/** Deterministic `cosmetics` section body (defaults when nothing is stored). */
+/**
+ * The `cosmetics` section body (defaults when nothing is stored). Without an
+ * active Titan+ a Titan+ skin or effect and `Random` are "": the pick stays
+ * stored, so it is back with the next Titan+ (as in ../items/pet-slot.ts).
+ */
 export async function loadCosmetics(
-	steamId: string
+	steamId: string,
+	plusUntil: Date | null | undefined
 ): Promise<CosmeticsSection> {
 	const doc = await GameCosmeticsModel.findOne(
 		{ steamId },
@@ -147,15 +154,18 @@ export async function loadCosmetics(
 	if (!doc) {
 		return DEFAULT_COSMETICS;
 	}
+	const plus = isPlusActive(plusUntil);
+	const shown = (value: string, plusValues: Set<string>) =>
+		plus || !(value === COSMETIC_RANDOM || plusValues.has(value)) ? value : "";
 	return CosmeticsSectionSchema.parse({
 		bodyColor: {
 			b: clamp255(doc.bodyColor?.b),
 			g: clamp255(doc.bodyColor?.g),
 			r: clamp255(doc.bodyColor?.r),
 		},
-		respawnEffect: str(doc.respawnEffect, 64),
+		respawnEffect: shown(str(doc.respawnEffect, 64), RESPAWN_PLUS),
 		skins: Object.fromEntries(
-			TF_CLASSES.map((c) => [c, str(doc.skins?.[c], 128)])
+			TF_CLASSES.map((c) => [c, shown(str(doc.skins?.[c], 128), SKIN_PLUS)])
 		),
 	});
 }

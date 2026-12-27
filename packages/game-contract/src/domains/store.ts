@@ -12,7 +12,7 @@
 //   unit (auto-unequip honours `reloadConsumable`) and grants the consumable's
 //   rewards through the kernel (stack of chests, basket of eggs, quest alter);
 //   the plugin applies the in-game effect from `TitanAPI_OnEventResult`;
-// - `store.consume.undelivered` (refund once within 120 s when the effect could
+// - `store.consume.undelivered` (refund once within 24 h when the effect could
 //   not be delivered);
 // - server section `catalog` (rev) and `GET /catalog?since=` (paged, ETag);
 // - cheat codes (`store.use` kind `cheatCode`): the player section `cheats`
@@ -79,8 +79,14 @@ export type GrantedItem = z.infer<typeof GrantedItem>;
 
 /* ---------------------------------- events --------------------------------- */
 
+/** Currencies an item can be priced in besides credits (#233). */
+export const StoreOtherCurrency = z.enum(["gems"]);
+export type StoreOtherCurrency = z.infer<typeof StoreOtherCurrency>;
+
 export const StorePurchasePayload = z.object({
-	/** Only so the server can answer PRICE_CHANGED instead of charging a surprise price. */
+	/** The currency seen; absent = credits. Another one → PRICE_CHANGED. */
+	currency: StoreOtherCurrency.optional(),
+	/** In `currency`. Only so the server can answer PRICE_CHANGED instead of charging a surprise price. */
 	expectedUnitPriceCents: z
 		.number()
 		.int()
@@ -93,7 +99,10 @@ export const StorePurchasePayload = z.object({
 export type StorePurchasePayload = z.infer<typeof StorePurchasePayload>;
 
 export const StorePurchaseResult = z.object({
+	/** The balance of `currency`. */
 	balanceCents: z.number().int(),
+	/** What the three amounts are in (#233); absent = credits. */
+	currency: StoreOtherCurrency.optional(),
 	/** Offer "Equip …?" (not for Miscellaneous / Passive items). */
 	equippable: z.boolean(),
 	inventoryIds: z.array(ObjectIdString).max(10),
@@ -107,7 +116,7 @@ export type StorePurchaseResult = z.infer<typeof StorePurchaseResult>;
 export const storePurchase = defineEvent({
 	class: "value",
 	description:
-		"Buy 1, 5 or 10 units of a shop item with credits (legacy shop/inspect.sp + purchase.sp). The server prices it (sale price, bulk discount −5 %/−15 %), debits atomically (INSUFFICIENT_FUNDS), grants the units with the price paid per unit (`paidPrice`, which caps the buy-back), bumps `sold` and logs a ShopPurchase — the website's purchase path (commerce `executePurchase`) inside the event transaction. `expectedUnitPriceCents` ≠ current sale price → PRICE_CHANGED. Not a shop item (free, gift card, EXP pack) → NOT_PURCHASABLE.",
+		"Buy 1, 5 or 10 units of a shop item with credits (legacy shop/inspect.sp + purchase.sp), or with gems when it is priced in them (#233). The server prices it (credits: sale price, bulk discount −5 %/−15 %), debits atomically (INSUFFICIENT_FUNDS), grants the units with the price paid per unit (`paidPrice`, which caps the buy-back), bumps `sold` and logs a ShopPurchase — the website's purchase path (commerce `executePurchase`) inside the event transaction. `expectedUnitPriceCents` ≠ current sale price, or another `currency` → PRICE_CHANGED. Not a shop item (free, gift card, EXP pack) → NOT_PURCHASABLE.",
 	domain: "store",
 	emitters: ["titan-store"],
 	immediate: true,
@@ -268,7 +277,7 @@ export const StoreConsumeUndeliveredResult = z.object({
 export const storeConsumeUndelivered = defineEvent({
 	class: "value",
 	description:
-		"The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 120 s of the consume's `appliedAt`, never for server-side consumables or a use that failed (`fizzled`) (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.",
+		"The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 24 h of the consume's `appliedAt`, never for server-side consumables or a use that failed (`fizzled`) (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.",
 	domain: "store",
 	emitters: ["titan-consumables"],
 	limits: { perPlayerPerMinute: 10, perServerPerMinute: 120 },
@@ -283,6 +292,8 @@ export const storeConsumeUndelivered = defineEvent({
 export const CatalogItem = z.object({
 	/** createdAt (unix seconds): "Newest Items". */
 	at: z.number().int(),
+	/** What `p` is in when that is not credits (#233): then `s` is 0. */
+	cur: StoreOtherCurrency.optional(),
 	/** Item function (Chest, Item_Gift…, ""). */
 	f: z.string(),
 	/** No longer sold (only in `since` deltas). */
@@ -297,7 +308,7 @@ export const CatalogItem = z.object({
 	lmin: z.number().int().min(1).max(100).optional(),
 	/** Name (hex colour codes kept; the plugin strips them). */
 	n: z.string(),
-	/** Base price in cents. */
+	/** Base price in cents, or in gems with `cur`. */
 	p: z.number().int(),
 	/** itemRef of the base item when this is a rarity variant (TF2 style). */
 	pid: z.string().optional(),
@@ -312,7 +323,13 @@ export const CatalogItem = z.object({
 });
 export type CatalogItem = z.infer<typeof CatalogItem>;
 
-export const CatalogQuery = z.object({
+/**
+ * `gems=1`: the plugin shows prices in gems (#233). One that does not say so
+ * would show them as credits, so nothing that costs gems is sent to it.
+ */
+export const StoreReadQuery = z.object({ gems: z.literal("1").optional() });
+
+export const CatalogQuery = StoreReadQuery.extend({
 	limit: z.coerce.number().int().min(1).max(60).default(40),
 	page: z.coerce.number().int().min(0).max(10_000).default(0),
 	/** Catalog rev the plugin holds: only items changed at or after it (including `gone`). */

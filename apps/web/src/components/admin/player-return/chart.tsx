@@ -57,6 +57,7 @@ export function ArrivalsChart({
 					config={CONFIG}
 				>
 					<AreaChart
+						aria-label={`${SEGMENT_LABELS[segment]}. The left and right arrow keys show each day.`}
 						data={rows}
 						margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
 					>

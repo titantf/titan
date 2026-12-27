@@ -31,7 +31,7 @@ static ConVar g_cvVoteCooldown;
 MissionEntry g_Vote;        // the mission voted on; no name: none
 bool g_bVotePending;        // passed, waits for the running wave
 static Handle g_hVotePending;
-float g_fVoteAllowedAt;     // engine time: no vote before it, after a failed one
+float g_fVoteAllowedAt;     // engine time: no vote before it, after one that failed or that nobody answered
 
 static int g_iVoteBy;              // user id of who started the vote, 0 none
 
@@ -60,7 +60,7 @@ void Vote_Init()
 	g_cvVotePercent = CreateConVar("titan_mvm_mission_vote_percent", "0.6",
 		"Share of yes votes, of those who voted, a mission vote needs to pass", _, true, 0.0, true, 1.0);
 	g_cvVoteCooldown = CreateConVar("titan_mvm_mission_vote_cooldown", "60",
-		"Seconds without a new mission vote after one that failed", _, true, 0.0);
+		"Seconds without a new mission vote after one that failed or that nobody answered", _, true, 0.0);
 	AddCommandListener(Vote_OnCallVote, "callvote");
 }
 
@@ -301,7 +301,12 @@ public int Vote_OnNative(Handle vote, MenuAction action, int param1, int param2)
 	else if (action == MenuAction_VoteEnd)
 	{
 		float yes = Vote_YesShare(param1, param2);
-		if (yes >= g_cvVotePercent.FloatValue)
+		if (g_Vote.name[0] == '\0')
+		{
+			// An admin switched the mission meanwhile: there is no next one to name.
+			NativeVotes_DisplayFail(vote, NATIVEVOTES_FAIL_GENERIC);
+		}
+		else if (yes >= g_cvVotePercent.FloatValue)
 		{
 			NativeVotes_DisplayPass(vote, "Next mission: %s", g_Vote.label);
 		}
@@ -345,6 +350,7 @@ static void Vote_Cancelled()
 	{
 		LogMessage("The vote for mission '%s' ended without a result.", g_Vote.name);
 		Titan_PrintToChatAll("The mission vote ended without a result; the mission stays.");
+		g_fVoteAllowedAt = GetEngineTime() + g_cvVoteCooldown.FloatValue;
 		Vote_Forget();
 	}
 }

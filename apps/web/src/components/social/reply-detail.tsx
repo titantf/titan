@@ -31,6 +31,7 @@ import { replyGate } from "@/components/social/reply-gate";
 import type { FeedComment, ReplyThread } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
 import { useStartAt } from "./use-start-at";
+import "@/announce.css";
 
 /** What the comment is about when that is no post: a link to its page (#1636). */
 const PageSubject = ({ href, title }: { href: Route; title: string }) => (

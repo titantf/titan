@@ -4,6 +4,7 @@
  * it starts or ends. Pure; load-battlepass.ts reads the data.
  */
 import { plainText } from "@hype/contracts/colour-codes";
+import { normalizeQuality, qualifiedName } from "@hype/contracts/items";
 import type { BattlepassDetail } from "@hype/contracts/progression";
 
 import {
@@ -29,12 +30,22 @@ const NAMED = 3;
 export const battlepassName = ({ name }: { name: string }): string =>
 	clampText(plainText(name), NAME_MAX);
 
-/** The names of the rarest rewards, each once: a chest comes in many qualities. */
+/**
+ * The names of the rarest rewards, each once: a chest comes in many qualities.
+ * A pass that gives nothing but chests names the qualities ("Mythic Chest").
+ */
 const topNames = ({ levels }: BattlepassDetail): string[] => {
-	const names = topRewards(levels, countRewards(levels))
-		.map((item) => plainText(item.name).trim())
-		.filter(Boolean);
-	return [...new Set(names)].slice(0, NAMED);
+	const rewards = topRewards(levels, countRewards(levels))
+		.map(({ name, quality }) => ({ name: plainText(name).trim(), quality }))
+		.filter(({ name }) => name);
+	const names = new Set(rewards.map(({ name }) => name));
+	const shown =
+		names.size === 1 && rewards.length > 1
+			? rewards.map(({ name, quality }) =>
+					qualifiedName(normalizeQuality(quality), name)
+				)
+			: names;
+	return [...new Set(shown)].slice(0, NAMED);
 };
 
 /** "Starts", "Ends" or "Ended" with its day; null when no date is set. */

@@ -83,7 +83,7 @@ void Box_End()
 }
 
 /** A Medic whose medigun heals this marker: TF2 draws the revive for them. */
-static bool Box_ShownByTF2(int client, int marker)
+bool Box_ShownByTF2(int client, int marker)
 {
 	if (TF2_GetPlayerClass(client) != TFClass_Medic)
 	{

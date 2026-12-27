@@ -15,7 +15,7 @@ import {
 type Tone = "bad" | "calm" | "good" | "own";
 
 const TONE: Record<Tone, string> = {
-	bad: "bg-destructive/10 text-destructive dark:bg-destructive/20",
+	bad: "bg-destructive/10 text-destructive",
 	calm: "bg-muted text-muted-foreground",
 	good: "bg-success/15 text-success",
 	own: "bg-brand/15 text-brand-text",

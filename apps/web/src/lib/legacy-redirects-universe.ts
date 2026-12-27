@@ -173,7 +173,7 @@ const PAGES: [string, string][] = [
 	["gamemodes/archived/tf2-ware", "servers/game-modes#modes-from-the-past"],
 	["gamemodes/archived/turbine", "servers/game-modes#modes-from-the-past"],
 	["gamemodes/archived/vsh", "servers/game-modes#modes-from-the-past"],
-	["gamemodes/archived/zombie-mod", "servers/game-modes#modes-from-the-past"],
+	["gamemodes/archived/zombie-mod", "servers/game-modes#zombie-mod"],
 	[
 		"gamemodes/archived/zombie-survival",
 		"servers/game-modes#modes-from-the-past",
@@ -186,7 +186,7 @@ const PAGES: [string, string][] = [
 	["gamemodes/machine-attacks", "servers/game-modes#machine-attacks"],
 	["gamemodes/mann-vs-machine", "servers/game-modes#mann-vs-machine"],
 	["gamemodes/orange", "servers/game-modes#modes-from-the-past"],
-	["gamemodes/slender-fortress", "servers/game-modes#modes-from-the-past"],
+	["gamemodes/slender-fortress", "servers/game-modes#slender-fortress"],
 	["gamemodes/uber-upgrades", "servers/game-modes#modes-from-the-past"],
 	// Website.
 	["website/emotes", "community/emotes"],

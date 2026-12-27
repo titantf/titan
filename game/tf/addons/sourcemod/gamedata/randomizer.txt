@@ -17,7 +17,8 @@
 			
 			"PatchSearch_Speed01"
 			{
-				"linux"		"\x83\xFF\x2A\x0F"
+				// cmp [ebp-24h], class: the TF2 update of December 2026 moved the class from edi to the stack
+				"linux"		"\x83\x7D\xDC\x2A\x0F"
 				"windows"	"\x83\x7D\xEC\x2A"
 			}
 			

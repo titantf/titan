@@ -20,6 +20,7 @@ import {
 	mongoose,
 	SeasonModel,
 	ServerLogModel,
+	UserChallengeModel,
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
@@ -42,6 +43,7 @@ beforeAll(async () => {
 		"LegendHunt",
 		"Season",
 		"ServerLog",
+		"UserChallenge",
 	]);
 }, 120_000);
 
@@ -150,6 +152,36 @@ describe("setEventDate", () => {
 			new Date(FEB_28)
 		);
 		expect(await ServerLogModel.countDocuments()).toBe(5);
+	});
+
+	test("the game reads the contracts of a moved pack again", async () => {
+		const { set } = await seed();
+		const sent = new Date("2026-12-10T00:00:00Z");
+		const rowOf = (setId: mongoose.Types.ObjectId, n: number) => ({
+			challengeId: new mongoose.Types.ObjectId(),
+			setId,
+			steamId: `7656119800000020${n}`,
+			userId: new mongoose.Types.ObjectId(),
+		});
+		const [moved, other] = await UserChallengeModel.insertMany([
+			rowOf(set._id, 1),
+			rowOf(new mongoose.Types.ObjectId(), 2),
+		]);
+		await UserChallengeModel.collection.updateMany(
+			{},
+			{ $set: { updatedAt: sent } }
+		);
+		await setEventDate(
+			actor,
+			`challenge-set:${set._id.toString()}`,
+			{ endsAt: FEB_28, reason: "longer" },
+			NOW
+		);
+		const savedAt = async (id: unknown) =>
+			(await UserChallengeModel.collection.findOne({ _id: id as never }))
+				?.updatedAt;
+		expect(await savedAt(moved?._id)).not.toEqual(sent);
+		expect(await savedAt(other?._id)).toEqual(sent);
 	});
 
 	test("refuses a past end, an end before the start and unknown keys", async () => {

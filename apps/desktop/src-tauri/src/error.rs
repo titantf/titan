@@ -50,6 +50,13 @@ pub enum AppError {
         #[source]
         source: std::io::Error,
     },
+    /// This account may not change the folder `path`.
+    #[error("no permission to change {path} ({source})")]
+    NoAccess {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
     #[error("TF2 is running. Close it and try again.")]
     GameRunning,
     /// A file operation failed; `path` says where.
@@ -103,6 +110,7 @@ impl AppError {
             Self::Busy(_) => "BUSY",
             Self::NotFound(_) => "NOT_FOUND",
             Self::InUse { .. } => "IN_USE",
+            Self::NoAccess { .. } => "NO_ACCESS",
             Self::GameRunning => "GAME_RUNNING",
             Self::Fs { .. } => "IO",
             Self::Open { .. } => "OPEN",
@@ -125,6 +133,11 @@ impl AppError {
     /// The system couldn't open `what` ("your browser", "Steam", "the folder").
     pub fn open(what: &'static str, reason: impl std::fmt::Display) -> Self {
         Self::Open { what, reason: reason.to_string() }
+    }
+
+    /// The drive ran out of space halfway.
+    pub fn is_drive_full(&self) -> bool {
+        matches!(self, Self::Io(e) | Self::Fs { source: e, .. } if e.kind() == std::io::ErrorKind::StorageFull)
     }
 
     /// No answer from the server itself: no connection, or a gateway saying
@@ -221,6 +234,15 @@ mod tests {
         assert!(!api(500, "INTERNAL_ERROR").is_unreachable());
         assert!(!api(503, "GAMEBANANA_DOWN").is_unreachable());
         assert!(!api(404, "NOT_FOUND").is_unreachable());
+    }
+
+    #[test]
+    fn a_full_drive_is_known() {
+        let full = || std::io::Error::from(std::io::ErrorKind::StorageFull);
+        assert!(AppError::Io(full()).is_drive_full());
+        assert!(AppError::Fs { action: "cannot write", path: "a".into(), source: full() }.is_drive_full());
+        assert!(!AppError::Io(std::io::ErrorKind::NotFound.into()).is_drive_full());
+        assert!(!AppError::DiskSpace { needed: 2, available: 1 }.is_drive_full(), "nothing was written");
     }
 
     #[test]

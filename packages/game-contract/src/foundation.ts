@@ -33,6 +33,8 @@ export const GAME_SETTINGS_SHAPE = {
 	afkServerOffer: flag,
 	amplifier: flag,
 	autoConvert: flag,
+	autoHatchEggs: flag,
+	autoOpenChests: flag,
 	autoSeed: flag,
 	bodySize: z.number().int().min(0).max(4),
 	botChat: flag,

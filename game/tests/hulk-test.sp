@@ -363,13 +363,13 @@ public void Frame_Rocket(int ref)
 	}
 }
 
-/** hk_heal soldier: ten damage, then a heal over it. */
+/** hk_heal soldier: ten damage, then a heal over it. They may stand on a health kit (ToOpen), which heals the damage at once. */
 public Action Command_Heal(int args)
 {
 	int client = Bot();
 	if (client)
 	{
-		SetEntityHealth(client, GetClientHealth(client) - 10);
+		SDKHooks_TakeDamage(client, 0, 0, 10.0);
 		CreateTimer(0.3, Timer_Heal, client);
 	}
 	return Plugin_Handled;

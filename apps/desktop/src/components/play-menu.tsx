@@ -305,7 +305,7 @@ export function PlayMenu({
 					current={serversOpen}
 					icon={ServerIcon}
 					label="Servers"
-					note="Every Titan server, with your ping"
+					note="Servers with your ping, and parties"
 					onClick={() => {
 						onServers();
 						onDone();

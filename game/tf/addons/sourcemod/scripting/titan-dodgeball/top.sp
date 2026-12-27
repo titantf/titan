@@ -32,11 +32,13 @@ void Top_ResetClient(int client)
 
 public Action Command_DodgeballTop(int client, int args)
 {
-	if (Db_IsHuman(client))
+	if (!Db_IsHuman(client))
 	{
-		g_iTopPage[client] = 0;
-		Top_Request(client);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "The top players are a menu in the game.");
+		return Plugin_Handled;
 	}
+	g_iTopPage[client] = 0;
+	Top_Request(client);
 	return Plugin_Handled;
 }
 

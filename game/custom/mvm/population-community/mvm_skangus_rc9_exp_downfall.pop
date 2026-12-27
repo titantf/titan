@@ -36,7 +36,7 @@ WaveSchedule
 
 			ItemAttributes
 			{
-				ItemName "TF_WEAPON_PISTOL"
+				ItemName "TF_WEAPON_PISTOL_SCOUT"
 				"fire rate bonus" 0.75
                 "clip size bonus" 1.35
 				"faster reload rate" 1.3

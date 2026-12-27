@@ -3,22 +3,25 @@
 // section is opened, then stays gone after a reload, in this browser when
 // signed out and on every device when signed in.
 import { describe, expect, test } from "bun:test";
+import { SEEN_BADGES_MAX } from "@hype/contracts/core";
 
 import {
 	accountSeen,
+	hereSince,
 	SEEN_BADGES_PATH,
 	showsNewBadge,
 	withAccountSeen,
-} from "./account";
-import { SEEN_BADGES_SCRIPT, SEEN_BADGES_STYLE_ID } from "./prepaint";
-import { badgesOpenedBy, NEW_BADGES } from "./registry";
+} from "@/lib/new-badges/account";
 import {
 	cleanSeen,
 	createSeenStore,
+	firstVisit,
 	isBadgeId,
 	SEEN_BADGES_KEY,
 	type SeenStorage,
-} from "./store";
+} from "@/lib/new-badges/store";
+
+import { badgesOpenedBy, NEW_BADGES, newBadgesAt } from "./registry";
 
 /** A browser's localStorage: it outlives the page, so a "reload" reuses it. */
 function browserStorage(initial?: string) {
@@ -206,12 +209,10 @@ describe("a New badge, signed in (the account's list)", () => {
 });
 
 describe("badge ids", () => {
-	test("every registered badge has a valid id and a section path", () => {
-		for (const [id, href] of Object.entries(NEW_BADGES)) {
-			expect(isBadgeId(id)).toBe(true);
-			expect(href.startsWith("/")).toBe(true);
-			expect(href.endsWith("/")).toBe(false);
-		}
+	test("every badge has a valid id of its own", () => {
+		const ids = NEW_BADGES.map(({ id }) => id);
+		expect(ids.filter((id) => !isBadgeId(id))).toEqual([]);
+		expect(new Set(ids).size).toBe(ids.length);
 	});
 
 	test("a list is cleaned: ids only, each once", () => {
@@ -223,63 +224,52 @@ describe("badge ids", () => {
 	});
 });
 
-describe("no flash on load: the script in <head>", () => {
-	/** Runs the inline script against a page with this stored value. */
-	function run(stored: string | null) {
-		const added: { id: string; textContent: string }[] = [];
-		const page = {
-			document: {
-				createElement: () => ({ id: "", textContent: "" }),
-				head: {
-					appendChild: (node: { id: string; textContent: string }) => {
-						added.push(node);
-					},
-				},
-			},
-			localStorage: {
-				getItem: (key: string) => (key === SEEN_BADGES_KEY ? stored : null),
-			},
-		};
-		new Function("document", "localStorage", SEEN_BADGES_SCRIPT)(
-			page.document,
-			page.localStorage
-		);
-		return added;
-	}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-	test("hides the badges this browser has opened, before React runs", () => {
-		const [style, ...rest] = run(JSON.stringify(["arcade", "titan-farm"]));
-		expect(rest).toEqual([]);
-		expect(style?.id).toBe(SEEN_BADGES_STYLE_ID);
-		expect(style?.textContent).toBe(
-			'[data-new-badge="arcade"],[data-new-badge="titan-farm"]{display:none!important}'
-		);
+describe("what is new, and to whom", () => {
+	const ids = (start: number, now: number) =>
+		newBadgesAt(start, now).map(({ id }) => id);
+
+	test("from the day it went live, for 30 days", () => {
+		const live = Date.parse("2026-12-17");
+		expect(ids(0, live - 1)).not.toContain("arcade");
+		expect(ids(0, live)).toContain("arcade");
+		expect(ids(0, live + 30 * DAY_MS - 1)).toContain("arcade");
+		expect(ids(0, live + 30 * DAY_MS)).not.toContain("arcade");
 	});
 
-	test("adds nothing for a first visit or a broken value", () => {
-		expect(run(null)).toEqual([]);
-		expect(run("[]")).toEqual([]);
-		expect(run("{not json")).toEqual([]);
-		expect(run('"arcade"')).toEqual([]);
+	test("a new account has none of what was there when it was made", () => {
+		const made = Date.parse("2026-12-23T18:00:00Z");
+		const now = Date.parse("2026-12-27");
+		const shown = ids(made, now);
+		expect(shown).not.toContain("arcade");
+		// The day the account was made is no news either.
+		expect(shown).not.toContain("p-insights");
+		expect(shown).toContain("p-messages");
+		expect(ids(now, now)).toEqual([]);
 	});
 
-	test("a stored value cannot write its own CSS", () => {
-		const [style] = run(
-			JSON.stringify(['x"]{}body{display:none}', "arcade", 4])
-		);
-		expect(style?.textContent).toBe(
-			'[data-new-badge="arcade"]{display:none!important}'
-		);
+	test("the account's day comes from the viewer payload", () => {
+		const createdAt = "2026-12-20T10:00:00.000Z";
+		expect(hereSince({ profile: { createdAt } })).toBe(Date.parse(createdAt));
+		expect(hereSince({ profile: null })).toBeNull();
+		// An account from the old site has no date: everything here came later.
+		expect(hereSince({ profile: { createdAt: null } })).toBe(0);
+		expect(hereSince(null)).toBeNull();
 	});
 
-	test("blocked storage does not break the page", () => {
-		const blocked = {
-			getItem: () => {
-				throw new Error("SecurityError");
-			},
-		};
-		expect(() =>
-			new Function("document", "localStorage", SEEN_BADGES_SCRIPT)({}, blocked)
-		).not.toThrow();
+	test("signed out, it is the first visit, kept in the browser", () => {
+		const { storage } = browserStorage();
+		expect(firstVisit(storage, 1000)).toBe(1000);
+		expect(firstVisit(storage, 5000)).toBe(1000);
+		expect(firstVisit(null, 5000)).toBe(5000);
+	});
+
+	test("an account can hold every badge that shows at one time", () => {
+		const days = new Set(NEW_BADGES.map(({ since }) => since));
+		for (const day of days) {
+			const atOnce = ids(0, Date.parse(day)).length;
+			expect(atOnce).toBeLessThan(SEEN_BADGES_MAX);
+		}
 	});
 });

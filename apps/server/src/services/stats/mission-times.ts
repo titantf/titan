@@ -405,12 +405,15 @@ async function readBoard(
 				}
 			: {}),
 		items: runs.map((run, index) => ({ ...rowOf(run), rank: index + 1 })),
-		older: older.map(({ completedAt, players, seconds, teamSize }) => ({
-			completedAt: completedAt.toISOString(),
-			players: withCards(players),
-			seconds,
-			teamSize,
-		})),
+		older: older.map(
+			({ completedAt, players, seconds, sessionId, teamSize }) => ({
+				completedAt: completedAt.toISOString(),
+				id: String(sessionId),
+				players: withCards(players),
+				seconds,
+				teamSize,
+			})
+		),
 		waves: waves.map((wave) => ({
 			...wave,
 			completedAt: wave.completedAt.toISOString(),

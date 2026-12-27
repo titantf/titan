@@ -46,8 +46,8 @@ export const MOTD_SESSION_SECONDS = 2 * 3600;
 const hashToken = (token: string) =>
 	createHash("sha256").update(token).digest("hex");
 
-/** Allow-listed relative redirect targets after the exchange. */
-const REDIRECT_RE = /^\/(?!\/)[A-Za-z0-9/_\-.?=&%]{0,200}$/;
+/** Allow-listed relative redirect targets after the exchange ("/trading#trade-1"). */
+const REDIRECT_RE = /^\/(?!\/)[A-Za-z0-9/_\-.?=&%#+]{0,200}$/;
 
 export function safeRedirect(path: string | undefined | null): string {
 	if (!(path && REDIRECT_RE.test(path)) || path.includes("..")) {

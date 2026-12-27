@@ -17,6 +17,7 @@ import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import {
 	capWords,
+	creditPrice,
 	dollarField,
 	listingCap,
 	overCap,
@@ -43,11 +44,16 @@ export function priceLimit(
 	t: Translate
 ): PriceLimit {
 	const cents = dollarInputToCents(price);
-	const cap = selected ? listingCap(selected.item.price) : null;
+	const cap = selected ? listingCap(creditPrice(selected.item)) : null;
 	return {
 		cap,
 		capNote: selected
-			? capWords(selected.item.price, selected.item.quality, t)
+			? capWords(
+					creditPrice(selected.item),
+					selected.item.quality,
+					t,
+					selected.item.shopValue !== undefined
+				)
 			: null,
 		cents,
 		tooHigh: !forItems && overCap(cents, cap),

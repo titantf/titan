@@ -16,7 +16,7 @@ static const char s_sName[][] = { "Civilian", "Yeti" };
 /** <base><class file>.mdl */
 static const char s_sBase[][] = { "models/player/civilian/civilian_", "models/titan/yeti/yeti_" };
 static const char s_sCivilianMaterials[] = "materials/models/player/civilian_vip";
-/** The class's model is on this server and precached (this map). In the downloads table when it is in use: skin_offered.sp. */
+/** The class's model is on this server and precached (this map). In the downloads table when it was worn lately: skin_offered.sp. */
 static bool s_bReady[sizeof(s_sSkin)][10];
 
 void SkinFitted_OnMapStart()
@@ -25,6 +25,7 @@ void SkinFitted_OnMapStart()
 	for (int kind = 0; kind < sizeof(s_sSkin); kind++)
 	{
 		int ready = 0;
+		bool offered = false;
 		bool materials = kind != SKIN_FITTED_CIVILIAN || DirExists(s_sCivilianMaterials, true);
 		for (int cls = 1; cls < sizeof(s_bReady[]); cls++)
 		{
@@ -32,11 +33,11 @@ void SkinFitted_OnMapStart()
 			s_bReady[kind][cls] = materials && FileExists(model, true) && PrecacheModel(model, true) > 0;
 			if (s_bReady[kind][cls])
 			{
-				SkinOffered_Model(model, s_sSkin[kind], cls);
+				offered = SkinOffered_Model(model, s_sSkin[kind], cls) || offered;
 				ready++;
 			}
 		}
-		if (ready > 0 && kind == SKIN_FITTED_CIVILIAN)
+		if ((offered || ready < 9) && kind == SKIN_FITTED_CIVILIAN)
 		{
 			Titan_AddFolderDownloads(s_sCivilianMaterials);
 		}
@@ -47,7 +48,6 @@ void SkinFitted_OnMapStart()
 		}
 		LogMessage("%s skin: %d of 9 class models ready.", s_sName[kind], ready);
 	}
-	SkinOffered_Log();
 }
 
 static void SkinFitted_Model(int kind, int cls, char[] model, int size)

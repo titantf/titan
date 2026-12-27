@@ -3,7 +3,8 @@
 // menu (sm_resize): the model, its hitboxes and the collision box grow
 // together (TF2's SetModelScale input); health stays as it is. Refused (not
 // spent) while dead, off RED/BLU, when already resized (body size, Beast
-// Soul, a giant robot) and where there is no room to grow. The size goes back
+// Soul, a giant robot) and where there is no room to grow; on a slope the user is
+// lifted just enough to stand clear of the ground (#2629). The size goes back
 // when the time is up, on death or respawn, on disconnect and on a plugin
 // unload. Normal servers and MvM only (Slots_ModeAllows).
 //
@@ -22,6 +23,7 @@
 #define GIANT_HULK 2
 #define GIANT_KINDS 3
 #define COLOSSUS_POWERS 4 // the columns of s_flGiantPower
+#define GIANT_LIFT_STEP 4.0
 #define HULK_BODY_MAX 200000 // under the health limit of the x1000 servers
 
 static const char s_sGiantFunction[GIANT_KINDS][] = { GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION };
@@ -76,9 +78,17 @@ void Giant_Precache()
 	ColossusLook_Precache();
 }
 
-/** TF2's own SetModelScale input: the model, hitboxes and collision box grow together. */
+/** TF2's own SetModelScale input: the model, hitboxes and collision box grow together. Who grows on a slope is lifted out of the ground first. */
 void Giant_SetScale(int client, float scale)
 {
+	float lift;
+	if (scale > 1.0 && Giant_Fits(client, scale, lift) && lift > 2.0)
+	{
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		pos[2] += lift;
+		TeleportEntity(client, pos, NULL_VECTOR, NULL_VECTOR);
+	}
 	char value[16];
 	FormatEx(value, sizeof(value), "%.2f 0", scale);
 	SetVariantString(value);
@@ -91,19 +101,48 @@ public bool Giant_TraceWorld(int entity, int contentsMask, any data)
 	return entity == 0 || entity > MaxClients; // the map and props: players move out of the way
 }
 
-/** The player's hull at `scale` fits where they stand. */
-bool Giant_Fits(int client, float scale)
+/** The map, props and buildings; not what players walk through: debris (1-3), weapons (11), projectiles (13, 20, 24, 27) and shields (23). */
+public bool Giant_TraceRoom(int entity, int contentsMask, any data)
 {
-	float pos[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, pos);
-	pos[2] += 2.0;
+	if (entity <= MaxClients)
+	{
+		return entity == 0;
+	}
+	switch (GetEntProp(entity, Prop_Data, "m_CollisionGroup"))
+	{
+		case 1, 2, 3, 11, 13, 20, 23, 24, 27:
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * The player's hull at `scale` fits where they stand, `lift` units higher. The
+ * wider hull reaches into any slope, up to 24 units for each time the normal
+ * width on the steepest ground they can stand on (45 degrees).
+ */
+bool Giant_Fits(int client, float scale, float &lift = 0.0)
+{
+	float feet[3], pos[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, feet);
 	mins[0] = -24.0 * scale;
 	mins[1] = -24.0 * scale;
 	maxs[0] = 24.0 * scale;
 	maxs[1] = 24.0 * scale;
 	maxs[2] = 82.0 * scale;
-	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, Giant_TraceWorld, client);
-	return !TR_DidHit();
+	pos = feet;
+	for (lift = 2.0; lift <= 2.0 + 24.0 * (scale - 1.0) + GIANT_LIFT_STEP; lift += GIANT_LIFT_STEP)
+	{
+		pos[2] = feet[2] + lift;
+		TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, Giant_TraceRoom, client);
+		if (!TR_DidHit())
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Already another size: body size, Beast Soul's giant form, a giant robot. */

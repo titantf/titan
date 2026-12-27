@@ -11,12 +11,15 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { useCommand } from "../lib/queries";
+import { markOfSetting, marksInGroup } from "../lib/setting-dates";
 import {
 	SETTINGS,
 	type SettingKey,
+	type SettingsGroup,
 	settingAnchor,
 } from "../lib/settings-index";
 import { downloadPercent, useUpdateStatus } from "../lib/updates";
+import { NewIn, NewSetting } from "./new-setting";
 import { useRestartToUpdate } from "./update-prompt";
 
 export const MAX_CONCURRENCY = 16;
@@ -44,12 +47,16 @@ export function Row({
 			id={settingAnchor(setting)}
 		>
 			<div className="min-w-48 flex-1">
-				<Label
-					htmlFor={id ? rowIds(id).control : undefined}
-					id={id ? rowIds(id).label : undefined}
-				>
-					{info.label}
-				</Label>
+				{/* Beside the label: the control's name stays the setting's. */}
+				<div className="flex items-center gap-2">
+					<Label
+						htmlFor={id ? rowIds(id).control : undefined}
+						id={id ? rowIds(id).label : undefined}
+					>
+						{info.label}
+					</Label>
+					<NewSetting id={markOfSetting(setting)} />
+				</div>
 				<p className="mt-1 text-muted-foreground text-xs">
 					{description ?? info.description}
 				</p>
@@ -64,22 +71,25 @@ export function Row({
 export function SectionTitle({
 	children,
 	className,
+	group,
 	id,
 }: {
 	children: ReactNode;
 	className?: string;
+	/** Its settings in the index: the title is marked while one is new. */
+	group: SettingsGroup;
 	id: string;
 }) {
 	return (
-		<h2
-			className={cn(
-				"font-medium text-muted-foreground text-xs uppercase tracking-wider",
-				className
-			)}
-			id={id}
-		>
-			{children}
-		</h2>
+		<div className={cn("flex items-center gap-2", className)}>
+			<h2
+				className="font-medium text-muted-foreground text-xs uppercase tracking-wider"
+				id={id}
+			>
+				{children}
+			</h2>
+			<NewIn ids={marksInGroup(group)} />
+		</div>
 	);
 }
 

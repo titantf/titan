@@ -37,7 +37,7 @@ const TEAMMATES: readonly { cls: TfClass; name: string; ready: boolean }[] = [
 	{ cls: "demoman", name: PLAYERS[4], ready: false },
 ];
 
-/** One defender's panel: class icon on black, the ready box and the name. */
+/** One defender's panel: RED class icon on black, the ready box and the name. */
 function PlayerPanel({
 	cls,
 	ctx,
@@ -59,7 +59,7 @@ function PlayerPanel({
 		>
 			<i style={{ ...at(5, 4, 20, 20), background: "#000" }} />
 			<span style={at(5, 4, 20, 20)}>
-				<Picture name={`class/${classFile(cls, "blu")}`} />
+				<Picture name={`class/${classFile(cls, "red")}`} />
 			</span>
 			<span style={at(30, 6, 16, 16)}>
 				<Picture

@@ -36,7 +36,7 @@ You can also buy anything yourself at the station or with `!upgrades`.
 | Demoman | stickybomb reload speed, stickybomb firing speed, health on kill (1 level), damage, crit resistance, blast resistance, bullet resistance, secondary ammo, grenade launcher reload speed, stickybombs out, sticky charge speed, blast radius, sticky arm speed, crit canteen |
 | Heavy | health on kill (2 levels), firing speed, bullet resistance, crit resistance, blast resistance, primary ammo, bullet penetration (2 levels), destroy projectiles (1 level), resistance while spun up, minigun spin-up speed, bullets per shot, accuracy, crit canteen |
 | Engineer | dispenser range, building health, sentry firing speed (1 level), sentry damage, metal capacity, melee attack speed, two-way teleporters, crit resistance, blast resistance, bullet resistance, sentry range, build speed, repair speed, cheaper buildings, instant building canteen |
-| Medic | projectile shield, healing mastery, overheal expert, Uber charge speed, canteen specialist, Uber duration, crit resistance, blast resistance, bullet resistance, area healing, Uber kept on death, Uber on hit, crit canteen |
+| Medic | projectile shield, healing mastery, overheal expert, Uber charge speed, canteen specialist, Uber duration, crit resistance, blast resistance, bullet resistance, area healing, Uber on hit, crit canteen |
 | Sniper | explosive headshot (1 level), reload speed, explosive headshot (the rest), damage, rifle charge speed, health on kill (1 level), primary ammo, bullet resistance, headshot damage, full charge damage, no flinching while aiming, crit canteen |
 | Spy | armor piercing, melee attack speed, move speed, crit resistance, blast resistance, bullet resistance, health regen, sapper damage, sapper health, cloak duration, crit canteen |
 
@@ -53,7 +53,7 @@ stronger on the Machine Attacks lists, so they are bought there.
 | Bullet resistance | Everyone | — | — | Most robots shoot bullets. |
 | Blast resistance | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Spy | Sniper | — | Against Soldier and Demoman robots and the Sentry Buster. |
 | Fire resistance | — | Everyone | — | Only against Pyro robots, so it can wait. |
-| Crit resistance | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Spy | Sniper | — | Giant and crit-boosted robots kill you with crits. It costs less than the other resistances. |
+| Crit resistance | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Spy | Sniper | — | Giant and crit-boosted robots kill you with crits. On TF2's list it costs half as much as bullet or blast resistance. |
 | Knockback resistance | — | Everyone | — | Being pushed around is rarely what kills you. |
 | Health regen | Spy | Everyone else | — | Weak next to a Medic, a dispenser or health packs. A Spy has none of these behind the robots. |
 | Metal regen | — | Engineer (Machine Attacks) | Engineer (TF2's list) | A few metal every few seconds. Metal capacity and ammo boxes give far more. The Machine Attacks level gives more. |
@@ -126,7 +126,7 @@ upgrades](#extended-upgrades) on other maps, where they are bought in another or
 | Healing from Medics | — | Everyone | — | Only helps with a Medic on your team. |
 | Health from packs | — | Everyone | — | Only helps when there are packs around. |
 | Health pack on kill | — | Everyone | — | Heals the team a little with every kill. |
-| Health restored on kill | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | Like health on kill, in small amounts. |
+| Health restored on kill | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | Each kill heals a quarter of your full health, even above it. |
 | Backstab shield | — | Everyone | — | Only Spy robots backstab. |
 | See enemy health | — | Everyone | — | Good to know, does no damage. |
 | Weapon switch speed | — | Everyone | — | Saves a moment per switch. |
@@ -135,7 +135,7 @@ upgrades](#extended-upgrades) on other maps, where they are bought in another or
 | Damage while disguised | — | Spy | — | Good for a Spy, who hits from a disguise. |
 | Damage to the sentry's target | — | Engineer | — | Your sentry picks the target, you add to it. |
 | Resistance piercing | — | Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper | — | Only counts against robots with a resistance, such as a Medic's shield. |
-| Firing speed at low health | — | Scout | — | Only works while you are nearly dead. |
+| Firing speed at low health | — | Scout | — | Grows as you lose health: nothing at 90% health, all of it at 20%. |
 | Melee range | — | Spy | — | Only for the melee weapon. |
 | Reload speed while healed | — | Soldier, Demoman | — | Only works while a Medic heals you. |
 | Bullets per shot | Scout, Heavy | Engineer, Sniper, Spy | — | More pellets or bullets, so more damage. |
@@ -152,9 +152,9 @@ upgrades](#extended-upgrades) on other maps, where they are bought in another or
 | Slow robots on hit | — | Scout, Heavy | — | Slows giants down. |
 | Jarate duration | — | Sniper | — | One jar lasts long enough for most groups. |
 | Speed boost on kill | — | Scout | — | Helps to get to the next robot. |
-| Kills refill the meter | — | Demoman | — | The shield charge comes back with each kill. |
+| Kills refill the meter | — | Demoman | — | Part of the shield charge comes back with each melee or charge kill. |
 | Rocket jump resistance | Soldier | Demoman | — | Costs little and saves health for who jumps. |
-| Firing speed while rocket jumping | — | Soldier | — | Only in the air. |
+| Firing speed while rocket jumping | — | Soldier | — | Only in the air, and your blasts are 20% smaller there. |
 | Sticky charge speed | Demoman | — | — | Stickies fly further in less time. |
 | Sticky charge damage | — | Demoman | — | Only for fully charged shots. |
 | Sticky arm speed | Demoman | — | — | Stickies can go off sooner. |
@@ -167,19 +167,19 @@ upgrades](#extended-upgrades) on other maps, where they are bought in another or
 | Airblast size | — | Pyro | — | Sends rockets back more easily. |
 | Health for extinguishing | — | Pyro | — | Only when a teammate burns. |
 | Minigun spin-up speed | Heavy | — | — | A Heavy in a wave is spun up most of the time. |
-| Knockback immunity while spun up | — | Heavy | — | Holds a Heavy in place. |
-| Resistance while spun up | Heavy | — | — | A Heavy is spun up in every fight. |
+| Knockback immunity while spun up | — | — | Heavy | Does nothing: a mistake in TF2's own code keeps it off. |
+| Resistance while spun up | Heavy | — | — | Only counts for hits that leave you at half health or less, which is when you need it. |
 | Ring of fire | — | Heavy | — | Burns robots that come very close. |
 | Move speed while aiming | — | Heavy | — | A comfort for a spun-up Heavy. |
 | Knockback resistance while aiming | — | Sniper | — | Keeps the crosshair still. |
-| No flinching while aiming | Sniper | — | — | A hit does not move the crosshair any more. |
+| No flinching while aiming | Sniper | — | — | A hit does not move the crosshair once the shot is fully charged. |
 | Full charge damage | Sniper | — | — | For giants, which need the full charge. |
 | Headshot damage | Sniper | — | — | A Sniper's shots are headshots. |
 | Heal speed | — | Medic | — | Healing mastery does this and revives faster. |
 | Uber on hit | Medic | — | — | Fills the Uber while you shoot. |
-| Uber kept on death | Medic | — | — | A death does not cost the whole Uber. |
+| Uber kept on death | — | — | Medic | Does nothing: TF2 has no code for it any more. |
 | Damage while healed | — | Heavy | — | Only works while a Medic heals you. |
-| Area healing | Medic | — | — | Heals everyone near the patient. |
+| Area healing | Medic | — | — | Heals teammates near you, but only during the taunt of the weapon in your hand. |
 | Sapper damage | Spy | — | — | Hurts a whole group of robots that is sapped. |
 | Sapper health | Spy | — | — | Your sapper lasts longer. |
 | Cloak on hit | — | Spy | — | Lets a Spy leave again. |
@@ -198,9 +198,9 @@ upgrades](#extended-upgrades) on other maps, where they are bought in another or
 | No burning while disguised | — | — | Spy | Expensive for the few times a Spy is on fire. |
 | Reveal Spies on hit | — | — | Pyro | Spy robots are rare and burn anyway. |
 | Crits on wet robots | — | Who it fits | — | Only when a robot is wet: Mad Milk, Jarate or water. |
-| Mini-crits become crits | — | Who it fits | — | Strong with a source of mini-crits, but the most expensive one there is. |
+| Mini-crits become crits | — | Who it fits | — | Strong with a source of mini-crits, but expensive. |
 | Damage to linked robots | — | Who it fits | — | Hits a Medic robot and its patient together. |
-| Banner damage | — | Who it fits | — | Stronger banners. |
+| Banner damage | — | Who it fits | — | Your own guns do more damage the fuller your rage meter is. |
 | Damage to buildings | — | Who it fits | — | Robots build little: sentries and teleporters of Engineer robots. |
 | Damage to sappers | — | Who it fits | — | Hits sappers off your buildings with that weapon. |
 | Cloak drain on hit | — | Who it fits | — | Only against Spy robots. |
@@ -219,10 +219,10 @@ is not named in a row cannot buy that upgrade.
 | Upgrade | Buy | Late | Never | Why |
 | --- | --- | --- | --- | --- |
 | Uber on hit | Medic | — | — | Fills the Uber while you shoot. |
-| Area healing | Medic | — | — | Heals everyone near the patient. |
+| Area healing | Medic | — | — | Heals teammates near you, but only during the taunt of the weapon in your hand. |
 | Headshot damage | Sniper | — | — | A Sniper's shots are headshots. |
 | Full charge damage | Sniper | — | — | For giants, which need the full charge. |
-| No flinching while aiming | Sniper | — | — | A hit does not move the crosshair any more. |
+| No flinching while aiming | Sniper | — | — | A hit does not move the crosshair once the shot is fully charged. |
 | Melee range | Spy | Demoman, Engineer | Scout, Soldier, Pyro, Heavy, Medic, Sniper | A Spy reaches a giant's back sooner. A Demoman and an Engineer hit from further away. The others rarely use their melee weapon. |
 | Damage while disguised | Spy | — | — | A Spy hits from a disguise. |
 | Cloak duration | Spy | — | — | Gets you past the group to the giant. |
@@ -231,11 +231,11 @@ is not named in a row cannot buy that upgrade.
 | Stickybombs out | Demoman | — | — | A bigger trap for giants. |
 | Sticky charge speed | Demoman | — | — | Stickies fly further in less time. |
 | Sticky arm speed | Demoman | — | — | Stickies can go off sooner. |
-| Banner damage | Soldier | — | — | A stronger banner, for the whole team. |
+| Banner damage | Soldier | — | — | Your own guns do more damage the fuller your rage meter is. It does not change the banner. |
 | Extra jumps | Scout | — | — | Lets a Scout dodge and reach cash. |
 | Bullets per shot | Scout, Heavy | Engineer | — | More pellets or bullets, so more damage. An Engineer's sentry does more than the shotgun. |
 | Accuracy | Scout, Heavy | Engineer | — | Helps at range. Robots are big and come close. |
-| Resistance while spun up | Heavy | — | — | A Heavy is spun up in every fight. |
+| Resistance while spun up | Heavy | — | — | Only counts for hits that leave you at half health or less, which is when you need it. |
 | Minigun spin-up speed | Heavy | — | — | A Heavy in a wave is spun up most of the time. |
 | Damage while healed | Heavy | Soldier | — | Only works while a Medic heals you. A Heavy has one most of the time. |
 | Sentry damage | Engineer | — | — | The sentry does most of an Engineer's damage. |
@@ -247,22 +247,22 @@ is not named in a row cannot buy that upgrade.
 | Flame range | Pyro | — | — | Reaches robots before they reach you. |
 | Charge duration | Demoman | — | — | Only with a shield, and then you live from the charge. |
 | Charge impact damage | Demoman | — | — | Only with a shield. The hit at the end of the charge kills small robots. |
-| Kills refill the meter | Demoman | — | — | Only with a shield. The charge comes back with each kill. |
+| Kills refill the meter | Demoman | — | — | Only with a shield. Part of the charge comes back with each melee or charge kill. |
 | Max health | Everyone | — | — | A lot of extra life, for every class. |
-| Ranged resistance | Scout, Soldier, Heavy, Medic | Pyro, Demoman, Engineer, Sniper, Spy | — | Covers every shot, on top of the other resistances. First for who stands in front, and for a Medic. |
+| Ranged resistance | Scout, Soldier, Heavy, Medic | Pyro, Demoman, Engineer, Sniper, Spy | — | Covers every shot while the weapon you bought it for is in your hand, on top of the other resistances. First for who stands in front, and for a Medic. |
 | Health on hit | Heavy, Pyro | Scout, Soldier, Demoman, Engineer, Medic, Sniper, Spy | — | Heals with each hit. Best on a Minigun and a Flame Thrower, which hit many times a second. |
 | Mini-crits on kill | Scout, Soldier, Pyro, Demoman, Heavy | Engineer, Medic, Sniper, Spy | — | In a crowd, every kill makes the next ones faster. |
 | Mini-crits on burning robots | Pyro | Scout, Soldier, Demoman, Heavy, Engineer, Medic, Sniper, Spy | — | A Pyro's robots burn, so nearly every hit counts. The others need Ignite on hit or a Pyro nearby. |
 | Damage to burning robots | Pyro | Scout, Soldier, Demoman, Heavy, Engineer, Medic, Sniper, Spy | — | A Pyro's robots burn all the time. The others need Ignite on hit or a Pyro nearby. |
 | Cloak on hit | — | Spy | — | Lets a Spy leave again. |
-| Firing speed at low health | — | Scout, Soldier | — | Only works while you are nearly dead. |
+| Firing speed at low health | — | Scout, Soldier | — | Grows as you lose health: nothing at 90% health, all of it at 20%. |
 | Reload speed while healed | — | Soldier | — | Only works while a Medic heals you. |
 | Uber charge speed | — | Soldier, Heavy | — | Your Medic's Uber fills faster while they heal you. |
 | Crits while airborne | — | Soldier, Demoman | — | Only for who rocket jumps all the time. |
-| Firing speed while rocket jumping | — | Soldier | — | Only in the air. |
+| Firing speed while rocket jumping | — | Soldier | — | Only in the air, and your blasts are 20% smaller there. |
 | Rocket jump resistance | — | Soldier, Demoman | — | Saves health for who rocket or sticky jumps. |
 | Sticky charge damage | — | Demoman | — | Only for fully charged shots. |
-| Knockback immunity while spun up | — | Heavy | — | Holds a Heavy in place. |
+| Knockback immunity while spun up | — | — | Heavy | Does nothing: a mistake in TF2's own code keeps it off. |
 | Move speed while aiming | — | Heavy, Sniper | — | A comfort for a spun-up Heavy. |
 | Airblast size | — | Pyro | — | Sends rockets back more easily. |
 | Health for extinguishing | — | Pyro | — | Only when a teammate burns. |
@@ -275,7 +275,7 @@ is not named in a row cannot buy that upgrade.
 | Health from packs | — | Everyone | — | Only helps when there are packs around. |
 | Weapon switch speed | — | Everyone | — | Saves a moment per switch. |
 | Health pack on kill | — | Everyone | — | Heals the team a little with every kill. |
-| Health restored on kill | — | Everyone | — | Like health on kill, in small amounts. |
+| Health restored on kill | — | Everyone | — | Each kill heals a quarter of your full health per level, even above it. |
 | Speed boost on kill | — | Everyone | — | Helps to get to the next robot. |
 | Mini-crits from behind | — | Scout, Pyro | Soldier, Demoman, Heavy, Engineer, Medic, Sniper, Spy | Only close up and from behind, which is where a Scout and a Pyro fight. |
 | Mini-crits on airborne robots | — | Soldier, Pyro, Demoman | — | Rockets, stickies and airblast throw small robots up. Giants stay on the ground. |
@@ -321,6 +321,8 @@ buys a buff without the menu.
 - Your own buffs last until the wave ends. They also end when you change class.
 - Team buffs work only during a wave, with 45 seconds between two of them. The team can pay
   together: each player puts in what they want, and nobody pays before the price is reached.
+- While you are dead and about to come back as another class, you can't buy a buff of your own. While
+  the whole team is dead, only **Team: respawn** works. A buff that is refused costs nothing.
 - Lose the wave and you get the cash back, like the cash for upgrades. A refund at the station gives
   back your upgrades, not your buffs.
 - A run with a buff in it is not compared with runs on TF2's own upgrades. The menu says so before

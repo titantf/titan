@@ -1,14 +1,11 @@
 "use client";
 
 import type { ServerLogStatus } from "@hype/contracts/admin";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { ApiError } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
 import { formatViewerDateTime } from "@/lib/utc";
 import { StaffTime } from "./kit/staff-time";
 
@@ -47,23 +44,6 @@ export function RoleBadge({ role }: { role: string }) {
 		<Badge variant={role === "root" ? "default" : "secondary"}>
 			{ROLE_LABELS[role] ?? role}
 		</Badge>
-	);
-}
-
-export function UserAvatar({
-	name,
-	src,
-	className,
-}: {
-	name: string;
-	src?: string | null;
-	className?: string;
-}) {
-	return (
-		<Avatar className={cn("size-6", className)}>
-			<AvatarImage alt="" src={smallAvatar(src)} />
-			<ClassAvatarFallback seed={name} />
-		</Avatar>
 	);
 }
 

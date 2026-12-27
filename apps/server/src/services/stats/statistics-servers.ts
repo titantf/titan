@@ -14,6 +14,7 @@ import {
 	ServerConnectModel,
 	ServerDisconnectModel,
 } from "@hype/db";
+import { inTurn } from "../../lib/in-turn";
 import { liveRows } from "../servers/live-state/read";
 import {
 	clusterDisconnects,
@@ -24,19 +25,33 @@ import {
 } from "./formulas";
 import { SECONDS_TO_HOURS, since } from "./statistics-series";
 
-/** Sessions (connects) and playtime (disconnect session time) per server address. */
+/** Connects per server address in the window. */
+function sessionsPerServer(windowSeconds: number | null) {
+	return ServerConnectModel.aggregate<{
+		_id: string;
+		n: number;
+		server?: string;
+	}>([
+		{ $match: since("createdAt", windowSeconds) },
+		{ $group: { _id: "$ip", n: { $sum: 1 }, server: { $last: "$server" } } },
+	]);
+}
+
+/** Seconds played per server address in the window (disconnect session time). */
+function playtimePerServer(windowSeconds: number | null) {
+	return ServerDisconnectModel.aggregate<{ _id: string; s: number }>([
+		{ $match: since("createdAt", windowSeconds) },
+		{ $group: { _id: "$ip", s: { $sum: "$sessionTime" } } },
+	]);
+}
+
+/** Sessions and playtime per server address. */
 async function serverUsage(
 	windowSeconds: number | null
 ): Promise<ServerUsageRow[]> {
-	const [sessions, playtimeRows] = await Promise.all([
-		ServerConnectModel.aggregate<{ _id: string; n: number; server?: string }>([
-			{ $match: since("createdAt", windowSeconds) },
-			{ $group: { _id: "$ip", n: { $sum: 1 }, server: { $last: "$server" } } },
-		]),
-		ServerDisconnectModel.aggregate<{ _id: string; s: number }>([
-			{ $match: since("createdAt", windowSeconds) },
-			{ $group: { _id: "$ip", s: { $sum: "$sessionTime" } } },
-		]),
+	const [sessions, playtimeRows] = await inTurn([
+		() => sessionsPerServer(windowSeconds),
+		() => playtimePerServer(windowSeconds),
 	]);
 	const playtime = new Map(playtimeRows.map((r) => [String(r._id), r.s]));
 	return sessions
@@ -106,8 +121,8 @@ async function registeredServers(): Promise<
 /** Per-server session counts / playtime for each window, plus live state. */
 async function serverSessionTable(): Promise<ServerSessionRow[]> {
 	const [perWindowRows, nodes] = await Promise.all([
-		Promise.all(
-			SESSION_WINDOW_KEYS.map(async (w) => {
+		inTurn(
+			SESSION_WINDOW_KEYS.map((w) => async () => {
 				const rows = await ServerDisconnectModel.aggregate<{
 					_id: string;
 					avg: number;
@@ -172,11 +187,11 @@ async function serverSessionTable(): Promise<ServerSessionRow[]> {
 export async function servers(): Promise<
 	NonNullable<StatisticsData["servers"]>
 > {
-	const [all, month, table, disabled] = await Promise.all([
-		serverUsage(null),
-		serverUsage(WINDOWS["1M"]),
-		serverSessionTable(),
-		disabledAddresses(),
+	const [all, month, table, disabled] = await inTurn([
+		() => serverUsage(null),
+		() => serverUsage(WINDOWS["1M"]),
+		serverSessionTable,
+		disabledAddresses,
 	]);
 	const shown = <T extends { ip: string }>(rows: T[]): T[] =>
 		rows.filter((r) => !disabled.has(r.ip));

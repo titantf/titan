@@ -19,6 +19,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import type { TeamReports } from "./batch-teams";
 import type { RewardKernel } from "./rewards";
 import type {
 	BudgetField,
@@ -72,6 +73,8 @@ export interface EventCtx {
 	readonly session: ClientSession;
 	readonly sessionId: string | null;
 	readonly steamId: string | null;
+	/** Team changes that came in the same batch; the live player list may not have them yet. */
+	readonly teamReports?: TeamReports;
 	/** Sections whose rev must be bumped after commit (changes `hot` cannot express). */
 	touch: (steamId: string, ...sections: SectionName[]) => void;
 	readonly type: string;

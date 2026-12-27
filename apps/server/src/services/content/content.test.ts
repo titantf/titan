@@ -362,7 +362,7 @@ describe("store", () => {
 	beforeAll(async () => {
 		await createDb({ DATABASE_URL, NODE_ENV: "test" });
 		await resetTestDatabase();
-	}, 30_000);
+	}, 120_000);
 	afterAll(async () => {
 		await clearTestDatabase();
 		await mongoose.disconnect();

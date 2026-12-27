@@ -49,7 +49,7 @@ export function Shelf({
 				{action}
 			</div>
 			{/* Bleeds to the page edge on a phone, so a half card shows there is more. */}
-			<ul className="page-bleed relative flex snap-x scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2 overflow-x-auto pt-1 pb-2 md:-mx-1 md:scroll-px-1 md:px-1">
+			<ul className="page-bleed relative flex snap-x scroll-px-[calc(var(--spacing)*4+var(--page-side,0rem))] gap-2 overflow-x-auto pt-1 pb-2 md:-mx-1 md:scroll-px-1 md:px-1">
 				{children}
 			</ul>
 		</section>
@@ -77,7 +77,7 @@ export function ShelfCard({
 	tag?: ReactNode;
 }) {
 	return (
-		<li className="w-36 shrink-0 snap-start sm:w-40">
+		<li className="w-36 shrink-0 snap-start max-[19rem]:w-60 sm:w-40">
 			<Link
 				className="item-frame group flex h-full flex-col bg-card p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={itemHref(item.id)}
@@ -85,7 +85,7 @@ export function ShelfCard({
 				{...itemFrame(item.quality, { unusual: item.unusual })}
 			>
 				<div className="relative flex aspect-[4/3] items-center justify-center">
-					<ItemPicture className="p-1.5" item={item} size={128} />
+					<ItemPicture className="p-1.5" item={item} nameBeside size={128} />
 					<ShinyMark
 						shiny={item.shiny}
 						starClassName={tag ? "top-7" : undefined}
@@ -105,6 +105,7 @@ export function ShelfCard({
 				<p className="flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">
 					{credits ? <CreditsIcon className="size-4.5" /> : null}
 					<span className="truncate">{value}</span>
+					{credits ? <span className="sr-only"> credits</span> : null}
 				</p>
 				{note ? (
 					<p className="line-clamp-2 pt-1 text-muted-foreground text-xs tabular-nums">

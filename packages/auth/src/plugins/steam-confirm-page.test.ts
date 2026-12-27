@@ -172,6 +172,27 @@ describe("nativeResultPage", () => {
 		);
 	});
 
+	test("a ban stays open where going back would close or replace it", async () => {
+		const banPage = (appURL: string) =>
+			nativeResultPage({
+				appURL,
+				result: { banURL: "https://titan.tf/banned?ban=t", kind: "banned" },
+			}).text();
+		const pages = await Promise.all(
+			[
+				"hype://auth?error=banned_user",
+				"http://127.0.0.1:49152/auth?error=banned_user",
+			].map(banPage)
+		);
+		for (const html of pages) {
+			expect(html).toContain('href="https://titan.tf/banned?ban=t"');
+			expect(html).toContain(">Back to ");
+			expect(html).not.toContain("http-equiv");
+			expect(html).not.toContain("should come back by itself");
+		}
+		expect(await banPage(APP_ERROR)).toContain('http-equiv="refresh"');
+	});
+
 	test("an ended sign-in has no app link and no refresh", async () => {
 		const html = await nativeResultPage({
 			appURL: null,

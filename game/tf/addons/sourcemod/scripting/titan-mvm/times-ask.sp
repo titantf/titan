@@ -70,24 +70,24 @@ public Action Command_ValidRun(int client, int args)
 	TrimString(reason);
 	if (reason[0] == '\0')
 	{
-		ReplyToCommand(client, "%sUsage: sm_validrun <reason>. The invalid run that is played counts again.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: sm_validrun <reason>. The invalid run that is played counts again.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (Times_Finished())
 	{
-		ReplyToCommand(client, "%sThis run is over. Mark it valid on the website.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThis run is over. Mark it valid on the website.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (TimesCheats_On())
 	{
-		ReplyToCommand(client, "%ssv_cheats or another game speed is still on. Turn it off first.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%ssv_cheats or another game speed is still on. Turn it off first.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	int wave;
 	int was = Times_Restore(wave);
 	if (was == CHEAT_NONE)
 	{
-		ReplyToCommand(client, "%sThis run is not invalid.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThis run is not invalid.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char id[16], popfile[PLATFORM_MAX_PATH], why[80];
@@ -108,7 +108,7 @@ public Action Command_ValidRun(int client, int args)
 	}
 	if (client == 0)
 	{
-		ReplyToCommand(client, "%sThe run is valid again.%s%s", TITAN_CHAT_TAG, flaw == TIMES_RANKED ? "" : " It is still not ranked: ", why);
+		ReplyToCommand(client, "%sThe run is valid again.%s%s", TITAN_TAG_PLAIN, flaw == TIMES_RANKED ? "" : " It is still not ranked: ", why);
 	}
 	return Plugin_Handled;
 }

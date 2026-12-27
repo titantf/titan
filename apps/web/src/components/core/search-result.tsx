@@ -13,6 +13,7 @@ import {
 	CastleIcon,
 	CircleHelpIcon,
 	FileTextIcon,
+	GhostIcon,
 	GiftIcon,
 	HammerIcon,
 	LifeBuoyIcon,
@@ -45,6 +46,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 	activity: MessageSquareIcon,
 	"battle-passes": MedalIcon,
 	blog: MegaphoneIcon,
+	bosses: GhostIcon,
 	campaigns: ScrollIcon,
 	commands: TerminalIcon,
 	docs: BookOpenIcon,
@@ -90,6 +92,7 @@ function ThingPicture({
 		// The row says what it is and opens its page, so there is no card.
 		return (
 			<ItemTile
+				beside="name"
 				className={className}
 				item={{
 					...item.item,

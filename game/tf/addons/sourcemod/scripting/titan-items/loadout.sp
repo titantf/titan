@@ -119,7 +119,7 @@ public Action Command_RefreshLoadout(int client, int args)
 	float elapsed = GetEngineTime() - g_Menu[client].lastRefresh;
 	if (g_Menu[client].lastRefresh > 0.0 && elapsed < REFRESH_LOADOUT_COOLDOWN)
 	{
-		ReplyToCommand(client, "%s You can only do this again in %.1f seconds.", CHAT_TAG, REFRESH_LOADOUT_COOLDOWN - elapsed);
+		PrintToChat(client, "%s You can only do this again in %.1f seconds.", CHAT_TAG, REFRESH_LOADOUT_COOLDOWN - elapsed);
 		return Plugin_Handled;
 	}
 	g_Menu[client].lastRefresh = GetEngineTime();
@@ -128,7 +128,7 @@ public Action Command_RefreshLoadout(int client, int args)
 		// The loadout is read once the roll is applied (actions.sp): a read here
 		// could answer with the slots before the roll and announce too early.
 		g_Menu[client].announceRefresh = true;
-		ReplyToCommand(client, "%s Refreshing Loadout..", CHAT_TAG);
+		PrintToChat(client, "%s Refreshing Loadout..", CHAT_TAG);
 	}
 	return Plugin_Handled;
 }
@@ -153,7 +153,7 @@ public Action Command_Preset(int client, int args)
 	}
 	if (Actions_SetPresetByName(client, name))
 	{
-		ReplyToCommand(client, "%s Refreshing Loadout..", CHAT_TAG);
+		PrintToChat(client, "%s Refreshing Loadout..", CHAT_TAG);
 	}
 	return Plugin_Handled;
 }

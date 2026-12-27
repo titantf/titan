@@ -21,6 +21,7 @@
 #define COMMANDS_FRESH_SECONDS 600
 /** Longest search kept (the API's `q` limit). */
 #define COMMANDS_QUERY_LEN 65
+#define COMMANDS_TEXT_LEN 512   // a description of 240 characters and the other names
 /** `sm_commands from:<command>`: the menu that Back returns to. */
 #define COMMANDS_FROM "from:"
 
@@ -237,7 +238,7 @@ static void Commands_Begin(int client)
 	g_CommandsView[client].serial = ++g_iCommandsSerial;
 	g_CommandsView[client].page = 1;
 	g_CommandsView[client].labels = new ArrayList(ByteCountToCells(448));
-	g_CommandsView[client].descriptions = new ArrayList(ByteCountToCells(256));
+	g_CommandsView[client].descriptions = new ArrayList(ByteCountToCells(COMMANDS_TEXT_LEN));
 	Titan_ShowLoading(client, "Loading commands");
 	Titan_LoadingRetry(client, Commands_Retry);
 	Commands_FetchPage(client);
@@ -317,7 +318,7 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any d
 		JSONArray items = view_as<JSONArray>(obj.Get("items"));
 		if (items != null)
 		{
-			char command[128], alias[256], description[256], label[448];
+			char command[128], alias[256], description[256], label[COMMANDS_TEXT_LEN];
 			for (int i = 0; i < items.Length; i++)
 			{
 				JSONObject row = view_as<JSONObject>(items.Get(i));
@@ -401,13 +402,13 @@ public int Commands_ListHandler(Menu menu, MenuAction action, int client, int it
 	{
 		case MenuAction_Select:
 		{
-			char index[8], description[256];
+			char index[8], description[COMMANDS_TEXT_LEN];
 			menu.GetItem(item, index, sizeof(index));
 			int i = StringToInt(index);
 			if (g_CommandsView[client].descriptions != null && i >= 0 && i < g_CommandsView[client].descriptions.Length)
 			{
 				g_CommandsView[client].descriptions.GetString(i, description, sizeof(description));
-				PrintToChat(client, "\x07C8CBC2Command Description: \x07FFFFFF%s", description);
+				Titan_PrintPlain(client, "\x07C8CBC2Command Description: \x07FFFFFF%s", description);
 			}
 			g_iCommandsPosition[client] = menu.Selection;
 			Commands_Show(client);

@@ -9,6 +9,10 @@
 //   SourceMod stops that plugin too ("Required plugin ... not found").
 //
 // Names count without folder and in any case. Tested in tests/test-titan-server.sp.
+//
+// Also here: the plugins every Mann vs. Machine server has. A release replaces the
+// plugins a server has and never adds one, so a new one waits for setup.sh; until
+// then the plugin report says that it is missing (titantf/titan#2633).
 
 #define PLUGINS_FILE_LEN 128
 
@@ -48,6 +52,34 @@ static const char s_RulesNeeds[][] = {
 	"umc-core.smx", "umc-votecommand.smx",
 	"voiceannounce_ex.smx", "voice_amount.smx"
 };
+
+/** What game/server/setup.sh installs with TITAN_GAMEMODES=mvm; game/server/plugin_load_test.py keeps them equal. The test reads it too. */
+stock const char s_RulesMvm[][] = {
+	"map-downloads.smx", "mvm_headshots.smx", "mvm_jumptowave.smx", "mvm_restart_wave.smx",
+	"mvm_speedmode.smx", "titan-episodes.smx", "titan-ma-balance.smx", "titan-matalk.smx",
+	"translationhook.smx"
+};
+
+/**
+ * The plugins that belong on this server and are not there. `files`: every file of
+ * plugins/ in lower case, with those that staff switched off. A server with half of
+ * the MvM plugins is an MvM server.
+ */
+void Rules_Missing(ArrayList files, ArrayList missing)
+{
+	missing.Clear();
+	for (int i = 0; i < sizeof(s_RulesMvm); i++)
+	{
+		if (files.FindString(s_RulesMvm[i]) == -1)
+		{
+			missing.PushString(s_RulesMvm[i]);
+		}
+	}
+	if (missing.Length * 2 > sizeof(s_RulesMvm))
+	{
+		missing.Clear();
+	}
+}
 
 /** One of the plugins that are never off. */
 bool Rules_IsCore(const char[] file)

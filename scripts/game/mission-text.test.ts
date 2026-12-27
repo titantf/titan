@@ -40,6 +40,11 @@ const wrongItems = new Set(
 const ITEM_LINE =
 	/^[ \t]*"?item(?:name)?"?[ \t]+(?:"(?<quoted>[^"\r\n]*)"|(?<bare>[^\s"{}]+))/gimu;
 
+/** A chat line or message of a mission; a colour tag without its `}` hides the rest of the text. */
+const TEXT_LINE =
+	/^[ \t]*"?(?:line|\w*message)"?[ \t]+"(?<said>[^"\r\n]*)"/gimu;
+const OPEN_TAG = /\{[^{}]*(?:\{|$)/u;
+
 describe("popfile text", () => {
 	test("finds a missing value and a block the game never reads", () => {
 		expect(
@@ -83,6 +88,19 @@ describe("popfile text", () => {
 			missionFaults(text).map((fault) => `${name}:${fault}`)
 		);
 		expect(faults).toEqual([]);
+	});
+
+	test("no chat text has a colour tag without its closing bracket", () => {
+		expect(OPEN_TAG.test("{FFFFFFfor this wave")).toBe(true);
+		expect(OPEN_TAG.test("{FFFFFF}for {red}this wave")).toBe(false);
+		const lines = popfiles.flatMap(({ name, text }) =>
+			[...text.matchAll(TEXT_LINE)].map(({ groups }) => ({
+				name,
+				said: groups?.said ?? "",
+			}))
+		);
+		expect(lines.length).toBeGreaterThan(100);
+		expect(lines.filter(({ said }) => OPEN_TAG.test(said))).toEqual([]);
 	});
 
 	test("no popfile has a setting name that is known to be misspelled", () => {

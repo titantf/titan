@@ -21,15 +21,17 @@ import type { CSSProperties } from "react";
 import { Countdown } from "@/components/casino/countdown";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { OpenSection } from "@/components/core/open-section";
+import { JoinLink } from "@/components/servers/join-link";
 import { steamConnectUrl } from "@/lib/steam-connect";
 
-const TEAM: Record<
+/** The team tags: each ink reads at 4.5:1 on its fill. */
+export const TEAM: Record<
 	RunningTeamContract["team"],
 	{ color: string; ink: string; label: string }
 > = {
 	blue: {
 		color: "var(--accent-blue)",
-		ink: "oklch(0.99 0.004 245)",
+		ink: "oklch(0.21 0.02 245)",
 		label: "BLU",
 	},
 	both: {
@@ -123,13 +125,13 @@ function TeamContractCard({ contract }: { contract: RunningTeamContract }) {
 						<Countdown to={contract.endsAt} />
 					</p>
 				</div>
-				<a
+				<JoinLink
 					aria-label={`Join ${contract.server} for ${name}`}
 					className={buttonVariants({ size: "sm" })}
 					href={steamConnectUrl(contract.connect)}
 				>
 					Join
-				</a>
+				</JoinLink>
 			</div>
 		</li>
 	);

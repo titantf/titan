@@ -13,11 +13,10 @@
 // of eggs, quest alter). Client-side effects run when the consume is queued,
 // from the local count (#41: no backend wait; a refusal gives the unit back);
 // server-side ones run from TitanAPI_OnEventResult. When an effect cannot be
-// delivered (player dead, target respawned, round over, entity limit) the
-// plugin emits `store.consume.undelivered` and the unit is refunded once.
+// delivered (dead, round over, entity limit), `store.consume.undelivered` refunds it once.
 //
 // Modules (titan-consumables/*.sp): globals, gamemode, slots, results, aoe,
-// player, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
+// player, player_rules, designer, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
 // reanimator count and countdowns in FF2 / VSH), and the #930 batch: takeover
 // ("latest use takes over" claims), encore (Encore Ticket, with titan-effects'
 // REM), ballot (Map Ballot), horsemann (Horsemann Egg), party (Party Popper),
@@ -57,10 +56,8 @@
 // clean-up of spinwheel (#291): Spin the Wheel, TF2's own Wheel of Fate.
 // royaleemote (#287): Royale Emotes, a TF2 effect of the player's choice around
 // all their emotes (titan-effects' natives).
-// finale (#1382): the Grand Finale, RTD's Firework perk on every living
-// player at once, once per map, on the rtdall path and cooldown.
-// fireworks (#1979): the Fireworks Show, a minute of fireworks over the whole map,
-// played by titan-seasonal.
+// finale (#1382): the Grand Finale, RTD's Firework perk on everyone alive, once per map, on the rtdall path and cooldown.
+// fireworks (#1979): the Fireworks Show, a minute of fireworks over the whole map, played by titan-seasonal.
 // summon (#288, #283): the shared gate and clean-up of saxton (the Saxton Hale
 // Egg, a guest bot of titan-legends; in MvM a robot of the wave, saxton_mvm) and
 // botspawner (bots for the user's team).
@@ -80,8 +77,7 @@
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 // extras (#935): Duck Rain (duckrain), Moon Boots (moonboots), Buddy Bond (buddy) and
 // Fireworks Finale (roundfire), called the same way.
-// Kill Feed Glow (killglow) and Haunt Ticket (haunt) are extras as well.
-// So is the Mini Monoculus (minieye), a pet on loan from pets_tf2.
+// Kill Feed Glow (killglow), Haunt Ticket (haunt) and the Mini Monoculus (minieye) are extras as well.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -131,6 +127,8 @@
 #include "titan-consumables/failchance.sp"
 #include "titan-consumables/aoe.sp"
 #include "titan-consumables/player.sp"
+#include "titan-consumables/designer.sp"
+#include "titan-consumables/player_rules.sp"
 #include "titan-consumables/disguise.sp"
 #include "titan-consumables/world.sp"
 #include "titan-consumables/nuke.sp"
@@ -287,7 +285,7 @@ public void OnPluginEnd()
 		if (IsClientInGame(client))
 		{
 			Titan_DisguiseReset(client);
-			Player_RemoveLight(client);
+			Player_OnPluginEnd(client);
 		}
 	}
 }
@@ -374,6 +372,7 @@ public void OnConfigsExecuted()
 
 public void OnClientDisconnect(int client)
 {
+	Results_OnLeaving(client, false); // when titan-api has not asked for it yet
 	Titan_DisguiseReset(client);
 	Aoe_ResetClient(client);
 	Player_ResetClient(client);
@@ -406,6 +405,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	PlayerBoss_OnButtons(client, buttons);
+	Slender_KeepGravity(client);
 }
 
 public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)

@@ -27,9 +27,20 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("sm_pose", Command_Pose, "Set the speed of your taunt");
 	RegConsoleCmd("sm_poser", Command_Pose, "Set the speed of your taunt");
-	RegConsoleCmd("sm_tauntspeed", Command_Pose, "Set the speed of your taunt");
+}
+
+/** titan-cosmetics has !pose and !tauntspeed too: with it these open its menu only. */
+public void OnAllPluginsLoaded()
+{
+	if (!CommandExists("sm_pose"))
+	{
+		RegConsoleCmd("sm_pose", Command_Pose, "Set the speed of your taunt");
+	}
+	if (!CommandExists("sm_tauntspeed"))
+	{
+		RegConsoleCmd("sm_tauntspeed", Command_Pose, "Set the speed of your taunt");
+	}
 }
 
 public Action Command_Pose(int client, int args)

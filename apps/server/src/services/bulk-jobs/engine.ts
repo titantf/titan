@@ -12,6 +12,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
 import type { Owner } from "../inventory/items";
+import { autoMayGoOn } from "./auto";
 import {
 	backOff,
 	LostClaim,
@@ -73,6 +74,9 @@ async function workUnits(work: Work, units: readonly string[]): Promise<void> {
 				},
 				$set: {
 					best: stored(bestDrop(job.best, drops)),
+					...(job.autoAt
+						? { runBest: stored(bestDrop(job.runBest ?? null, drops)) }
+						: {}),
 					tries: 0,
 					...(worked.detail ? { detail: stored(worked.detail) } : {}),
 				},
@@ -215,7 +219,7 @@ async function step(work: Work): Promise<boolean> {
 		await finishJob(claim, "done");
 		return false;
 	}
-	if (job.stopping) {
+	if (job.stopping || !(await autoMayGoOn(job))) {
 		await finishJob(claim, "stopped");
 		return false;
 	}

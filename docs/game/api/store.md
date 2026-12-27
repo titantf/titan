@@ -105,7 +105,7 @@ Result:
 
 ### `store.cart.checkout`
 
-Pay everything in the player's cart with credits, like the website's checkout (commerce `cartSpec`: sale prices, the cart's voucher, sale rules) inside the event transaction: the cart is emptied, the items granted and the credits debited together or not at all, once per event id. Costs more than `expectedTotalCents` → PRICE_CHANGED; also CART_EMPTY, CART_CHANGED, INSUFFICIENT_FUNDS, SOLD_OUT, PLUS_REQUIRED and VOUCHER_*. Never a gift.
+Pay everything in the player's cart, each item in its own currency (#233), like the website's checkout (commerce `cartSpec`: sale prices, the cart's voucher, sale rules) inside the event transaction: the cart is emptied, the items granted and the balances debited together or not at all, once per event id. Costs more than `expectedTotalCents` or `expectedOther` → PRICE_CHANGED; also CART_EMPTY, CART_CHANGED, INSUFFICIENT_FUNDS, SOLD_OUT, PLUS_REQUIRED and VOUCHER_*. Never a gift.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -117,6 +117,30 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "expectedOther": {
+      "maxItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "gems"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      }
+    },
     "expectedTotalCents": {
       "type": "string",
       "pattern": "^\\d{1,15}$"
@@ -165,6 +189,35 @@ Result:
           "n",
           "name",
           "quality"
+        ]
+      }
+    },
+    "other": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "gems"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "balance",
+          "currency"
         ]
       }
     },
@@ -436,7 +489,7 @@ Result:
 
 ### `store.consume.undelivered`
 
-The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 120 s of the consume's `appliedAt`, never for server-side consumables or a use that failed (`fizzled`) (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.
+The plugin could not deliver an applied `store.consume` (player left, died, round ended, entity limit): refund the unit once. Same player, same install, within 24 h of the consume's `appliedAt`, never for server-side consumables or a use that failed (`fizzled`) (NOT_REFUNDABLE); a second refund of the same consume is ALREADY_REFUNDED.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -516,7 +569,7 @@ Result:
 
 ### `store.purchase`
 
-Buy 1, 5 or 10 units of a shop item with credits (legacy shop/inspect.sp + purchase.sp). The server prices it (sale price, bulk discount −5 %/−15 %), debits atomically (INSUFFICIENT_FUNDS), grants the units with the price paid per unit (`paidPrice`, which caps the buy-back), bumps `sold` and logs a ShopPurchase — the website's purchase path (commerce `executePurchase`) inside the event transaction. `expectedUnitPriceCents` ≠ current sale price → PRICE_CHANGED. Not a shop item (free, gift card, EXP pack) → NOT_PURCHASABLE.
+Buy 1, 5 or 10 units of a shop item with credits (legacy shop/inspect.sp + purchase.sp), or with gems when it is priced in them (#233). The server prices it (credits: sale price, bulk discount −5 %/−15 %), debits atomically (INSUFFICIENT_FUNDS), grants the units with the price paid per unit (`paidPrice`, which caps the buy-back), bumps `sold` and logs a ShopPurchase — the website's purchase path (commerce `executePurchase`) inside the event transaction. `expectedUnitPriceCents` ≠ current sale price, or another `currency` → PRICE_CHANGED. Not a shop item (free, gift card, EXP pack) → NOT_PURCHASABLE.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -528,6 +581,12 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "currency": {
+      "type": "string",
+      "enum": [
+        "gems"
+      ]
+    },
     "expectedUnitPriceCents": {
       "type": "integer",
       "minimum": 0,
@@ -571,6 +630,12 @@ Result:
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "gems"
+      ]
     },
     "equippable": {
       "type": "boolean"

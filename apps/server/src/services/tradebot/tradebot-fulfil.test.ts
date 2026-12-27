@@ -86,6 +86,23 @@ describe("fulfilment", () => {
 		expect(await KeyPaymentModel.countDocuments({ tradeOfferId })).toBe(1);
 	});
 
+	test("the order's time runs out while the accepted trade is on its way: still paid, once", async () => {
+		const { order, tradeOfferId } = await acceptedOrder(1);
+		await expireStaleOrders(
+			new Date(Date.now() + config.orderTtlMs + 60 * 60_000)
+		);
+		expect(await listUnfulfilled()).toContainEqual(
+			expect.objectContaining({ id: order.id, tradeOfferId })
+		);
+		const input = botFulfil(order.id, tradeOfferId, assets(2));
+		const results = [
+			await fulfilOrder(input, config),
+			await fulfilOrder(input, config),
+		];
+		expect(results.map((r) => r.duplicate)).toEqual([false, true]);
+		expect(await KeyPaymentModel.countDocuments({ orderId: order.id })).toBe(1);
+	});
+
 	test("a second offer paying an already-paid order → 409 ALREADY_FULFILLED, no second payment", async () => {
 		const { order, tradeOfferId, user } = await acceptedOrder(1);
 		await fulfilOrder(botFulfil(order.id, tradeOfferId, assets(2)), config);

@@ -194,8 +194,8 @@ export function ThanksPage({
 				</h2>
 				<p>
 					Titan 3 came this December with the Return of the Legends update.
-					Season 1 ends on 1 January, and 2027 is the first whole year on the
-					new Titan. See you on the servers.
+					Season 1 runs until 28 February, and 2027 is the first whole year on
+					the new Titan. See you on the servers.
 				</p>
 				<div className="thx-actions">
 					<Pill href="/return-of-the-legends">What's new in Titan 3</Pill>

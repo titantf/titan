@@ -5,6 +5,7 @@ import { defineJob } from "./types";
 
 export const tournamentsJob = defineJob({
 	name: "tournaments",
+	onTheMinute: true,
 	async run(ctx) {
 		const result = await runTournaments(new Date(), ctx.signal);
 		if (Object.values(result).some((count) => count > 0)) {

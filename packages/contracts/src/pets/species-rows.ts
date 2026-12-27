@@ -2,7 +2,11 @@
 // (scripts/game/pets-species.test.ts compares the two). A species is its number
 // in that file: numbers never change and new ones only go at the end.
 
-/** "number|name|1 when can_be_colored is 1|normal skin|skins|favourite food". */
+/**
+ * "number|name|1 when can_be_colored is 1|normal skin|skins|favourite food".
+ * Behind the skins and a ":" are their numbers in the model, where the model
+ * has others in between.
+ */
 export const PET_SPECIES_ROWS = [
 	"1|Seal|1|0|3|fishcake",
 	"2|Seal (Sleepy)|1|0|3|fishcake",
@@ -57,7 +61,7 @@ export const PET_SPECIES_ROWS = [
 	"51|Engineer|1|0|8|steak",
 	"52|Medic|1|0|8|dalokohs",
 	"53|Sniper|1|0|8|banana",
-	"54|Spy|1|0|8|bread",
+	"54|Spy|1|0|8:0 1 2 3 22 23 24 25|bread",
 	"55|Yeti|1|0|1|steak",
 	"56|Target Scout|0|0|2|banana",
 	"57|Target Soldier|0|0|2|bread",
@@ -94,7 +98,7 @@ export const PET_SPECIES_ROWS = [
 	"88|Moon Cube|0|0|1|dalokohs",
 	"89|Merasmus|0|0|2|dalokohs",
 	"90|Monoculus|0|0|4|steak",
-	"91|Bombonomicon|0|0|2|dalokohs",
+	"91|Bombonomicon|0|0|1|dalokohs",
 	"92|Headless Horseless Hatman|0|0|1|steak",
 	"93|Tank|0|0|2|robo_sandvich",
 	"94|Tank (Rome)|0|0|2|robo_sandvich",

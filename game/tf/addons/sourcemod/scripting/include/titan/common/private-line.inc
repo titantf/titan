@@ -1,5 +1,6 @@
 // A chat line that is a private message, or meant to be one (titantf/titan#1967):
 // "!dm Bob hi", "/r hi", but also "! dm Bob hi", ".dm Bob hi" and "!dmm Bob hi".
+// The same for a line to the player's party, "!pc hi" (#2202, titan-chat/dm_party.sp).
 // Every plugin that shows, stores or sends on what players type asks here first.
 // titan-chat owns the commands (titan-chat/dm.sp) and stops the line before
 // anybody sees it. No game calls, so tests/test-titan-chat-private.sp includes it.
@@ -21,14 +22,15 @@ enum TitanPrivateLine
 /** Longest word that is compared: longer ones are cut. */
 #define PRIVATE_WORD_LEN 16
 
-/** The commands (titan-chat/dm.sp registers each as sm_<word>). `r` and `reply` answer. */
-static const char g_sPrivateWords[][] = { "dm", "pm", "msg", "w", "whisper", "tell", "r", "reply" };
+/** The commands (titan-chat/dm.sp registers each as sm_<word>). `r` and `reply` answer, `pc` is the party. */
+static const char g_sPrivateWords[][] = { "dm", "pm", "msg", "w", "whisper", "tell", "r", "reply", "pc" };
 
 /** Slips in them. Only after "!" or "/", and only when no plugin has a command of that name. */
 static const char g_sPrivateSlips[][] =
 {
 	"md", "mp", "ddm", "dmm", "dms", "dn", "sdm", "fm", "ppm", "pmm", "pms", "mgs", "mssg", "msgs", "message", "messages",
-	"mesage", "ww", "wisper", "whisp", "wispher", "whsiper", "telll", "rr", "re", "rep1y", "repy", "rply", "relpy", "replay", "replly"
+	"mesage", "ww", "wisper", "whisp", "wispher", "whsiper", "telll", "rr", "re", "rep1y", "repy", "rply", "relpy", "replay", "replly",
+	"ppc"
 };
 
 /** Bytes of a "!" or "/" at `text[i]`, also the wide ones of Asian keyboards. 0: none. */
@@ -56,7 +58,7 @@ static stock bool PrivateLine_IsSpace(int c)
 	return c > 0 && c <= ' ';
 }
 
-/** `word` is one of the commands: 1 to write, 2 to answer. 0: neither. */
+/** `word` is one of the commands: 1 to write, 2 to answer, 3 to the party. 0: none. */
 stock int Titan_PrivateWord(const char[] word)
 {
 	int skip = strncmp(word, "sm_", 3, false) == 0 ? 3 : 0;
@@ -64,10 +66,21 @@ stock int Titan_PrivateWord(const char[] word)
 	{
 		if (StrEqual(word[skip], g_sPrivateWords[i], false))
 		{
+			if (StrEqual(g_sPrivateWords[i], "pc"))
+			{
+				return 3;
+			}
 			return g_sPrivateWords[i][0] == 'r' ? 2 : 1;
 		}
 	}
 	return 0;
+}
+
+/** The slip was meant for the party: "!pcc hi", "!pchi". */
+stock bool Titan_IsPartySlip(const char[] word)
+{
+	int skip = strncmp(word, "sm_", 3, false) == 0 ? 3 : 0;
+	return strncmp(word[skip], "pc", 2, false) == 0 || StrEqual(word[skip], "ppc", false);
 }
 
 static stock bool PrivateLine_IsSlip(const char[] word)
@@ -79,7 +92,11 @@ static stock bool PrivateLine_IsSlip(const char[] word)
 			return true;
 		}
 	}
-	// The space was left out: "!dmBob hi".
+	// The space was left out: "!dmBob hi". "!pcolor" is a command (titan-plus).
+	if (strlen(word) > 2 && strncmp(word, "pc", 2, false) == 0)
+	{
+		return strncmp(word, "pcol", 4, false) != 0;
+	}
 	return strlen(word) > 2 && (strncmp(word, "dm", 2, false) == 0 || strncmp(word, "pm", 2, false) == 0
 		|| strncmp(word, "msg", 3, false) == 0);
 }
@@ -156,7 +173,7 @@ stock TitanPrivateLine Titan_ParsePrivateLine(const char[] text, char word[PRIVA
 		return PrivateLine_IsSlip(word) ? PrivateLine_Typo : PrivateLine_No;
 	}
 	// Without "!" or "/" only a whole line like ".dm Bob hi" counts, and "1pm" is a time.
-	if (kind == 0 || !ends || text[i] == '\0' || (text[start - 1] == '1' && (StrEqual(word, "pm", false) || StrEqual(word, "w", false))))
+	if (kind == 0 || !ends || text[i] == '\0' || (text[start - 1] == '1' && (StrEqual(word, "pm", false) || StrEqual(word, "w", false) || StrEqual(word, "pc", false))))
 	{
 		return PrivateLine_No;
 	}

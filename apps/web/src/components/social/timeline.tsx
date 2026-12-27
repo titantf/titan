@@ -82,7 +82,7 @@ async function readFeed(
  * `/activity` share it, both titled Home, and so do the pages of the feed's
  * other tabs (`/feed/<tab>`). Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
- * `Feed` is ActivityFeedChunk (./feed-chunk): on `/`, where signed-out visitors
+ * `Feed` is TimelineFeed (./feed-chunk): on `/`, where signed-out visitors
  * get the landing and should not download the feed, and on `/activity` and
  * `/feed/<tab>`, to keep the page under its size limit.
  */
@@ -159,7 +159,9 @@ export async function Timeline({
 					first={variant === "home" ? HOME_TITLE : `Home · ${TITLE_SUFFIX}`}
 				/>
 				<div className="flex md:px-2" data-quiet-narrow="">
-					<div className="relative min-w-0 flex-1">
+					{/* The page comes in from the top: without this width the feed took
+				    the panel's room until the panel was in, and then moved (#1459). */}
+					<div className="relative min-w-0 flex-1 xl:max-w-[calc(100%-380px)]">
 						{variant === "home" ? (
 							// The string starts after the title, so no bulb hangs on "Home",
 							// and hangs from the top of the window, above the page gap.

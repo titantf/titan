@@ -1,7 +1,8 @@
 // Account deletion requests (/settings/data). Security and CEO decisions,
 // 7 Dec 2026:
 // - A deletion runs 14 days after the player confirms it and can be
-//   cancelled until then. The account works normally in that time.
+//   cancelled until then. The account works normally in that time. Once a run
+//   began to erase, it cannot be cancelled any more: parts are gone.
 // - Staff, banned accounts and accounts with open items other players depend
 //   on (./blockers.ts) are refused when they ask, and checked again when the
 //   run is due: a run that finds one is put off a day, not dropped.
@@ -34,7 +35,7 @@ const WAIT_FLOOR_DAYS = 14;
 export const CANCELLED_KEEP_DAYS = 30;
 /** A due run that finds a ban, a staff role or a blocker tries again then. */
 export const HOLD_MS = DAY_MS;
-/** A run that failed part-way tries again then, up to MAX_ATTEMPTS runs. */
+/** A run that failed part-way tries again then, up to MAX_ATTEMPTS such runs. */
 export const RETRY_MS = 60 * 60_000;
 export const MAX_ATTEMPTS = 5;
 /** A `running` row older than this was left by a crashed run: run it again. */
@@ -73,16 +74,26 @@ export const accountHash = (userId: string, secret: string) =>
 interface RequestRow extends NoticeRow {
 	_id: mongoose.Types.ObjectId;
 	attempts?: number | null;
+	heldReason?: string | null;
 	requestedAt: Date;
 	runAfter: Date;
+	status?: string | null;
 	steamId?: string | null;
 	userId?: mongoose.Types.ObjectId | null;
 }
+
+/**
+ * A run began to erase: `noticeSavedAt` is set right before that. A row from
+ * before that field says it with the reason of a run that failed part-way.
+ */
+const hasStarted = (row: RequestRow): boolean =>
+	Boolean(row.noticeSavedAt) || row.heldReason === "error";
 
 const toPending = (row: RequestRow): PendingDeletion => ({
 	id: String(row._id),
 	requestedAt: row.requestedAt.toISOString(),
 	runAfter: row.runAfter.toISOString(),
+	started: row.status === "running" || hasStarted(row),
 });
 
 const oid = (userId: string) => new mongoose.Types.ObjectId(userId);
@@ -186,13 +197,21 @@ export async function requestDeletion(
 	return toPending(row);
 }
 
-/** Cancel every waiting deletion of the account; false when none was waiting. */
+/**
+ * Cancel every waiting deletion of the account; false when none was waiting.
+ * One that began to erase (`hasStarted`) goes on.
+ */
 export async function cancelDeletion(
 	userId: string,
 	now = new Date()
 ): Promise<boolean> {
 	const { modifiedCount } = await AccountDeletionModel.updateMany(
-		{ status: "pending", userId: oid(userId) },
+		{
+			heldReason: { $ne: "error" },
+			noticeSavedAt: null,
+			status: "pending",
+			userId: oid(userId),
+		},
 		{
 			$set: {
 				cancelledAt: now,
@@ -220,10 +239,12 @@ export interface RunContext {
 
 export type RunOutcome = "done" | "failed" | "held" | "retry";
 
+/** Put a run off a day. It erased nothing, so it is not one of the tries. */
 async function hold(row: RequestRow, reason: string, now: Date) {
 	await AccountDeletionModel.updateOne(
 		{ _id: row._id, status: "running" },
 		{
+			$inc: { attempts: -1 },
 			$set: {
 				heldReason: reason,
 				runAfter: new Date(now.getTime() + HOLD_MS),
@@ -292,13 +313,16 @@ export async function runDeletion(
 		ctx.plans ?? accountPlans()
 	);
 	if (ownedStepFailed(tally)) {
-		const attempts = row.attempts ?? 1;
+		// `row` is as it was before this run: with no contacts saved yet, this is
+		// the first run that erased, whatever put-off runs an older row counted.
+		const attempts = row.noticeSavedAt ? (row.attempts ?? 1) : 1;
 		const failed = attempts >= MAX_ATTEMPTS;
 		await AccountDeletionModel.updateOne(
 			{ _id: row._id },
 			{
 				$set: {
 					...recordSet(tally),
+					attempts,
 					heldReason: "error",
 					runAfter: new Date(now.getTime() + RETRY_MS),
 					status: failed ? "failed" : "pending",

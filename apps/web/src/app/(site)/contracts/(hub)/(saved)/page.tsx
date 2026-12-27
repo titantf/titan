@@ -16,7 +16,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"The Contract market, quick side hustles and Elite Class contracts, daily contracts that drop while you play and long-running campaigns: time left, progress and rewards, claimed right here.",
+		"The Contract market, side hustles, Elite Class and guild contracts, daily contracts that drop while you play, and campaigns, with the time left and the rewards.",
 	path: "/contracts",
 	title: "Contracts",
 });

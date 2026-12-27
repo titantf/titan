@@ -140,7 +140,7 @@ export function SessionsSettings() {
 				</ConfirmButton>
 			}
 			description={t(
-				"Devices signed in to your account. Ideally keep fewer than {count}. In-game browser sessions are revoked when you disconnect.",
+				"Devices signed in to your account. Ideally keep fewer than {count}. In-game browser sessions end after 2 hours.",
 				{ count: list.data?.recommendedMax ?? 5 }
 			)}
 			title={t("Sessions")}

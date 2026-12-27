@@ -3,6 +3,12 @@
 import { cn } from "cn";
 import { type ReactNode, useEffect, useRef } from "react";
 import { PHONE_QUERY } from "../lib/phone";
+import {
+	KEYBOARD_MIN,
+	readViewport,
+	watchViewport,
+} from "../lib/screen-keyboard";
+import { sheetTypingHeight } from "../lib/sheet-snap";
 
 /**
  * The credenza part of the dialogs (as in Ryu's dialog.tsx): on a phone
@@ -18,13 +24,19 @@ import { PHONE_QUERY } from "../lib/phone";
  * `children` (the dialog's close button) sit at the handle's right end: the
  * handle stays pinned while the drawer's content scrolls, so they stay in
  * reach (drawer-phone.css, `.drawer-on-phone`).
+ *
+ * The handle also lifts its drawer onto the on-screen keyboard (#2887): typing
+ * in a picker's search left what it found behind the keyboard.
  */
 export function DrawerGrip({
 	onDismiss,
 	children,
+	className,
 }: {
-	onDismiss?: () => void;
+	/** Gets the drawer it pulled. */
+	onDismiss?: (popup: HTMLElement) => void;
 	children?: ReactNode;
+	className?: string;
 }) {
 	const grip = useRef<HTMLDivElement>(null);
 	const dismiss = useRef(onDismiss);
@@ -48,14 +60,20 @@ export function DrawerGrip({
 		if (!(popup && dismiss.current)) {
 			return;
 		}
-		return attachSwipe(popup, grip.current, () => dismiss.current?.());
+		return attachSwipe(popup, grip.current, () => dismiss.current?.(popup));
+	}, []);
+
+	useEffect(() => {
+		const popup = grip.current?.parentElement;
+		return popup ? liftOntoKeyboard(popup) : undefined;
 	}, []);
 
 	return (
 		<div
 			className={cn(
 				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 md:hidden",
-				!onDismiss && "cursor-default touch-auto"
+				!onDismiss && "cursor-default touch-auto",
+				className
 			)}
 			ref={grip}
 		>
@@ -66,6 +84,30 @@ export function DrawerGrip({
 			{children}
 		</div>
 	);
+}
+
+/** Tells the drawer's styles how high the keyboard is and what room is left. */
+function liftOntoKeyboard(popup: HTMLElement): () => void {
+	const update = () => {
+		const { height, keyboard } = readViewport();
+		const typing = keyboard > KEYBOARD_MIN;
+		popup.toggleAttribute("data-keyboard", typing);
+		if (typing) {
+			popup.style.setProperty("--sheet-kb", `${keyboard}px`);
+			popup.style.setProperty("--sheet-room", `${sheetTypingHeight(height)}px`);
+		} else {
+			popup.style.removeProperty("--sheet-kb");
+			popup.style.removeProperty("--sheet-room");
+		}
+	};
+	// A drawer opened from a field finds the keyboard up already. Else it does
+	// not ask: reading the window's height lays the whole page out (#1459).
+	if (
+		document.activeElement?.matches("input,textarea,[contenteditable=true]")
+	) {
+		update();
+	}
+	return watchViewport(update);
 }
 
 /** Pulled this far (px), or flicked this fast (px/ms), it closes. */

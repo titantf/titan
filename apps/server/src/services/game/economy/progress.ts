@@ -178,7 +178,10 @@ export async function applyStatCounters(
 		ctx.audit({ clamped: true, roundsWonClamped: clampedRounds });
 	}
 	await addStats(ctx, inc);
-	await countBattleKills(ctx, inc["stats.kills"]);
+	await countBattleKills(ctx, {
+		kills: inc["stats.kills"],
+		robots: inc["stats.robotKills"],
+	});
 	if (ads > 0) {
 		await GamePlayerStateModel.updateOne(
 			{ steamId },

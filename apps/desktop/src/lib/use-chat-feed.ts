@@ -15,7 +15,7 @@ import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useActivity } from "./activity";
+import { inFront, useActivity } from "./activity";
 import {
 	HIDDEN_POLL_MS,
 	laterId,
@@ -37,7 +37,7 @@ interface Cursor {
 
 /** The player is not looking: new lines get the "New messages" marker. */
 const away = () =>
-	typeof document !== "undefined" && (document.hidden || !document.hasFocus());
+	typeof document !== "undefined" && (document.hidden || !inFront());
 
 const byId = (a: ChatMessage, b: ChatMessage) => (a.id < b.id ? -1 : 1);
 

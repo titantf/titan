@@ -18,13 +18,17 @@ import { isShownItemType } from "@hype/contracts/shop-categories";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
-import { allItemSales, itemNumbers, itemSales } from "../commerce/item-sales";
+import {
+	allItemSales,
+	itemCirculation,
+	itemNumbers,
+	itemSales,
+} from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
 import { chestDropFilter } from "../inventory/chests";
 import { ownCopy } from "../inventory/own-copy";
-import type { StaffItemDoc } from "../inventory/staff-items/dto";
-import { factsOf, listedByItem } from "../inventory/staff-items/facts";
+import { listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
 import type { TradableDef } from "../market/tradable";
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
@@ -50,6 +54,7 @@ type ObjectId = mongoose.Types.ObjectId;
 /** How long one read of every definition is shared (as the HTTP cache). */
 export const CATALOG_SNAPSHOT_TTL_MS = 60_000;
 const SNAPSHOT_KEY = "items:catalog:snapshot";
+const LISTED_KEY = "items:catalog:listed:";
 /** Related items a detail page shows at most (variants, set members). */
 const RELATED_MAX = 24;
 
@@ -218,24 +223,28 @@ export async function catalogDetail(
 	const id = doc._id as unknown as ObjectId;
 	const series = cardSeriesOf(doc.legacyId);
 	const family = doc.parentId ?? doc._id;
-	const [facts, sales] = await Promise.all([
-		factsOf(doc as unknown as StaffItemDoc),
+	const [listed, circulation, sales] = await Promise.all([
+		cached(
+			`${LISTED_KEY}${String(doc._id)}`,
+			CATALOG_SNAPSHOT_TTL_MS,
+			async () => (await listedByItem([id])).get(String(id))
+		),
+		// The count the item's card shows too: a page that asks for both counts
+		// the copies once.
+		itemCirculation(String(doc._id)),
 		itemSales(String(doc._id)),
 	]);
 	const [variants, setItems, ways] = await Promise.all([
 		related({ $or: [{ _id: family }, { parentId: family }] }, id),
 		series ? related(legacyIdFilter(series.set), id) : [],
-		liveWays(String(doc._id), {
-			lowest: facts.lowestListing,
-			n: facts.listed,
-		}),
+		liveWays(String(doc._id), listed),
 	]);
 	return {
 		chest: chestDropFilter(doc, false) !== null,
-		circulation: { copies: facts.ownedCopies, owners: facts.ownedPlayers },
+		circulation,
 		item: {
 			...toCatalogItem(doc, ways),
-			market: { listed: facts.listed, lowest: facts.lowestListing },
+			market: listed ? { listed: listed.n, lowest: listed.lowest } : NO_MARKET,
 		},
 		sales,
 		setItems,

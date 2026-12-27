@@ -17,7 +17,8 @@ import { LayoutGridIcon, PackageIcon, PlusIcon, TableIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { FilterReset } from "@/components/admin/kit/controls";
+import { chipTabStop } from "@/components/admin/kit/chip-keys";
+import { FilterReset, pickByKey } from "@/components/admin/kit/controls";
 import {
 	EmptyState,
 	Panel,
@@ -145,13 +146,14 @@ function ViewSwitch({
 	view: string;
 	onView: (view: (typeof VIEWS)[number]["value"]) => void;
 }) {
+	const tabStop = chipTabStop(VIEWS, view);
 	return (
 		<div
 			aria-label="View"
 			className="flex shrink-0 gap-1 rounded-full bg-tint p-1"
 			role="radiogroup"
 		>
-			{VIEWS.map((option) => (
+			{VIEWS.map((option, index) => (
 				// biome-ignore lint/a11y/useSemanticElements: two icon buttons as a radio group, like the kit's filter chips
 				<button
 					aria-checked={view === option.value}
@@ -159,7 +161,9 @@ function ViewSwitch({
 					className="flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-foreground aria-checked:text-background"
 					key={option.value}
 					onClick={() => onView(option.value)}
+					onKeyDown={(event) => pickByKey(event, index)}
 					role="radio"
+					tabIndex={index === tabStop ? 0 : -1}
 					type="button"
 				>
 					<option.icon aria-hidden className="size-4" />

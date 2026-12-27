@@ -48,7 +48,10 @@ import {
 	WEBHOOK_FAILING,
 } from "../../../services/servers/console/webhook";
 import { isDiscordWebhookUrl } from "../../../services/servers/discord";
-import { cleanHostname } from "../../../services/servers/format";
+import {
+	STAFF_PLACE_FIELDS,
+	staffPlace,
+} from "../../../services/servers/format";
 import { getLivePings, serverLabel } from "../../../services/servers/live";
 import { idParam } from "./shared";
 
@@ -140,7 +143,7 @@ export const consoleRoutes = new Hono<AppEnv>()
 			const scope = await staffServerScope(staffActorOf(c));
 			const nodes = (
 				await GameServerModel.find({})
-					.select("address alias countryId legacyId tags")
+					.select(`${STAFF_PLACE_FIELDS} legacyId tags`)
 					.lean()
 			).filter(scope.covers);
 			const ids = nodes.map((node) => node._id);
@@ -160,7 +163,9 @@ export const consoleRoutes = new Hono<AppEnv>()
 					id,
 					label: serverLabel(node),
 					map: ping?.map ?? "",
-					name: ping ? cleanHostname(ping.hostname) : node.address,
+					// The registry's name first, as on every staff list: servers of
+					// one game mode call themselves the same.
+					name: staffPlace(node, ping?.hostname).name,
 					online: Boolean(ping),
 					seenAt: state?.lastAt?.toISOString() ?? null,
 					webhook:

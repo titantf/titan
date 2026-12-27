@@ -70,6 +70,7 @@ function fromInfo(
 	| "guildContractId"
 	| "hard"
 	| "kind"
+	| "lateUnpaid"
 	| "level"
 	| "mode"
 	| "name"
@@ -79,6 +80,7 @@ function fromInfo(
 	| "scoreGoal"
 	| "tasks"
 	| "tier"
+	| "wantId"
 > {
 	const id = String(info.id);
 	const campaign = look.campaigns.get(String(info.campaignSetId));
@@ -90,6 +92,7 @@ function fromInfo(
 		...(guild ? { guildContractId: id } : {}),
 		hard: false,
 		kind: info.category,
+		...(info.player ? { lateUnpaid: true } : {}),
 		level: info.level,
 		mode: info.scoreGoal > 0 ? "score" : "tasks",
 		name: info.name,
@@ -99,6 +102,7 @@ function fromInfo(
 		scoreGoal: info.scoreGoal,
 		tasks: tasks.map((t) => hubTaskOf(t, look)),
 		tier: info.tier,
+		...(info.guildOnly ? {} : { wantId: id }),
 	};
 }
 

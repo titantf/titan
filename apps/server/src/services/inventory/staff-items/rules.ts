@@ -9,6 +9,7 @@ import { itemEffectOf } from "@hype/contracts/item-effects";
 import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { ignoresSale } from "@hype/contracts/sale-price";
+import { losesPrice } from "@hype/contracts/shop-currency";
 import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
 import {
 	composeItemFunction,
@@ -31,6 +32,7 @@ import { WORKSHOP_ITEM_CATEGORIES } from "@hype/contracts/workshop-destinations"
 
 import { ITEM_CATEGORIES, LOADOUT_SLOT_BY_ID, slotsForType } from "../catalog";
 import { COLLECTABLE_QUALITIES, isUsableItem } from "../collectables";
+import { CURRENCY_FIELDS, currencyProblem } from "./currency-rule";
 import { unknownFunctionReason } from "./function-patterns";
 
 /** Error of the staff item services, rendered by the global onError. */
@@ -303,9 +305,30 @@ function assertSaleCounts(check: EditCheck): void {
 const isFree = (values: StaffItemValues): boolean =>
 	values.price > 0 && staffItemSalePrice(values.price, values.sale) <= 0;
 
+/** Gems (#233): one currency, no sale, only in the shop. */
+function assertCurrency(check: EditCheck): void {
+	const problem = changed(check, ...CURRENCY_FIELDS)
+		? currencyProblem(check.after)
+		: null;
+	if (problem) {
+		throw new StaffItemError(400, problem.code, problem.message, {
+			fields: problem.fields,
+		});
+	}
+}
+
+function confirmFreeText(after: StaffItemValues, zeroed: boolean): string {
+	if (!zeroed) {
+		return "This sale makes the item free in the shop. Confirm to continue.";
+	}
+	return after.currencyPrice > 0
+		? "Without a price in credits the item leaves the plain chests, and players can no longer sell it back. Confirm to continue."
+		: "A price of 0 takes the item out of the shop and out of plain chests, and players can no longer sell it back. Confirm to continue.";
+}
+
 function assertPrice(check: EditCheck): void {
 	const { after, before } = check;
-	if (!changed(check, "price", "sale")) {
+	if (!changed(check, "currencyPrice", "price", "sale")) {
 		return;
 	}
 	if (
@@ -328,14 +351,12 @@ function assertPrice(check: EditCheck): void {
 	}
 	// A priced item going to 0 leaves the shop and the plain chests and can
 	// no longer be sold back; a sale that rounds the price to 0 gives it away.
-	const zeroed = !check.creating && before.price > 0 && after.price === 0;
+	const zeroed = !check.creating && losesPrice(before, after);
 	if ((zeroed || isFree(after)) && !check.flags.confirmFree) {
 		throw new StaffItemError(
 			409,
 			"ITEM_CONFIRM_FREE",
-			zeroed
-				? "A price of 0 takes the item out of the shop and out of plain chests, and players can no longer sell it back. Confirm to continue."
-				: "This sale makes the item free in the shop. Confirm to continue.",
+			confirmFreeText(after, zeroed),
 			{ fields: ["price", "sale"] }
 		);
 	}
@@ -409,6 +430,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertCollectable(check);
 	assertFailChance(check);
 	assertSlotAndLevels(check);
+	assertCurrency(check);
 	assertPrice(check);
 	assertSaleCounts(check);
 	assertSaleWindow(check);

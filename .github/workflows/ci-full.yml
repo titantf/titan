@@ -1,0 +1,470 @@
+name: CI full
+
+# The jobs of ci.yml that only a full run has (#966, #527): browser suites, the
+# native bundle, fault injection, the API probe, the images as in production.
+# ci.yml calls this for a run started by hand (`gh workflow run ci.yml`) and, once
+# the repository variable CI_FULL is `true`, for every run; its CI OK waits for all
+# of them. No secrets and a read-only token, as there. The jobs of a run by hand take
+# turns in the lines full-1 and full-2 (list in ci.yml).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "2000000" # a download that crawls is given up and tried again (ci.yml)
+  GIT_HTTP_LOW_SPEED_TIME: "20"
+  # Non-secret values that satisfy the varlock schemas for checks/tests/builds.
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3001
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+  POLAR_SUCCESS_URL: http://localhost:3001/success
+  JOBS_ENABLED: "false"
+  SERVER_URL: http://localhost:3000
+  NEXT_PUBLIC_APP_URL: http://localhost:3001
+  NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+  EXPO_PUBLIC_SERVER_URL: http://localhost:3000
+  EXPO_PUBLIC_SITE_URL: http://localhost:3001
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  game-probe:
+    name: Game API protocol probe (short mode)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      # Spawns the API (NODE_ENV=production) on its own hype_test_game_probe
+      # database and fuzzes /api/game/v1 (docs/TESTING.md §4). Short mode:
+      # fixed seed, 8 rounds per property; run without flags locally for 40.
+      - name: Protocol probe
+        env:
+          PROBE_LOG_DIR: ${{ runner.temp }}
+        run: bun run test:probe:game --seed 1 --rounds 8 --out "$RUNNER_TEMP/game-probe.json"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-probe
+          path: |
+            ${{ runner.temp }}/game-probe.json
+            ${{ runner.temp }}/game-probe-server-*.log
+
+  chaos:
+    name: Chaos (fault injection)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      # MongoDB fail points (failCommand) need test commands; they are global
+      # to the mongod, hence a container of its own.
+      - name: Start MongoDB replica set with test commands
+        run: scripts/ci/mongo-replset.sh --setParameter enableTestCommands=1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      # Lost commit acks, failing idempotency settles, transient reads and a
+      # failing profile read mid-webhook (src/chaos, docs/TESTING.md).
+      - name: Fault-injection suites
+        env:
+          CHAOS_DATABASE_URL: mongodb://127.0.0.1:27017/?replicaSet=rs0
+        run: bun run test:chaos
+
+  # The built extension loaded into Chromium against a stub site API: the
+  # popup (signed out / in), badge polling back-off and the alarm surviving a
+  # service-worker restart (docs/TESTING.md).
+  extension-e2e:
+    name: Extension e2e
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/extension
+        run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e:extension
+
+  # The Expo app through Metro (loads metro.config.js, resolves every import,
+  # compiles Hermes bytecode): turbo check-types and `bun test lib` never do.
+  native-bundle:
+    name: Native bundle (expo export, Android)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: expo export --platform android
+        working-directory: apps/native
+        run: bunx expo export --platform android --source-maps --output-dir "$RUNNER_TEMP/native-export"
+      - name: The Android Hermes bundle exists
+        run: ls "$RUNNER_TEMP"/native-export/_expo/static/js/android/*.hbc
+      # Settings → Open-source licenses renders assets/third-party-notices.json: it must
+      # list exactly the packages in this bundle (regenerate with the same command).
+      - name: Native license notices are current
+        run: |
+          bun scripts/supply/notices.ts native "$RUNNER_TEMP/native-export"
+          git diff --exit-code apps/native/assets/third-party-notices.json
+
+  # Fast e2e subset (docs/TESTING.md): production builds, a seeded hype_e2e
+  # database, the journeys (`flows`), a11y regressions (§3) and a crawl of every
+  # page for three role/theme/viewport combinations; all 12: `bun run test:e2e`.
+  # One job per part, each with its own build and database (time limit, #1424).
+  e2e:
+    name: E2E (${{ matrix.part }})
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('full-{0}', fromJSON('[1,2,2,1,1]')[strategy.job-index]) || format('ci-full-{0}-{1}', github.run_id, matrix.line) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: journeys-1, line: 1, projects: "--project flows --project a11y --shard 1/2" }
+          - { part: journeys-2, line: 3, projects: "--project flows --project a11y --project webperf --shard 2/2" }
+          - { part: crawl-signed-out, line: 3, projects: "--project crawl-signed-out-light-1440" }
+          - { part: crawl-user, line: 4, projects: "--project crawl-user-dark-390" }
+          - { part: crawl-admin, line: 2, projects: "--project crawl-admin-light-1440 --project touch", webkit: webkit }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/web/package.json') }}
+      - name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium ${{ matrix.webkit }}
+      - name: Build, seed, serve, run Playwright
+        env:
+          E2E_WEBPERF_RUNS: "1" # short mode: one throttled load per page
+          E2E_TOUCH: ${{ matrix.webkit && '1' || '' }}
+        run: bun run test:e2e -- ${{ matrix.projects }}
+      - name: Upload report and crawl results
+        if: ${{ always() }} # a job stopped by its time limit counts as cancelled
+        continue-on-error: true # a full artifact quota (500 MB) must not fail the job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-${{ matrix.part }}
+          # These folders start with a dot. Demo accounts only.
+          include-hidden-files: true
+          path: |
+            apps/web/e2e/.report
+            apps/web/e2e/.output
+            apps/web/e2e/.results/crawl-results.json
+          retention-days: 5
+
+  # Docs site (apps/fumadocs) runtime checks: production build, every page in
+  # light + dark (console, failed requests, axe), favicon/robots/sitemap,
+  # links + anchors, search ranking, Markdown exports. No database.
+  e2e-docs:
+    name: E2E (docs site)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      # Player commands (commands.mdx), staff commands and convars are generated
+      # from the plugins (scripts/game/docs-gen.ts); fail when they drifted.
+      - name: Generated game references are current
+        run: bun run docs:check
+      - name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Build, serve, run Playwright
+        run: bun run test:e2e:docs
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        continue-on-error: true # artifact quota, as in e2e
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-docs-report
+          path: apps/web/e2e/.report-docs
+          retention-days: 5
+
+  # Runtime probe of the Expo app through its web target (apps/web/e2e/native):
+  # static export (loads metro.config.js like every platform build), a seeded
+  # hype_e2e_native database, the API from source with test sessions, every
+  # screen, the key mutations, account switch and the r3 native regressions.
+  native-e2e:
+    name: E2E (native app, web target)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Build, seed, serve, run the probe
+        env:
+          NATIVE_PROBE_OUT: ${{ runner.temp }}/native-probe
+        run: bun run test:e2e:native
+      - name: Upload failure screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-e2e-results
+          path: ${{ runner.temp }}/native-probe
+          retention-days: 14
+
+  # Deploy artifacts without Docker (docs/ops): the API image layout (dist,
+  # package.json, .env.schema, no src/, read-only) boots, syncs indexes, answers
+  # /readyz and drains; a standalone web build reads maintenance at RUNTIME.
+  ops-smoke:
+    name: Ops runtime checks
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-2', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: API image layout (scripts/ops/server-image-smoke.ts)
+        run: bun run test:ops:image
+      - name: Maintenance mode on a standalone web build (scripts/ops/web-maintenance-smoke.ts)
+        run: bun run test:ops:maintenance
+
+  # The real images, run like the compose example (read-only root, uid 10001,
+  # no capabilities): sync-indexes, the API to /readyz, web with maintenance on
+  # and off, docs, the trade bot's dependencies. Each gets a CycloneDX SBOM and
+  # a grype scan failing on fixable high/critical (.grype.yaml: accepted ones).
+  docker-images:
+    name: Docker images (build + run read-only)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-3', github.run_id) }}", queue: max }
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      # API: exactly the compose example's x-server settings.
+      RUN_FLAGS: --read-only --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:size=64m
+      # web/docs: as in compose (not read_only: Next's cache writes under .next/).
+      WEB_RUN_FLAGS: --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges:true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build hype-server, hype-web, hype-docs, hype-trade-bot, hype-discord-bot
+        run: |
+          docker build -f apps/trade-bot/Dockerfile -t hype-trade-bot:ci .
+          docker build -f apps/discord-bot/Dockerfile -t hype-discord-bot:ci .
+          docker build -f apps/server/Dockerfile -t hype-server:ci .
+          scripts/ci/web-dockerfile.sh | docker build -f - -t hype-web:ci \
+            --build-arg SERVER_URL=http://api:3000 \
+            --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3001 \
+            --build-arg NEXT_PUBLIC_DOCS_URL=http://localhost:4000 \
+            --build-arg TRUSTED_PROXY_HOPS=1 .
+          docker build -f apps/fumadocs/Dockerfile -t hype-docs:ci \
+            --build-arg NEXT_PUBLIC_DOCS_URL=http://localhost:4000 \
+            --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3001 .
+      - name: MongoDB replica set on a private network
+        run: scripts/ci/mongo-replset.sh --network hype
+      - name: sync-indexes one-shot, then the API until /readyz is 200
+        run: |
+          cat > server.env <<'ENV'
+          NODE_ENV=production
+          HOST=0.0.0.0
+          PORT=3000
+          DATABASE_URL=mongodb://mongo:27017/hype?replicaSet=rs0
+          BETTER_AUTH_SECRET=ci-only-secret-0123456789abcdef0123456789abcdef
+          BETTER_AUTH_URL=http://localhost:3001
+          CORS_ORIGIN=http://localhost:3001
+          POLAR_SUCCESS_URL=http://localhost:3001/success
+          CLIENT_IP_HEADER=x-real-ip
+          JOBS_ENABLED=true
+          GAME_REV_WATCHER=true
+          ENV
+          docker run --rm --network hype $RUN_FLAGS --env-file server.env hype-server:ci bun dist/sync-indexes.mjs
+          docker run -d --name api --network hype -p 3000:3000 $RUN_FLAGS --env-file server.env hype-server:ci
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:3000/readyz && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/readyz
+          curl -fsS http://127.0.0.1:3000/healthz
+      - name: Web image with maintenance on (503 from the runtime env) and off
+        run: |
+          docker run -d --name web-maint --network hype -p 3001:3001 $WEB_RUN_FLAGS \
+            -e MAINTENANCE_MODE=true -e MAINTENANCE_ALLOW_IPS=203.0.113.7 hype-web:ci
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3001/healthz && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 198.51.100.9' http://127.0.0.1:3001/forum)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 198.51.100.9' http://127.0.0.1:3001/api/core/me)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 203.0.113.7' http://127.0.0.1:3001/terms)" = 200
+          docker rm -f web-maint
+          docker run -d --name web --network hype -p 3001:3001 $WEB_RUN_FLAGS hype-web:ci
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3001/readyz && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/terms)" = 200
+      - name: Docs image serves /
+        run: |
+          docker run -d --name docs -p 4000:4000 $WEB_RUN_FLAGS hype-docs:ci
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:4000/ && break; sleep 2; done
+          curl -fsS -o /dev/null http://127.0.0.1:4000/
+      - name: Trade-bot image runs as uid 10001 and resolves its runtime dependencies
+        run: |
+          test "$(docker run --rm $RUN_FLAGS hype-trade-bot:ci id -u)" = 10001
+          docker run --rm $RUN_FLAGS hype-trade-bot:ci bun -e '
+            for (const m of ["steam-user", "steam-tradeoffer-manager", "steamcommunity", "steam-totp", "pino", "zod"]) await import(m);
+            console.log("trade-bot modules load"); process.exit(0);'
+          # The root overrides (steam-appticket 2, @cypress/request 4, cheerio 1) and the WebSocket CM protocol, inside the image.
+          docker run --rm $RUN_FLAGS hype-trade-bot:ci bun src/deps-check.ts
+      - name: Container logs
+        if: ${{ !cancelled() }}
+        run: for c in api web docs; do echo "== $c"; docker logs "$c" 2>&1 | tail -50 || true; done
+      - name: Folder for the SBOMs # sbom-action does not create it
+        run: mkdir -p "$RUNNER_TEMP/sbom"
+      - name: SBOM hype-server
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: hype-server:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom/hype-server.cdx.json
+          upload-artifact: false
+      - name: SBOM hype-web
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: hype-web:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom/hype-web.cdx.json
+          upload-artifact: false
+      - name: SBOM hype-docs
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: hype-docs:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom/hype-docs.cdx.json
+          upload-artifact: false
+      - name: SBOM hype-trade-bot
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: hype-trade-bot:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom/hype-trade-bot.cdx.json
+          upload-artifact: false
+      - name: SBOM hype-discord-bot
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: hype-discord-bot:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom/hype-discord-bot.cdx.json
+          upload-artifact: false
+      - name: Check the five SBOMs exist
+        run: for i in server web docs trade-bot discord-bot; do test -s "$RUNNER_TEMP/sbom/hype-$i.cdx.json"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true # artifact quota, as in e2e
+        with:
+          name: image-sboms
+          path: ${{ runner.temp }}/sbom
+          if-no-files-found: error
+          retention-days: 7
+      # Fixable high/critical vulnerabilities in the Alpine packages or the
+      # copied node_modules fail the job; .grype.yaml holds accepted ones.
+      - name: Scan hype-server
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { sbom: "${{ runner.temp }}/sbom/hype-server.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+      - name: Scan hype-web
+        if: ${{ !cancelled() }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { sbom: "${{ runner.temp }}/sbom/hype-web.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+      - name: Scan hype-docs
+        if: ${{ !cancelled() }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { sbom: "${{ runner.temp }}/sbom/hype-docs.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+      - name: Scan hype-trade-bot
+        if: ${{ !cancelled() }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { sbom: "${{ runner.temp }}/sbom/hype-trade-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+      - name: Scan hype-discord-bot
+        if: ${{ !cancelled() }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { sbom: "${{ runner.temp }}/sbom/hype-discord-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }

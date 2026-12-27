@@ -1,5 +1,6 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -18,9 +19,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { BotAvatar, BotTag } from "@/components/social/news/bot-mark";
-import { OUTSIDE_LINK } from "@/components/social/news/news-clipping";
 import { useNewsLinks } from "@/components/social/news/news-links";
-import { displayHost, externalHref } from "@/components/social/news/news-logic";
+import {
+	displayHost,
+	externalHref,
+	newsLinkProps,
+} from "@/components/social/news/news-logic";
 import type { BotProfile, NewsPost } from "@/components/social/news/types";
 import { countLabel, formatDayUtc } from "@/lib/format";
 
@@ -109,11 +113,18 @@ export function BotProfileView({
 								<a
 									className="inline-flex items-center gap-0.5 font-semibold underline-offset-2 hover:underline"
 									href={site}
-									{...OUTSIDE_LINK}
+									{...newsLinkProps(site)}
 								>
 									{host}
-									<ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-									<span className="sr-only"> (opens in a new tab)</span>
+									{opensNewTab(site) ? (
+										<>
+											<ArrowUpRightIcon
+												aria-hidden="true"
+												className="size-3.5"
+											/>
+											<span className="sr-only"> (opens in a new tab)</span>
+										</>
+									) : null}
 								</a>
 							) : null}
 						</p>

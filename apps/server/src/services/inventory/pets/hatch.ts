@@ -16,6 +16,7 @@ import {
 import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { countSitePetTask } from "../../challenges/pet-tasks";
 import { madeFrom } from "../../market/item-hold";
 import { InventoryError, itemNotFound } from "../errors";
 import { itemRefs, recordUnboxed } from "../found";
@@ -105,6 +106,8 @@ export function hatchEgg(
 			unusual,
 		});
 		await recordUnboxed(owner, itemRefs(ids, def._id), "web", session);
+		const ref = { id: eggId, type: "InventoryItem" };
+		await countSitePetTask({ ref, userId: owner.userId }, "pet_hatch", session);
 		const [id] = ids;
 		const hatched = id && (await ownPet(owner.userId, id, session));
 		if (!hatched) {

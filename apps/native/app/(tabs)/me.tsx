@@ -1,4 +1,5 @@
 import type { OfferCounts } from "@hype/contracts/market";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useIsFocused } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native/button";
@@ -8,6 +9,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { AppearanceSection } from "@/components/appearance";
+import { BanNotice } from "@/components/ban-notice";
 import { CurrencyIcon } from "@/components/currency-amount";
 import { Stat } from "@/components/stat";
 import { SteamSignInButton } from "@/components/steam-sign-in";
@@ -21,6 +23,7 @@ import {
 import { UpdateNotice } from "@/components/update-notice";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useMe } from "@/hooks/use-me";
+import { announceOnIos } from "@/lib/announce";
 import { siteUrl } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import {
@@ -29,8 +32,10 @@ import {
 	formatNumber,
 	formatNumberFull,
 } from "@/lib/format";
+import { API_MUTATION_KEY } from "@/lib/mutations";
 import { paths } from "@/lib/query-keys";
 import { signOut } from "@/lib/sign-out";
+import { signOutMessage } from "@/lib/sign-out-steps";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
@@ -47,7 +52,10 @@ function LicensesRow() {
 
 function SignedOut() {
 	return (
-		<View className="flex-1 justify-center gap-4 bg-background p-6">
+		<ScrollView
+			className="flex-1 bg-background"
+			contentContainerClassName="grow justify-center gap-4 p-6"
+		>
 			<Text
 				accessibilityRole="header"
 				className="font-bold text-3xl text-foreground tracking-tight"
@@ -63,13 +71,14 @@ function SignedOut() {
 				<AppearanceSection />
 				<LicensesRow />
 			</View>
-		</View>
+		</ScrollView>
 	);
 }
 
 export default function MeScreen() {
 	const me = useMe();
 	const { toast } = useToast();
+	const queryClient = useQueryClient();
 	const counts = useApi<OfferCounts>(
 		me.signedIn ? paths.tradeCounts : null,
 		undefined,
@@ -91,8 +100,12 @@ export default function MeScreen() {
 	const { data } = me;
 	const incoming = counts.data?.received ?? 0;
 
-	const confirmSignOut = () =>
-		showAlert("Sign out", "This phone stops getting push notifications.", [
+	const confirmSignOut = () => {
+		const waiting = queryClient.isMutating({
+			mutationKey: API_MUTATION_KEY,
+			predicate: ({ state }) => state.isPaused,
+		});
+		showAlert("Sign out", signOutMessage(waiting), [
 			{ style: "cancel", text: "Cancel" },
 			{
 				onPress: async () => {
@@ -100,11 +113,10 @@ export default function MeScreen() {
 					try {
 						await signOut();
 					} catch (error) {
-						toast.show({
-							label:
-								error instanceof Error ? error.message : "Could not sign out",
-							variant: "danger",
-						});
+						const label =
+							error instanceof Error ? error.message : "Could not sign out";
+						announceOnIos(label);
+						toast.show({ label, variant: "danger" });
 					} finally {
 						setSigningOut(false);
 					}
@@ -113,6 +125,7 @@ export default function MeScreen() {
 				text: "Sign out",
 			},
 		]);
+	};
 
 	return (
 		<ScrollView
@@ -123,6 +136,7 @@ export default function MeScreen() {
 			}
 		>
 			<UpdateNotice />
+			{data?.ban ? <BanNotice ban={data.ban} /> : null}
 			{data ? (
 				<>
 					<View

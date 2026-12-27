@@ -24,12 +24,12 @@ jobs:
   bots:
     strategy:
       fail-fast: false
-      matrix: # three parts at once, in the two slots of all game server tests
+      matrix: # three parts at once, in three lines of the game server tests
         include:
           - { part: escort, slot: 1 }
           - { part: one, slot: 2 }
-          - { part: two, slot: 1 }
-    # Two game server tests at a time over all workflows: the site's CI goes
+          - { part: two, slot: 4 }
+    # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
     concurrency: { group: "game-server-tests-${{ matrix.slot }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh

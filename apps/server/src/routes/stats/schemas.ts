@@ -3,11 +3,13 @@
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
 import { headLookSchema } from "@hype/contracts/bounty-head";
+import { PET_RARITIES } from "@hype/contracts/pets/genes";
 import { playerRefSchema } from "@hype/contracts/player-ref";
 import {
 	PLAYER_REGIONS,
 	type PlayerRegion,
 } from "@hype/contracts/player-regions";
+import { unusualEffectSchema } from "@hype/contracts/unusual-schemas";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "../../services/stats/countries";
@@ -297,4 +299,42 @@ const richestRow = z.object({
 export const richestResponse = z.object({
 	computedAt: z.string().describe("ISO time the board was worked out"),
 	items: z.array(richestRow),
+});
+
+const petBoardPet = z.object({
+	name: z.string().describe('Name its owner gave it; "" without one'),
+	rarity: z.enum(PET_RARITIES),
+	speciesName: z.string(),
+	unusual: unusualEffectSchema.nullable(),
+});
+
+export const petsResponse = z.object({
+	computedAt: z.string().describe("ISO time the boards were worked out"),
+	level: z.array(
+		z.object({
+			level: z.number(),
+			pet: petBoardPet,
+			player: playerRefSchema,
+			rank: z.number(),
+			xp: z.number(),
+		})
+	),
+	rarest: z.array(
+		z.object({
+			oneIn: z
+				.number()
+				.describe("One in this many shop eggs gives this rarity and effect"),
+			pet: petBoardPet,
+			player: playerRefSchema,
+			rank: z.number(),
+		})
+	),
+	species: z.array(
+		z.object({
+			found: z.number().describe("Species found, sold ones included"),
+			player: playerRefSchema,
+			rank: z.number(),
+		})
+	),
+	speciesTotal: z.number(),
 });

@@ -175,7 +175,6 @@ export const MVM_UPGRADE_MORE: Readonly<Record<number, readonly string[]>> = {
 		"primary heal on hit for rapidfire",
 		"primary minicritboost on kill",
 		"player ubercharge rate bonus for healer",
-		"player spunup_push_force_immunity",
 		"player aiming movespeed increased",
 		"player ammo regen",
 		"player health from healers increased",

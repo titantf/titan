@@ -43,7 +43,7 @@ population
 		{
 			Name	"GFP Artistry's Minion"
 			TotalCurrency	700
-			TotalCount	25
+			TotalCount	30
 			MaxActive	10
 			SpawnCount	10
 			WaitBeforeStarting	0
@@ -92,7 +92,7 @@ population
 		{
 			Name 	"Totally-not-Mr.Light"
 			TotalCurrency	400
-			TotalCount	35
+			TotalCount	30
 			MaxActive	15
 			SpawnCount	15
 			WaitBeforeStarting	0
@@ -484,8 +484,8 @@ population
 			Name	"Akluan-A"
 			TotalCurrency	700
 			TotalCount	128
-			MaxActive	25
-			SpawnCount	25
+			MaxActive	16
+			SpawnCount	16
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
 			Support	1

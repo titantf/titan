@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { keys } from "./keys";
+import { call, isTauri } from "./tauri";
 
 /**
  * `active`: in front, or nothing else runs. `quiet`: out of focus while TF2
@@ -58,13 +59,22 @@ const inBrowser = typeof document !== "undefined";
 let tf2Running = false;
 let current: Activity = "active";
 const subscribers = new Set<() => void>();
+/**
+ * Another window is in front of the launcher. A window that opened behind the
+ * game says that it has the focus, the page and Tauri's `isFocused` alike,
+ * until somebody clicks into it once (#2734).
+ */
+let behind = false;
+
+/** The player has the launcher in front of everything else. */
+export const inFront = () => document.hasFocus() && !behind;
 
 function look(): Activity {
 	if (!inBrowser) {
 		return "active";
 	}
 	return activityOf({
-		focused: document.hasFocus(),
+		focused: inFront(),
 		hidden: document.visibilityState === "hidden",
 		playing: tf2Running,
 	});
@@ -78,6 +88,62 @@ function update() {
 			notify();
 		}
 	}
+}
+
+/** What the launcher's own window tells. */
+export interface HostWindow {
+	/** Windows' own answer (src-tauri/src/front.rs). */
+	inFront: () => Promise<boolean>;
+	onFocusChanged: (heard: () => void) => Promise<() => void>;
+}
+
+/** Behind another window, how often to ask whether that changed. */
+const ASK_EVERY = 1000;
+
+/**
+ * Asks now, on every focus change and on `ask` whether the launcher is in
+ * front, and again and again while it isn't: a window that counts as focused
+ * hears nothing when it really gets the focus.
+ */
+export async function watchHost(
+	host: HostWindow,
+	every = ASK_EVERY
+): Promise<{ ask: () => Promise<void>; stop: () => void }> {
+	let last = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const ask = async () => {
+		clearTimeout(timer);
+		last += 1;
+		const mine = last;
+		const front = await host.inFront().catch(() => true);
+		if (mine !== last) {
+			return;
+		}
+		behind = !front;
+		update();
+		// Hidden, nobody looks; the page asks again when it is shown.
+		if (behind && document.visibilityState !== "hidden") {
+			timer = setTimeout(ask, every);
+		}
+	};
+	const off = await host.onFocusChanged(ask);
+	await ask();
+	return {
+		ask,
+		stop: () => {
+			last += 1;
+			clearTimeout(timer);
+			off();
+		},
+	};
+}
+
+async function watchWindow() {
+	const { getCurrentWindow } = await import("@tauri-apps/api/window");
+	return watchHost({
+		inFront: () => call("window_in_front"),
+		onFocusChanged: (heard) => getCurrentWindow().onFocusChanged(heard),
+	});
 }
 
 /** Steam's note on TF2, from the one game-run poll (game-run.ts). */
@@ -117,7 +183,6 @@ const POLLED = [
 	keys.gameRun,
 	keys.currentGame,
 	keys.servers,
-	keys.interested,
 	keys.liveEvents,
 	keys.news,
 	keys.tf2Running,
@@ -147,6 +212,29 @@ export function useQuietPage() {
 	const activity = useActivity();
 	const client = useQueryClient();
 	const was = useRef(activity);
+	useEffect(() => {
+		if (!isTauri()) {
+			return;
+		}
+		const watching = watchWindow().catch(() => null);
+		const ask = () => {
+			watching.then((host) => host?.ask());
+		};
+		const clicked = () => {
+			if (behind) {
+				ask();
+			}
+		};
+		window.addEventListener("focus", ask);
+		window.addEventListener("pointerdown", clicked);
+		document.addEventListener("visibilitychange", ask);
+		return () => {
+			window.removeEventListener("focus", ask);
+			window.removeEventListener("pointerdown", clicked);
+			document.removeEventListener("visibilitychange", ask);
+			watching.then((host) => host?.stop());
+		};
+	}, []);
 	useEffect(() => {
 		document.documentElement.toggleAttribute(
 			"data-quiet",

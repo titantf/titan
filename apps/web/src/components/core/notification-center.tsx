@@ -213,7 +213,7 @@ export function NotificationCenter({
 				    they stuck out and made the whole page scroll sideways. */}
 				<nav
 					aria-label="Categories"
-					className="page-bleed relative flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] md:hidden"
+					className="page-bleed relative -mt-1 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] md:hidden"
 				>
 					{visibleTabs.map((t) => (
 						<Chip

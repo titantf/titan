@@ -291,7 +291,7 @@ static bool SideQuestDuel_SetupNpcs(char[] why, int maxlen)
 	}
 	if (!g_bSqCivilianReady)
 	{
-		strcopy(why, maxlen, "no Civilian model on this server (titan_sidequests_civilian_model)");
+		strcopy(why, maxlen, "the Civilian is not on this map, he comes on about 1 map in 4");
 		return false;
 	}
 	float goal[3];

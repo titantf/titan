@@ -24,7 +24,7 @@
 		background: linear-gradient(160deg, var(--cg-amber-hi), var(--cg-amber-lo));
 		border-radius: 9999px;
 	}
-	.cg-kicker-chip.season-paint {
+	.cg-kicker-chip.cg-kicker-season {
 		color: #0b0b0d;
 	}
 	.cg-title {

@@ -1,10 +1,11 @@
 "use client";
 
+import type { StaffItemRow } from "@hype/contracts/staff-items";
 import { cn } from "@hype/ui/lib/utils";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
-import { isGemPriced, percentLabel, stateInfo } from "./items-format";
+import { askedPrice, percentLabel, stateInfo } from "./items-format";
 
 /** Where the item stands for players: in the shop, on sale, hidden, retired. */
 export function ItemStatePill({
@@ -24,24 +25,22 @@ export function ItemStatePill({
 
 /** The price, with the price before the sale struck through beside it. */
 export function ItemPrice({
-	fn,
-	price,
-	sale,
-	salePrice,
+	item,
 	className,
 }: {
-	fn: string;
-	price: number;
-	sale: number;
-	salePrice: number;
+	item: Pick<
+		StaffItemRow,
+		"currency" | "currencyPrice" | "function" | "price" | "sale" | "salePrice"
+	>;
 	className?: string;
 }) {
+	const { sale, salePrice } = item;
+	const { amount: price, currency } = askedPrice(item);
 	if (price <= 0) {
 		return (
 			<span className={cn("text-muted-foreground", className)}>No price</span>
 		);
 	}
-	const currency = isGemPriced(fn) ? "gems" : "credits";
 	if (sale <= 0) {
 		return (
 			<span className={cn("tabular-nums", className)}>

@@ -45,7 +45,12 @@ export function ShareBar({
 			? `Cap ${amount(cap)}.`
 			: `Minimum ${amount(minimum)}, cap ${amount(cap)}.`;
 	return (
-		<div className={cn("flex items-center gap-2.5", className)}>
+		<div
+			className={cn(
+				"flex items-center gap-2.5 max-[19rem]:flex-wrap",
+				className
+			)}
+		>
 			<span className="w-7 shrink-0 font-semibold text-xs">You</span>
 			<div
 				aria-label={`Your share: ${amount(counted)} ${unit}. ${limits}`}
@@ -78,7 +83,7 @@ export function ShareBar({
 			</div>
 			<span
 				className={cn(
-					"inline-flex shrink-0 items-center gap-1 text-xs tabular-nums",
+					"inline-flex shrink-0 items-center gap-1 text-xs tabular-nums max-[19rem]:shrink max-[19rem]:flex-wrap",
 					earned ? "font-medium" : "text-muted-foreground"
 				)}
 			>

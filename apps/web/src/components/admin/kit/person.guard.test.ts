@@ -1,10 +1,11 @@
 /// <reference types="bun" />
 
 /**
- * A player in a staff list opens their profile card like everywhere else on
- * the site (#1071): every Person is given the player's SteamID. If this
- * fails: pass `steamId` to the new Person. A new entry in the list below
- * needs a reason like the others.
+ * A player in a staff list looks as they do everywhere on the site: their
+ * avatar, flair and level (#2581), and their profile card (#1071). All of it
+ * is read by the SteamID, so every Person is given one. If this fails: pass
+ * `steamId` to the new Person, and send it with the row when the API does not
+ * yet. A row that is a link itself leaves out `id`, not `steamId`.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -18,30 +19,7 @@ const TEST_FILE = /\.test\.tsx$/;
 const PERSON = /<Person\s[\s\S]*?\/>/g;
 const STEAM_ID = /\bsteamId=/;
 
-const NO_CARD_ALLOWED: Record<string, string> = {
-	"apps/web/src/components/admin/bug-reports/bug-report-list.tsx":
-		"a row that is itself a link to the bug report, whose page has the card",
-	"apps/web/src/components/admin/email/members-panel.tsx":
-		"a staff mailbox: the member list carries no SteamID",
-	"apps/web/src/components/admin/news/post-row.tsx":
-		"the author of a post carries no SteamID",
-	"apps/web/src/components/admin/news/update-row.tsx":
-		"the author of an update carries no SteamID",
-	"apps/web/src/components/admin/pickers/player-search.tsx":
-		"a search result inside the picker's button: no link in a button",
-	"apps/web/src/components/admin/reports/report-list.tsx":
-		"a row that is itself a link to the report, whose page has the card",
-	"apps/web/src/components/admin/requests/request-list.tsx":
-		"a row that is itself a link to the request, whose page has the card",
-	"apps/web/src/components/admin/sponsorships/sponsorship-list.tsx":
-		"a row that is itself a link to the sponsorship, whose page has the card",
-	"apps/web/src/components/commerce/admin-economy-panels.tsx":
-		"a row that is itself a link to the player's ledger",
-	"apps/web/src/components/commerce/admin-ledger.tsx":
-		"a row that is itself a link to the player's ledger",
-};
-
-const withoutCard = readdirSync(join(ROOT, SOURCE), {
+const withoutSteamId = readdirSync(join(ROOT, SOURCE), {
 	encoding: "utf8",
 	recursive: true,
 })
@@ -65,8 +43,7 @@ describe("staff lists", () => {
 		);
 	});
 
-	test("open the player's profile card", () => {
-		// Equal, not a subset: an entry that is not needed any more goes away.
-		expect(withoutCard).toEqual(Object.keys(NO_CARD_ALLOWED).sort());
+	test("show every player with their flair, level and profile card", () => {
+		expect(withoutSteamId).toEqual([]);
 	});
 });

@@ -23,6 +23,7 @@ import { itemDescriptionLine } from "@/lib/item-description";
 
 import type { DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
+import { siteLookStill } from "./site-look-still";
 import { clampText, countOf, formatCount } from "./text";
 import { CARD_CACHE } from "./theme";
 
@@ -61,6 +62,19 @@ function shopPrice(item: CatalogRow): string | null {
 		: formatCredits(price);
 }
 
+/** The item on its quality colour; a scene (a profile theme) fills the panel. */
+function itemArt(item: CatalogRow | MarketItem): DetailCardModel["art"] {
+	const look = siteLookStill(item.image);
+	if (look?.fills) {
+		return { kind: "cover", src: look.src };
+	}
+	return {
+		color: qualityColor(item.quality),
+		kind: "item",
+		src: brandCardStill(item.image, item.name) ?? item.image,
+	};
+}
+
 /** What both cards say about the item itself: name, quality, type, picture. */
 function itemParts(item: CatalogRow | MarketItem) {
 	const name = plainText(item.name);
@@ -68,11 +82,7 @@ function itemParts(item: CatalogRow | MarketItem) {
 	const what = [quality, itemTypeName(item.type)].filter(Boolean).join(" ");
 	const about = itemDescriptionLine(item.description);
 	return {
-		art: {
-			color: qualityColor(item.quality),
-			kind: "item" as const,
-			src: brandCardStill(item.image, item.name) ?? item.image,
-		},
+		art: itemArt(item),
 		label: qualifiedName(quality, clampText(name, ALT_NAME)),
 		text: about ? `${what}. ${about}` : what,
 		title: name,

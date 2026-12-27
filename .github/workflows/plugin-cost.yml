@@ -35,9 +35,9 @@ jobs:
       fail-fast: false
       matrix:
         case: ${{ fromJSON(inputs.case == 'all' && '["mvm","x1000","slender","aot"]' || format('["{0}"]', inputs.case)) }}
-    # Two game server tests at a time over all workflows: the site's CI goes
-    # first on the 20 shared runners (#966).
-    concurrency: { group: game-server-tests-2, queue: max }
+    # The long measurements take turns in a line of their own, so that a test of a
+    # push never waits behind hours of them (#966, list in ci.yml).
+    concurrency: { group: game-server-tests-long, queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 130
     steps:

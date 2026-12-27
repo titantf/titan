@@ -25,7 +25,7 @@ native void TitanChat_CancelCapture(int client);
 
 /**
  * True when nobody else may see `text`, the chat line `client` types now: a private
- * message (`!dm`, #1967) or an answer to a menu. A plugin that shows chat lines, sends
+ * message (`!dm`, #1967), a line to their party (`!pc`, #2202) or an answer to a menu. A plugin that shows chat lines, sends
  * them on or reacts to them in front of others asks this in OnClientSayCommand and in
  * OnClientSayCommand_Post.
  */

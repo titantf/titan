@@ -4,13 +4,15 @@ import type { ReactNode } from "react";
 import { SectionTabs } from "./section-tabs";
 
 // `cqw`: with the sidebar open an iPad's page is narrower than its window says,
-// and "Leaderboards" would split.
+// and "Leaderboards" would split. The least size stays in the window too, or
+// "Inventory" splits with large text; from 320px up it is the rem size.
 const TITLE =
 	"text-balance font-display font-extrabold uppercase leading-[0.95]";
-const TITLE_SIZE = "text-[clamp(1.75rem,min(8.6vw,11cqw),2.5rem)]";
+const TITLE_SIZE = "text-[clamp(min(1.75rem,8.75vw),min(8.6vw,11cqw),2.5rem)]";
 /** A word like "Announcements" is wider than a phone at the usual size. */
 const LONG_WORD = /\S{13}/;
-const LONG_WORD_SIZE = "text-[clamp(1.5rem,min(7.4vw,9.4cqw),2.5rem)]";
+const LONG_WORD_SIZE =
+	"text-[clamp(min(1.5rem,7.5vw),min(7.4vw,9.4cqw),2.5rem)]";
 
 /**
  * Standard page title row (title, optional description and actions). The

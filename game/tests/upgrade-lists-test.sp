@@ -138,7 +138,7 @@ Action Tick(Handle timer)
 			Join(g_iSoldier, TFClass_Soldier);
 			g_iOut = CreateEntityByName("info_target");
 			DispatchSpawn(g_iOut);
-			g_iWait = g_bExt ? 14 : 4; // a Scout's extended list comes 10 s after the spawn (#2073)
+			g_iWait = 4;
 		}
 		case 2:
 		{

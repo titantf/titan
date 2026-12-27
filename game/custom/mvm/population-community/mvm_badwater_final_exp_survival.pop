@@ -959,7 +959,7 @@ WaveSpawn //WAVE 06a: 55 total, 5 active, Soldier
 			TotalCount 32
 			MaxActive 16
 			SpawnCount 8
-			WaitForAllDead "wave07mumble"
+			WaitForAllDead "wave07aa"
 			WaitBeforeStarting 15
 			WaitBetweenSpawns 15
 			TotalCurrency 150	

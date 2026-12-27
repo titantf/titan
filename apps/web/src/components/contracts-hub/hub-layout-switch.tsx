@@ -42,16 +42,15 @@ export function HubLayoutSwitch({
 			<div className="md:hidden">
 				<OptionSelect<HubLayout>
 					aria-label="View"
-					className="h-9 rounded-full"
 					onValueChange={onLayout}
 					options={OPTIONS}
 					value={layout}
 				/>
 			</div>
-			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its buttons out as one pill */}
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its buttons out as one bar */}
 			<div
 				aria-label="View"
-				className="flex h-9 items-center gap-0.5 rounded-full bg-tint p-0.5 max-md:hidden"
+				className="flex h-8 items-center gap-0.5 rounded-lg bg-tint p-0.5 max-md:hidden"
 				role="group"
 			>
 				{HUB_LAYOUTS.map((value) => {
@@ -60,7 +59,7 @@ export function HubLayoutSwitch({
 						<button
 							aria-label={`${label} view`}
 							aria-pressed={layout === value}
-							className="flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
+							className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:text-background"
 							key={value}
 							onClick={() => onLayout(value)}
 							title={`${label} view`}

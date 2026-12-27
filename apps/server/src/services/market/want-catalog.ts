@@ -8,6 +8,7 @@ import { StoreItemModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
 import { matchesSearch, type ObjectId, toItemView } from "./common";
+import { SHOP_PRICE_FIELDS, type ShopPriced } from "./shop-value";
 import {
 	askBlockReason,
 	flagBlockReason,
@@ -21,13 +22,12 @@ const CATALOG_TTL_MS = 60_000;
 const CATALOG_MAX = 10_000;
 export const WANT_SEARCH_LIMIT = 24;
 
-interface CatalogRow extends TradableDef {
+interface CatalogRow extends ShopPriced, TradableDef {
 	_id: ObjectId;
 	description?: string;
 	image?: string;
 	legacyId?: number | string | null;
 	name: string;
-	price?: number;
 	quality?: string;
 	type?: string;
 }
@@ -49,7 +49,7 @@ function catalogEntries(): Promise<CatalogEntry[]> {
 				isTradable: 1,
 				legacyId: 1,
 				name: 1,
-				price: 1,
+				...SHOP_PRICE_FIELDS,
 				quality: 1,
 				type: 1,
 			}

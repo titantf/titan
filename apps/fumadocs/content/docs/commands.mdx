@@ -52,9 +52,11 @@ The first page of **All commands** has the key commands:
 | `!rtv` | Vote to change the map |
 | `!nominate` | Suggest the next map |
 | `!settings` | Your settings |
-| `!glow`, `!resizeme` | `!rainbow`, `!body`, `!big` | Your glow and your size, on the servers that have them. See [in-game settings](/docs/getting-started/in-game-settings#items). |
 | `!report` | Report a bug |
 | `!tp` / `!fp` | Third / first person |
+
+`!glow` (or `!rainbow`) turns on your glow and `!resizeme` (or `!body`, `!big`) changes your size, on
+the servers that have them. See [in-game settings](/docs/getting-started/in-game-settings#items).
 
 **Start here** opens by itself once, the first time you ever play on a titan.tf server. Press
 `0` to close it. `!help` brings it back. Your
@@ -77,6 +79,9 @@ turn off **Tips** in `!settings` to hide it.
 | `!gifts` | `!gift`, `!send`, `!transfer` | The [gifts waiting for you](/docs/economy/gifts#opening-gifts-in-game) in a menu: pick one to open it. |
 | `!offers` | | The [trade offers sent to you](/docs/economy/trading#trade-offers-in-game): pick one to read all of it and to open it on titan.tf. |
 | `!guild` | | [Your guild](/docs/community/guilds#your-guild-in-game): who plays now, its contracts of this week, or your invites. |
+| `!party` | `!parties` | [Your party](/docs/community/lfg#in-game): invites, who is ready, what it plays and the way to its server. |
+| `!wants` | | [Who wants to play what](/docs/servers#who-wants-to-play): put yourself on the list or join a party. |
+| `!pc <message>` | | Writes to your party, for its members only. `!pc` alone shows the last lines. |
 
 ## Moderation and voting
 
@@ -106,7 +111,7 @@ Chat prefixes, colours, mentions and hiding chat are on [In-game chat](/docs/cha
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 245 commands, 561 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 250 commands, 567 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -114,6 +119,8 @@ Every command the titan.tf server plugins register for players: 245 commands, 56
 | --- | --- | --- |
 | `!clearmotd` |  | Close the MOTD panel |
 | `!afk` |  | Mark yourself AFK, or back again. |
+| `!party` | `!parties` | Your party: play together, invite players and get a server. |
+| `!wants [words]` |  | Who wants to play what: join in, or find it by name: sm_wants [words] |
 | `!invites` | `!guildinvites` | See your open guild invites, and accept or decline them. |
 | `!inbox [words]` | `!mail`, `!noti`, `!notification`, `!notifications` | Read your notifications, or search them: sm_inbox [words] |
 | `!gifts` | `!gift`, `!send`, `!transfer` | Open the gifts waiting for you, or send one. |
@@ -171,6 +178,7 @@ Every command the titan.tf server plugins register for players: 245 commands, 56
 | --- | --- | --- |
 | `!dm <player> <message>` | `!pm`, `!msg`, `!w`, `!whisper`, `!tell` | Write to a player in private: sm_dm \<player\> \<message\> |
 | `!r <message>` | `!reply` | Answer the last player who wrote to you in private: sm_r \<message\> |
+| `!pc [message]` |  | Write to your party, or read its chat: sm_pc [message] |
 | `!cb [1-8]` | `!bubble`, `!bubbles`, `!chatbubble` | Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8] |
 | `!chatprefix [name or short]` | `!prefix` | Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short] |
 | `!hidechat` |  | Hide other players' chat messages |
@@ -393,6 +401,8 @@ Every command the titan.tf server plugins register for players: 245 commands, 56
 | --- | --- | --- |
 | `!mission [popfile]` |  | Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile] |
 | `!missions` |  | Open the mission menu of this MvM map |
+| `!missioninfo` |  | Show what the running MvM mission changes, such as weapons, upgrades and banned items |
+| `!missionitems` |  | Show the extra weapons the running MvM mission has for your class |
 | `!upgrades` |  | Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks) |
 | `!autoupgrade [on\|off]` |  | Let your MvM cash buy your class's upgrades for you, or stop it: sm_autoupgrade [on\|off] |
 | `!upgradeorder` |  | Choose what MvM auto-upgrade buys first for each class: weapons, body, canteen or single upgrades |

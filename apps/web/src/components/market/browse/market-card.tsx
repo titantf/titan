@@ -84,6 +84,7 @@ export function MarketCard({
 				<ItemPicture
 					className="p-2"
 					item={item}
+					nameBeside
 					priority={priority}
 					size={160}
 				/>
@@ -110,6 +111,9 @@ export function MarketCard({
 							? t("For items")
 							: formatCredits(group.minPrice)}
 					</span>
+					{group.minPrice === null ? null : (
+						<span className="sr-only"> credits</span>
+					)}
 				</p>
 				{/* As high as the trend line, so the prices of a row stay level. */}
 				<div className="flex min-h-6 items-center justify-between gap-2 pt-1">

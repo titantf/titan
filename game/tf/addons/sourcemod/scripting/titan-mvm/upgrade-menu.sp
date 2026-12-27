@@ -100,6 +100,8 @@ public Action Command_Upgrades(int client, int args)
 		return Plugin_Handled;
 	}
 #endif
+	// A refund, a lost wave or a used canteen makes room again: every new menu asks the station anew.
+	delete s_hRefused[client];
 	UpgradeMenu_ShowSlots(client);
 	return Plugin_Handled;
 }
@@ -298,8 +300,8 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 		AutoName_Of(entry.attr, name, sizeof(name));
 		name[0] = CharToUpper(name[0]);
 		bool refused = UpgradeMenu_IsRefused(client, slot, i);
-		// Seven refused upgrades are longer than one menu page: the names get shorter, the step and the price stay (#1679).
-		FormatEx(text, sizeof(text), FIT_NAME ... " %s ($%d)" ... FIT_FILLER, name, step, entry.cost, refused ? " - not for this item or maxed" : "");
+		// A greyed one says so in place of its price: with both it ran off the screen (#2853).
+		FormatEx(text, sizeof(text), refused ? (FIT_NAME ... " %s - can't buy") : (FIT_NAME ... " %s ($%d)"), name, step, entry.cost);
 		menu.AddItem(info, text, refused ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	if (menu.ItemCount == 0)
@@ -344,10 +346,20 @@ static void UpgradeMenu_Choose(int client, const char[] info)
 	}
 	int index = StringToInt(parts[1]);
 	int group = UpgradeMenu_GroupOf(s_iMenuSlot[client]);
+	int view = UpLists_MenuView(client);
 	UpgradeEntry entry;
-	if (StringToInt(parts[0]) != g_iUpgradesGen)
+	if (StringToInt(parts[0]) == g_iUpgradesGen)
 	{
-		int view = UpLists_MenuView(client);
+		g_hUpgrades.GetArray(index, entry);
+		if (!(entry.lists & view))
+		{
+			// The menu was open while they took another list or class.
+			Titan_PrintToChat(client, "Your upgrade list changed and no longer has that upgrade.");
+			return;
+		}
+	}
+	else
+	{
 		index = -1;
 		for (int i = 0; i < g_hUpgrades.Length && index == -1; i++)
 		{
@@ -478,22 +490,4 @@ static void UpgradeMenu_SetRefused(int client, int slot, int index)
 	char key[32];
 	UpgradeMenu_RefusedKey(client, slot, index, key, sizeof(key));
 	s_hRefused[client].SetValue(key, true);
-}
-
-/**
- * "+0.25", "+5", trailing zeros dropped. A step below 0 (reload time, damage taken) shows as "+" too: the
- * names say what gets better ("reload speed", "bullet resistance").
- */
-static void UpgradeMenu_FormatStep(float value, char[] text, int size)
-{
-	FormatEx(text, size, "+%.3f", FloatAbs(value));
-	int len = strlen(text);
-	while (len > 2 && text[len - 1] == '0')
-	{
-		text[--len] = '\0';
-	}
-	if (text[len - 1] == '.')
-	{
-		text[len - 1] = '\0';
-	}
 }

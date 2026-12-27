@@ -1,6 +1,7 @@
 // The one roller of the weapons with random stats (#1838): the number of stats
 // of each tier, every value inside its range, one stat per group and none the
-// TF2 weapon has already, a name from the stats, and chances that add up.
+// TF2 weapon has already, a name from the stats, a robot of its class for a
+// Mythic and an Exotic (#2929), and chances that add up.
 import { describe, expect, test } from "bun:test";
 import {
 	RANDOM_WEAPON_DEFAULTS,
@@ -12,6 +13,7 @@ import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { KeptWeapon } from "@hype/game-contract";
 
 import { WEAPON_POOL } from "./pool";
+import { robotsFor } from "./robots";
 import { chance, rangeOf, rollBase, rollRandomWeapon, rollTier } from "./roll";
 import { mergeRandomWeaponSettings } from "./settings";
 import { ROLL_STATS, STAT_GROUPS, statsFor } from "./stats";
@@ -36,7 +38,7 @@ const groupOf = (id: number) =>
 
 describe("every weapon in every tier", () => {
 	for (const tier of RANDOM_WEAPON_TIERS) {
-		test(`${tier}: the stats, their ranges and the name are right`, () => {
+		test(`${tier}: the stats, their ranges, the name and the robot are right`, () => {
 			const draw = seeded(1838);
 			const { max, min } = RANDOM_WEAPON_DEFAULTS.goodStats[tier];
 			for (const weapon of WEAPON_POOL) {
@@ -75,6 +77,11 @@ describe("every weapon in every tier", () => {
 
 				expect(rolled.title).toContain(weapon.name);
 				expect(rolled.title).not.toBe(weapon.name);
+				if (tier === "base") {
+					expect(rolled.robot).toBeUndefined();
+				} else {
+					expect(robotsFor(weapon, tier)).toContainEqual(rolled.robot as never);
+				}
 				// What the database and the game accept.
 				expect(KeptWeapon.safeParse(rolled).success).toBe(true);
 			}

@@ -77,7 +77,7 @@ function refundRound(
 				category: "casino" as const,
 				createdAt: now,
 				message,
-				payload: { href: "/casino/jackpot", round: jp.round },
+				payload: { href: "/arcade/jackpot", round: jp.round },
 				recipientId: player.userId,
 				title: `Super Jackpot #${jp.round}`,
 				type: "jackpot.refunded",

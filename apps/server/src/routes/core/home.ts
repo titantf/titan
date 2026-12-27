@@ -48,6 +48,7 @@ import {
 } from "../../services/core/presence";
 import { toUserHits, USER_HIT_FIELDS } from "../../services/core/search";
 import { isPlus } from "../../services/core/settings";
+import { shownActivities } from "../../services/social/shown-activities";
 import { BRIEF_STALE_MS, cached } from "../../services/stats/cache";
 import { latestBanAppeal } from "../../services/support/ban-appeals";
 import { homeTitles } from "../../services/titles/page";
@@ -65,6 +66,7 @@ const windowCounts = (
 		number
 	>;
 
+/** The rows the players in them share, each with its actor. */
 async function withActors(
 	rows: (Parameters<typeof toActivityDto>[0] & {
 		actorId?: mongoose.Types.ObjectId | null;
@@ -84,7 +86,11 @@ async function withActors(
 	const byId = new Map(
 		(await toUserHits(actors)).map((hit) => [hit.userId, hit])
 	);
-	return rows.map((r) =>
+	const shown = await shownActivities(
+		rows,
+		(r) => byId.get(String(r.actorId))?.steamId
+	);
+	return shown.map((r) =>
 		toActivityDto(r, r.actorId ? (byId.get(String(r.actorId)) ?? null) : null)
 	);
 }
@@ -106,13 +112,19 @@ function shownBirthdays<T extends { userId?: unknown }>(
 /** Viewer-independent home counters and the online list are shared this long. */
 export const HOME_STATS_TTL_MS = 30_000;
 
-/** Community counters + online users (seven counts and a list per computation). */
+/**
+ * Community counters + online users (seven counts and a list per computation).
+ * A private profile counts, but the list does not name it.
+ */
 async function homeCommunity() {
 	const now = new Date();
 	const since = (ms: number) => new Date(now.getTime() - ms);
 	const [onlineCount, online, joined, seen, totalUsers] = await Promise.all([
 		ProfileModel.countDocuments(webOnlineFilter(now)),
-		ProfileModel.find(webOnlineFilter(now))
+		ProfileModel.find({
+			...webOnlineFilter(now),
+			"settings.privateProfile": { $ne: true },
+		})
 			.select(USER_HIT_FIELDS)
 			.sort({ lastSeenWebAt: -1 })
 			.limit(24)

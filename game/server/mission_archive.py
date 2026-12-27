@@ -36,7 +36,7 @@ def load_items(path):
 
 
 def load(path):
-    """popfile name in lower case, or *, to its (pattern, new text or None) list"""
+    """popfile name in lower case, or *, to its (pattern, new text or None, line or 0 for all) list"""
     fixes = {}
     with open(path, encoding="utf-8") as f:
         for number, line in enumerate(f, 1):
@@ -48,7 +48,8 @@ def load(path):
                 raise ValueError(f"{path}:{number}: want <popfile>, <old>, <new> with one tab between")
             old = r"[ \t]+".join(re.escape(word) for word in row[1].split(" "))
             pattern = re.compile(rf"(?<![{NAME}]){old}(?![{NAME}])", re.IGNORECASE)
-            fixes.setdefault(row[0].lower(), []).append((pattern, None if row[2] == "-" else row[2]))
+            name, _, only = row[0].lower().partition(":")
+            fixes.setdefault(name, []).append((pattern, None if row[2] == "-" else row[2], int(only or 0)))
     return fixes
 
 
@@ -65,8 +66,8 @@ def fix(text, fixes, items=None):
     for i, line in enumerate(lines):
         code, slashes, comment = line.partition("//")
         code = ITEM.sub(right_name, code)
-        for pattern, new in fixes:
-            if not pattern.search(code):
+        for pattern, new, only in fixes:
+            if only not in (0, i + 1) or not pattern.search(code):
                 continue
             if new is None:
                 code, slashes, comment = "", "//", " titan.tf: " + line.strip() + ("\r" if line.endswith("\r") else "")

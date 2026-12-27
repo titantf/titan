@@ -25,10 +25,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ScalingIcon } from "lucide-react";
 import { useState } from "react";
 
-import {
-	toastError,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
 import { shownWords } from "@/components/paint/paint-look";
 import { ToolTargetList } from "@/components/tool-items/tool-target-list";
 import { useToolTargets } from "@/components/tool-items/use-tool-targets";
@@ -112,7 +109,7 @@ export function TitleSizePicker({
 }) {
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [chosenSize, setChosenSize] = useState<number | null>(null);
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const titles = useToolTargets({
 		category: TITLE_ITEM_TYPE,
 		enabled: open,
@@ -135,7 +132,7 @@ export function TitleSizePicker({
 			);
 			onOpenChange(false);
 			onDone?.();
-			invalidate();
+			itemsGone(tool.id);
 		},
 	});
 

@@ -9,7 +9,9 @@
 //   waiting   the last robot drops its money as the wave ends, so the count is read once no money
 //             lies around, RATING_POLLS seconds later at the latest. mvm.mission.complete waits for
 //             it: the players on it are those of the end of the mission, and the website takes a
-//             player who left up to 30 s ago.
+//             player who left up to 30 s ago. titan-api saves the event at the win already and holds
+//             it, so a server that dies in these seconds still pays the mission (with the credits
+//             counted by then).
 //   episodes  the last wave of a Machine Attacks episode still runs for TF2 when the map ends it
 //             (episode.sp, #1789): it gets no grade of its own, and the mission waits only
 //             RATING_POLLS_MIN seconds, as the map changes after 5.
@@ -26,12 +28,14 @@
 
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
+#define RATING_HOLD (RATING_POLLS + 5) // seconds titan-api keeps the event back; longer than the polls take
 #define RATING_SHOW_SECONDS 12.0
 #define RATING_ANSWER_MAX 60.0  // an answer that comes later than this is only logged
 
 static int s_iRatingWave;                     // won wave whose credits are waited for, 0 none
 static JSONObject s_hRatingMission;           // the mission event that waits for the credits
 static int s_iRatingMs;                       // its time
+static char s_sRatingHeld[64];                // the id of that event while titan-api holds it, "" none
 static int s_iRatingPolls;
 static int s_iRatingDropped;                  // last totals read for it
 static int s_iRatingAcquired;
@@ -156,6 +160,7 @@ void Rating_OnWaveStart(int wave)
 void Rating_OnWaveEnd(int wave)
 {
 	RatingTimes_OnWaveEnd();
+	MissionShare_OnWaveWon(wave);
 	if (Episode_Ending())
 	{
 		return; // TF2 has not closed this wave: its last closed one is another
@@ -175,6 +180,33 @@ void Rating_OnMission(JSONObject payload, int ms)
 	s_iRatingAcquired = 0;
 	Rating_Mission(s_sRatingDone, sizeof(s_sRatingDone));
 	Rating_ReadMission();
+	Rating_Hold();
+}
+
+/** Save the event now, sent after RATING_HOLD seconds unless Rating_Send comes first with the last credits. */
+static void Rating_Hold()
+{
+	s_sRatingHeld[0] = '\0';
+	if (!g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_EmitHeld") != FeatureStatus_Available)
+	{
+		return;
+	}
+	Rating_PutCredits(s_hRatingMission);
+	s_flRatingSent = GetEngineTime();
+	if (!TitanAPI_EmitHeld(0, TITAN_EV_MVM_MISSION_COMPLETE, s_hRatingMission, TITAN_EV_MVM_MISSION_COMPLETE_FLAGS,
+		RATING_HOLD, s_sRatingHeld, sizeof(s_sRatingHeld), Rating_OnAnswer, Times_Pack(0, s_iRatingMs)))
+	{
+		s_sRatingHeld[0] = '\0'; // Rating_Send tries again
+	}
+}
+
+static void Rating_PutCredits(JSONObject payload)
+{
+	if (s_iRatingDropped > 0)
+	{
+		payload.SetInt("creditsDropped", s_iRatingDropped);
+		payload.SetInt("creditsAcquired", s_iRatingAcquired);
+	}
 }
 
 public Action Timer_RatingCredits(Handle timer)
@@ -228,14 +260,18 @@ static void Rating_Send(bool answer)
 	char text[64];
 	Rating_CreditText(s_iRatingAcquired, s_iRatingDropped, text, sizeof(text));
 	LogMessage("rating: mission %s credits %d of %d, %s", s_sRatingDone, s_iRatingAcquired, s_iRatingDropped, text);
-	if (s_iRatingDropped > 0)
-	{
-		payload.SetInt("creditsDropped", s_iRatingDropped);
-		payload.SetInt("creditsAcquired", s_iRatingAcquired);
-	}
+	Rating_PutCredits(payload);
 	if (!g_bApi)
 	{
 		LogError("rating: mission %s not sent, titan-api is not loaded", s_sRatingDone);
+	}
+	else if (s_sRatingHeld[0] != '\0')
+	{
+		s_flRatingSent = GetEngineTime();
+		if (!TitanAPI_ReleaseHeld(s_sRatingHeld, payload))
+		{
+			LogMessage("rating: mission %s was sent before its last credits were counted", s_sRatingDone);
+		}
 	}
 	else if (answer)
 	{
@@ -247,6 +283,7 @@ static void Rating_Send(bool answer)
 	{
 		TitanAPI_Emit(0, TITAN_EV_MVM_MISSION_COMPLETE, payload, TITAN_EV_MVM_MISSION_COMPLETE_FLAGS | TitanEmit_NoDeadline);
 	}
+	s_sRatingHeld[0] = '\0';
 	delete payload;
 }
 

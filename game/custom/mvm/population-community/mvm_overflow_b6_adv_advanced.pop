@@ -1,0 +1,1415 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+
+WaveSchedule
+{
+	StartingCurrency	900
+	RespawnWaveTime	6
+	CanBotsAttackWhileInSpawnRoom	no
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot_main
+		Where	spawnbot_bridge
+		Where	spawnbot_train
+		InitialCooldown	37
+		CooldownTime	78
+		DesiredCount	1
+		TFBot
+		{
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy1
+		Where	spawnbot_mission_spy1
+		Where	spawnbot_mission_spy2
+		BeginAtWave	1
+		RunForThisManyWaves	2
+		InitialCooldown	25
+		CooldownTime	49
+		DesiredCount	1
+		TFBot
+		{
+			Template	T_TFBot_Spy
+		}
+	}
+	Mission
+	{
+		Objective	Sniper
+		Where	spawnbot_mission_sniper0
+		Where	spawnbot_mission_sniper1
+		Where	spawnbot_mission_sniper2
+		BeginAtWave	3
+		RunForThisManyWaves	2
+		InitialCooldown	12
+		CooldownTime	69
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Sniper
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy1
+		Where	spawnbot_mission_spy1
+		Where	spawnbot_mission_spy2
+		BeginAtWave	5
+		RunForThisManyWaves	1
+		InitialCooldown	12
+		CooldownTime	58
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Spy
+		}
+	}
+	Mission
+	{
+		Objective	Sniper
+		Where	spawnbot_mission_sniper0
+		Where	spawnbot_mission_sniper1
+		Where	spawnbot_mission_sniper2
+		BeginAtWave	6
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	49
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Sniper_Sydney_Sleeper
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_normal
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			Name	w1_01
+			TotalCurrency	25
+			TotalCount	10
+			MaxActive	10
+			SpawnCount	10
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Scout_Melee
+				Attributes	"AlwaysCrit"
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_01
+			TotalCurrency	50
+			TotalCount	16
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	6
+			WaitBetweenSpawns	9
+			RandomSpawn	1
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFGateBot_Soldier_Normal
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w1_01
+			TotalCurrency	75
+			TotalCount	16
+			MaxActive	16
+			SpawnCount	16
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFGateBot_Soldier_Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_02
+			WaitForAllDead	w1_01
+			TotalCurrency	200
+			TotalCount	6
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	17
+			WaitBetweenSpawns	19
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_right
+	    	Where   spawnbot_train_right
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Pyro_AlwaysFire
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_SlowRecharge
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_SlowRecharge
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w1_02
+			TotalCurrency	150
+			TotalCount	10
+			MaxActive	8
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Support	1
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFBot_Scout_Melee
+				Attributes	"AlwaysCrit"
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w1_02
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	9
+			Support	1
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFBot_Demoman_Knight
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w1_02
+			TotalCurrency	200
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	14
+			WaitBetweenSpawns	10
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Giant_Demoman
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_bridge
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			TotalCurrency	50
+			TotalCount	50
+			MaxActive	6
+			SpawnCount	2
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	12
+			Support	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Skill	Expert
+				Template	T_TFBot_Scout_Melee
+				Attributes	"AlwaysCrit"
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2_01
+			TotalCurrency	150
+			TotalCount	1
+			WaitBeforeStarting	15
+			
+			FirstSpawnOutput
+			{
+				Target gate_2_capture_relay                                           
+				Action Trigger                         
+			}
+			StartWaveOutput // the path ends at this point unless its other branch is on (titan.tf)
+			{
+				Target tank_path_b1_14
+				Action EnableAlternatePath
+			}
+			
+			Tank
+			{
+				Health	14000
+				Name	Tank
+				Speed	75
+				StartingPathTrackNode	tank_path_b2_1
+				OnKilledOutput
+				{
+					Target	boss_dead_relay
+					Action	Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target	boss_deploy_relay
+					Action	Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2_01_1
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	18
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFGateBot_Giant_Soldier
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2_01
+			WaitForAllDead	w2_01_1
+			TotalCurrency	150
+			TotalCount	8
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	17
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Soldier_SlowBarrage
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w2_01
+			TotalCurrency	50
+			TotalCount	37
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	6
+			Support	1
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Class	Pyro
+				Skill	Expert
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2_02
+			WaitForAllDead	w2_01
+			TotalCurrency	300
+			TotalCount	26
+			MaxActive	13
+			SpawnCount	13
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	0
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Concheror
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w2_02
+			TotalCurrency	200
+			TotalCount	8
+			MaxActive	8
+			SpawnCount	8
+			WaitBeforeStarting	6
+			WaitBetweenSpawns	10
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				ClassIcon	soldier
+				Health	200
+				Name	"Weak Crit Soldier"
+				Class	Soldier
+				Skill	Expert
+				WeaponRestrictions	PrimaryOnly
+				Attributes	"AlwaysCrit"
+				ItemAttributes
+				{
+					ItemName	tf_weapon_rocketlauncher
+					"faster reload rate"	0.7
+					"fire rate bonus"	1.25
+					"damage bonus"	0.8
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w2_02
+			TotalCurrency	100
+			TotalCount	6
+			MaxActive	6
+			SpawnCount	1
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	3
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFBot_Soldier_Extended_Concheror
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_normal
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			Name	w3_01
+			TotalCurrency	75
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	9
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFGateBot_Giant_Scout_FAN
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3_02
+			WaitForAllDead	w3_01
+			TotalCurrency	25
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	1
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	7
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Demoman_Samurai
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w3_01
+			TotalCurrency	50
+			TotalCount	28
+			MaxActive	9
+			SpawnCount	3
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Class	Pyro
+				Skill	Hard
+				Attributes	AlwaysCrit
+				Attributes	AlwaysFireWeapon
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3_03
+			WaitForAllDead	w3_02
+			TotalCurrency	150
+			TotalCount	18
+			MaxActive	10
+			SpawnCount	4
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	11
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFGateBot_Heavy_IronFist
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3_03
+			WaitForAllDead	w3_02
+			TotalCurrency	50
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	16
+			WaitBetweenSpawns	15
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			TFBot
+			{
+				Template	T_TFGateBot_Giant_Scout_FAN
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w3_03
+			TotalCurrency	200
+			TotalCount	100
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	8
+			Support	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Soldier_Buff_Banner
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w3_03
+			TotalCurrency	300
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	10
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons
+					Attributes	"AlwaysCrit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w3_03
+			TotalCurrency	150
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	26
+			WaitBetweenSpawns	0
+			RandomSpawn	1
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Giant_Scout_FAN
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_normal
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			TotalCurrency	200
+			TotalCount	100
+			MaxActive	6
+			SpawnCount	4
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	8
+			Support	1
+			RandomSpawn	1
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			TFBot
+			{
+				Template	T_TFBot_Heavyweapons_Gnome
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4_01
+			TotalCurrency	50
+			TotalCount	1
+			
+			Tank
+			{
+				StartingPathTrackNode    tank_path_a3_01
+				Health	24000
+				Name	Tank
+				Speed	65
+				OnKilledOutput
+				{
+					Target	boss_dead_relay
+					Action	Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target	boss_deploy_relay
+					Action	Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	150
+			TotalCount	32
+			MaxActive	12
+			SpawnCount	3
+			WaitBeforeStarting	18
+			WaitBetweenSpawns	4
+			RandomSpawn	1
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Knight
+					Attributes	AlwaysCrit
+				}
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Knight
+					Attributes	AlwaysCrit
+				}
+				TFBot
+				{
+					Template	T_TFGateBot_Soldier_Extended_Concheror_Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4_02
+			WaitForAllDead	w4_01
+			TotalCurrency	50
+			TotalCount	1
+			
+			WaitBeforeStarting	12
+			Tank
+			{
+				Health	24500
+				Name	Tank
+				Speed	75
+				StartingPathTrackNode	tank_path_a2_01
+				OnKilledOutput
+				{
+					Target	boss_dead_relay
+					Action	Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target	boss_deploy_relay
+					Action	Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	Limited
+			WaitForAllDead	w4_01
+			TotalCurrency	150
+			TotalCount	32
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	9
+			Support	Limited
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman
+					Skill	Expert
+				}
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Expert
+					Attributes	AlwaysCrit
+				}
+				TFBot
+				{
+					Class	Soldier
+					Skill	Expert
+				}
+				TFBot
+				{
+					Class	Pyro
+					Skill	Expert
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w4_02
+			TotalCurrency	150
+			TotalCount	50
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	18
+			WaitBetweenSpawns	8
+			Support	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					ClassIcon	heavy_deflector
+					Class	HeavyWeapons
+					Skill	Expert
+					Item "The U-clank-a"
+					Item "Deflector"
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"attack projectiles" 1
+					}
+					Attributes	AlwaysCrit
+				}
+				TFBot
+				{
+					Template	T_TFBot_Demo_Burst
+					Attributes	AlwaysCrit
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Battalion
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w4_02
+			TotalCurrency	350
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	31
+			WaitBetweenSpawns	15
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Class Demoman
+					Name "Major Cluster"
+					ClassIcon demo_major_cluster
+					Health 42000
+					Scale 1.9
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Item "The Iron Bomber"
+					Item "The Bolted Bombardier"
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					ItemAttributes
+					{
+						ItemName "The Iron Bomber"
+						"faster reload rate" 0.2
+						"fire rate bonus" 0.12
+						"clip size upgrade atomic" 26.0
+						"projectile spread angle penalty" 6.5
+						"Projectile speed increased" 1.2
+						"fuse bonus" 1.5
+					}
+					CharacterAttributes
+					{
+						"damage bonus"	1.25
+						"move speed bonus"	0.4
+						"health regen"	50
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.3
+						"override footstep sound set" 2
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale" 0.1
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_normal
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			TotalCurrency	100
+			TotalCount	42
+			MaxActive	8
+			SpawnCount	2
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	8
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier_spammer
+					Health	200
+					Name	"Rapid Soldier"
+					Class	Soldier
+					Skill	Expert
+					Attributes	AlwaysCrit
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"Projectile speed increased"	1.25
+						"faster reload rate"	0.0
+						"fire rate bonus"	0.45
+						"damage bonus"	1.2
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	300
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	15
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Soldier_Extended_Concheror
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	200
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	30
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons_Deflector
+					Attributes	AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5_01
+			TotalCurrency	50
+			TotalCount	24
+			MaxActive	8
+			SpawnCount	8
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	25
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Scout_Bonk
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w5_01
+			TotalCurrency	50
+			TotalCount	42
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	9
+			WaitBetweenSpawns	12
+			Support	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Scout_Bonk
+					Attributes	AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5_02
+			WaitForAllDead	w5_01
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	18
+			WaitBetweenSpawns	14
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Heavyweapons_Heater
+					Attributes	AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w5_01
+			TotalCurrency	300
+			TotalCount	24
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	3
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Health	175
+					Name	"Crit Demo"
+					Class	Demoman
+					Skill	Hard
+					Attributes	"AlwaysCrit"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_grenadelauncher
+						"faster reload rate"	0.5
+						"fire rate bonus"	1.15
+						"Projectile speed increased"	1.25
+						"damage bonus"	1.3
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w5_02
+			TotalCurrency	150
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	22
+			WaitBetweenSpawns	10
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Battalion
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic_Regen
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w5_02
+			TotalCurrency	50
+			TotalCount	24
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	7
+			RandomSpawn	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier_spammer
+					Health	200
+					Name	"Rapid Soldier"
+					Class	Soldier
+					Skill	Expert
+					Attributes	AlwaysCrit
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"Projectile speed increased"	1.25
+						"faster reload rate"	0.0
+						"fire rate bonus"	0.45
+						"damage bonus"	1.2
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		InitWaveOutput
+		{
+		    Target  wave_init_bridge
+			Action  Trigger
+		}	
+		WaveSpawn
+		{
+			Name	w6_01
+			TotalCurrency	500
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			Where	spawnbot_bridge_left // a tank in a squad needs a spawn that is on: the main ones are off in this wave (titan.tf)
+			StartWaveOutput // the path ends at this point unless its other branch is on (titan.tf)
+			{
+				Target tank_path_b1_14
+				Action EnableAlternatePath
+			}
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	10
+			
+			FirstSpawnOutput
+			{
+				Target gate_2_capture_relay                                           
+				Action Trigger                         
+			}
+			
+			Squad
+			{
+				Tank
+				{
+					Health	32000
+					Name	Tank
+					Speed	75
+					Skin	1
+					StartingPathTrackNode    tank_path_b1 // the map has no tank_path_b1_1 (titan.tf)
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	50
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	12
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Scout_FAN
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6_02
+			WaitForAllDead	w6_01
+			TotalCurrency	200
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	18
+			WaitBetweenSpawns	60
+			Where	spawnbot_main_back
+	    	Where   spawnbot_bridge_left
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Soldier_BurstFire
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic_Regen
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w6_01
+			TotalCurrency	200
+			TotalCount	24
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	15
+			WaitBetweenSpawns	8
+			RandomSpawn	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Heavy_IronFist
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w6_01
+			TotalCurrency	200
+			TotalCount	36
+			MaxActive	18
+			SpawnCount	9
+			WaitBeforeStarting	39
+			WaitBetweenSpawns	9
+			RandomSpawn	1
+			Where	spawnbot_main_invasion
+	    	Where   spawnbot_bridge_invasion
+	    	Where   spawnbot_train_invasion
+			Squad
+			{
+				TFBot
+				{
+					Name	"Crit Bowman"
+					Template	T_TFBot_Sniper_Huntsman
+					Attributes	"AlwaysCrit"
+					ItemAttributes
+					{
+						ItemName	"the huntsman"
+						"damage bonus"	1.6
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w6_01
+			TotalCurrency	150
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	39
+			WaitBetweenSpawns	19
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_RocketShotgun
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w6_01
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	78
+			WaitBetweenSpawns	14
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons_HealOnKill
+					Attributes	AlwaysCrit
+					Health 8000
+					Item	"Deflector"
+					Item "The Tungsten Toque"
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"damage bonus"	1.5
+						"heal on kill" 8000
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	w6_02
+			TotalCurrency	100
+			TotalCount	14
+			MaxActive	14
+			SpawnCount	2
+			WaitBeforeStarting	21
+			WaitBetweenSpawns	2
+			Where	spawnbot_main
+	    	Where   spawnbot_bridge
+	    	Where   spawnbot_train
+			RandomSpawn	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Scout_FAN
+				}
+			}
+		}
+	}
+}

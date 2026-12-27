@@ -9,7 +9,7 @@
 // does at most titan_mvm_bosses_hit_cap, so it stays a fight at x1000. Robots and the boss do
 // no damage to each other: it is there for the defenders. It goes away when its time runs
 // out, when the wave ends or fails, and when the mission ends. A retried wave brings the boss
-// back unless it was defeated.
+// back unless it was defeated; another mission, or this one from the start, has all of them again.
 //
 // The rules are in boss-pure.sp, the spawn spot and the spawning in boss-spawn.sp.
 // titan-mvm.sp calls Boss_Init, Boss_OnMapStart, Boss_OnMapEnd, Boss_OnPluginEnd,
@@ -52,6 +52,7 @@ void Boss_Init()
 	HookEvent("mvm_wave_complete", Event_BossWaveEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Event_BossWaveEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Event_BossMissionComplete, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_reset_stats", Event_BossReset, EventHookMode_PostNoCopy);
 	HookEvent("player_spawn", Event_BossPlayerSpawn);
 	HookEventEx("npc_hurt", Event_BossNpcHurt);
 	RegAdminCmd("sm_mvmboss", Command_MvmBoss, ADMFLAG_CHEATS, "Bring a Halloween boss into the running wave now: [monoculus|merasmus|skeleton]");
@@ -74,6 +75,15 @@ void Boss_OnMapStart()
 	if (Mvm_MapContains("mvm_"))
 	{
 		Boss_Precache();
+	}
+}
+
+/** Another mission on this map, or this one from the start: the boss beaten before was not of this run (#2709). */
+public void Event_BossReset(Event event, const char[] name, bool dontBroadcast)
+{
+	if (!CashCarry_Jumping())
+	{
+		g_iBossDefeatedWave = -1;
 	}
 }
 

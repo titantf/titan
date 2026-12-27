@@ -29,7 +29,19 @@ void Help_Init()
 	{
 		RegConsoleCmd(exchange[i], Command_Exchange, "Gems and exchange information");
 	}
+	AddCommandListener(Listener_Help, "sm_help");
 	g_hMapList = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+}
+
+/** Admin Help has a sm_help too (a command list in the console): a player gets this menu only. */
+public Action Listener_Help(int client, const char[] command, int args)
+{
+	if (!Players_IsHuman(client))
+	{
+		return Plugin_Continue;
+	}
+	Command_Help(client, args);
+	return Plugin_Stop;
 }
 
 /** `!help` opens the menu; `!help <words>` looks the words up in the command list (!commands). */

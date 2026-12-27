@@ -18,6 +18,7 @@ function tabSink() {
 	const seen = {
 		hints: [] as LiveHint[][],
 		resyncs: 0,
+		starts: 0,
 		states: [] as LiveState[],
 	};
 	return {
@@ -26,6 +27,9 @@ function tabSink() {
 			hints: (h: LiveHint[]) => seen.hints.push(h),
 			resync: () => {
 				seen.resyncs += 1;
+			},
+			started: () => {
+				seen.starts += 1;
 			},
 			state: (s: LiveState) => seen.states.push(s),
 		},
@@ -77,6 +81,16 @@ describe("one live stream per browser", () => {
 		b.streams.latest().emit("hints", { hints: [{ topic: "servers" }] }, "c2");
 		expect(a.seen.hints).toEqual([[{ topic: "servers" }]]);
 		expect(c.seen.hints).toEqual([[{ topic: "servers" }]]);
+	});
+
+	test("a new page does not refetch, but the tabs that were open before it do", async () => {
+		const b = browser();
+		const a = b.tab({ pageAge: () => 500 });
+		const c = b.tab({ pageAge: () => 9000 });
+		await flush();
+		b.streams.latest().emit("ready", { ...READY, resumed: true }, "c1");
+		expect([a.seen.starts, a.seen.resyncs]).toEqual([1, 0]);
+		expect([c.seen.starts, c.seen.resyncs]).toEqual([0, 1]);
 	});
 
 	test("when the leader closes, the next tab takes over from its cursor", async () => {

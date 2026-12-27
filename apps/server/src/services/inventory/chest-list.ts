@@ -116,7 +116,8 @@ export async function listChests(
  * Ids of the chests "Unbox N" opens next: the first `count` in list order
  * after the first `skip` (chests that failed earlier in the same run stay at
  * the front of the list, so the caller skips them). With `itemId`, only
- * chests of that kind count ("open N of this kind", #1077).
+ * chests of that kind count ("open N of this kind", #1077). Favourites come
+ * last (#3007).
  */
 export async function nextChestIds(
 	userId: Id,
@@ -128,5 +129,8 @@ export async function nextChestIds(
 	const pool = itemId
 		? all.filter((chest) => chest.def.itemId === itemId)
 		: all;
-	return pool.slice(skip, skip + count).map((chest) => chest.id);
+	return pool
+		.toSorted((a, b) => Number(a.favourite) - Number(b.favourite))
+		.slice(skip, skip + count)
+		.map((chest) => chest.id);
 }

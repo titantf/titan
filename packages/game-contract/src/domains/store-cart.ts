@@ -5,10 +5,14 @@
 // ./store.ts.
 import { z } from "zod";
 import { defineEvent } from "../registry";
-import { ItemRef } from "./store";
+import { ItemRef, StoreOtherCurrency } from "./store";
 
 /** Cents as text: a full cart can cost more than the plugin's 32-bit int holds. */
 export const CartCents = z.string().regex(/^\d{1,15}$/, "Invalid cents");
+
+/** Gems fit the plugin's 32-bit int; more is shown as this. */
+export const CART_OTHER_MAX = 2_147_483_647;
+const OtherAmount = z.number().int().min(0).max(CART_OTHER_MAX);
 
 /** Most units one cart holds (commerce `MAX_CART_UNITS`). */
 const CART_MAX_UNITS = 100;
@@ -59,6 +63,14 @@ export const storeCartClear = defineEvent({
 });
 
 export const StoreCartCheckoutPayload = z.object({
+	/**
+	 * The gems on the confirm screen (#233). More, or a currency that is not in
+	 * here, is refused, never charged.
+	 */
+	expectedOther: z
+		.array(z.object({ amount: OtherAmount, currency: StoreOtherCurrency }))
+		.max(1)
+		.optional(),
 	/** The total on the confirm screen; a higher one is refused, never charged. */
 	expectedTotalCents: CartCents,
 });
@@ -78,6 +90,17 @@ export const StoreCartCheckoutResult = z.object({
 			})
 		)
 		.max(10),
+	/** What was paid besides credits (#233); absent without any. */
+	other: z
+		.array(
+			z.object({
+				amount: OtherAmount,
+				/** Balance after paying. */
+				balance: OtherAmount,
+				currency: StoreOtherCurrency,
+			})
+		)
+		.optional(),
 	totalCents: CartCents,
 });
 export type StoreCartCheckoutResult = z.infer<typeof StoreCartCheckoutResult>;
@@ -85,7 +108,7 @@ export type StoreCartCheckoutResult = z.infer<typeof StoreCartCheckoutResult>;
 export const storeCartCheckout = defineEvent({
 	class: "value",
 	description:
-		"Pay everything in the player's cart with credits, like the website's checkout (commerce `cartSpec`: sale prices, the cart's voucher, sale rules) inside the event transaction: the cart is emptied, the items granted and the credits debited together or not at all, once per event id. Costs more than `expectedTotalCents` → PRICE_CHANGED; also CART_EMPTY, CART_CHANGED, INSUFFICIENT_FUNDS, SOLD_OUT, PLUS_REQUIRED and VOUCHER_*. Never a gift.",
+		"Pay everything in the player's cart, each item in its own currency (#233), like the website's checkout (commerce `cartSpec`: sale prices, the cart's voucher, sale rules) inside the event transaction: the cart is emptied, the items granted and the balances debited together or not at all, once per event id. Costs more than `expectedTotalCents` or `expectedOther` → PRICE_CHANGED; also CART_EMPTY, CART_CHANGED, INSUFFICIENT_FUNDS, SOLD_OUT, PLUS_REQUIRED and VOUCHER_*. Never a gift.",
 	domain: "store",
 	emitters: ["titan-store"],
 	immediate: true,
@@ -113,6 +136,8 @@ export const GameCart = z.object({
 	leftCents: CartCents,
 	lines: z.array(
 		z.object({
+			/** What its two amounts are in when that is not credits (#233). */
+			cur: StoreOtherCurrency.optional(),
 			/** Units. */
 			n: z.number().int().min(1),
 			name: z.string(),
@@ -125,6 +150,20 @@ export const GameCart = z.object({
 	),
 	/** What the balance is short ("0" when it covers the total). */
 	missingCents: CartCents,
+	/** What the cart costs besides credits (#233); absent without any. */
+	other: z
+		.array(
+			z.object({
+				amount: OtherAmount,
+				balance: OtherAmount,
+				currency: StoreOtherCurrency,
+				/** Balance after paying (0 when it does not cover the amount). */
+				left: OtherAmount,
+				/** What the balance is short (0 when it covers the amount). */
+				missing: OtherAmount,
+			})
+		)
+		.optional(),
 	/** To pay, the voucher's discount taken off. */
 	totalCents: CartCents,
 	voucher: z

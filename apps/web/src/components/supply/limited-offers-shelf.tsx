@@ -72,7 +72,7 @@ export function LimitedOffersShelf({
 				</Button>
 			</div>
 			{page || error ? null : (
-				<div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+				<div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
 					<Skeleton className="h-72 rounded-xl" />
 					<Skeleton className="h-72 rounded-xl" />
 				</div>
@@ -86,7 +86,7 @@ export function LimitedOffersShelf({
 			) : null}
 			{page ? (
 				<>
-					<div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+					<div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
 						{page.offers.map((offer) => (
 							<OfferCard
 								compact

@@ -52,6 +52,16 @@ void Taunt_OnMapEnd()
 	g_iTauntsRefused = 0;
 }
 
+/** Stops the command. A chat command says why; TF2's own taunt keys stay quiet, as in the game. */
+static Action Taunt_Refuse(int client, const char[] command, const char[] why)
+{
+	if (StrContains(command, "sm_", false) == 0)
+	{
+		Cosmetics_Reply(client, why);
+	}
+	return Plugin_Handled;
+}
+
 public Action Command_InterceptTaunt(int client, const char[] command, int args)
 {
 	if (!Cosmetics_IsHuman(client))
@@ -67,7 +77,7 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 	}
 	if (TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
-		return Plugin_Handled;
+		return Taunt_Refuse(client, command, "You are already taunting.");
 	}
 	int now = GetTime();
 	char arg[4];
@@ -95,7 +105,7 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 	int slot = action ? 1 : 0;
 	if (delay == -1)
 	{
-		return Plugin_Handled;
+		return Taunt_Refuse(client, command, "Taunts are off on this server.");
 	}
 	if (delay > 0)
 	{
@@ -104,7 +114,7 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 			g_iLastTauntTime[client][slot] = now + delay;
 			return TauntSlots_Command(client, command, StringToInt(arg));
 		}
-		return Plugin_Handled;
+		return Taunt_Refuse(client, command, "Wait a moment before you taunt again.");
 	}
 	return TauntSlots_Command(client, command, StringToInt(arg));
 }

@@ -22,6 +22,7 @@ import {
 	SupportReportModel,
 } from "@hype/db";
 
+import { inTurn } from "../../lib/in-turn";
 import { communityLevel } from "../core/level";
 import {
 	COMMENT_LIKES,
@@ -51,43 +52,53 @@ const GEMS_PAYOUT_RATE = 0.83;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Σ over every profile: one read of the whole collection. */
+function profileTotals() {
+	return ProfileModel.aggregate<Record<string, number>>([
+		{
+			$group: {
+				_id: null,
+				assists: { $sum: "$stats.assists" },
+				credits: { $sum: "$credits" },
+				deaths: { $sum: "$stats.deaths" },
+				gems: { $sum: "$gems" },
+				kills: { $sum: "$stats.kills" },
+				players: { $sum: 1 },
+				questsCompleted: { $sum: "$stats.questsCompleted" },
+				robotAssists: { $sum: "$stats.robotAssists" },
+				robotDeaths: { $sum: "$stats.robotDeaths" },
+				robotKills: { $sum: "$stats.robotKills" },
+				roundsWon: { $sum: "$stats.roundsWon" },
+				xp: { $sum: "$score" },
+			},
+		},
+	]);
+}
+
+/** Σ seconds played, per team, over every server and player. */
+function playtimeTotals() {
+	return ServerPlaytimeModel.aggregate<Record<string, number>>([
+		{
+			$group: {
+				_id: null,
+				blu: { $sum: "$blu" },
+				red: { $sum: "$red" },
+				spec: { $sum: "$spectator" },
+				total: { $sum: "$total" },
+			},
+		},
+	]);
+}
+
 async function generalTotals(): Promise<Record<string, Metric>> {
 	const [[totals], countryValues, itemsAvailable, inventory, hours, runs] =
-		await Promise.all([
-			ProfileModel.aggregate<Record<string, number>>([
-				{
-					$group: {
-						_id: null,
-						assists: { $sum: "$stats.assists" },
-						credits: { $sum: "$credits" },
-						deaths: { $sum: "$stats.deaths" },
-						gems: { $sum: "$gems" },
-						kills: { $sum: "$stats.kills" },
-						players: { $sum: 1 },
-						questsCompleted: { $sum: "$stats.questsCompleted" },
-						robotAssists: { $sum: "$stats.robotAssists" },
-						robotDeaths: { $sum: "$stats.robotDeaths" },
-						robotKills: { $sum: "$stats.robotKills" },
-						roundsWon: { $sum: "$stats.roundsWon" },
-						xp: { $sum: "$score" },
-					},
-				},
-			]),
-			ProfileModel.distinct("country"),
-			StoreItemModel.countDocuments({ quality: { $ne: "Titanium" } }).exec(),
-			sumWhere(InventoryItemModel, "$quantity"),
-			ServerPlaytimeModel.aggregate<Record<string, number>>([
-				{
-					$group: {
-						_id: null,
-						blu: { $sum: "$blu" },
-						red: { $sum: "$red" },
-						spec: { $sum: "$spectator" },
-						total: { $sum: "$total" },
-					},
-				},
-			]),
-			contractRunsTotal(),
+		await inTurn([
+			profileTotals,
+			() => ProfileModel.distinct("country"),
+			() => StoreItemModel.countDocuments({ quality: { $ne: "Titanium" } }),
+			() => sumWhere(InventoryItemModel, "$quantity"),
+			playtimeTotals,
+			contractRunsTotal,
 		]);
 	const countries = new Set(
 		countryValues.map((c) => countryCode(String(c))).filter(Boolean)
@@ -149,25 +160,27 @@ async function others(): Promise<
 		reports,
 		applications,
 		emotes,
-	] = await Promise.all([
+	] = await inTurn([
 		// Legacy "Installed Content Pack" = COUNT(user WHERE mute = 0).
-		ProfileModel.countDocuments({ "gameSettings.mute": { $ne: true } }).exec(),
-		NotificationModel.estimatedDocumentCount().exec(),
-		ExchangeOrderModel.countDocuments({}).exec(),
+		() => ProfileModel.countDocuments({ "gameSettings.mute": { $ne: true } }),
+		() => NotificationModel.estimatedDocumentCount(),
+		() => ExchangeOrderModel.countDocuments({}),
 		// Legacy: SUM(amount) WHERE status = 1 (delivered) AND type = 'Withdraw Gems'.
-		sumWhere(ExchangeOrderModel, "$amount", {
-			status: "delivered",
-			type: "Withdraw Gems",
-		}),
-		donationsByCurrency(),
-		sumWhere(ExchangeOrderModel, "$amount", {
-			status: "delivered",
-			type: "Buy Gems",
-		}),
-		CouponClaimModel.countDocuments({}).exec(),
-		SupportReportModel.countDocuments({}).exec(),
-		StaffApplicationModel.countDocuments({}).exec(),
-		EmoteModel.countDocuments(EMOTE_APPROVED).exec(),
+		() =>
+			sumWhere(ExchangeOrderModel, "$amount", {
+				status: "delivered",
+				type: "Withdraw Gems",
+			}),
+		donationsByCurrency,
+		() =>
+			sumWhere(ExchangeOrderModel, "$amount", {
+				status: "delivered",
+				type: "Buy Gems",
+			}),
+		() => CouponClaimModel.countDocuments({}),
+		() => SupportReportModel.countDocuments({}),
+		() => StaffApplicationModel.countDocuments({}),
+		() => EmoteModel.countDocuments(EMOTE_APPROVED),
 	]);
 	const donationsReceived = round2(
 		(donations.get(DONATIONS_CURRENCY) ?? 0) +
@@ -235,17 +248,17 @@ async function community(): Promise<Pick<Overview, "activity" | "forums">> {
 		threadReactions,
 		forumCommentLikes,
 		threadSubscribed,
-	] = await Promise.all([
-		PostModel.countDocuments(NOT_DELETED).exec(),
-		ReplyModel.countDocuments(NOT_DELETED).exec(),
-		countLinkedTotal(POST_LIKES),
-		countLinkedTotal(COMMENT_LIKES),
-		countLinkedTotal(POST_SUBSCRIPTIONS),
-		ForumThreadModel.countDocuments(NOT_DELETED).exec(),
-		ForumCommentModel.countDocuments(NOT_DELETED).exec(),
-		countLinkedTotal(THREAD_REACTIONS),
-		countLinkedTotal(FORUM_COMMENT_LIKES),
-		countLinkedTotal(THREAD_SUBSCRIPTIONS),
+	] = await inTurn([
+		() => PostModel.countDocuments(NOT_DELETED),
+		() => ReplyModel.countDocuments(NOT_DELETED),
+		() => countLinkedTotal(POST_LIKES),
+		() => countLinkedTotal(COMMENT_LIKES),
+		() => countLinkedTotal(POST_SUBSCRIPTIONS),
+		() => ForumThreadModel.countDocuments(NOT_DELETED),
+		() => ForumCommentModel.countDocuments(NOT_DELETED),
+		() => countLinkedTotal(THREAD_REACTIONS),
+		() => countLinkedTotal(FORUM_COMMENT_LIKES),
+		() => countLinkedTotal(THREAD_SUBSCRIPTIONS),
 	]);
 	return {
 		activity: {
@@ -264,12 +277,12 @@ async function community(): Promise<Pick<Overview, "activity" | "forums">> {
 }
 
 export async function overview(): Promise<Overview> {
-	const [general, windows, other, eventTotals, social] = await Promise.all([
-		generalTotals(),
-		playerWindows(),
-		others(),
-		events(),
-		community(),
+	const [general, windows, other, eventTotals, social] = await inTurn([
+		generalTotals,
+		playerWindows,
+		others,
+		events,
+		community,
 	]);
 	return {
 		...social,

@@ -40,6 +40,8 @@ interface Tf2Extras {
 
 export interface ModelExtras {
 	attachments?: { local: number[]; name: string }[];
+	/** The bodygroups that go with a skin, by its number: a rank's laurels. */
+	skinGroups?: Record<string, Record<string, number>>;
 	skins?: number[][];
 }
 
@@ -287,11 +289,12 @@ export async function prepare(
 	const extras = (gltf.parser.json.extras ?? {}) as ModelExtras;
 	const skins = extras.skins ?? [];
 	const row = skins[Math.min(team, skins.length - 1)] ?? [];
+	const shown = { ...extras.skinGroups?.[team], ...groups };
 	const jobs: Promise<void>[] = [];
 	gltf.scene.traverse((o) => {
 		if (o.userData.bodygroup !== undefined) {
 			o.visible =
-				Number(groups[o.userData.bodygroup] ?? 0) === o.userData.choice;
+				Number(shown[o.userData.bodygroup] ?? 0) === o.userData.choice;
 		}
 		if (!isMesh(o)) {
 			return;

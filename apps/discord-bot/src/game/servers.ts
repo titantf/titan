@@ -4,7 +4,7 @@
 import type { ServersView } from "../backend-game";
 import type { Command, CommandContext } from "../context";
 import { linkButton, reply } from "../interaction";
-import { num } from "../text";
+import { cutText, num } from "../text";
 import { panelReply } from "./panel-reply";
 
 const SHOWN = 8;
@@ -22,7 +22,7 @@ const nameOf = (s: Server) => (s.place ? `${s.place} · ${s.name}` : s.name);
 const joinLabel = (name: string) => {
 	const label = `Join ${name}`;
 	return label.length > LABEL_MAX
-		? `${label.slice(0, LABEL_MAX - 1).trimEnd()}…`
+		? `${cutText(label, LABEL_MAX - 1).trimEnd()}…`
 		: label;
 };
 

@@ -461,7 +461,7 @@ WaveSchedule
 					Skill Normal
 					ItemAttributes
 					{
-						Item "The Shortstop"
+						ItemName "The Shortstop"
 						"damage penalty" 0.5
 					}
 				}
@@ -475,7 +475,7 @@ WaveSchedule
 					}
 					ItemAttributes
 					{
-						Item "The Shortstop"
+						ItemName "The Shortstop"
 						"damage penalty" 0.5
 					}
 					Skill Normal
@@ -929,7 +929,7 @@ WaveSchedule
 					Item "MvM GateBot Light Demoman"
 					ItemAttributes               // turn off light hat
 					{
-						Item "MvM GateBot Light Demoman"
+						ItemName "MvM GateBot Light Demoman"
 						"item style override" 1
 					}
 					ItemAttributes
@@ -1657,7 +1657,7 @@ WaveSchedule
 					MaxVisionRange 1200
 					ItemAttributes               // turn off light hat
 					{
-						Item "MvM GateBot Light Scout"
+						ItemName "MvM GateBot Light Scout"
 						"item style override" 1
 					}
 					ItemAttributes

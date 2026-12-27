@@ -12,7 +12,9 @@ import {
 import { defineJob } from "./types";
 
 export const job = defineJob({
+	catchUp: true,
 	name: "reset-weekly-rewards",
+	onTheMinute: true,
 	resume: true,
 	async run(ctx) {
 		const reopened = await resetWeeklyFlags(ctx.startedAt);

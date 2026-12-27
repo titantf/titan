@@ -9,6 +9,7 @@ import {
 	MarketListingModel,
 	type mongoose,
 } from "@hype/db";
+import type { KeptWeaponRobot } from "@hype/game-contract";
 
 import type { InventoryRowLean } from "./item-gateway";
 import { type PastStep, recordAdoptions } from "./item-history";
@@ -177,6 +178,32 @@ export async function disarmCopies(
 	const [held, banked] = await Promise.all([
 		InventoryItemModel.bulkWrite([disarm]),
 		BankItemModel.bulkWrite([disarm]),
+	]);
+	return held.modifiedCount + banked.modifiedCount;
+}
+
+/**
+ * Give copies with a kept weapon their robot (#2929), held and in the bank: how
+ * many had none. The row, its serial and its owner stay, so no history entry.
+ */
+export async function giveCopyRobots(
+	copies: readonly { id: ObjectId; robot: KeptWeaponRobot }[]
+): Promise<number> {
+	const give = copies.map(({ id, robot }) => ({
+		updateOne: {
+			filter: {
+				_id: id,
+				"weapon.classType": { $exists: true },
+				"weapon.robot": { $exists: false },
+			},
+			// Not an edit by the player: `updatedAt` stays.
+			timestamps: false,
+			update: { $set: { "weapon.robot": robot } },
+		},
+	}));
+	const [held, banked] = await Promise.all([
+		InventoryItemModel.bulkWrite(give),
+		BankItemModel.bulkWrite(give),
 	]);
 	return held.modifiedCount + banked.modifiedCount;
 }

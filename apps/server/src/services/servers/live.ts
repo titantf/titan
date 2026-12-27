@@ -21,13 +21,13 @@ import { hasPlus } from "../core/badges";
 import { levelTag } from "../core/shown-level";
 import { shownName } from "../core/user-cards";
 import { coverFor, mapCovers } from "../maps/covers";
+import { liveMissionNames } from "../stats/mission-records";
 import { countryCodeOf } from "./countries";
 import {
 	cleanHostname,
 	connectTarget,
 	isSeeding,
 	prettyMapName,
-	prettyMissionName,
 	serverRegion,
 	teamName,
 } from "./format";
@@ -232,7 +232,8 @@ function toView(
 	players: LivePlayer[],
 	raid: DailyRaidInfo | null,
 	rotation: ServerRotation | undefined,
-	marks: ServerMarks
+	marks: ServerMarks,
+	missionName: (map: string, mission: string) => string
 ): ServerView {
 	return {
 		address: node.address,
@@ -267,7 +268,7 @@ function toView(
 					mapName: prettyMapName(ping.map),
 					mapSince: isoOrNull(ping.mapSince),
 					mission: ping.mission,
-					missionName: prettyMissionName(ping.mission),
+					missionName: missionName(ping.map, ping.mission),
 					nextMap: ping.nextMap && workshopMapName(ping.nextMap),
 					pingId: String(ping._id),
 					players: ping.players,
@@ -301,7 +302,7 @@ export async function getServerViews(
 	statusKnown: boolean;
 	views: ServerView[];
 }> {
-	const [nodes, raid, rotations, covers] = await Promise.all([
+	const [nodes, raid, rotations, covers, missionName] = await Promise.all([
 		GameServerModel.find(LISTED_SERVERS)
 			.select(NODE_FIELDS)
 			.lean<ServerNode[]>(),
@@ -309,6 +310,7 @@ export async function getServerViews(
 		loadRotations(),
 		// A picture that cannot be read never takes the server list down.
 		mapCovers().catch(() => new Map<string, string>()),
+		liveMissionNames(),
 	]);
 	const [docs, linkOf] = await Promise.all([
 		loadLive(nodes.map((n) => n._id)),
@@ -343,7 +345,8 @@ export async function getServerViews(
 				list,
 				raid,
 				rotations.get(String(node._id)),
-				marksOf(node._id)
+				marksOf(node._id),
+				missionName
 			)
 		);
 	}
@@ -358,7 +361,8 @@ export async function getServerViews(
 					[],
 					raid,
 					rotations.get(String(node._id)),
-					marksOf(node._id)
+					marksOf(node._id),
+					missionName
 				)
 			);
 		}

@@ -399,6 +399,14 @@ describe("jobs are idempotent", () => {
 		expect(posted.map((p) => p.key)).toEqual([`created:${root._id}`]);
 		const old = await eventAt(new Date(now.getTime() - 86_400_000));
 		expect(await announceNewEvent(old._id, now, post)).toBe(false);
+
+		// A post that has to wait is dropped after a day, or once it is over.
+		const soon = await eventAt(new Date(now.getTime() + 10 * MINUTE));
+		expect(await announceNewEvent(soon._id, now, post)).toBe(true);
+		expect(posted.map((p) => p.staleAt?.getTime())).toEqual([
+			now.getTime() + 86_400_000,
+			now.getTime() + 70 * MINUTE,
+		]);
 	});
 
 	test("daily raid: one per day, never repeats the previous gamemode", async () => {

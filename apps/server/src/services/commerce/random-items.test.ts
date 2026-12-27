@@ -12,7 +12,7 @@ import { isShopItem, type StoreItemLean, shopCatalogFilter } from "./items";
 import { givesRandomItem } from "./random-items";
 import { buyItem } from "./shop";
 import { dealBlock, dropBlock } from "./supply/daily-drop-pool";
-import { assertOfferItems } from "./supply/offer-items";
+import { assertOfferItems, bundleOf } from "./supply/offer-items";
 import { buySupplyOffer } from "./supply/orders";
 import { codeOf, key, makeOffer } from "./supply/supply-fixtures";
 import { makeItem, makeUser, profileOf, setupTestDb } from "./test-helpers";
@@ -64,6 +64,20 @@ describe("which items give a random item", () => {
 		).toBe(true);
 		expect(dropBlock(item)).not.toBeNull();
 		expect(dealBlock(item, 1_000_000)).not.toBeNull();
+	});
+
+	test("an item sold for gems is in the shop, so it is no daily drop (#233)", () => {
+		const gems = {
+			...priced(""),
+			currency: "gems",
+			currencyPrice: 20,
+			image: "hat.webp",
+			price: 0,
+		};
+		expect(dropBlock(gems)).toBe("Players can buy it in the shop");
+		expect(bundleOf([gems])[0]?.buyable).toBe(true);
+		// The deals are in credits.
+		expect(dealBlock(gems, 1_000_000)).not.toBeNull();
 	});
 
 	test("ordinary items stay on sale", () => {

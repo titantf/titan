@@ -24,6 +24,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { routeAccepts } from "../../jobs/stream/watcher";
 import type { ChangeEvent } from "../../lib/change-stream";
 import { hintEventOf, type LiveHintSpec, type LiveHubEvent } from "./hub";
 import type { LiveDoc, LiveRoute } from "./mapper";
@@ -417,6 +418,24 @@ describe("public hints", () => {
 		expect(
 			eventsFor(coll(CoinflipModel), "update", { number: 77 }).map(hintOf)
 		).toEqual([{ audience: { kind: "public" }, id: "77", topic: "coinflips" }]);
+	});
+
+	test("a visit to an event page is no news, a change on its card is", () => {
+		const route = routes.find(({ name }) => name === "events");
+		if (!route) {
+			throw new Error("the events route is missing");
+		}
+		const heard = (updatedFields: Record<string, unknown>) =>
+			routeAccepts(route, {
+				...changeOf(route, "update"),
+				updateDescription: { removedFields: [], updatedFields },
+			});
+		const updatedAt = new Date();
+		expect(heard({ updatedAt, views: 12 })).toBe(false);
+		expect(heard({ title: "New Year party", updatedAt })).toBe(true);
+		expect(heard({ startAt: updatedAt, updatedAt })).toBe(true);
+		expect(heard({ "rsvpCounts.yes": 3, updatedAt })).toBe(true);
+		expect(routeAccepts(route, changeOf(route, "insert"))).toBe(true);
 	});
 
 	test("a server or event, which may be disabled or unpublished, is never named to the public", () => {

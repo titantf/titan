@@ -27,6 +27,19 @@ const ARIA_LIVE = /aria-live=/g;
 const LIVE_ROLE = /role="(?:log|status)"/;
 const ALERT_ROLE_BEFORE_PROPS = /role="alert"\s*\n\s*\{\.\.\.props\}/;
 const ALERT_ROLE_AFTER_SLOT = /data-slot="alert"\s*\n\s*role="alert"/;
+const CLASS_TEXT = /"[^"\n]*overflow-x-auto[^"\n]*"/g;
+const SCROLLS = /^(?:[\w@-]+:)*overflow-x-auto$/;
+const IN_A_ROW = /^(?:[\w@-]+:)*(?:flex|grid)$/;
+const RING_ROOM = /^(?:[\w@-]+:)*(?:p|pt|py)-[1-9]/;
+const RING_INSIDE = /-outline-offset-2|ring-inset/;
+const PAGE_BOTTOM_ROOM =
+	/@media \(width < 48rem\) \{\s*:root \{\s*scroll-padding-bottom:/;
+/** Rows whose stops draw the ring inside themselves: they need no room. */
+const RINGS_INSIDE = [
+	"components/site/sub-nav.tsx",
+	"components/titles/titles-band.tsx",
+];
+const STAFF_FOLDER = /\/admin\//;
 const walk = (dir: string, out: string[] = []): string[] => {
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
@@ -207,6 +220,39 @@ describe("a11y guards", () => {
 			}
 		}
 		expect(hits).toEqual([]);
+	});
+
+	test("a row that scrolls sideways has room for the focus ring", () => {
+		// `overflow-x-auto` cuts off top and bottom too, and a ring is drawn
+		// around its button: without padding only its two sides are left.
+		const hits: string[] = [];
+		for (const f of files) {
+			const rel = f.rel.replaceAll("\\", "/");
+			if (RINGS_INSIDE.includes(rel) || STAFF_FOLDER.test(rel)) {
+				continue;
+			}
+			for (const m of f.src.matchAll(CLASS_TEXT)) {
+				const names = m[0].slice(1, -1).split(" ");
+				const row =
+					names.some((name) => SCROLLS.test(name)) &&
+					names.some((name) => IN_A_ROW.test(name));
+				if (row && !names.some((name) => RING_ROOM.test(name))) {
+					hits.push(`${rel}:${lineOf(f.src, m.index ?? 0)}`);
+				}
+			}
+		}
+		expect(hits).toEqual([]);
+		for (const rel of RINGS_INSIDE) {
+			expect(readFileSync(join(SRC, rel), "utf8")).toMatch(RING_INSIDE);
+		}
+	});
+
+	test("on phones, focus stops above the bar at the bottom", () => {
+		const corner = readFileSync(
+			join(SRC, "components/site/corner.css"),
+			"utf8"
+		);
+		expect(corner).toMatch(PAGE_BOTTOM_ROOM);
 	});
 
 	test("the shared Alert is not an implicit assertive live region", () => {

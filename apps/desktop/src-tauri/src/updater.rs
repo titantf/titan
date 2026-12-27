@@ -41,6 +41,14 @@ pub const EVENT_UPDATE_STATUS: &str = "updater://status";
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(20);
 /// Background checks after the first one.
 const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
+/// Waits after a failed check or download, one per failure in a row; then
+/// `CHECK_INTERVAL` again, so a lasting fault costs few downloads.
+const RETRY_AFTER: [Duration; 4] = [
+    Duration::from_secs(60),
+    Duration::from_secs(5 * 60),
+    Duration::from_secs(15 * 60),
+    Duration::from_secs(60 * 60),
+];
 /// Download progress events at most this often.
 const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
@@ -154,8 +162,11 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     if let ready @ Phase::Ready { .. } = slot.phase() {
         return ready;
     }
-    if let Ok(mut reported) = slot.reported.lock() {
-        reported.clear();
+    // A try after a failed one is still the same attempt: reported once.
+    if !matches!(slot.phase(), Phase::Error { .. }) {
+        if let Ok(mut reported) = slot.reported.lock() {
+            reported.clear();
+        }
     }
     set_phase(app, Phase::Checking);
     let checked = match updater(app) {
@@ -234,6 +245,10 @@ fn fail<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String) -> 
 /// [`fail`] with words of its own for what the player can do.
 fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String, shown: &str) -> Phase {
     log::warn!("update {step} failed: {message}");
+    if step == "download" {
+        // Perhaps the internet is gone: then the next try is when it is back.
+        app.state::<AppState>().offline.suspect();
+    }
     let first = app
         .state::<UpdaterSlot>()
         .reported
@@ -280,22 +295,42 @@ fn download_step(error: &tauri_plugin_updater::Error) -> &'static str {
     }
 }
 
-/// Starts a check in the background unless one is running.
-fn start_check<R: Runtime>(app: &AppHandle<R>) {
+/// Checks unless a check is running already (`None`).
+async fn run_check<R: Runtime>(app: &AppHandle<R>) -> Option<Phase> {
     let slot = app.state::<UpdaterSlot>();
     if slot.busy.swap(true, Ordering::AcqRel) {
-        return;
+        return None;
     }
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        check_and_download(&app).await;
-        app.state::<UpdaterSlot>().busy.store(false, Ordering::Release);
-    });
+    let phase = check_and_download(app).await;
+    slot.busy.store(false, Ordering::Release);
+    Some(phase)
+}
+
+/// Failures in a row after a check that ended in `phase`. `None` (the player's
+/// own check was running) counts as before.
+fn count_failures(before: usize, phase: Option<&Phase>) -> usize {
+    match phase {
+        Some(Phase::Error { .. }) => before + 1,
+        Some(_) => 0,
+        None => before,
+    }
+}
+
+/// The wait until the next background check. One that found the player's own
+/// check running looks again soon: that one may fail.
+fn next_check(failures: usize, was_busy: bool) -> Duration {
+    if was_busy {
+        return RETRY_AFTER[0];
+    }
+    failures
+        .checked_sub(1)
+        .and_then(|failed| RETRY_AFTER.get(failed).copied())
+        .unwrap_or(CHECK_INTERVAL)
 }
 
 /// The background loop: a first check after start, then one every
-/// `CHECK_INTERVAL` and when titan.tf is back after an outage. Nothing runs in
-/// builds without an update key.
+/// `CHECK_INTERVAL`, sooner after a failure (`RETRY_AFTER`) and when titan.tf
+/// is back after an outage. Nothing runs in builds without an update key.
 pub fn spawn_background_checks<R: Runtime>(app: &AppHandle<R>) {
     if pubkey().is_none() {
         log::info!("updates are not configured for this build");
@@ -305,11 +340,13 @@ pub fn spawn_background_checks<R: Runtime>(app: &AppHandle<R>) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK_DELAY).await;
         let state = app.state::<AppState>();
+        let mut failures = 0;
         loop {
-            start_check(&app);
+            let ended = run_check(&app).await;
+            failures = count_failures(failures, ended.as_ref());
             tokio::select! {
-                () = tokio::time::sleep(CHECK_INTERVAL) => {}
-                () = state.offline.back_online() => {}
+                () = tokio::time::sleep(next_check(failures, ended.is_none())) => {}
+                () = state.offline.back_online() => failures = 0,
             }
         }
     });
@@ -325,7 +362,8 @@ pub fn update_status(app: AppHandle) -> UpdateStatus {
 /// result arrives as `updater://status` events.
 #[tauri::command]
 pub fn check_for_update(app: AppHandle) -> UpdateStatus {
-    start_check(&app);
+    let checking = app.clone();
+    tauri::async_runtime::spawn(async move { run_check(&checking).await });
     let phase = app.state::<UpdaterSlot>().phase();
     status(&app, phase)
 }
@@ -430,6 +468,22 @@ mod tests {
         assert_eq!(download_step(&bad), "signature");
         let offline = tauri_plugin_updater::Error::Network("timed out".into());
         assert_eq!(download_step(&offline), "download");
+    }
+
+    #[test]
+    fn a_failed_update_is_tried_again_soon_and_then_less_often() {
+        let failed = Phase::Error { message: "cut".into() };
+        let mut failures = 0;
+        let mut waits = Vec::new();
+        for _ in 0..6 {
+            failures = count_failures(failures, Some(&failed));
+            waits.push(next_check(failures, false).as_secs() / 60);
+        }
+        assert_eq!(waits, [1, 5, 15, 60, 360, 360]);
+        assert_eq!(count_failures(failures, None), failures);
+        assert_eq!(count_failures(failures, Some(&Phase::UpToDate)), 0);
+        assert_eq!(next_check(0, false), CHECK_INTERVAL);
+        assert_eq!(next_check(0, true), RETRY_AFTER[0]);
     }
 
     #[test]

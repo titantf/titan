@@ -42,3 +42,28 @@ void Packs_NoneRow(Menu menu)
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
 	}
 }
+
+/**
+ * The parts of a contract's page with the server's words: what to do or where,
+ * under the name, and the reward after an empty line; "" for none. Marked for
+ * Titan_FitMenu, which shortens them first: the page is one TF2 menu.
+ */
+void Packs_StepText(int client, const ChallengeSlot slot, char[] what, int whatLen, char[] pays, int paysLen)
+{
+	char task[192], reward[192], line[208];
+	Cache_StepText(client, slot, task, sizeof(task), reward, sizeof(reward));
+	what[0] = '\0';
+	pays[0] = '\0';
+	if (task[0] != '\0')
+	{
+		FormatEx(line, sizeof(line), FIT_DETAIL, task);
+		Titan_WrapText(line, line, sizeof(line), TITAN_MENU_WIDTH);
+		FormatEx(what, whatLen, "\n%s", line);
+	}
+	if (reward[0] != '\0')
+	{
+		FormatEx(line, sizeof(line), "Reward: " ... FIT_DETAIL, reward);
+		Titan_WrapText(line, line, sizeof(line), TITAN_MENU_WIDTH);
+		FormatEx(pays, paysLen, "\n \n%s", line);
+	}
+}

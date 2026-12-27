@@ -29,7 +29,7 @@ import {
 	type MvmSet,
 	type MvmStep,
 } from "./mvm-packs-data";
-import { OLD_STEP_TEXTS } from "./mvm-packs-old-texts";
+import { OLD_SET_MAPS, OLD_STEP_TEXTS } from "./mvm-packs-old-texts";
 import {
 	bannerOf,
 	categoryId,
@@ -156,6 +156,8 @@ export interface EnsureMvmResult {
 	missing: string[];
 	/** Sets hidden because their mission went out of play. */
 	parked: string[];
+	/** Steps that got their mission's new maps. */
+	renewedMaps: number;
 	/** Steps that got the catalogue's new text. */
 	renewedTexts: number;
 	/** Sets shown again because their mission is back. */
@@ -222,6 +224,29 @@ async function renewTexts(): Promise<number> {
 	return modifiedCount;
 }
 
+/** Gives the steps that still have their set's old maps the new ones (#2444). */
+async function renewMaps(): Promise<number> {
+	const writes = MVM_SETS.flatMap((set) => {
+		const old = OLD_SET_MAPS.get(set.key);
+		return old
+			? [
+					{
+						updateMany: {
+							filter: {
+								"filter.maps.any": { $size: old.length },
+								"filter.maps.any.pattern": { $all: [...old] },
+								stepKey: { $in: set.steps.map((step) => step.key) },
+							},
+							update: { $set: { filter: mapsOf(set.mission) } },
+						},
+					},
+				]
+			: [];
+	});
+	const { modifiedCount } = await ChallengeModel.bulkWrite(writes);
+	return modifiedCount;
+}
+
 async function itemIds(): Promise<Omit<Ids, "module"> | string[]> {
 	const found = await rewardItems([
 		{ itemLegacyId: XP_ITEM, quantity: 1 },
@@ -250,6 +275,7 @@ export async function ensureMvmPacks(
 		created: [],
 		missing: [],
 		parked: [],
+		renewedMaps: 0,
 		renewedTexts: 0,
 		unparked: [],
 	};
@@ -294,5 +320,6 @@ export async function ensureMvmPacks(
 		await park(row, set.key, live, now, out);
 	}
 	out.renewedTexts = await renewTexts();
+	out.renewedMaps = await renewMaps();
 	return out;
 }

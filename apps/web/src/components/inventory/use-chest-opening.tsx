@@ -6,7 +6,7 @@ import {
 	type ChestJobRequest,
 	type ChestJobStart,
 } from "@hype/contracts/bulk-jobs";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -26,7 +26,13 @@ import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
 import { useSkipRoll } from "./chest-reel/skip-roll";
 import { toastError, useInvalidateInventory } from "./hooks";
-import { type ChestOpening, pickSize, reelTiles } from "./open-chests";
+import {
+	type ChestOpening,
+	openedIds,
+	pickSize,
+	reelTiles,
+} from "./open-chests";
+import { whileOpening } from "./refresh-inventory";
 
 /* The reel loads with the first chest. */
 const OpeningDialog = dynamic(
@@ -51,6 +57,7 @@ export function useChestOpening({
 	onOpened?: () => void;
 }): { busy: boolean; layer: ReactNode; open: (what: ChestOpening) => void } {
 	const t = useT();
+	const queryClient = useQueryClient();
 	const invalidate = useInvalidateInventory();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const skipRoll = useSkipRoll();
@@ -64,12 +71,20 @@ export function useChestOpening({
 	const [lock] = useState(pressLock);
 
 	const opening = useMutation({
-		mutationFn: ({ pick, reelChestId }: ChestOpening) =>
+		mutationFn: (what: ChestOpening) =>
 			withAdultCheck(async () => {
+				const { pick, reelChestId } = what;
 				const rolls = !skipRoll && pickSize(pick) <= BULK_REEL_MAX;
 				const fillers =
 					rolls && reelChestId ? await reelTiles(reelChestId) : [];
-				return { fillers, ...(await start({ pick })) };
+				const answer = await whileOpening(
+					queryClient,
+					openedIds(what),
+					() => start({ pick }),
+					({ results, started }) =>
+						started ? (results?.map((r) => r.chestId) ?? null) : []
+				);
+				return { fillers, ...answer };
 			}, "arcade"),
 		onError: (error) => {
 			if (!isAdultGateClosed(error)) {

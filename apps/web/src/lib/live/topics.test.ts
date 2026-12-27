@@ -59,7 +59,6 @@ const CONVERTED = [
 	"components/servers/admin/logs-panel.tsx",
 	"components/servers/admin/rcon-panel.tsx",
 	"components/servers/admin/rcon/rcon-queries.ts",
-	"components/servers/server-browser.tsx",
 	"components/servers/server-detail.tsx",
 	"components/social/comment-query.ts",
 	"components/social/feed.tsx",
@@ -73,18 +72,14 @@ const CONVERTED = [
 ];
 
 /**
- * Polls that stay: chat has its own stream (irc-chat branch; the channel list
- * poll moved from chat-app.tsx to use-chat-channels.ts),
- * `use-cursor-list.tsx` only passes its caller's interval through, and three
- * polls follow the clock or a job that no live topic reports: the states of
- * the updates (In game now, Scheduled), the map capture rig's progress, and
- * who types in a group chat (a hint says who started, none that they stopped).
+ * Polls that stay: `use-cursor-list.tsx` only passes its caller's interval
+ * through, and three polls follow the clock or a job that no live topic
+ * reports: the states of the updates (In game now, Scheduled), the map capture
+ * rig's progress, and who types in a group chat (a hint says who started, none
+ * that they stopped).
  */
 const NOT_LIVE = new Set([
 	"components/admin/news/updates-list.tsx",
-	"components/chat/chat-app.tsx",
-	"components/chat/use-channel-feed.ts",
-	"components/chat/use-chat-channels.ts",
 	"components/market/use-cursor-list.tsx",
 	"components/map-db/admin/use-map-admin.ts",
 	"components/social/messages/groups/group-queries.ts",
@@ -106,6 +101,9 @@ const OWN_KEYS = new Set([
 	"components/arcade/fishing/use-fishing.ts",
 	"components/arcade/sleigh/use-sleigh-board.ts",
 	"components/arcade/hub/overview-provider.tsx",
+	// Chat has its own stream (irc-chat branch): these run beside it.
+	"components/chat/use-channel-feed.ts",
+	"components/chat/use-chat-channels.ts",
 	"components/chat/use-sponsor-line.ts",
 	"components/commerce/auto-exchange/use-auto-exchange.ts",
 	"components/commerce/admin-metal-orders.tsx",
@@ -145,6 +143,8 @@ const OWN_KEYS = new Set([
 	"components/servers/admin/templates/template-queries.ts",
 	"components/servers/admin/themes/theme-queries.ts",
 	"components/servers/interested/use-interested.ts",
+	"components/servers/party/use-party-chat.ts",
+	"components/servers/party/use-party.ts",
 	"components/servers/play/live-now.tsx",
 	"components/servers/queue/use-queue.ts",
 	"components/servers/server-lobby.tsx",
@@ -293,7 +293,7 @@ describe("live topic table", () => {
 describe("live queries in the components", () => {
 	const files = [...sourceFiles("components"), ...sourceFiles("hooks")];
 
-	test("every poll is live (except chat, which has its own stream)", () => {
+	test("every poll goes through livePoll", () => {
 		for (const file of files) {
 			if (NOT_LIVE.has(file)) {
 				continue;

@@ -232,6 +232,12 @@ stock bool SideQuest_EscortMoves(int ownersNear, bool atGoal)
 	return ownersNear > 0 && !atGoal;
 }
 
+/** The escort got on: its walk is at least a step shorter than it ever was. A jump on the spot or a walk along a wall is not. */
+stock bool SideQuest_EscortGetsOn(float left, float shortest)
+{
+	return left < shortest - 24.0;
+}
+
 /** A kind's own setting (seconds or XP) when above 0, else the global one. */
 stock int SideQuest_KindSetting(int own, int global)
 {

@@ -200,13 +200,13 @@ public Action Admin_Strike(int client, int args)
 {
 	if (args < 2)
 	{
-		ReplyToCommand(client, "%sUsage: !strike <userid|name> <reason>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !strike <userid|name> <reason>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (!Admin_IsHuman(client))
 	{
 		// A strike always has a giver; the console has no account.
-		ReplyToCommand(client, "%sGive a strike in game or on the website.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sGive a strike in game or on the website.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], reason[256], arg[128];
@@ -325,7 +325,7 @@ public void Strike_OnResult(TitanEventStatus status, const char[] eventId, const
 	{
 		return;
 	}
-	PrintToChat(actor, "%s%s got strike %d of %d: %s", TITAN_CHAT_TAG, targetName, active, limit, reason);
+	Titan_PrintToChat(actor, "%s got strike %d of %d: %s", targetName, active, limit, reason);
 	if (banned)
 	{
 		PrintToChat(actor, "%s%s is now banned for good, on the website and every server.", TITAN_CHAT_TAG, targetName);
@@ -343,7 +343,7 @@ void Strike_OnNotice(int client, JSONObject data)
 	{
 		return;
 	}
-	char reason[256];
+	char reason[512]; // the website allows 300 characters
 	data.GetString("reason", reason, sizeof(reason));
 	TitanAPI_SanitizeRemoteText(reason, sizeof(reason));
 	int limit = data.GetInt("limit");
@@ -358,7 +358,7 @@ static int Strike_Count(int active, int limit)
 
 static void Strike_Tell(int client, int active, int limit, bool banned, const char[] reason)
 {
-	PrintToChat(client, "%sYou got a strike from staff: %s", TITAN_CHAT_TAG, reason);
+	Titan_PrintToChat(client, "You got a strike from staff: %s", reason);
 	if (banned)
 	{
 		PrintToChat(client, "%sStrike %d of %d: you are banned for good.", TITAN_CHAT_TAG, active, limit);
@@ -367,5 +367,8 @@ static void Strike_Tell(int client, int active, int limit, bool banned, const ch
 	{
 		PrintToChat(client, "%sStrike %d of %d. Strikes do not expire. See them on titan.tf/bans", TITAN_CHAT_TAG, active, limit);
 	}
-	PrintCenterText(client, "Strike %d of %d: %s", active, limit, reason);
+	// TF2 drops a longer line in the middle of the screen, as it does in chat.
+	char middle[TITAN_CHAT_PRINT_BYTES];
+	FormatEx(middle, sizeof(middle), "Strike %d of %d: %s", active, limit, reason);
+	PrintCenterText(client, "%s", middle);
 }

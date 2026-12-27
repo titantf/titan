@@ -4,8 +4,8 @@
 //
 // Alive: the class's statue model (the stock class model pointed at our gold
 // and ice statue materials; made by scripts/game/golden-models.py, on disk from
-// game/server/setup-golden.sh, in the downloads table while somebody here
-// has it, skin_offered.sp) is a wearable merged onto the hidden class model, the
+// game/server/setup-golden.sh, in the downloads table when somebody had it
+// on lately, skin_offered.sp) is a wearable merged onto the hidden class model, the
 // way the robot skins show (skin_apply.sp), and it hides the body parts a hat
 // hides. Without a wearable it is the player's custom model; a class whose
 // statue model is not on the server gets a tint on the body. Hats and other
@@ -75,7 +75,7 @@ int SkinStatue_Kind(int client)
 	return g_eSkinMode[client] == SkinMode_Ice ? STATUE_ICE : g_eSkinMode[client] == SkinMode_Silver ? STATUE_SILVER : STATUE_GOLD;
 }
 
-/** Map start: statue models whose files are all on the server are precached, and offered when they are in use. */
+/** Map start: statue models whose files are all on the server are precached, and offered when they were worn lately. */
 void SkinStatue_OnMapStart()
 {
 	SkinTaunt_OnMapStart();
@@ -84,17 +84,30 @@ void SkinStatue_OnMapStart()
 	{
 		s_iLogged[client] = 0;
 	}
+	bool offered[sizeof(s_sDir)];
 	for (int kind = 0; kind < sizeof(s_sDir); kind++)
 	{
-		SkinStatue_Precache(kind);
+		offered[kind] = SkinStatue_Precache(kind);
+	}
+	// Gold and ice are one model: who gets it for one may see the other.
+	offered[STATUE_GOLD] = offered[STATUE_GOLD] || offered[STATUE_ICE];
+	offered[STATUE_ICE] = offered[STATUE_GOLD];
+	for (int kind = 0; kind < sizeof(s_sDir); kind++)
+	{
+		if (offered[kind] && FileExists(s_sVmt[kind], true))
+		{
+			AddFileToDownloadsTable(s_sVmt[kind]);
+		}
 	}
 }
 
-static void SkinStatue_Precache(int kind)
+/** True when this map offers a model of the kind. */
+static bool SkinStatue_Precache(int kind)
 {
 	static const char parts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
 	char path[PLATFORM_MAX_PATH];
 	int ready = 0;
+	bool offered = false;
 	bool material = FileExists(s_sVmt[kind], true);
 	for (int c = 1; c < sizeof(g_sClassFile); c++)
 	{
@@ -109,15 +122,12 @@ static void SkinStatue_Precache(int kind)
 			continue;
 		}
 		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], g_sClassFile[c]);
-		SkinOffered_Model(path, g_sStatueSkin[kind], c);
+		offered = SkinOffered_Model(path, g_sStatueSkin[kind], c) || offered;
 		s_bReady[kind][c] = PrecacheModel(path, true) > 0;
 		ready += s_bReady[kind][c] ? 1 : 0;
 	}
-	if (ready > 0)
-	{
-		AddFileToDownloadsTable(s_sVmt[kind]);
-	}
 	LogMessage("%s skin: %d of 9 statue models ready.", g_sStatueSkin[kind], ready);
+	return offered;
 }
 
 /** The statue model of the player's class into `model`; false when that class has none on this server. */

@@ -13,7 +13,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { legendBannerId } from "@hype/contracts/flair-legends";
+import {
+	LEGEND_CREST_BANNER_ID,
+	legendBannerId,
+} from "@hype/contracts/flair-legends";
 import {
 	FlairUnlockModel,
 	LegendBossModel,
@@ -26,7 +29,7 @@ import {
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
-import { grantLegendFlair, payBossBanners } from "./rewards";
+import { grantLegendFlair, payBossBanners, settleLegends } from "./rewards";
 import {
 	grantLegendTitle,
 	LEGEND_OF_TITAN_TITLE,
@@ -134,5 +137,51 @@ describe("rewards of a fallen legend", () => {
 		expect(
 			await TitleGrantModel.countDocuments({ key: LEGEND_SLAYER_TITLE.key })
 		).toBe(1);
+	});
+
+	test("a crest cut off after the last banners is paid by the settle job, once (#2306)", async () => {
+		const bossId = await fallenBoss();
+		const players = [await player(1), await player(2)];
+		await LegendDamageModel.insertMany(
+			players.map((p) => ({ bossId, damage: 10, ...p }))
+		);
+		// The payout stopped here: the boss is marked, the crest never went out.
+		await LegendBossModel.updateOne(
+			{ _id: bossId },
+			{ $set: { bannersPaidAt: new Date() } }
+		);
+		const given = async () => ({
+			crests: await FlairUnlockModel.countDocuments({
+				itemId: LEGEND_CREST_BANNER_ID,
+			}),
+			notices: await NotificationModel.countDocuments({
+				type: "legends.banner",
+			}),
+			titles: await TitleGrantModel.countDocuments({
+				key: LEGEND_OF_TITAN_TITLE.key,
+			}),
+		});
+
+		// Of two at the same moment one may give up; the next run is the retry.
+		await Promise.allSettled([settleLegends(), settleLegends()]);
+		await settleLegends();
+		expect(await given()).toEqual({ crests: 2, notices: 2, titles: 2 });
+		expect(await settleLegends()).toEqual({ bosses: 0, crests: 0, settled: 0 });
+		expect(await given()).toEqual({ crests: 2, notices: 2, titles: 2 });
+	});
+
+	test("no crest while a legend still stands", async () => {
+		const bossId = await fallenBoss();
+		await LegendDamageModel.create({
+			bossId,
+			damage: 10,
+			...(await player(1)),
+		});
+		await LegendBossModel.updateOne(
+			{ _id: bossId },
+			{ $set: { beatenAt: null } }
+		);
+		expect(await settleLegends()).toEqual({ bosses: 0, crests: 0, settled: 0 });
+		expect(await FlairUnlockModel.countDocuments({})).toBe(0);
 	});
 });

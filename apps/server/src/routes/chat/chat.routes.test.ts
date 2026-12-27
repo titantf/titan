@@ -1,7 +1,6 @@
 // HTTP-level checks of the chat routes: Idempotency-Key replay / reuse /
-// concurrency on every create path (messages, emotes, LFG parties,
-// favourites), the standard error shape and the pagination shapes.
-// Needs the server env (like app.test.ts).
+// concurrency on every create path (messages, emotes, favourites), the standard
+// error and pagination shapes. Needs the server env.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import {
@@ -10,22 +9,20 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 
-const DB_URL = SERVER_TEST_DB_URL;
-process.env.DATABASE_URL = DB_URL;
+process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
 const db = await import("@hype/db");
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
+const { chatHub } = await import("../../services/chat/live/hub");
 const { setBlock } = await import("../../services/social/blocks");
 
 const {
-	ActivityModel,
 	ChatMessageModel,
 	EmoteFavouriteModel,
 	EmoteModel,
-	LfgPartyModel,
 	MarriageModel,
 	mongoose,
 	ProfileModel,
@@ -107,9 +104,7 @@ beforeAll(async () => {
 			ChatMessageModel,
 			EmoteModel,
 			EmoteFavouriteModel,
-			LfgPartyModel,
 			MarriageModel,
-			ActivityModel,
 		].map((m) => m.createCollection().then(() => m.syncIndexes()))
 	);
 }, 60_000);
@@ -231,38 +226,7 @@ idempotentCreatePath("emote", {
 	path: "/emotes",
 });
 
-idempotentCreatePath("lfg party", {
-	body: (n) => ({ tags: ["Payload"], title: `Party ${n}` }),
-	count: (user) =>
-		LfgPartyModel.countDocuments({
-			leaderId: new mongoose.Types.ObjectId(user.id),
-		}),
-	otherBody: { title: "Another party" },
-	path: "/lfg",
-});
-
 describe("chat create paths", () => {
-	test("a party and its activity are written once on replay", async () => {
-		const user = await makeUser();
-		const key = randomUUID();
-		const body = { title: "Replay party" };
-		const first = await call("POST", "/api/chat/lfg", { body, key, user });
-		const { id } = (await first.json()) as { id: string };
-		await call("POST", "/api/chat/lfg", { body, key, user });
-		expect(await ActivityModel.countDocuments({ refId: id })).toBe(1);
-	});
-
-	test("unknown LFG tags are a validation error", async () => {
-		const user = await makeUser();
-		const res = await call("POST", "/api/chat/lfg", {
-			body: { tags: ["Not A Tag"], title: "x" },
-			key: randomUUID(),
-			user,
-		});
-		expect(res.status).toBe(400);
-		expect(await errorCode(res)).toBe("VALIDATION_ERROR");
-	});
-
 	test("duplicate emote names keep their domain code", async () => {
 		const [a, b] = [await makeUser(), await makeUser()];
 		const body = { image: "https://cdn.example.com/dup.png", name: "dupname" };
@@ -385,22 +349,6 @@ describe("chat create paths", () => {
 });
 
 describe("chat list shapes", () => {
-	test("GET /lfg is a cursor page", async () => {
-		const res = await call("GET", "/api/chat/lfg?limit=1");
-		expect(res.status).toBe(200);
-		const page = (await res.json()) as {
-			items: unknown[];
-			nextCursor: string | null;
-		};
-		expect(page.items).toHaveLength(1);
-		expect(typeof page.nextCursor).toBe("string");
-		const next = await call(
-			"GET",
-			`/api/chat/lfg?limit=1&cursor=${page.nextCursor}`
-		);
-		expect(next.status).toBe(200);
-	});
-
 	test("GET /couples is a page result", async () => {
 		const res = await call("GET", "/api/chat/couples?page=1&limit=10");
 		expect(res.status).toBe(200);
@@ -427,8 +375,11 @@ describe("chat channel previews", () => {
 		const body = (await res.json()) as {
 			channels: Row[];
 			emotes: Record<string, string>;
+			live: string;
 		};
 		expect(typeof body.emotes).toBe("object");
+		// The place the list's live stream goes on from.
+		expect(chatHub().parse(body.live)).not.toBeNull();
 		return body.channels.find((c) => c.id === "global");
 	};
 

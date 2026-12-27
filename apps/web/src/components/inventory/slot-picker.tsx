@@ -208,7 +208,6 @@ export function SlotPicker({
 						].join(" · ")
 					: null
 			}
-			doneLabel="Close"
 			empty={
 				<p className="text-muted-foreground text-sm">
 					{target?.slot.slot === PET_SLOT_ID ? (
@@ -281,6 +280,7 @@ export function SlotPicker({
 			open={Boolean(target)}
 			picked={[]}
 			remember="loadout-item"
+			single
 			title="Select item to equip"
 		/>
 	);

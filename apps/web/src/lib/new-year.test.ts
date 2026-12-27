@@ -56,6 +56,14 @@ describe("the zones", () => {
 		expect(placesOf(-12)).toBe("Baker Island");
 		expect(placesOf(-13)).toBe("");
 	});
+
+	// Both provinces stopped changing their clocks in 2026. Written out, not
+	// read from Intl: its zone data can be older than that.
+	test("name Calgary and Vancouver at their own midnight", () => {
+		expect(placesOf(-6)).toBe("Chicago, Mexico City and Calgary");
+		expect(placesOf(-7)).toBe("Denver and Vancouver");
+		expect(placesOf(-8)).toBe("Los Angeles");
+	});
 });
 
 describe("the visitor's own midnight", () => {

@@ -146,9 +146,7 @@ function RegisterCard({
 			<p
 				className={cn(
 					"font-semibold text-sm",
-					event.live
-						? "text-red-600 dark:text-red-400"
-						: "text-muted-foreground"
+					event.live ? "text-destructive" : "text-muted-foreground"
 				)}
 				suppressHydrationWarning
 			>

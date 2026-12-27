@@ -5,7 +5,9 @@ import type {
 	UseResult,
 } from "@hype/contracts/inventory";
 import { useQueryClient } from "@tanstack/react-query";
+import * as WebBrowser from "expo-web-browser";
 
+import { siteUrl } from "@/lib/api";
 import { mapListItems } from "@/lib/cache";
 import { formatCredits } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
@@ -23,7 +25,12 @@ export function useFavouriteItem() {
 		{ favourite: boolean },
 		Saved
 	>({
-		invalidate: ({ id }) => [keys.inventory(), keys.inventoryItem(id)],
+		// The sell screen says which copies are favourites.
+		invalidate: ({ id }) => [
+			keys.inventory(),
+			keys.inventoryItem(id),
+			keys.marketInventory(),
+		],
 		onError: (_error, _vars, saved) => rollback(queryClient, saved),
 		onMutate: async ({ favourite, id }) => {
 			const saved = await snapshot(queryClient, [
@@ -56,7 +63,13 @@ export function useFavouriteItem() {
 export function useSellItem() {
 	const queryClient = useQueryClient();
 	return useApiMutation<string, SellResult, Saved>({
-		invalidate: () => [keys.inventory(), keys.me(), keys.marketInventory()],
+		// Refused: the copy may be gone, so its page asks again.
+		invalidate: (id, result) => [
+			keys.inventory(),
+			keys.me(),
+			keys.marketInventory(),
+			...(result ? [] : [keys.inventoryItem(id)]),
+		],
 		onError: (_error, _id, saved) => rollback(queryClient, saved),
 		onMutate: async (id) => {
 			const saved = await snapshot(queryClient, [keys.inventory()]);
@@ -65,6 +78,7 @@ export function useSellItem() {
 			);
 			return saved;
 		},
+		once: true,
 		request: (id) => ({ method: "POST", path: paths.inventorySell(id) }),
 		successMessage: (result) =>
 			`Sold ${result.item.name} for ${formatCredits(result.payout)} credits`,
@@ -84,14 +98,49 @@ export function useEquipItem() {
 	});
 }
 
-/** Use a consumable. */
+/**
+ * Use a consumable. Leave its page with `mutate(id, { onSuccess })`: a used up
+ * copy is not read again, so the page does not turn into "No longer here" first.
+ */
 export function useUseItem() {
 	return useApiMutation<string, UseResult>({
-		invalidate: (id) => [keys.inventory(), keys.inventoryItem(id), keys.me()],
+		invalidate: (id, result) => [
+			keys.inventory(),
+			keys.me(),
+			keys.marketInventory(),
+			...(result?.consumed ? [] : [keys.inventoryItem(id)]),
+		],
+		once: true,
 		request: (id) => ({
 			method: "POST",
 			path: `${paths.inventoryItem(id)}/use`,
 		}),
 		successMessage: (result) => result.message || "Done",
 	});
+}
+
+/**
+ * Open one copy's window on the website, for what the app cannot do with it
+ * (open, hatch, unwrap). What was done there shows here on return.
+ */
+export function useItemOnSite() {
+	const queryClient = useQueryClient();
+	return async (id: string) => {
+		const shown = await WebBrowser.openBrowserAsync(
+			siteUrl(`/inventory/me?inspect=${encodeURIComponent(id)}`)
+		).catch(() => null);
+		// iOS answers when the page is closed: read again now. Android answers
+		// at once: only mark it old, and the return to the app reads it again.
+		const refetchType = shown?.type === "opened" ? "none" : "active";
+		await Promise.all(
+			[
+				keys.inventory(),
+				keys.inventoryItem(id),
+				keys.marketInventory(),
+				keys.me(),
+			].map((queryKey) =>
+				queryClient.invalidateQueries({ queryKey, refetchType })
+			)
+		);
+	};
 }

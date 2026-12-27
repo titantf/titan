@@ -1,6 +1,5 @@
 "use client";
 
-import { Input } from "@hype/ui/components/input";
 import { ListReset } from "@hype/ui/components/list-reset";
 import {
 	Table,
@@ -11,11 +10,12 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { type ReactNode, useMemo } from "react";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { SearchField } from "@/components/site/search-field";
 import { useKeptText } from "@/components/site/use-kept-text";
 import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
@@ -167,16 +167,13 @@ export function DataTable<T>({
 				)}
 			>
 				{search ? (
-					<div className="relative min-w-40 max-w-xs flex-1">
-						<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-						<Input
-							aria-label={searchPlaceholder}
-							className="h-8 pl-8"
-							onChange={(e) => setQuery(e.target.value)}
-							placeholder={searchPlaceholder}
-							value={query}
-						/>
-					</div>
+					<SearchField
+						className="min-w-40 max-w-xs flex-1"
+						label={searchPlaceholder}
+						onChange={setQuery}
+						placeholder={searchPlaceholder}
+						value={query}
+					/>
 				) : null}
 				{fit && fit.menu !== null ? (
 					<TableSortMenu
@@ -211,7 +208,7 @@ export function DataTable<T>({
 										{c.sort ? (
 											<button
 												className={cn(
-													"inline-flex h-7 items-center gap-1 hover:text-foreground",
+													"inline-flex h-6.5 items-center gap-1 hover:text-foreground",
 													active && "text-foreground"
 												)}
 												onClick={() => toggle(c.id)}

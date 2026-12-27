@@ -101,8 +101,8 @@ function HoldsNow({ action, card }: { action?: ReactNode; card: TitleCard }) {
 		);
 	}
 	return (
-		<div className="flex items-center gap-3 rounded-xl bg-tint px-3 py-2.5">
-			<div className="min-w-0 flex-1">
+		<div className="flex items-center gap-3 rounded-xl bg-tint px-3 py-2.5 max-[19rem]:flex-wrap">
+			<div className="min-w-0 flex-1 max-[19rem]:basis-full">
 				<Heading>Holds it now</Heading>
 				<div className="mt-1.5">
 					<Player large player={holder.player} />
@@ -159,7 +159,7 @@ function RaceLine({
 	return (
 		<li
 			className={cn(
-				"flex items-center gap-2.5 px-3 py-1 text-sm",
+				"flex items-center gap-2.5 px-3 py-1 text-sm max-[19rem]:flex-wrap",
 				mine && "rounded-lg bg-brand/10 py-1.5"
 			)}
 		>
@@ -175,7 +175,7 @@ function RaceLine({
 				</span>
 			) : null}
 			{text ? (
-				<span className="shrink-0 text-right tabular-nums">
+				<span className="shrink-0 text-right tabular-nums max-[19rem]:basis-full">
 					{text}
 					{note ? (
 						<span className="block text-[11px] text-muted-foreground">
@@ -320,7 +320,7 @@ export function TitlePlaque({
 			// The home page's title holders link here (/titles#<id>).
 			id={card.id}
 		>
-			<header className="flex items-center gap-3">
+			<header className="flex items-center gap-3 max-[19rem]:flex-wrap">
 				<Medal card={card} />
 				<div className="min-w-0">
 					<h3 className="text-balance font-display font-extrabold text-[22px] uppercase leading-[0.95]">

@@ -25,6 +25,11 @@ export const BIRTHDAY_GIFT_SENDS_PER_HOUR = 10;
 export const BIRTHDAY_GIFT_OPENS_PER_MINUTE = 30;
 /** Copies per page of the "pick items" list. */
 export const BIRTHDAY_GIFTABLE_PAGE = 24;
+/**
+ * The largest page of that list. The gift page reads the whole inventory for
+ * its picker: 5 reads for 5,000 copies, not 50.
+ */
+export const BIRTHDAY_GIFTABLE_MAX = 1000;
 
 /**
  * Wrapping papers (cosmetic only), the Designer's final ids, in picker order.

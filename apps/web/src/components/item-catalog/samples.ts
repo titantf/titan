@@ -1,8 +1,7 @@
-// Layout samples for the item catalog's loading screens (Skullet measures
+// Layout samples for the item catalog's loading screen (Skullet measures
 // them; they are never shown). Lengths match typical rows so the skeleton
-// stands where the real grid and item page land.
+// stands where the real grid lands.
 import type {
-	CatalogDetail,
 	CatalogPage,
 	CatalogRow,
 } from "@hype/contracts/item-catalog-schemas";
@@ -63,41 +62,3 @@ export const SAMPLE_CATALOG_PAGE: CatalogPage = {
 };
 
 export const SAMPLE_CATALOG_STATE = DEFAULT_LIST_STATE;
-
-const brief = (r: CatalogRow) => ({
-	id: r.id,
-	image: r.image,
-	name: r.name,
-	quality: r.quality,
-	slug: r.slug,
-	type: r.type,
-});
-
-export const SAMPLE_CATALOG_DETAIL: CatalogDetail = {
-	chest: false,
-	circulation: { copies: 1234, owners: 567 },
-	item: ROWS[0] as CatalogRow,
-	sales: { market: null, shop: null },
-	setItems: [],
-	variants: ROWS.slice(1, 4).map(brief),
-	ways: [
-		{
-			chance: null,
-			detail: "",
-			href: "/shop",
-			label: "Shop",
-			price: { amount: 500, currency: "credits" },
-			source: "shop",
-			state: "now",
-		},
-		{
-			chance: 1.5,
-			detail: "",
-			href: "/items",
-			label: "Sample chest name",
-			price: null,
-			source: "chest",
-			state: "now",
-		},
-	],
-};

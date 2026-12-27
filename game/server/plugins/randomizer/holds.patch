@@ -1,0 +1,60 @@
+diff --git a/scripting/randomizer.sp b/scripting/randomizer.sp
+index 23d033e..e95d0bb 100644
+--- a/scripting/randomizer.sp
++++ b/scripting/randomizer.sp
+@@ -0,0 +1 @@
++// Changed for titan.tf on 27 Dec 2026: no class gets a weapon it has no pose for (titantf/titan#2904).
+@@ -373,0 +375 @@ ArrayList g_aEntityToRemove;
++#include "randomizer/holds_pure.sp"
+diff --git a/scripting/randomizer/loadout.sp b/scripting/randomizer/loadout.sp
+index 695cc2f..9a75d41 100644
+--- a/scripting/randomizer/loadout.sp
++++ b/scripting/randomizer/loadout.sp
+@@ -358,0 +359,12 @@ void Loadout_ApplyClientClass(int iClient)
++//One pick for all classes, but each class only gets what it has a pose for (titantf/titan#2904)
++void Loadout_AddSharedWeapon(RandomizedLoadout eLoadout, RandomizedWeapon eShared)
++{
++	for (int iClass = CLASS_MIN; iClass <= CLASS_MAX; iClass++)
++	{
++		RandomizedWeapon eWeapon;
++		eWeapon = eShared;
++		eWeapon.iIndex = Weapons_GetIndexForClass(eShared.iIndex, eShared.iSlot, iClass);
++		eLoadout.AddWeapon(eWeapon, iClass);
++	}
++}
++
+@@ -431,2 +443 @@ void Loadout_RandomizeWeapon(RandomizedLoadout eLoadout)
+-			for (int iClass = CLASS_MIN; iClass <= CLASS_MAX; iClass++)
+-				eLoadout.AddWeapon(eWeapon, iClass);
++			Loadout_AddSharedWeapon(eLoadout, eWeapon);
+@@ -450,2 +461 @@ void Loadout_RandomizeWeapon(RandomizedLoadout eLoadout)
+-				for (int iClass = CLASS_MIN; iClass <= CLASS_MAX; iClass++)
+-					eLoadout.AddWeapon(eWeapon, iClass);
++				Loadout_AddSharedWeapon(eLoadout, eWeapon);
+diff --git a/scripting/randomizer/stocks.sp b/scripting/randomizer/stocks.sp
+index c4c08d4..95d2514 100644
+--- a/scripting/randomizer/stocks.sp
++++ b/scripting/randomizer/stocks.sp
+@@ -116 +116,6 @@ stock Address TF2_FindReskinItem(int iClient, int iIndex)
+-		if (TF2_IsValidEconItemView(pItem) && Weapons_GetReskinIndex(LoadFromAddress(pItem + view_as<Address>(g_iOffsetItemDefinitionIndex), NumberType_Int16)) == iIndex)
++		if (!TF2_IsValidEconItemView(pItem))
++			continue;
++
++		//A reskin can have another pose than its weapon: Sharp Dresser (titantf/titan#2904)
++		int iReskin = LoadFromAddress(pItem + view_as<Address>(g_iOffsetItemDefinitionIndex), NumberType_Int16);
++		if (Weapons_GetReskinIndex(iReskin) == iIndex && Holds_Can(iReskin, -1, view_as<int>(TF2_GetPlayerClass(iClient))))
+diff --git a/scripting/randomizer/weapons.sp b/scripting/randomizer/weapons.sp
+index 222043f..ba53fed 100644
+--- a/scripting/randomizer/weapons.sp
++++ b/scripting/randomizer/weapons.sp
+@@ -167,0 +168,10 @@ int Weapons_GetRandomIndex(TFClassType nClass = TFClass_Unknown, int iSlot = -1)
++//The weapon iClass gets for a pick that all classes share: another one of the slot when it has no pose for it (titantf/titan#2904)
++int Weapons_GetIndexForClass(int iIndex, int iSlot, int iClass)
++{
++	ArrayList aList;
++	if (WeaponSlot_Primary <= iSlot <= WeaponSlot_Building)
++		aList = g_aWeaponsSlot[iSlot];
++
++	return Holds_Pick(iIndex, iSlot, iClass, aList);
++}
++

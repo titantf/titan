@@ -70,6 +70,16 @@ export const Cents = z.number().int().min(0).max(1_000_000_000_000);
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips control bytes on purpose
 const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
+/** The first half of a character of two units (an emoji) at the end. */
+const HALF_CHARACTER_RE = /[\uD800-\uDBFF]$/;
+
+/**
+ * At most `max` characters, never half an emoji: the JSON reader of the game
+ * servers refuses a whole answer with half a character in it.
+ */
+export const cutText = (text: string, max: number): string =>
+	text.length > max ? text.slice(0, max).replace(HALF_CHARACTER_RE, "") : text;
+
 /**
  * Same normalisation as the server's `cleanText` (NFC, control bytes removed,
  * trimmed, cut to `max` characters). Raw input may be up to 4× `max` long.
@@ -79,7 +89,7 @@ export const cleanString = (max: number) =>
 		.string()
 		.max(max * 4)
 		.transform((s) => s.normalize("NFC").replace(CONTROL_RE, "").trim())
-		.transform((s) => s.slice(0, max));
+		.transform((s) => cutText(s, max));
 
 const STYLED_STRIP_RE =
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: strips control bytes on purpose
@@ -92,7 +102,7 @@ const STYLED_STRIP_RE =
  * byte without its full hex digits, is removed. Cut to `max` characters.
  */
 export const cleanStyledText = (text: string, max: number): string =>
-	text.normalize("NFC").replace(STYLED_STRIP_RE, "").trim().slice(0, max);
+	cutText(text.normalize("NFC").replace(STYLED_STRIP_RE, "").trim(), max);
 
 /** Optional styled chat line (`cleanStyledText`) that defaults to "". */
 export const styledText = (max: number) =>

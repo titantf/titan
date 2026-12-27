@@ -21,7 +21,8 @@ const HEALTH: Record<OverviewServerHealth, { dot: string; label: string }> = {
 
 /**
  * Every listed server, most players first: flag, name, map, how full it is
- * and whether it reports in. A row opens the server's page.
+ * and whether it reports in, in words when it does not. A row opens the
+ * server's page.
  */
 export function ServersPanel({
 	allHref,
@@ -74,6 +75,7 @@ export function ServersPanel({
 
 function ServerRow({ server }: { server: OverviewServer }) {
 	const health = HEALTH[server.health];
+	const ok = server.health === "ok";
 	const full =
 		server.maxPlayers > 0
 			? Math.min(100, (server.players / server.maxPlayers) * 100)
@@ -89,6 +91,11 @@ function ServerRow({ server }: { server: OverviewServer }) {
 					{server.name}
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
+					{ok ? null : (
+						<span className="font-medium text-foreground">
+							{health.label}.{" "}
+						</span>
+					)}
 					{server.map || "No map"}
 				</span>
 			</span>
@@ -108,7 +115,7 @@ function ServerRow({ server }: { server: OverviewServer }) {
 				className={cn("size-2 shrink-0 rounded-full", health.dot)}
 				title={health.label}
 			/>
-			<span className="sr-only">{health.label}</span>
+			{ok ? <span className="sr-only">{health.label}</span> : null}
 		</Link>
 	);
 }

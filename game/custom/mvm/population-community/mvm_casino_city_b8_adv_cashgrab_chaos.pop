@@ -645,7 +645,7 @@ WaveSchedule
 			
 			ItemAttributes
 			{
-				ItemName "TTF Max Pistol"
+				ItemName "TTG Max Pistol"
 				"fire rate bonus" 2
 				"clip size bonus" 4
 			}

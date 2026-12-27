@@ -41,7 +41,8 @@ const pickTheme = (page: Page, theme: string) =>
 	page.addInitScript((value) => localStorage.setItem("theme", value), theme);
 
 const sidebar = (page: Page) => page.locator("#app-sidebar");
-const hero = (page: Page) => page.getByRole("region", { name: "Play" });
+const hero = (page: Page) =>
+	page.getByRole("region", { exact: true, name: "Play" });
 const quickConnect = (page: Page) =>
 	hero(page).getByRole("button", { name: /^Quick connect / });
 const credit = (page: Page) =>

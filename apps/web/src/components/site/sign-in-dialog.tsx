@@ -78,7 +78,7 @@ function pageUnderneath(): string | undefined {
 	) {
 		return;
 	}
-	return `${previous.pathname}${previous.search}`;
+	return `${previous.pathname}${previous.search}${previous.hash}`;
 }
 
 /**

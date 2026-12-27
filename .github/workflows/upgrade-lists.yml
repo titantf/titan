@@ -28,12 +28,12 @@ jobs:
   server:
     name: ${{ matrix.part }}
     # In turn with the other game server tests (#966).
-    concurrency: { group: "game-server-tests-${{ fromJSON('[1,2,1,2,1]')[strategy.job-index] }}", queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON('[3,4,1,2,3]')[strategy.job-index] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 2 # the runners are shared with the site's CI (20 in all, #966)
+      # No max-parallel: a part that joins its line only when another ends waits the whole line again (#2980).
       matrix:
         # Episode 2 has its lists inside the map, episode 8 has the files of ma_pu.
         # Decoy has TF2's own list: the extended upgrades (#1640).

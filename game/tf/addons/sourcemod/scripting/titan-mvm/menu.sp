@@ -1,6 +1,7 @@
 // titan-mvm: the mission menu of mvm_ maps (#683).
 //
 //   sm_mission [popfile], sm_missions   players: a menu by difficulty, then by mission
+//   sm_missioninfo, sm_missionitems     players: what the running mission changes, and its own weapons (#2462)
 //
 // On normal maps Attack on Teufort has its own !mission with the same menu, and
 // !missions opens that one. An admin (change-map flag, override
@@ -13,6 +14,8 @@ void Menu_Init()
 {
 	RegConsoleCmd("sm_mission", Command_Missions, "Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]");
 	RegConsoleCmd("sm_missions", Command_Missions, "Open the mission menu of this MvM map");
+	RegConsoleCmd("sm_missioninfo", Command_MissionInfo, "Show what the running MvM mission changes, such as weapons, upgrades and banned items");
+	RegConsoleCmd("sm_missionitems", Command_MissionInfo, "Show the extra weapons the running MvM mission has for your class");
 	AddCommandListener(Menu_OnMission, "sm_mission");
 }
 
@@ -40,7 +43,7 @@ public Action Command_Missions(int client, int args)
 	}
 	else if (FindConVar("aot_mission_vote") == null)
 	{
-		ReplyToCommand(client, "%sThis map has no missions.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThis map has no missions.", TITAN_TAG_PLAIN);
 	}
 	else
 	{
@@ -53,6 +56,30 @@ public Action Command_Missions(int client, int args)
 		}
 		FakeClientCommandEx(client, "sm_mission");
 	}
+	return Plugin_Handled;
+}
+
+/**
+ * Rafmod (the sigsegv extension) has both menus, as sig_missioninfo and sig_missionitems, and tells
+ * players to type !missioninfo and !missionitems. It reads those from the game's own chat, which never
+ * gets them: titan-chat answers every line first.
+ */
+public Action Command_MissionInfo(int client, int args)
+{
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[titan-mvm] Players only.");
+		return Plugin_Handled;
+	}
+	char command[32];
+	GetCmdArg(0, command, sizeof(command));
+	ReplaceStringEx(command, sizeof(command), "sm_", "sig_", _, _, false);
+	if (Catalog_Get() == null || !CommandExists(command))
+	{
+		ReplyToCommand(client, "%sThis map has no mission info.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
+	FakeClientCommand(client, "%s", command);
 	return Plugin_Handled;
 }
 

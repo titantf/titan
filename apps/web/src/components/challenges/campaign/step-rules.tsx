@@ -55,7 +55,7 @@ export function stepRuleNotes(rules: HubStepRules | undefined): string[] {
 }
 
 const PILL =
-	"inline-flex max-w-full items-center gap-1 rounded-full bg-tint px-2 py-0.5 text-muted-foreground text-xs leading-4";
+	"inline-flex max-w-full items-center gap-1 rounded-xl bg-tint px-2 py-0.5 text-muted-foreground text-xs leading-4";
 
 /**
  * The rules as pills under the step's task: class marks (named when there
@@ -75,14 +75,14 @@ export function RuleChips({ rules }: { rules: HubStepRules | undefined }) {
 					{rules.classes.map((c) => (
 						<ClassIcon key={c} tfClass={c} />
 					))}
-					<span className={rules.classes.length > 2 ? "sr-only" : "truncate"}>
+					<span className={rules.classes.length > 2 ? "sr-only" : "min-w-0"}>
 						{classes}
 					</span>
 				</span>
 			) : null}
 			{mapKinds([...new Set(rules.maps.map(mapWords))]).map((label) => (
 				<span className={PILL} key={`map:${label}`}>
-					<span className="truncate">{label}</span>
+					<span className="wrap-anywhere min-w-0">{label}</span>
 				</span>
 			))}
 			{rules.modes.map((mode) => (

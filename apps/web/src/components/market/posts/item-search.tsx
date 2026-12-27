@@ -116,6 +116,7 @@ export function ItemSearch({
 								type="button"
 							>
 								<ItemTile
+									beside="name and quality"
 									item={item}
 									preview={false}
 									size={32}

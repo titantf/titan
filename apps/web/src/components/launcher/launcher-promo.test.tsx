@@ -104,6 +104,9 @@ describe("LauncherPromoView before hydration (server markup)", () => {
 		expect(count(html, 'alt=""')).toBe(1);
 		expect(html).toContain('width="1180"');
 		expect(html).toContain('height="760"');
+		// The largest thing on /downloads: it doesn't wait for the page's styles.
+		expect(html).toContain('loading="eager"');
+		expect(html.toLowerCase()).toContain('fetchpriority="high"');
 	});
 
 	test("no release yet: the same banner, nothing to click but the folded list", () => {

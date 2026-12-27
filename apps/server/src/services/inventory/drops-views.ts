@@ -28,6 +28,11 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { isObjectIdString } from "@hype/db/lib/text";
 
+import {
+	type ChatServerNames,
+	chatServerNames,
+	savedServerName,
+} from "../chat/server-names";
 import { cached, clearCache } from "../stats/cache";
 import { historyCopy, loadHistoryItems } from "./history-items";
 import {
@@ -52,6 +57,11 @@ type DropDoc = Omit<ItemDrop, "gift"> & {
 const CACHE_PREFIX = "items:drops:";
 const BANNED_TTL_MS = 60_000;
 export const DROPS_SUMMARY_TTL_MS = 20_000;
+/**
+ * The website stands in as this server for a chest opened on it
+ * (services/game/core/site-ctx.ts): it is no game server (#2873).
+ */
+const SITE_SERVER_ID = new mongoose.Types.ObjectId("0".repeat(24));
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ALL_RANKS = ITEM_QUALITIES.map((_, rank) => rank);
 
@@ -78,12 +88,12 @@ const giverOf = (d: DropDoc) =>
 	d.gift && d.gift.kind !== "staff-grant" ? d.gift.giverId : null;
 
 /** The server a drop happened on; null for one on the website. */
-const serverOf = (d: DropDoc): DropRow["server"] =>
+const serverOf = (d: DropDoc, names: ChatServerNames): DropRow["server"] =>
 	d.serverId
 		? {
 				id: String(d.serverId),
 				map: d.serverMap ?? "",
-				name: d.serverName ?? "",
+				name: savedServerName(names, d.serverName),
 			}
 		: null;
 
@@ -103,7 +113,7 @@ function earnedOf(d: DropDoc, short: boolean): ItemSource | null {
 async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 	// A private gift writes no row; one marked private is still left out (#1061).
 	const docs = all.filter((d) => !d.offFeed);
-	const [players, items, gifts, copies] = await Promise.all([
+	const [players, items, gifts, copies, names] = await Promise.all([
 		loadHistoryPlayers(
 			docs.flatMap((d) => [d.userId, giverOf(d)]),
 			null
@@ -117,6 +127,7 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 			docs.flatMap((d) => d.serial ?? []),
 			null
 		),
+		chatServerNames(),
 	]);
 	// A private player's row shows the item, nothing else of the copy.
 	const copyOf = (d: DropDoc) => {
@@ -160,7 +171,7 @@ async function toRows(all: DropDoc[]): Promise<DropRow[]> {
 				quantity: d.quantity ?? 1,
 				// The serial's page would tell what was in the present.
 				serial: hidesItem(copy?.wrap) ? null : (d.serial ?? null),
-				server: serverOf(d),
+				server: serverOf(d, names),
 				source: source
 					? {
 							id: source.id,
@@ -257,7 +268,7 @@ export async function computeDropsSummary(now: Date): Promise<DropsSummary> {
 	const visible = banned.length > 0 ? { userId: { $nin: banned } } : {};
 	// Counts and the rarest are of items found by luck or play: no gifts.
 	const found = { $in: [...FOUND_HOWS] };
-	const [counts, best, servers] = await Promise.all([
+	const [counts, best, servers, names] = await Promise.all([
 		ItemDropModel.aggregate<{ _id: number; count: number }>([
 			{ $match: { createdAt: { $gte: dayStart }, how: found, ...visible } },
 			{ $group: { _id: "$qualityRank", count: { $sum: "$quantity" } } },
@@ -280,7 +291,7 @@ export async function computeDropsSummary(now: Date): Promise<DropsSummary> {
 			{
 				$match: {
 					createdAt: { $gte: since },
-					serverId: { $exists: true },
+					serverId: { $gt: SITE_SERVER_ID },
 					...visible,
 				},
 			},
@@ -295,6 +306,7 @@ export async function computeDropsSummary(now: Date): Promise<DropsSummary> {
 			{ $sort: sortSpec(["notable", -1], ["total", -1], ["_id", 1]) },
 			{ $limit: DROPS_SERVERS_LIMIT },
 		]),
+		chatServerNames(),
 	]);
 	const byRank = new Map(counts.map((c) => [c._id, c.count]));
 	return {
@@ -307,7 +319,7 @@ export async function computeDropsSummary(now: Date): Promise<DropsSummary> {
 		notableMinQuality: NOTABLE_MIN_QUALITY,
 		servers: servers.map((s) => ({
 			id: String(s._id),
-			name: s.name ?? "",
+			name: savedServerName(names, s.name),
 			notable: s.notable,
 			total: s.total,
 		})),

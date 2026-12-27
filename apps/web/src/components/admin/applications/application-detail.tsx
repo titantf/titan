@@ -12,6 +12,7 @@ import {
 import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
 import { Button } from "@hype/ui/components/button";
 import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -22,7 +23,6 @@ import type { Viewer } from "@/components/admin/people/player-actions";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useCloseDialog } from "@/components/site/route-dialog/context";
-import { CardDesignerReviewPanel } from "@/components/support/card-designer-review";
 import { toast } from "@/lib/toast";
 
 import {
@@ -33,6 +33,13 @@ import {
 import { EditApplicationButton } from "./application-editor";
 import { checkProgress, positionText, STATUS_TONE } from "./application-text";
 import { useApplication, useDeleteApplication } from "./use-applications";
+
+/* Only the application of a card designer has this panel. */
+const CardDesignerReviewPanel = dynamic(() =>
+	import("@/components/support/card-designer-review").then(
+		(m) => m.CardDesignerReviewPanel
+	)
+);
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
 	return (

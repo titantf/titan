@@ -66,6 +66,27 @@ bool Mods_OnOffArg(int arg, bool &on)
 	return false;
 }
 
+/** A vote command with a word after it: false, with an answer in chat, when that is not on or off or changes nothing. */
+bool Mods_VoteWord(int client, int args, const char[] command, const char[] mode, bool isOn)
+{
+	if (args < 1)
+	{
+		return true;
+	}
+	bool want;
+	if (!Mods_OnOffArg(1, want))
+	{
+		Titan_PrintToChat(client, "Type !%s on or !%s off.", command, command);
+		return false;
+	}
+	if (want == isOn)
+	{
+		Titan_PrintToChat(client, "%s is already %s.", mode, isOn ? "on" : "off");
+		return false;
+	}
+	return true;
+}
+
 public Action Command_MvmMod(int client, int args)
 {
 	if (client != 0 && !Mvm_IsHuman(client))
@@ -112,7 +133,7 @@ static void Mods_Reply(int client, const char[] text)
 {
 	if (client == 0)
 	{
-		ReplyToCommand(client, "%s%s", TITAN_CHAT_TAG, text);
+		ReplyToCommand(client, "%s%s", TITAN_TAG_PLAIN, text);
 		return;
 	}
 	Titan_PrintToChat(client, "%s", text);
@@ -124,10 +145,11 @@ static void Mods_ShowMenu(int client)
 	Titan_MenuTitle(menu, Mods_IsAdmin(client) ? "Run modifiers (rest of the mission)" : "Run modifiers: vote one on or off");
 	for (int mod = 0; mod < MODS_COUNT; mod++)
 	{
-		char name[32], line[64], info[4];
+		char name[32], line[64], info[8];
 		Mods_Name(mod, name, sizeof(name));
 		FormatEx(line, sizeof(line), "%s: %s", name, Mods_Has(mod) ? "on" : "off");
-		IntToString(mod, info, sizeof(info));
+		// The state the line offers, so a menu left open never does the opposite.
+		FormatEx(info, sizeof(info), "%d:%d", mod, !Mods_Has(mod));
 		menu.AddItem(info, line);
 	}
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -141,9 +163,10 @@ public int Mods_OnPick(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Select)
 	{
-		char info[4];
+		char info[8], parts[2][4];
 		menu.GetItem(item, info, sizeof(info));
-		int mod = StringToInt(info);
+		ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
+		int mod = StringToInt(parts[0]);
 		char why[96];
 		Mods_Refusal(client, why, sizeof(why));
 		if (why[0] != '\0')
@@ -151,7 +174,7 @@ public int Mods_OnPick(Menu menu, MenuAction action, int client, int item)
 			Titan_PrintToChat(client, "%s", why);
 			return 0;
 		}
-		if (!Mods_Ask(client, mod, !Mods_Has(mod)))
+		if (!Mods_Ask(client, mod, StringToInt(parts[1]) != 0))
 		{
 			Mods_ShowMenu(client); // an admin sees the change, a player can try again (#2029)
 		}
@@ -266,7 +289,7 @@ static bool Mods_ShowNative(int client, const char[] question, const int[] voter
 static bool Mods_ShowVoteMenu(const char[] question, const int[] voters, int count)
 {
 	Menu vote = new Menu(Mods_OnVoteMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	Titan_MenuTitle(vote, question);
+	Titan_MenuTitle(vote, "%s", question);
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;

@@ -21,6 +21,7 @@
  *   hype_game_rev_watcher_up / _pending / _lag_seconds / _restarts_total
  *   hype_live_feed_up / hype_live_feed_restarts_total       hint feed of GET /api/live (this process)
  *   hype_live_streams                                       gauge, open live streams (this process)
+ *   hype_process_memory_bytes{kind}                         gauge, rss / heap / external (this process)
  * Process-local counters reset on restart; use rate()/increase().
  */
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -86,6 +87,10 @@ const HELP: Record<string, [type: string, help: string]> = {
 		"1 while the live hint feed runs (absent where LIVE_STREAM is off)",
 	],
 	hype_live_streams: ["gauge", "Open live streams of this process"],
+	hype_process_memory_bytes: [
+		"gauge",
+		"Memory of this process: rss, heap (used) and external",
+	],
 	hype_tradebot_payouts_line_stuck: [
 		"gauge",
 		"1 while approved withdrawals wait and the trade bot took none for an hour (last tradebot-expire-orders run)",

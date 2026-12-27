@@ -16,6 +16,7 @@ import { PostCard, postHref } from "@/components/social/post-card";
 import { useShownEdit } from "@/components/social/post-edits";
 import { POST_BLEED } from "@/components/social/post-inset";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
+import "@/announce.css";
 
 /* The author and staff see a post's insights (#790, #1528): they load for
    them alone. */

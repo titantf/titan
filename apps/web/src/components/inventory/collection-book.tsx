@@ -20,6 +20,7 @@ import {
 	InfoIcon,
 	LibraryBigIcon,
 	LockIcon,
+	PawPrintIcon,
 	PuzzleIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -31,7 +32,11 @@ import { ItemGridSkeleton } from "@/components/items/item-tile";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { type CollectionView, collectionHref } from "@/config/collection-views";
+import {
+	type CollectionView,
+	collectionHref,
+	petBookHref,
+} from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
 import { AutoSlotButton } from "./auto-slot-button";
 import { type AutoSlotOpening, AutoSlotWindow } from "./auto-slot-window";
@@ -63,6 +68,7 @@ function BookActions({
 	mine,
 	onAutoSlot,
 	onTakeOut,
+	petsHref,
 	view,
 }: {
 	/** The other view of this book. */
@@ -73,6 +79,8 @@ function BookActions({
 	onAutoSlot: (() => void) | null;
 	/** Null when there is nothing the viewer can take out. */
 	onTakeOut: (() => void) | null;
+	/** The pet book of the same player (#2592). */
+	petsHref: Route;
 	view: CollectionView;
 }) {
 	return (
@@ -92,6 +100,15 @@ function BookActions({
 			>
 				{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
 				{view === "book" ? "Checklist" : "Collection Book"}
+			</Button>
+			<Button
+				nativeButton={false}
+				render={<Link href={petsHref} />}
+				size="sm"
+				variant="outline"
+			>
+				<PawPrintIcon />
+				Pets
 			</Button>
 			{/* The jigsaws of the art pieces are the viewer's own (#301). */}
 			{mine ? (
@@ -120,7 +137,13 @@ function BookActions({
 }
 
 /** A private inventory, or nobody by that name. */
-function NoBook({ message, status }: { message: string; status: number }) {
+export function NoBook({
+	message,
+	status,
+}: {
+	message: string;
+	status: number;
+}) {
 	const hidden = status === 403;
 	return (
 		<Empty className="border border-dashed">
@@ -183,10 +206,8 @@ export function CollectionBook({
 		);
 	}
 
-	const other = collectionHref(
-		view === "book" ? "checklist" : "book",
-		user === "me" ? undefined : data.owner.steamId
-	);
+	const owner = user === "me" ? undefined : data.owner.steamId;
+	const other = collectionHref(view === "book" ? "checklist" : "book", owner);
 	const canSlot = data.owner.isOwner && view === "book";
 	const percent = data.total > 0 ? data.percent : null;
 	const sections = visibleSections(data.sections);
@@ -202,6 +223,7 @@ export function CollectionBook({
 						onTakeOut={
 							canSlot && canTakeOut(sections) ? () => setTakeOut(true) : null
 						}
+						petsHref={petBookHref(owner) as Route}
 						view={view}
 					/>
 				}

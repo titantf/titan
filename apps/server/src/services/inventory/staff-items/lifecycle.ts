@@ -27,6 +27,7 @@ import {
 import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { otherCurrencyOf } from "../../commerce/items";
 import {
 	type CopiesHeld,
 	type ItemActor,
@@ -107,6 +108,7 @@ export async function duplicateStaffItem(
 	const maxName = STAFF_ITEM_FIELD_BY_KEY.name.max - COPY_SUFFIX.length;
 	const values: StaffItemValues = {
 		...from,
+		currencyPrice: 0,
 		featured: false,
 		name: `${from.name.slice(0, maxName)}${COPY_SUFFIX}`,
 		price: 0,
@@ -169,6 +171,9 @@ function salePlan(
 	const { values } = item;
 	if (item.retired) {
 		return { skip: "retired" };
+	}
+	if (otherCurrencyOf(values)) {
+		return { skip: "priced in gems, which have no sales" };
 	}
 	if (values.price <= 0) {
 		return { skip: "not in the shop (price 0)" };

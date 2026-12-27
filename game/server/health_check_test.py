@@ -22,7 +22,12 @@ esac""",
      if [ -s "$T/typed" ]; then cat "$T/typed"; [ -e "$T/alive" ] && sed 's/^echo //; s/$/ /' "$T/typed"; fi ;;
 esac
 exit 0""",
-    "python3": """echo q >> "$T/queries"
+    "df": 'echo "Use%"; echo " $(cat "$T/disk")%"',
+    "curl": 'echo "$*" >> "$T/looks"; exit "$(cat "$T/site_exit")"',
+    "python3": """case "$*" in
+  *staff-alert.py*) echo "$*" >> "$T/told"; exit "$(cat "$T/told_exit")" ;;
+esac
+echo q >> "$T/queries"
 [ "$(wc -l < "$T/queries")" -ge "$(cat "$T/answers_from")" ] && { echo 4; exit 0; }
 exit 1""",
     "logger": 'shift 2; echo "$*" >> "$T/log"',
@@ -42,7 +47,8 @@ class HealthCheck(unittest.TestCase):
             self.program("path/" + name, body)
         self.program("root/bin/crash-capture.sh", 'echo "capture $SERVICE_RESULT" >> "$T/calls"')
         # A running server that never answers, with a silent console and no map load.
-        self.put(state="active\n", started="1000000\n", map="", console="", answers_from="99\n")
+        self.put(state="active\n", started="1000000\n", map="", console="", answers_from="99\n", disk="50\n",
+                 told_exit="0\n", site_exit="0\n")
 
     def path(self, name):
         return os.path.join(self.t, name)
@@ -65,7 +71,7 @@ class HealthCheck(unittest.TestCase):
             return ""
 
     def run_check(self, bridge=False):
-        env = dict(os.environ, T=self.t, TITAN_ROOT=self.path("root"), TITAN_ENV=self.path("none"),
+        env = dict(os.environ, T=self.t, TITAN_ROOT=self.path("root"), TITAN_ENV=self.path("none"), TITAN_RUN=self.t,
                    TITAN_CONSOLE_FIFO=self.path("fifo"), PATH=self.path("path") + os.pathsep + os.environ["PATH"])
         reader = None
         if bridge:
@@ -89,6 +95,65 @@ class HealthCheck(unittest.TestCase):
         self.assertLeftAlone(calls)
         self.assertEqual(log, "ok players=4\n")
         self.assertEqual(self.read("slept"), "")
+
+    def test_a_full_disk_is_told_once_a_day(self):
+        self.put(answers_from="1\n", disk="91\n")
+        self.run_check()
+        self.assertEqual(self.read("told"), "")
+        self.put(disk="94\n")
+        self.run_check()
+        calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertEqual(self.read("told").count("diskFull The disk of this server is 94% full."), 1)
+        self.assertIn("ok players=4", log)      # the health check itself goes on
+        old = os.path.getmtime(self.path("titan-disk-full")) - 86460
+        os.utime(self.path("titan-disk-full"), (old, old))
+        self.run_check()
+        self.assertEqual(self.read("told").count("diskFull"), 2)
+
+    def test_a_disk_that_was_fine_again_is_news(self):
+        self.put(answers_from="1\n")
+        for used in ("95\n", "60\n", "95\n"):
+            self.put(disk=used)
+            self.run_check()
+        self.assertEqual(self.read("told").count("diskFull"), 2)
+
+    def test_a_disk_alert_nobody_got_is_sent_again(self):
+        self.put(answers_from="1\n", disk="95\n", told_exit="1\n")
+        self.run_check()
+        self.run_check()
+        self.assertEqual(self.read("told").count("diskFull"), 2)
+
+    def test_a_website_that_is_down_is_told_once_and_once_when_it_is_back(self):
+        self.put(answers_from="1\n", site_exit="22\n")
+        self.put(**{"root/site-watch": ""})
+        self.run_check()
+        self.run_check()
+        self.assertEqual(self.read("told"), "")     # 5 minutes: a release, or a short fault
+        for _ in range(3):
+            calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertIn("ok players=4", log)
+        self.assertEqual(self.read("told").count(" site titan.tf has not answered for 10 minutes"), 1)
+        self.put(site_exit="0\n")
+        self.run_check()
+        self.run_check()
+        self.assertEqual(self.read("told").count(" site titan.tf works again."), 1)
+        self.assertEqual(self.read("told").count(" site "), 2)
+
+    def test_short_faults_of_the_website_do_not_add_up(self):
+        self.put(answers_from="1\n")
+        self.put(**{"root/site-watch": ""})
+        for code in ("22\n", "22\n", "0\n", "22\n", "22\n", "0\n"):
+            self.put(site_exit=code)
+            self.run_check()
+        self.assertEqual(self.read("told"), "")
+
+    def test_only_the_chosen_server_looks_at_the_website(self):
+        self.put(answers_from="1\n", site_exit="22\n")
+        for _ in range(4):
+            self.run_check()
+        self.assertEqual(self.read("looks") + self.read("told"), "")
 
     def test_answers_after_five_misses(self):
         self.put(answers_from="6\n")

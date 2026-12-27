@@ -79,6 +79,7 @@ export {
 	fetchClipList,
 	holdsWeapon,
 } from "./clips";
+export { MOST_LOSSES, onContextLost } from "./context-lost";
 export { putOn, type StageItem } from "./dress";
 export { type VideoMethod, videoMethods } from "./export";
 export { dropFlyaways } from "./flyaways";
@@ -88,13 +89,7 @@ export { GAZE_PITCH, GAZE_YAW } from "./gaze";
 export { createGifWriter, type GifWriter } from "./gif";
 export { hexColorSchema } from "./hex-color";
 export { type Killstreaked, killstreakerParticles } from "./killstreaks";
-export {
-	hasWebGL,
-	loadStageKit,
-	MOST_LOSSES,
-	onContextLost,
-	type StageKit,
-} from "./kit";
+export { hasWebGL, loadStageKit, type StageKit } from "./kit";
 export {
 	isLightId,
 	LIGHT_IDS,

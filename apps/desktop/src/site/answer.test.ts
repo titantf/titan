@@ -5,7 +5,9 @@ import { abortable, toResponse } from "./answer";
 
 const answer = (status: number, body = "") => ({
 	body,
+	cacheControl: "private, no-store",
 	contentType: "application/json",
+	date: "Sun, 27 Dec 2026 06:40:00 GMT",
 	requestId: "req-1",
 	retryAfter: null,
 	status,
@@ -17,6 +19,9 @@ describe("site_api answers as a Response", () => {
 		expect(ok.ok).toBe(true);
 		expect(await ok.json()).toEqual({ items: [] });
 		expect(ok.headers.get("x-request-id")).toBe("req-1");
+		// The site learns titan.tf's time from these two.
+		expect(ok.headers.get("cache-control")).toBe("private, no-store");
+		expect(ok.headers.get("date")).toBe("Sun, 27 Dec 2026 06:40:00 GMT");
 
 		const limited = toResponse({
 			...answer(429, '{"error":"slow down"}'),
@@ -92,7 +97,7 @@ describe("the launcher's view of packages/site", () => {
 			new URL(`../../../../packages/site/src/${path}`, import.meta.url),
 			"utf8"
 		);
-	const declared = ["chat-modules", "site-modules"]
+	const declared = ["chat-modules", "party-modules", "site-modules"]
 		.map((name) =>
 			readFileSync(new URL(`./${name}.d.ts`, import.meta.url), "utf8")
 		)
@@ -218,7 +223,7 @@ describe("the launcher's view of packages/site", () => {
 		const mark = site("components/social/role-mark.tsx");
 		const props = mark.match(MARK_PROPS)?.[1] ?? "";
 		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
-		expect(real).toEqual(["className", "kind", "label"]);
+		expect(real).toEqual(["className", "kind", "tip"]);
 		const mine = declared.match(DECLARED_MARK);
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
 	});

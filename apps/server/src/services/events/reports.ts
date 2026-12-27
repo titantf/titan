@@ -19,7 +19,13 @@ import { discordText } from "../discord-feeds/text";
 import { type EventLean, VISIBLE } from "./access";
 import { tellGameServers } from "./game-chat";
 import { previewText } from "./queries";
-import { daySlot, effectiveEnd, isAllDay, singaporeDay } from "./schedule";
+import {
+	DAY_MS,
+	daySlot,
+	effectiveEnd,
+	isAllDay,
+	singaporeDay,
+} from "./schedule";
 import type { ObjectIdT } from "./types";
 
 const MINUTE_MS = 60_000;
@@ -304,6 +310,8 @@ export async function announceNewEvent(
 	}
 	return await postClaimed("created", [slot], eventsCard("New event", [root]), {
 		post,
+		// Once it is over it is not news any more.
+		staleAt: new Date(Math.min(last, now.getTime() + DAY_MS)),
 	});
 }
 

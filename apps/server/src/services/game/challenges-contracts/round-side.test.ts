@@ -14,6 +14,7 @@ import type { LawFilter } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { seedLive } from "../../servers/live-state/testing";
+import { teamReports, wasElsewhere } from "../core/batch-teams";
 import { countsOnOtherSide } from "../core/round-codes";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
@@ -21,6 +22,7 @@ import { roundPlace } from "./round-side";
 
 const RED = 2;
 const BLU = 3;
+const PLAYER = "76561198000004747";
 const at = (map: string, tags: string[] = []) => roundPlace({ map, tags });
 
 describe("which team plays the round", () => {
@@ -89,7 +91,46 @@ describe("what counts from the other side", () => {
 	});
 });
 
-const PLAYER = "76561198000004747";
+describe("team changes in a batch", () => {
+	const window = { from: new Date(100_000), to: new Date(115_000) };
+	const told = (...moves: [at: number, team: number][]) =>
+		moves.map(([occurredAt, team]) => ({
+			occurredAt,
+			payload: { action: "update", steamId: PLAYER, team },
+			type: "server.player",
+		}));
+	const elsewhere = (...moves: [at: number, team: number][]) =>
+		wasElsewhere(teamReports(told(...moves)).get(PLAYER) ?? [], BLU, window);
+
+	test("only those before the last point matter", () => {
+		expect(elsewhere()).toBe(false);
+		expect(elsewhere([110, RED])).toBe(true);
+		expect(elsewhere([90, RED])).toBe(true);
+		expect(elsewhere([120, RED])).toBe(false);
+		// Back on BLU before the first point.
+		expect(elsewhere([95, BLU], [80, RED])).toBe(false);
+		// RED until the middle of the window.
+		expect(elsewhere([90, RED], [105, BLU])).toBe(true);
+	});
+
+	test("a heartbeat tells them too, a leave does not", () => {
+		const reports = teamReports([
+			{
+				occurredAt: 110,
+				payload: { playerList: [{ steamId: PLAYER, team: RED }, null] },
+				type: "server.heartbeat",
+			},
+			{
+				occurredAt: 111,
+				payload: { action: "leave", steamId: PLAYER, team: 0 },
+				type: "server.player",
+			},
+			{ occurredAt: 112, payload: null, type: "server.player" },
+		]);
+		expect(reports.get(PLAYER)).toEqual([{ at: 110, team: RED }]);
+	});
+});
+
 const MINUTE_MS = 60_000;
 const TOP3: LawFilter = {
 	gamemodes: { any: ["Slender Fortress"] },
@@ -114,7 +155,9 @@ async function sendOne(
 	code: string,
 	filter: LawFilter,
 	team: number,
-	teamSince: Date
+	teamSince: Date,
+	/** The team the server tells in the same batch as the points. */
+	movedTo?: number
 ) {
 	const sim = await createSimServer(app);
 	const server = await GameServerModel.findByIdAndUpdate(sim.serverId, {
@@ -173,6 +216,16 @@ async function sendOne(
 		{ "playerList.steamId": PLAYER, serverId: server._id },
 		{ $set: { "playerList.$.teamAt": teamSince } }
 	);
+	if (movedTo !== undefined) {
+		sim.emit("server.player", null, {
+			action: "update",
+			class: 1,
+			name: "Player",
+			score: 0,
+			steamId: PLAYER,
+			team: movedTo,
+		});
+	}
 	sim.counter(PLAYER, `quest:${held._id}`, 1);
 	sim.flushCounters(PLAYER);
 	await sim.flush();
@@ -194,6 +247,14 @@ describe("a Slender Fortress contract", () => {
 
 	test("who was caught a moment ago keeps what they did on RED", async () => {
 		expect(await sendOne("outlive", TOP3, BLU, later)).toBe(1);
+	});
+
+	test("a move to RED in the same batch as the points counts", async () => {
+		expect(await sendOne("outlive", TOP3, BLU, longAgo, RED)).toBe(1);
+	});
+
+	test("BLU told again in the same batch changes nothing", async () => {
+		expect(await sendOne("outlive", TOP3, BLU, longAgo, BLU)).toBe(0);
 	});
 
 	test("playing the round counts for who is caught at its end", async () => {

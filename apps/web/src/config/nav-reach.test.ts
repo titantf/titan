@@ -93,9 +93,6 @@ describe("site navigation", () => {
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
 		expect(paletteOnly).toEqual(["/trading/new", "/contracts/daily", "/cart"]);
-		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
-			"guilds"
-		);
 	});
 
 	test("the player's own things and the shops each have one place (#1635)", () => {

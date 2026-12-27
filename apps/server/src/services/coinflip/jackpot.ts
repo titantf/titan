@@ -210,7 +210,7 @@ export async function resolveRound(
 		category: "casino" as const,
 		createdAt: now,
 		payload: {
-			href: `/casino/jackpot/history#round-${jp.round}`,
+			href: `/arcade/jackpot/history#round-${jp.round}`,
 			round: jp.round,
 		},
 		title: `Super Jackpot #${jp.round}`,

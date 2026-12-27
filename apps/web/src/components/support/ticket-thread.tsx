@@ -3,10 +3,10 @@ import {
 	type TicketThread,
 } from "@hype/contracts/support";
 import { Card, CardContent } from "@hype/ui/components/card";
-import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { PostBody } from "@/components/social/photo-stack/post-body";
+import { ClosedNote } from "./closed-note";
 import { PersonChip } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
 import { TicketFiles } from "./ticket-files";
@@ -14,10 +14,13 @@ import { TicketFiles } from "./ticket-files";
 /** Ticket header + original message + replies (date ASC). Server component. */
 export function TicketThreadView({
 	name = "Ticket",
+	staff = false,
 	thread,
 }: {
 	/** What the number is of, on pages that are not about tickets. */
 	name?: string;
+	/** Read by staff, not by the player who sent it. */
+	staff?: boolean;
 	thread: TicketThread;
 }) {
 	const { ticket, replies } = thread;
@@ -35,16 +38,7 @@ export function TicketThreadView({
 				</span>
 				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
 			</div>
-			{ticket.status === 0 ? (
-				<div className="flex items-start gap-2 rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-					<LockIcon className="mt-0.5 size-4 shrink-0" />
-					<p>
-						<strong className="text-foreground">This case is closed.</strong> If
-						your issue has not been resolved, you can reopen it by adding a
-						reply.
-					</p>
-				</div>
-			) : null}
+			{ticket.status === 0 ? <ClosedNote staff={staff} /> : null}
 			<Message
 				author={ticket.owner}
 				createdAt={ticket.createdAt}

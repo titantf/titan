@@ -13,6 +13,7 @@
 //   /api/servers/boosts     Titan+ members boost a server (./servers/boosts)
 //   /api/servers/challenge  an empty server changes to what a player asks for (./servers/challenge)
 //   /api/servers/interested  who would play a server, playlist or mission (./servers/interested)
+//   /api/servers/party      players who go to a server together (./servers/party)
 //   /api/servers/queue      wait for players and connect together (./servers/queue)
 import { Hono } from "hono";
 
@@ -25,6 +26,7 @@ import { challengeRoutes } from "./servers/challenge";
 import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
 import { interestedRoutes } from "./servers/interested";
+import { partyRoutes } from "./servers/party";
 import { publicRoutes } from "./servers/public";
 import { queueRoutes } from "./servers/queue";
 import { sponsorServerRoutes } from "./servers/sponsor";
@@ -45,6 +47,7 @@ export const serversRoutes = new Hono<AppEnv>()
 	.route("/boosts", boostsRoutes)
 	.route("/challenge", challengeRoutes)
 	.route("/interested", interestedRoutes)
+	.route("/party", partyRoutes)
 	.route("/queue", queueRoutes)
 	.route("/sponsor", sponsorServerRoutes)
 	// Public routes last: they end with the catch-all GET /:id.

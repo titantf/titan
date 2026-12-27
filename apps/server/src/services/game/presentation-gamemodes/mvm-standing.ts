@@ -135,15 +135,20 @@ export function standingOf(
 	return { place: ahead.size + 1, players: new Map(players) };
 }
 
-/** The players a won wave is a new best time of, theirs or everyone's. */
+/**
+ * The players a won wave is a new best time of, theirs or everyone's. Like a run
+ * (`boardBefore`), it is compared with the waves played before it: a server that
+ * was offline sends its waves after faster ones that were played later.
+ */
 export async function waveRecords(
 	field: TimeField,
-	won: { seconds: number; team: readonly string[]; wave: number },
+	won: { at: Date; seconds: number; team: readonly string[]; wave: number },
 	session: mongoose.ClientSession
 ): Promise<Map<string, RecordKind>> {
 	const ranked = {
 		...sameGroup(field),
 		...NOT_AFK,
+		playedAt: { $lte: won.at },
 		success: true,
 		unranked: "",
 		wave: won.wave,

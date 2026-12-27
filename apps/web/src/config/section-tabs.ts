@@ -1,5 +1,6 @@
 import { ART_PATH } from "@hype/contracts/art-path";
 
+import { petBookHref } from "./collection-views";
 import { INVENTORY_PAGES } from "./inventory-pages";
 import { LEDGER_PAGES } from "./ledger-pages";
 import { navGroups } from "./nav-groups";
@@ -17,7 +18,7 @@ const pathsOf = (pages: Record<string, { path: string }>) =>
 /** Views of a page that have an address of their own, below its tab. */
 const VIEWS: Record<string, readonly string[]> = {
 	"/bank/history": pathsOf(LEDGER_PAGES),
-	"/collection": ["/collection/checklist", ART_PATH],
+	"/collection": ["/collection/checklist", petBookHref(), ART_PATH],
 	"/inventory": pathsOf(INVENTORY_PAGES),
 	"/supply": pathsOf(SUPPLY_PAGES),
 	"/trading": pathsOf(TRADING_PAGES),

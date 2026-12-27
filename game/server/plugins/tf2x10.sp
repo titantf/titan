@@ -442,18 +442,18 @@ SourceMod Admin Commands
 
 public void AdminMenu_Recache(Handle topmenu, TopMenuAction action, TopMenuObject object_id, int param, char[] buffer, int maxlength)
 {
-	if (cvarEnabled.BoolValue)
+	switch (action)
 	{
-		switch (action)
+		case TopMenuAction_DisplayOption:
 		{
-			case TopMenuAction_DisplayOption:
-			{
-				Format(buffer, maxlength, "TF2x10 Recache Weapons");
-			}
-			case TopMenuAction_SelectOption:
-			{
-				Command_Recache(param, 0);
-			}
+			Format(buffer, maxlength, "TF2x10 Recache Weapons");
+		}
+		case TopMenuAction_SelectOption:
+		{
+			// A menu pick counts as a console command: the answer has to go to chat.
+			ReplySource old = SetCmdReplySource(SM_REPLY_TO_CHAT);
+			Command_Recache(param, 0);
+			SetCmdReplySource(old);
 		}
 	}
 }
@@ -463,6 +463,7 @@ public Action Command_Enable(int client, int args)
 	if (!cvarEnabled.BoolValue)
 	{
 		ServerCommand("tf2x10_enabled 1");
+		LogAction(client, -1, "\"%L\" turned TF2x10 on", client);
 		ReplyToCommand(client, "[TF2x10] Multiply A Weapon's Stats by 10 Plugin is now enabled.");
 	}
 	else
@@ -477,6 +478,7 @@ public Action Command_Disable(int client, int args)
 	if (cvarEnabled.BoolValue)
 	{
 		ServerCommand("tf2x10_enabled 0");
+		LogAction(client, -1, "\"%L\" turned TF2x10 off", client);
 		ReplyToCommand(client, "[TF2x10] Multiply A Weapon's Stats by 10 Plugin is now disabled.");
 	}
 	else
@@ -488,7 +490,11 @@ public Action Command_Disable(int client, int args)
 
 public Action Command_GetMod(int client, int args)
 {
-	if (cvarEnabled.BoolValue)
+	if (!cvarEnabled.BoolValue)
+	{
+		ReplyToCommand(client, "[TF2x10] The plugin is off on this map.");
+	}
+	else
 	{
 		ReplyToCommand(client, "[TF2x10] This mod is loading primarily from configs/x10.%s.txt.", selectedMod);
 	}
@@ -497,7 +503,11 @@ public Action Command_GetMod(int client, int args)
 
 public Action Command_Recache(int client, int args)
 {
-	if (cvarEnabled.BoolValue)
+	if (!cvarEnabled.BoolValue)
+	{
+		ReplyToCommand(client, "[TF2x10] The plugin is off on this map.");
+	}
+	else
 	{
 		switch (LoadFileIntoTrie("default", "tf2x10_base_items"))
 		{
@@ -511,6 +521,7 @@ public Action Command_Recache(int client, int args)
 			}
 			default:
 			{
+				LogAction(client, -1, "\"%L\" reloaded the TF2x10 weapon list", client);
 				ReplyToCommand(client, "[TF2x10] Weapons recached.");
 			}
 		}
@@ -520,7 +531,11 @@ public Action Command_Recache(int client, int args)
 
 public Action Command_SetMod(int client, int args)
 {
-	if (cvarEnabled.BoolValue)
+	if (!cvarEnabled.BoolValue)
+	{
+		ReplyToCommand(client, "[TF2x10] The plugin is off on this map.");
+	}
+	else
 	{
 		if (args != 1)
 		{
@@ -550,6 +565,7 @@ public Action Command_SetMod(int client, int args)
 			}
 		}
 
+		LogAction(client, -1, "\"%L\" set the TF2x10 weapon list to %s", client, selectedMod);
 		if (!StrEqual(selectedMod, "default"))
 		{
 			ReplyToCommand(client, "[TF2x10] Now loading from configs/x10.%s.txt, defaulting to configs/x10.default.txt.", selectedMod);
@@ -591,6 +607,7 @@ public Action Command_AprilFools(int client, int args)
 		ReplyToCommand(client, "[TF2x10] April Fool's mode has been enabled!");
 	}
 	aprilFoolsOverride = true;
+	LogAction(client, -1, "\"%L\" turned the TF2x10 April Fools mode %s", client, aprilFools ? "on" : "off");
 	return Plugin_Handled;
 }
 
@@ -889,6 +906,8 @@ public Action Timer_DalokohX10(Handle timer, any userid)
 		if (!dalokohs[client])
 		{
 			dalokohs[client] = maxHealth;
+			// A resupply can clear dalokohs with the hook still on: SDKHook would add a second one.
+			SDKUnhook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
 			SDKHook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
 		}
 		dalokohsTimer[client] = GetEngineTime() + 30.0;
@@ -1478,11 +1497,6 @@ public Action OnPlayerDeath(Handle event, const char[] name, bool dontBroadcast)
 		}
 	}
 
-	if (takesHeads[client])
-	{
-		SDKUnhook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
-	}
-
 	if (aprilFools)
 	{
 	}
@@ -1536,8 +1550,20 @@ void TF2_SpawnMedipack(int client, bool cmd = false)
 			SetEntProp(Medipack, Prop_Send, "m_iTeamNum", 0, 4);
 			TeleportEntity(Medipack, MediPos, NULL_VECTOR, NULL_VECTOR);
 			EmitSoundToAll("items/spawn_item.wav", Medipack, _, _, _, 0.75);
+			// Only a pickup removed it: one nobody takes stayed until the round or map ended.
+			CreateTimer(30.0, Timer_RemoveMedipack, EntIndexToEntRef(Medipack), TIMER_FLAG_NO_MAPCHANGE);
 		}
 	}
+}
+
+public Action Timer_RemoveMedipack(Handle timer, any medipackRef)
+{
+	int medipack = EntRefToEntIndex(medipackRef);
+	if (medipack > MaxClients && IsValidEntity(medipack))
+	{
+		AcceptEntityInput(medipack, "Kill");
+	}
+	return Plugin_Continue;
 }
 
 public bool MedipackTraceFilter(int ent, int contentMask)
@@ -2278,10 +2304,6 @@ void UpdateVariables(int client)
 	{
 		hasCaber[client] = GetEntProp(melee, Prop_Send, "m_iItemDefinitionIndex") == 307;
 		takesHeads[client] = WeaponHasAttribute(client, melee, "decapitate type");
-		if (takesHeads[client])
-		{
-			SDKHook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
-		}
 	}
 	else
 	{

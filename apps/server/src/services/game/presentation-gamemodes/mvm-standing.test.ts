@@ -102,7 +102,7 @@ describe("the words", () => {
 			])
 		).toEqual([
 			"New WR, 0.25 s faster: +2,000 XP and an Epic Chest",
-			"New PR, your first time here: +500 XP",
+			"New PR, first time here: +500 XP",
 			"Passed 1 player, now 1st: +100 XP",
 			"2 wave WRs, 1 wave PR: +220 XP",
 			"First 2, 3 and 4 stars on this mission: Common, Uncommon and Rare Chest",

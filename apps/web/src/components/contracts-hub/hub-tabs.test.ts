@@ -23,7 +23,9 @@ const OLD_WORDS_RE = /\b(jobs?|quests?|challenges?)\b/i;
 describe("contracts tabs", () => {
 	test("each tab has one plain line in the new words", () => {
 		for (const tab of HEADER_TABS) {
-			expect(TAB_LINE[tab].length).toBeGreaterThan(10);
+			// It is the page's description in search results too.
+			expect(TAB_LINE[tab].length).toBeGreaterThanOrEqual(65);
+			expect(TAB_LINE[tab].length).toBeLessThanOrEqual(160);
 			expect(TAB_LINE[tab]).not.toMatch(OLD_WORDS_RE);
 		}
 	});

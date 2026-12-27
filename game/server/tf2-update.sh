@@ -7,7 +7,9 @@
 #            nobody on -> restart now (the restart runs the --boot update). Players on -> write the pending file
 #            with a deadline 15 min out; titan-server warns in game (10, 5, 1 min) and restarts at the next map
 #            change, when the server empties, or at the deadline. If the plugin does not, this script restarts
-#            2 min after the deadline.
+#            2 min after the deadline. During an MvM run the plugin waits for the end of the mission, 4 h at most,
+#            so on an mvm_ map this script waits that long too. In a New Year show (titantf/titan#2770) the plugin
+#            waits up to 20 min with players on, so this script does not restart then, nor in the 3 min after it.
 #            Also: a game process over MEM_MAX restarts when nobody is on (titantf/titan#72).
 set -u
 T=/srv/tf2/server; S=/srv/tf2/steamcmd/steamcmd.sh; R=/srv/titan; L=$R/tf2-update.log
@@ -15,7 +17,9 @@ PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' /etc/titan/server.env 2>/dev/nul
 P=$R/tf2-update.pending   # read by titan-server (tf2update.sp): one line, the deadline in unix seconds. In $R
 F=$R/tf2-update.restarted # (root's) and not $R/state (tf2's): root never writes where the game can plant a link.
 WINDOW=900; GRACE=120; QUIET=2700
+MVM_GRACE=14580   # TF2UPDATE_RUN_MAX (titan-server/pure.sp) + its last 1 min warning + GRACE
 MEM_MAX=2000   # MB
+PAUSE=${TITAN_PAUSE:-/usr/local/lib/plugin-pull}   # plugin_pause.py: the minutes of the shows
 say(){ echo "$(TZ=Asia/Singapore date '+%F %T') SGT $*" >> "$L"; }
 exec 9>$R/update.lock; flock -w 900 9 || { say "lock busy"; exit 75; }
 upd(){ for i in 1 2 3; do sudo -u tf2 "$S" +force_install_dir "$T" +login anonymous +app_update 232250 +quit >/dev/null 2>&1 && return 0; sleep 10; done; return 1; }
@@ -81,7 +85,21 @@ if ! [ -s "$P" ]; then
   exit 0
 fi
 dl=$(tr -dc '0-9' < "$P"); dl=${dl:-0}
+run=""
+case "$(python3 $R/bin/players.py map local "$PORT" 2>/dev/null)" in
+  mvm_*) GRACE=$MVM_GRACE; run=" (during an MvM run: after the mission, 4 h later at most)" ;;
+esac
+# A show, or the 3 min after it in which the plugin warns and restarts. No plugin_pause.py: no show.
+show(){ python3 -I -c 'import sys, time
+sys.path.insert(0, sys.argv[1])
+import plugin_pause as p
+t = time.time()
+sys.exit(0 if not p.urgent(t) and (p.until(t) or p.until(t - 180)) else 1)' "$PAUSE" 2>/dev/null; }
+if [ "$now" -ge $((dl + GRACE)) ] && show; then
+  say "update pending ($(ver)), $who: the restart waits for the New Year show"
+  exit 0
+fi
 if [ "$now" -ge $((dl + GRACE)) ]; then
   restart "update deadline passed ($(ver), $why), $who: restarting to update"
 fi
-say "update pending ($(ver)), $who: restart at the next map change or by $(TZ=Asia/Singapore date -d @"$dl" '+%T') SGT"
+say "update pending ($(ver)), $who: restart at the next map change or by $(TZ=Asia/Singapore date -d @"$dl" '+%T') SGT$run"

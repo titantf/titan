@@ -1,6 +1,7 @@
 // The words of server boosts (#429), and what a member can do with each of
 // their two. Pure: tested without a page (boosts-model.test.ts).
 import {
+	type BoostServer,
 	type MyServerBoost,
 	SERVER_BOOST_WAIT_DAYS,
 	SERVER_BOOST_XP_HOURS,
@@ -55,6 +56,15 @@ export function boostXpText(xpEndsAt: string | null, now: number): string {
 /** The hint on the badge: who boosts it and how long the XP runs. */
 export const boostTip = (boost: ServerBoostMark, now: number): string =>
 	`${boostedBy(boost.players)}. ${boostXpText(boost.xpEndsAt, now)}`;
+
+/**
+ * A server in the list to pick from. With its place, as two can share a name,
+ * and with a word when it is off: its 48 hours of extra XP would run for nobody.
+ */
+export const boostServerLabel = (
+	{ name, online }: BoostServer,
+	place: string
+): string => `${name}, ${place}${online ? "" : ", offline"}`;
 
 export interface BoostSlotState {
 	/** It can be placed now. */

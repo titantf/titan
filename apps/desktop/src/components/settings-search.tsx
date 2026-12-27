@@ -31,6 +31,7 @@ import {
 	useState,
 } from "react";
 
+import { markOfSetting } from "../lib/setting-dates";
 import {
 	type Range,
 	SETTINGS,
@@ -38,6 +39,7 @@ import {
 	searchSettings,
 	settingAnchor,
 } from "../lib/settings-index";
+import { NewSetting } from "./new-setting";
 
 /** How long a row found by the search stays lit after the jump. */
 const FLASH_MS = 1800;
@@ -289,8 +291,11 @@ export function useSettingsSearch(shown: (key: SettingKey) => boolean) {
 										type="button"
 									>
 										<span className="min-w-0 flex-1">
-											<span className="block font-medium text-sm">
-												<Marked ranges={label} text={SETTINGS[key].label} />
+											<span className="flex items-center gap-2 font-medium text-sm">
+												<span>
+													<Marked ranges={label} text={SETTINGS[key].label} />
+												</span>
+												<NewSetting id={markOfSetting(key)} still />
 											</span>
 											<span className="line-clamp-2 block text-muted-foreground text-xs">
 												<Marked

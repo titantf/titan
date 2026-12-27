@@ -11,6 +11,7 @@ import {
 	HERO_SCENE,
 	heroScene,
 	isJoinable,
+	quietServers,
 	topServers,
 } from "./home";
 import type { FavoriteServer, Server } from "./types";
@@ -18,7 +19,7 @@ import type { FavoriteServer, Server } from "./types";
 function server(
 	id: string,
 	players: number,
-	{ live = true, locked = false, slots = 24 } = {}
+	{ connecting = 0, live = true, locked = false, reserved = 0, slots = 24 } = {}
 ): Server {
 	return {
 		address: `10.0.0.${id.length}:27015`,
@@ -34,11 +35,13 @@ function server(
 		state: live
 			? {
 					bots: 0,
+					connecting,
 					hostname: `titan.tf ${id}`,
 					locked,
 					map: "mvm_bigrock",
 					mapName: "Big Rock",
 					players,
+					reserved,
 					slots,
 					status: "online",
 				}
@@ -78,14 +81,37 @@ describe("servers", () => {
 	});
 
 	test("the best server is the busiest one that can be joined", () => {
-		expect(bestServer(list, [])?.id).toBe("busy");
-		expect(bestServer([server("full", 24)], [])).toBeNull();
+		expect(bestServer(list, [], false)?.id).toBe("busy");
+		expect(bestServer([server("full", 24)], [], true)).toBeNull();
 	});
 
 	test("a favourite wins a tie", () => {
 		const tie = [server("a", 8), server("b", 8)];
-		expect(bestServer(tie, [])?.id).toBe("a");
-		expect(bestServer(tie, [fav("b")])?.id).toBe("b");
+		expect(bestServer(tie, [], false)?.id).toBe("a");
+		expect(bestServer(tie, [fav("b")], false)?.id).toBe("b");
+	});
+
+	test("a server with only Titan+ seats left comes after the open ones", () => {
+		const mvm = { reserved: 1, slots: 10 };
+		const kept = server("kept", 9, mvm);
+		const open = server("open", 3, mvm);
+		const eight = server("eight", 8, mvm);
+		expect(bestServer([kept, open], [fav("kept")], true)?.id).toBe("open");
+		expect(bestServer([eight, open], [], false)?.id).toBe("eight");
+		// Nothing else is left: only Titan+ members still get in there.
+		expect(bestServer([kept], [], true)?.id).toBe("kept");
+		expect(bestServer([kept], [], false)).toBeNull();
+	});
+
+	test("players who are still loading hold their seats", () => {
+		const loading = server("loading", 8, { connecting: 2, slots: 10 });
+		const open = server("open", 3, { slots: 10 });
+		expect(isJoinable(loading)).toBe(false);
+		expect(bestServer([loading, open], [], false)?.id).toBe("open");
+		// The last seat for everybody is being taken.
+		const last = { connecting: 1, reserved: 1, slots: 10 };
+		const taken = server("last", 8, last);
+		expect(bestServer([taken, open], [], false)?.id).toBe("open");
 	});
 });
 
@@ -138,5 +164,52 @@ describe("downloads card", () => {
 		expect(fillOf(4, 24)).toBeCloseTo(1 / 6);
 		expect(fillOf(30, 24)).toBe(1);
 		expect(fillOf(3, 0)).toBe(0);
+	});
+});
+
+describe("which servers are worth waiting on (#1922)", () => {
+	const at = (
+		id: string,
+		players: number,
+		map = "koth_harvest_final",
+		more = {}
+	): Server => {
+		const made = server(id, players, more);
+		return {
+			...made,
+			address: `${id}.example:27015`,
+			state: made.state && { ...made.state, map },
+		};
+	};
+	const idsOf = (list: readonly Server[], playingOn?: string | null) =>
+		quietServers(list, playingOn).map((s) => s.serverId);
+
+	test("empty and nearly empty ones", () => {
+		expect(idsOf([at("empty", 0), at("few", 4), at("going", 5)])).toEqual([
+			"empty",
+			"few",
+		]);
+	});
+
+	test("Mann vs. Machine gets going with three", () => {
+		const map = "mvm_bigrock";
+		expect(idsOf([at("two", 2, map), at("three", 3, map)])).toEqual(["two"]);
+	});
+
+	test("not one that is off, has a password or is full", () => {
+		expect(
+			idsOf([
+				at("off", 0, undefined, { live: false }),
+				at("locked", 0, undefined, { locked: true }),
+				at("full", 2, undefined, { slots: 2 }),
+			])
+		).toEqual([]);
+	});
+
+	test("not the one being played on", () => {
+		const list = [at("here", 1), at("there", 1)];
+		expect(idsOf(list, "HERE.example:27015")).toEqual(["there"]);
+		expect(idsOf(list, "elsewhere.example:27015")).toEqual(["here", "there"]);
+		expect(idsOf(list, null)).toEqual(["here", "there"]);
 	});
 });

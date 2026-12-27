@@ -218,6 +218,8 @@ async function choosePicks(
 					...(await medalItemIds()),
 				],
 			},
+			// A deal is a sale, and only credits have one (#233).
+			price: { $gt: 0 },
 			sale: NOT_ON_SALE,
 		},
 		"function name plusOnly price quality retiredAt saleEndsAt saleStartsAt shopLimit type",

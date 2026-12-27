@@ -136,7 +136,7 @@ public Action Timer_CustomTrail(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
 	if (Plus_IsHuman(client) && g_Plus[client].plus && g_Plus[client].trailType > 0 && IsPlayerAlive(client)
-		&& !Titan_IsHidden(client) && g_iTrail[client] == INVALID_ENT_REFERENCE)
+		&& !Titan_IsHidden(client) && EntRefToEntIndex(g_iTrail[client]) <= MaxClients) // also when the map's cleanup took it
 	{
 		Trail_Equip(client);
 	}

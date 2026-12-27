@@ -9,6 +9,7 @@
 import type {
 	GuildContractPool,
 	GuildContractWeek as GuildContractWeekDto,
+	GuildPickedContract,
 	GuildPoolContract,
 } from "@hype/contracts/guild-contracts";
 import { GUILD_WEEK_PICKS_MAX } from "@hype/contracts/guild-picks-rules";
@@ -22,6 +23,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { loadUserCards } from "../core/user-cards";
 import {
 	contractInfos,
 	tasksByOwner,
@@ -29,13 +31,14 @@ import {
 import {
 	barsFrom,
 	iso,
+	pickContent,
 	pointsOf,
 	rosterOf,
 	toDtos,
 	type WeekLean,
 	weekRow,
 } from "./contract-bars";
-import { withMyRuns } from "./contract-run-tasks";
+import { viewerRuns } from "./contract-run-tasks";
 import { GuildError } from "./errors";
 import { logGuildEvent } from "./events";
 import {
@@ -79,6 +82,49 @@ export const notPicked = () =>
 
 /* ---------------------------------- reads ---------------------------------- */
 
+/**
+ * The running week's picks as `viewerId` sees them. The picks, the roster and
+ * the viewer's own runs are read once each and at the same time (#1459).
+ */
+async function runningPicks(
+	week: WeekLean,
+	viewerId: string,
+	nowMs: number
+): Promise<GuildPickedContract[]> {
+	if (week.picks.length === 0) {
+		return [];
+	}
+	const untilMs = Math.min(nowMs + 1, week.weekStart.getTime() + WEEK_MS);
+	const reading = pickContent(week);
+	const counting = async () => {
+		const roster = await rosterOf(week.guildId);
+		// Only members have points, so these are the cards of the top as well.
+		const [cards, raw] = await Promise.all([
+			loadUserCards([
+				...week.picks.map((p) => p.pickedById),
+				...roster.map((m) => m.userId),
+			]),
+			pointsOf(week, untilMs, undefined, { content: reading, roster }),
+		]);
+		return { cards, raw, roster };
+	};
+	const [content, { cards, raw, roster }, runs] = await Promise.all([
+		reading,
+		counting(),
+		viewerRuns(week, viewerId, reading),
+	]);
+	const contracts = await toDtos(
+		week,
+		barsFrom(week, raw),
+		{ nowMs, raw, roster, viewerId },
+		{ cards, content }
+	);
+	return contracts.map((contract) => ({
+		...contract,
+		run: runs.get(contract.contractId),
+	}));
+}
+
 /** GET /:tag/contracts: this week's picks and bars (members only). */
 export async function guildContractWeek(
 	tag: string,
@@ -86,27 +132,14 @@ export async function guildContractWeek(
 	nowMs = Date.now()
 ): Promise<GuildContractWeekDto> {
 	const guild = await loadGuildByTag(tag);
-	const member = await requireMember(guild, viewerId);
 	const start = weekStart(nowMs);
-	const week = await weekRow(guild._id, start);
-	const raw = week
-		? await pointsOf(week, Math.min(nowMs + 1, start + WEEK_MS))
-		: new Map();
-	const contracts = week
-		? await withMyRuns(
-				await toDtos(week, barsFrom(week, raw), {
-					nowMs,
-					raw,
-					roster: await rosterOf(guild._id),
-					viewerId,
-				}),
-				week,
-				viewerId
-			)
-		: [];
+	const [member, week] = await Promise.all([
+		requireMember(guild, viewerId),
+		weekRow(guild._id, start),
+	]);
 	return {
 		canManage: guildCan(member.rank, "contracts"),
-		contracts,
+		contracts: week ? await runningPicks(week, viewerId, nowMs) : [],
 		picksMax: GUILD_WEEK_PICKS_MAX,
 		weekEnd: iso(start + WEEK_MS),
 		weekStart: iso(start),

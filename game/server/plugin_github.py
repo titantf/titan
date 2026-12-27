@@ -35,8 +35,10 @@ MAX_ZIP = 64 * 1024 * 1024
 # Gamedata is replaced, as setup.sh does; a translation only added when the server has none (setup.sh: cp -n).
 EXTRA_RE = re.compile(r"^addons/sourcemod/((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt)$")
 # The phrase files of titan's own plugins (#2055), also in the language folders: replaced and added, for a plugin stops at
-# each text that its phrase file does not have. Every other phrase file on a server stays its own.
-PHRASES_RE = re.compile(r"^addons/sourcemod/(translations/([a-z]{2,3}(_[a-z])?/)?titan-[a-z0-9-]{1,60}\.phrases\.txt)$")
+# each text that its phrase file does not have. Slender Fortress is our build too, with its texts in one file (#2864).
+# Every other phrase file on a server stays its own.
+PHRASES_RE = re.compile(
+    r"^addons/sourcemod/(translations/(sf2|([a-z]{2,3}(_[a-z])?/)?titan-[a-z0-9-]{1,60})\.phrases\.txt)$")
 # The goal files of titan-mvm-challenges (#1551): replaced and added, only on a server that has the folder (setup.sh with
 # TITAN_GAMEMODES=mvm makes it). A plugin newer than its goal files counts the wrong goals.
 GOALS = "configs/mvm-challenges"
@@ -45,6 +47,10 @@ GOALS_RE = re.compile(rf"^addons/sourcemod/({GOALS}/[A-Za-z0-9][A-Za-z0-9._-]{{0
 # the game modes. Replaced only where the server has the file; what a server or the staff portal owns is not in here.
 LISTS_RE = re.compile(r"^addons/sourcemod/(configs/(pets\.cfg|titan/(precache\.default\.txt|content-defaults\.txt"
                       r"|bootstrap\.default\.json|modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)))$")
+# The boss files of Slender Fortress with their folders (#2726): replaced and added, only on a server that has the folder
+# (setup-addons.sh makes it). Every name starts with a letter or digit, so no path leaves the folder.
+BOSSES = "configs/sf2"
+BOSSES_RE = re.compile(rf"^addons/sourcemod/({BOSSES}/([A-Za-z0-9][A-Za-z0-9._-]{{0,63}}/){{0,5}}[A-Za-z0-9][A-Za-z0-9._-]{{0,91}}\.cfg)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
@@ -55,7 +61,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "customvotes", "default-dance", "engipads",
-              "extendmap", "gamevoting", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "rockthevote", "rtd", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
+              "extendmap", "gamevoting", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "randomizer", "rockthevote", "rtd", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tradechat", "translationhook", "unrestricted_fov",
               "votemute", "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
@@ -184,13 +190,15 @@ def load(source, sources, plugins_dir, timeout):
                 raise ValueError(f"manifest: {name} is not a plugin of {repo}")
             # Never adds a plugin: what is in neither plugins/ nor plugins/disabled/ is not on this server. The copy in
             # plugins/disabled/ is kept current too: map configs load it by hand (tf2x10 on FF2 maps, #1144). It stays
-            # disabled; only its file is replaced. So does Slender Fortress in plugins/disabled/slender/ (#1729).
+            # disabled; only its file is replaced. So do Slender Fortress in plugins/disabled/slender/ (#1729)
+            # and Randomizer in plugins/disabled/randomizer/ (#2904).
             if name[:-4] not in taken:
-                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}"):
+                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}", f"disabled/randomizer/{name}"):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)
                 or (repo == "titan" and GOALS_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", GOALS)))
+                or (repo == "titan" and BOSSES_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", BOSSES)))
                 or (repo == "titan" and LISTS_RE.match(path)
                     and os.path.isfile(os.path.join(plugins_dir, "..", path[len("addons/sourcemod/"):])))):
             rel = path[len("addons/sourcemod/"):]
@@ -199,8 +207,8 @@ def load(source, sources, plugins_dir, timeout):
             if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
                 continue
             own = PHRASES_RE.match(path)
-            if (repo == "titan" and (own or EXTRA_RE.match(path) or GOALS_RE.match(path) or LISTS_RE.match(path)) and 0 < size <= MAX_FILE
-                    and rel not in seen and (own or not rel.startswith("translations/") or not there)):
+            if (repo == "titan" and (own or any(r.match(path) for r in (EXTRA_RE, GOALS_RE, BOSSES_RE, LISTS_RE)))
+                    and 0 < size <= MAX_FILE and rel not in seen and (own or not rel.startswith("translations/") or not there)):
                 seen.add(rel)
                 files.append({"name": rel, "size": size, "sha256": digest, "member": path})
             else:

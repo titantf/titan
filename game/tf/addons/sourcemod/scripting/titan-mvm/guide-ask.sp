@@ -121,6 +121,7 @@ public Action Command_GuideHint(int client, int args)
 {
 	if (!Mvm_IsHuman(client))
 	{
+		ReplyToCommand(client, "[titan-mvm] Players ask for a hint in game.");
 		return Plugin_Handled;
 	}
 	char arg[8];
@@ -130,6 +131,11 @@ public Action Command_GuideHint(int client, int args)
 	{
 		Guide_SetOff(client, off);
 		Titan_PrintToChat(client, "%s", off ? "Hints are off. !hint still shows the goal, !hint on brings them back." : "Hints are on.");
+		return Plugin_Handled;
+	}
+	if (arg[0] != '\0')
+	{
+		Titan_PrintToChat(client, "Type !hint for a hint, or !hint on or !hint off.");
 		return Plugin_Handled;
 	}
 	float now = GetGameTime();

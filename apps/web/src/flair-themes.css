@@ -292,7 +292,7 @@ html.dark:not([data-flair-others="off"]) [data-profile-theme],
 		)
 		.theme-sheet {
 		width: auto;
-		padding-inline: calc(1rem + var(--page-side, 0rem));
+		padding-inline: calc(--spacing(4) + var(--page-side, 0rem));
 		margin-inline: calc(-1 * var(--page-side, 0rem));
 		margin-top: 4.5rem;
 		overflow: clip;

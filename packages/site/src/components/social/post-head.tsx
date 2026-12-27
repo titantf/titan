@@ -1,8 +1,10 @@
 // Who made a post and when, for its card: a player, a news bot or the site.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { TAP_LINE_DOWN } from "@/lib/tap-area";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { EditedLabel } from "./edit-history";
 import { HeadlineText } from "./headline-text";
@@ -61,7 +63,10 @@ export function PostHeading({ post }: { post: FeedPost }) {
 export function PostWhen({ post }: { post: FeedPost }) {
 	return (
 		<>
-			<Link className="hover:underline" href={postHref(post.id)}>
+			<Link
+				className={cn("hover:underline", TAP_LINE_DOWN)}
+				href={postHref(post.id)}
+			>
 				<TimeAgo date={post.createdAt} />
 			</Link>
 			{post.editedAt && post.deleted === 0 ? (

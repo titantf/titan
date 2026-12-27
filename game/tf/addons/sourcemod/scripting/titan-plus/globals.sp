@@ -113,11 +113,11 @@ void Plus_Load(int client)
 /** Titan+ gate of every command but !lt, which is free in part (lost_menu.sp) (the server checks again: PLUS_REQUIRED). */
 bool Plus_Require(int client)
 {
-	if (client == 0)
+	if (!Lost_Ready(client))
 	{
 		return false;
 	}
-	if (!g_bApi || !g_Plus[client].plus)
+	if (!g_Plus[client].plus)
 	{
 		Plus_Reply(client, "You must be a Titan Plus subscriber to access this command.");
 		return false;

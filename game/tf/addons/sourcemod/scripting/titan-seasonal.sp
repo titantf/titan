@@ -279,7 +279,6 @@ public void OnMapStart()
 	ZombieBlood_OnMapStart();
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
-	Gamemodes_OnMapStart();
 	Weather_OnMapStart();
 	Theme_OnMapStart(); // after the weather: it resets the fog
 	NewYear_OnMapStart();

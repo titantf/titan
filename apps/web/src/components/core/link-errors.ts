@@ -5,18 +5,22 @@
  */
 
 // A link approved in another browser or app now finishes there once that
-// browser is signed in as the same player, so what is left is a timeout.
+// browser is signed in as the same player, so what is left is a timeout or an
+// attempt that was already used (the page reloaded, the back button).
 const SAME_BROWSER =
-	"Linking timed out. Try again and approve it within 10 minutes.";
+	"This link attempt timed out or was already used. Try again and approve it within 10 minutes.";
 
 const LINK_ERRORS: Record<string, string> = {
 	access_denied: "Linking was cancelled. Try again and choose Authorize.",
 	account_already_linked_to_different_user:
-		"That account is already linked to another titan.tf player.",
+		"That account is already linked to another titan.tf player. Disconnect it there first (Settings > Connections), then try again. For Discord, /unlink with our Discord bot works too.",
+	// Any failure to redeem the code: it expired, or the provider is down.
 	invalid_code:
-		"The sign-in code expired before it reached titan.tf. Try again.",
+		"The provider did not confirm the sign-in. Wait a minute and try again.",
 	link_other_account:
 		"The browser that finished linking is signed in to another titan.tf account. Sign in there with the Steam account you started from, then try again.",
+	link_second_account:
+		"You already have another account linked here. Unlink the current one first (Settings > Connections, Disconnect), then link the new one.",
 	no_code: "The sign-in did not come back complete. Try again.",
 	state_mismatch: SAME_BROWSER,
 	state_not_found: SAME_BROWSER,

@@ -52,63 +52,149 @@ const HELD_BY = new Map<string, HuntCardPlace>([
 
 type CardKey = Pick<HuntCardDoc, "itemId" | "serial">;
 
+/** The rows of a batch by item and serial: only both together name a copy. */
+const keyOf = (itemId: Id, serial: number | null | undefined): string =>
+	`${itemId}:${serial}`;
+
+interface Copies {
+	itemId: { $in: Id[] };
+	serial: { $in: number[] };
+}
+type Found = Map<string, CardCopy>;
+
+async function inInventories(where: Copies, session?: Session): Promise<Found> {
+	const rows = await InventoryItemModel.find(
+		where,
+		{ itemId: 1, serial: 1, steamId: 1, userId: 1, wrap: 1 },
+		{ session }
+	).lean<
+		{
+			_id: Id;
+			itemId: Id;
+			serial: number;
+			steamId?: string;
+			userId: Id;
+			wrap?: unknown;
+		}[]
+	>();
+	return new Map(
+		rows.map((row) => [
+			keyOf(row.itemId, row.serial),
+			{
+				id: row._id,
+				place: row.wrap ? "wrapped" : "inventory",
+				steamId: row.steamId ?? null,
+				userId: row.userId,
+			},
+		])
+	);
+}
+
+async function inListings(where: Copies, session?: Session): Promise<Found> {
+	const rows = await MarketListingModel.find(
+		{
+			itemId: where.itemId,
+			"snapshot.serial": where.serial,
+			status: "active",
+		},
+		{ itemId: 1, sellerId: 1, sellerSteamId: 1, "snapshot.serial": 1 },
+		{ session }
+	).lean<
+		{
+			_id: Id;
+			itemId: Id;
+			sellerId: Id;
+			sellerSteamId?: string;
+			snapshot?: { serial?: number };
+		}[]
+	>();
+	return new Map(
+		rows.map((row) => [
+			keyOf(row.itemId, row.snapshot?.serial),
+			{
+				id: row._id,
+				place: "listing",
+				steamId: row.sellerSteamId ?? null,
+				userId: row.sellerId,
+			},
+		])
+	);
+}
+
+async function heldElsewhere(where: Copies, session?: Session): Promise<Found> {
+	const rows = await BankItemModel.find(
+		{ deleted: false, ...where },
+		{ itemId: 1, lockRef: 1, serial: 1, steamId: 1, userId: 1 },
+		{ session }
+	).lean<
+		{
+			_id: Id;
+			itemId: Id;
+			lockRef?: { refId?: Id; refType?: string } | null;
+			serial: number;
+			steamId?: string;
+			userId: Id;
+		}[]
+	>();
+	return new Map(
+		rows.map((row) => [
+			keyOf(row.itemId, row.serial),
+			{
+				id: row._id,
+				place: HELD_BY.get(row.lockRef?.refType ?? "") ?? "elsewhere",
+				refId: row.lockRef?.refId,
+				steamId: row.steamId ?? null,
+				userId: row.userId,
+			},
+		])
+	);
+}
+
 /**
- * The copy of a card and its owner. Null when it is in none of the places a
- * copy can be: used up, or moving at this very moment.
+ * The copies of these cards and their owners, in the order of `cards`. Null
+ * for one in none of the places a copy can be: not found by anybody yet, used
+ * up, or moving at this very moment. Each place is only asked for the cards
+ * that were not in the one before.
  */
+export async function findCopies(
+	cards: readonly CardKey[],
+	session?: Session
+): Promise<(CardCopy | null)[]> {
+	const found: Found = new Map();
+	for (const read of [inInventories, inListings, heldElsewhere]) {
+		const missing = cards.flatMap(({ itemId, serial }) =>
+			typeof serial === "number" && !found.has(keyOf(itemId, serial))
+				? [{ itemId, serial }]
+				: []
+		);
+		if (missing.length === 0) {
+			break;
+		}
+		const where = {
+			itemId: { $in: missing.map((card) => card.itemId) },
+			serial: { $in: missing.map((card) => card.serial) },
+		};
+		// One after another: the next place is only asked for what this one did not have.
+		for (const [key, copy] of await read(where, session)) {
+			if (!found.has(key)) {
+				found.set(key, copy);
+			}
+		}
+	}
+	return cards.map(({ itemId, serial }) =>
+		typeof serial === "number"
+			? (found.get(keyOf(itemId, serial)) ?? null)
+			: null
+	);
+}
+
+/** The copy of one card, as `findCopies`. */
 export async function findCopy(
-	{ itemId, serial }: CardKey,
+	card: CardKey,
 	session?: Session
 ): Promise<CardCopy | null> {
-	if (typeof serial !== "number") {
-		return null;
-	}
-	const row = await InventoryItemModel.findOne(
-		{ itemId, serial },
-		{ steamId: 1, userId: 1, wrap: 1 },
-		{ session }
-	).lean<{ _id: Id; steamId?: string; userId: Id; wrap?: unknown }>();
-	if (row) {
-		return {
-			id: row._id,
-			place: row.wrap ? "wrapped" : "inventory",
-			steamId: row.steamId ?? null,
-			userId: row.userId,
-		};
-	}
-	const listing = await MarketListingModel.findOne(
-		{ itemId, "snapshot.serial": serial, status: "active" },
-		{ sellerId: 1, sellerSteamId: 1 },
-		{ session }
-	).lean<{ _id: Id; sellerId: Id; sellerSteamId?: string }>();
-	if (listing) {
-		return {
-			id: listing._id,
-			place: "listing",
-			steamId: listing.sellerSteamId ?? null,
-			userId: listing.sellerId,
-		};
-	}
-	const held = await BankItemModel.findOne(
-		{ deleted: false, itemId, serial },
-		{ lockRef: 1, steamId: 1, userId: 1 },
-		{ session }
-	).lean<{
-		_id: Id;
-		lockRef?: { refId?: Id; refType?: string } | null;
-		steamId?: string;
-		userId: Id;
-	}>();
-	if (!held) {
-		return null;
-	}
-	return {
-		id: held._id,
-		place: HELD_BY.get(held.lockRef?.refType ?? "") ?? "elsewhere",
-		refId: held.lockRef?.refId,
-		steamId: held.steamId ?? null,
-		userId: held.userId,
-	};
+	const [copy = null] = await findCopies([card], session);
+	return copy;
 }
 
 /** Cancel the pending trade offers with this copy in them; tell the other side. */

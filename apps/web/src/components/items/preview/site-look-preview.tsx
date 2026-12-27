@@ -21,6 +21,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { PoseTryOn } from "./pose-try-on";
 import { UnusualTryOn } from "./unusual-try-on";
+import "@/tf2-scene.css";
 
 // The 3D figure: loaded when an unusual's preview opens.
 const UnusualStage = dynamic(

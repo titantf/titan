@@ -11,11 +11,10 @@ import {
 	TICKET_SORT_LABELS,
 	TICKET_SORTS,
 } from "@hype/contracts/support-queues";
-import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
+import { FilterChipLink } from "@/components/site/filter-chip";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -25,6 +24,7 @@ import {
 import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { MAP_ADMIN_PAGES, TICKET_QUEUE_PAGES } from "@/config/admin-tab-pages";
+import { listHref } from "@/lib/search-query";
 
 import { categoryChoices, openIn } from "./admin-queues";
 import { AdminTicketList } from "./admin-ticket-list";
@@ -33,6 +33,7 @@ import { load } from "./server-api";
 import { StaffDenied } from "./staff-denied";
 
 const TABS = ["open", "closed", "all"] as const;
+const TAB_LABEL = { all: "All", closed: "Closed", open: "Open" } as const;
 const PAGE_SIZE = 25;
 const SORT_OPTIONS = TICKET_SORTS.map((value) => ({
 	label: TICKET_SORT_LABELS[value],
@@ -56,13 +57,6 @@ const SPONSORSHIP_SEARCHES = new Set([
 	"sponsorship request",
 	"sponsorships",
 ]);
-
-const SEGMENTS = "flex gap-1 rounded-lg bg-muted p-[3px]";
-const segment = (active: boolean) =>
-	cn(
-		"inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm capitalize",
-		active ? "bg-background shadow-sm" : "text-muted-foreground"
-	);
 
 /** What the plain search form (no JavaScript) keeps besides the search. */
 function keptParams(params: Record<string, string | undefined>) {
@@ -192,20 +186,17 @@ export async function AdminTicketsRoute({
 			/>
 			{res.ok ? (
 				<div className="space-y-3">
-					<div className="flex flex-wrap gap-2">
-						<nav aria-label="Status" className={SEGMENTS}>
-							{TABS.map((t) => (
-								<Link
-									aria-current={t === status ? "page" : undefined}
-									className={segment(t === status)}
-									href={{ pathname: path, query: { ...view, status: t } }}
-									key={t}
-								>
-									{t}
-								</Link>
-							))}
-						</nav>
-					</div>
+					<nav aria-label="Status" className="flex flex-wrap gap-1.5">
+						{TABS.map((t) => (
+							<FilterChipLink
+								active={t === status}
+								href={listHref(path, { ...view, status: t })}
+								key={t}
+							>
+								{TAB_LABEL[t]}
+							</FilterChipLink>
+						))}
+					</nav>
 					{user ? <OnePlayerParam id={user} param="user" /> : null}
 					<ListToolbar
 						search={

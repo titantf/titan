@@ -6,14 +6,18 @@ import type {
 	RewardItem,
 } from "@/components/progression/types";
 import {
+	cardState,
 	countRewards,
+	hasStarted,
 	headline,
 	isBigTier,
 	openingTier,
 	passProgress,
 	passWhen,
 	qualityRank,
+	rewardWords,
 	tierState,
+	tiersWithXp,
 	tierWords,
 	topRewards,
 } from "./campaign-look";
@@ -71,6 +75,55 @@ describe("tierState", () => {
 		expect(tierState(4, 2)).toBe("ahead");
 		expect(tierState(1, 0)).toBe("next");
 	});
+
+	test("an ended pass has no next tier: the rest is missed", () => {
+		expect(tierState(2, 2, true)).toBe("earned");
+		expect(tierState(3, 2, true)).toBe("missed");
+		expect(tierState(4, 2, true)).toBe("missed");
+		expect(tierState(3, null, true)).toBe("open");
+	});
+
+	test("before the start every tier waits, none is next", () => {
+		expect(tierState(1, 0, false, false)).toBe("waiting");
+		expect(tierState(4, 0, false, false)).toBe("waiting");
+		expect(tierState(1, null, false, false)).toBe("open");
+	});
+});
+
+describe("cardState", () => {
+	test("earned, next, locked and missed cards never look the same", () => {
+		const states = [
+			cardState(tierState(2, 2)),
+			cardState(tierState(3, 2)),
+			cardState(tierState(4, 2)),
+			cardState(tierState(4, 2, true)),
+		];
+		expect(states).toEqual(["claimed", "next", "upcoming", "missed"]);
+	});
+
+	test("a pass yet to start is locked, a visitor's cards are plain", () => {
+		expect(cardState("waiting")).toBe("upcoming");
+		expect(cardState("open")).toBeUndefined();
+	});
+});
+
+describe("rewardWords", () => {
+	const hat = { name: "Party Hat", quality: "Epic" };
+
+	test("names the reward and the word its card shows", () => {
+		expect(rewardWords(5, hat, "earned")).toBe(
+			"Tier 5: Epic Party Hat, earned"
+		);
+		expect(rewardWords(5, hat, "next")).toBe("Tier 5: Epic Party Hat, next");
+		expect(rewardWords(5, hat, "ahead")).toBe("Tier 5: Epic Party Hat, locked");
+		expect(rewardWords(5, hat, "missed")).toBe(
+			"Tier 5: Epic Party Hat, missed"
+		);
+	});
+
+	test("signed out there is no state to say", () => {
+		expect(rewardWords(5, hat, "open")).toBe("Tier 5: Epic Party Hat");
+	});
 });
 
 describe("openingTier", () => {
@@ -81,6 +134,13 @@ describe("openingTier", () => {
 	test("signed out or finished, opens on the last tier", () => {
 		expect(openingTier(levels, null, 4)).toBe(4);
 		expect(openingTier(levels, 4, 4)).toBe(4);
+	});
+
+	test("an ended pass opens on the tier the player finished on", () => {
+		expect(openingTier(levels, 2, 4, true)).toBe(2);
+		expect(openingTier(levels, 4, 4, true)).toBe(4);
+		expect(openingTier(levels, 0, 4, true)).toBe(4);
+		expect(openingTier(levels, null, 4, true)).toBe(4);
 	});
 
 	test("falls back to the nearest tier shown", () => {
@@ -99,6 +159,8 @@ describe("counts and progress", () => {
 		expect(passProgress(2, 4)).toBe(50);
 		expect(passProgress(9, 4)).toBe(100);
 		expect(passProgress(1, 0)).toBe(0);
+		expect(tiersWithXp(2, { xp: 40, xpPerLevel: 100 })).toBe(2.4);
+		expect(tiersWithXp(2, { xp: 0, xpPerLevel: 100 })).toBe(2);
 	});
 
 	test("top rewards: rarest first, one per name (its first tier)", () => {
@@ -159,6 +221,12 @@ describe("passWhen", () => {
 			)
 		).toBe("Starts 1 Jan 2027");
 	});
+
+	test("hasStarted: from the first moment on, or with no date", () => {
+		expect(hasStarted({ startsAt: "2027-01-01T00:00:00Z" }, now)).toBe(false);
+		expect(hasStarted({ startsAt: "2026-12-09T00:00:00Z" }, now)).toBe(true);
+		expect(hasStarted({ startsAt: "" }, now)).toBe(true);
+	});
 });
 
 describe("tierWords", () => {
@@ -167,8 +235,14 @@ describe("tierWords", () => {
 		expect(two && tierWords(two, "earned")).toBe(
 			"Tier 2, earned, 3 rewards, led by Epic b"
 		);
+		expect(two && tierWords(two, "missed")).toBe(
+			"Tier 2, not reached, the pass has ended, 3 rewards, led by Epic b"
+		);
 		expect(two && tierWords(two, "open")).toBe(
 			"Tier 2, 3 rewards, led by Epic b"
+		);
+		expect(two && tierWords(two, "waiting")).toBe(
+			"Tier 2, the pass has not started, 3 rewards, led by Epic b"
 		);
 	});
 });

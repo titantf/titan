@@ -13,7 +13,7 @@ public Action Admin_Warn(int client, int args)
 {
 	if (args < 2)
 	{
-		ReplyToCommand(client, "%sUsage: !warn <userid|name> <reason>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !warn <userid|name> <reason>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], reason[128], arg[128];
@@ -43,6 +43,6 @@ public Action Admin_Warn(int client, int args)
 		PrintCenterText(target, "Warning: %s", reason);
 		LogAction(client, target, "\"%L\" warned \"%L\" (reason \"%s\")", client, target, reason);
 	}
-	ReplyToCommand(client, "%sWarned %d player(s): %s", TITAN_CHAT_TAG, count, reason);
+	ReplyToCommand(client, "%sWarned %d player(s): %s", TITAN_TAG_PLAIN, count, reason);
 	return Plugin_Handled;
 }

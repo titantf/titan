@@ -156,13 +156,13 @@ describe("Join servers", () => {
 
 	test("the legend joins the busiest MvM server with a free seat", () => {
 		// sea1 (MvM) is full, sea3 (MvM) has seats; sea4 is busier but not MvM.
-		expect(legendJoinServer(mockServers, [])?.serverId).toBe("sea3");
+		expect(legendJoinServer(mockServers, [], false)?.serverId).toBe("sea3");
 	});
 
 	test("no MvM server with a seat hides Join", () => {
 		const full = mockServers.filter((s) => s.serverId !== "sea3");
-		expect(legendJoinServer(full, [])).toBeNull();
-		expect(legendJoinServer([], [])).toBeNull();
+		expect(legendJoinServer(full, [], true)).toBeNull();
+		expect(legendJoinServer([], [], true)).toBeNull();
 	});
 
 	test("raid servers are the ones up and running the raid", () => {

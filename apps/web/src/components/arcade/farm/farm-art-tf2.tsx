@@ -60,6 +60,12 @@ export function Tf2ItemArt({
  * plate, with three of TF2's skybox cloud cards (skybox/cloud001a to c)
  * drifting across the sky. CSS shows the plate that fits the theme; the
  * ground at the foot of the scene is a plain fill the plot stands on.
+ *
+ * Only the night plate, the one for the site's default theme, loads at once.
+ * The rest waits for the layout (`loading="lazy"`): asked for at once, these
+ * pictures shared a slow phone's line with the site's styles, and the page
+ * stayed blank until those were in (#1459). A picture that CSS hides then
+ * never loads.
  */
 const CLOUDS = [
 	{ file: "a", h: 240 },
@@ -80,6 +86,7 @@ export function FarmLand() {
 						decoding="async"
 						draggable={false}
 						height={1080}
+						loading={time === "day" ? "lazy" : undefined}
 						sizes="(max-width: 767px) 100vw, 90vw"
 						src={`${BASE}/harvest-${time}-1920.webp`}
 						srcSet={`${BASE}/harvest-${time}-1280.webp 1280w, ${BASE}/harvest-${time}-1920.webp 1920w`}
@@ -98,6 +105,7 @@ export function FarmLand() {
 						draggable={false}
 						height={cloud.h}
 						key={cloud.file}
+						loading="lazy"
 						src={`${BASE}/clouds/${cloud.file}.webp`}
 						width={480}
 					/>
@@ -116,7 +124,7 @@ export function FarmLand() {
  * width) keep their true sizes against each other. `edge` is the distance
  * from the side that faces the bed, `lift` sets a prop back from the front.
  * Painted in list order, back to front. Only wide screens show them
- * (farm-land.css).
+ * (farm-land.css), and only those load them.
  */
 const PROPS = {
 	left: [
@@ -151,6 +159,7 @@ export function FarmProps() {
 							draggable={false}
 							height={prop.h}
 							key={prop.file}
+							loading="lazy"
 							src={`${BASE}/props/${prop.file}.webp`}
 							style={{
 								bottom: `${prop.lift}%`,

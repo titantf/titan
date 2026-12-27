@@ -3,7 +3,8 @@
 // when setup runs. A popfile that the repo ships is fixed in the repo, not here.
 //
 // <popfile without .pop, * = every one><tab><old text><tab><new text, - = switch the whole line off>
-// The old text matches in any case and only as a whole name; spaces match any run of spaces or tabs.
+// The old text matches in any case and only as a whole name; spaces match any run of spaces or tabs. It lies on one line.
+// <popfile>:<number> looks at that line only, for a text that is right everywhere else in the mission.
 
 // Files that no archive on the internet has any more, named in many missions
 *	models/bots/boss_bot/boss_blimp_damage_explode.mdl	-
@@ -138,3 +139,39 @@ mvm_bigrock_ironmann	T_TFBot_Medic_BossHealer_Kritz	Template T_TFBot_Medic_BossH
 mvm_coaltown_catastrophe	T_TFBot_Giant_Scout_Baseball	Template T_TFBot_Giant_Scout_Baseball
 mvm_bigrock_ironmann	Template Template	Template
 mvm_coaltown_catastrophe	Template Template	Template
+
+// Robots that never came: a group that waits for itself, a robot with a key the game does not know, and a spawn point
+// that Mannhattan does not have (titantf/titan#2856, #2868, #2871)
+mvm_mannhattan_nor_30wave_v60_lvl2	TeleportWhere spawnbot_main0 Where spawnbot_main1 Where spawnbot_main2	TeleportWhere spawnbot_main0 TeleportWhere spawnbot_main1 TeleportWhere spawnbot_main2
+mvm_mannhattan_nor_30wave_v60_lvl3	TeleportWhere spawnbot_main0 Where spawnbot_main1 Where spawnbot_main2	TeleportWhere spawnbot_main0 TeleportWhere spawnbot_main1 TeleportWhere spawnbot_main2
+mvm_decoy_adv_ambush:2765	WaitForAllDead f4	WaitForAllDead f3
+mvm_rottenburg_adv_robotic_vengeance	WaitBeforeStarting 60	WaitBeforeStarting "60" Name w6_wave02
+mvm_coaltown_int_challenge_v6:7733	WaitForAllDead w2	-
+mvm_silentsky_rc4_int_sleet_strikers	WaitForAllDead "W1_B"	WaitForAllDead "W1_A"
+mvm_mannworks_int_mechanical_march	WaitForAllDead "W3_B"	WaitForAllDead "W3_A"
+mvm_mannhattan_adv_city_crasher	Where spawnbot_mission_sniper	Where spawnbot_mission_sniper0 Where spawnbot_mission_sniper1
+mvm_mannhattan_adv_short_fuse	Where spawnbot_mission_sniper	Where spawnbot_mission_sniper0 Where spawnbot_mission_sniper1
+mvm_mannhattan_exp_heavyweight_heist	Where spawnbot_mission_sniper	Where spawnbot_mission_sniper0 Where spawnbot_mission_sniper1
+mvm_mannhattan_int_mechanic_metropolis	Where spawnbot_mission_sniper	Where spawnbot_mission_sniper0 Where spawnbot_mission_sniper1
+
+// Engineers on a map without a place for a nest stay in their spawn, where nobody can reach them, and the wave never
+// ends: they go for the bomb instead (titantf/titan#2869)
+mvm_coaltown_int_bot_basics	Class Engineer	Class "Engineer" Action FetchFlag
+mvm_coaltown_nor_survival_x10	Class Engineer	Class "Engineer" Action FetchFlag
+mvm_mannworks_nor_survival_x10	Class Engineer	Class "Engineer" Action FetchFlag
+
+// Robots that never came: a group bigger than the place it has, one without a spawn point, one that waits for itself, or
+// one that leaves places taken which the next group needs (titantf/titan#2930, #2931)
+mvm_maelstrom_rc1_int_mechanical_march	WaitForAllDead "W3_B"	WaitForAllDead "W3_A"
+mvm_mannhattan_adv_click_advanced2:964	TotalCount 32	TotalCount 30
+mvm_decoy_adv_dominus:1012	SpawnCount 3	SpawnCount 1
+mvm_decoy_int_wrath_of_brutus:793	SpawnCount 1	SpawnCount "1" Where spawnbot
+mvm_decoy_int_wrath_of_brutus:816	SpawnCount 8	SpawnCount "8" Where spawnbot
+mvm_decoy_int_wrath_of_brutus:1313	SpawnCount 6	SpawnCount "6" Where spawnbot
+mvm_bigrock_exp_invasion:4768	SpawnCount 8	SpawnCount 3
+mvm_bigrock_adv_the_fall_of_mann_co:984	SpawnCount 2	SpawnCount 1
+mvm_bigrock_adv_the_fall_of_mann_co:1333	SpawnCount 3	SpawnCount "3" Where spawnbot
+mvm_mannhattan_exp_steel_salutation:2094	SpawnCount 18	SpawnCount 6
+mvm_mannhattan_exp_steel_salutation:2231	SpawnCount 18	SpawnCount 6
+mvm_mannhattan_exp_steel_salutation:2264	SpawnCount 18	SpawnCount 6
+mvm_bigrock_Big_Battle:422	SpawnCount 30	SpawnCount 10

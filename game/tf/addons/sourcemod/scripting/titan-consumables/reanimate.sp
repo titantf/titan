@@ -3,15 +3,22 @@
 // consume is emitted (legacy consumed first and lost the item when the menu
 // was closed); the respawn timer starts as soon as `store.consume` is queued
 // (#41: applied from the local count, refunded when it cannot be delivered).
-// Delay by rarity: Rare 120 s, Epic 10 s, Legendary 4 s, Titanium 2 s.
+// Delay by rarity: Rare 120 s, Epic 10 s, Legendary 3 s, Titanium 1 s: the shop texts (#2458).
 // FF2 / VSH / Dodgeball: 5 reanimations per round and one per player.
+// When the wait ends without a respawn (the target came back another way or left, the
+// round or the map ended) the user gets the item back and it does not count for the round.
+// Not in an MvM run that keeps the downed down (Hardcore, No Respawns; #2893): refused before
+// the use, and one that is counting down when that starts is given back.
 
 #define SOUND_REANIMATED "Titan2.1/Content/Items/1/4.mp3"
+#define REANIMATE_HELD 99998.0 // titan-mvm holds RED's respawn time at 99999 (MODS_RESPAWN_LOCK, mods-pure.sp)
 
 int g_iReanimators;                          // reanimations this round (boss modes)
 int g_iReanimatorUsed[MAXPLAYERS + 1];       // used by this player this round
 float g_flReanimateTime[MAXPLAYERS + 1];     // seconds left (HUD)
 Handle g_hReanimateTimer[MAXPLAYERS + 1];
+static int s_iReanimateUser[MAXPLAYERS + 1];      // who used it on this player: a client, 0 = nothing to give back or they left
+static char s_sReanimateEvent[MAXPLAYERS + 1][80]; // its consume
 Handle g_hReanimateHud;
 
 void Reanimate_Init()
@@ -29,6 +36,7 @@ void Reanimate_OnMapStart()
 		g_hReanimateTimer[i] = null;
 		g_flReanimateTime[i] = 0.0;
 		g_iReanimatorUsed[i] = 0;
+		s_iReanimateUser[i] = 0;
 	}
 	CreateTimer(0.1, Timer_ReanimateHud, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -38,6 +46,42 @@ void Reanimate_ResetClient(int client)
 	Titan_ClearTimer(g_hReanimateTimer[client]);
 	g_flReanimateTime[client] = 0.0;
 	g_iReanimatorUsed[client] = 0;
+}
+
+/** The wait for `target` ended without a respawn: the item goes back to who used it. */
+static void Reanimate_GiveBack(int target)
+{
+	int user = s_iReanimateUser[target];
+	s_iReanimateUser[target] = 0;
+	if (user == 0)
+	{
+		return;
+	}
+	if (Gamemode_IsBossMode())
+	{
+		g_iReanimators -= g_iReanimators > 0 ? 1 : 0;
+		g_iReanimatorUsed[user] = 0;
+	}
+	if (Cons_IsHuman(user))
+	{
+		Results_Undelivered(user, s_sReanimateEvent[target], "Item_Reanimate");
+	}
+}
+
+/** The player leaves, or the map ends with them on it. A Reanimator they used on somebody else goes on unless the map ends. */
+void Reanimate_OnLeaving(int client, bool mapChange)
+{
+	for (int target = 1; target <= MaxClients; target++)
+	{
+		if (s_iReanimateUser[target] != 0 && (target == client || (mapChange && s_iReanimateUser[target] == client)))
+		{
+			Reanimate_GiveBack(target);
+		}
+		else if (s_iReanimateUser[target] == client)
+		{
+			s_iReanimateUser[target] = 0;
+		}
+	}
 }
 
 bool Reanimate_TeamLimitReached()
@@ -77,9 +121,16 @@ void Reanimate_OnRoundStart()
 	}
 }
 
+/** This MvM run is played without respawns right now: Hardcore during a wave, No Respawns all the time. */
+bool Reanimate_IsHeld(int client)
+{
+	return Gamemode_PlayingMvM() && TF2_GetClientTeam(client) == TFTeam_Red
+		&& GameRules_GetPropFloat("m_TeamRespawnWaveTimes", view_as<int>(TFTeam_Red)) >= REANIMATE_HELD;
+}
+
 static bool Reanimate_CanTarget(int target)
 {
-	return Cons_IsValid(target) && !IsPlayerAlive(target) && g_iReanimatorUsed[target] == 0 && g_hReanimateTimer[target] == null;
+	return Cons_IsValid(target) && !IsPlayerAlive(target) && GetClientTeam(target) >= 2 && g_iReanimatorUsed[target] == 0 && g_hReanimateTimer[target] == null;
 }
 
 /**
@@ -142,11 +193,11 @@ public int Reanimate_MenuHandler(Menu menu, MenuAction action, int client, int p
 	return 0;
 }
 
-/** Applied consume: start the respawn timer. False when it can no longer be delivered. */
-bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
+/** Applied consume `eventId`: start the respawn timer. False when it can no longer be delivered. */
+bool Reanimate_Apply(int client, int targetUserId, const char[] quality, const char[] eventId)
 {
 	int target = targetUserId != 0 ? GetClientOfUserId(targetUserId) : client;
-	if (target == 0 || !Reanimate_CanTarget(target) || GetClientTeam(target) != GetClientTeam(client))
+	if (target == 0 || !Reanimate_CanTarget(target) || GetClientTeam(target) != GetClientTeam(client) || Reanimate_IsHeld(target))
 	{
 		return false;
 	}
@@ -165,11 +216,11 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 	}
 	else if (StrEqual(quality, "Legendary"))
 	{
-		delay = 4.0;
+		delay = 3.0;
 	}
 	else if (StrEqual(quality, "Titanium"))
 	{
-		delay = 2.0;
+		delay = 1.0;
 	}
 	else
 	{
@@ -189,6 +240,8 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 			}
 		}
 	}
+	s_iReanimateUser[target] = client;
+	strcopy(s_sReanimateEvent[target], sizeof(s_sReanimateEvent[]), eventId);
 	g_flReanimateTime[target] = delay;
 	g_hReanimateTimer[target] = CreateTimer(delay, Timer_Reanimate, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
 	if (target != client)
@@ -210,11 +263,13 @@ public Action Timer_Reanimate(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	g_hReanimateTimer[client] = null;
-	if (IsPlayerAlive(client))
+	g_flReanimateTime[client] = 0.0;
+	if (IsPlayerAlive(client) || GetClientTeam(client) < 2 || Reanimate_IsHeld(client))
 	{
+		Reanimate_GiveBack(client);
 		return Plugin_Stop;
 	}
-	g_flReanimateTime[client] = 0.0;
+	s_iReanimateUser[client] = 0; // delivered
 	if ((Gamemode_IsFF2() || Gamemode_IsVSH()) && TF2_GetClientTeam(client) == TFTeam_Blue)
 	{
 		ChangeClientTeam(client, view_as<int>(TFTeam_Red));
@@ -254,6 +309,7 @@ public Action Timer_ReanimateHud(Handle timer)
 			char name[TITAN_CHAT_NAME_BYTES];
 			TitanChat_StyledName(client, name, sizeof(name));
 			Titan_PrintPlainAll("%s failed to reanimate in time.", name);
+			Reanimate_GiveBack(client);
 			continue;
 		}
 		if (IsPlayerAlive(client))
@@ -261,6 +317,15 @@ public Action Timer_ReanimateHud(Handle timer)
 			g_flReanimateTime[client] = 0.0;
 			Titan_ClearTimer(g_hReanimateTimer[client]);
 			Titan_PrintPlain(client, "\x07FF4040The reanimator was cancelled because you respawned.");
+			Reanimate_GiveBack(client);
+			continue;
+		}
+		if (Reanimate_IsHeld(client))
+		{
+			g_flReanimateTime[client] = 0.0;
+			Titan_ClearTimer(g_hReanimateTimer[client]);
+			Titan_PrintPlain(client, "\x07FF4040The reanimator was cancelled: this run is played without respawns.");
+			Reanimate_GiveBack(client);
 			continue;
 		}
 		if (!(GetClientButtons(client) & IN_SCORE))

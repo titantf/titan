@@ -12,9 +12,9 @@ import { SIDE_DOT, SIDE_LABEL } from "./lib";
 import type { PlayerCard, Side } from "./types";
 
 /**
- * The red/blue side marker. Not colour-only: it is an image named after the
- * side ("Red side"), or hidden from assistive tech when `decorative` (the
- * surrounding text already names the side).
+ * The red/blue side marker: the dot with the side in words beside it. Screen
+ * readers get the `title` ("Red side"). `decorative` is the dot alone, for a
+ * place where the text beside it already names the side.
  */
 export function SideDot({
 	side,
@@ -28,18 +28,32 @@ export function SideDot({
 	decorative?: boolean;
 }) {
 	const label = title ?? `${SIDE_LABEL[side]} side`;
-	return (
+	const dot = (
 		<span
+			aria-hidden="true"
 			className={cn(
 				"inline-block size-2.5 shrink-0 rounded-full",
 				SIDE_DOT[side],
 				className
 			)}
 			title={label}
-			{...(decorative
-				? { "aria-hidden": true }
-				: { "aria-label": label, role: "img" })}
 		/>
+	);
+	if (decorative) {
+		return dot;
+	}
+	return (
+		<span
+			className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs"
+			title={label}
+		>
+			{dot}
+			{/* As wide for both sides, so the names in a list start in line. */}
+			<span aria-hidden="true" className="min-w-[2.2em]">
+				{SIDE_LABEL[side]}
+			</span>
+			<span className="sr-only">{label}</span>
+		</span>
 	);
 }
 

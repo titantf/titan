@@ -243,6 +243,7 @@ export function EditReportButton({ report }: { report: ReportDetail }) {
 	return (
 		<>
 			<Button
+				className="pointer-coarse:h-11 max-sm:h-11"
 				onClick={() => {
 					setDraft(start);
 					setOpen(true);

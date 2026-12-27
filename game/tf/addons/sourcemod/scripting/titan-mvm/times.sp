@@ -398,7 +398,7 @@ public Action Command_Times(int client, int args)
 {
 	if (client == 0)
 	{
-		ReplyToCommand(client, "%sThe times are a menu in the game.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThe times are a menu in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	Times_Menu(client);

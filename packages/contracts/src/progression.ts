@@ -80,11 +80,26 @@ export interface AvailableContract {
 	tasks: ContractTask[];
 }
 
+/**
+ * A contract the player still holds: active, or finished and not claimed. The
+ * optional fields are absent on answers from before they were added.
+ */
 export interface MyContract {
 	acceptedAt: string | null;
+	/** Finished: its reward waits for a claim. */
 	completed: boolean;
 	contract: { description: string; id: string; name: string } | null;
+	/** ISO time its time limit runs out. */
+	deadline?: string | null;
+	/** ISO time the late fee is charged; null: finished, or it has no late time. */
+	graceEndsAt?: string | null;
 	id: string;
+	/** Contract points so far, of `scoreGoal`. */
+	score?: number;
+	/** 0: its tasks count, each to its own goal. */
+	scoreGoal?: number;
+	status?: "active" | "complete";
+	/** With a `scoreGoal`, the goal of a task is the points it pays per time. */
 	tasks: ContractTask[];
 }
 
@@ -116,6 +131,9 @@ export interface DailyTask {
 	title: string;
 }
 
+/** Robots a player destroys in MvM for one kill of the battle streak (#151). */
+export const ROBOTS_PER_KILL = 10;
+
 /**
  * Days in a row with enough play and kills on titan game servers (#151). A
  * missed UTC day resets it. Not the play streak (`play-streak.ts`), which
@@ -129,7 +147,7 @@ export interface BattleStreak {
 	doneToday: boolean;
 	/** What today pays, or paid when it is done. */
 	gems: number;
-	/** Kills today. */
+	/** Kills today, with `ROBOTS_PER_KILL` robots as one. */
 	kills: number;
 	/** The most a day pays, however long the streak. */
 	maxGems: number;
@@ -240,7 +258,11 @@ export interface BattlepassLevel {
 export interface BattlepassProgressView {
 	level: number;
 	maxSwords: number;
+	/** Of the old campaigns; nothing gives swords on a season's pass. */
 	swords: number;
+	/** Battle pass XP towards the next level. */
+	xp: number;
+	xpPerLevel: number;
 }
 
 export interface BattlepassDetail {

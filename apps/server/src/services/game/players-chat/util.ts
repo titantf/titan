@@ -1,5 +1,6 @@
 // Small helpers shared by the players-chat game services.
 import { GamePlayerSocialModel } from "@hype/db";
+import { cutText } from "@hype/game-contract";
 
 import type { ClientSession, ObjectId } from "../core/types";
 
@@ -49,4 +50,4 @@ const COLOR_TAG_RE = /\{[^{}]{0,32}\}/g;
  * TitanAPI_SanitizeRemoteText and prints it as "%s".
  */
 export const stripGameMarkup = (text: string, max = 255): string =>
-	text.replace(COLOR_TAG_RE, "").replace(CONTROL_RE, "").trim().slice(0, max);
+	cutText(text.replace(COLOR_TAG_RE, "").replace(CONTROL_RE, "").trim(), max);

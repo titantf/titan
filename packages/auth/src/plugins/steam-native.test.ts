@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { APIError } from "better-auth/api";
+import { admin } from "better-auth/plugins/admin";
 
 import { verifyBanToken } from "../lib/ban-token";
 
@@ -45,6 +46,7 @@ function createTestAuth(options: SteamPluginOptions = {}) {
 			verification: [],
 		}),
 		plugins: [
+			admin(),
 			steam({ fetch: steamSays(true), ...options }),
 			nativeRedirectGuard(),
 		],
@@ -193,6 +195,23 @@ describe("native sign-in endings (#832)", () => {
 		expect(told.searchParams.get("state")).toBe("0123456789abcdef");
 	});
 
+	test("a moved account names the reason, not a fault of ours", async () => {
+		const auth = createTestAuth({
+			onSignIn: () => {
+				throw APIError.from("FORBIDDEN", {
+					code: "ACCOUNT_MOVED",
+					message: "This account was moved to another Steam account.",
+				});
+			},
+		});
+		const html = await (await signIn(auth, desktop)).text();
+		expect(html).toContain("<h1>This account was moved</h1>");
+		expect(html).toContain("use that Steam account");
+		expect(html).not.toContain("on our side");
+		const told = new URL(refreshTarget(html));
+		expect(told.searchParams.get("error")).toBe("account_moved");
+	});
+
 	test("the website still gets a plain redirect", async () => {
 		const res = await signIn(createTestAuth({ fetch: steamSays(false) }), {
 			callbackURL: "/",
@@ -231,5 +250,55 @@ describe("native sign-in endings (#832)", () => {
 		const told = new URL(refreshTarget(html));
 		expect(told.searchParams.get("error")).toBe("banned_user");
 		expect(cookiesOf(res)).not.toContain("session_token=");
+	});
+
+	/** The server's own order: the sign-in copies the ban onto the user. */
+	function createBannedAuth(banExpires: Date | null) {
+		const auth: Auth = createTestAuth({
+			onSignIn: ({ user }) => banUser(auth, user.id, banExpires),
+		});
+		return auth;
+	}
+
+	async function banUser(auth: Auth, userId: string, banExpires: Date | null) {
+		const { internalAdapter } = await auth.$context;
+		await internalAdapter.updateUser(userId, { banExpires, banned: true });
+	}
+
+	test("a banned player sees the ban in the browser, before any code", async () => {
+		for (const banExpires of [null, new Date(Date.now() + 3_600_000)]) {
+			for (const callbackURL of [DESKTOP_CALLBACK, "hype://auth"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one sign-in after another
+				const res = await signIn(createBannedAuth(banExpires), {
+					...desktop,
+					callbackURL,
+				});
+				const html = await res.text();
+				expect(html).toContain("<h1>This account is banned</h1>");
+				expect(html).toContain(`href="${BASE}/banned?ban=`);
+				expect(html).toContain("error=banned_user");
+				expect(html).not.toContain("code=");
+			}
+		}
+	});
+
+	test("a ban that has ended does not stop the sign-in", async () => {
+		const auth = createBannedAuth(new Date(Date.now() - 1000));
+		const links = await confirmLinks(await signIn(auth, desktop));
+		const code = new URL(links.go).searchParams.get("code") ?? "";
+		expect((await exchange(auth, code)).status).toBe(200);
+	});
+
+	test("a ban placed after the code was handed out still refuses it", async () => {
+		const auth = createTestAuth();
+		const links = await confirmLinks(await signIn(auth, desktop));
+		const { adapter } = await auth.$context;
+		const [user] = await adapter.findMany<{ id: string }>({ model: "user" });
+		await banUser(auth, user?.id ?? "", null);
+		const code = new URL(links.go).searchParams.get("code") ?? "";
+		const res = await exchange(auth, code);
+		expect(res.status).toBe(403);
+		expect(await res.json()).toMatchObject({ code: "BANNED_USER" });
+		expect(await adapter.findMany({ model: "session" })).toEqual([]);
 	});
 });

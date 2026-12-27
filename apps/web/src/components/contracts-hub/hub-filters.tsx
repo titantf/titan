@@ -11,19 +11,18 @@ import {
 	type HubView,
 } from "@hype/contracts/contracts-hub-view";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FilterChip } from "@/components/site/filter-chip";
 import { FiltersButton } from "@/components/site/filters-button";
 import { PickedChips, type PickedFilter } from "@/components/site/picked-chips";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { isSubmitEnter } from "@/lib/keys";
+import { SearchField, useTypedSearch } from "@/components/site/search-field";
 
 import {
 	FACET_WORDS,
@@ -60,46 +59,27 @@ const SORT_OPTIONS = HUB_SORTS.map((value) => ({
 	value,
 }));
 
-function Chip({
-	pressed,
-	onPress,
+/** A chip with how many contracts it would show; an empty one is dimmed. */
+function CountChip({
 	children,
 	count,
-	label,
+	onClick,
+	pressed,
 }: {
-	pressed: boolean;
-	onPress: () => void;
 	children: ReactNode;
-	count?: number;
-	/** The name for screen readers when the chip shows more than words. */
-	label?: string;
+	count: number;
+	onClick: () => void;
+	pressed: boolean;
 }) {
 	return (
-		<button
-			aria-label={label}
-			aria-pressed={pressed}
-			className={cn(
-				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-medium text-sm outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring sm:px-3",
-				pressed
-					? "bg-primary text-primary-foreground"
-					: "bg-tint text-foreground hover:bg-tint-strong",
-				!pressed && count === 0 && "text-muted-foreground"
-			)}
-			onClick={onPress}
-			type="button"
+		<FilterChip
+			className={cn(!pressed && count === 0 && "text-muted-foreground")}
+			count={count}
+			onClick={onClick}
+			pressed={pressed}
 		>
 			{children}
-			{count === undefined ? null : (
-				<span
-					className={cn(
-						"text-xs tabular-nums",
-						pressed ? "opacity-80" : "text-muted-foreground"
-					)}
-				>
-					{count}
-				</span>
-			)}
-		</button>
+		</FilterChip>
 	);
 }
 
@@ -148,10 +128,10 @@ function FacetGroup({
 			</p>
 			<div className="flex flex-wrap gap-1.5">
 				{values.map((f) => (
-					<Chip
+					<CountChip
 						count={f.count}
 						key={f.value}
-						onPress={() => onChange(toggled(view, facet, f.value))}
+						onClick={() => onChange(toggled(view, facet, f.value))}
 						pressed={(view[facet] as readonly string[]).includes(f.value)}
 					>
 						{facet === "kind" ? (
@@ -162,7 +142,7 @@ function FacetGroup({
 							/>
 						) : null}
 						{facetLabel(facet, f.value)}
-					</Chip>
+					</CountChip>
 				))}
 			</div>
 		</div>
@@ -177,59 +157,15 @@ function SearchBox({
 	q: string;
 	onSearch: (q: string) => void;
 }) {
-	const [text, setText] = useState(q);
-	const settled = useDebouncedValue(text, 300);
-	// The search last sent (or set from outside): only a new settled text
-	// searches, so a change made elsewhere just fills the box.
-	const sent = useRef(q);
-	const search = useRef(onSearch);
-	search.current = onSearch;
-	useEffect(() => {
-		sent.current = q;
-		setText(q);
-	}, [q]);
-	useEffect(() => {
-		if (settled.trim() !== sent.current.trim()) {
-			sent.current = settled;
-			search.current(settled);
-		}
-	}, [settled]);
+	const typed = useTypedSearch(q, onSearch);
 	return (
-		<div className="relative w-full min-w-0 sm:w-auto sm:grow sm:basis-64 xl:max-w-sm">
-			<SearchIcon
-				aria-hidden="true"
-				className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-			/>
-			<Input
-				aria-label="Search contracts"
-				className="h-9 rounded-full pr-8 pl-8"
-				maxLength={100}
-				onChange={(e) => setText(e.target.value)}
-				onKeyDown={(e) => {
-					if (isSubmitEnter(e)) {
-						sent.current = text;
-						onSearch(text);
-					}
-				}}
-				placeholder="Search by name, task, map or mode"
-				type="search"
-				value={text}
-			/>
-			{text ? (
-				<button
-					aria-label="Clear the search"
-					className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
-					onClick={() => {
-						sent.current = "";
-						setText("");
-						onSearch("");
-					}}
-					type="button"
-				>
-					<XIcon aria-hidden="true" className="size-3.5" />
-				</button>
-			) : null}
-		</div>
+		<SearchField
+			{...typed}
+			className="w-full min-w-0 sm:w-auto sm:grow sm:basis-64 xl:max-w-sm"
+			label="Search contracts"
+			maxLength={100}
+			placeholder="Search by name, task, map or mode"
+		/>
 	);
 }
 
@@ -288,15 +224,12 @@ export function HubFilters({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<SearchBox
-					onSearch={(q) => onChange({ ...view, q: q.trim() })}
-					q={view.q}
-				/>
+				<SearchBox onSearch={(q) => onChange({ ...view, q })} q={view.q} />
 				<div className="flex min-w-0 items-center gap-2 max-md:w-full">
 					<div className="min-w-0 max-md:flex-[3]">
 						<OptionSelect<HubSort>
 							aria-label="Sort"
-							className="h-9 rounded-full md:w-44"
+							className="md:w-44"
 							onValueChange={(sort) => onChange({ ...view, sort })}
 							options={SORT_OPTIONS}
 							value={view.sort}
@@ -309,12 +242,12 @@ export function HubFilters({
 					/>
 					<FiltersButton
 						active={sheetOn}
-						className="h-9 shrink-0 rounded-full px-3 md:hidden"
+						className="shrink-0 md:hidden"
 						onClick={() => setSheetOpen(true)}
 					/>
 					<Button
 						aria-expanded={open}
-						className="h-9 rounded-full px-3 max-md:hidden"
+						className="max-md:hidden"
 						onClick={() => setOpen((on) => !on)}
 						variant="outline"
 					>
@@ -338,18 +271,18 @@ export function HubFilters({
 			>
 				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row */}
 				<div aria-label="Type" className="flex flex-wrap gap-1.5" role="group">
-					<Chip
+					<CountChip
 						count={allKinds}
-						onPress={() => onChange({ ...view, kind: [] })}
+						onClick={() => onChange({ ...view, kind: [] })}
 						pressed={view.kind.length === 0}
 					>
 						All
-					</Chip>
+					</CountChip>
 					{kinds.map((f) => (
-						<Chip
+						<CountChip
 							count={f.count}
 							key={f.value}
-							onPress={() => onChange(toggled(view, "kind", f.value))}
+							onClick={() => onChange(toggled(view, "kind", f.value))}
 							pressed={(view.kind as readonly string[]).includes(f.value)}
 						>
 							<span
@@ -358,7 +291,7 @@ export function HubFilters({
 								style={kindVars(f.value as ContractKind)}
 							/>
 							{facetLabel("kind", f.value)}
-						</Chip>
+						</CountChip>
 					))}
 				</div>
 			</div>
@@ -372,14 +305,14 @@ export function HubFilters({
 						role="group"
 					>
 						{statuses.map((f) => (
-							<Chip
+							<CountChip
 								count={f.count}
 								key={f.value}
-								onPress={() => onChange(toggled(view, "status", f.value))}
+								onClick={() => onChange(toggled(view, "status", f.value))}
 								pressed={(view.status as readonly string[]).includes(f.value)}
 							>
 								{STATUS_WORDS[f.value as HubStatus] ?? f.value}
-							</Chip>
+							</CountChip>
 						))}
 					</div>
 				) : null}

@@ -41,6 +41,7 @@ import {
 
 import { asFullSignIn } from "@/lib/full-sign-in";
 import { siteFetch } from "@/lib/platform";
+import { learnServerClock } from "@/lib/server-clock";
 import { withTwoStep } from "@/lib/two-step-confirm";
 
 export {
@@ -153,6 +154,7 @@ async function send<T>(
 		} catch (error) {
 			throw asLostConnection(error);
 		}
+		learnServerClock(res.headers, isMutation(method));
 		return await parseApiResponse<T>(res);
 	};
 	return await withTwoStep(attempt, isMutation(method));

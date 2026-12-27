@@ -17,6 +17,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
+import { chatServerNames, savedServerName } from "../../chat/server-names";
 import { causeSource } from "../item-earned";
 import type { ClientSession, Id } from "./types";
 import type { FoundRow } from "./view";
@@ -94,6 +95,7 @@ async function sourcesOf(
 			serverName?: string | null;
 		}[]
 	>();
+	const names = await chatServerNames();
 	const dropOf = new Map(drops.map((drop) => [drop.serial, drop]));
 	const sources = new Map<string, Source>();
 	for (const entry of first) {
@@ -103,6 +105,7 @@ async function sourcesOf(
 			continue;
 		}
 		const drop = dropOf.get(entry.serial);
+		const server = savedServerName(names, drop?.serverName);
 		const kind =
 			sourceKindOf(drop?.activity) ?? KIND_BY_REF[entry.refType ?? ""];
 		const source =
@@ -111,7 +114,7 @@ async function sourcesOf(
 				? causeSource({
 						earned: { kind },
 						origin: "reward",
-						server: drop?.serverName ? { name: drop.serverName } : null,
+						server: server ? { name: server } : null,
 					})
 				: null);
 		if (source) {

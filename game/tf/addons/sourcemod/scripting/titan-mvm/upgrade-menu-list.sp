@@ -61,3 +61,27 @@ void UpgradeMenu_ParseBlock(KeyValues kv, const char[] block, int group)
 	}
 	kv.GoBack();
 }
+
+/**
+ * "+0.25", "+5", trailing zeros dropped. A step below 0 (reload time, damage taken) shows as "+" too: the
+ * names say what gets better ("reload speed", "bullet resistance"). A step of 0 is a
+ * canteen charge that lets nothing through: "full".
+ */
+void UpgradeMenu_FormatStep(float value, char[] text, int size)
+{
+	if (value == 0.0)
+	{
+		strcopy(text, size, "full");
+		return;
+	}
+	FormatEx(text, size, "+%.3f", FloatAbs(value));
+	int len = strlen(text);
+	while (len > 2 && text[len - 1] == '0')
+	{
+		text[--len] = '\0';
+	}
+	if (text[len - 1] == '.')
+	{
+		text[len - 1] = '\0';
+	}
+}

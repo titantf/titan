@@ -17,6 +17,8 @@ const jobRunSchema = new Schema(
 		/** Duration of the last finished run (ms). */
 		lastDurationMs: { type: Number },
 		lastError: { type: String },
+		/** End of the last failed run; the last run failed if it is lastFinishedAt. */
+		lastErrorAt: { type: Date },
 		lastFinishedAt: { type: Date },
 		lastRunAt: { type: Date },
 		/** Schedule slot of the last cron run (one run per slot across replicas). */
@@ -33,6 +35,10 @@ const jobRunSchema = new Schema(
 		/** How far the job has read its source; the job moves it on success. */
 		position: { type: Date },
 		runCount: { default: 0, type: Number },
+		/** The job's schedule when jobs/late-jobs.ts last looked. */
+		schedule: { type: String },
+		/** Since when, if it changed: no run was due on it before (#2877). */
+		scheduleSince: { type: Date },
 		/** The same as `alerts` for the posts in the staff tickets channel. */
 		staffAlerts: { of: Date, type: Map },
 	},

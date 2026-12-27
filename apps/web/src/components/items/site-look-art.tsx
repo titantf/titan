@@ -1,12 +1,20 @@
 "use client";
 
-import { findFlairItem } from "@hype/contracts/flair-catalog";
+import {
+	type FlairItem,
+	type FlairKind,
+	findFlairItem,
+	themeOfSetItem,
+} from "@hype/contracts/flair-catalog";
+import { lookPicture } from "@hype/contracts/flair-drawing";
+import { flairSlug } from "@hype/contracts/flair-worn";
 import { siteThemeOfItem } from "@hype/contracts/site-themes";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { FlairPicture } from "@/components/flair/flair-preview";
 import { ThemeThumb } from "@/components/flair/theme-scene";
+import { EarlyPicture } from "@/components/site/early-picture";
 import { SiteThemeThumb } from "@/components/site-themes/site-theme-thumb";
 import { useMe } from "@/hooks/use-me";
 
@@ -28,8 +36,43 @@ const FIT = cn(
 const BOX =
 	"@container relative block size-full overflow-hidden [content-visibility:auto]";
 
+/** The file of a theme's look, by night, as the site is dark by default. */
+const THEME_FILE: Partial<Record<FlairKind, string>> = {
+	backdrop: "backdrop-night",
+	banner: "banner-night",
+	frame: "frame",
+	nameplate: "plate-night",
+	theme: "thumb-night",
+};
+
+/** The picture only a style names for this look, if it has one. */
+function stylePicture({ drawing, id, kind }: FlairItem): string | null {
+	if (drawing) {
+		return lookPicture(id);
+	}
+	const siteTheme = siteThemeOfItem(id);
+	if (siteTheme) {
+		return `/site-themes/${siteTheme}.svg`;
+	}
+	const theme = themeOfSetItem(id);
+	const file = THEME_FILE[kind];
+	return theme && file ? `/themes/${flairSlug(theme.id)}/${file}.webp` : null;
+}
+
 /** The picture of a Flair item: the look itself, drawn, as it is worn. */
-export function SiteLookArt({ id, name }: { id: string; name: string }) {
+export function SiteLookArt({
+	id,
+	name,
+	priority = false,
+}: {
+	id: string;
+	name: string;
+	/**
+	 * Above the fold: a style names the picture, so the browser would find it
+	 * late and load it after every script (#3100). Ask for it with the HTML.
+	 */
+	priority?: boolean;
+}) {
 	const { data: me } = useMe();
 	const item = findFlairItem(id);
 	if (!item) {
@@ -59,11 +102,17 @@ export function SiteLookArt({ id, name }: { id: string; name: string }) {
 			</span>
 		);
 	}
-	return name ? (
-		<span aria-label={name} className={BOX} role="img">
-			{art}
-		</span>
-	) : (
-		<span className={BOX}>{art}</span>
+	const early = priority ? stylePicture(item) : null;
+	return (
+		<>
+			{early ? <EarlyPicture src={early} /> : null}
+			{name ? (
+				<span aria-label={name} className={BOX} role="img">
+					{art}
+				</span>
+			) : (
+				<span className={BOX}>{art}</span>
+			)}
+		</>
 	);
 }

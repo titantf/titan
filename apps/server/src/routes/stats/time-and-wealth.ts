@@ -1,4 +1,5 @@
-// The Time played and Richest boards. Mounted on /api/stats/leaderboards by ../stats.ts.
+// The Time played, Richest and Pets boards. Mounted on /api/stats/leaderboards by ../stats.ts.
+import type { PetsLeaderboard } from "@hype/contracts/pets/boards";
 import type {
 	AroundYou,
 	PlaytimeLeaderboard,
@@ -15,6 +16,10 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import {
+	PETS_BOARD_CACHE_MS,
+	readPetBoards,
+} from "../../services/inventory/pets/leaderboard";
 import { BRIEF_STALE_MS, cached } from "../../services/stats/cache";
 import {
 	PLAYTIME_CACHE_MS,
@@ -27,6 +32,7 @@ import {
 	readRichest,
 } from "../../services/stats/richest-leaderboard";
 import {
+	petsResponse,
 	playtimeAroundResponse,
 	playtimeQuery,
 	playtimeResponse,
@@ -123,6 +129,35 @@ export const timeAndWealthRoutes = new Hono<AppEnv>()
 					const board = await readRichest();
 					await withNameTags(board.items);
 					return board;
+				}
+			);
+			publicCache(c);
+			return c.json(body);
+		}
+	)
+	/** GET /pets: the three pet boards (#2592). */
+	.get(
+		"/pets",
+		describe({
+			description:
+				"The highest pet, the most species found and the rarest pet, one row a player on each board. Players with a private profile or a private inventory are left out, and so are pets inside a present. Worked out once an hour.",
+			response: petsResponse,
+			summary: "Pet boards (top 25 each)",
+			tags: ["stats"],
+		}),
+		async (c) => {
+			const body: PetsLeaderboard = await cached(
+				"lb:pets",
+				PETS_BOARD_CACHE_MS,
+				async () => {
+					// Worked out by the pets-board job (jobs/pkg-stats.ts).
+					const boards = await readPetBoards();
+					await withNameTags([
+						...boards.level,
+						...boards.rarest,
+						...boards.species,
+					]);
+					return boards;
 				}
 			);
 			publicCache(c);

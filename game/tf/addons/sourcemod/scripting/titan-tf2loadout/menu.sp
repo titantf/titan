@@ -6,7 +6,7 @@
 #define TF2L_MENU_OWN "-"
 #define TF2L_MENU_MAKE "+"
 #define TF2L_MENU_RANDOM "?"
-#define TF2L_MENU_PAGE "/loadout/builder"
+#define TF2L_MENU_PAGE "/loadout"
 
 /* The class each player's open list is for. */
 static int s_iMenuClass[MAXPLAYERS + 1];
@@ -41,11 +41,11 @@ public Action Command_Tf2Loadout(int client, int args)
 	}
 	else
 	{
-		if (off == PvpOff_Mode || off == PvpOff_Match || off == PvpOff_Event)
+		char refused[192];
+		Tf2L_RefusedText(off, refused, sizeof(refused));
+		if (refused[0] != '\0')
 		{
-			char reason[64];
-			Pvp_Reason(off, reason, sizeof(reason));
-			Titan_PrintToChat(client, "You get the hats and taunts of a TF2 loadout here, not its weapons: %s.", reason);
+			Titan_PrintToChat(client, "%s", refused);
 		}
 		s_iMenuClass[client] = classType;
 		Menu_Request(client, false);

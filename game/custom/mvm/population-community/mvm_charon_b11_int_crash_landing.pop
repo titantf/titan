@@ -197,7 +197,6 @@ population
 			ClassIcon soldier_mangler_v2
 			Health 3800
 			//Item	"parasite hat"
-			Item	"The Cow Mangler 5000"
 			EventChangeAttributes
 			{
 				Default
@@ -208,6 +207,7 @@ population
 					Tag bot_gatebot 				// having these will cause bots to run towards gates
 
 					Item "MvM GateBot Light Soldier"
+					Item "The Cow Mangler 5000"
 					Tag bot_giant
 					Skill Expert
 					WeaponRestrictions PrimaryOnly
@@ -224,6 +224,7 @@ population
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Soldier"
+					Item "The Cow Mangler 5000"
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Soldier"
@@ -453,7 +454,6 @@ population
 			Name	"Alien Bison Soldier"
 			Class Soldier
 			ClassIcon	soldier_bison_b
-			Item	"The Righteous Bison"
 			Item	"Shoestring Budget"
 			Item	"Steel Pipes"
 			EventChangeAttributes
@@ -466,12 +466,14 @@ population
 					Tag bot_gatebot 				// having these will cause bots to run towards gates
 
 					Item "MvM GateBot Light Soldier"
+					Item "The Righteous Bison"
 					Skill Normal
 					WeaponRestrictions	SecondaryOnly
 				}
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Soldier"
+					Item "The Righteous Bison"
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Soldier"
@@ -599,7 +601,6 @@ population
 			Name "Giant Tomislav Xenomorph"
 			Health 5000
 			ClassIcon heavy_accurate_lite
-			Item	"Tomislav"
 			//Item	"The Xeno Suit"
 			Item	"the alien cranium"
 			Item	"the biomech backpack"
@@ -613,6 +614,7 @@ population
 					Tag bot_gatebot 				// having these will cause bots to run towards gates
 
 					Item "MvM GateBot Light Heavy"
+					Item "Tomislav"
 					Skill Expert
 					WeaponRestrictions PrimaryOnly
 					MaxVisionRange 1200
@@ -634,6 +636,7 @@ population
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Heavy"
+					Item "Tomislav"
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Heavy"
@@ -646,7 +649,7 @@ population
 					Tag bot_giant
 					ItemAttributes
 					{
-						ItemName "Deflector"
+						ItemName "Tomislav"
 						"damage bonus"	1.25 // -0.25 copied from base mighty heavy
 					}
 					CharacterAttributes

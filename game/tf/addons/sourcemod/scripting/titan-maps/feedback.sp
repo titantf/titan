@@ -14,6 +14,7 @@ public Action Command_Feedback(int client, int args)
 {
 	if (!Maps_IsHuman(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Players send map feedback in the game.");
 		return Plugin_Handled;
 	}
 	char text[FEEDBACK_TEXT_LEN];

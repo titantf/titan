@@ -7,10 +7,11 @@
 // a lost wave takes back like the cash robots drop.
 // 1.2.1: that same command runs every 10 s and said "No matching clients were found." each time while the
 // server was empty, about 350 lines an hour in the log (titantf/titan#1580). It is silent now.
+// 1.2.2: what staff do in game goes to the staff log (LogAction), and they get an answer.
 #pragma semicolon 1
 #include <sourcemod>
 
-#define PLUGIN_VERSION "1.2.1"
+#define PLUGIN_VERSION "1.2.2"
 
 native bool:TitanMvm_GiveCash(client, amount);
 
@@ -90,7 +91,9 @@ public Action:Command_SetCash(client, args)
 	for(new i = 0; i < target_count; i++)
 	{
 		GiveCash(target_list[i], (iCash < 0 ? 0 : iCash) - GetCash(target_list[i]));
+		if(client > 0) LogAction(client, target_list[i], "\"%L\" set the cash of \"%L\" to %d", client, target_list[i], iCash < 0 ? 0 : iCash);
 	}
+	if(client > 0) ReplyToCommand(client, "Cash set to %d. Players: %d.", iCash < 0 ? 0 : iCash, target_count);
 	return Plugin_Handled;
 }
 
@@ -119,7 +122,9 @@ public Action:Command_AddCash(client, args)
 	{
 		if(client == 0 && strTarget[0] == '@') SetCash(target_list[i], GetCash(target_list[i])+iCash);
 		else GiveCash(target_list[i], iCash);
+		if(client > 0) LogAction(client, target_list[i], "\"%L\" gave %d cash to \"%L\"", client, iCash, target_list[i]);
 	}
+	if(client > 0) ReplyToCommand(client, "Cash added: %d. Players: %d.", iCash, target_count);
 	return Plugin_Handled;
 }
 
@@ -145,7 +150,9 @@ public Action:Command_RemoveCash(client, args)
 	for(new i = 0; i < target_count; i++)
 	{
 		GiveCash(target_list[i], -iCash);
+		if(client > 0) LogAction(client, target_list[i], "\"%L\" took %d cash from \"%L\"", client, iCash, target_list[i]);
 	}
+	if(client > 0) ReplyToCommand(client, "Cash removed: %d. Players: %d.", iCash, target_count);
 	return Plugin_Handled;
 }
 

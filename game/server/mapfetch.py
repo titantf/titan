@@ -455,7 +455,19 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
+def leave_root():
+    """Started by hand as root: go on as the owner of maps/, or the game's own helper can't write our files (#2941)."""
+    if not hasattr(os, "geteuid") or os.geteuid() != 0 or not os.path.isdir(MAPS):
+        return
+    owner = os.stat(MAPS)
+    if owner.st_uid:
+        os.setgroups([])
+        os.setgid(owner.st_gid)
+        os.setuid(owner.st_uid)
+
+
 def main(argv):
+    leave_root()
     cmd = argv[1] if len(argv) > 1 else "status"
     if cmd == "serve":
         os.makedirs(MAPS, exist_ok=True)

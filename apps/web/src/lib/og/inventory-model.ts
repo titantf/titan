@@ -23,7 +23,6 @@ import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { formatCredits } from "@/lib/format";
 import { describe } from "@/lib/seo";
 import { listOf } from "@/lib/seo-schema-content";
-import { isFullProfile, type ProfileRead } from "@/lib/seo-schema-social";
 
 import type { DetailArt, DetailCardModel, DetailItem } from "./detail-card";
 import { GRID_MAX } from "./detail-layout";
@@ -31,7 +30,7 @@ import { cardRead } from "./read";
 import { clampText, countOf, formatCount } from "./text";
 
 /** Seconds a read is reused: short, a player can go private at any time. */
-const PRIVACY_REVALIDATE = 300;
+export const PRIVACY_REVALIDATE = 300;
 /** Stacks of the same item in one read, the most the API sends. */
 const STACKS_READ = 500;
 /** Reads at most to add up a value: 2,500 different items with a price. */
@@ -46,10 +45,9 @@ const FACTS_MAX = 3;
 /** Longest name an alt text or a line of the card carries. */
 const NAME_MAX = 60;
 
-/** The signed-out answers that say whether a player's items may be shown. */
+/** The signed-out answer that says whether a player is banned. */
 export interface OwnerReads {
 	bans: PlayerBanHistory | null;
-	profile: ProfileRead | null;
 }
 
 /** A player's name without colour codes, for titles and cards. */
@@ -59,33 +57,33 @@ export const ownerName = (owner: InventoryOwner): string =>
 /**
  * True when a signed-out visitor may see this player's items: the inventory
  * and the profile are public and no site-wide ban is in force. A read that
- * failed counts as no.
+ * failed counts as no, and so does an answer without `privateProfile` (an API
+ * from before it had one).
  */
 export function isOpenOwner(
 	owner: InventoryOwner,
-	{ bans, profile }: OwnerReads
+	{ bans }: OwnerReads
 ): boolean {
-	if (owner.privateInventory || !(bans && profile)) {
-		return false;
-	}
-	if (!isFullProfile(profile) || profile.isPrivate) {
+	if (owner.privateInventory || owner.privateProfile !== false || !bans) {
 		return false;
 	}
 	return !bans.items.some((ban) => ban.allServers && ban.status === "active");
 }
 
-async function readOwner({ steamId }: InventoryOwner): Promise<OwnerReads> {
-	const path = `/api/social/profiles/${encodeURIComponent(steamId)}`;
-	const [bans, profile] = await Promise.all([
-		cardRead<PlayerBanHistory>(`${path}/bans`, PRIVACY_REVALIDATE),
-		cardRead<ProfileRead>(path, PRIVACY_REVALIDATE),
-	]);
-	return { bans, profile };
+export async function readOwner({
+	steamId,
+}: InventoryOwner): Promise<OwnerReads> {
+	const bans = await cardRead<PlayerBanHistory>(
+		`/api/social/profiles/${encodeURIComponent(steamId)}/bans`,
+		PRIVACY_REVALIDATE
+	);
+	return { bans };
 }
 
-/** `isOpenOwner` with its reads, for the pages' search text. */
+/** `isOpenOwner` with its read, for the pages' search text. */
 export const ownerIsOpen = async (owner: InventoryOwner): Promise<boolean> =>
-	!owner.privateInventory && isOpenOwner(owner, await readOwner(owner));
+	!(owner.privateInventory || owner.privateProfile) &&
+	isOpenOwner(owner, await readOwner(owner));
 
 const rankOf = (quality: string): number => {
 	const known = normalizeQuality(quality);
@@ -301,7 +299,7 @@ export function inventoryDescription({
 }
 
 /** The segment as the page reads it; null for "me" and what no key can be. */
-function userKey(segment: string | undefined): string | null {
+export function userKey(segment: string | undefined): string | null {
 	let key = segment ?? "";
 	try {
 		key = decodeURIComponent(key);

@@ -332,5 +332,8 @@ export const STORE_USE_COOLDOWN_SECONDS = 5;
  */
 export const CONSUME_MAX_LATENCY_MS = 24 * 3_600_000;
 
-/** `store.consume.undelivered` must arrive within this many seconds of the consume. */
-export const UNDELIVERED_WINDOW_SECONDS = 120;
+/**
+ * `store.consume.undelivered` must arrive within this many seconds of the consume.
+ * After an outage the plugin can learn late that a use counted, so this is as long as a consume may take.
+ */
+export const UNDELIVERED_WINDOW_SECONDS = CONSUME_MAX_LATENCY_MS / 1000;

@@ -6,9 +6,9 @@ import type { ReactNode } from "react";
 
 /*
  * The parts of a filter bar, shared by the market and the campaign contracts
- * (#1686): a labelled field, a select with a count beside each value, a chip
- * that is on or off, and the sort select. They hold no state: the page keeps
- * the filters and says what changed.
+ * (#1686): a labelled field, a select with a count beside each value and the
+ * sort select; the chip that is on or off is in filter-chip.tsx. They hold no
+ * state: the page keeps the filters and says what changed.
  */
 
 /** One value of a filter and how many rows it would show. */
@@ -85,32 +85,6 @@ export function FacetSelect({
 			]}
 			value={value}
 		/>
-	);
-}
-
-const CHIP =
-	"inline-flex h-8 items-center rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
-const CHIP_ON = "bg-foreground font-medium text-background";
-const CHIP_OFF = "bg-tint text-foreground hover:bg-tint-strong";
-
-export function FilterChip({
-	pressed,
-	onClick,
-	children,
-}: {
-	pressed: boolean;
-	onClick: () => void;
-	children: ReactNode;
-}) {
-	return (
-		<button
-			aria-pressed={pressed}
-			className={cn(CHIP, pressed ? CHIP_ON : CHIP_OFF)}
-			onClick={onClick}
-			type="button"
-		>
-			{children}
-		</button>
 	);
 }
 

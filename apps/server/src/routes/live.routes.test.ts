@@ -420,6 +420,28 @@ describe("resume", () => {
 		}
 	});
 
+	test("?age= tells a page what changed since it began to load", async () => {
+		const began = performance.now();
+		const head = liveHub().head();
+		const missed = await insertCoinflip();
+		await until(() => liveHub().head() > head, 5000, "the missed change");
+		const age = Math.ceil(performance.now() - began);
+		const stream = await open(null, `?age=${age}`);
+		expect((await stream.ready()).resumed).toBe(true);
+		await until(() => stream.hints().length > 0, 5000, "replayed hint");
+		expect(stream.hints()).toContainEqual({ id: missed, topic: "coinflips" });
+	});
+
+	test("an age that is no age is refused", async () => {
+		for (const age of ["-1", "1.5", "60001", "soon"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request after another
+			const res = await app.request(`/api/live?age=${age}`, {
+				headers: { "x-real-ip": nextIp() },
+			});
+			expect(res.status).toBe(400);
+		}
+	});
+
 	test("an over-long cursor is refused before anything opens", async () => {
 		const res = await app.request(`/api/live?live=${"a".repeat(65)}`, {
 			headers: { "x-real-ip": nextIp() },

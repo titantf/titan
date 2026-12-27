@@ -58,7 +58,11 @@ export function NoticeSettingsSection({
 	};
 	return (
 		<>
-			<SectionTitle className="mt-6" id="settings-notices">
+			<SectionTitle
+				className="mt-6"
+				group="Notifications"
+				id="settings-notices"
+			>
 				Notifications
 			</SectionTitle>
 			<Row

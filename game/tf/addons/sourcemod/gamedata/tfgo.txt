@@ -273,7 +273,7 @@
 				"linux"
 				{
 					"signature"	"CTFPlayer::PickupWeaponFromOther"
-					"offset"	"333" // 0x14D
+					"offset"	"376" // 0x178
 				}
 				"windows"
 				{
@@ -286,7 +286,7 @@
 				"linux"
 				{
 					"signature"	"CFuncRespawnRoom::RespawnRoomTouch"
-					"offset"	"168"	// 0xA8
+					"offset"	"196"	// 0xC4
 				}
 				"windows"
 				{
@@ -299,7 +299,7 @@
 				"linux"
 				{
 					"signature"	"CCaptureFlag::FlagTouch"
-					"offset"	"498"	// 0x1F2
+					"offset"	"592"	// 0x250
 				}
 				"windows"
 				{
@@ -322,7 +322,7 @@
 			}
 			"Patch_FlagTouch"
 			{
-				"linux"		"\x90\x90\x90\x90"
+				"linux"		"\x90\x90\x90\x90\x90\x90\x90\x90"
 				"windows"	"\x90\x90\x90\x90"
 			}
 		} 

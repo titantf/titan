@@ -3,6 +3,7 @@ export const PETS_READS: readonly string[] = [
 	"GET /api/pets",
 	"GET /api/pets/:id",
 	"GET /api/pets/:id/partners",
+	"GET /api/pets/book/:user",
 	"GET /api/pets/breeding",
 	"GET /api/pets/breeding/odds",
 	"GET /api/pets/family/:serial",

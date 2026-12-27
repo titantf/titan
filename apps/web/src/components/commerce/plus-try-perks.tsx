@@ -41,7 +41,7 @@ export function PerkList({
 	return (
 		<nav
 			aria-label="Perks to try"
-			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0"
+			className="-mx-1 -mt-1 flex gap-1.5 overflow-x-auto p-1 lg:mx-0 lg:mt-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0 lg:pt-0"
 		>
 			{TRY_GROUPS.map((group) => (
 				<div className="contents lg:block lg:space-y-1" key={group.title}>

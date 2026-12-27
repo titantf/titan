@@ -116,6 +116,8 @@ export const adminXpDiscordModSweep = defineJob({
  */
 export const discordBanSync = defineJob({
 	name: "admin-discord-ban-sync",
+	partFailed:
+		"Some bans or unbans did not get from the website to Discord, or from Discord to the website. It tries each again after an hour.",
 	async run(ctx) {
 		const result = await syncDiscordBans({
 			maxDiscordWrites: 20,

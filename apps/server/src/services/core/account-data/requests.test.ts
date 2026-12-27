@@ -427,6 +427,7 @@ describe("policy", () => {
 		expect(mode.get("ledger_entries")).toBe("keep");
 		expect(mode.get("bans")).toBe("keep");
 		expect(mode.get("shadow_bans")).toBe("keep");
+		expect(mode.get("anticheat_detections")).toBe("keep");
 		expect(mode.get("account_deletions")).toBe("keep");
 		expect(mode.get("notifications")).toBe("delete");
 		expect(mode.get("forum_threads")).toBe("anonymise");
@@ -440,6 +441,10 @@ describe("policy", () => {
 
 	test("the export never tells a player about a shadow ban (#261)", () => {
 		expect(EXPORT_SKIP.has("shadow_bans")).toBe(true);
+	});
+
+	test("nor what the anti-cheat saw (#2911)", () => {
+		expect(EXPORT_SKIP.has("anticheat_detections")).toBe(true);
 	});
 });
 

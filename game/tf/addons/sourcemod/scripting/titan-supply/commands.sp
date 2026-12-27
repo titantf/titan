@@ -30,6 +30,32 @@ static bool Commands_InGame(int client)
 	return true;
 }
 
+/** In game, and the server has room for one more entity: without it the spawners do nothing. */
+static bool Commands_CanSpawn(int client)
+{
+	if (!Commands_InGame(client))
+	{
+		return false;
+	}
+	if (!Titan_CanSpawnEntity())
+	{
+		Commands_NoRoom(client);
+		return false;
+	}
+	return true;
+}
+
+static void Commands_NoRoom(int client)
+{
+	Titan_PrintToChat(client, "There is no room for more entities on this server right now.");
+}
+
+/** The staff log of the website reads LogAction lines (titan-admin/log.sp). */
+static void Commands_Log(int client, const char[] what)
+{
+	LogAction(client, -1, "\"%L\" spawned %s", client, what);
+}
+
 static bool Commands_NotFarm(int client)
 {
 	if (Util_IsFarmMode())
@@ -42,63 +68,76 @@ static bool Commands_NotFarm(int client)
 
 public Action Command_SupplyDrop(int client, int args)
 {
-	if (Commands_InGame(client) && Commands_NotFarm(client))
+	if (Commands_CanSpawn(client) && Commands_NotFarm(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
-		SupplyDrop_Launch(pos, "admin");
+		if (SupplyDrop_Launch(pos, "admin"))
+		{
+			Commands_Log(client, "a supply drop");
+		}
+		else
+		{
+			Commands_NoRoom(client);
+		}
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_Vault(int client, int args)
 {
-	if (Commands_InGame(client) && Commands_NotFarm(client))
+	if (Commands_CanSpawn(client) && Commands_NotFarm(client))
 	{
 		GetClientAbsOrigin(client, g_flPosVault);
 		Vault_Create(g_flPosVault);
+		Commands_Log(client, "a vault");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SupplyChest(int client, int args)
 {
-	if (Commands_InGame(client) && Commands_NotFarm(client))
+	if (Commands_CanSpawn(client) && Commands_NotFarm(client))
 	{
 		GetClientAbsOrigin(client, g_flPosSupplyChest[0]);
 		CreateTimer(0.1, Timer_SpawnSupplyChest, true);
+		Commands_Log(client, "supply chests");
 	}
 	return Plugin_Handled;
 }
 
-static void Commands_Container(int client, int type)
+static void Commands_Container(int client, int type, const char[] what)
 {
-	if (Commands_InGame(client) && Commands_NotFarm(client))
+	if (Commands_CanSpawn(client) && Commands_NotFarm(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
-		if (!Container_Create(type, pos))
+		if (Container_Create(type, pos))
 		{
-			Titan_PrintToChat(client, "There is no room for more entities on this server right now.");
+			Commands_Log(client, what);
+		}
+		else
+		{
+			Commands_NoRoom(client);
 		}
 	}
 }
 
 public Action Command_TrashBag(int client, int args)
 {
-	Commands_Container(client, CONTAINER_TRASHBAG);
+	Commands_Container(client, CONTAINER_TRASHBAG, "a trash bag");
 	return Plugin_Handled;
 }
 
 public Action Command_CardboardBox(int client, int args)
 {
-	Commands_Container(client, CONTAINER_CARDBOARDBOX);
+	Commands_Container(client, CONTAINER_CARDBOARDBOX, "a cardboard box");
 	return Plugin_Handled;
 }
 
 public Action Command_SupplyFaucet(int client, int args)
 {
-	if (!Commands_InGame(client) || !Commands_NotFarm(client))
+	if (!Commands_CanSpawn(client) || !Commands_NotFarm(client))
 	{
 		return Plugin_Handled;
 	}
@@ -113,81 +152,89 @@ public Action Command_SupplyFaucet(int client, int args)
 	}
 	GetClientAbsOrigin(client, g_flPosFaucet);
 	CreateTimer(0.1, Timer_SpawnFaucet, tier >= 0 ? tier + 2 : 1);
+	Commands_Log(client, "a supply faucet");
 	return Plugin_Handled;
 }
 
 public Action Command_ItemDrop(int client, int args)
 {
-	if (Commands_InGame(client) && Commands_NotFarm(client))
+	if (Commands_CanSpawn(client) && Commands_NotFarm(client))
 	{
 		GetClientAbsOrigin(client, g_flPosItemDrop[0]);
 		ItemDrop_Spawn(g_flPosItemDrop[0]);
+		Commands_Log(client, "an item drop");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnGems(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		Floor_SpawnGems(pos, GetRandomInt(5, 10), SOURCE_DROP);
+		Commands_Log(client, "gems");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnGold(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		Floor_SpawnGold(pos, GetRandomInt(5, 20), 100.0);
+		Commands_Log(client, "gold");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnBadges(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		Floor_SpawnBadges(pos, GetRandomInt(5, 10), SOURCE_DROP);
+		Commands_Log(client, "XP badges");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnXp(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		pos[2] += 15.0;
 		Floor_SpawnXpVial(pos, SOURCE_DROP);
+		Commands_Log(client, "an XP vial");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnOddities(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		GetClientAbsOrigin(client, g_flPosOddity[0]);
 		Oddity_SpawnRandom();
+		Commands_Log(client, "oddities");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_SpawnCrumpkins(int client, int args)
 {
-	if (Commands_InGame(client))
+	if (Commands_CanSpawn(client))
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		Floor_SpawnCrumpkins(pos, GetRandomInt(5, 10));
+		Commands_Log(client, "crumpkins");
 	}
 	return Plugin_Handled;
 }
@@ -212,6 +259,7 @@ static void Commands_Destroy(int client, const char[] prefix, const char[] what)
 		return;
 	}
 	SDKHooks_TakeDamage(target, client, client, 9999999.0);
+	LogAction(client, -1, "\"%L\" destroyed a %s", client, what);
 	Titan_PrintToChat(client, "The %s was destroyed.", what);
 }
 

@@ -12,6 +12,7 @@ import {
 import { tf2StatRange } from "@hype/contracts/stats/item-stats";
 
 import { WEAPON_POOL } from "./pool";
+import { ROBOT_NAMES } from "./robots";
 import { rangeOf } from "./roll";
 import { ROLL_STATS, type RollStat } from "./stats";
 
@@ -74,6 +75,7 @@ export function chestWeaponOdds(
 	return {
 		badChancePct: settings.badChancePct,
 		chancePct: weapons.chancePct,
+		robots: [...ROBOT_NAMES],
 		stats: ROLL_STATS.flatMap((stat) => {
 			const { best, worst } = widest(stat, settings.ranges);
 			const line = tf2StatRange(stat.id, worst, best);

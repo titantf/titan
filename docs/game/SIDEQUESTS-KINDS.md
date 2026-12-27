@@ -96,7 +96,8 @@ vote, a boss fight, setup or another contract.
 ## Open items
 
 - **Civilian model** (decided 19 Dec 2026, #865): the Titan content pack's Civilian, offered
-  as a download with its skins. A server without the model file skips escort.
+  as a download with its skins on one map in 4 (titantf/titan#1690). The other maps, and a
+  server without the model file, skip escort.
 - The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
   server.
 - `giant`, `money` and `buster` are untested on a live server: the order of the Sentry

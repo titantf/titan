@@ -221,6 +221,19 @@ describe("global search sections", () => {
 });
 
 describe("DTOs", () => {
+	test("a party's notification says which party, and nothing else of it", () => {
+		const n = toNotificationDto(
+			{
+				_id: new ObjectId(),
+				payload: { href: "/servers#party", partyId: "p1", secret: "x" },
+				type: "party.invite",
+			},
+			"/servers#party"
+		);
+		expect(n.partyId).toBe("p1");
+		expect(n).not.toHaveProperty("payload");
+	});
+
 	test("notification and profile DTOs never expose _id/__v", () => {
 		const n = toNotificationDto(
 			{
@@ -236,6 +249,7 @@ describe("DTOs", () => {
 		expect(Object.keys(n)).not.toContain("_id");
 		expect(Object.keys(n)).not.toContain("recipientId");
 		expect(n.href).toBe("/x");
+		expect(n).not.toHaveProperty("partyId");
 		const p = toMeProfileDto({
 			__v: 0,
 			_id: new ObjectId(),

@@ -270,6 +270,30 @@ export async function census(): Promise<Map<string, string>> {
 	return where;
 }
 
+/**
+ * Make the wrapped gift of `giver` impossible to move, delivered or sent back:
+ * another player's row already has the id of its first item. Call the answer
+ * to take that row away.
+ */
+export async function holdUp(giver: SantaActor): Promise<() => Promise<void>> {
+	const parcel = await SecretSantaParcelModel.findOne({
+		santaId: giver.userId,
+		state: "wrapped",
+	}).lean();
+	const _id = parcel?.items[0]?.inventoryItemId;
+	if (!_id) {
+		throw new Error("no wrapped gift");
+	}
+	await InventoryItemModel.create({
+		_id,
+		itemId: await makeItem(),
+		userId: new mongoose.Types.ObjectId(),
+	});
+	return async () => {
+		await InventoryItemModel.deleteOne({ _id });
+	};
+}
+
 /** The inventory row ids a player holds now. */
 export async function inventoryOf(player: SantaActor): Promise<string[]> {
 	const rows = await InventoryItemModel.find(

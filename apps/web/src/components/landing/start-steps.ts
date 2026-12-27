@@ -9,7 +9,7 @@ export const START_STEPS = [
 		title: "Sign in with Steam",
 	},
 	{
-		text: "Use the live server list, or enter titan into the tag field of the community server browser in Team Fortress 2.",
+		text: "You need Team Fortress 2 on a computer; it is free on Steam. Then use the live server list, or enter titan into the tag field of the community server browser in the game.",
 		title: "Find a server",
 	},
 	{

@@ -10,6 +10,8 @@
 #define TITAN_HUD_TOP_Y 0.18
 /** News for a few seconds under that, two lines: level-ups, the Team Contract, a wait for the server, a REM. */
 #define TITAN_HUD_NEWS_Y 0.30
+/** One line right under the news: a new tank's health, which comes while a level-up or a breakthrough shows. */
+#define TITAN_HUD_TANK_Y 0.38
 /**
  * The name of the custom weapon a player switches to (titan/weapon-name, #1661): one place per kind of map, whatever
  * its length. In Mann vs. Machine right above the health and the ammo. Other maps have

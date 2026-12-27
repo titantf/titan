@@ -4,8 +4,8 @@
 // salted hashes (`ipbans` server section, cached on disk, so it also works
 // while the API is down). A banned address is refused in `OnClientConnect`,
 // and players already in game are checked on every bootstrap. A ban made on
-// this server counts at once: its address (and the SteamID64 of a StAC ban)
-// is kept in memory until a later bootstrap or snapshot carries it (at most
+// this server counts at once: its address (and the SteamID64 of a StAC ban, or
+// of a staff ban the website has not answered yet) is kept in memory until a later bootstrap or snapshot carries it (at most
 // 7 minutes after the website accepted it, while the API is online).
 //
 // Mirroring: an admin's `sm_banip` becomes `admin.ban {withIp}` when the

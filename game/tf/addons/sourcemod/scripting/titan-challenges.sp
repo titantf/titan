@@ -52,6 +52,7 @@
 #include <titan/menu>
 #include <titan/search>
 #include <titan/common/wrap>
+#include <titan/common/fit>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

@@ -29,7 +29,7 @@ import {
 	notifyAppellant,
 	writeAppealMessage,
 } from "../support/ban-appeal-store";
-import { lockAppellant, openAppealOf } from "../support/ban-appeals";
+import { APPEAL_TX, lockAppellant, openAppealOf } from "../support/ban-appeals";
 import { alertStaff, DISCORD_COLORS } from "../support/discord";
 import { type AppealStaff, appealTarget, viewerOf } from "./ban-appeal-powers";
 import { getBanAppeal, loadAppeal } from "./ban-appeals";
@@ -96,7 +96,7 @@ export async function addBanAppeal(
 			{ session }
 		);
 		return created.number;
-	});
+	}, APPEAL_TX);
 	alertStaff({
 		color: DISCORD_COLORS.created,
 		path: adminAppealHref(number),
@@ -182,7 +182,7 @@ export async function updateBanAppeal(
 			`edited ban appeal #${number} of ${appealTarget(appeal).label}: ${did.join(", ")}`,
 			{ session }
 		);
-	});
+	}, APPEAL_TX);
 	return await getBanAppeal(number, viewerOf(actor), now);
 }
 

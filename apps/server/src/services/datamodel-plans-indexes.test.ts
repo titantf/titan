@@ -11,8 +11,10 @@ import {
 	GameEventModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
+	MapDayModel,
 	MvmWaveModel,
 	NovusWaveModel,
+	ProfileModel,
 } from "@hype/db";
 
 import {
@@ -31,6 +33,8 @@ import {
 } from "./datamodel-plans.fixtures";
 import { compactEvents } from "./game/core/audit";
 import { ownedCounts } from "./inventory/queries";
+import { openHolders } from "./item-catalog/owners";
+import { loadOldPlay } from "./maps/play-totals";
 import { dodgeballLeaderboard } from "./stats/leaderboards";
 
 setupPlanDatabase("indexes", [
@@ -45,6 +49,12 @@ setupPlanDatabase("indexes", [
  * scan, sort or extra row fails every time.
  */
 const MEASURE_AGAIN = { retry: 2 };
+
+/**
+ * How many holders one read asks about: MongoDB's profile keeps no filter of a
+ * read above 50 KB (3,000 ids), and then no check finds that read.
+ */
+const HOLDERS = 1000;
 
 describe("partial and userId-prefixed indexes", () => {
 	test(
@@ -76,6 +86,31 @@ describe("partial and userId-prefixed indexes", () => {
 	);
 
 	test(
+		"the first servers' play is summed from its index, not from every map day",
+		async () => {
+			await MapDayModel.collection.deleteMany({});
+			await raw(MapDayModel, (i) => ({
+				day: `2024-01-${String((i % 20) + 10)}`,
+				kills: i,
+				mapName: `map_${Math.floor(i / 20)}`,
+				// One map in ten was played on the first servers.
+				sampleSeconds: Math.floor(i / 20) % 10 === 0 ? 60 : 0,
+			}));
+			const ops = await profiledReads(async () => {
+				const old = await loadOldPlay();
+				expect(old.size).toBe(N / 200);
+				expect(old.get("map_10")).toEqual({
+					from: "2024-01-10",
+					seconds: 1200,
+					to: "2024-01-29",
+				});
+			});
+			expectIndexed(ops, "map_days", 0);
+		},
+		MEASURE_AGAIN
+	);
+
+	test(
 		"hasHadPlus probes promotion_claims by userId",
 		async () => {
 			const ops = await profiledReads(async () => {
@@ -97,6 +132,34 @@ describe("partial and userId-prefixed indexes", () => {
 				expect(rows[0]?.s1.skillRating).toBe(N - 50);
 			});
 			expectIndexed(ops, "profiles", 25);
+		},
+		MEASURE_AGAIN
+	);
+
+	test(
+		"an item's owners are told open from private without opening a profile",
+		async () => {
+			const all = await ProfileModel.find({}, { userId: 1 })
+				.sort({ _id: 1 })
+				.limit(HOLDERS)
+				.lean<{ userId: ReturnType<typeof oid> }[]>();
+			const holders = all.map(({ userId }) => ({ _id: userId }));
+			const [noItems, noProfile] = holders.map(({ _id }) => _id);
+			await ProfileModel.collection.updateOne(
+				{ userId: noItems },
+				{ $set: { "settings.privateInventory": true } }
+			);
+			await ProfileModel.collection.updateOne(
+				{ userId: noProfile },
+				{ $set: { "settings.privateProfile": true } }
+			);
+			const ops = await profiledReads(async () => {
+				const open = await openHolders(holders);
+				expect(open.size).toBe(HOLDERS - 2);
+				expect(open.has(String(noItems))).toBe(false);
+				expect(open.has(String(noProfile))).toBe(false);
+			});
+			expectIndexed(ops, "profiles", 0);
 		},
 		MEASURE_AGAIN
 	);

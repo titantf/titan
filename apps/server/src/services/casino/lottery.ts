@@ -2,6 +2,7 @@
 // opening rounds, the weekly draw and the lucky-coin reset. Ticket purchases / contributions live in lottery-play.ts,
 // read models in lottery-reads.ts.
 import {
+	LedgerEntryModel,
 	type Lottery,
 	LotteryItemModel,
 	LotteryModel,
@@ -19,6 +20,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { formatUtcDateTime } from "@hype/db/lib/utc-week";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
+import { logEvent } from "../../lib/request-log";
 import { returnHeldCoins } from "../coinflip/return-held-coins";
 import {
 	ACTIVITY_TYPES,
@@ -253,15 +255,40 @@ async function drawLottery(
 	});
 }
 
+/** Coins that come back from a game were in the wallet before, so not earned. */
+const RETURNED = /^casino\.[a-z]+\.returned$/;
+
+/** The lucky coins a player received since `since`, without returned stakes. */
+async function earnedSince(
+	userId: ObjectId,
+	since: Date,
+	session: Session
+): Promise<number> {
+	const rows = await LedgerEntryModel.find(
+		{
+			createdAt: { $gte: since },
+			currency: "luckycoins",
+			delta: { $gt: 0 },
+			reason: { $not: RETURNED },
+			userId,
+		},
+		{ delta: 1 },
+		{ session }
+	).lean();
+	return rows.reduce((sum, row) => sum + row.delta, 0);
+}
+
 /**
  * Zero one profile's lucky coins with a ledger row. The read and the debit run
  * in one transaction, so a concurrent spend (ticket purchase, safe attempt)
  * either commits first and is seen here, or conflicts and this retries with
  * the fresh balance — the reset can never be skipped by a race.
+ * A later try of a reset that began at `since` leaves the coins earned since.
  */
 function zeroLuckyCoins(
 	profileId: ObjectId,
-	lotteryId: ObjectId
+	lotteryId: ObjectId,
+	since: Date | null
 ): Promise<boolean> {
 	return withTransaction(async (session) => {
 		const profile = await ProfileModel.findOne(
@@ -272,9 +299,14 @@ function zeroLuckyCoins(
 		if (!profile) {
 			return false;
 		}
+		const kept = since ? await earnedSince(profile.userId, since, session) : 0;
+		const taken = profile.luckycoins - kept;
+		if (taken <= 0) {
+			return false;
+		}
 		await applyDeltas(
 			profile.userId,
-			{ luckycoins: -profile.luckycoins },
+			{ luckycoins: -taken },
 			{
 				reason: "casino.lottery.reset",
 				ref: { id: lotteryId, type: "Lottery" },
@@ -291,7 +323,10 @@ export interface LuckyCoinReset {
 }
 
 /** Empty every wallet of lucky coins, one ledgered transaction per profile. */
-async function emptyWallets(lotteryId: ObjectId): Promise<LuckyCoinReset> {
+async function emptyWallets(
+	lotteryId: ObjectId,
+	since: Date | null
+): Promise<LuckyCoinReset> {
 	let reset = 0;
 	let failed = 0;
 	let lastId: ObjectId | null = null;
@@ -311,11 +346,19 @@ async function emptyWallets(lotteryId: ObjectId): Promise<LuckyCoinReset> {
 		}
 		lastId = last._id;
 		const results = await Promise.allSettled(
-			batch.map((p) => zeroLuckyCoins(p._id, lotteryId))
+			batch.map((p) => zeroLuckyCoins(p._id, lotteryId, since))
 		);
-		for (const r of results) {
+		for (const [i, r] of results.entries()) {
 			if (r.status === "rejected") {
 				failed += 1;
+				logEvent(
+					"warn",
+					{
+						action: "casino.lucky_coin_reset_failed",
+						profileId: String(batch[i]?._id),
+					},
+					r.reason
+				);
 			} else if (r.value) {
 				reset += 1;
 			}
@@ -324,29 +367,58 @@ async function emptyWallets(lotteryId: ObjectId): Promise<LuckyCoinReset> {
 	return { failed, reset };
 }
 
+/** Note when the reset of this lottery began; a later try gets that time. */
+async function beginReset(
+	lotteryId: ObjectId
+): Promise<{ returned: boolean; since: Date | null }> {
+	const first = await LotteryModel.updateOne(
+		{ _id: lotteryId, luckyCoinsResetStartedAt: { $exists: false } },
+		{ $set: { luckyCoinsResetStartedAt: new Date() } }
+	);
+	if (first.modifiedCount > 0) {
+		return { returned: false, since: null };
+	}
+	const lottery = await LotteryModel.findById(lotteryId, {
+		luckyCoinsResetStartedAt: 1,
+		luckyCoinsReturnedAt: 1,
+	}).lean();
+	return {
+		returned: Boolean(lottery?.luckyCoinsReturnedAt),
+		since: lottery?.luckyCoinsResetStartedAt ?? null,
+	};
+}
+
 /**
  * Reset every player's lucky coins after a draw (legacy UPDATE user SET
  * luckycoins = 0). Coins that wait in a coinflip or the super jackpot go back
  * to their players first; a second round catches a game that was started while
  * the wallets were being emptied. The lottery is marked `luckyCoinsResetAt`
- * only when every profile was reset; otherwise the next job run retries.
+ * only when every profile was reset; otherwise the next job run retries, takes
+ * only the coins from before the first try, and ends no games a second time.
  */
 export async function resetLuckyCoins(
 	lotteryId: ObjectId
 ): Promise<LuckyCoinReset> {
-	await returnHeldCoins();
-	let { failed, reset } = await emptyWallets(lotteryId);
-	if ((await returnHeldCoins()) > 0) {
-		const again = await emptyWallets(lotteryId);
+	const { returned, since } = await beginReset(lotteryId);
+	if (!returned) {
+		await returnHeldCoins();
+	}
+	let { failed, reset } = await emptyWallets(lotteryId, since);
+	if (!returned && (await returnHeldCoins()) > 0) {
+		const again = await emptyWallets(lotteryId, since);
 		failed += again.failed;
 		reset += again.reset;
 	}
-	if (failed === 0) {
-		await LotteryModel.updateOne(
-			{ _id: lotteryId },
-			{ $set: { luckyCoinsResetAt: new Date() } }
-		);
-	}
+	const now = new Date();
+	await LotteryModel.updateOne(
+		{ _id: lotteryId },
+		{
+			$set:
+				failed === 0
+					? { luckyCoinsResetAt: now }
+					: { luckyCoinsReturnedAt: now },
+		}
+	);
 	return { failed, reset };
 }
 
@@ -366,7 +438,7 @@ export async function drawDueLotteries(now = new Date()) {
 				color: 0x7a_1f_de,
 				description: `**The previous lottery has concluded with a total prize pool of $${dollars(result.pot)}.**\nA new lottery has started, earn lucky coins by playing on the servers and spend them on lottery tickets before it draws on ${formatUtcDateTime(nextSunday(now))}.`,
 				title: `Lottery #${result.lotteryNumber}`,
-				url: siteUrl("/casino/lottery"),
+				url: siteUrl("/arcade/lottery"),
 			});
 		}
 	}
@@ -411,7 +483,7 @@ export async function lotteryReport(now = new Date()) {
 		color: 0xcf_73_36,
 		description: `Lottery #${lottery.number.toLocaleString("en-US")} currently has $${dollars(lottery.pot)} with a total of ${lottery.ticketCount.toLocaleString("en-US")} tickets. Earn lucky coins by playing on the servers and spend them on lottery tickets before it draws on ${formatUtcDateTime(lottery.drawAt)}.`,
 		title: "Lottery Report",
-		url: siteUrl("/casino/lottery"),
+		url: siteUrl("/arcade/lottery"),
 	});
 	return lottery;
 }

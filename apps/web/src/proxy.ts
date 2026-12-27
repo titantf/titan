@@ -7,6 +7,7 @@ import {
 	INGAME_PARAM,
 	isIngame,
 } from "@hype/contracts/ingame";
+import { readablePath } from "@hype/contracts/readable-path";
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -72,7 +73,8 @@ function apiRequest(request: NextRequest, requestId: string) {
 }
 
 /**
- * An old address that chose its page in the query, sent on for good (#1637).
+ * An old address that chose its page in the query, sent on for good (#1637),
+ * or one with a percent code that is no text, which Next cannot open (#2996).
  * Not while the site is closed: the closed page answers at every address.
  */
 function movedPage(
@@ -84,7 +86,10 @@ function movedPage(
 		maintenance === "pass" &&
 		!apiDown &&
 		(method === "GET" || method === "HEAD");
-	const to = read ? cleanAddress(nextUrl.pathname, nextUrl.search) : null;
+	const { pathname, search } = nextUrl;
+	const to = read
+		? (readablePath(pathname) ?? cleanAddress(pathname, search))
+		: null;
 	return to ? NextResponse.redirect(new URL(to, url), 308) : null;
 }
 

@@ -6,10 +6,10 @@
 import { CommerceError } from "./errors";
 import {
 	cleanItemName,
-	isShopItem,
+	isSoldInShop,
 	type StoreItemLean,
 	serializeItem,
-	shopCatalogFilter,
+	soldInShopFilter,
 } from "./items";
 import type { PurchaseLine } from "./purchase";
 import type { ObjectId } from "./types";
@@ -37,13 +37,13 @@ export const onSaleFilter = (now = Date.now()) => ({
 	saleStartsAt: { $not: { $gt: now } },
 });
 
-/** What the shop sells at this moment: isShopItem, inside its window. */
+/** What the shop sells at this moment: isSoldInShop, inside its window. */
 export const isInShopNow = (item: StoreItemLean, now = Date.now()): boolean =>
-	isShopItem(item) && isOnSaleNow(item, now);
+	isSoldInShop(item) && isOnSaleNow(item, now);
 
 /** The Mongo filter of `isInShopNow`. */
 export const inShopFilter = (now = Date.now()) => ({
-	...shopCatalogFilter,
+	...soldInShopFilter,
 	...onSaleFilter(now),
 });
 
@@ -86,7 +86,7 @@ export function endedInCart(
 	const byId = new Map(items.map((item) => [String(item._id), item]));
 	const ended = rows.flatMap(({ _id, quantity }) => {
 		const item = byId.get(String(_id));
-		return item && isShopItem(item) && !isOnSaleNow(item, now)
+		return item && isSoldInShop(item) && !isOnSaleNow(item, now)
 			? [{ item: serializeItem(item), quantity }]
 			: [];
 	});

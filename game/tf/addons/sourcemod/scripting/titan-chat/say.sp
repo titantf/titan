@@ -47,6 +47,7 @@ void Say_OnDisconnect(int client)
 	g_sLastMessage[client][0] = '\0';
 	g_iStrikes[client] = 0;
 	g_fLastMessageTime[client] = 0.0;
+	g_fSpamGagUntil[client] = 0.0;
 }
 
 /** 'quoted words' → "quoted words" for chat triggers (legacy Client_Say). */
@@ -114,7 +115,8 @@ static bool Say_IsExemptTrigger(const char[] message)
  * The same line sent again quickly (each copy within titan_chat_spam_window s of the last):
  * dropped with a warning from the titan_chat_spam_warn-th repeat, a 20 s gag at
  * titan_chat_spam_gag (legacy LogChat had 3 and 5 with no time limit, so typing
- * "rtd" or "gg" now and then added up to a warning).
+ * "rtd" or "gg" now and then added up to a warning). The gag is titan-chat's own
+ * (Chat_IsGagged): one by basecomm has no end.
  */
 static bool Say_IsSpam(int client, const char[] message)
 {
@@ -138,7 +140,7 @@ static bool Say_IsSpam(int client, const char[] message)
 	if (g_iStrikes[client] >= gag)
 	{
 		PrintToChat(client, "\x01\x07FF4040Too many messages! Please wait a few seconds..");
-		ServerCommand("sm_gag #%d 20", GetClientUserId(client));
+		g_fSpamGagUntil[client] = now + CHAT_SPAM_GAG_SECONDS;
 		g_iStrikes[client] = 0;
 		g_sLastMessage[client][0] = '\0';
 		return true;

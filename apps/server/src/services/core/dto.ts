@@ -21,10 +21,17 @@ interface NotificationRow {
 	category?: string | null;
 	createdAt?: Date | null;
 	message?: string | null;
+	payload?: unknown;
 	read?: boolean | null;
 	title?: string | null;
 	type?: string | null;
 	viewed?: boolean | null;
+}
+
+/** The party of a party's notification (../servers/party/notices.ts). */
+function partyOf(payload: unknown): { partyId?: string } {
+	const { partyId } = (payload ?? {}) as { partyId?: unknown };
+	return typeof partyId === "string" ? { partyId } : {};
 }
 
 export const toNotificationDto = (
@@ -39,6 +46,7 @@ export const toNotificationDto = (
 	href,
 	id: String(n._id),
 	message: n.message ?? "",
+	...partyOf(n.payload),
 	read: Boolean(n.read),
 	...(rewards ? { rewards } : {}),
 	title: n.title ?? "",

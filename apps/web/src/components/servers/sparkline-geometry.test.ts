@@ -38,6 +38,9 @@ describe("peakLabel", () => {
 		expect(peakLabel([0, 1], "players")).toBe("peak 1 player");
 		expect(pluralUnit(2, "players")).toBe("players");
 	});
+	test("a large peak has its thousands apart", () => {
+		expect(peakLabel([724_657, 3], "damage")).toBe("peak 724,657 damage");
+	});
 });
 
 describe("chartTimeLabel", () => {

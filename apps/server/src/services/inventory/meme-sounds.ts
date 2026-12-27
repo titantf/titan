@@ -124,17 +124,20 @@ const SOUND_DIR: Record<SoundItemDef["type"], number> = {
 	"Upgrade Station Music": 81,
 };
 
+/** What names the sound file of an item. */
+export type SoundFile = Pick<SoundItemDef, "function" | "type">;
+
 /** The bzip2-packed file of a sound item on FastDL (minus ",<seconds>"). */
-export const fastDlUrl = (item: SoundItemDef): string =>
+export const fastDlUrl = (item: SoundFile): string =>
 	`${FASTDL_BASE}/sound/Titan2.1/Content/Items/${SOUND_DIR[item.type]}/${item.function.split(",")[0]}.mp3.bz2`;
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /** The items whose sound file is on FastDL; a failed check counts as missing. */
-export async function onFastDl(
-	items: readonly SoundItemDef[],
+export async function onFastDl<T extends SoundFile>(
+	items: readonly T[],
 	fetcher: Fetcher = fetch
-): Promise<SoundItemDef[]> {
+): Promise<T[]> {
 	const found = await Promise.all(
 		items.map(async (item) => {
 			try {

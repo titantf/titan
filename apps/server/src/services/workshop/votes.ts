@@ -31,6 +31,7 @@ import {
 	toObjectId,
 	WorkshopError,
 } from "./common";
+import { logIfStaff, logVoteEdit } from "./staff-log";
 import { consumeVotingTickets } from "./tickets";
 import { keepBetTerms } from "./vote-bet-lock";
 import { countBallot, endVoteBets } from "./vote-bet-settle";
@@ -249,8 +250,10 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 		if (rewards) {
 			Object.assign(set, rewards);
 		}
+		const replaced = responses === 0 && !betsEndAt;
+		await logVoteEdit(actor, vote, set, replaced ? options : null, session);
 		await VoteModel.updateOne({ _id: vote._id }, { $set: set }, { session });
-		if (responses === 0 && !betsEndAt) {
+		if (replaced) {
 			await VoteOptionModel.deleteMany({ voteId: vote._id }, { session });
 			await VoteOptionModel.insertMany(
 				options.map((text, position) => ({ position, text, voteId: vote._id })),
@@ -282,6 +285,8 @@ export async function deleteVote(
 		);
 		await endVoteBets(vote._id, now, session, "deleted");
 		await endQuiz(vote._id, now, session, "deleted");
+		const why = ` (${all ? "whole series; " : ""}reason: ${reason || "none"})`;
+		await logIfStaff(actor, "deleted vote", vote, why, session);
 		if (!all) {
 			return 0;
 		}
@@ -322,6 +327,10 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 			{ $set: { remarks: reason, result } },
 			{ session }
 		);
+		if (modifiedCount === 1) {
+			const why = ` (${vote.result ?? "pending"} -> ${result}; reason: ${reason || "none"})`;
+			await logIfStaff(actor, "closed vote", vote, why, session);
+		}
 		await endVoteBets(vote._id, new Date(), session, "closed");
 		await endQuiz(vote._id, new Date(), session, "closed");
 		return modifiedCount === 1;

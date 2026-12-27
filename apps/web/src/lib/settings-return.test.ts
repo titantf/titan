@@ -1,6 +1,24 @@
 import { describe, expect, test } from "bun:test";
 
-import { settingsReturnPath } from "./settings-return";
+import { sectionReturnPath, settingsReturnPath } from "./settings-return";
+
+describe("sectionReturnPath", () => {
+	const back = (requested: string | null) =>
+		sectionReturnPath(requested, "/notifications");
+
+	test("keeps the filters of the page that was asked for", () => {
+		expect(back("/notifications?unread=1&category=trades")).toBe(
+			"/notifications?unread=1&category=trades"
+		);
+		expect(back("/notifications")).toBe("/notifications");
+	});
+
+	test("any other address returns to the section's home", () => {
+		for (const other of [null, "/", "/notificationsx", "//evil.example"]) {
+			expect(back(other)).toBe("/notifications");
+		}
+	});
+});
 
 describe("settingsReturnPath", () => {
 	test("keeps the settings page that was asked for", () => {

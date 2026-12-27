@@ -13,6 +13,7 @@ import type {
 } from "@hype/contracts/workshop";
 import type { CollectionDetail } from "@hype/contracts/workshop-social";
 
+import { fitTitle } from "@/lib/fit-title";
 import { absoluteUrl } from "@/lib/seo";
 import {
 	compact,
@@ -77,9 +78,15 @@ const hours = (seconds: number) => Math.floor(seconds / 3600);
 export const mapKind = (map: MapDetail, modeLabel: string) =>
 	map.mode === "other" ? "Map" : `${modeLabel} map`;
 
-/** "Badlands (cp_badlands) · Control Points map". */
-export const mapTitle = (map: MapDetail, modeLabel: string) =>
-	`${map.title}${map.name === map.title ? "" : ` (${map.name})`} · ${mapKind(map, modeLabel)}`;
+/**
+ * "Badlands (cp_badlands) · Control Points map"; without its kind when that
+ * makes it too long, as the file's name says it too ("slender_the_abyss").
+ */
+export function mapTitle(map: MapDetail, modeLabel: string): string {
+	const name =
+		map.name === map.title ? map.title : `${map.title} (${map.name})`;
+	return fitTitle(`${name} · ${mapKind(map, modeLabel)}`, name);
+}
 
 /** Where a map with no play and no rating stands: the facts it does have. */
 function untriedMap(map: MapDetail): string {
@@ -100,7 +107,7 @@ export function mapDescription(map: MapDetail, modeLabel: string): string {
 	return sentences(
 		`${map.title} (${map.name}) is ${kind}${creators ? ` by ${creators}` : ""} on the titan.tf TF2 servers.`,
 		played > 0
-			? `${count(played)} hours played by ${plural(map.allTime.uniquePlayers, "player")}.`
+			? `${plural(played, "hour")} played by ${plural(map.allTime.uniquePlayers, "player")}.`
 			: null,
 		map.rating.count > 0
 			? `Rated ${map.rating.average.toFixed(1)} of 5 by ${plural(map.rating.count, "player")}.`

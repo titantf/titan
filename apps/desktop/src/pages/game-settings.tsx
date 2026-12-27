@@ -10,11 +10,14 @@ import { BackLink } from "../components/download-frame";
 import { DlButton } from "../components/download-item";
 import { GameSettingRow } from "../components/game-setting-row";
 import { LoadError } from "../components/load-error";
+import { NewIn } from "../components/new-setting";
 import { PageBody } from "../components/page";
 import { GAME_SETTINGS, inGroups } from "../lib/game-settings";
 import { goTo } from "../lib/nav-history";
+import { GAME_MARKS, markOfGameSetting } from "../lib/setting-dates";
 import { errorCode } from "../lib/tauri";
 import { useGameSettings, useUndoGameSettings } from "../lib/use-game-settings";
+import { useAbsentRows } from "../lib/use-new-settings";
 import { useTf2Folder } from "../lib/use-tf2-folder";
 
 const SKELETONS = ["a", "b", "c"];
@@ -105,9 +108,14 @@ function Settings() {
 						className="dl-panel"
 						key={id}
 					>
-						<h2 className="!mb-1" id={`game-settings-${id}`}>
-							{title}
-						</h2>
+						<header className="mb-1 flex items-center gap-2">
+							<h2 className="!mb-0" id={`game-settings-${id}`}>
+								{title}
+							</h2>
+							<NewIn
+								ids={settings.map((one) => markOfGameSetting(one.id) ?? "")}
+							/>
+						</header>
 						{settings.map((setting) => (
 							<GameSettingRow key={setting.id} setting={setting} />
 						))}
@@ -133,6 +141,7 @@ function UndoAll() {
 }
 
 export function GameSettingsPage({ onBack }: { onBack: () => void }) {
+	useAbsentRows(GAME_MARKS);
 	return (
 		<PageBody className="dl-page pt-6">
 			<BackLink onBack={onBack} />

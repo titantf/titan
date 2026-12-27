@@ -13,7 +13,8 @@
 //   the `playtime:*` counter handler. Weekly/monthly hours and the weekly
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
 //   `modes` and `classes` split the active seconds for the Maniac titles (#779).
-//   `active` and `kills` are the part that counts for the battle streak (#151).
+//   `active`, `kills` and `robots` are the part that counts for the battle
+//   streak (#151).
 //   TTL: 40 days after the day.
 import { CREATOR_SOURCES } from "@hype/contracts/creator-limits";
 import { type InferSchemaType, Schema } from "mongoose";
@@ -141,6 +142,8 @@ const gamePlaytimeDaySchema = new Schema(
 		/** The same active seconds by mode id, "orange" included (#779). */
 		modes: { default: {}, of: Number, type: Map },
 		red: { default: 0, min: 0, type: Number },
+		/** MvM robots destroyed on servers where play counts (#151). */
+		robots: { default: 0, min: 0, type: Number },
 		spectator: { default: 0, min: 0, type: Number },
 		steamId: { required: true, type: String },
 		/** red + blu + spectator (capped at 86 400 per day). */

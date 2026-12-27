@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("resized titles", Test_TitleSize);
 	Tests_Run("bad title sizes", Test_BadTitleSize);
 	Tests_Run("Titan_HidesCondition", Test_Hides);
+	Tests_Run("props of Prop Hunt", Test_Props);
 	Tests_Run("who sees a disguise", Test_DisguiseSeen);
 	Tests_Run("disguise steps", Test_DisguiseNext);
 	Tests_End();
@@ -188,6 +189,15 @@ void Test_Hides()
 	AssertFalse("taunting", Titan_HidesCondition(TFCond_Taunting));
 	AssertFalse("disguising", Titan_HidesCondition(TFCond_Disguising));
 	AssertFalse("ubercharged", Titan_HidesCondition(TFCond_Ubercharged));
+}
+
+void Test_Props()
+{
+	AssertTrue("a prop", Titan_PropsHide("Prop Hunt", 2));
+	AssertFalse("a hunter", Titan_PropsHide("Prop Hunt", 3));
+	AssertFalse("a spectator", Titan_PropsHide("Prop Hunt", 1));
+	AssertFalse("RED in another mode", Titan_PropsHide("Freak Fortress x10", 2));
+	AssertFalse("no server type", Titan_PropsHide("", 2));
 }
 
 void Test_DisguiseSeen()

@@ -23,7 +23,7 @@ import {
 import { toast } from "sonner";
 
 import { accountRole } from "../lib/account-role";
-import { useActivity } from "../lib/activity";
+import { inFront, useActivity } from "../lib/activity";
 import { chatRows } from "../lib/chat";
 import { deleteChat, retryChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
@@ -208,7 +208,7 @@ export function Conversation({
 		}
 		let seconds = 0;
 		const timer = setInterval(() => {
-			const looking = document.hasFocus();
+			const looking = inFront();
 			seconds = looking && atBottom.current ? seconds + 1 : 0;
 			if (seconds >= MARKER_SECONDS) {
 				clearMarker();

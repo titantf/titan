@@ -28,6 +28,8 @@
 //   GET /players/:id/trade-post      the player's top open trade post as phrases for `!wts` (read only)
 //   GET /players/:id/guild-invites   open guild invites (#718, ./guild-invites.ts; private read)
 //   POST /players/:id/guild-invites/answer  accept or decline one for that player
+//   GET /players/:id/party …         party, who wants to play what, party chat (#2202, ./party.ts; private read)
+//   POST /party/check                keeps the queue going for everybody on the server (./party.ts)
 //   GET /players/:id/gifts           gifts that wait for the player (#1934, ./gifts.ts; private read)
 //   POST /players/:id/gifts/open     opens one [value]
 //   GET /players/:id/offers          trade offers sent to the player (#1935, ./offers.ts; private read)
@@ -118,6 +120,7 @@ import { guildGameRoutes } from "./guild";
 import { guildInvitesGameRoutes } from "./guild-invites";
 import { inboxGameRoutes } from "./inbox";
 import { offersGameRoutes } from "./offers";
+import { partyGameRoutes } from "./party";
 import { privateMessagesGameRoutes } from "./private-messages";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
@@ -421,4 +424,5 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 	.route("/", guildInvitesGameRoutes)
 	.route("/", eventDoorGameRoutes)
 	.route("/", inboxGameRoutes)
+	.route("/", partyGameRoutes)
 	.route("/", privateMessagesGameRoutes);

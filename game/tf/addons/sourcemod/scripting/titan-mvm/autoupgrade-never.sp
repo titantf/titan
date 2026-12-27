@@ -25,6 +25,9 @@ stock const char s_AutoNever[][] =
 	"demoman primary self dmg push force increased",
 	"demoman primary fuse bonus",
 	"heavy primary generate rage on damage",
+	// These two do nothing: TF2 multiplies the first by 0, and no code of TF2 reads the second.
+	"heavy player spunup_push_force_immunity",
+	"medic player preserve ubercharge",
 	"spy player disguise no burn"
 };
 

@@ -12,9 +12,9 @@
 // is rejected instead of replaying someone else's result.
 import { createHash } from "node:crypto";
 import { BLOCKED_TEXT } from "@hype/contracts/blocks";
+import type { OtherTotal, ShopCurrency } from "@hype/contracts/shop-currency";
 import { mongoose, ProfileModel, ShopPurchaseModel } from "@hype/db";
 import { ambientSession, withTransaction } from "@hype/db/lib/tx";
-import { type Currency, debit } from "@hype/db/lib/wallet";
 import { emailGift } from "../email/triggers";
 import { copyLevelsOf, grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
@@ -24,6 +24,14 @@ import { eitherBlocked } from "../social/block-checks";
 import { recordCreatorSale } from "./creator-sales";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
+import {
+	chargeAmounts,
+	creatorCents,
+	creditGivers,
+	type PaidAmount,
+	paidAmounts,
+	paidCents,
+} from "./purchase-amounts";
 import { takeSaleRules } from "./sale-rules";
 import { bumpSold, bumpSoldAfterCommit } from "./sold-counter";
 import type { ClientSession, ObjectId } from "./types";
@@ -42,13 +50,16 @@ export type PurchaseKind =
 	| "bundle";
 
 export interface PurchaseLine {
+	/** What `price` is in; the purchase's own currency when unset (#233). */
+	currency?: ShopCurrency;
 	item: StoreItemLean;
 	price: number;
 }
 
 export interface PurchaseResult {
-	currency: "credits" | "gems";
+	currency: ShopCurrency;
 	items: {
+		currency?: ShopCurrency;
 		id: string;
 		/** The level the delivered copy rolled (null: none; absent on replays, #852). */
 		level?: number | null;
@@ -56,6 +67,8 @@ export interface PurchaseResult {
 		price: number;
 		quality: string;
 	}[];
+	/** What a mixed cart cost besides `total` (#233). */
+	otherTotals?: OtherTotal[];
 	purchaseId: string;
 	recipient: { id: string; name: string } | null;
 	/** True when this request was already processed (nothing charged again). */
@@ -70,7 +83,7 @@ export interface PurchaseSpec {
 	 * bumps the sold counter inside the caller's transaction.
 	 */
 	afterCommit?: (fn: () => Promise<void>) => void;
-	currency: "credits" | "gems";
+	currency: ShopCurrency;
 	/**
 	 * Charge and log now, grant nothing: the caller delivers the lines later
 	 * (Supply Store orders, `services/commerce/supply`). `onDone` then gets no
@@ -81,7 +94,10 @@ export interface PurchaseSpec {
 	 * Gifts: the text of the recipient's one notification. The delivered rows
 	 * go to the recipient's found-items inbox (method `gift`, from the buyer).
 	 */
-	giftNotice?: (total: number) => Omit<FoundNotice, "senderId">;
+	giftNotice?: (
+		total: number,
+		paid: readonly PaidAmount[]
+	) => Omit<FoundNotice, "senderId">;
 	kind: PurchaseKind;
 	lines: PurchaseLine[];
 	/** A gift kept off the drops feed by the buyer (#1061). */
@@ -137,11 +153,13 @@ interface PurchaseDoc {
 	currency: string;
 	fingerprint?: string | null;
 	items: {
+		currency?: string | null;
 		itemId?: ObjectId | null;
 		name?: string | null;
 		price?: number | null;
 		quality?: string | null;
 	}[];
+	otherTotals?: { amount?: number | null; currency?: string | null }[] | null;
 	recipientId?: ObjectId | null;
 	total: number;
 }
@@ -154,8 +172,9 @@ function toResult(
 	levels?: Map<string, (number | null)[]>
 ): PurchaseResult {
 	return {
-		currency: doc.currency as "credits" | "gems",
+		currency: doc.currency as ShopCurrency,
 		items: doc.items.map((i) => ({
+			...(i.currency ? { currency: i.currency as ShopCurrency } : {}),
 			id: String(i.itemId),
 			...(levels
 				? { level: levels.get(String(i.itemId))?.shift() ?? null }
@@ -164,6 +183,9 @@ function toResult(
 			price: i.price ?? 0,
 			quality: i.quality ?? "",
 		})),
+		...(doc.otherTotals?.length
+			? { otherTotals: doc.otherTotals as OtherTotal[] }
+			: {}),
 		purchaseId: String(doc._id),
 		recipient,
 		replayed,
@@ -236,7 +258,8 @@ export async function purchaseOnce(
 
 /**
  * Deliver one inventory row per unit via the inventory service. Credit
- * purchases record the unit price paid, which caps the 60% buy-back.
+ * purchases record the unit price paid, which caps the 60% buy-back; a shop
+ * item paid in another currency (#233) records 0, as no credits came in.
  */
 async function deliverItems(
 	owner: { steamId: string; userId: Id },
@@ -245,20 +268,21 @@ async function deliverItems(
 	session: ClientSession,
 	{ cause, heldUntil }: { cause: ItemCause; heldUntil?: Date }
 ): Promise<Delivered[]> {
-	const counts = new Map<string, { id: ObjectId; n: number; price: number }>();
-	for (const { item, price } of lines) {
-		const key = `${String(item._id)}:${price}`;
-		const entry = counts.get(key) ?? { id: item._id, n: 0, price };
+	const counts = new Map<string, PurchaseLine & { id: ObjectId; n: number }>();
+	for (const line of lines) {
+		const { item, price } = line;
+		const key = `${String(item._id)}:${line.currency ?? ""}:${price}`;
+		const entry = counts.get(key) ?? { ...line, id: item._id, n: 0 };
 		entry.n += 1;
 		counts.set(key, entry);
 	}
 	const granted: Delivered[] = [];
-	for (const { id, n, price } of counts.values()) {
+	for (const { currency: own, id, n, price } of counts.values()) {
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
 		const ids = await grantItems(owner, id, n, session, {
 			cause,
-			heldUntil,
-			paidPrice: currency === "credits" ? price : undefined,
+			heldUntil: (own ?? currency) === "gems" ? heldUntil : undefined,
+			paidPrice: paidCents({ currency: own, price }, currency),
 		});
 		granted.push(...ids.map((inventoryId) => ({ inventoryId, itemId: id })));
 	}
@@ -319,17 +343,6 @@ async function recordGift(
 	);
 }
 
-/** Who gives credits away with a gift: the buyer who pays with them (#1716). */
-const creditGivers = (
-	buyer: CommerceProfile,
-	spec: PurchaseSpec,
-	total: number
-) => (spec.currency === "credits" && total > 0 ? [buyer] : []);
-
-/**
- * Charge `buyer`, grant every line to the recipient (or the buyer), log the
- * purchase. Call through `purchaseOnce` so replays are handled.
- */
 /**
  * The items of a purchase into the owner's inventory (none while delivery
  * waits), and the gift notice when the buyer paid for somebody else.
@@ -338,7 +351,7 @@ async function deliverPurchase(
 	buyer: CommerceProfile,
 	spec: PurchaseSpec,
 	purchaseId: ObjectId,
-	total: number,
+	paid: readonly [PaidAmount, ...PaidAmount[]],
 	session: ClientSession
 ) {
 	const owner = spec.recipient ?? buyer;
@@ -353,14 +366,15 @@ async function deliverPurchase(
 		// Paying for somebody else is a gift between two accounts.
 		await assertTransferAllowed({
 			actor: buyer,
-			creditsFrom: creditGivers(buyer, spec, total),
+			creditsFrom: creditGivers(buyer, paid),
 			kind: "gift",
 			receivers: [spec.recipient],
 			session,
 		});
 	}
 	const heldUntil =
-		spec.currency === "gems" && !spec.deferDelivery
+		!spec.deferDelivery &&
+		(spec.currency === "gems" || paid.some((p) => p.currency === "gems"))
 			? await gemHoldUntil(buyer.userId, new Date(), session)
 			: undefined;
 	const delivered = spec.deferDelivery
@@ -375,11 +389,16 @@ async function deliverPurchase(
 				heldUntil,
 			});
 	if (spec.recipient && spec.giftNotice) {
-		await recordGift(buyer, owner, delivered, spec.giftNotice(total), session);
+		const notice = spec.giftNotice(paid[0].amount, paid);
+		await recordGift(buyer, owner, delivered, notice, session);
 	}
 	return delivered;
 }
 
+/**
+ * Charge `buyer`, grant every line to the recipient (or the buyer), log the
+ * purchase. Call through `purchaseOnce` so replays are handled.
+ */
 export async function executePurchase(
 	buyer: CommerceProfile,
 	req: PurchaseRequest,
@@ -393,20 +412,19 @@ export async function executePurchase(
 			await spec.prepare?.(session);
 			await takeSaleRules(buyer, spec.lines, session);
 			const purchaseId = new mongoose.Types.ObjectId();
-			const total = spec.lines.reduce((sum, l) => sum + l.price, 0);
-			if (total > 0) {
-				await debit(buyer.userId, spec.currency as Currency, total, {
-					meta: { kind: spec.kind, requestId: req.requestId },
-					reason: spec.reason,
-					ref: { id: purchaseId, type: "ShopPurchase" },
-					session,
-				});
-			}
+			const paid = paidAmounts(spec.lines, spec.currency);
+			const [{ amount: total, currency }, ...others] = paid;
+			await chargeAmounts(buyer.userId, paid, {
+				meta: { kind: spec.kind, requestId: req.requestId },
+				reason: spec.reason,
+				ref: { id: purchaseId, type: "ShopPurchase" },
+				session,
+			});
 			const delivered = await deliverPurchase(
 				buyer,
 				spec,
 				purchaseId,
-				total,
+				paid,
 				session
 			);
 			const inventoryIds = delivered.map((d) => d.inventoryId);
@@ -417,15 +435,19 @@ export async function executePurchase(
 				[
 					{
 						_id: purchaseId,
-						currency: spec.currency,
+						currency,
 						fingerprint: req.fingerprint,
 						items: spec.lines.map((l) => ({
+							...(l.currency && l.currency !== currency
+								? { currency: l.currency }
+								: {}),
 							itemId: l.item._id,
 							name: cleanItemName(l.item.name),
 							price: l.price,
 							quality: l.item.quality ?? "",
 						})),
 						kind: spec.kind,
+						...(others.length > 0 ? { otherTotals: others } : {}),
 						recipientId: spec.recipient?.userId,
 						requestId: req.requestId,
 						total,
@@ -441,10 +463,10 @@ export async function executePurchase(
 			await recordCreatorSale(
 				{
 					buyerId: buyer.userId,
-					currency: spec.currency,
+					currency: "credits",
 					kind: spec.kind,
 					purchaseId,
-					total,
+					total: creatorCents(paid),
 				},
 				session
 			);

@@ -26,8 +26,7 @@ void SlotsMenu_Show(int client)
 		}
 		TitanMenu_Fit(row, sizeof(row) - strlen(suffix), line, TITAN_MENU_WIDTH - strlen(suffix));
 		StrCat(row, sizeof(row), suffix);
-		bool dead = StrEqual(g_sSlotFunction[client][i], "Item_Reanimate") || Slender_WorksDead(g_sSlotFunction[client][i]);
-		panel.DrawItem(row, alive || dead ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+		panel.DrawItem(row, alive || Slots_WorksDead(g_sSlotFunction[client][i]) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
 	if (equipped > 0)
 	{

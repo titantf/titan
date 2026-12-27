@@ -13,9 +13,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { markButtons, SiteAlertCard } from "@/components/admin/site-alert-deck";
 import { MessageList, messageEntry } from "@/components/chat/message-list";
 import { coinResultText } from "@/components/coinflip/versus";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
 import { countWords } from "@/components/site/nav-row";
 import { bellLabel } from "@/components/site/notifications-bell";
+import { ContributorBadge } from "@/components/social/contributor-badge";
 import {
 	AreaChart,
 	BarChart,
@@ -26,6 +28,8 @@ import { focusWasLost } from "@/hooks/use-refocus";
 
 const NATIVE_DISABLED = /\sdisabled=""/;
 const LOG_ROLE = /role="log"/;
+/** The whole of what is drawn is skipped by a screen reader. */
+const SKIPPED = /^<span[^>]*\saria-hidden="true"/;
 // An avatar link the log would read out (one hidden with aria-hidden is fine).
 const AVATAR_LINK =
 	/<a(?![^>]*aria-hidden="true")[^>]*href="\/u\/76561198000000001"[^>]*>\s*<span[^>]*data-slot="avatar"/;
@@ -190,6 +194,77 @@ describe("item tiles", () => {
 			<ItemTile item={item} onClick={() => undefined} tooltip={false} />
 		);
 		expect(html).toContain("<button");
+	});
+
+	test("a tile says nothing that the words beside it say", () => {
+		const all = renderToStaticMarkup(
+			<ItemTile beside="name and quality" item={item} tooltip={false} />
+		);
+		expect(all).toMatch(SKIPPED);
+		expect(all).not.toContain("aria-label=");
+		expect(
+			renderToStaticMarkup(
+				<ItemTile beside="name" item={item} tooltip={false} />
+			)
+		).toContain('aria-label="Unique"');
+	});
+
+	test("what only the tile tells is still said", () => {
+		const unusual = { id: 13, name: "Burning Flames" };
+		const html = renderToStaticMarkup(
+			<ItemTile
+				beside="name and quality"
+				item={{ ...item, unusual }}
+				tooltip={false}
+			/>
+		);
+		expect(html).toContain('aria-label="Unusual Effect: Burning Flames"');
+		expect(html).not.toMatch(SKIPPED);
+	});
+
+	test("a tile that is a button keeps its whole name", () => {
+		const html = renderToStaticMarkup(
+			<ItemTile
+				beside="name and quality"
+				item={item}
+				onClick={() => undefined}
+				tooltip={false}
+			/>
+		);
+		expect(html).toContain("Unique Card");
+	});
+
+	test("a picture with its name beside it is skipped, any other has alt text", () => {
+		const skipped = renderToStaticMarkup(
+			<ItemPicture item={item} nameBeside preview={false} />
+		);
+		expect(skipped).toMatch(SKIPPED);
+		const read = renderToStaticMarkup(
+			<ItemPicture item={item} preview={false} />
+		);
+		expect(read).not.toMatch(SKIPPED);
+		expect(read).toContain("Card");
+	});
+});
+
+describe("the Contributor mark", () => {
+	const contributor = {
+		repos: [{ commits: 12, repo: "titantf/titan" }],
+	};
+
+	test("is named by its role, not by every repository", () => {
+		const html = renderToStaticMarkup(
+			<ContributorBadge contributor={contributor} />
+		);
+		expect(html).toContain('aria-label="Contributor"');
+		expect(html).not.toContain("titantf/titan");
+	});
+
+	test("does not say the word beside it twice", () => {
+		const html = renderToStaticMarkup(
+			<ContributorBadge contributor={contributor} label />
+		);
+		expect(html).toContain('<span aria-hidden="true">Contributor</span>');
 	});
 });
 

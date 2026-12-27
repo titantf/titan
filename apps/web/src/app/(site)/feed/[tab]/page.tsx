@@ -1,7 +1,7 @@
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { ActivityFeedChunk } from "@/components/social/feed-chunk";
+import { TimelineFeed } from "@/components/social/feed-chunk";
 import {
 	feedTab,
 	firstTab,
@@ -59,11 +59,6 @@ export default async function FeedTabPage({ params, searchParams }: Props) {
 	return signedIn ? (
 		<HomeTimeline now={Date.now()} query={query} tab={tab} />
 	) : (
-		<Timeline
-			Feed={ActivityFeedChunk}
-			query={query}
-			tab={tab}
-			variant="activity"
-		/>
+		<Timeline Feed={TimelineFeed} query={query} tab={tab} variant="activity" />
 	);
 }

@@ -235,8 +235,43 @@
 	/* ------------------------------------------------------------------ */
 	/* States.                                                             */
 	/* ------------------------------------------------------------------ */
+	/* The chip sits in the corner, so the art makes room under it. */
+	.bp-stub[data-state] .bp-stub-stage {
+		padding-top: 0.5rem;
+	}
+	.bpc-tier[data-final] .bp-stub[data-state] .bp-stub-stage {
+		padding-top: 0;
+	}
+	/* Locked: the rarity still shows, but dimmed, so a green (Uncommon) frame
+	   never reads as earned. */
+	.bp-stub[data-quality][data-state="upcoming"] {
+		--bp-frame: color-mix(in oklab, var(--bp-rim) 35%, var(--bp-fill));
+	}
+	.bp-stub[data-state="upcoming"] .bp-stub-stage::before {
+		opacity: 0.25;
+	}
 	.bp-stub[data-state="upcoming"] .bp-stub-art {
-		opacity: 0.92;
+		opacity: 0.6;
+	}
+	/* Missed: the pass is over. Flat and grey, the last tier's gradient too
+	   (tripled to outrank it). */
+	.bp-stub.bp-stub.bp-stub[data-state="missed"] {
+		--bp-fill: var(--bp-paper-dim);
+		--bp-frame: color-mix(in oklab, var(--bp-ink) 16%, var(--bp-paper-dim));
+		--bp-plate: color-mix(in oklab, var(--bp-ink) 8%, var(--bp-paper-dim));
+		--bp-name: color-mix(in oklab, var(--bp-ink) 78%, var(--bp-paper-dim));
+		--bp-word: color-mix(in oklab, var(--bp-ink) 78%, var(--bp-paper-dim));
+		background: var(--bp-frame);
+		animation: none;
+	}
+	.bp-stub[data-state="missed"] .bp-stub-stage::before,
+	.bp-stub[data-state="missed"] .bp-stub-stage::after,
+	.bp-stub[data-state="missed"] .bp-stub-art::before {
+		content: none;
+	}
+	.bp-stub[data-state="missed"] .bp-stub-art {
+		opacity: 0.45;
+		filter: grayscale(1);
 	}
 	/* Just reached: one sweep of light. */
 	.bp-stub[data-state="claimable"] .bp-stub-body::after {
@@ -289,64 +324,64 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Chips: a tick once paid, New when just reached, a lock.             */
+	/* The state chip: an icon and a word, one place for every state. The  */
+	/* word tells them apart without the colour.                           */
 	/* ------------------------------------------------------------------ */
-	.bp-stub-tick,
-	.bp-stub-new,
-	.bp-stub-lock,
+	.bp-stub-mark,
 	.bp-stub-unlock {
 		position: absolute;
-		top: 0.5rem;
 		z-index: 1;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 1.35rem;
 		border-radius: 9999px;
 	}
-	.bp-stub-tick,
-	.bp-stub-unlock {
-		width: 1.35rem;
-	}
-	.bp-stub-tick {
-		left: 0.45rem;
-		color: #fff;
-		background: oklch(0.56 0.14 152);
-	}
-	.bp-stub-new {
-		left: 0.45rem;
-		padding-inline: 0.5rem;
-		font-size: 0.5rem;
+	/* Locked (by tier or by premium), the chip's plain look. */
+	.bp-stub-mark {
+		top: 0.4rem;
+		left: 0.35rem;
+		gap: 0.2rem;
+		height: 1.15rem;
+		padding-inline: 0.3rem 0.4rem;
+		font-size: 0.65rem;
 		font-weight: 800;
+		line-height: 1;
+		color: var(--bp-paper-dim);
+		white-space: nowrap;
+		background: var(--bp-ink);
+	}
+	.bp-stub[data-state="claimed"] .bp-stub-mark {
+		color: #fff;
+		background: oklch(0.48 0.12 152);
+	}
+	.bp-stub[data-state="next"] .bp-stub-mark,
+	.bp-stub[data-state="claimable"] .bp-stub-mark {
 		color: var(--bp-on-accent);
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
 		background: var(--bp-accent);
 	}
-	.bp-stub-lock,
+	.bp-stub[data-state="missed"] .bp-stub-mark {
+		color: var(--bp-ink);
+		background: color-mix(in oklab, var(--bp-ink) 18%, var(--bp-paper-dim));
+	}
+	/* The last tier's stage is dark in both themes. */
+	.bpc-tier[data-final] .bp-stub[data-state="upcoming"] .bp-stub-mark {
+		color: #1b1722;
+		background: #fff7ea;
+	}
 	.bp-stub-unlock {
+		top: 0.5rem;
 		right: 0.45rem;
+		width: 1.35rem;
+		height: 1.35rem;
 		color: var(--bp-paper-dim);
 		background: var(--bp-ink);
 	}
-	.bp-stub-lock {
-		padding-inline: 0.3rem;
+	.bp-stub-mark svg {
+		flex-shrink: 0;
+		width: 0.65rem;
+		height: 0.65rem;
 	}
-	.bp-stub-lock-word {
-		max-width: 0;
-		overflow: hidden;
-		font-size: 0.5rem;
-		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		white-space: nowrap;
-		opacity: 0;
-		transition:
-			max-width 200ms var(--micro-out),
-			margin 200ms var(--micro-out),
-			opacity 200ms var(--micro-out);
-	}
-	:is(.bp-stub-tick, .bp-stub-lock, .bp-stub-unlock) svg {
+	.bp-stub-unlock svg {
 		flex-shrink: 0;
 		width: 0.75rem;
 		height: 0.75rem;
@@ -354,7 +389,7 @@
 
 	/* ------------------------------------------------------------------ */
 	/* Hover and focus: the card lifts and the stage lights up. A locked   */
-	/* card shows its real colours and says what opens it.                 */
+	/* card shows its real colours; a missed one stays grey.               */
 	/* ------------------------------------------------------------------ */
 	@media (hover: hover) and (min-width: 40rem) {
 		.bp-stub:not([data-empty]):hover {
@@ -370,14 +405,10 @@
 		.bp-stub:hover .bp-stub-stage::before {
 			opacity: 1;
 		}
-		.bp-stub[data-state="locked"]:hover .bp-stub-art {
+		.bp-stub[data-state="locked"]:hover .bp-stub-art,
+		.bp-stub[data-state="upcoming"]:hover .bp-stub-art {
 			opacity: 1;
 			filter: none;
-		}
-		.bp-stub[data-state="locked"]:hover .bp-stub-lock-word {
-			max-width: 4rem;
-			margin-inline: 0.25rem 0.15rem;
-			opacity: 1;
 		}
 	}
 	:is(.bp-cell, .bpc-item-btn):focus-visible .bp-stub-stage::before {

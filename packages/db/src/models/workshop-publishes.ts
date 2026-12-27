@@ -4,6 +4,10 @@
 // deleting the submission asks the same row for the way back.
 // Steps and states: @hype/contracts/workshop-publish.
 import {
+	SHOP_CURRENCIES,
+	type ShopCurrency,
+} from "@hype/contracts/shop-currency";
+import {
 	WORKSHOP_PUBLISH_STATES,
 	WORKSHOP_PUBLISH_STEPS,
 	type WorkshopPublishState,
@@ -17,8 +21,10 @@ const { ObjectId } = Schema.Types;
 
 export interface WorkshopPublishStep {
 	at: Date | null;
+	/** What `price` is in; credits when unset. */
+	currency?: ShopCurrency | null;
 	message: string;
-	/** Credits in cents the item is for sale at; the shop step's only. */
+	/** Credits in cents, or gems, it is for sale at; the shop step's only. */
 	price?: number | null;
 	state: WorkshopPublishState;
 }
@@ -41,6 +47,8 @@ export interface WorkshopPublishRow {
 	attempts: number;
 	checkedAt: Date | null;
 	fastdlAt: Date | null;
+	/** Credits when unset: rows from before gem prices. */
+	heldCurrency?: ShopCurrency;
 	heldPrice: number | null;
 	itemId: Types.ObjectId;
 	launcherAt: Date | null;
@@ -63,6 +71,7 @@ export interface WorkshopPublishRow {
 const stepSchema = new Schema(
 	{
 		at: { default: null, type: Date },
+		currency: { default: null, enum: [...SHOP_CURRENCIES, null], type: String },
 		message: { default: "", type: String },
 		price: { default: null, min: 0, type: Number },
 		state: {
@@ -94,6 +103,8 @@ const workshopPublishSchema = new Schema(
 		checkedAt: { default: null, type: Date },
 		/** Set before the first write to FastDL: there may be a file to undo. */
 		fastdlAt: { default: null, type: Date },
+		/** What the price kept back is in (#233). */
+		heldCurrency: { default: "credits", enum: SHOP_CURRENCIES, type: String },
 		/** Shop price kept back until the file is out; null = nothing kept back. */
 		heldPrice: { default: null, min: 0, type: Number },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },

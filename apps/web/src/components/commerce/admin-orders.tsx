@@ -168,7 +168,7 @@ export function AdminOrdersQueue() {
 														type={r.type}
 													/>
 													<Button
-														aria-label="View user orders"
+														aria-label={`Orders of ${r.user.name || r.user.steamId}`}
 														nativeButton={false}
 														render={
 															<Link

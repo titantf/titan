@@ -1,12 +1,12 @@
 import { OpenSection } from "@/components/core/open-section";
-import { ServerTable } from "@/components/servers/server-browser";
+import { ServerTableLazy } from "@/components/servers/server-table-lazy";
 import type { ServerView } from "@/components/servers/types";
 import { countLabel } from "@/lib/format";
 
 import { Panel, PanelEmpty } from "./panel";
 
 /**
- * The servers running this map right now (the server browser's own table);
+ * The servers running this map right now (the server list's own rows);
  * null when the server list did not answer. No panel at all while no game
  * server is registered: the rows would link to the held-off server list.
  */
@@ -27,7 +27,7 @@ export function MapServers({ servers }: { servers: ServerView[] | null }) {
 				title="Playing this map now"
 			>
 				{servers && empty === null ? (
-					<ServerTable servers={servers} />
+					<ServerTableLazy servers={servers} />
 				) : (
 					<PanelEmpty className="mx-4 sm:mx-5">{empty}</PanelEmpty>
 				)}
@@ -52,7 +52,7 @@ export function MapRotation({ servers }: { servers: ServerView[] | null }) {
 				id="map-rotation"
 				title="In rotation on"
 			>
-				<ServerTable servers={servers} />
+				<ServerTableLazy servers={servers} />
 			</Panel>
 		</OpenSection>
 	);

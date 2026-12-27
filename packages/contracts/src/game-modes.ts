@@ -87,6 +87,15 @@ export function gameModeByName(name: string): GameMode | null {
 	);
 }
 
+/** The modes a rule names that no server runs: a task of one never counts. */
+export function gamemodesWithoutServer(
+	rules: readonly string[] | undefined
+): string[] {
+	return (rules ?? []).filter(
+		(rule) => gameModeByName(rule.replaceAll("#", "")) === null
+	);
+}
+
 /** Can `code` progress in this mode? */
 export function gameModeTracks(mode: GameMode, code: string): boolean {
 	const own = Object.hasOwn(GAME_MODE_OBJECTIVES, code)

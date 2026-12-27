@@ -4,6 +4,7 @@
 //   (deadline + 2 days, `contractClock`) becomes `overdue` and pays the
 //   overdue fee (as much as the balance covers);
 // - an unfinished side run becomes `expired` at its deadline, at no cost;
+//   points made in time that arrive later still count (contract-counters.ts);
 // - a FINISHED run (`complete`, not claimed) is never touched: it waits for
 //   its claim and never pays a late fee;
 // - an entry fee (#214) comes back when nothing of the run was ever counted.

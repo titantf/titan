@@ -935,7 +935,7 @@ Result:
 
 ### `casino.mapEnd`
 
-Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. Server-scoped and not immediate (it must not expire).
+Map end on this server (legacy core.sp:1196,1205 / titan-core.sp:1163,1172): refunds every open jackpot deposit, gives back the Lucky Coins of unfinished tower runs and cancels open duels with refunds — only escrow created at or before the event. With `keepJackpot` (the plugin started) only the tower runs and duels. Server-scoped and not immediate (it must not expire).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -947,6 +947,9 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "keepJackpot": {
+      "type": "boolean"
+    },
     "map": {
       "type": "string",
       "maxLength": 64

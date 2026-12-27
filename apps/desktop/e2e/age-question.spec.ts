@@ -56,7 +56,7 @@ test("put off: playing goes on, and the Feed, Home and Account ask again", async
 	await expect(question(page)).toHaveCount(0);
 	await expect(
 		page
-			.getByRole("region", { name: "Play" })
+			.getByRole("region", { exact: true, name: "Play" })
 			.getByRole("button", { exact: true, name: "Play" })
 	).toBeEnabled();
 	const again = page.getByRole("button", { name: "Confirm your age" });

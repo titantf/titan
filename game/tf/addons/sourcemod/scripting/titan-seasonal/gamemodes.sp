@@ -2,14 +2,14 @@
 // SF2 XP of titan/event.sp):
 // - Slender Fortress: every page collected gives every RED human 20 base XP
 //   (`xp:pageCollected`), escaping gives 50 (`xp:escaped`), through
-//   titan-economy; the boss pack vote runs 5 min into the map. Law progress
-//   `sf_finditem` / `sf_escape` is titan-law's own SF2 hook;
+//   titan-economy. SF2 starts its boss pack vote itself, at `rtv` or map end
+//   (#2436). Law `sf_finditem` / `sf_escape` is titan-law's own SF2 hook;
 // - Freak Fortress 2: a bot boss is renamed after its boss at round start;
-// - Machine Attacks: the premium upgrades HUD tip at every wave and the crash
-//   warning on episodes 13+;
-// - Orange (#344): on an Orange server (server type "Orange") or a cp_orange_
-//   map, capturing every point does not win the round: each round sets the
-//   control point master's and rounds' "restrict team from winning" to Both.
+// - Machine Attacks: the premium upgrades HUD tip and, on episodes 13+, the
+//   crash warning, at the start of a wave, once per visit of a player;
+// - Orange (#344): on a server of type "Orange", capturing every point does not
+//   win the round: each round sets the control point master's and rounds'
+//   "restrict team from winning" to Both. cp_orange_ maps elsewhere can be won (#2937).
 //   `titan_orange_no_cap_win 0` turns it off on a server (from the next round).
 // The FF2 include does not compile on SourceMod 1.12, so its three natives are
 // declared here (optional, library "freak_fortress_2").
@@ -20,6 +20,8 @@
 #define CAP_WIN_RESTRICT_BOTH 1 // cpm_restrict_team_cap_win / cpr_restrict_team_cap_win: 0 Neither, 1 Both, 2 RED, 3 BLU
 
 ConVar g_cvOrangeNoCapWin;
+static int s_iHudTipTold[MAXPLAYERS + 1];
+static int s_iCrashTold[MAXPLAYERS + 1];
 
 native bool FF2_IsFF2Enabled();
 native int FF2_GetBossUserId(int boss = 0);
@@ -38,14 +40,14 @@ void Gamemodes_Init()
 	HookEvent("mvm_begin_wave", Event_MachineAttacksWave);
 	HookEvent("teamplay_round_start", Event_OrangeRoundStart, EventHookMode_PostNoCopy);
 	g_cvOrangeNoCapWin = CreateConVar("titan_orange_no_cap_win", "1",
-		"On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off)", _, true, 0.0, true, 1.0);
+		"On Orange servers, capturing control points does not win the round (0 = off)", _, true, 0.0, true, 1.0);
 	g_cvOrangeNoCapWin.AddChangeHook(OnOrangeNoCapWinChanged);
 	Gamemodes_OrangeRestrictCapWin(); // late load
 }
 
 bool Seasonal_IsOrange()
 {
-	return Seasonal_ServerTypeContains("Orange") || Seasonal_MapContains("cp_orange_");
+	return Seasonal_ServerTypeContains("Orange");
 }
 
 /** Orange: no round win by capping (#344). Map entities respawn every round, so this runs at each round start. */
@@ -83,23 +85,6 @@ public void Event_OrangeRoundStart(Event event, const char[] name, bool dontBroa
 public void OnOrangeNoCapWinChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	Gamemodes_OrangeRestrictCapWin();
-}
-
-void Gamemodes_OnMapStart()
-{
-	if (Seasonal_IsSF2())
-	{
-		CreateTimer(300.0, Timer_SF2BossPackVote, _, TIMER_FLAG_NO_MAPCHANGE);
-	}
-}
-
-public Action Timer_SF2BossPackVote(Handle timer)
-{
-	if (Seasonal_IsSF2())
-	{
-		ServerCommand("sm_sf2_bosspack_vote");
-	}
-	return Plugin_Stop;
 }
 
 /** SF2 forward (legacy SF2_OnClientCollectPage in titan/event.sp). */
@@ -147,10 +132,17 @@ public void Event_MachineAttacksWave(Event event, const char[] name, bool dontBr
 	{
 		return;
 	}
-	PrintToChatAll("%sInstall the premium upgrades hud to get free access to more upgrades. Type \x074BDEFF/pu\x07FFFFFF into chat to download and install it from our website.", SEASONAL_TAG);
-	if (Seasonal_MapContains("mvm_ma_ep13_") || Seasonal_MapContains("mvm_ma_ep14_") || Seasonal_MapContains("mvm_ma_ep15_")
-		|| Seasonal_MapContains("mvm_ma_ep16_") || Seasonal_MapContains("mvm_ma_ep16b_"))
+	bool crashes = Seasonal_MapContains("mvm_ma_ep13_") || Seasonal_MapContains("mvm_ma_ep14_") || Seasonal_MapContains("mvm_ma_ep15_")
+		|| Seasonal_MapContains("mvm_ma_ep16_") || Seasonal_MapContains("mvm_ma_ep16b_");
+	for (int client = 1; client <= MaxClients; client++)
 	{
-		PrintToChatAll("%sWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players.", SEASONAL_TAG);
+		if (Seasonal_TellOnce(client, s_iHudTipTold))
+		{
+			PrintToChat(client, "%sInstall the premium upgrades hud to get free access to more upgrades. Type \x074BDEFF/pu\x07FFFFFF into chat to download and install it from our website.", SEASONAL_TAG);
+		}
+		if (crashes && Seasonal_TellOnce(client, s_iCrashTold))
+		{
+			PrintToChat(client, "%sWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players.", SEASONAL_TAG);
+		}
 	}
 }

@@ -6,18 +6,21 @@
 //
 // A reward may hold: credits, gems, lucky coins (each once, within
 // `ADVENT_REWARD_CAPS`), store items that exist (never the ones a chest can
-// never drop either: gift cards, EXP packs, fragments, Titanium), and flair
-// items of the catalogue (never a season's item: its challenge pack pays it).
+// never drop either: gift cards, EXP packs, fragments, Titanium; nor one sold
+// for gems, #233), and flair items of the catalogue (never a season's item: its
+// challenge pack pays it; nor a look sold for gems).
 import type {
 	AdventAdminCalendar,
 	AdventRewardPart,
 } from "@hype/contracts/advent";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { AdventCalendarModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
+import { isPricedInGems } from "../inventory/variants";
 import { type CalendarDoc, calendarOfYear } from "./calendar";
 import { adventNotFound, doorLocked, rewardInvalid } from "./errors";
 import {
@@ -99,9 +102,16 @@ function storedPart(part: AdventRewardPart): Promise<PartLike> | PartLike {
 
 async function storedItem(itemId: string, quantity: number): Promise<PartLike> {
 	const item = await StoreItemModel.findById(itemId, {
+		currency: 1,
+		currencyPrice: 1,
 		function: 1,
 		quality: 1,
-	}).lean<{ function?: string; quality?: string }>();
+	}).lean<{
+		currency?: string;
+		currencyPrice?: number;
+		function?: string;
+		quality?: string;
+	}>();
 	if (!item) {
 		throw rewardInvalid(`No store item ${itemId}`);
 	}
@@ -113,6 +123,9 @@ async function storedItem(itemId: string, quantity: number): Promise<PartLike> {
 			"Gift cards, EXP packs, fragments and Titanium items cannot be in a door"
 		);
 	}
+	if (isPricedInGems(item)) {
+		throw rewardInvalid("An item sold for gems cannot be in a door");
+	}
 	return {
 		itemId: new mongoose.Types.ObjectId(itemId),
 		kind: "item",
@@ -120,7 +133,20 @@ async function storedItem(itemId: string, quantity: number): Promise<PartLike> {
 	};
 }
 
-function storedFlair(flairId: string): PartLike {
+/** Whether the shop sells the item of this look for gems. */
+async function isLookSoldForGems(id: string): Promise<boolean> {
+	const legacyId = siteItemLegacyId({ id, source: "flair" });
+	if (legacyId === null) {
+		return false;
+	}
+	const item = await StoreItemModel.findOne(
+		{ legacyId },
+		{ currency: 1, currencyPrice: 1 }
+	).lean<{ currency?: string; currencyPrice?: number }>();
+	return item !== null && isPricedInGems(item);
+}
+
+async function storedFlair(flairId: string): Promise<PartLike> {
 	const flair = findFlairItem(flairId);
 	if (!flair) {
 		throw rewardInvalid(`No flair item ${flairId}`);
@@ -133,6 +159,9 @@ function storedFlair(flairId: string): PartLike {
 		throw rewardInvalid(
 			`${flair.name} is the reward of a season's Campaign contract and cannot be in a door`
 		);
+	}
+	if (await isLookSoldForGems(flair.id)) {
+		throw rewardInvalid("A look sold for gems cannot be in a door");
 	}
 	return { flairId: flair.id, kind: "flair" };
 }

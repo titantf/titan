@@ -14,13 +14,6 @@ import type {
 	MissionSubmissionDetail,
 	MissionSubmissionPage,
 } from "@hype/contracts/mission-submissions";
-import {
-	newBot,
-	newMission,
-	newWave,
-	newWaveSpawn,
-} from "@hype/contracts/mvm/mission";
-import { exportPop } from "@hype/contracts/mvm/pop-export";
 
 import { addVoters, settleByVote } from "../../../testing/staff-vote";
 import {
@@ -35,12 +28,23 @@ import {
 	STAFF_STEAM,
 	send,
 } from "./maps-commands.testing";
+import {
+	addServer,
+	approval,
+	approve,
+	BASE,
+	good,
+	logged,
+	NAME,
+	POP,
+	post,
+	waiting,
+} from "./mission-submissions.testing";
 
 const { recordMissionLoad } = await import(
 	"../../../services/servers/mission-pools/game-read"
 );
 const {
-	GameServerModel,
 	MapPoolModel,
 	MapPoolServerModel,
 	MissionPoolModel,
@@ -51,15 +55,8 @@ const {
 	WorkshopSubmissionModel,
 } = db;
 const { ObjectId } = db.mongoose.Types;
-const admin = buildApp("admin");
 const mod = buildApp("mod");
-const BASE = "/admin/mission-submissions";
-const NAME = "mvm_decoy_night_shift";
 const someId = String(new ObjectId());
-const POP = exportPop({
-	...newMission(),
-	waves: [{ ...newWave(), spawns: [{ ...newWaveSpawn(), spawner: newBot() }] }],
-});
 
 beforeAll(connect, 60_000);
 beforeEach(async () => {
@@ -68,57 +65,6 @@ beforeEach(async () => {
 });
 afterAll(disconnect);
 
-/** A mission of the player that waits for staff; answers its id. */
-async function waiting(
-	mission: Record<string, unknown> = {},
-	entry: Record<string, unknown> = {}
-): Promise<string> {
-	const doc = await WorkshopSubmissionModel.create({
-		author: true,
-		mission: {
-			allowCopy: false,
-			checks: [{ level: "warning", message: "Wave 1 is long" }],
-			credits: 100,
-			map: "mvm_decoy",
-			missionId: new ObjectId(),
-			missionName: NAME,
-			name: "Night shift",
-			needsRafmod: false,
-			popfile: POP,
-			slug: "AAAAAAAAAA",
-			submittedAt: new Date(),
-			tests: [],
-			tier: "normal",
-			version: 1,
-			waveCount: 1,
-			waveList: [{ credits: 100, robots: 16, tanks: 0 }],
-			...mission,
-		},
-		missionTypes: ["Normal"],
-		title: "The night shift",
-		type: "Mission",
-		userId: PLAYER_ID,
-		...entry,
-	});
-	return String(doc._id);
-}
-
-const addServer = async (address = "203.0.113.7:27015") =>
-	String((await GameServerModel.create({ address, region: "SEA" }))._id);
-
-const post = (id: string, what: string, body: unknown, app = admin) =>
-	send(
-		app,
-		what === "proposal" ? "PUT" : "POST",
-		`${BASE}/${id}/${what}`,
-		body
-	);
-
-async function good<T>(res: Response): Promise<T> {
-	const body = await res.json();
-	expect({ body, status: res.status }).toMatchObject({ status: 200 });
-	return body as T;
-}
 const list = async (query = "") =>
 	await good<MissionSubmissionPage>(await send(mod, "GET", BASE + query));
 const detail = async (id: string) =>
@@ -129,16 +75,6 @@ const news = () =>
 	NotificationModel.find({ recipientId: PLAYER_ID })
 		.select("message payload title type")
 		.lean();
-const everyServer = [{ scope: "global" }];
-const approval = { targets: everyServer, tier: "advanced", version: 1 };
-
-/** An admin picks where it plays, then the staff vote accepts it. */
-const approve = async (id: string, body: typeof approval = approval) => {
-	await good(await post(id, "proposal", body));
-	await settleByVote(id);
-};
-const logged = async (text: string) =>
-	(await logMessages()).some((line) => line.includes(text));
 
 describe("roles", () => {
 	const DECISIONS: [what: string, body: unknown, mods: boolean][] = [
@@ -402,6 +338,104 @@ describe("the other decisions", () => {
 		expect(await logged("for a test")).toBe(true);
 
 		await approve(id);
+	});
+
+	test("a test never replaces the version other servers play", async () => {
+		const [serverId, otherId] = await Promise.all([
+			addServer(),
+			addServer("203.0.113.8:27015"),
+		]);
+		const id = await waiting();
+		const storedFile = async () =>
+			(
+				await ServerMissionModel.findOne({ name: NAME })
+					.select("+popfile")
+					.lean()
+			)?.popfile;
+		const sendIn = async (version: number, popfile: string) => {
+			await WorkshopSubmissionModel.updateOne(
+				{ _id: id },
+				{
+					$set: {
+						"mission.popfile": popfile,
+						"mission.version": version,
+						result: "pending",
+					},
+				}
+			);
+		};
+		const tryOn = (server: string, version: number) =>
+			post(id, "test", { serverId: server, version });
+
+		// Only the test server has it: each new version can be tested there.
+		await good(await tryOn(serverId, 1));
+		const second = `${POP}\n// 2`;
+		await sendIn(2, second);
+		await good(await tryOn(serverId, 2));
+		expect(await storedFile()).toBe(second);
+
+		// Another server would get it too.
+		await sendIn(3, `${POP}\n// 3`);
+		expect(await refused(await tryOn(otherId, 3))).toEqual([
+			409,
+			"MISSION_PLAYS_ELSEWHERE",
+		]);
+		await sendIn(2, second);
+		await approve(id, { ...approval, version: 2 });
+		await sendIn(3, `${POP}\n// 3`);
+		expect(await refused(await tryOn(serverId, 3))).toEqual([
+			409,
+			"MISSION_PLAYS_ELSEWHERE",
+		]);
+		expect(await storedFile()).toBe(second);
+		expect((await detail(id)).tests).toHaveLength(2);
+
+		// The approved file itself may go on a test server.
+		await sendIn(4, second);
+		await good(await tryOn(serverId, 4));
+	});
+
+	test("the test server stops playing what staff send back or decline", async () => {
+		const [serverId, otherId] = await Promise.all([
+			addServer(),
+			addServer("203.0.113.8:27015"),
+		]);
+		const entriesOf = async (server: string) => {
+			const pool = await MissionPoolModel.findOne({ serverIds: server }).lean();
+			return pool?.entries.map(({ mission, on }) => [mission, on]);
+		};
+		const body = { reason: "Too hard", version: 1 };
+
+		const sentBack = await waiting();
+		await good(await post(sentBack, "test", { serverId, version: 1 }));
+		expect(await entriesOf(serverId)).toEqual([[NAME, true]]);
+		await good(await post(sentBack, "changes", body));
+		expect(await entriesOf(serverId)).toEqual([[NAME, false]]);
+		expect(await logged(`switched off ${NAME}`)).toBe(true);
+
+		const name = `${NAME}_two`;
+		const declined = await waiting({ missionName: name });
+		await good(await post(declined, "test", { serverId: otherId, version: 1 }));
+		await settleByVote(declined, "decline", "It is not a mission");
+		expect(await entriesOf(otherId)).toEqual([[name, false]]);
+	});
+
+	test("an approved mission plays on when staff send back its new version", async () => {
+		const serverId = await addServer();
+		const id = await waiting();
+		await good(await post(id, "test", { serverId, version: 1 }));
+		await approve(id);
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: id },
+			{ $set: { "mission.version": 2, result: "pending" } }
+		);
+		await good(await post(id, "changes", { reason: "Too hard", version: 2 }));
+		const pools = await MissionPoolModel.find({}).lean();
+		const own = pools
+			.flatMap(({ entries }) => entries)
+			.filter(({ mission }) => mission === NAME);
+		expect(own.length).toBeGreaterThan(0);
+		expect(own.every(({ on }) => on)).toBe(true);
 	});
 
 	test("asking for changes ends the vote; both ways tell the maker why", async () => {

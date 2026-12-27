@@ -50,6 +50,9 @@ export const ACCOUNT_DELETE_BLOCKERS = [
 	"giveaways",
 	"hire-jobs",
 	"sponsored-quests",
+	"player-contracts",
+	"lottery",
+	"event-rewards",
 ] as const;
 export type AccountDeleteBlocker = (typeof ACCOUNT_DELETE_BLOCKERS)[number];
 
@@ -62,13 +65,18 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	"buy-orders": "Cancel your open buy orders on the market.",
 	coinflips: "Wait for your open coinflips to finish or cancel them.",
 	crash: "Wait for the crash round you bet on to end.",
+	"event-rewards":
+		"Wait for your event to end or cancel it, so its reward items come back to you.",
 	"faction-owner": "Hand your faction to another member or disband it.",
 	giveaways: "Wait for the giveaways you host to end.",
 	"guild-owner": "Hand your guild to another member or disband it.",
 	"hire-jobs": "End your running hire job first.",
 	jackpots: "Wait for the jackpot round you joined to end.",
+	lottery: "Wait for the lottery you are in to be drawn.",
 	"market-listings": "Remove your market listings.",
 	"mystery-boxes": "Remove your bundles from sale.",
+	"player-contracts":
+		"Cancel your workshop contracts, or wait until they are over and paid out.",
 	poker: "Leave the poker table and wait for your hand to end.",
 	rhythm: "Wait for your round of Hold the Beat to end.",
 	roulette: "Wait for the roulette round you bet on to end.",
@@ -95,6 +103,8 @@ export const pendingDeletionSchema = z.object({
 	requestedAt: z.string(),
 	/** ISO time from which the deletion runs (it can be cancelled until then). */
 	runAfter: z.string(),
+	/** It began to erase: parts may be gone, so it cannot be cancelled. */
+	started: z.boolean(),
 });
 export type PendingDeletion = z.infer<typeof pendingDeletionSchema>;
 

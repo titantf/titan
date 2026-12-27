@@ -1073,7 +1073,7 @@ Templates
 		{
 			Name W2
 			Where spawnbot_north
-			WaitForAllDead W2
+			WaitForAllDead W1
 			TotalCount 6
 			MaxActive 4
 			SpawnCount 2

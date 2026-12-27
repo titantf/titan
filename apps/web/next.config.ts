@@ -90,9 +90,11 @@ const nextConfig: NextConfig = {
 		unoptimized: true,
 	},
 	experimental: {
-		// An image build starts from nothing and throws its build cache away, so
-		// writing one (10 to 15 s) is lost time. CI keeps and reuses its own.
-		turbopackFileSystemCacheForBuild: !standalone,
+		// An image build throws its build cache away, so writing one (10 to 15 s)
+		// is lost time, unless it was given an earlier one (apps/web/Dockerfile,
+		// #991). CI keeps and reuses its own.
+		turbopackFileSystemCacheForBuild:
+			!standalone || Boolean(process.env.NEXT_BUILD_CACHE),
 		// Keep fetch data cache entries (apiGetPublic) in Next's bounded
 		// in-memory LRU. On disk it writes one file per distinct query string
 		// (shop ?q= and ?page=) and never deletes them. No page uses ISR.

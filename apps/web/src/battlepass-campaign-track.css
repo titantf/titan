@@ -72,6 +72,13 @@
 		width: 1.1rem;
 		height: 1.1rem;
 	}
+	/* Thumb size on a phone or tablet. */
+	@media (max-width: 39.99rem), (pointer: coarse) {
+		.bpc-nav-btn {
+			width: 2.75rem;
+			height: 2.75rem;
+		}
+	}
 
 	/* The edge fade is the site's scroll fade (`scroll-fade-x` on the box):
 	   only on the side that has more tiers. */
@@ -209,6 +216,11 @@
 		background: var(--bp-accent);
 		border: 2px solid var(--bp-accent);
 		box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+	}
+	/* The pass is over: a filled stop, no open hole left to punch. */
+	.bpc-tier[data-state="missed"] .bpc-hole {
+		background: color-mix(in oklab, var(--foreground) 9%, var(--card));
+		border-color: transparent;
 	}
 	/* Rare tiers: a struck hex instead of a hole. */
 	.bpc-tier[data-big] .bpc-hole {

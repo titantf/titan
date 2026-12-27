@@ -1,8 +1,8 @@
 /*
- * Server list styles (components/servers), in cascade order. index.css
- * imports only this file.
+ * The Play page and the server covers (components/servers), in cascade order.
+ * Imported by the components that draw them (feature-sheets.test.ts). The
+ * small parts that other pages show too are in servers.css.
  */
-@import "./servers.css";
 @import "./servers-play.css";
 @import "./servers-open-places.css";
 @import "./servers-playlists.css";

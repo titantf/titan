@@ -14,6 +14,7 @@ import type {
 import {
 	BIRTHDAY_GIFT_OPENS_PER_MINUTE,
 	BIRTHDAY_GIFT_SENDS_PER_HOUR,
+	BIRTHDAY_GIFTABLE_MAX,
 } from "@hype/contracts/birthday-gifts";
 import { cursorQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -114,7 +115,10 @@ export const birthdayGiftRoutes = new Hono<AppEnv>()
 		validate("query", giftableQuery),
 		async (c) =>
 			c.json(
-				await listGiftable(currentUser(c).id, parsePage(c.req.valid("query")))
+				await listGiftable(
+					currentUser(c).id,
+					parsePage(c.req.valid("query"), { maxLimit: BIRTHDAY_GIFTABLE_MAX })
+				)
 			)
 	)
 	.post(

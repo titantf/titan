@@ -14,9 +14,9 @@ import {
 	StoreIcon,
 	ZapIcon,
 } from "lucide-react";
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
+import { guideAddress } from "@/lib/guide-address";
 import { siteHref } from "@/lib/shared";
 import { TitanMark } from "./titan-mark";
 
@@ -53,17 +53,20 @@ function Row({
 	href,
 	icon: Icon,
 	index,
-	internal = false,
 }: {
 	active?: boolean;
 	children: ReactNode;
 	href: string;
 	icon: LucideIcon;
 	index: number;
-	internal?: boolean;
 }) {
-	const inner = (
-		<>
+	return (
+		<a
+			aria-current={active ? "page" : undefined}
+			className="rail-row text-fd-foreground/85 hover:text-fd-foreground"
+			data-active={active ? "" : undefined}
+			href={href}
+		>
 			<span className="grid size-12 shrink-0 place-items-center">
 				<Icon
 					aria-hidden="true"
@@ -76,20 +79,6 @@ function Row({
 			>
 				{children}
 			</span>
-		</>
-	);
-	const props = {
-		"aria-current": active ? ("page" as const) : undefined,
-		className: "rail-row text-fd-foreground/85 hover:text-fd-foreground",
-		"data-active": active ? "" : undefined,
-	};
-	return internal ? (
-		<Link href={href} {...props}>
-			{inner}
-		</Link>
-	) : (
-		<a href={siteHref(href)} {...props}>
-			{inner}
 		</a>
 	);
 }
@@ -129,7 +118,7 @@ export function SiteRail() {
 				<div className="my-auto flex flex-col gap-0.5">
 					{SITE_ITEMS.map((item, index) => (
 						<Row
-							href={item.href}
+							href={siteHref(item.href)}
 							icon={item.icon}
 							index={index}
 							key={item.href}
@@ -139,10 +128,9 @@ export function SiteRail() {
 					))}
 					<Row
 						active
-						href="/docs"
+						href={guideAddress("/docs")}
 						icon={BookOpenIcon}
 						index={SITE_ITEMS.length}
-						internal
 					>
 						Docs
 					</Row>
@@ -160,7 +148,7 @@ export function SiteRail() {
 						Play
 					</span>
 				</a>
-				<Row href="/docs/help" icon={CircleHelpIcon} index={7} internal>
+				<Row href={guideAddress("/docs/help")} icon={CircleHelpIcon} index={7}>
 					Help
 				</Row>
 			</div>

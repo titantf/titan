@@ -45,11 +45,20 @@ export interface LookOption {
 const NONE = "none";
 const SPACES = /\s+/;
 
+const ACCENTS = /\p{M}+/gu;
+
+/** Small letters without accents, so "uber" finds "Über Blaze". */
+const plain = (text: string) =>
+	text.normalize("NFD").replace(ACCENTS, "").toLowerCase();
+
 /** A row stays while its words hold every word typed. */
-function matches(_value: string, search: string, words?: string[]): number {
-	const text = (words ?? []).join(" ").toLowerCase();
-	return search
-		.toLowerCase()
+export function matches(
+	_value: string,
+	search: string,
+	words?: string[]
+): number {
+	const text = plain((words ?? []).join(" "));
+	return plain(search)
 		.split(SPACES)
 		.every((word) => text.includes(word))
 		? 1

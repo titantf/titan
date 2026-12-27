@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROFILE_PAGES } from "../../apps/web/src/config/profile-pages";
 import { LEGACY_REDIRECTS } from "../../apps/web/src/lib/legacy-redirects";
+import { sourcePattern } from "../../apps/web/src/lib/testing/app-routes";
 import { PLAYER_MENUS } from "../../packages/game-contract/src/domains/player-menus";
 import { toPosix } from "../lib/posix-path";
 import { ROOT, SCRIPTING } from "./plugin-deps";
@@ -53,6 +54,49 @@ const menuTable = menuSource.slice(
 	menuSource.indexOf("\n};")
 );
 const menus = [...menuTable.matchAll(MENU_ROW)].map((m) => m.groups ?? {});
+
+/**
+ * An address a plugin opens or prints: Motd_OpenSite and Items_OpenWeb, the
+ * rows of a menu ("@/plus/perks", "...|/market") and titan.tf/... in a text.
+ */
+const PLUGIN_LINK =
+	/(?:titan\.tf|Motd_OpenSite\(\w+, "|Items_OpenWeb\([^"\n]*"[^\n]*?"|"@|\|)(\/[a-z][\w/-]*)/gu;
+const COMMENT_LINE = /^\s*(?:\/\/|\/?\*).*$/gmu;
+/** Old addresses the redirect table of LEGACY_REDIRECTS does not have. */
+const OLD_PAGES = [
+	"/casino",
+	"/casino/:path*",
+	"/market/posts",
+	"/plus/settings",
+	"/settings/plus",
+];
+/** Short addresses a player types from the chat: made to be redirected. */
+const SHORT = new Set(["/crash", "/missing-map"]);
+
+describe("addresses written in the plugins", () => {
+	const links = readdirSync(SCRIPTING, { encoding: "utf8", recursive: true })
+		.map(toPosix)
+		.filter((file) => file.endsWith(".sp") || file.endsWith(".inc"))
+		.filter((file) => !file.startsWith("tests/"))
+		.flatMap((file) =>
+			[
+				...readFileSync(join(SCRIPTING, file), "utf8")
+					.replace(COMMENT_LINE, "")
+					.matchAll(PLUGIN_LINK),
+			].map(([, path = ""]) => ({ file, path }))
+		);
+
+	test("none is an old one that only a redirect answers", () => {
+		const moved = LEGACY_REDIRECTS.map(([from]) => from);
+		const old = [...moved, ...OLD_PAGES].map(sourcePattern);
+		expect(links.length).toBeGreaterThan(80);
+		expect(
+			links.filter(
+				({ path }) => !SHORT.has(path) && old.some((from) => from.test(path))
+			)
+		).toEqual([]);
+	});
+});
 
 describe("in-game menus of website pages (#1954)", () => {
 	test("every row is a menu the API knows, of a page in the table", () => {

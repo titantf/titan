@@ -101,6 +101,7 @@
 		container: play-stage / inline-size;
 		overflow: clip;
 		color: oklch(1 0 0 / 0.96);
+		color-scheme: dark;
 		background: oklch(0.16 0.01 250);
 		border-radius: 1.75rem;
 		isolation: isolate;
@@ -141,10 +142,8 @@
 	[data-quiet] .lobby-backdrop {
 		transition: none;
 	}
-	/*
-	 * The main menu pictures are light (sepia, a pale sky): the scrim shades
-	 * the foot and the card side, over an even dim for the white type.
-	 */
+	/* The pictures are light (sepia, a pale sky): over an even dim, the scrim
+	   shades the foot, the card side and the title's corner (fill-ink.test.ts). */
 	.play-hero-scrim {
 		position: absolute;
 		inset: 0;
@@ -153,6 +152,7 @@
 		background:
 			linear-gradient(to top, oklch(0 0 0 / 0.75), oklch(0 0 0 / 0) 70%),
 			linear-gradient(to left, oklch(0 0 0 / 0.5), transparent 45%),
+			radial-gradient(48rem 26rem at 0 0, oklch(0 0 0 / 0.45) 50%, #0000),
 			oklch(0.16 0.02 60 / 0.3);
 	}
 	/*

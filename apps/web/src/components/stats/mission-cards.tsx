@@ -1,15 +1,13 @@
 "use client";
 
 import { mapNames } from "@hype/contracts/map-names";
+import { missionDifficulty } from "@hype/contracts/mission-difficulty";
 import {
 	type MissionBestStars,
 	type MissionTimeMap,
 	type MissionTimeMission,
 	openingGroup,
 } from "@hype/contracts/mission-times";
-import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
-import { Input } from "@hype/ui/components/input";
-import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
@@ -17,16 +15,13 @@ import { type ReactNode, useMemo } from "react";
 import { MapPicture } from "@/components/servers/map-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { SearchField } from "@/components/site/search-field";
 import { useKeptText } from "@/components/site/use-kept-text";
 import { countLabel } from "@/lib/format";
 
+import { missionMapHref } from "./mission-path";
 import { Stars } from "./mission-team";
-import {
-	bestTime,
-	missionMapHref,
-	missionTimesHref,
-	mostStars,
-} from "./mission-times";
+import { bestTime, missionTimesHref, mostStars } from "./mission-times";
 import { useMyStars } from "./use-my-stars";
 
 /** Maps shown at first, and with each step. */
@@ -38,16 +33,19 @@ function Card({
 	children,
 	href,
 	map,
+	picture,
 	title,
 }: {
 	children: ReactNode;
 	href: Route;
 	map: string;
+	/** The map's picture, when it came with the page. */
+	picture?: string;
 	title: string;
 }) {
 	return (
 		<article className="relative flex w-full flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
-			<MapPicture className="aspect-[16/10] w-full" map={map} />
+			<MapPicture className="aspect-[16/10] w-full" cover={picture} map={map} />
 			<div className="min-w-0 space-y-1 p-3 sm:p-4">
 				<h3 className="break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
 					<Link
@@ -102,9 +100,12 @@ function CardStars({
 /** Missions with their best time. On a map's page the map is left out. */
 export function MissionCards({
 	missions,
+	pictures,
 	withMap = false,
 }: {
 	missions: MissionTimeMission[];
+	/** The maps' pictures of the first missions, sent with the page. */
+	pictures: string[];
 	withMap?: boolean;
 }) {
 	const reveal = useReveal(missions.length, MAPS);
@@ -112,12 +113,12 @@ export function MissionCards({
 	return (
 		<div className="space-y-4">
 			<ul className={GRID}>
-				{missions.slice(0, reveal.shown).map((mission) => {
+				{missions.slice(0, reveal.shown).map((mission, i) => {
 					const best = bestTime(mission);
 					const map = prettyMap(mission.map);
 					const facts = [
 						withMap && map !== mission.name ? map : null,
-						mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
+						missionDifficulty(mission),
 						mission.waves === null ? null : countLabel(mission.waves, "wave"),
 					].filter(Boolean);
 					return (
@@ -125,6 +126,7 @@ export function MissionCards({
 							<Card
 								href={missionTimesHref(mission.id)}
 								map={mission.map}
+								picture={pictures[i]}
 								title={mission.name}
 							>
 								<p className="text-muted-foreground text-xs">
@@ -168,20 +170,13 @@ export function MissionMaps({ maps }: { maps: MissionTimeMap[] }) {
 	const reveal = useReveal(found.length, MAPS, wanted);
 	return (
 		<div className="space-y-4">
-			<div className="relative sm:max-w-xs">
-				<SearchIcon
-					aria-hidden
-					className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input
-					aria-label="Find a map"
-					className="pl-9"
-					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Find a map"
-					type="search"
-					value={query}
-				/>
-			</div>
+			<SearchField
+				className="sm:max-w-xs"
+				label="Find a map"
+				onChange={setQuery}
+				placeholder="Find a map"
+				value={query}
+			/>
 			<p className="sr-only" role="status">
 				{countLabel(found.length, "map")}
 			</p>

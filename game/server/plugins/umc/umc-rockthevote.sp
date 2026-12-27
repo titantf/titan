@@ -435,15 +435,9 @@ public OnClientDisconnect_Post(client)
 		RemoveFromArray(rtv_clients, index);
 	}
 
-	//Recalculate the RTV threshold.
-	UpdateRTVThreshold();
-
-	//Start RTV if we haven't had an RTV already AND the new amount of players on the server as passed the required threshold.
-	if (!rtv_completed && TitanAfk_Met(ActiveRTVs(), rtv_threshold))
-	{
-		PrintToChatAll("[UMC] %t", "Player Disconnect RTV");
-		StartRTV();
-	}
+	//titan: count again, and start the RTV if fewer players alone meet it. Only RecountRTV waits for another vote to end:
+	//with a second wait next to it, a second map vote came right after the first one.
+	RecountRTV();
 }
 
 //Called at the end of a map.
@@ -460,6 +454,11 @@ public OnMapEnd()
 //sm_rtv or sm_rockthevote
 public Action:Command_RTV(client, args)
 {
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[UMC] This command is for players in the game.");
+		return Plugin_Handled;
+	}
 	AttemptRTV(client);
 	return Plugin_Handled;
 }
@@ -554,14 +553,9 @@ public Handle_RTVMemoryChange(Handle:convar, const String:oldValue[], const Stri
 //Called when the cvar specifying the required RTV threshold percentage has changed.
 public Handle_ThresholdChange(Handle:cvar, const String:oldVal[], const String:newVal[])
 {
-	//Recalculate the required threshold.
+	//Recalculate the required threshold, and start an RTV if it is met now.
 	UpdateRTVThreshold();
-
-	//Start an RTV if the amount of clients who have RTVd is greater than the new RTV threshold.
-	if (TitanAfk_Met(ActiveRTVs(), rtv_threshold))
-	{
-		StartRTV();
-	}
+	RecountRTV();
 }
 
 //************************************************************************************************//
@@ -578,8 +572,13 @@ AttemptRTV(client)
 	//Get the number of clients who have RTV'd.
 	new size = ActiveRTVs();
 
-	if (!rtv_enabled || !GetConVarBool(cvar_rtv_enable) || size >= rtv_threshold || client == 0)
+	if (client == 0)
 	{
+		return;
+	}
+	if (!rtv_enabled || !GetConVarBool(cvar_rtv_enable))
+	{
+		PrintToChat(client, "[UMC] %t", "No RTV Nextmap");
 		return;
 	}
 
@@ -611,6 +610,12 @@ AttemptRTV(client)
 	else if (rtv_delaystart > 0)
 	{
 		PrintToChat(client, "[UMC] %t", "No RTV Time", rtv_delaystart);
+		return;
+	}
+	//titan: enough votes already, the RTV waits for another vote to end.
+	else if (size >= rtv_threshold)
+	{
+		PrintToChat(client, "[UMC] %t", "Vote In Progress");
 		return;
 	}
 	//Otherwise, accept RTV command if the client hasn't already RTV'd.
@@ -667,7 +672,7 @@ AttemptRTV(client)
 			else //Otherwise, display a message.
 			{
 				PrintToChat(client, "[UMC] %t", "Vote In Progress");
-				MakeRetryVoteTimer(StartRTV);
+				RecountRTV();
 			}
 		}
 	}

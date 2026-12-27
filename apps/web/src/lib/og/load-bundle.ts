@@ -13,12 +13,30 @@ import { bundleDeal } from "@/components/commerce/bundles/bundle-deal";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { formatCredits } from "@/lib/format";
 
-import type { DetailCardModel } from "./detail-card";
+import type { DetailArt, DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
+import { siteLookStill } from "./site-look-still";
 import { clampText, countOf, formatCount } from "./text";
 import { CARD_CACHE } from "./theme";
 
 const ALT_TEXT = 200;
+
+/** The scene of the bundle's profile theme, else its items side by side. */
+function bundleArt(items: ShopBundle["items"]): DetailArt {
+	const scene = items
+		.map((item) => siteLookStill(item.image))
+		.find((look) => look?.fills);
+	if (scene) {
+		return { kind: "cover", src: scene.src };
+	}
+	return {
+		items: items.map((item) => ({
+			color: qualityColor(item.quality),
+			src: brandCardStill(item.image, item.name) ?? item.image,
+		})),
+		kind: "items",
+	};
+}
 
 /** The card of a bundle, as anybody sees it. */
 function bundleCard(bundle: ShopBundle): DetailCardModel {
@@ -31,13 +49,7 @@ function bundleCard(bundle: ShopBundle): DetailCardModel {
 			`${name}, a bundle of ${countOf(items.length, "item")} in Titan's shop: ${names}`,
 			ALT_TEXT
 		),
-		art: {
-			items: items.map((item) => ({
-				color: qualityColor(item.quality),
-				src: brandCardStill(item.image, item.name) ?? item.image,
-			})),
-			kind: "items",
-		},
+		art: bundleArt(items),
 		facts: [
 			{ label: "Price", value: formatCredits(price) },
 			{ label: "Saving", value: `${Math.round(sale * 100)}%` },

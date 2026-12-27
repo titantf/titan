@@ -5,6 +5,7 @@
 // transaction + replay handling in ./purchase.
 import { hasRole } from "@hype/auth";
 import { isShownItemType } from "@hype/contracts/shop-categories";
+import type { ShopCurrency } from "@hype/contracts/shop-currency";
 
 import { assertShownPrice, CommerceError } from "./errors";
 import {
@@ -14,9 +15,10 @@ import {
 	isExpPack,
 	isGiftCard,
 	isPlusGift,
-	isShopItem,
+	isSoldInShop,
 	type StoreItemLean,
 	salePrice,
+	shopPriceOf,
 } from "./items";
 import {
 	executePurchase,
@@ -41,9 +43,10 @@ const asSoldTo = (item: StoreItemLean, role?: string | null): StoreItemLean =>
 		: item;
 
 /**
- * buy_item.php: buy `amount` copies of a shop item with credits at the sale
- * price, in one transaction: all of them or none (#1823). Refused (409
- * PRICE_CHANGED) when one costs more than `expectedPrice`.
+ * buy_item.php: buy `amount` copies of a shop item at the sale price, or at
+ * its price in gems (#233), in one transaction: all of them or none (#1823).
+ * Refused (409 PRICE_CHANGED) when one costs more than
+ * `expectedPrice`, or costs another currency than `shownCurrency`.
  */
 export function buyItem(
 	userId: Id,
@@ -52,7 +55,8 @@ export function buyItem(
 	expectedPrice?: number,
 	amount = 1,
 	/** The buyer's role, for what only staff can buy yet (`asSoldTo`). */
-	role?: string | null
+	role?: string | null,
+	shownCurrency: ShopCurrency = "credits"
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({
@@ -64,19 +68,19 @@ export function buyItem(
 	return purchaseOnce(userId, req, async () => {
 		const buyer = await getProfileByUserId(userId);
 		const item = await getStoreItem(itemRef);
-		if (!isShopItem(asSoldTo(item, role))) {
+		if (!isSoldInShop(asSoldTo(item, role))) {
 			throw new CommerceError(
 				400,
 				"NOT_PURCHASABLE",
 				"This item is not purchasable"
 			);
 		}
-		const price = salePrice(item.price ?? 0, item.sale);
-		assertShownPrice(price, expectedPrice);
+		const { currency, price } = shopPriceOf(item);
+		assertShownPrice(price, expectedPrice, currency, shownCurrency);
 		return executePurchase(buyer, req, {
-			currency: "credits",
+			currency,
 			kind: "item",
-			lines: copies(amount, { item, price }),
+			lines: copies(amount, { currency, item, price }),
 			reason: "shop.purchase",
 			recipient: null,
 		});

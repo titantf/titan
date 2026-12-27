@@ -27,6 +27,32 @@ public any Native_EmitWithCallback(Handle plugin, int numParams)
 		view_as<TitanEmitFlags>(GetNativeCell(4)), unused, 0, plugin, GetNativeFunction(5), GetNativeCell(6));
 }
 
+/** The row is in the outbox before its chain waits: a crash in between sends it early, never not at all. */
+public any Native_EmitHeld(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	char type[TYPE_LEN], eventId[EVENT_ID_LEN];
+	GetNativeString(2, type, sizeof(type));
+	bool ok = Outbox_Emit(client, type, view_as<JSONObject>(GetNativeCell(3)),
+		view_as<TitanEmitFlags>(GetNativeCell(4)) | TitanEmit_NoDeadline, eventId, sizeof(eventId),
+		plugin, GetNativeFunction(8), GetNativeCell(9));
+	if (ok)
+	{
+		char chain[CHAIN_LEN];
+		Outbox_ChainKey(client == 0 ? "" : g_sSteamId[client], type, chain, sizeof(chain));
+		Sync_DeferChain(chain, GetNativeCell(5));
+	}
+	SetNativeString(6, eventId, GetNativeCell(7));
+	return ok;
+}
+
+public any Native_ReleaseHeld(Handle plugin, int numParams)
+{
+	char eventId[EVENT_ID_LEN];
+	GetNativeString(1, eventId, sizeof(eventId));
+	return Outbox_Release(SeqFromEventId(eventId), view_as<JSONObject>(GetNativeCell(2)));
+}
+
 public any Native_FlushNow(Handle plugin, int numParams)
 {
 	Counters_FlushAll(false);

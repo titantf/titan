@@ -2,6 +2,7 @@
 // (a profile's Replies tab, #965) and the post a quote is about (#789).
 import { cn } from "@hype/ui/lib/utils";
 import { Prose } from "@/components/site/prose";
+import { uploadSrc } from "@/lib/art-src";
 import { HeadlineText } from "./headline-text";
 import type { FeedPost } from "./types";
 
@@ -38,7 +39,7 @@ export function PreviewThumb({ post }: { post: FeedPost }) {
 			decoding="async"
 			height={64}
 			loading="lazy"
-			src={thumb}
+			src={uploadSrc(thumb) ?? thumb}
 			width={64}
 		/>
 	) : null;

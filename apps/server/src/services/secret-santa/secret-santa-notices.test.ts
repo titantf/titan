@@ -7,15 +7,18 @@ import {
 	PostModel,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
+	SecretSantaParcelModel,
 } from "@hype/db";
 
 import { secretSantaJobs } from "../../jobs/secret-santa";
 import type { JobContext } from "../../jobs/types";
+import type { SantaActor } from "./common";
 import { finalMatch } from "./matching";
 import { announceEvent, noticeOpen } from "./notices";
-import { ensureEvent } from "./schedule";
+import { currentEvent, ensureEvent } from "./schedule";
 import {
 	dec,
+	holdUp,
 	inOrder,
 	loadEvent,
 	makeEvent,
@@ -107,6 +110,47 @@ describe("jobs", () => {
 		expect(
 			await SecretSantaEntryModel.countDocuments({ state: "matched" })
 		).toBe(3);
+	});
+
+	test("a gift that failed is tried again after its event left the page, and staff are told", async () => {
+		const { event, players } = await matchedEvent(3);
+		await finalMatch(event._id, dec(24, 23));
+		const day = 86_400_000;
+		await SecretSantaEventModel.updateOne(
+			{ year: 2026 },
+			{
+				$set: {
+					deliverAt: new Date(Date.now() - 31 * day),
+					opensAt: new Date(Date.now() - 61 * day),
+					signupClosesAt: new Date(Date.now() - 62 * day),
+					signupOpensAt: new Date(Date.now() - 85 * day),
+				},
+			}
+		);
+		expect(await currentEvent(new Date())).toBeNull();
+		const free = await holdUp(players[0] as SantaActor);
+		const alerts: string[] = [];
+		const deliver = secretSantaJobs.find(
+			({ name }) => name === "secret-santa-deliver"
+		);
+		const run = () =>
+			deliver?.run({
+				...ctx,
+				alert: (kind) => {
+					alerts.push(kind);
+					return Promise.resolve();
+				},
+			});
+		expect(await run()).toEqual({ delivered: 2, failed: 1, returned: 0 });
+		expect(alerts).toEqual(["secret-santa-deliver-failed"]);
+		await free();
+		expect(await run()).toEqual({ delivered: 1, failed: 0, returned: 0 });
+		expect(await run()).toEqual({ delivered: 0, failed: 0, returned: 0 });
+		expect(alerts).toHaveLength(1);
+		expect((await loadEvent()).deliveredAt).toBeInstanceOf(Date);
+		expect(
+			await SecretSantaParcelModel.countDocuments({ state: "wrapped" })
+		).toBe(0);
 	});
 
 	test("the event is created inside the joining window only, once", async () => {

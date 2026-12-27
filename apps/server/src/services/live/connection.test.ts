@@ -299,6 +299,34 @@ describe("resume", () => {
 		expect(sink.frames().length).toBe(1);
 	});
 
+	test("a page without a cursor continues from when it began to load", async () => {
+		let now = 0;
+		const hub = new LiveHub(10, () => now);
+		hub.heard();
+		now = 1000;
+		hub.hint({ id: "1", topic: "coinflips" });
+		now = 2000;
+		hub.hint({ id: "2", topic: "coinflips" });
+		now = 3000;
+		const page = connect(hub, ANONYMOUS_VIEWER, { pageAgeMs: 1500 });
+		expect(readyOf(page.sink).data.resumed).toBe(true);
+		await until(() => framesOf(page.sink, "hints").length === 1);
+		expect(hintsOf(page.sink)).toEqual([{ id: "2", topic: "coinflips" }]);
+
+		// Older than the hub, a cursor that cannot be replayed, or a reset since:
+		// the page reads again.
+		const older = connect(hub, ANONYMOUS_VIEWER, { pageAgeMs: 3001 });
+		expect(readyOf(older.sink).data.resumed).toBe(false);
+		const lost = connect(hub, ANONYMOUS_VIEWER, {
+			pageAgeMs: 1500,
+			resumeFrom: "garbage",
+		});
+		expect(readyOf(lost.sink).data.resumed).toBe(false);
+		hub.reset();
+		const reset = connect(hub, ANONYMOUS_VIEWER, { pageAgeMs: 1500 });
+		expect(readyOf(reset.sink).data.resumed).toBe(false);
+	});
+
 	test("a cursor that cannot be replayed says resumed: false and replays nothing", async () => {
 		const hub = new LiveHub(3);
 		const old = hub.cursor();

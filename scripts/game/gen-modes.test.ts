@@ -22,6 +22,9 @@ describe("generated files", () => {
 	}
 });
 
+/** `sm_servertype "Zombie Mod"`: the mode a map's config starts. */
+const SERVERTYPE_RE = /^\s*(?:sm_cvar\s+)?sm_servertype\s+"([^"]+)"/gmu;
+
 const LAW_CODE_RE =
 	/^#define LAW_\w+ "([^"]+)"|^\/\/ law-(?:dynamic|dead): (.+)$/gm;
 
@@ -37,6 +40,22 @@ describe("mode files", () => {
 		expect(codes("dodgeball")).toContain("db_kill_fast");
 		expect(codes("tf2ware")).toContain("ware_win_minigame");
 		expect(codes("boss-fight")).toContain("boss_win");
+	});
+
+	test("a map config starts every mode, so contracts name only modes that run (#2910)", () => {
+		const custom = join(ROOT, "game/custom");
+		const started = new Set(
+			readdirSync(custom, { encoding: "utf8", recursive: true })
+				.filter((file) => file.endsWith(".cfg"))
+				.flatMap((file) => [
+					...readFileSync(join(custom, file), "utf8").matchAll(SERVERTYPE_RE),
+				])
+				.map((found) => found[1]?.toLowerCase())
+		);
+		const names = all.modes.map((mode) => mode.name);
+		expect(names.filter((name) => !started.has(name.toLowerCase()))).toEqual(
+			[]
+		);
 	});
 
 	test("outlive counts only where a dead player stays dead (#1491)", () => {

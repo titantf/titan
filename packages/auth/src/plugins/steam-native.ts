@@ -72,6 +72,9 @@ function nativeResult(
 		banURL.searchParams.set("ban", extra.ban);
 		return { banURL: banURL.toString(), kind: "banned" };
 	}
+	if (code === "account_moved") {
+		return { kind: "moved" };
+	}
 	return {
 		kind: "failed",
 		reason: code === "steam_verification_failed" ? "steam" : "ours",

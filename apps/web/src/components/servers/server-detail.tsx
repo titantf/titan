@@ -26,10 +26,11 @@ import { PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { locationOf } from "@/components/servers/locations";
+import { mapHref } from "@/components/servers/rotation-model";
 import { PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { missionMapHref } from "@/components/stats/mission-times";
+import { missionMapHref } from "@/components/stats/mission-path";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 import { isTfClass } from "@/lib/class-avatar";
@@ -37,8 +38,7 @@ import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { BoostBadge } from "./boosts/boost-badge";
 import { ServerBoostPanel } from "./boosts/server-boost-panel";
-import { InterestedPanel } from "./interested/interested-panel";
-import { mapHref } from "./rotation-model";
+import { WantBlock } from "./interested/want-later";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
 import { LineChart } from "./sparkline-chart";
@@ -190,9 +190,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				title={s?.hostname ?? server.address}
 			/>
 			{s ? (
-				<InterestedPanel
-					target={{ kind: "server", serverId: server.serverId }}
-				/>
+				<WantBlock target={{ kind: "server", serverId: server.serverId }} />
 			) : null}
 			<NowAndNext server={server} />
 			<ServerBoostPanel server={server} />

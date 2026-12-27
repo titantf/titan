@@ -39,6 +39,12 @@ export const rollTimerBlueprint = (
 	weekend: boolean
 ) => rollBlueprint(ctx, BLUEPRINT_DROPS.timer[weekend ? "weekend" : "weekday"]);
 
+/**
+ * The game says who found a blueprint only while the answer is this fresh
+ * (RATING_ANSWER_MAX in titan-mvm/rating.sp); a later one it only logs.
+ */
+const TOLD_IN_GAME_MS = 60_000;
+
 export interface MissionBlueprint {
 	name: string;
 	quality: string;
@@ -48,14 +54,17 @@ export interface MissionBlueprint {
 /**
  * One roll for each player a finished mission paid its bonus, so the rules of
  * the bonus are the rules of the drop: a ranked run, at least half of its
- * waves, once per run and a few times a day.
+ * waves, once per run and a few times a day. When the answer comes too late for
+ * the game to say it, the website or the next join does.
  */
 export async function dropMissionBlueprints(
-	ctx: Pick<EventCtx, "rewards" | "session">,
+	ctx: Pick<EventCtx, "occurredAt" | "receivedAt" | "rewards" | "session">,
 	steamIds: Iterable<string>,
 	oneIn: number = BLUEPRINT_DROPS.mission
 ): Promise<MissionBlueprint[]> {
 	const drops: MissionBlueprint[] = [];
+	const untold =
+		ctx.receivedAt.getTime() - ctx.occurredAt.getTime() > TOLD_IN_GAME_MS;
 	for (const steamId of steamIds) {
 		// biome-ignore lint/performance/noAwaitInLoops: grants are ordered inside one transaction
 		const item = await rollBlueprint(ctx, oneIn);
@@ -71,7 +80,14 @@ export async function dropMissionBlueprints(
 		}
 		await ctx.rewards.grant(
 			profile.userId,
-			[{ itemRef: String(item._id), kind: "item", qty: 1 }],
+			[
+				{
+					found: { method: "drop", untold },
+					itemRef: String(item._id),
+					kind: "item",
+					qty: 1,
+				},
+			],
 			{ reason: "loot:mission" }
 		);
 		drops.push({

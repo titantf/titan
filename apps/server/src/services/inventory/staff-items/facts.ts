@@ -38,7 +38,8 @@ import {
 	SEASONAL_CHESTS,
 	SUPPLY_EXCLUSIVE_RANGE,
 } from "../catalog";
-import type { StaffItemDoc } from "./dto";
+import { isPricedInGems } from "../variants";
+import { type StaffItemDoc, valuesOf } from "./dto";
 import { clearOwnedCounts, copies } from "./owned-counts";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -255,7 +256,7 @@ const PLAIN_CHEST_QUALITIES = [
 	"Legendary",
 ];
 
-/** Random pools the item can drop from right now (none once retired). */
+/** Random pools the item can drop from right now (none once retired or sold for gems). */
 export function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	const fn = typeof doc.function === "string" ? doc.function : "";
 	const type = typeof doc.type === "string" ? doc.type : "";
@@ -263,6 +264,7 @@ export function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 	const price = typeof doc.price === "number" ? doc.price : 0;
 	if (
 		doc.retiredAt ||
+		isPricedInGems(valuesOf(doc)) ||
 		(NEVER_DROPPED_QUALITIES as readonly string[]).includes(quality) ||
 		DROP_EXCLUDED_FUNCTION_RE.test(fn)
 	) {

@@ -156,7 +156,7 @@ bool World_MerasmusEgg(int client)
 	return World_SpawnBoss(pos, "merasmus");
 }
 
-bool World_MonoculusEgg(int client)
+bool World_MonoculusEgg(int client, const char[] eventId)
 {
 	float pos[3];
 	if (!Cons_AimPoint(client, pos) || !Cons_CanSpawnEntity(client))
@@ -188,6 +188,8 @@ bool World_MonoculusEgg(int client)
 	pack.WriteFloat(pos[0]);
 	pack.WriteFloat(pos[1]);
 	pack.WriteFloat(pos[2]);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteString(eventId);
 	return true;
 }
 
@@ -198,13 +200,22 @@ public Action Timer_MonoculusEgg(Handle timer, DataPack pack)
 	pos[0] = pack.ReadFloat();
 	pos[1] = pack.ReadFloat();
 	pos[2] = pack.ReadFloat();
-	World_SpawnBoss(pos, "eyeball_boss");
+	if (!World_SpawnBoss(pos, "eyeball_boss"))
+	{
+		int client = GetClientOfUserId(pack.ReadCell());
+		char eventId[80];
+		pack.ReadString(eventId, sizeof(eventId));
+		if (Cons_IsHuman(client))
+		{
+			Results_Undelivered(client, eventId, "Item_MonoculusEgg");
+		}
+	}
 	return Plugin_Stop;
 }
 
 bool World_SkeletonHordeEgg(int client)
 {
-	int count = GetRandomInt(2, 5);
+	int count = GetRandomInt(2, 5), risen;
 	float origin[3], angles[3];
 	GetClientAbsOrigin(client, origin);
 	int team = GetClientTeam(client);
@@ -225,8 +236,9 @@ bool World_SkeletonHordeEgg(int client)
 		SetEntProp(skeleton, Prop_Send, "m_iTeamNum", team);
 		SetEntProp(skeleton, Prop_Send, "m_nSkin", team - 2);
 		Cons_KillLater(skeleton, SKELETON_LIFETIME);
+		risen++;
 	}
-	return true;
+	return risen > 0;
 }
 
 static void World_PushAway(const float pos[3], float time)

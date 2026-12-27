@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { Credits } from "@/components/core/num";
 
 import { OwnedChip } from "../owned-count";
+import { ShopPrice } from "../shop-price";
 import type { ShopItem } from "../types";
 
 /** "-20%", top right of the art. */
@@ -26,7 +27,7 @@ export function TilePrice({
 	item,
 	className,
 }: {
-	item: Pick<ShopItem, "price" | "sale" | "salePrice">;
+	item: Pick<ShopItem, "currency" | "price" | "sale" | "salePrice">;
 	className?: string;
 }) {
 	return (
@@ -37,7 +38,7 @@ export function TilePrice({
 					className
 				)}
 			>
-				<Credits cents={item.salePrice} />
+				<ShopPrice amount={item.salePrice} currency={item.currency} />
 			</span>
 			{item.sale > 0 ? (
 				<s className="text-muted-foreground text-sm tabular-nums">

@@ -16,7 +16,10 @@ export default function ParticipatedEventsPage() {
 				description="Events you responded to (going, interested or can't go)."
 				title="Participated"
 			/>
-			<RequireSignIn callbackURL="/events/participated">
+			<RequireSignIn
+				callbackURL="/events/participated"
+				description="Sign in with Steam to see the events you answered."
+			>
 				<EventTable
 					empty={{
 						description: "Register for an event from the calendar.",

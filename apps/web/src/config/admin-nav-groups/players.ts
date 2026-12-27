@@ -1,6 +1,7 @@
 import { CrownIcon, ScaleIcon, ShieldBanIcon, UsersIcon } from "lucide-react";
 
 import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals-nav";
+import { CHEATER_LISTS_NAV_ITEM } from "@/components/admin/cheater-lists/cheater-lists-nav";
 import { TRADE_BANS_NAV_ITEM } from "@/components/admin/trade-bans/trade-bans-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
@@ -33,6 +34,7 @@ export const PLAYERS_NAV: AdminNavGroup = {
 			minRole: "mod",
 			title: "IP bans",
 		},
+		CHEATER_LISTS_NAV_ITEM,
 		{
 			description: "Who has Titan+, since when and until when",
 			href: "/admin/subscribers",

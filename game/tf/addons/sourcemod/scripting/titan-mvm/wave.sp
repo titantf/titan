@@ -1,6 +1,7 @@
 // titan-mvm: wave start (legacy titan/gamemode/mvm.sp MvM_WaveStart): the
 // "Wave N of M" / "Final Wave" announcement for players with
-// `waveNotifications`, the map vote at the final wave, and holiday bomb
+// `waveNotifications`, the map vote at the final wave (once per mission, not at
+// each retry of it), and holiday bomb
 // models (April Fools / Halloween / Christmas, not on Attack on Teufort) on the
 // robots' bomb only. In Fast mode (fast.sp, #1150) the announcement says so.
 
@@ -13,9 +14,26 @@ static const char g_sFlagChristmas[][] = { "models/items/tf_gift.mdl" };
 // 2x: about 57 units wide and 42 high, close to the stock bomb (22 x 55 x 30).
 static const float FLAG_SCALE_CHRISTMAS = 2.0;
 
+static bool g_bWaveMapAsked; // the players of this mission have had their map vote
+
 void Wave_Init()
 {
 	HookEvent("mvm_begin_wave", Event_WaveStart);
+	HookEventEx("mvm_reset_stats", Event_WaveReset, EventHookMode_PostNoCopy);
+}
+
+void Wave_OnMapStart()
+{
+	g_bWaveMapAsked = false;
+}
+
+/** Another mission, or this one from the start. */
+public void Event_WaveReset(Event event, const char[] name, bool dontBroadcast)
+{
+	if (!CashCarry_Jumping())
+	{
+		g_bWaveMapAsked = false;
+	}
 }
 
 public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
@@ -31,13 +49,14 @@ public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
 		int wave = Mvm_CurrentWave();
 		int total = Mvm_TotalWaves();
 		bool last = wave == total;
-		if (last)
+		if (last && !g_bWaveMapAsked)
 		{
+			g_bWaveMapAsked = true;
 			ServerCommand("sm_mapvote");
 		}
 		int fg[4] = { 255, 255, 255, 255 };
 		int fx[4] = { 0, 0, 0, 0 };
-		SetHudTextParamsEx(-1.0, -1.0, 5.0, fg, fx, 2, 0.5, 0.2, 0.3);
+		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, fg, fx, 2, 0.5, 0.2, 0.3);
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (Mvm_IsHuman(client) && g_bWaveNotifications[client])

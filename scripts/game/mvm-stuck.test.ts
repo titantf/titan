@@ -116,6 +116,17 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(body(guide, "bool Guide_BossFight()")).toContain("step.boss");
 	});
 
+	test("Adventure of 30 Wave removes a stuck plain robot in every wave and moves none", () => {
+		const timer = body(stuck, "public Action Timer_Stuck(");
+		expect(timer).toContain(
+			'(Mvm_MapContains("mvm_adventure_of_30wave") || (Mvm_MapContains("mvm_ma_") && Guide_BossFight()))'
+		);
+		expect(timer).toContain("if (scripted && Walls_IsRobot(client)");
+		expect(
+			body(read("titan-mvm/globals.sp"), "bool Mvm_IsSpecial()")
+		).toContain('"mvm_adventure_of_30wave"');
+	});
+
 	test("legends, taunts, stuns and the bomb at the hatch are left out", () => {
 		expect(body(stuck, "public Action Timer_Stuck(")).toContain(
 			"!Walls_IsRobot(client)"

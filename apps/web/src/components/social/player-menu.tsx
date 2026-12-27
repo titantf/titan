@@ -1,7 +1,7 @@
 "use client";
 
 // The menu on a right-click on any player (avatar or name): their profile,
-// its link, their inventory, an invite to your open party (#494), for guild
+// its link, their inventory, an invite to your party (#2202), for guild
 // officers a guild invite, Send trade offer (#1738), Report player (#2061),
 // and Block / Unblock (#216), so the author of a comment or chat line can be
 // reported or blocked where they are. One menu is mounted for the whole site (in the providers); every

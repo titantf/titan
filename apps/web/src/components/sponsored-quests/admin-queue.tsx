@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { FilterChipLink } from "@/components/site/filter-chip";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
@@ -166,23 +167,12 @@ export function SponsoredQuestQueueView({
 		listHref(SPONSORED_QUEST_PAGES[to].path, { page, q: query });
 	return (
 		<div className="space-y-4">
-			<nav
-				aria-label="Queue"
-				className="flex flex-wrap gap-1 rounded-lg bg-muted/60 p-1"
-			>
+			<nav aria-label="Queue" className="flex flex-wrap gap-1.5">
 				{SPONSORED_QUEST_QUEUES.map((t) => (
-					<Link
-						aria-current={t === tab ? "page" : undefined}
-						className={
-							t === tab
-								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
-								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
-						}
-						href={hrefOf(t) as Route}
-						key={t}
-					>
-						{SPONSORED_QUEST_PAGES[t].label} {data.counts[t]}
-					</Link>
+					<FilterChipLink active={t === tab} href={hrefOf(t)} key={t}>
+						{SPONSORED_QUEST_PAGES[t].label}{" "}
+						<span className="text-xs tabular-nums">{data.counts[t]}</span>
+					</FilterChipLink>
 				))}
 			</nav>
 			<div className="space-y-2">

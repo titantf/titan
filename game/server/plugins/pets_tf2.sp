@@ -13,7 +13,7 @@
 //   - #48: the Seals (pets 1-8) use models/props_selbyen/seal*.mdl, which is not in TF2's own files (it comes
 //     with pd_selbyen) and pets.cfg's Downloads was empty, so players never got it and could not see their seal.
 //     The seal files are put in the download table (FastDL serves them) of each map while a seal was out here in the
-//     last 14 days (#1690: a new player waits for every file of that table). A pet whose model the
+//     last 24 hours (#1690: a new player waits for every file of that table). A pet whose model the
 //     server does not have at all is left out of the menu and not spawned. A pet that could not spawn because
 //     the server was short of edicts is tried again every few seconds instead of waiting for the next life.
 //   - #1378: with the CBaseNPC extension and a nav mesh, ground pets walk to their owner on the nav mesh as
@@ -31,16 +31,13 @@
 //   - #1861: every pet had the same place beside its owner, so big ones stood inside them. The distance goes by the
 //     size of its model times its scale and by the owner's size (pets_tf2/space.sp). One line per check with the
 //     biggest: "[pets] distance: 161 pets measured, 0 not, 60 rest further from their owner than 67 units: ...".
-//   - #1841: a disguised Spy shows their enemies the pet of the player they copy (pets_tf2/disguise.sp). One line per
-//     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
-//   - #1865: Spycrab and Sledder's Sidekick have their origin under the floor, so players were not sent them. The
-//     game's own scale input makes their box reach the room, and their light comes from their owner (pet.sp).
+//   - #1841: a disguised Spy shows their enemies the pet of the player they copy, with a log line (pets_tf2/disguise.sp).
+//   - #1865: players were not sent Spycrab and Sledder's Sidekick, whose origin is under the floor (LowOrigin in pet.sp).
 //   - #1608: the pet that follows a player is the item in their Pet slot on titan.tf, with its own
 //     colour, skin, size, effect, personality, name and hunger (pets_tf2/item.sp, item-pure.sp), food (food.sp) and
 //     the cash perk (cash.sp). One line at every equip and hunger change: "[pets] pet item: ...".
 //   - #1949: such a pet can have a title over it and one Unusual effect, its own or its title's (pets_tf2/title.sp,
-//     title-menu.sp). They hide with the pet, a player who hides effects sees none, and nobody sees more than the
-//     nearest few. Both are in the line "[pets] pet item: ...".
+//     title-menu.sp). A player who hides effects sees none, and nobody sees more than the nearest few.
 //   - #1998: up to three hats, which are items too, on whichever pet is out (pets_tf2/hats.sp, include/titan/minihats.inc).
 //     One line per change: "[pets] hats: <player>, 3 hats on <pet> (...), 1 with an effect".
 //   - #2011: a pet that walks had none of what a flying one has: no run pose, so robots stood still as they went, no
@@ -48,9 +45,9 @@
 //     walk: 161 of 161 pets move as they go, 72 by the walk of their model and 89 by code".
 //   - #366: a pet that is an item can be shown as a player skin its owner may use (pets_tf2/looks.sp).
 //   - #935: another plugin can lend a player a pet until the map ends (pets_tf2/loan.sp).
-//   - #2017: a pet has a gender and an age. A baby is smaller for its first days, and on its birthday confetti falls
-//     over it (pets_tf2/age.sp). Both are in the line "[pets] pet item: ...", with the size. The list of !pets says
-//     how long a pet rests after a litter, how many it had, and when the egg of two pets is ready (own-menu.sp).
+//   - #2017: a pet has a gender and an age: a baby is smaller, and on its birthday confetti falls over it (age.sp). The
+//     list of !pets says how long it rests after a litter, how many it had, and when an egg is ready (own-menu.sp).
+//   - #2965: in a Slender round whose survivors do not see each other they get no pet of each other (pets_tf2/alone.sp).
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -185,7 +182,7 @@ bool g_PetsChecked; // the animation names and sizes of the pets in use are know
 PetInfo g_Pet[MAX_PETS + 1];
 int g_PetCount;
 int g_ActsWrong; // models the server does not have and unknown words of the acts in pets.cfg
-StringMap g_Text; // "sound <pet> <n>" and "skin <pet> <n>", n from 1; the models of the acts
+StringMap g_Text; // "sound <pet> <n>", n from 1; "skin" and "groups <pet> <skin number>"; the models of the acts
 
 int g_PetRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_ParticleRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -205,6 +202,7 @@ ConVar g_cvCooldown, g_cvMood, g_cvMoodEffects, g_cvReload, g_cvNextbot;
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	Npc_MarkOptional(); // CBaseNPC is optional: without it every pet flies (#1378)
+	TitanSlender_MarkOptional(); // only on a Slender server (#2965)
 	Loan_Natives();
 	return APLRes_Success;
 }
@@ -241,6 +239,7 @@ public void OnPluginStart()
 	Copy_Init();
 	Cash_Init();
 	Title_Init();
+	Alone_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -270,7 +269,7 @@ public void OnMapStart()
 
 	// Without these in the download table players have no seal model and see nothing (#48).
 	int added = 0;
-	g_SealsOffered = UsedLately("seal");
+	g_SealsOffered = UsedLately("seal", 24);
 	for (int i = 0; i < sizeof g_CustomFiles; i++)
 	{
 		if (g_SealsOffered && FileExists(g_CustomFiles[i], true))
@@ -435,11 +434,12 @@ public Action Timer_Missing(Handle timer)
 		Access_Check(i);
 		Age_Grow(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
-			SpawnPet(i);
+			SpawnPet(i, Room_WasTaken(i));
 		else
 		{
-			Hats_Keep(i); // it could not have its hats, effect or title before
+			Hats_Keep(i); // it could not have its hats, effect, title or parts before
 			Title_Keep(i);
+			Parts_Keep(i);
 		}
 	}
 	return Plugin_Continue;
@@ -450,12 +450,11 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 		KillPet(client, true);
+	if (client > 0 && event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)
+		Room_Away(client); // they live: it comes back unseen and must not greet them in the middle of a fight
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (attacker > 0 && attacker != client && IsClientInGame(attacker))
-	{
-		if (Anim_Kill(attacker))
-			Acts_Kill(attacker);
-	}
+	if (attacker > 0 && attacker != client && IsClientInGame(attacker) && Anim_Kill(attacker))
+		Acts_Kill(attacker);
 }
 
 // How Unusual effects are read and where they play is titan-hud's (#1449); from the include folder, as the tests of
@@ -481,6 +480,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/walk-look.sp"
 #include "pets_tf2/acts.sp"
 #include "pets_tf2/space.sp"
+#include "pets_tf2/alone.sp"
 #include "pets_tf2/lowperf.sp"
 #include "pets_tf2/hats.sp"
 #include "pets_tf2/title.sp"

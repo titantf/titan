@@ -62,6 +62,7 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/ask-again>
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/entity>
@@ -142,6 +143,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 
 public void OnPluginStart()
 {
+	LoadTranslations("common.phrases"); // FindTarget's answers
 	g_cvEnabled = CreateConVar("titan_robotweapons_enabled", "1",
 		"Robots drop their weapons in Mann vs. Machine (#894): 0 off, 1 on", _, true, 0.0, true, 1.0);
 	g_cvChance = CreateConVar("titan_robotweapons_chance", "0.03",
@@ -196,6 +198,7 @@ public void OnLibraryRemoved(const char[] name)
 	else if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = false;
+		Loadout_OnApiGone();
 	}
 }
 

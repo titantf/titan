@@ -16,6 +16,7 @@ void Themes_RunTests()
 	Tests_Run("Themes: what a Weather Machine offers", Test_ThemeItem);
 	Tests_Run("Themes: random", Test_ThemeRandom);
 	Tests_Run("Themes: maps that are night already", Test_ThemeNightSkies);
+	Tests_Run("Themes: Slender maps keep their fog", Test_ThemeMapFog);
 	Tests_Run("Themes: the light of a map", Test_ThemeLight);
 	Tests_Run("Themes: a night is dark", Test_ThemeDark);
 	Tests_Run("Themes: the hours of New Year", Test_ThemeNightHours);
@@ -277,6 +278,17 @@ void Test_ThemeNightSkies()
 	{
 		AssertFalse(day[i], Theme_IsNightSky(day[i]));
 	}
+}
+
+void Test_ThemeMapFog()
+{
+	AssertTrue("a dark map with near fog", Theme_KeepsMapFog("slender_containmentbreach_v2a"));
+	AssertTrue("one that changes its fog on the way", Theme_KeepsMapFog("slender_manor_final1"));
+	AssertTrue("any other one", Theme_KeepsMapFog("slender_forest"));
+	AssertTrue("capitals do not matter", Theme_KeepsMapFog("Slender_Forest"));
+	AssertFalse("other maps have the theme's", Theme_KeepsMapFog("cp_badlands") || Theme_KeepsMapFog("mvm_decoy"));
+	AssertFalse("also with the word further on", Theme_KeepsMapFog("koth_slender_event") || Theme_KeepsMapFog("slenderish"));
+	AssertFalse("and when there is no name", Theme_KeepsMapFog(""));
 }
 
 void Test_ThemeLight()

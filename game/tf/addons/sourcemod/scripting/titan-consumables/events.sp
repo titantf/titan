@@ -39,7 +39,7 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 {
 	Party_OnPlayerDeath(event);
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (Cons_IsHuman(client))
+	if (Cons_IsHuman(client) && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)) // a feigned death goes on with the Space Warp
 	{
 		Player_OnDeath(client);
 	}

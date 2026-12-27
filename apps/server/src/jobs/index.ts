@@ -21,12 +21,16 @@ import { idempotent } from "../lib/idempotency";
 import { describe, tagRoute } from "../lib/route-meta";
 import { markStaffAudited, staffAuditTrail } from "../lib/staff-audit";
 import { closedGateError, confirmCritical } from "../lib/staff-gate";
+import { catchUpMissed, scheduleSlot } from "./catch-up";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { requeueDead } from "./queue/store";
 import { findJob, jobs } from "./registry";
 import { drainRuns, resumeRuns, runJob } from "./runner";
+import { slotOfTick, spreadSchedule } from "./spread";
 import { jobStatuses } from "./status";
 
+export { scheduleSlot } from "./catch-up";
+export { scheduleIntervalMs } from "./interval";
 export { findJob, jobs } from "./registry";
 export {
 	INSTANCE_ID,
@@ -41,33 +45,50 @@ export {
 	OVERDUE_FACTOR,
 	OVERDUE_MIN_MS,
 	overdueJobs,
-	scheduleIntervalMs,
 } from "./status";
 
-/**
- * The schedule slot a cron tick belongs to: the latest scheduled time at or
- * before now (croner fires at or after it; it compares whole seconds).
- */
-export const scheduleSlot = (cron: Cron, now = new Date()): Date | undefined =>
-	cron.previousRuns(1, new Date(now.getTime() + 1000))[0];
-
-/** Every minute, half a minute away from the ticks of the jobs. */
+/** Every minute, half a minute away from the jobs that start on the minute. */
 const RESUME_SCHEDULE = "30 * * * * *";
 
 let crons: Cron[] = [];
 let live: Promise<LiveJobs | null> | null = null;
 
-/** Start the cron schedules (UTC), the only way the jobs run in tests. */
+/** Make up the scheduled runs a restart, a cut-off or a failure left out. */
+async function runMissedJobs() {
+	try {
+		await catchUpMissed();
+	} catch (error) {
+		log.error({
+			action: "job.catch_up_failed",
+			error: error instanceof Error ? error.message : String(error),
+		});
+	}
+}
+
+/**
+ * Start the cron schedules (UTC), the only way the jobs run in tests. Each job
+ * starts at its own second of the minute (./spread.ts).
+ */
 function startCrons() {
 	crons = jobs.map(
 		(job) =>
 			new Cron(
-				job.schedule,
+				spreadSchedule(job),
 				{ name: job.name, protect: true, timezone: "UTC" },
 				async (self: Cron) => {
-					await runJob(job, "cron", { slot: scheduleSlot(self) });
+					await runJob(job, "cron", {
+						slot: slotOfTick(job, scheduleSlot(self)),
+					});
 				}
 			)
+	);
+	// Not only at the start: the lock of a killed run still holds then.
+	crons.push(
+		new Cron(
+			"*/5 * * * *",
+			{ name: "jobs-catch-up", protect: true, timezone: "UTC" },
+			runMissedJobs
+		)
 	);
 	// Every instance keeps looking: a deploy may cut a run off in an instance
 	// that stops after this one started. Not `protect`: a long resumed run
@@ -102,14 +123,16 @@ function runStartJobs() {
 }
 
 /**
- * Start the scheduler: the backstop cron schedules (and the `runOnStart`
- * jobs once), the delayed job dispatcher and the job change stream
- * (`live: false` skips the last two). Returns a stop function.
+ * Start the scheduler: the backstop cron schedules (and once, the
+ * `runOnStart` jobs and the runs that were missed, ./catch-up.ts), the
+ * delayed job dispatcher and the job change stream (`live: false` skips the
+ * last two). Returns a stop function.
  */
 export function startScheduler({ live: withLive = true } = {}): () => void {
 	stopScheduler();
 	startCrons();
 	runStartJobs();
+	runMissedJobs();
 	if (withLive) {
 		live = startLiveJobs().catch((error: unknown) => {
 			log.error({

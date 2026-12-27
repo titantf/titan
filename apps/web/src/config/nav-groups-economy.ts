@@ -55,7 +55,7 @@ export const economyNavGroup: NavGroup = {
 			children: MARKET_CHILDREN,
 			href: "/market",
 			icon: StoreIcon,
-			keywords: ["black market", "bundles"],
+			keywords: ["black market", "bundles", "marketplace"],
 			title: "Market",
 		},
 		{
@@ -99,7 +99,6 @@ export const economyNavGroup: NavGroup = {
 			href: "/arcade",
 			icon: Gamepad2Icon,
 			keywords: ["casino", "games", "minigame", "climb", "daily game"],
-			newBadge: "arcade",
 			title: "Arcade",
 		},
 		{
@@ -212,7 +211,7 @@ export const economyNavGroup: NavGroup = {
 		{
 			href: "/battlepass",
 			icon: MedalIcon,
-			keywords: ["battle pass", "tiers", "rewards"],
+			keywords: ["battle pass", "season pass", "tiers", "rewards"],
 			title: "Battle Passes",
 		},
 		{
@@ -281,7 +280,7 @@ export const economyNavGroup: NavGroup = {
 			],
 			href: "/inventory",
 			icon: PackageIcon,
-			keywords: ["chests", "unbox", "mystery boxes"],
+			keywords: ["chests", "unbox", "mystery boxes", "backpack"],
 			title: "Inventory",
 		},
 		{
@@ -430,7 +429,7 @@ export const economyNavGroup: NavGroup = {
 			],
 			href: "/plus",
 			icon: CrownIcon,
-			keywords: ["plus", "premium"],
+			keywords: ["plus", "titan plus", "premium", "vip", "donate"],
 			title: "Titan+",
 		},
 		{

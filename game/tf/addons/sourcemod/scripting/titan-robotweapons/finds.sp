@@ -117,17 +117,19 @@ public void Finds_OnResult(TitanEventStatus status, const char[] eventId, const 
 /** Tells the player what they found and what it does, and the others that they did. */
 static void Finds_Show(int account, JSONObject result, int left)
 {
-	char name[96], word[16], copy[32];
+	char name[96], word[16], copy[32], tier[16], robot[96];
 	Finds_Text(result, "name", name, sizeof(name));
 	Finds_Text(result, "quality", word, sizeof(word));
 	Finds_Text(result, "inventoryId", copy, sizeof(copy));
+	Finds_Text(result, "tier", tier, sizeof(tier));
+	Finds_Text(result, "robot", robot, sizeof(robot));
 	TitanWeaponRarity rarity = TitanWeaponRarity_Common;
 	TitanRarity_OfName(word, rarity);
 
 	char stats[254], plain[254];
 	Finds_Stats(result, stats, sizeof(stats), plain, sizeof(plain));
-	LogMessage("weapon find of [U:1:%d]: \"%s\" (%s), %s, is in the Titan inventory (copy %s), %d left today",
-		account, name, word, plain, copy, left);
+	LogMessage("weapon find of [U:1:%d]: \"%s\" (%s), %s, robot %s, is in the Titan inventory (copy %s), %d left today",
+		account, name, word, plain, robot[0] != '\0' ? robot : "-", copy, left);
 
 	int client = Finds_ClientOf(account);
 	if (client == 0)
@@ -140,6 +142,15 @@ static void Finds_Show(int account, JSONObject result, int left)
 	if (stats[0] != '\0')
 	{
 		Titan_PrintPlain(client, "%s", stats);
+	}
+	// The robot the site drew for a Mythic or Exotic one (#2929).
+	if (robot[0] != '\0' && StrEqual(tier, "exotic"))
+	{
+		Titan_PrintPlain(client, "It turns you into a robot while you hold it: %s.", robot);
+	}
+	else if (robot[0] != '\0')
+	{
+		Titan_PrintPlain(client, "Its robot: %s.", robot);
 	}
 	if (left > 0)
 	{

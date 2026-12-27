@@ -7,6 +7,7 @@ import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { ScrollView, Text, View } from "react-native";
@@ -25,29 +26,90 @@ import { useApi } from "@/hooks/use-api";
 import {
 	useEquipItem,
 	useFavouriteItem,
+	useItemOnSite,
 	useSellItem,
 	useUseItem,
 } from "@/hooks/use-inventory-actions";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
+import { isNotFound } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, formatCreditsFull, htmlToText } from "@/lib/format";
+import { isStuckItem, itemElsewhere } from "@/lib/inventory";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-function ItemActions({ data }: { data: InspectResult }) {
-	const { actions, item } = data;
-	const canEquip = (actions?.equipSlots.length ?? 0) > 0;
-	const loadout = useApi<LoadoutResponse>(canEquip ? paths.loadout : null);
-	const favourite = useFavouriteItem();
-	const sell = useSellItem();
-	const equip = useEquipItem();
-	const consume = useUseItem();
-	if (!actions) {
-		return null;
+const leave = () => {
+	if (router.canGoBack()) {
+		router.back();
+	} else {
+		router.replace("/inventory");
 	}
+};
 
+function UseButton({ id }: { id: string }) {
+	const consume = useUseItem();
+	return (
+		<Button
+			isDisabled={consume.isPending}
+			onPress={() =>
+				consume.mutate(id, {
+					onSuccess: ({ consumed }) => {
+						if (consumed) {
+							leave();
+						}
+					},
+				})
+			}
+		>
+			<Button.Label>Use item</Button.Label>
+		</Button>
+	);
+}
+
+function EquipButtons({ id, slots }: { id: string; slots: LoadoutSlotDef[] }) {
+	const loadout = useApi<LoadoutResponse>(paths.loadout);
+	const equip = useEquipItem();
+	const doEquip = (slot: LoadoutSlotDef) => {
+		// Never guess the preset: it would change a loadout that is not worn.
+		if (!loadout.data) {
+			showAlert(
+				"Your loadout did not load",
+				"Check your connection, then press Equip again."
+			);
+			loadout.refresh().catch(() => undefined);
+			return;
+		}
+		equip.mutate({
+			id,
+			preset: loadout.data.activePreset,
+			slot: slot.slot,
+		});
+	};
+	return slots.map((slot) => (
+		<Button
+			accessibilityLabel={`Equip as ${slot.label}`}
+			isDisabled={equip.isPending || loadout.loading}
+			key={`${slot.slot}`}
+			onPress={() => doEquip(slot)}
+			variant="secondary"
+		>
+			<Button.Label>Equip · {slot.label}</Button.Label>
+		</Button>
+	));
+}
+
+function SellButtons({
+	actions,
+	data,
+}: {
+	actions: NonNullable<InspectResult["actions"]>;
+	data: InspectResult;
+}) {
+	const { item } = data;
+	const sell = useSellItem();
 	const confirmSell = () =>
 		showAlert(
 			"Sell to the shop",
@@ -58,23 +120,63 @@ function ItemActions({ data }: { data: InspectResult }) {
 					onPress: () =>
 						sell.mutate(item.id, {
 							// Per-call callback: skipped if the user already left.
-							onSuccess: () => {
-								if (router.canGoBack()) {
-									router.back();
-								}
-							},
+							onSuccess: leave,
 						}),
 					style: "destructive",
 					text: "Sell",
 				},
 			]
 		);
-	const doEquip = (slot: LoadoutSlotDef) =>
-		equip.mutate({
-			id: item.id,
-			preset: loadout.data?.activePreset ?? 0,
-			slot: slot.slot,
-		});
+
+	return (
+		<>
+			{actions.refusals?.market && !actions.marketLocked ? (
+				<Button className="h-auto min-h-12" isDisabled variant="secondary">
+					<Button.Label className="shrink text-center">
+						{data.details?.hold
+							? "On hold"
+							: "Cannot be sold on the Marketplace"}
+					</Button.Label>
+				</Button>
+			) : null}
+			{item.favourite || actions.refusals?.market ? null : (
+				<Button
+					onPress={() =>
+						router.push({
+							params: { item: item.id },
+							pathname: "/market/sell",
+						})
+					}
+					variant="secondary"
+				>
+					<Button.Label>List on the market</Button.Label>
+				</Button>
+			)}
+			{actions.sellable && !item.favourite ? (
+				<Button
+					accessibilityLabel={`Sell to shop for ${formatCreditsFull(actions.sellPrice)} credits`}
+					isDisabled={sell.isPending}
+					onPress={confirmSell}
+					variant="danger-soft"
+				>
+					<Button.Label>Sell to shop ·</Button.Label>
+					<CurrencyIcon currency="credits" />
+					<Button.Label>{formatCredits(actions.sellPrice)}</Button.Label>
+				</Button>
+			) : null}
+		</>
+	);
+}
+
+function ItemActions({ data }: { data: InspectResult }) {
+	const { actions, item } = data;
+	const favourite = useFavouriteItem();
+	const openOnSite = useItemOnSite();
+	const now = useNow();
+	if (!actions) {
+		return null;
+	}
+	const elsewhere = itemElsewhere(item, actions.primary, now);
 
 	return (
 		<>
@@ -90,63 +192,24 @@ function ItemActions({ data }: { data: InspectResult }) {
 				/>
 			</View>
 			<View className="gap-2 px-4 pt-4">
-				{actions.primary === "use" ? (
-					<Button
-						isDisabled={consume.isPending}
-						onPress={() => consume.mutate(item.id)}
-					>
-						<Button.Label>Use item</Button.Label>
+				{elsewhere?.button ? (
+					<Button onPress={() => openOnSite(item.id)}>
+						<Button.Label>{elsewhere.button}</Button.Label>
 					</Button>
 				) : null}
-				{actions.equipSlots.map((slot) => (
-					<Button
-						accessibilityLabel={`Equip as ${slot.label}`}
-						isDisabled={equip.isPending || loadout.loading}
-						key={`${slot.slot}`}
-						onPress={() => doEquip(slot)}
-						variant="secondary"
-					>
-						<Button.Label>Equip · {slot.label}</Button.Label>
-					</Button>
-				))}
-				{actions.refusals?.market && !actions.marketLocked ? (
-					<Button className="h-auto min-h-12" isDisabled variant="secondary">
-						<Button.Label className="shrink text-center">
-							{data.details?.hold
-								? "On hold"
-								: "Cannot be sold on the Marketplace"}
-						</Button.Label>
-					</Button>
-				) : null}
-				{item.favourite || actions.refusals?.market ? null : (
-					<Button
-						onPress={() =>
-							router.push({
-								params: { item: item.id },
-								pathname: "/market/sell",
-							})
-						}
-						variant="secondary"
-					>
-						<Button.Label>List on the market</Button.Label>
-					</Button>
+				{/* The server refuses to use, equip or sell a stuck item. */}
+				{isStuckItem(item) ? null : (
+					<>
+						{actions.primary === "use" ? <UseButton id={item.id} /> : null}
+						{actions.equipSlots.length > 0 ? (
+							<EquipButtons id={item.id} slots={actions.equipSlots} />
+						) : null}
+						<SellButtons actions={actions} data={data} />
+					</>
 				)}
-				{actions.sellable && !item.favourite ? (
-					<Button
-						accessibilityLabel={`Sell to shop for ${formatCreditsFull(actions.sellPrice)} credits`}
-						isDisabled={sell.isPending}
-						onPress={confirmSell}
-						variant="danger-soft"
-					>
-						<Button.Label>Sell to shop ·</Button.Label>
-						<CurrencyIcon currency="credits" />
-						<Button.Label>{formatCredits(actions.sellPrice)}</Button.Label>
-					</Button>
-				) : null}
-				{actions.primary === "in-game" ||
-				actions.primary === "open-fragment" ? (
+				{elsewhere ? (
 					<Text className="text-center text-muted text-xs">
-						This item is used in-game.
+						{elsewhere.note}
 					</Text>
 				) : null}
 			</View>
@@ -157,6 +220,7 @@ function ItemActions({ data }: { data: InspectResult }) {
 export default function InventoryItemScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const userId = useUserId();
+	const queryClient = useQueryClient();
 	const inspect = useApi<InspectResult>(
 		userId && id ? paths.inventoryItem(id) : null
 	);
@@ -165,11 +229,15 @@ export default function InventoryItemScreen() {
 		return <SignInPrompt message="Sign in to manage your items." />;
 	}
 	const { data } = inspect;
-	if (!data) {
+	// Used, sold or opened elsewhere: `inspect.error` is empty while an old
+	// answer is kept, so the page would still offer to use the copy.
+	const readFailure = queryClient.getQueryState(inspect.queryKey)?.error;
+	const gone = isNotFound(readFailure) ? (readFailure as Error) : null;
+	if (!data || gone) {
 		return (
 			<View className="flex-1 bg-background">
 				<StateView
-					error={inspect.error}
+					error={gone ?? inspect.error}
 					loading={inspect.loading}
 					onRetry={inspect.refresh}
 				/>
@@ -236,7 +304,7 @@ export default function InventoryItemScreen() {
 						}
 					/>
 				) : null}
-				{actions?.sellable ? (
+				{actions?.sellable && !isStuckItem(item) ? (
 					<InfoRow
 						label="Sells for"
 						value={

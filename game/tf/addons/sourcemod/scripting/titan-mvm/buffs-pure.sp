@@ -33,7 +33,7 @@ static const char s_sBuffKey[BUFFS_COUNT][] =
 static const char s_sBuffName[BUFFS_COUNT][] =
 {
 	"Damage +15%", "Damage taken -10%", "Reload 15% faster", "Move speed +10%", "Heal 2% a second",
-	"Speed for 12 s", "Full health and ammo", "Respawn everyone", "Crits for 8 s", "Uber for 6 s", "Repair and refill buildings"
+	"Speed for 12 s", "Full health + ammo", "Respawn everyone", "Crits for 8 s", "Uber for 6 s", "Repair buildings"
 };
 
 stock bool Buffs_IsItem(int item)

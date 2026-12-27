@@ -1,6 +1,7 @@
 // Test data of a big chest opening (#1721) for the Web shots workflow, the
-// sets "bulk-running" (the progress toast, on any page) and "bulk-done" (the
-// finished toast; "See result" opens the window) of web-shots-fixtures.mjs.
+// sets "bulk-running" (the progress toast, on any page), "bulk-done" (the
+// finished toast; "See result" opens the window) and "bulk-auto" (chests that
+// opened by themselves, #2281) of web-shots-fixtures.mjs.
 // The player and the numbers are made up; the items have real art.
 import { CHEST_PULLS } from "./web-shots-chest.mjs";
 
@@ -32,6 +33,7 @@ const drops = [...CHEST_PULLS]
 	}));
 
 const running = {
+	auto: false,
 	best: { ...drops[0], count: 1 },
 	createdAt: "2026-12-25T12:00:00.000Z",
 	done: 2400,
@@ -73,11 +75,10 @@ const finished = {
 	status: "done",
 };
 
-/** A press on "open 7,000 chests", on its way or done and not looked at. */
-export const bulkOpening =
-	(viewer, { done = false } = {}) =>
+/** A result nobody looked at, or an opening on its way. */
+const bulkOpening =
+	(viewer, job, items = drops) =>
 	() => {
-		const job = done ? finished : running;
 		let seen = false;
 		return {
 			reads: {
@@ -87,7 +88,7 @@ export const bulkOpening =
 					job: { ...job, seen },
 				}),
 				"/api/bulk-jobs/test-bulk-job/drops": () => ({
-					items: drops,
+					items,
 					limit: 60,
 					page: 1,
 					pages: 1,
@@ -107,3 +108,24 @@ export const bulkOpening =
 			],
 		};
 	};
+
+const AUTO_COUNTS = [1, 1, 2, 2, 3, 3];
+const byItself = {
+	...finished,
+	auto: true,
+	done: 12,
+	failed: [],
+	play: null,
+	total: 12,
+};
+
+/** A press on "open 7,000 chests", and twelve that opened by themselves. */
+export const bulkSets = (viewer) => ({
+	"bulk-auto": bulkOpening(
+		viewer,
+		byItself,
+		drops.map((drop, index) => ({ ...drop, count: AUTO_COUNTS[index] }))
+	),
+	"bulk-done": bulkOpening(viewer, finished),
+	"bulk-running": bulkOpening(viewer, running),
+});

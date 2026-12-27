@@ -16,7 +16,6 @@ import {
 	mockUpdateProgress,
 } from "./mock-game";
 import { createGamebananaMock } from "./mock-gamebanana";
-import { createInterestedMock } from "./mock-interested";
 import { mockKeyPrice } from "./mock-key-price";
 import { createLegacyMock } from "./mock-legacy";
 import { mockLive } from "./mock-live";
@@ -88,8 +87,8 @@ export function mockListen<E extends keyof Events>(
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
  * More are in the file they belong to: mock-ban, mock-connection, mock-custom,
- * mock-favorites, mock-game, mock-gamebanana, mock-interested, mock-legacy,
- * mock-mods, mock-notices, mock-packs, mock-settings, mock-shell, mock-site,
+ * mock-favorites, mock-game, mock-gamebanana, mock-legacy, mock-mods,
+ * mock-notices, mock-packs, mock-settings, mock-shell, mock-site,
  * mock-sounds, mock-updates.
  */
 const scenarios = new Set(
@@ -316,7 +315,6 @@ const queue = createQueueMock({
 
 const impl: Impl = {
 	...servers.commands,
-	...createInterestedMock(scenarios, mockError, () => account !== null),
 	...createSettingsMock(scenarios, mockError, settings, emit).commands,
 	...updater.commands,
 	...createBackupsMock(emit),
@@ -337,6 +335,8 @@ const impl: Impl = {
 	...createSiteMock(scenarios, emit, connection.reachable).commands,
 	...queue.commands,
 	content_progress: () => mockUpdateProgress(scenarios),
+	keep_window: () => null,
+	window_in_front: () => document.hasFocus(),
 	save_view: () => null,
 	test_upload_speed: () => mockUploadTest(mods.commands.tf2_running(undefined)),
 	answer_age: ({ sixteen }) => {

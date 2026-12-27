@@ -161,6 +161,7 @@ void Zombie_GiveWearable(int client)
 	{
 		return;
 	}
+	Zombie_RemoveWearable(client); // a spawn asks twice: once itself, once for its resupply
 	int voodoo = CreateEntityByName("tf_wearable");
 	if (voodoo <= MaxClients || !IsValidEntity(voodoo))
 	{
@@ -177,6 +178,16 @@ void Zombie_GiveWearable(int client)
 	g_iVoodoo[client] = EntIndexToEntRef(voodoo);
 }
 
+static void Zombie_RemoveWearable(int client)
+{
+	int voodoo = EntRefToEntIndex(g_iVoodoo[client]);
+	if (voodoo > MaxClients && IsValidEntity(voodoo))
+	{
+		RemoveEntity(voodoo);
+	}
+	g_iVoodoo[client] = INVALID_ENT_REFERENCE;
+}
+
 void Zombie_Unzombify(int client)
 {
 	if (!g_bZombie[client])
@@ -191,10 +202,5 @@ void Zombie_Unzombify(int client)
 		TF2Attrib_SetByName(client, "SPELL: Halloween voice modulation", 0.0);
 	}
 	delete g_hZombieTimer[client];
-	int voodoo = EntRefToEntIndex(g_iVoodoo[client]);
-	if (voodoo > MaxClients && IsValidEntity(voodoo))
-	{
-		RemoveEntity(voodoo);
-	}
-	g_iVoodoo[client] = INVALID_ENT_REFERENCE;
+	Zombie_RemoveWearable(client);
 }

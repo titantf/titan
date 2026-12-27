@@ -149,10 +149,10 @@ describe("the route", () => {
 	const app = new Hono<AppEnv>().route("/", levelRoutes).onError(onError);
 	const get = (ids: string) => app.request(`/?ids=${ids}`);
 
-	test("answers a list, cached for everybody", async () => {
+	test("answers a list, cached for everybody for a moment (#2581)", async () => {
 		const res = await get(`${id(2)},${id(1)},${id(2)}`);
 		expect(res.status).toBe(200);
-		expect(res.headers.get("cache-control")).toContain("public");
+		expect(res.headers.get("cache-control")).toBe("public, max-age=30");
 		const { levels } = (await res.json()) as LevelTags;
 		expect(Object.keys(levels).sort()).toEqual([id(1), id(2)]);
 		expect(await (await app.request("/")).json()).toEqual({

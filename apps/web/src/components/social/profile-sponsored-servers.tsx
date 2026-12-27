@@ -2,7 +2,7 @@
 
 import { OpenSection } from "@/components/core/open-section";
 import { Panel } from "@/components/map-db/detail/panel";
-import { ServerTable } from "@/components/servers/dense-list";
+import { ServerTableLazy } from "@/components/servers/server-table-lazy";
 import type { ServerView } from "@/components/servers/types";
 import { countLabel } from "@/lib/format";
 
@@ -25,7 +25,7 @@ export function ProfileSponsoredServers({
 				id="sponsored-servers"
 				title="Sponsored servers"
 			>
-				<ServerTable servers={servers} />
+				<ServerTableLazy servers={servers} />
 			</Panel>
 		</OpenSection>
 	);

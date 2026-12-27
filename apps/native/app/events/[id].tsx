@@ -17,32 +17,51 @@ import {
 import { useApi } from "@/hooks/use-api";
 import { useConnect } from "@/hooks/use-connect";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { useRsvp } from "@/hooks/use-rsvp";
+import { announceOnIos } from "@/lib/announce";
 import { assetUrl } from "@/lib/api";
-import { connectUrlFor, RSVP_LABEL } from "@/lib/events";
-import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
+import {
+	connectUrlFor,
+	type EventPhase,
+	eventPerks,
+	eventPhase,
+	eventTimes,
+	RSVP_LABEL,
+	shownTags,
+} from "@/lib/events";
+import {
+	formatCountdown,
+	formatDateTime,
+	htmlToText,
+	plural,
+} from "@/lib/format";
 import {
 	cancelEventReminder,
+	followEvent,
 	getEventReminder,
 	scheduleEventReminder,
 } from "@/lib/push";
-import { reminderFailureCopy } from "@/lib/push-state";
+import {
+	type FollowedEvent,
+	REMINDER_MINUTES,
+	reminderFailureCopy,
+} from "@/lib/push-state";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-const REMINDER_MINUTES = 15;
-
-function useReminder(event: { id: string; startAt: string; title: string }) {
+function useReminder(event: FollowedEvent & { id: string }) {
 	const { toast } = useToast();
 	const [at, setAt] = useState<string | null>(null);
-	const { id } = event;
+	const { deleted, id, startAt, title } = event;
 	useEffect(() => {
-		getEventReminder(id)
+		followEvent(id, { deleted, startAt, title })
+			.then(() => getEventReminder(id))
 			.then((r) => setAt(r?.at ?? null))
 			.catch(() => setAt(null));
-	}, [id]);
+	}, [deleted, id, startAt, title]);
 	// A second tap while the first is still scheduling is ignored (and the
 	// button is disabled), so one tap = one reminder.
 	const [busy, setBusy] = useState(false);
@@ -55,18 +74,19 @@ function useReminder(event: { id: string; startAt: string; title: string }) {
 			if (at) {
 				await cancelEventReminder(event.id);
 				setAt(null);
+				announceOnIos("Reminder removed");
 				toast.show({ label: "Reminder removed" });
 				return;
 			}
 			const result = await scheduleEventReminder(event, REMINDER_MINUTES);
 			if (result.ok) {
 				setAt(result.at.toISOString());
-				toast.show({
-					label: `We'll remind you at ${formatDateTime(result.at)}`,
-					variant: "success",
-				});
+				const label = `We'll remind you at ${formatDateTime(result.at)}`;
+				announceOnIos(label);
+				toast.show({ label, variant: "success" });
 			} else {
 				const copy = reminderFailureCopy(result.reason);
+				announceOnIos(copy.label);
 				toast.show({
 					actionLabel: copy.action === "settings" ? "Open settings" : undefined,
 					label: copy.label,
@@ -92,9 +112,11 @@ type EventView = EventDetail["event"];
 function RsvpSection({
 	event,
 	signedIn,
+	started,
 }: {
 	event: EventView;
 	signedIn: boolean;
+	started: boolean;
 }) {
 	const rsvp = useRsvp();
 	const setRsvp = (response: RsvpResponse) =>
@@ -132,7 +154,7 @@ function RsvpSection({
 						Sign in on the Me tab to RSVP.
 					</Text>
 				)}
-				{event.myRsvp === "yes" || event.myRsvp === "maybe" ? (
+				{!started && (event.myRsvp === "yes" || event.myRsvp === "maybe") ? (
 					<Text className="pt-2 text-muted text-xs">
 						You'll get a push 30 minutes before it starts.
 					</Text>
@@ -143,15 +165,13 @@ function RsvpSection({
 }
 
 function EventActions({
-	ended,
 	event,
+	phase,
 	server,
-	started,
 }: {
-	ended: boolean;
 	event: EventView;
+	phase: EventPhase;
 	server: EventDetail["server"];
-	started: boolean;
 }) {
 	const reminder = useReminder(event);
 	const connector = useConnect();
@@ -160,7 +180,7 @@ function EventActions({
 	return (
 		<View className="gap-2 px-4 pt-5">
 			{/* Local reminders need a phone: none on the web target. */}
-			{started || Platform.OS === "web" ? null : (
+			{phase !== "upcoming" || event.deleted || Platform.OS === "web" ? null : (
 				<Button
 					accessibilityHint={`Schedules a notification on this device ${REMINDER_MINUTES} minutes before the start`}
 					className="h-auto min-h-12"
@@ -177,7 +197,7 @@ function EventActions({
 					</Button.Label>
 				</Button>
 			)}
-			{connect && !ended ? (
+			{connect && phase !== "ended" && !event.deleted ? (
 				<Button
 					accessibilityHint="Opens Steam and joins the event server, or shows the address to copy"
 					onPress={() => {
@@ -191,7 +211,13 @@ function EventActions({
 	);
 }
 
-function EventHeader({ event }: { event: EventView }) {
+function EventHeader({
+	event,
+	phase,
+}: {
+	event: EventView;
+	phase: EventPhase;
+}) {
 	const banner = assetUrl(event.banner);
 	return (
 		<>
@@ -206,9 +232,12 @@ function EventHeader({ event }: { event: EventView }) {
 			) : null}
 			<View className="gap-2 px-4 pt-4">
 				<View className="flex-row flex-wrap items-center gap-2">
-					{event.live ? <Pill inverted>Live now</Pill> : null}
-					{event.pending ? <Pill>Pending review</Pill> : null}
-					{event.tags.map((tag) => (
+					{phase === "live" && !event.deleted ? (
+						<Pill inverted>Live now</Pill>
+					) : null}
+					{phase === "ended" ? <Pill>Ended</Pill> : null}
+					{event.pending && !event.deleted ? <Pill>Pending review</Pill> : null}
+					{shownTags(event.tags).map((tag) => (
 						<Pill key={tag}>{tag}</Pill>
 					))}
 				</View>
@@ -231,10 +260,63 @@ function EventHeader({ event }: { event: EventView }) {
 	);
 }
 
+/** A deleted event opens for its host only (the "Event Rejected" notice). */
+function RemovedNotice({ event }: { event: EventView }) {
+	return event.deleted ? (
+		<View className="px-4 pt-4">
+			<Text className="font-semibold text-foreground text-sm">
+				This event has been deleted or rejected
+			</Text>
+			{event.remarks ? (
+				<Text className="pt-1 text-muted text-sm">Reason: {event.remarks}</Text>
+			) : null}
+		</View>
+	) : null;
+}
+
+function EventWhen({
+	event,
+	now,
+	phase,
+}: {
+	event: EventView;
+	now: number;
+	phase: EventPhase;
+}) {
+	const went = event.canRegister ? event.counts.yes : 0;
+	return (
+		<>
+			<SectionTitle>When</SectionTitle>
+			<View className="border-border border-t">
+				{eventTimes(event).map(({ label, value }) => (
+					<InfoRow key={label} label={label} value={value} />
+				))}
+				{phase === "upcoming" ? (
+					<InfoRow
+						label="Starts in"
+						value={formatCountdown(event.startAt, now)}
+					/>
+				) : null}
+				{phase === "ended" ? (
+					<InfoRow
+						label="Status"
+						value={
+							went > 0
+								? `Over · ${plural(went, "player")} went`
+								: "This event is over"
+						}
+					/>
+				) : null}
+			</View>
+		</>
+	);
+}
+
 export default function EventScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const userId = useUserId();
 	const detail = useApi<EventDetail>(id ? paths.event(id) : null);
+	const now = useNow();
 
 	const { data } = detail;
 	if (!data) {
@@ -249,8 +331,10 @@ export default function EventScreen() {
 		);
 	}
 	const { event } = data;
-	const started = new Date(event.startAt).getTime() <= Date.now();
-	const ended = new Date(event.endsAt).getTime() < Date.now();
+	const phase = eventPhase(event, now);
+	// Answers are for a public event that is not over yet.
+	const open = !(event.deleted || event.pending || phase === "ended");
+	const perks = eventPerks(data);
 
 	return (
 		<ScrollView
@@ -260,38 +344,30 @@ export default function EventScreen() {
 				<Refresh onRefresh={detail.refresh} refreshing={detail.refreshing} />
 			}
 		>
-			<EventHeader event={event} />
+			<EventHeader event={event} phase={phase} />
+			<RemovedNotice event={event} />
+			<EventWhen event={event} now={now} phase={phase} />
 
-			<SectionTitle>When</SectionTitle>
-			<View className="border-border border-t">
-				<InfoRow label="Starts" value={formatDateTime(event.startAt)} />
-				<InfoRow label="Ends" value={formatDateTime(event.endsAt)} />
-				{started ? null : (
-					<InfoRow label="Starts in" value={formatCountdown(event.startAt)} />
-				)}
-			</View>
-
-			{event.canRegister && !ended ? (
-				<RsvpSection event={event} signedIn={Boolean(userId)} />
+			{event.canRegister && open ? (
+				<RsvpSection
+					event={event}
+					signedIn={Boolean(userId)}
+					started={phase !== "upcoming"}
+				/>
 			) : null}
 
-			<EventActions
-				ended={ended}
-				event={event}
-				server={data.server}
-				started={started}
-			/>
+			<EventActions event={event} phase={phase} server={data.server} />
 
-			{data.boosts.length > 0 ? (
+			{perks.length > 0 ? (
 				<>
-					<SectionTitle>Boosts</SectionTitle>
+					<SectionTitle>During this event</SectionTitle>
 					<View className="border-border border-t">
-						{data.boosts.map((boost) => (
+						{perks.map((perk) => (
 							<Text
 								className="border-border border-b px-4 py-3 text-foreground text-sm"
-								key={boost.id}
+								key={perk.id}
 							>
-								{boost.text}
+								{perk.text}
 							</Text>
 						))}
 					</View>

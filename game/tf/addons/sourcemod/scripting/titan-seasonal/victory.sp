@@ -179,6 +179,7 @@ public Action Command_FireworksTest(int client, int args)
 	if (StrEqual(minutes, "stop", false))
 	{
 		Fireworks_Stop("stopped by an admin");
+		LogAction(client, -1, "\"%L\" stopped the fireworks", client);
 		Seasonal_Reply(client, "The fireworks are off.");
 		return Plugin_Handled;
 	}
@@ -196,6 +197,7 @@ public Action Command_FireworksTest(int client, int args)
 	Format(source, sizeof(source), "sm_fireworks_test by %L", client);
 	if (Fireworks_StartNearRed("test", source, seconds, why, sizeof(why)))
 	{
+		LogAction(client, -1, "\"%L\" started a fireworks test of %d s", client, seconds);
 		Seasonal_Reply(client, "Fireworks test: %d s around the RED team (\"fireworks:\" lines in the server log).", seconds);
 	}
 	else

@@ -168,7 +168,7 @@ function buildUserPushes(
 	if (rows.length > SUMMARY_THRESHOLD) {
 		return [
 			{
-				body: "Open Hype to see what's new.",
+				body: "Open titan.tf to see what's new.",
 				collapseId: "summary",
 				data: { type: "summary", url: "/notifications" },
 				title: `You have ${rows.length} new notifications`,

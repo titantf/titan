@@ -168,7 +168,7 @@ public Action Command_RadioVolume(int client, int args)
 		return Plugin_Handled;
 	}
 	Radio_SetVolume(client, percent);
-	Cosmetics_Reply(client, "Radio volume: \x0764E765%d%%\x07FFFFFF", g_iRadioVolume[client]);
+	Cosmetics_Reply(client, "Radio volume: \x0764E765%d%%\x07FFFFFF.", g_iRadioVolume[client]);
 	return Plugin_Handled;
 }
 

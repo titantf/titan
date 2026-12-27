@@ -21,6 +21,7 @@ import {
 	xpToNext,
 } from "./pass-look";
 import type { PassData } from "./types";
+import "@/seasons.css";
 import "@/battlepass.css";
 
 function useNow(): number {

@@ -365,6 +365,7 @@ public Action Command_RerollHats(int client, int args)
 {
 	if (!IsValidClient(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "This command is for players in the game.");
 		return Plugin_Handled;
 	}
 	if (!CheckCommandAccess(client, "sm_buildinghats_access", 0))
@@ -379,17 +380,19 @@ public Action Command_RerollHats(int client, int args)
 	}
 	if (g_RollCooldown[client] >= GetTickedTime())
 	{
-		ReplyToCommand(client, "Please wait %.1f seconds!", g_RollCooldown[client] - GetTickedTime());
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Please wait %.1f seconds!", g_RollCooldown[client] - GetTickedTime());
 		return Plugin_Handled;
 	}
 
 	int building = -1;
+	int count = 0;
 	while ((building = FindEntityByClassname(building, "obj_*")) != -1)
 	{
 		if (GetHatKind(building) == Hat_None || !IsPlacedBy(building, client))
 		{
 			continue;
 		}
+		count++;
 		g_ModelIndex[building] = INVALID_STRING_INDEX;
 		g_flZOffset[building] = 0.0;
 		g_flModelScale[building] = 0.0;
@@ -398,7 +401,13 @@ public Action Command_RerollHats(int client, int args)
 		KillParticle(building);
 		CreateTimer(0.1, Timer_ReHat, EntIndexToEntRef(building));
 	}
+	if (count == 0)
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "You have no building that can wear a hat.");
+		return Plugin_Handled;
+	}
 	g_RollCooldown[client] = GetTickedTime() + float(g_CvarRerollCooldown);
+	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Your buildings get new hats.");
 	return Plugin_Handled;
 }
 
@@ -406,6 +415,7 @@ public Action Command_iDontWantHatsOnMyThings(int client, int args)
 {
 	if (!IsValidClient(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "This command is for players in the game.");
 		return Plugin_Handled;
 	}
 	if (!CheckCommandAccess(client, "sm_buildinghats_access", 0))

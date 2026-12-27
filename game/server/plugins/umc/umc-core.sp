@@ -1409,6 +1409,8 @@ public Action:Command_SetNextmap(client, args)
 	//TODO: Make this a translation
 	ShowActivity(client, "Changed nextmap to \"%s\".", map);
 	LogUMCMessage("%L changed nextmap to \"%s\"", client, map);
+	//titan: the website's staff log reads LogAction lines
+	LogAction(client, -1, "\"%L\" set the next map to %s (sm_setnextmap)", client, map);
 
 	return Plugin_Handled;
 }
@@ -1420,6 +1422,7 @@ public Action:Command_Reload(client, args)
 	Call_StartForward(reload_forward);
 	Call_Finish();
 
+	LogAction(client, -1, "\"%L\" reloaded the map lists", client);
 	ReplyToCommand(client, "[UMC] UMC Mapcycles Reloaded.");
 
 	//Return success
@@ -1452,6 +1455,11 @@ public Action:Command_StopVote(client, args)
 	if (!stopped)
 	{
 		ReplyToCommand(client, "[UMC] No map vote running!"); //TODO Translation?
+	}
+	else
+	{
+		LogAction(client, -1, "\"%L\" stopped the map vote", client);
+		ReplyToCommand(client, "[UMC] The map vote was stopped.");
 	}
 
 	return Plugin_Handled;

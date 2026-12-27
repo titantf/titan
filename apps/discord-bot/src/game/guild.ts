@@ -13,7 +13,7 @@ import {
 	option,
 	reply,
 } from "../interaction";
-import { cleanText, levelText, num, playerName } from "../text";
+import { cleanText, cutText, levelText, num, playerName } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Found = Extract<GuildView, { status: "ok" }>;
@@ -137,7 +137,7 @@ export const guildCommand =
 	(ctx: CommandContext): Command =>
 	async (i) => {
 		const raw = option(i, "tag");
-		const tag = typeof raw === "string" ? raw.trim().slice(0, TAG_MAX) : "";
+		const tag = typeof raw === "string" ? cutText(raw.trim(), TAG_MAX) : "";
 		if (!tag) {
 			return notice("Tell me which guild: give its tag, like TTN.");
 		}

@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Rating_TimesText", Test_TimesText);
 	Tests_Run("Rating_WaveText", Test_WaveText);
 	Tests_Run("Rating_StarText", Test_StarText);
+	Tests_Run("Rating_JumpShare (#2712)", Test_JumpShare);
 	Tests_End();
 }
 
@@ -113,6 +114,14 @@ void Test_WaveText()
 	AssertStrEq("only the star time", out, "★★★★★ 2:35");
 	AssertFalse("nothing known", Rating_WaveText(0, 0, 0, "", out, sizeof(out)));
 	AssertStrEq("nothing known", out, "");
+}
+
+void Test_JumpShare()
+{
+	AssertEq("every wave won", Rating_JumpShare(100, 7, 7), 100);
+	AssertEq("only the last one", Rating_JumpShare(100, 1, 7), 14);
+	AssertEq("all but one", Rating_JumpShare(100, 6, 7), 85);
+	AssertEq("a mission too short for rewards", Rating_JumpShare(10, 1, 20), 1);
 }
 
 void Test_StarText()

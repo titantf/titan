@@ -29,6 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const bundle = await bundleOf(params);
 	return pageMetadata({
 		description: describe(`${bundle.name}, a shop bundle. ${leadOf(bundle)}`),
+		// The share picture is the segment's opengraph-image.tsx.
+		image: null,
 		path: bundlePath(bundle.slug),
 		title: titleOf(bundle),
 	});

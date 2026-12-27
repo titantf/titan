@@ -32,7 +32,7 @@ static const char s_Models[HUNT_CARDS][] =
 /** Modes of titan-modes that play like TF2: people walk the map and a card is in nobody's way. */
 static const char s_Modes[][] =
 {
-	"x1000", "winter", "halloween", "player-destruction", "class-wars", "randomizer", "uberupgrades", "mann-vs-mann",
+	"x1000", "winter", "halloween", "player-destruction", "class-wars", "randomizer", "mann-vs-mann",
 };
 
 static char s_News[HUNT_NEWS_KEPT][HUNT_NEWS_ID_LEN];

@@ -1,14 +1,12 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import { adminServerAnchor } from "@hype/contracts/admin-search";
 import {
 	PING_URL_HINT,
 	PLAYER_ALERT_HINT,
 	pingTarget,
 	playerAlertNumber,
 } from "@hype/contracts/servers-limits";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -34,36 +32,23 @@ import { Switch } from "@hype/ui/components/switch";
 import {
 	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	KeyRoundIcon,
-	PencilIcon,
-	PlusIcon,
-	ShieldOffIcon,
-	TerminalIcon,
-	Trash2Icon,
-} from "lucide-react";
-import Link from "next/link";
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import {
 	ListTools,
 	NoListMatch,
 	useListTools,
 } from "@/components/admin/kit/list-tools";
-import { ConfirmButton } from "@/components/core/confirm-button";
-import { RelativeTime } from "@/components/site/relative-time";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
-import { consoleHref } from "./console/console-queries";
 import { PlayerAlertField } from "./player-alert-field";
 import { REGIONS } from "./regions";
 import {
@@ -72,9 +57,7 @@ import {
 	type RegistryServer,
 	registryText,
 } from "./registry-list";
-import { serverHref } from "./server-links";
-import { ServerPlaceName } from "./server-place-name";
-import { SponsorActions, SponsorCell } from "./sponsor-dialog";
+import { RegistryRow } from "./registry-row";
 import { TokenDialog } from "./token-dialog";
 
 const KEY = ["servers", "admin", "registry"] as const;
@@ -95,6 +78,23 @@ const EMPTY = {
 	tags: "",
 };
 type FormState = typeof EMPTY;
+
+/** A server's settings as the form shows them. */
+const formOf = (s: RegistryServer): FormState => ({
+	address: s.address,
+	alias: s.alias,
+	countryId: s.countryId,
+	enabled: s.enabled,
+	featured: s.featured,
+	flagId: s.flagId,
+	host: s.host,
+	locked: s.locked,
+	nodeId: s.nodeId,
+	pingUrl: s.pingUrl,
+	playerAlertAbove: `${s.playerAlertAbove ?? ""}`,
+	region: s.region,
+	tags: s.tags.join(", "),
+});
 
 /** Game server registry (legacy heartbeat_nodes; legacy edited it in MySQL). */
 export function RegistryPanel({ role }: { role: string }) {
@@ -212,7 +212,7 @@ export function RegistryPanel({ role }: { role: string }) {
 				) : null}
 				{/* No columns below lg: each server's parts wrap, so nothing hides at the side. */}
 				<div className="rounded-lg bg-tint">
-					<Table>
+					<Table aria-label="Game servers">
 						<TableHeader className="max-lg:hidden">
 							<TableRow>
 								<TableHead className="pl-4">#</TableHead>
@@ -221,140 +221,26 @@ export function RegistryPanel({ role }: { role: string }) {
 								<TableHead>Tags</TableHead>
 								<TableHead>Sponsor</TableHead>
 								<TableHead>Heartbeat</TableHead>
-								<TableHead className="pr-4" />
+								<TableHead className="pr-4">
+									<span className="sr-only">Actions</span>
+								</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{shown.map((s) => (
-								<TableRow
-									className={cn(
-										"max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:px-2 max-lg:py-1",
-										!s.enabled && "opacity-50"
-									)}
-									id={adminServerAnchor(s.id)}
+								<RegistryRow
 									key={s.id}
-								>
-									<TableCell className="font-mono text-xs lg:pl-4">
-										{s.label}
-									</TableCell>
-									<TableCell className="max-w-72 text-sm max-lg:min-w-0 max-lg:flex-1 max-lg:basis-48 max-sm:basis-2/3">
-										<Link
-											className="block rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-											href={serverHref(s.id)}
-										>
-											<ServerPlaceName place={s.place} />
-										</Link>
-									</TableCell>
-									<TableCell className="text-xs">{s.place.region}</TableCell>
-									<TableCell>
-										<div className="flex flex-wrap gap-1">
-											{s.featured ? (
-												<Badge variant="secondary">featured</Badge>
-											) : null}
-											{s.tags.map((t) => (
-												<Badge key={t} variant="outline">
-													{t}
-												</Badge>
-											))}
-											{s.hasToken ? null : (
-												<Badge variant="destructive">no token</Badge>
-											)}
-										</div>
-									</TableCell>
-									<TableCell className={s.sponsor ? "" : "max-lg:hidden"}>
-										<SponsorCell sponsor={s.sponsor} />
-									</TableCell>
-									<TableCell className="text-muted-foreground text-xs">
-										{s.lastHeartbeatAt ? (
-											<RelativeTime date={s.lastHeartbeatAt} />
-										) : (
-											"Never"
-										)}
-									</TableCell>
-									<TableCell className="max-lg:ml-auto lg:pr-4">
-										<div className="flex justify-end gap-1">
-											<Button
-												aria-label="Live console"
-												nativeButton={false}
-												render={<Link href={consoleHref(s)} />}
-												size="icon-xs"
-												variant="ghost"
-											>
-												<TerminalIcon />
-											</Button>
-											<Button
-												aria-label="Edit"
-												onClick={() => {
-													setForm({
-														address: s.address,
-														alias: s.alias,
-														countryId: s.countryId,
-														enabled: s.enabled,
-														featured: s.featured,
-														flagId: s.flagId,
-														host: s.host,
-														locked: s.locked,
-														nodeId: s.nodeId,
-														pingUrl: s.pingUrl,
-														playerAlertAbove: `${s.playerAlertAbove ?? ""}`,
-														region: s.region,
-														tags: s.tags.join(", "),
-													});
-													setEditing(s.id);
-												}}
-												size="icon-xs"
-												variant="ghost"
-											>
-												<PencilIcon />
-											</Button>
-											<ConfirmButton
-												busy={rotate.isPending}
-												description="The old token keeps working for 15 minutes, so the server can be redeployed without errors."
-												label="Rotate plugin token"
-												onConfirm={() =>
-													rotate.mutate({ id: s.id, revoke: false })
-												}
-												size="icon-xs"
-												title="Issue a new plugin token?"
-												variant="ghost"
-											>
-												<KeyRoundIcon />
-											</ConfirmButton>
-											<ConfirmButton
-												busy={rotate.isPending}
-												confirmLabel="Revoke"
-												description="Token compromised: the old token stops working immediately, and the server is offline until it runs with the new one."
-												destructive
-												label="Revoke plugin token now"
-												onConfirm={() =>
-													rotate.mutate({ id: s.id, revoke: true })
-												}
-												size="icon-xs"
-												title="Revoke the plugin token now?"
-												variant="ghost"
-											>
-												<ShieldOffIcon />
-											</ConfirmButton>
-											{hasRole(role, "root") ? (
-												<>
-													<SponsorActions server={s} />
-													<ConfirmButton
-														busy={remove.isPending}
-														confirmLabel="Delete"
-														destructive
-														label="Delete"
-														onConfirm={() => remove.mutate(s.id)}
-														size="icon-xs"
-														title={`Delete ${s.address}?`}
-														variant="ghost"
-													>
-														<Trash2Icon />
-													</ConfirmButton>
-												</>
-											) : null}
-										</div>
-									</TableCell>
-								</TableRow>
+									onDelete={() => remove.mutate(s.id)}
+									onEdit={() => {
+										setForm(formOf(s));
+										setEditing(s.id);
+									}}
+									onToken={(revoke) => rotate.mutate({ id: s.id, revoke })}
+									removing={remove.isPending}
+									root={hasRole(role, "root")}
+									rotating={rotate.isPending}
+									server={s}
+								/>
 							))}
 						</TableBody>
 					</Table>

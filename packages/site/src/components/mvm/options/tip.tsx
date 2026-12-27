@@ -19,6 +19,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { touchOpen } from "@/lib/touch-open";
 
 const HOLD_MS = 450;
 /** A finger that moves this far is scrolling. */
@@ -81,6 +82,35 @@ function useCloseOnTouch(open: boolean, close: () => void) {
 	}, [open]);
 }
 
+/** Whether a tip shows. One that touch opened stays until the next touch. */
+function useTip() {
+	const [open, setOpen] = useState(false);
+	const [touch] = useState(touchOpen);
+	useCloseOnTouch(open, () => {
+		touch.end();
+		setOpen(false);
+	});
+	return {
+		onOpenChange: (
+			next: boolean,
+			details: { cancel: () => void; reason: string }
+		) => {
+			if (touch.stays(next, details.reason)) {
+				details.cancel();
+				return;
+			}
+			setOpen(next);
+		},
+		open,
+		show: (byTouch: boolean) => {
+			if (byTouch) {
+				touch.hold();
+			}
+			setOpen(true);
+		},
+	};
+}
+
 /** The control in `children` with an explanation on it. */
 export function Tip({
 	children,
@@ -90,14 +120,13 @@ export function Tip({
 	/** Nothing to explain leaves the control as it is. */
 	text?: string;
 }) {
-	const [open, setOpen] = useState(false);
-	const hold = useHold(() => setOpen(true));
-	useCloseOnTouch(open, () => setOpen(false));
+	const { onOpenChange, open, show } = useTip();
+	const hold = useHold(() => show(true));
 	if (!text) {
 		return children;
 	}
 	return (
-		<Tooltip onOpenChange={setOpen} open={open}>
+		<Tooltip onOpenChange={onOpenChange} open={open}>
 			<TooltipTrigger aria-description={text} render={children} {...hold} />
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>
@@ -117,13 +146,19 @@ export function IconTip({
 	label: string;
 	text: string;
 }) {
-	const [open, setOpen] = useState(false);
-	useCloseOnTouch(open, () => setOpen(false));
+	const { onOpenChange, open, show } = useTip();
+	const finger = useRef(false);
 	return (
-		<Tooltip onOpenChange={setOpen} open={open}>
+		<Tooltip onOpenChange={onOpenChange} open={open}>
 			<TooltipTrigger
 				closeOnClick={false}
-				onClick={() => setOpen(true)}
+				onClick={() => {
+					show(finger.current);
+					finger.current = false;
+				}}
+				onPointerDown={(event) => {
+					finger.current = event.pointerType === "touch";
+				}}
 				render={
 					<button
 						aria-description={text}

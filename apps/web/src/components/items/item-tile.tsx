@@ -1,9 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
-import { styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
-import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine } from "@hype/contracts/strange";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { isBrokenWear } from "@hype/contracts/weapon-wear";
@@ -29,6 +26,7 @@ import { ItemPicture } from "./item-picture";
 import { asPresent, insideOf } from "./present";
 import { CARD_ONLY } from "./preview/hover-press";
 import type { SiteItem } from "./preview/preview-from";
+import { type SaidBeside, tileName } from "./tile-words";
 
 /** An item of any API answer, with what your own backpack says about it. */
 export interface TileItem extends SiteItem {
@@ -54,23 +52,14 @@ const SMALL = 48;
 /** A deleted item: the empty box, without a card. */
 const GONE: TileItem = { itemId: null, name: "Item" };
 
-/** What a screen reader says for a tile. */
-const tileLabel = (
+/** What a screen reader says for a tile after the item's name. */
+const tileDetails = (
 	item: TileItem,
 	inside: TileItem | null,
 	note?: string,
 	count?: number
 ): string =>
 	[
-		shinyName(
-			item.shiny,
-			[
-				item.wrap ? null : item.quality,
-				styledName(plainText(item.name), item.styles, item.customName),
-			]
-				.filter(Boolean)
-				.join(" ")
-		),
 		item.customName ? realNameLine(item.name) : null,
 		item.customText ? quoted(item.customText) : null,
 		inside ? `inside: ${insideWords(inside)}` : null,
@@ -259,6 +248,12 @@ function tileRole(
 const nameArt = (interactive: boolean, name: string, picture: ReactNode) =>
 	interactive ? <PictureLabel label={name}>{picture}</PictureLabel> : picture;
 
+/** A plain tile with no words of its own is skipped: those beside it say it all. */
+const tileWords = (interactive: boolean, name: string) =>
+	name || interactive
+		? { "aria-label": interactive ? undefined : name }
+		: { "aria-hidden": true };
+
 /** An item you do not have is shown without the light and star of a Shiny one. */
 const shineOf = (copy: TileItem, missing: boolean | undefined): TileItem =>
 	missing ? { ...copy, shiny: undefined } : copy;
@@ -273,10 +268,12 @@ const shineOf = (copy: TileItem, missing: boolean | undefined): TileItem =>
  *
  * Alone it is a button, so the card opens on focus. Inside a link or a button
  * pass `tooltip={false}`: it is a picture there, and the card opens on the
- * focus of what it sits in.
+ * focus of what it sits in. Say with `beside` what the words next to it already
+ * tell, or a screen reader reads the item's name twice.
  */
 export function ItemTile({
 	badge,
+	beside,
 	className,
 	copyId,
 	count,
@@ -300,6 +297,8 @@ export function ItemTile({
 }: {
 	/** What the place adds on the tile itself (a price, a tick). */
 	badge?: ReactNode;
+	/** What the words next to the tile say, so it does not say it again. */
+	beside?: SaidBeside;
 	className?: string;
 	/** Inventory id of your own copy: its card can add it to your book. */
 	copyId?: string;
@@ -348,7 +347,14 @@ export function ItemTile({
 	const frame = itemFrame(missing ? null : item.quality, {
 		unusual: missing ? null : item.unusual,
 	});
-	const name = label ?? tileLabel(item, inside, note, many);
+	const name =
+		label ??
+		[
+			tileName(item, interactive ? undefined : beside),
+			tileDetails(item, inside, note, many),
+		]
+			.filter(Boolean)
+			.join(", ");
 	const picture: ReactNode = (
 		<>
 			{effect ? <UnusualBehind unusual={item.unusual} /> : null}
@@ -380,7 +386,6 @@ export function ItemTile({
 	);
 	return (
 		<Tag
-			aria-label={interactive ? undefined : name}
 			className={cn(
 				"item-frame group relative flex items-center justify-center overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
 				box.className,
@@ -392,6 +397,7 @@ export function ItemTile({
 				className
 			)}
 			{...tileRole(interactive, onClick, disabled)}
+			{...tileWords(interactive, name)}
 			data-selected={selected ? "" : undefined}
 			{...frame}
 			style={{

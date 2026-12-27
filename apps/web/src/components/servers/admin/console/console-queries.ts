@@ -7,6 +7,10 @@ import type {
 	ConsoleServer,
 	ConsoleServerList,
 } from "@hype/contracts/server-console";
+import type {
+	ServerMessageList,
+	ServerMessageShow,
+} from "@hype/contracts/server-messages";
 import {
 	queryOptions,
 	useMutation,
@@ -26,6 +30,10 @@ const LIST_POLL_MS = 15_000;
 /** New lines are asked for this often while the page is in view. */
 const FEED_POLL_MS = 2000;
 
+/** How far the last messages to the servers are. */
+const MESSAGES_POLL_MS = 5000;
+
+const MESSAGES_KEY = ["servers", "admin", "console", "messages"] as const;
 const SERVERS_KEY = ["servers", "admin", "console", "servers"] as const;
 
 export const consoleHref = (server: Pick<ConsoleServer, "label">) =>
@@ -91,6 +99,33 @@ export function useSendCommand(onSent: () => void) {
 		onError: (error) =>
 			toast.error(errorMessage(error, "The command was not sent")),
 		onSuccess: onSent,
+	});
+}
+
+/** The last messages to the servers, and which servers got them (#2906). */
+export const useServerMessages = () =>
+	useQuery({
+		queryFn: () => api.get<ServerMessageList>(`${CONSOLE_API}/messages`),
+		queryKey: MESSAGES_KEY,
+		refetchInterval: livePoll(MESSAGES_POLL_MS),
+		retry: false,
+	});
+
+export function useSendMessage(onSent: () => void) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: {
+			servers: "all" | string[];
+			show: ServerMessageShow;
+			text: string;
+		}) => api.post<{ id: string }>(`${CONSOLE_API}/messages`, input),
+		onError: (error) =>
+			toast.error(errorMessage(error, "The message was not sent")),
+		onSuccess: () => {
+			toast.success("Message sent");
+			onSent();
+			return queryClient.invalidateQueries({ queryKey: MESSAGES_KEY });
+		},
 	});
 }
 

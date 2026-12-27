@@ -45,6 +45,7 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { useListUrl } from "@/components/site/list-url";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { CardSetBadge } from "./card-set-badge";
@@ -114,11 +115,16 @@ export function TradingCards({ query }: { query: string }) {
 		queryKey: [...INVENTORY_KEY, "cards"],
 	});
 
+	const craftKeys = useAttemptKeys();
 	const craft = useMutation({
 		mutationFn: (seriesId: number) =>
-			api.post<{ rewards: CraftReward[] }>("/api/inventory/cards/craft", {
-				series: seriesId,
-			}),
+			sendAttempt(craftKeys, seriesId, (init) =>
+				api.post<{ rewards: CraftReward[] }>(
+					"/api/inventory/cards/craft",
+					{ series: seriesId },
+					init
+				)
+			),
 		onError: toastError,
 		onSuccess: (res) => {
 			setRevealed(new Set());
@@ -218,9 +224,13 @@ export function TradingCards({ query }: { query: string }) {
 							aria-label="Cards collected"
 							value={s.total ? (s.owned / s.total) * 100 : 0}
 						/>
-						<ItemGrid>
+						{/* Columns share the row: 112 px cards left a strip free on a phone. */}
+						<ItemGrid className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
 							{s.cards.map((card) => (
-								<div className="flex w-28 flex-col gap-1.5" key={card.itemId}>
+								<div
+									className="flex min-w-0 flex-col gap-1.5"
+									key={card.itemId}
+								>
 									{card.count > 0 && card.fullImage ? (
 										<CardArtTrigger
 											itemId={card.itemId}
@@ -229,7 +239,7 @@ export function TradingCards({ query }: { query: string }) {
 											<ItemTile
 												count={card.count}
 												item={card}
-												size="lg"
+												size="fill"
 												tooltip={false}
 											/>
 										</CardArtTrigger>
@@ -238,7 +248,7 @@ export function TradingCards({ query }: { query: string }) {
 											count={card.count}
 											item={card}
 											missing={card.count === 0}
-											size="lg"
+											size="fill"
 											tooltip={false}
 										/>
 									)}

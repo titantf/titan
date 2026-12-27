@@ -8,7 +8,7 @@
 //   - the dancer can walk while the dance plays (#1109): the Kazotsky Kick is a moving taunt (taunt move speed 50,
 //     turn speed 50 in items_game), and the game's switch for moving during a taunt is kept on for the whole dance;
 //     attack or secondary attack ends the dance;
-//   - a first join downloads its files only when somebody danced it here in the last days (titantf/titan#1690). The
+//   - a first join downloads its files only when somebody danced it here in the last 6 hours (titantf/titan#1690). The
 //     first dancer is told that it works from the next map on.
 // Built by setup.sh when TITAN_HUB_PLUGINS names smugdance; setup-addons.sh installs the model, materials and music
 // (game/server/dances.sha256), the same files as the Titan Core pack and the FastDL.
@@ -105,7 +105,7 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
-	g_bOffered = UsedLately("smug");
+	g_bOffered = UsedLately("smug", 6);
 	if (!g_bOffered)
 	{
 		return;
@@ -132,6 +132,7 @@ public Action Command_Smug(int client, int args)
 	}
 	if (g_bDancing[client] || !IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
+		ReplyToCommand(client, "You can only dance when you are alive, on the ground and not taunting.");
 		return Plugin_Handled;
 	}
 	UsedLately_Mark("smug");
@@ -144,6 +145,7 @@ public Action Command_Smug(int client, int args)
 	if (!Dance_PlayTaunt(client, TAUNT_RUSSIAN))
 	{
 		g_bDancing[client] = false;
+		ReplyToCommand(client, "You can only dance when you are alive, on the ground and not taunting.");
 		return Plugin_Handled;
 	}
 	Dance_Wear(client, SMUG_MODEL, true);

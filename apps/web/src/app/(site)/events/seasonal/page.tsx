@@ -4,6 +4,8 @@ import type { SantaState } from "@hype/contracts/secret-santa";
 import type { Metadata } from "next";
 
 import { EventsNav } from "@/components/events/events-nav";
+import { SeasonRefresh } from "@/components/events/season-refresh";
+import { nextSeasonalChange } from "@/components/events/seasonal-dates";
 import { SeasonalEventsView } from "@/components/events/seasonal-events";
 import { HuntLink } from "@/components/hunt/hunt-link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -13,7 +15,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Titan's big Team Fortress 2 events of the year: Halloween, Smissmas, Lunar New Year and our birthday, with their dates, their rewards and where to join in.",
+		"Titan's big Team Fortress 2 events of the year: Halloween, Smissmas, New Year, Lunar New Year and our birthday, with dates, rewards and where to join in.",
 	path: "/events/seasonal",
 	title: "Seasonal events",
 });
@@ -29,6 +31,7 @@ export default async function SeasonalEventsPage() {
 		apiGet<SantaState>("/api/secret-santa/state").catch(() => null),
 		apiGet<HuntAnswer>("/api/hunt").catch(() => null),
 	]);
+	const now = Date.now();
 	return (
 		<PageContainer>
 			<JsonLd
@@ -37,17 +40,14 @@ export default async function SeasonalEventsPage() {
 					{ name: "Seasonal events", path: "/events/seasonal" },
 				])}
 			/>
+			<SeasonRefresh at={nextSeasonalChange(items, now)} now={now} />
 			<EventsNav />
 			<PageHeader
 				description="Titan's big events of the year, what they give and when they run. Dates are in UTC."
 				title="Seasonal events"
 			/>
 			{hunt?.hunt ? <HuntLink hunt={hunt.hunt} /> : null}
-			<SeasonalEventsView
-				events={items}
-				now={Date.now()}
-				santa={santa?.event}
-			/>
+			<SeasonalEventsView events={items} now={now} santa={santa?.event} />
 		</PageContainer>
 	);
 }

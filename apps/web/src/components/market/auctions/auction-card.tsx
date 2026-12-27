@@ -59,6 +59,7 @@ export function AuctionCard({
 		>
 			<div className="relative">
 				<ItemTile
+					beside="name and quality"
 					item={item}
 					priority={priority}
 					size="fill"

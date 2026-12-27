@@ -29,6 +29,7 @@ export const SERVER_PLACES: Readonly<Record<string, string>> = {
 	italynorth: "IT",
 	japaneast: "JP",
 	koreacentral: "KR",
+	malaysiawest: "MY",
 	nbg1: "DE",
 	northcentralus: "US",
 	northeurope: "IE",

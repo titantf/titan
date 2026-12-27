@@ -2,7 +2,11 @@
 // A wanted item says how many of it, wanted offers are a plate of the trader's
 // own words.
 
-import type { DescribedItem, Want } from "@hype/contracts/tf2-trading";
+import type {
+	DescribedItem,
+	ItemSpec,
+	Want,
+} from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
 	TooltipContent,
@@ -11,6 +15,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 
 import { PriceNote, PriceTag, priceWords } from "./item-price";
@@ -26,6 +31,13 @@ const PLATE =
 export function countedName(name: string, quantity: number): string {
 	return quantity > 1 ? `${quantity}x ${name}` : name;
 }
+
+/** An Unusual has the border of every Unusual on the site. Its marks are left
+ * out: the corner they take has the "TF2" mark here. */
+const unusualLook = ({ effect, quality }: ItemSpec): Tf2Look | undefined =>
+	effect !== undefined || quality === "unusual"
+		? { effect: "Unusual" }
+		: undefined;
 
 /** One item of a trade: its picture in its quality colour, named on hover. */
 export function TradeItem({
@@ -67,6 +79,7 @@ export function TradeItem({
 			>
 				<Tf2ItemTile
 					badge={<KindMark kind="tf2" />}
+					look={unusualLook(item.spec)}
 					paint={item.spec.paint}
 					quantity={quantity}
 					src={item.iconUrl}
@@ -75,7 +88,13 @@ export function TradeItem({
 				{price ? <PriceTag price={price} quantity={quantity} /> : null}
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64">
-				<p className="font-semibold" style={{ color: tone }}>
+				<p
+					className="font-semibold"
+					// Mixed with the tooltip's own text colour, so it reads in every theme.
+					style={{
+						color: `color-mix(in oklab, ${tone} 60%, var(--background))`,
+					}}
+				>
 					{name}
 				</p>
 				{notes.length > 0 ? (

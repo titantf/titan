@@ -21,7 +21,12 @@ import {
 } from "../lib/live-events";
 import { modeArt, serverArt } from "../lib/map-art";
 import { CARD_COVER, TILE_COVER } from "../lib/map-cover";
-import { useCommand, useLiveEvents, useServers } from "../lib/queries";
+import {
+	useAccount,
+	useCommand,
+	useLiveEvents,
+	useServers,
+} from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import { useTimeZone } from "../lib/time";
@@ -74,6 +79,7 @@ export function HomeLive() {
 	const events = useLiveEvents().data;
 	const servers = useServers().data ?? [];
 	const { favorites } = useFavorites();
+	const plus = useAccount().data?.plus ?? false;
 	const connect = useCommand("connect_server");
 	const now = useNow();
 	const zone = useTimeZone();
@@ -94,7 +100,7 @@ export function HomeLive() {
 					<LegendCard
 						className={count === 3 ? LEGEND_SPAN : undefined}
 						connecting={connect.isPending}
-						join={legendJoinServer(servers, favorites)}
+						join={legendJoinServer(servers, favorites, plus)}
 						legend={events.legend}
 						next={events.next}
 						now={now}
@@ -109,6 +115,7 @@ export function HomeLive() {
 						favorites={favorites}
 						now={now}
 						onJoin={join}
+						plus={plus}
 						raid={events.raid}
 						servers={raidServers(servers)}
 						zone={zone}
@@ -333,6 +340,7 @@ function RaidCard({
 	favorites,
 	now,
 	onJoin,
+	plus,
 	raid,
 	servers,
 	zone,
@@ -343,11 +351,13 @@ function RaidCard({
 	favorites: readonly FavoriteServer[];
 	now: number;
 	onJoin: (server: Server) => void;
+	/** A Titan+ member gets into a server with only kept seats left. */
+	plus: boolean;
 	raid: LiveRaid;
 	servers: Server[];
 	zone: string;
 }) {
-	const best = bestServer(servers, favorites);
+	const best = bestServer(servers, favorites, plus);
 	const shown = best ?? servers[0] ?? null;
 	const thumb = shown ? serverArt(shown, TILE_COVER) : null;
 	const under = shown ? modeArt(shown) : null;

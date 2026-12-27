@@ -20,9 +20,14 @@
 		--ping: var(--destructive);
 	}
 
-	/* One colour per game mode (modes.ts), from the site's accent paints. */
+	/*
+	 * One colour per game mode (modes.ts), from the site's accent paints, and
+	 * `--mode-ink`: dark ink, or light ink on the deep paints, whichever reads
+	 * at 4.5:1 (checked in components/fill-ink.test.ts).
+	 */
 	[data-mode] {
 		--mode: var(--accent-titan);
+		--mode-ink: oklch(0.18 0.02 250);
 	}
 	[data-mode="payload"] {
 		--mode: var(--accent-yellow);
@@ -39,12 +44,14 @@
 	}
 	[data-mode="deathrun"] {
 		--mode: var(--accent-red);
+		--mode-ink: oklch(0.99 0.004 245);
 	}
 	[data-mode="freak"] {
 		--mode: var(--accent-teal);
 	}
 	[data-mode="slender"] {
 		--mode: var(--accent-indigo);
+		--mode-ink: oklch(0.99 0.004 245);
 	}
 	[data-mode="mvm"],
 	[data-mode="machineattacks"] {
@@ -53,6 +60,7 @@
 	[data-mode="idle"],
 	[data-mode="chill"] {
 		--mode: var(--accent-brown);
+		--mode-ink: oklch(0.99 0.004 245);
 	}
 
 	/* Signal bars: four steps, lit from the left by `data-bars`. */
@@ -210,7 +218,7 @@
 		}
 	}
 
-	/* The mode tag: a small fill in the mode's colour, dark ink on it. */
+	/* The mode tag: a small fill in the mode's colour, its own ink on it. */
 	.mode-tag {
 		display: inline-flex;
 		align-items: center;
@@ -219,7 +227,7 @@
 		font-size: 0.6875rem;
 		font-weight: 700;
 		line-height: 1;
-		color: oklch(0.18 0.02 250);
+		color: var(--mode-ink);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		white-space: nowrap;

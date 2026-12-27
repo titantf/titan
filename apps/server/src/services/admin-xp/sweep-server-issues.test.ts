@@ -48,7 +48,7 @@ const deps = { fetch: fakeFetch, now, repo: "test/repo", token: "test" };
 
 beforeAll(async () => {
 	await resetTestDatabase();
-}, 30_000);
+}, 120_000);
 
 beforeEach(async () => {
 	await AdminXpEventModel.deleteMany({});

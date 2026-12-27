@@ -392,6 +392,46 @@ export async function heldRuns(
 	return known.filter((held) => shown.has(held)).reverse();
 }
 
+/**
+ * Side runs of the player that expired before points made in time arrived
+ * (#2968). One whose entry fee went back stays closed.
+ */
+export async function lateSideRuns(
+	userId: Id,
+	runIds: readonly string[],
+	at: Date,
+	session?: Session
+): Promise<HeldRun[]> {
+	if (runIds.length === 0) {
+		return [];
+	}
+	const runs = await ContractRunModel.find(
+		{
+			_id: { $in: [...runIds] },
+			acceptedAt: { $ne: null },
+			category: "side",
+			"entryFee.refundedAt": null,
+			status: "expired",
+			userId,
+		},
+		HELD_FIELDS,
+		opt(session)
+	).lean();
+	const infos = await contractInfos(
+		runs.map((r) => r.contractId),
+		session
+	);
+	return runs.flatMap((run): HeldRun[] => {
+		const info = infos.get(String(run.contractId));
+		return info &&
+			!info.player &&
+			run.acceptedAt &&
+			at <= runClock(run.acceptedAt, info).deadline
+			? [{ info, run: { ...run, acceptedAt: run.acceptedAt } }]
+			: [];
+	});
+}
+
 /** The one a plugin that knows a single contract gets: newest active, else newest. */
 export const singleRun = (held: readonly HeldRun[]): HeldRun | undefined =>
 	held.findLast(({ run }) => run.status === "active") ?? held.at(-1);

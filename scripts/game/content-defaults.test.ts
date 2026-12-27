@@ -419,8 +419,8 @@ describe("an item equipped after the list was made (#1848)", () => {
 		const define = (name: string) =>
 			Number(new RegExp(`#define ${name} (\\d+)`).exec(pure)?.[1]);
 		// About a quarter of a second for each file: a first join has to stay under a minute.
-		expect(define("WORN_LIST_GOAL")).toBeLessThanOrEqual(150);
-		expect(define("WORN_OFFER_FILES")).toBeLessThanOrEqual(40);
+		expect(define("WORN_LIST_GOAL")).toBeLessThanOrEqual(60);
+		expect(define("WORN_OFFER_FILES")).toBeLessThanOrEqual(24);
 		expect(define("WORN_OFFER_LEAST")).toBeLessThanOrEqual(
 			define("WORN_OFFER_FILES")
 		);

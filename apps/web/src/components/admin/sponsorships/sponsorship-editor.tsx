@@ -227,7 +227,12 @@ export function AddSponsorshipButton() {
 	});
 	return (
 		<>
-			<Button onClick={() => setOpen(true)}>Add sponsorship</Button>
+			<Button
+				className="pointer-coarse:h-11 max-sm:h-11"
+				onClick={() => setOpen(true)}
+			>
+				Add sponsorship
+			</Button>
 			<EditorDialog
 				busy={create.isPending}
 				description="For a sponsor who asked outside the website. Logged in the staff log."

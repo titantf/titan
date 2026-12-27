@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Perks_DamageOut and Perks_DamageIn", Test_Damage);
 	Tests_Run("Perks_MaxHealth", Test_MaxHealth);
 	Tests_Run("Perks_PhoenixDamage", Test_Phoenix);
+	Tests_Run("Perks_WaveGives", Test_WaveGives);
 	Tests_End();
 }
 
@@ -175,4 +176,18 @@ void Test_Phoenix()
 	AssertTrue("a share of a robot", Near(Perks_PhoenixDamage(1000, false), 600.0));
 	AssertTrue("less of a giant", Near(Perks_PhoenixDamage(10000, true), 800.0));
 	AssertTrue("a small giant", Near(Perks_PhoenixDamage(1000, true), 250.0));
+}
+
+void Test_WaveGives()
+{
+	int given;
+	AssertTrue("wave 1", Perks_WaveGives(1, given));
+	given = Perks_WithWave(1, given);
+	AssertFalse("wave 1 again", Perks_WaveGives(1, given));
+	AssertTrue("wave 4 after a jump ahead", Perks_WaveGives(4, given));
+	given = Perks_WithWave(4, given);
+	AssertTrue("back to wave 2, not won before", Perks_WaveGives(2, given));
+	AssertFalse("wave 4 a second time", Perks_WaveGives(4, given));
+	AssertFalse("no wave", Perks_WaveGives(0, 0));
+	AssertTrue("a wave without a bit", Perks_WaveGives(31, Perks_WithWave(31, given)));
 }

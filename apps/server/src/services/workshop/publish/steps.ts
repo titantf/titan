@@ -3,6 +3,7 @@
 // first, a file that is there already is recognised, and nothing that exists
 // is ever replaced. A step that cannot go on throws `PublishWait` (missing
 // setting, not served yet) or `PublishRefused` (staff have to act).
+import type { ShopCurrency } from "@hype/contracts/shop-currency";
 import {
 	GameContentFileModel,
 	mongoose,
@@ -11,6 +12,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { otherCurrencyOf } from "../../commerce/items";
 import { type ContentFileInput, contentUrl } from "../../content/manifest";
 import {
 	fileAt,
@@ -22,6 +24,7 @@ import {
 import type { ItemActor } from "../../inventory/staff-items/audit";
 import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
 import { updateStaffItem } from "../../inventory/staff-items/mutations";
+import { StaffItemError } from "../../inventory/staff-items/rules";
 import { automaticActor } from "../../inventory/staff-items/workshop-backfill";
 import { madeFilePath, makeGameFiles, needsArtFile } from "./file";
 import type { GameFile } from "./game-file";
@@ -45,8 +48,10 @@ export interface PublishRun {
 }
 
 export interface StepResult {
+	/** What `price` is in. */
+	currency?: ShopCurrency;
 	message: string;
-	/** Credits in cents the item is for sale at now. */
+	/** Credits in cents, or gems, the item is for sale at now. */
 	price?: number;
 	state: "done" | "skipped";
 }
@@ -66,6 +71,8 @@ export const ownerOf = (row: WorkshopPublishRow): string =>
 	`workshop-${row._id}`;
 
 interface PublishedItem {
+	currency?: string | null;
+	currencyPrice?: number | null;
 	function?: string | null;
 	price?: number | null;
 	retiredAt?: Date | null;
@@ -299,6 +306,41 @@ export const launcherStep = withFile(async (run) => {
 	return done("Launchers download it with their next update.");
 });
 
+/**
+ * Sets the price kept back until now. A price or a currency staff set
+ * meanwhile is theirs and stays: an item never gets a price in both.
+ */
+async function setHeldPrice(
+	{ heldCurrency = "credits", heldPrice, itemId }: WorkshopPublishRow,
+	item: PublishedItem
+): Promise<void> {
+	if (
+		heldPrice === null ||
+		item.price ||
+		item.currencyPrice ||
+		(item.currency ?? "credits") !== heldCurrency
+	) {
+		return;
+	}
+	await updateStaffItem(await publishActor(), String(itemId), {
+		...(heldCurrency === "gems"
+			? { currencyPrice: heldPrice }
+			: { price: heldPrice }),
+		confirmOwned: true,
+		reason: PUBLISH_REASON,
+	}).catch((error: unknown) => {
+		// It became a reward, or a look sold for credits, while its price was held:
+		// staff pick one of the two.
+		if (
+			error instanceof StaffItemError &&
+			(error.code === "ITEM_GEMS_REWARD" || error.code === "ITEM_GEMS_LOOK")
+		) {
+			throw new PublishRefused(error.message);
+		}
+		throw error;
+	});
+}
+
 export const shopStep: PublishStep = async (run) => {
 	const { row } = run;
 	const itemId = String(row.itemId);
@@ -315,21 +357,16 @@ export const shopStep: PublishStep = async (run) => {
 		await run.save({ retired: false });
 	}
 	if (row.heldPrice !== null) {
-		// A price staff set meanwhile is theirs and stays.
-		if (!item.price) {
-			await updateStaffItem(await publishActor(), itemId, {
-				confirmOwned: true,
-				price: row.heldPrice,
-				reason: PUBLISH_REASON,
-			});
-		}
+		await setHeldPrice(row, item);
 		await run.save({ heldPrice: null });
 	}
 	item = await storeItem(row);
 	if (item.retiredAt) {
 		return done("The item is retired, so it is not for sale.");
 	}
-	return item.price
-		? { ...done(FOR_SALE), price: item.price }
+	const currency = otherCurrencyOf(item) ?? "credits";
+	const price = currency === "credits" ? item.price : item.currencyPrice;
+	return price
+		? { ...done(FOR_SALE), currency, price }
 		: done("Not for sale in the Shop: it has no price there.");
 };

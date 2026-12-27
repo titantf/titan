@@ -5,9 +5,16 @@
 // The wait between two calls and the "one alert per player" rule are windows in
 // the shared rate limit store, so they hold across restarts and API instances.
 // When nothing reached Discord both are given back: the player may try again.
+//
+// The game server hangs up after 10 seconds and Discord may take longer, so the
+// answer does not wait for a slow Discord: it says "not confirmed" and the post
+// goes on.
 import { REPORTS_PATH } from "@hype/contracts/admin-reports";
 import {
+	DiscordFeedPostModel,
 	GamePresenceModel,
+	mongoose,
+	PlayerReportMessageModel,
 	PlayerReportModel,
 	RateLimitModel,
 	SupportReportModel,
@@ -23,6 +30,7 @@ import {
 
 import { HttpError } from "../../../lib/errors";
 import { hitMongo } from "../../../lib/rate-limit";
+import { logEvent } from "../../../lib/request-log";
 import { shortLivedWrite } from "../../../lib/short-lived-write";
 import { absoluteSiteUrl } from "../../../lib/site";
 import { cardMessage } from "../../discord-feeds/card";
@@ -32,6 +40,8 @@ import {
 	postToFeed,
 } from "../../discord-feeds/post";
 import { discordText } from "../../discord-feeds/text";
+import { CASE_STORES } from "../../support/cases";
+import { writeTicketReply } from "../../support/ticket-replies";
 import { type Actor, openTicket } from "../../support/tickets";
 import type { GameServerCtx } from "../core/types";
 
@@ -41,6 +51,13 @@ const STALE_MS = 15 * 60_000;
 /** Who left this long ago may still be reported; the caller has to be there. */
 const TARGET_GONE_SECONDS = 600;
 const CALLER_GONE_SECONDS = 60;
+/** The game server waits 10 s for the answer (titan-api `timeout`): be well before it. */
+const ANSWER_MS = 6000;
+
+interface CallDeps extends PostDeps {
+	/** The answer leaves this long after the call came in, whatever Discord does. */
+	answerMs?: number;
+}
 
 type CalledServer = Pick<GameServerCtx, "_id" | "name">;
 
@@ -103,6 +120,34 @@ export function staffCallMessage(
 	});
 }
 
+/** A retry with another reason: staff read that one too, under the same report. */
+async function keepReason(
+	kept: { _id: unknown; message?: string | null },
+	actor: Actor,
+	reason: string
+): Promise<void> {
+	const ticketId = new mongoose.Types.ObjectId(String(kept._id));
+	if (
+		kept.message?.endsWith(`\n\n${reason}`) ||
+		(await PlayerReportMessageModel.exists({ message: reason, ticketId }))
+	) {
+		return;
+	}
+	await withTransaction((session) =>
+		writeTicketReply(
+			{
+				author: actor,
+				message: reason,
+				staff: false,
+				status: TICKET_STATUS.open,
+				store: CASE_STORES.report,
+				ticketId,
+			},
+			session
+		)
+	);
+}
+
 /** The call as a player report. A retry after a failed alert keeps the first one. */
 async function keepReport(
 	server: CalledServer,
@@ -110,6 +155,7 @@ async function keepReport(
 	call: StaffCallBody,
 	now: Date
 ): Promise<number> {
+	const reason = discordText(call.reason, 500);
 	const kept = await PlayerReportModel.findOne({
 		createdAt: {
 			$gte: new Date(now.getTime() - STAFF_CALL_TARGET_SECONDS * 1000),
@@ -120,9 +166,10 @@ async function keepReport(
 		status: TICKET_STATUS.open,
 		userId: actor.userId,
 	})
-		.select({ number: 1 })
+		.select({ message: 1, number: 1 })
 		.lean();
 	if (kept) {
+		await keepReason(kept, actor, reason);
 		return kept.number;
 	}
 	const name = call.targetName || call.targetSteamId;
@@ -131,7 +178,7 @@ async function keepReport(
 		const t = await openTicket({
 			actor,
 			category: "Player Report",
-			message: `**Player Information**\n\n[${discordText(name, 200)}](${absoluteSiteUrl(`/u/${call.targetSteamId}`)}) (${call.targetSteamId})\n\n\n\n**Evidence**\n\nCalled staff from the game on ${discordText(server.name, 200)}, map ${discordText(call.map, 200) || "unknown"}.\n\n\n\n**Details**\n\n${discordText(call.reason, 500)}`,
+			message: `**Player Information**\n\n[${discordText(name, 200)}](${absoluteSiteUrl(`/u/${call.targetSteamId}`)}) (${call.targetSteamId})\n\n\n\n**Evidence**\n\nCalled staff from the game on ${discordText(server.name, 200)}, map ${discordText(call.map, 200) || "unknown"}.\n\n\n\n**Details**\n\n${reason}`,
 			ref: { id: call.targetSteamId, type: "player" },
 			session,
 			source: "game",
@@ -164,12 +211,58 @@ const RESULTS: Record<PostResult, "failed" | "queued" | "sent"> = {
 	unknown: "failed",
 };
 
+/** Nothing reached Discord and nothing will: the player may call again at once. */
+const gaveUp = (posted: PostResult) => posted === "failed" || posted === "off";
+
+/** Posts the alert and gives the waits back when it was given up. Never throws. */
+async function postCall(
+	key: string,
+	message: Record<string, unknown>,
+	claims: string[],
+	staleAt: Date,
+	deps: PostDeps
+): Promise<PostResult> {
+	let posted: PostResult;
+	try {
+		posted = await postToFeed("tickets", key, message, { staleAt }, deps);
+	} catch (error) {
+		logEvent("error", { action: "staff-call.post-error" }, error);
+		// Its row is written before the request to Discord. With a row (or no
+		// way to look) staff may have the alert, so it is not posted again.
+		const row = await DiscordFeedPostModel.exists({
+			feed: "tickets",
+			key,
+		}).catch(() => true);
+		posted = row ? "unknown" : "failed";
+	}
+	if (gaveUp(posted)) {
+		await release(claims).catch((error: unknown) =>
+			logEvent("error", { action: "staff-call.release-error" }, error)
+		);
+	}
+	return posted;
+}
+
+/** What `posting` gives within `ms`, else null; it goes on after that. */
+async function within<T>(posting: Promise<T>, ms: number): Promise<T | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<null>((resolve) => {
+		timer = setTimeout(() => resolve(null), Math.max(0, ms));
+	});
+	try {
+		return await Promise.race([posting, late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /** One call. The answer says what staff really got, never more. */
 export async function callStaff(
 	server: CalledServer,
 	call: StaffCallBody,
-	deps: PostDeps = {}
+	{ answerMs = ANSWER_MS, ...deps }: CallDeps = {}
 ): Promise<StaffCallResponse> {
+	const answerAt = Date.now() + answerMs;
 	const now = deps.now ?? new Date();
 	const [caller, target] = await Promise.all([
 		sessionOn(server, call.callerSteamId, CALLER_GONE_SECONDS, now),
@@ -190,7 +283,8 @@ export async function callStaff(
 		await release([callerKey]);
 		return { report: null, result: "duplicate", waitSeconds: 0 };
 	}
-	let posted: PostResult = "failed";
+	const claims = [callerKey, targetKey];
+	let report: number;
 	try {
 		const actor: Actor = {
 			name: call.callerName,
@@ -198,25 +292,25 @@ export async function callStaff(
 			steamId: call.callerSteamId,
 			userId: String(caller.userId),
 		};
-		const report = await keepReport(server, actor, call, now);
-		posted = await postToFeed(
-			"tickets",
-			// The claim of the player is what stops a second alert; the time lets a
-			// call that Discord refused be tried again.
-			`staff-call:${report}:${now.getTime()}`,
-			staffCallMessage(server, call, report, now),
-			{ staleAt: new Date(now.getTime() + STALE_MS) },
-			deps
-		);
-		const open = posted === "failed" || posted === "off";
-		return {
-			report,
-			result: RESULTS[posted],
-			waitSeconds: open ? 0 : mine.waitSeconds,
-		};
-	} finally {
-		if (posted === "failed" || posted === "off") {
-			await release([callerKey, targetKey]);
-		}
+		report = await keepReport(server, actor, call, now);
+	} catch (error) {
+		await release(claims);
+		throw error;
 	}
+	const posting = postCall(
+		// The claim of the player is what stops a second alert; the time lets a
+		// call that Discord refused be tried again.
+		`staff-call:${report}:${now.getTime()}`,
+		staffCallMessage(server, call, report, now),
+		claims,
+		new Date(now.getTime() + STALE_MS),
+		deps
+	);
+	// Too late for the player to wait: nobody knows yet, so not "sent".
+	const posted = (await within(posting, answerAt - Date.now())) ?? "unknown";
+	return {
+		report,
+		result: RESULTS[posted],
+		waitSeconds: gaveUp(posted) ? 0 : mine.waitSeconds,
+	};
 }

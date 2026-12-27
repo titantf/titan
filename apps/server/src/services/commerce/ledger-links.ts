@@ -119,8 +119,8 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 /** Pages anyone can open, by the start of the reason. */
 const PUBLIC_REASONS: readonly (readonly [string, string])[] = [
 	["challenges.unlock", "/contracts/campaign"],
-	["game:challenges.", "/challenges"],
-	["site:challenges.", "/challenges"],
+	["game:challenges.", "/contracts/campaign"],
+	["site:challenges.", "/contracts/campaign"],
 	["chemistry.purchase", "/chemistry"],
 	["community.reward", "/contracts/community"],
 	["hunt.", "/hunt"],
@@ -158,7 +158,7 @@ function publicHref(row: LedgerRow, facts: LinkFacts): string | null {
 			return serial ? `/item/${serial}` : null;
 		}
 		case "CommunityChallengeWeek":
-			return "/challenges";
+			return "/contracts/community";
 		default:
 			break;
 	}

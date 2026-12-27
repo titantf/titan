@@ -103,7 +103,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 	}
-	.rotl-board-head h4 {
+	.rotl-board-head :is(h3, h4) {
 		font-family: var(--font-display);
 		font-size: clamp(1.35rem, 2.2vw, 1.75rem);
 		line-height: 1;

@@ -11,6 +11,8 @@
  *
  * Motion: only on hover or keyboard focus, transform and opacity only, and
  * off for reduced motion and the Quiet look.
+ *
+ * Imported by what draws feed posts (lib/feature-sheets.test.ts).
  */
 
 @import "./announce-banner.css";

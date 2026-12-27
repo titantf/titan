@@ -14,10 +14,8 @@
 // from the date the last one reached. Paced under the search rate limit (30 a
 // minute with GITHUB_SYNC_TOKEN, 10 without). Items count only when GitHub's
 // numeric user id matches the linked account, so a login taken over by someone
-// else counts nothing. A failed request stops the run before anything is
-// written.
-
-import { setTimeout as delay } from "node:timers/promises";
+// else counts nothing. A short fault is asked again (./ask.ts); a request that
+// still fails stops the run before anything is written.
 import {
 	CONTRIBUTOR_EXCLUDED_LABELS,
 	type ContributorCounts,
@@ -27,6 +25,7 @@ import { CONTRIBUTOR_GITHUB_ORG } from "@hype/contracts/linked-accounts";
 import { AccountModel, mongoose } from "@hype/db";
 
 import { ENV } from "../../env.server";
+import { type Answer, askGithub, limitNote, realWait, type Wait } from "./ask";
 import { GithubApiError, type GithubFetch, headersFor } from "./contributors";
 
 const API = "https://api.github.com";
@@ -38,22 +37,6 @@ const NEXT_LINK_RE = /<([^>]+)>;\s*rel="next"/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** Gap between search requests: 30 a minute with a token, 10 without. */
 export const SEARCH_GAP_MS = { anonymous: 6500, token: 2200 } as const;
-/** Longest wait for a rate limit before giving up until the next run. */
-const MAX_WAIT_MS = 120_000;
-/**
- * GitHub also limits bursts ("secondary rate limit") without saying for how
- * long. Its docs ask for a minute, then longer each time.
- */
-const BURST_WAITS_MS = [60_000, 120_000] as const;
-const RATE_LIMIT_RE = /rate limit/i;
-
-export type Wait = (ms: number, signal?: AbortSignal) => Promise<void>;
-const realWait: Wait = async (ms, signal) => {
-	if (ms > 0) {
-		await delay(ms, undefined, { signal });
-	}
-};
-
 export interface LevelSyncOptions {
 	fetch?: GithubFetch;
 	now?: Date;
@@ -147,24 +130,10 @@ export function searchUrl(login: string, from?: string): string {
 	return `${API}/search/issues?${new URLSearchParams({ order: "asc", per_page: "100", q, sort: "created" })}`;
 }
 
-/**
- * How long GitHub wants us to wait before the same request again, or null for
- * an answer that is not about a rate limit. `tries` = waits already made.
- */
-async function limitWait(res: Response, tries: number): Promise<number | null> {
-	if (res.status !== 403 && res.status !== 429) {
-		return null;
-	}
-	const retryAfter = Number(res.headers.get("retry-after") ?? 0) * 1000;
-	if (retryAfter > 0) {
-		return retryAfter;
-	}
-	if (res.headers.get("x-ratelimit-remaining") === "0") {
-		const reset = Number(res.headers.get("x-ratelimit-reset") ?? 0) * 1000;
-		return Math.max(reset - Date.now(), 1000);
-	}
-	const burst = RATE_LIMIT_RE.test(await res.clone().text());
-	return burst ? (BURST_WAITS_MS[tries] ?? null) : null;
+/** A search that ran out of time may have left items out. */
+async function ranOutOfTime(res: Answer): Promise<boolean> {
+	const body: unknown = await res.json();
+	return isRecord(body) && body.incomplete_results === true;
 }
 
 /** Requests spaced under the search rate limit, waiting out a spent one. */
@@ -179,18 +148,12 @@ function searcher(options: LevelSyncOptions) {
 		last = Date.now();
 		return fetcher(url, { headers: headersFor(token), signal: options.signal });
 	};
-	return async function ask(url: string, tries = 0): Promise<Response> {
-		const res = await send(url);
-		const ms = await limitWait(res, tries);
-		if (ms === null || tries >= BURST_WAITS_MS.length) {
-			return res;
-		}
-		if (ms > MAX_WAIT_MS) {
-			throw new GithubApiError(res.status, url, "rate limit reached");
-		}
-		await wait(ms, options.signal);
-		return ask(url, tries + 1);
-	};
+	return (url: string): Promise<Response> =>
+		askGithub(() => send(url), {
+			signal: options.signal,
+			unfinished: ranOutOfTime,
+			wait,
+		});
 }
 
 type Search = ReturnType<typeof searcher>;
@@ -219,13 +182,13 @@ async function runQuery(
 			return null;
 		}
 		if (!res.ok) {
-			throw new GithubApiError(res.status, url);
+			throw new GithubApiError(res.status, url, limitNote(res));
 		}
 		const body: unknown = await res.json();
 		if (!(isRecord(body) && Array.isArray(body.items))) {
 			throw new GithubApiError(res.status, url, "expected search results");
 		}
-		// A search that ran out of time may have left items out: try next run.
+		// Still not complete after the tries of ./ask.ts: the next run counts.
 		if (body.incomplete_results === true) {
 			throw new GithubApiError(res.status, url, "incomplete results");
 		}

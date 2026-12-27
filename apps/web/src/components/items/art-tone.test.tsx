@@ -15,9 +15,12 @@ test("a black or white picture says its tone, from any address", () => {
 		"light"
 	);
 	expect(artTone("/assets/images/items/trails/water.png")).toBeUndefined();
+	expect(artTone("/art/pets/items/crow.webp")).toBe("dark");
+	expect(artTone("/art/pets/items/seal.webp")).toBeUndefined();
 });
 
 test("the item picture carries the tone for the glow", () => {
 	expect(drawn("images/items/trails/heart.png")).toContain('data-tone="dark"');
 	expect(drawn("images/items/trails/water.png")).not.toContain("data-tone");
+	expect(drawn("art/pets/items/crow.webp")).toContain('data-tone="dark"');
 });

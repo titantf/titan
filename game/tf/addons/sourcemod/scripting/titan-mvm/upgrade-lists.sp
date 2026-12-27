@@ -26,7 +26,6 @@
 //   upgrade lists: own list for each player on <map>: <n> lists, <n> upgrades together, <n> signs, first list <path> (#1675)
 //   upgrade lists: off on <map>, one list for everybody: <why> (#1675)
 //   upgrade lists: <steamid> <class> has the <name> list now (<n> upgrades): <join|sign|class change|reconnect|screen closed>
-//   upgrade lists: <steamid> <class> gets the <name> list in <n> s
 //   upgrade lists: <steamid> <class> bought|sold "<upgrade>" slot=<n> from the <name> list, place <n> is <n> of all, cash=<before> after=<after>
 //   upgrade lists: <steamid> <class> asked for place <n>, which the <name> list does not have
 
@@ -38,8 +37,6 @@
 /** TF2 tells players about bought upgrades with one byte for the place. */
 #define UPLISTS_POOL_MOST 255
 #define UPLISTS_WATCH 5.0
-/** Extended upgrades: a Scout's own list comes this long after the spawn (#2073, upgrade-lists-players.sp). */
-#define UPLISTS_LATE 10.0
 
 /** A player who left, by account. */
 enum struct UpKept

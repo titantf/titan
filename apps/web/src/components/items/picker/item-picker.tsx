@@ -16,10 +16,12 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { ListReset } from "@hype/ui/components/list-reset";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { formatNumberFull } from "@/lib/format";
 
 import { FilterPill } from "./facet-select";
@@ -189,6 +191,25 @@ function Results<T extends PickerItem>({
 	);
 }
 
+/** The feature's own controls and the result line, under the search. */
+function PickerTools<T extends PickerItem>({
+	picker,
+	props,
+}: {
+	picker: ItemPickerState<T>;
+	props: ItemPickerProps<T>;
+}) {
+	return (
+		<>
+			{props.toolbar}
+			<ResultLine
+				loading={Boolean(props.loading) && !props.items}
+				picker={picker}
+			/>
+		</>
+	);
+}
+
 const NONE: readonly never[] = [];
 
 /**
@@ -210,11 +231,7 @@ export function ItemPicker<T extends PickerItem>({
 			{...picker.pending}
 		>
 			<PickerToolbar picker={picker} />
-			{props.toolbar}
-			<ResultLine
-				loading={Boolean(props.loading) && !props.items}
-				picker={picker}
-			/>
+			<PickerTools picker={picker} props={props} />
 			<div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
 				<Results picker={picker} props={props} />
 			</div>
@@ -224,8 +241,8 @@ export function ItemPicker<T extends PickerItem>({
 
 /**
  * The picker in a dialog: large on a computer, a bottom drawer of half the
- * screen on a phone, with the search and filters pinned on top and Done
- * pinned at the bottom while the items scroll.
+ * screen on a phone, with the search pinned on top and Done pinned at the
+ * bottom while the items scroll.
  */
 export function ItemPickerDialog<T extends PickerItem>({
 	open,
@@ -234,19 +251,19 @@ export function ItemPickerDialog<T extends PickerItem>({
 	description,
 	footer,
 	lead,
-	doneLabel = "Done",
+	single = false,
 	...props
 }: ItemPickerProps<T> & {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	title: ReactNode;
 	description?: ReactNode;
-	/** Left of Done: "3 of 5 picked", a total. */
+	/** Left of Done: "3 of 5 picked", a total, or a note. */
 	footer?: ReactNode;
-	/** Controls above the items that scroll away with them: more than a line or
-	 * two in `toolbar` leaves a phone no room for the items. */
+	/** Controls above the items that scroll away with them. */
 	lead?: ReactNode;
-	doneLabel?: string;
+	/** A tap picks the item and closes the window: there is nothing to finish. */
+	single?: boolean;
 }) {
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -254,11 +271,11 @@ export function ItemPickerDialog<T extends PickerItem>({
 				{open ? (
 					<DialogBody
 						description={description}
-						doneLabel={doneLabel}
 						footer={footer}
 						lead={lead}
 						onDone={() => onOpenChange(false)}
 						props={props}
+						single={single}
 						title={title}
 					/>
 				) : null}
@@ -273,17 +290,19 @@ function DialogBody<T extends PickerItem>({
 	description,
 	footer,
 	lead,
-	doneLabel,
 	onDone,
+	single,
 }: {
 	props: ItemPickerProps<T>;
 	title: ReactNode;
 	description?: ReactNode;
 	footer?: ReactNode;
 	lead?: ReactNode;
-	doneLabel: string;
 	onDone: () => void;
+	single: boolean;
 }) {
+	const t = useT();
+	const phone = usePhone();
 	const picker = useItemPicker(props.items ?? NONE, props.picked, {
 		defaultSort: props.defaultSort,
 		onSearch: props.onSearch,
@@ -299,22 +318,31 @@ function DialogBody<T extends PickerItem>({
 					</DialogDescription>
 				) : null}
 				<PickerToolbar picker={picker} />
-				{props.toolbar}
-				<ResultLine
-					loading={Boolean(props.loading) && !props.items}
-					picker={picker}
-				/>
+				{phone ? null : <PickerTools picker={picker} props={props} />}
 			</DialogHeader>
 			<div className="-mx-1 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+				{/* Half a phone's screen is little: pinned, these left room for one
+				    row of items (#2887). */}
+				{phone ? (
+					<div className="flex flex-col gap-2 pb-3">
+						<PickerTools picker={picker} props={props} />
+					</div>
+				) : null}
 				{lead ? <div className="pb-3">{lead}</div> : null}
 				<Results picker={picker} props={props} />
+				{phone && single && footer ? (
+					<p className="pt-3 text-muted-foreground text-sm">{footer}</p>
+				) : null}
 			</div>
-			<DialogFooter className="flex-row items-center justify-between gap-3 sm:justify-between">
-				<div className="min-w-0 text-muted-foreground text-sm tabular-nums">
-					{footer}
-				</div>
-				<Button onClick={onDone}>{doneLabel}</Button>
-			</DialogFooter>
+			{/* The handle and the X close a phone's drawer. */}
+			{phone && single ? null : (
+				<DialogFooter className="flex-row items-center justify-between gap-3 sm:justify-between">
+					<div className="min-w-0 text-muted-foreground text-sm tabular-nums">
+						{footer}
+					</div>
+					<Button onClick={onDone}>{single ? t("Close") : "Done"}</Button>
+				</DialogFooter>
+			)}
 		</>
 	);
 }

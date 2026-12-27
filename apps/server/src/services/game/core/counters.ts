@@ -14,6 +14,7 @@
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
 import { catalogue, countersDelta, LIMITS } from "@hype/game-contract";
 
+import { dayLimits, MISSION_XP_KEY } from "./day-limits";
 import { refuseIdleCounters } from "./idle-server";
 import {
 	type CounterEntryInput,
@@ -212,6 +213,12 @@ async function clampEntries(
 		},
 		{ session: ctx.session, upsert: true }
 	);
+	// The game shows only the mission XP that is paid (#2943).
+	if (entries.some((e) => e.key === MISSION_XP_KEY)) {
+		const left = dayLimits(totals, ctx.receivedAt);
+		ctx.hot(steamId, "limits.missionXpLeft", left.missionXpLeft);
+		ctx.hot(steamId, "limits.resetsAt", left.resetsAt);
+	}
 	return { clamped, ignored, kept };
 }
 

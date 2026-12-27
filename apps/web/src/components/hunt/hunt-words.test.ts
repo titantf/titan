@@ -5,11 +5,14 @@ import { HUNT_CARDS, type HuntView } from "@hype/contracts/hunt";
 
 import { showInMenu, WON_IN_MENU_MS } from "./hunt-in-menu";
 import {
+	clueSteps,
 	countdown,
+	emptyStandings,
 	endWords,
 	heldLine,
 	huntRules,
 	leavesTogether,
+	standingLine,
 } from "./hunt-words";
 
 const NOW = Date.parse("2099-01-01T00:00:00.000Z");
@@ -60,6 +63,7 @@ const CARDS = HUNT_CARDS.map(({ card, image, name }) => ({
 	foundAt: null,
 	foundBy: null,
 	foundMap: null,
+	holder: null,
 	image,
 	itemId: String(card),
 	name,
@@ -80,7 +84,13 @@ test("cards that leave at the same moment stand together, the next first", () =>
 });
 
 describe("how a hunt ended", () => {
-	const winner = { name: "Winner", steamId: "76561197960287931" };
+	const winner = {
+		avatar: "",
+		flair: null,
+		name: "Winner",
+		nameColor: "",
+		steamId: "76561197960287931",
+	};
 
 	test("the first with all nine", () => {
 		const hunt = { cards: CARDS, winner, winnerCards: 9 };
@@ -99,10 +109,45 @@ describe("how a hunt ended", () => {
 		expect(endWords(hunt, true).text).toContain("You had the most cards");
 	});
 
+	test("a winner who deleted their account", () => {
+		const hunt = { cards: CARDS, winner: null, winnerCards: 9 };
+		expect(endWords(hunt, false).title).toBe("A player won");
+		expect(endWords(hunt, false).text).toContain("The first player with all");
+	});
+
 	test("nobody", () => {
 		const hunt = { cards: CARDS, winner: null, winnerCards: null };
 		expect(endWords(hunt, false).title).toBe("Nobody won");
 	});
+});
+
+describe("the clue steps", () => {
+	const mode = { kind: "mode", text: "On a Payload map" } as const;
+	const map = { kind: "map", text: "The map is pl_upward" } as const;
+	const states = (steps: ReturnType<typeof clueSteps>) =>
+		steps.map(({ kind, state }) => `${kind} ${state}`);
+
+	test("the ones still to come stand after the known ones, without a text", () => {
+		const steps = clueSteps({ clues: [mode], nextClueAt: inMs(1000) });
+		expect(states(steps)).toEqual(["mode known", "map next", "area later"]);
+		expect(steps.map(({ text }) => text)).toEqual([mode.text, null, null]);
+		expect(
+			states(clueSteps({ clues: [mode, map], nextClueAt: inMs(1000) }))
+		).toEqual(["mode known", "map known", "area next"]);
+	});
+
+	test("a card without an area has no third step", () => {
+		expect(states(clueSteps({ clues: [mode, map], nextClueAt: null }))).toEqual(
+			["mode known", "map known"]
+		);
+	});
+});
+
+test("the place in the standings", () => {
+	expect(standingLine(1, 4)).toBe("You are ahead");
+	expect(standingLine(2, 4)).toBe("You are 2nd of 4");
+	expect(emptyStandings(0)).toContain("Nobody has a card yet");
+	expect(emptyStandings(3)).not.toContain("yet");
 });
 
 test("the cards in hand", () => {

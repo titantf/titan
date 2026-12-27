@@ -1,6 +1,7 @@
 // Which bulk jobs the toast shows, in what order, and when (#1721). Pure, so
 // it is tested without a page.
 import {
+	BULK_REEL_MAX,
 	type BulkJob,
 	type BulkKind,
 	bulkFailedCount,
@@ -40,6 +41,10 @@ export function shownFrom(
 		: 0;
 }
 
+/** A few chests that open by themselves (#2281) show once there is a result. */
+const startsQuiet = (job: BulkJob): boolean =>
+	job.auto && isRunning(job) && job.done === 0 && job.total <= BULK_REEL_MAX;
+
 export interface ToastJobs {
 	jobs: BulkJob[];
 	/** When the next held reel may show, or null. */
@@ -63,7 +68,8 @@ export function toastJobs(
 	const shown: BulkJob[] = [];
 	let nextAt: number | null = null;
 	for (const job of jobs) {
-		if (job.seen || held.has(job.id) || held.has(job.kind)) {
+		const elsewhere = held.has(job.id) || held.has(job.kind);
+		if (job.seen || elsewhere || startsQuiet(job)) {
 			continue;
 		}
 		const from = shownFrom(job, firstSeen.get(job.id) ?? now);

@@ -17,20 +17,24 @@ import { setValueStakesForTests } from "./lib/value-stakes";
 import { setRandomWeaponsForTests } from "./services/inventory/random-weapons/settings";
 import { setShinyRollForTests } from "./services/inventory/shiny";
 import { SERVER_TEST_DB_URL } from "./testing/db";
+import { shareProcess } from "./testing/shared-process";
 
 setDefaultTimeout(30_000);
-// The 16+ and 18+ answers (lib/age-gate.ts) are off for suites that do not
-// test them, so their test users need no age answer; age-gate tests turn
-// them on.
-setAgeChecksForTests(false);
-// Item and credit stakes (lib/value-stakes.ts) are open for the suites of the
-// games that hold them; the closed-stakes suites close them.
-setValueStakesForTests(true);
-// Weapons with random stats (#1838) are off, so a chest in a suite about
-// something else always gives an item of its own pool; their suites turn them on.
-setRandomWeaponsForTests(false);
-// No copy comes out Shiny (#313) by chance; its own suite sets the roll.
-setShinyRollForTests(null);
+function startSettings() {
+	// The 16+ and 18+ answers (lib/age-gate.ts) are off for suites that do not
+	// test them, so their test users need no age answer; age-gate tests turn
+	// them on.
+	setAgeChecksForTests(false);
+	// Item and credit stakes (lib/value-stakes.ts) are open for the suites of the
+	// games that hold them; the closed-stakes suites close them.
+	setValueStakesForTests(true);
+	// Weapons with random stats (#1838) are off, so a chest in a suite about
+	// something else always gives an item of its own pool; their suites turn them on.
+	setRandomWeaponsForTests(false);
+	// No copy comes out Shiny (#313) by chance; its own suite sets the roll.
+	setShinyRollForTests(null);
+}
+startSettings();
 
 const TEST_DB_NAME = /^hype_test/;
 
@@ -97,4 +101,9 @@ if (process.env.HYPE_TEST_DB_SWEPT !== String(process.pid)) {
 	} finally {
 		await client.close().catch(() => undefined);
 	}
+}
+
+// Many files in one process (scripts/test-shared.ts): clean up between them.
+if (process.env.HYPE_TEST_SHARED === "1") {
+	await shareProcess(process.env.DATABASE_URL, startSettings);
 }

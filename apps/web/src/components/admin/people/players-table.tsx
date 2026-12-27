@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 
+import { NameAndId } from "@/components/admin/kit/name-and-id";
 import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
@@ -69,7 +70,11 @@ function PlayerRow({ user }: { user: AdminUserRow }) {
 					name={user.name || "No name"}
 					steamId={user.steamId}
 					sub={
-						user.username ? `@${user.username} · ${user.steamId}` : user.steamId
+						user.username ? (
+							<NameAndId name={`@${user.username}`} steamId={user.steamId} />
+						) : (
+							user.steamId
+						)
 					}
 				/>
 			</TableCell>

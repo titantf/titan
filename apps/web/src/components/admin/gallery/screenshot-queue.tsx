@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ImageIcon, ImageOffIcon } from "lucide-react";
 
@@ -13,6 +12,7 @@ import {
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
 import { submissionsStatusQuery } from "@/components/gallery/submit/submissions";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import { BannedPlayers, DecidedList } from "./decided-list";
@@ -82,16 +82,12 @@ function Shots({
 			) : (
 				<div className="space-y-3">
 					<DecidedList shots={shots} />
-					{query.hasNextPage ? (
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={() => query.fetchNextPage()}
-							type="button"
-							variant="secondary"
-						>
-							{query.isFetchingNextPage ? "Loading…" : "Load more"}
-						</Button>
-					) : null}
+					<InfiniteEnd
+						count={shots.length}
+						noun="submissions"
+						query={query}
+						skeletonClassName="h-32 rounded-xl"
+					/>
 				</div>
 			)}
 		</QueryState>

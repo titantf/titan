@@ -13,6 +13,7 @@ export default function SupplyMyOrdersPage({
 	return (
 		<RequireSignIn
 			callbackURL={SUPPLY_PAGES.orders.path}
+			description={SUPPLY_PAGES.orders.description}
 			title={SUPPLY_PAGES.daily.title}
 		>
 			<SupplyPage searchParams={searchParams} />

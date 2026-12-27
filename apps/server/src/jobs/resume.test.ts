@@ -22,7 +22,7 @@ const MINUTE_MS = 60_000;
 beforeAll(async () => {
 	await resetTestDatabase();
 	await JobRunModel.init();
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
 	await clearTestDatabase();

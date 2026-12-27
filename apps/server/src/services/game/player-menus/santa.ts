@@ -85,7 +85,9 @@ const itemLines = (items: SantaParcelItem[]): string =>
 function giftStatus({ event, viewer }: Side): string {
 	const name = viewer.recipient?.name;
 	if (viewer.outgoing?.state === "opened") {
-		return `${name ?? "Your recipient"} opened the gift you put in.`;
+		return viewer.outgoing.autoDelivered
+			? `The gift you put in was delivered to ${name ?? "your recipient"}.`
+			: `${name ?? "Your recipient"} opened the gift you put in.`;
 	}
 	if (name) {
 		return `Your gift goes to ${name}, who has not opened it yet.`;

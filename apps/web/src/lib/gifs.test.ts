@@ -8,6 +8,7 @@ test("a .gif file and everything of the GIF provider play by themselves (#239)",
 		"https://media.example.com/a.gif",
 		"https://media.example.com/a.GIF?v=2",
 		"https://static.klipy.com/ii/a/x.webp",
+		"/img/v1/192/images/items/emotes/2707.gif.webp",
 	]) {
 		expect(movesByItself(url)).toBe(true);
 	}

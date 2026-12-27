@@ -34,11 +34,12 @@ export const chestsHandler: BulkHandler = {
 	picker: ({ userId }) =>
 		openingPicker((count, itemId) => nextChestIds(userId, count, 0, itemId)),
 	refused: (error): error is InventoryError => error instanceof InventoryError,
-	async work(_job, owner, ids, session) {
+	async work(job, owner, ids, session) {
+		const origin = { auto: Boolean(job.autoAt) };
 		const results: ChestResult[] = [];
 		for (const id of ids) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one query at a time
-			results.push(await openChest(owner, id, {}, session));
+			results.push(await openChest(owner, id, origin, session));
 		}
 		return { gains: results.flatMap(gainsOf), results };
 	},

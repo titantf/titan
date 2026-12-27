@@ -19,7 +19,7 @@ import { GroupContracts } from "./group-contracts";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms, sortContracts } from "./hub-model";
-import { sectionsOf } from "./hub-sections";
+import { SECTION_TITLE, sectionsOf } from "./hub-sections";
 import { FilterEmpty, HubEmpty, HubSkeleton, ZoneHeading } from "./hub-states";
 import { HubPanel } from "./hub-summary";
 import {
@@ -141,15 +141,14 @@ function List(props: ListProps & { visible: HubContract[] }) {
 			{/* Nothing of their own yet: only what Titan+ would add (#370). */}
 			{hub.contracts.every((c) => c.plusOnly) ? <HubEmpty tab={tab} /> : null}
 			{sections.map((section) => (
-				<section
-					aria-labelledby={
-						sections.length > 1 ? `section-${section.id}` : undefined
-					}
-					key={section.id}
-				>
+				<section aria-labelledby={`section-${section.id}`} key={section.id}>
 					{sections.length > 1 ? (
 						<SectionHeading id={`section-${section.id}`} section={section} />
-					) : null}
+					) : (
+						<h2 className="sr-only" id={`section-${section.id}`}>
+							{SECTION_TITLE[section.id]}
+						</h2>
+					)}
 					<ContractCards
 						actions={actions}
 						className="md:grid-cols-2"

@@ -250,6 +250,7 @@ export function YourApps() {
 					</Link>
 				</>
 			}
+			id="your-apps"
 			title={t("Your apps")}
 		>
 			{secret ? (

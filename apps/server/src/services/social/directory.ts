@@ -17,7 +17,11 @@ export const ONLINE_WINDOW_MS = 600_000;
 const DIRECTORY_CACHE_TTL_MS = 30_000;
 const DIRECTORY_CACHE_PAGES = 3;
 
-/** profiles.php directory: name prefix search, most recently seen first. */
+/**
+ * profiles.php directory: name prefix search, most recently seen first.
+ * Private profiles stand at the end by account age, without country or
+ * presence: their place in the list would tell when they were last here.
+ */
 export function searchProfiles(
 	q: string | undefined,
 	page: number,
@@ -34,6 +38,47 @@ export function searchProfiles(
 	);
 }
 
+/** One slice of the directory; `settings.undercover` hides a staff badge (#1242). */
+const readDirectory = (
+	filter: Record<string, unknown>,
+	sort: string,
+	skip: number,
+	limit: number
+) =>
+	ProfileModel.find(filter)
+		.sort(sort)
+		.skip(skip)
+		.limit(limit)
+		.select(
+			`userId steamId name avatar nameColor score rebirth plusUntil username legacyId country lastSeenWebAt status settings.privateProfile settings.undercover ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
+		)
+		.lean();
+
+/** One page: the open profiles by last visit, then the private ones. */
+async function directoryPage(
+	filter: Record<string, unknown>,
+	page: number,
+	limit: number
+) {
+	const skip = (page - 1) * limit;
+	const open = { ...filter, "settings.privateProfile": { $ne: true } };
+	// Matches the { lastSeenWebAt: -1, _id: -1 } index (no blocking sort).
+	const seen = await readDirectory(open, "-lastSeenWebAt -_id", skip, limit);
+	if (seen.length === limit) {
+		return seen;
+	}
+	// The open profiles end on this page, or ended on an earlier one.
+	const before =
+		seen.length > 0 ? skip : await ProfileModel.countDocuments(open);
+	const hidden = await readDirectory(
+		{ ...filter, "settings.privateProfile": true },
+		"-_id",
+		Math.max(0, skip - before),
+		limit - seen.length
+	);
+	return [...seen, ...hidden];
+}
+
 async function queryProfiles(
 	q: string | undefined,
 	page: number,
@@ -42,15 +87,7 @@ async function queryProfiles(
 	// Prefix search inside {name} index ranges (an unbounded /^q/i walked every key).
 	const filter = q ? caseInsensitivePrefix("name", q) : {};
 	const [docs, total] = await Promise.all([
-		ProfileModel.find(filter)
-			// Matches the { lastSeenWebAt: -1, _id: -1 } index (no blocking sort).
-			.sort("-lastSeenWebAt -_id")
-			.skip((page - 1) * limit)
-			.limit(limit)
-			.select(
-				`userId steamId name avatar nameColor score rebirth plusUntil username legacyId country lastSeenWebAt status ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
-			)
-			.lean(),
+		directoryPage(filter, page, limit),
 		// No filter: the collection count from metadata, not a full scan.
 		q
 			? ProfileModel.countDocuments(filter)
@@ -73,14 +110,18 @@ async function queryProfiles(
 			if (!summary) {
 				return [];
 			}
+			const hidden = Boolean(d.settings?.privateProfile);
+			const country = hidden ? null : d.country;
 			const online = Boolean(
-				d.lastSeenWebAt && now - d.lastSeenWebAt.getTime() < ONLINE_WINDOW_MS
+				!hidden &&
+					d.lastSeenWebAt &&
+					now - d.lastSeenWebAt.getTime() < ONLINE_WINDOW_MS
 			);
 			return [
 				{
 					...summary,
-					country: countryName(d.country),
-					countryCode: countryCode(d.country),
+					country: countryName(country),
+					countryCode: countryCode(country),
 					online,
 				},
 			];
@@ -92,14 +133,20 @@ async function queryProfiles(
 	};
 }
 
-/** Online web users (load_home.php "Online" section; last 30 min). */
+/**
+ * Online web users (load_home.php "Online" section; last 30 min). A private
+ * profile counts in the total, but the list does not name it.
+ */
 export async function onlineWebUsers(limit = 48) {
 	const since = new Date(Date.now() - 1_800_000);
-	const docs = await ProfileModel.find({ lastSeenWebAt: { $gte: since } })
+	const docs = await ProfileModel.find({
+		lastSeenWebAt: { $gte: since },
+		"settings.privateProfile": { $ne: true },
+	})
 		.sort("-lastSeenWebAt")
 		.limit(limit)
 		.select(
-			`userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
+			`userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${UNUSUAL_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
 		)
 		.lean();
 	const total = await ProfileModel.countDocuments({

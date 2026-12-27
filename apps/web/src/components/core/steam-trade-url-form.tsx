@@ -11,7 +11,7 @@ import { useInGame } from "@/hooks/use-in-game";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 
-import { TradeOfferChoice } from "./trade-offer-choice";
+import { SettingChoice } from "./setting-choice";
 import { isForeignTradeUrl, TRADE_URL_RE } from "./trade-url";
 import { useSaveSettings } from "./use-settings";
 
@@ -63,7 +63,7 @@ export function SteamTradeUrlForm({
 				<p className="font-medium text-sm" role="status">
 					{t("Steam trade URL saved")}
 				</p>
-				<TradeOfferChoice name="tradeOffersSteam" />
+				<SettingChoice name="tradeOffersSteam" />
 				<Button
 					onClick={() => {
 						setAsking(false);

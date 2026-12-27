@@ -12,6 +12,7 @@ import {
 import type {
 	MissionPool,
 	MissionPoolPlaces,
+	MissionPoolPlacesBody,
 	MissionPoolSummary,
 	MissionPoolVersion,
 	MissionTargetRow,
@@ -84,8 +85,8 @@ async function read<T>(path: string): Promise<T> {
 	return (await res.json()) as T;
 }
 
-const place = (id: string, over: Partial<MissionPoolPlaces>) =>
-	send(admin, "PUT", `${BASE}/${id}/targets`, places(over));
+const place = (id: string, over: Partial<MissionPoolPlacesBody>) =>
+	send(admin, "PUT", `${BASE}/${id}/targets`, { ...places(), ...over });
 
 const addServer = async (address: string) =>
 	String((await GameServerModel.create({ address, region: "SEA" }))._id);
@@ -258,6 +259,31 @@ describe("where a pool plays", () => {
 		);
 	});
 
+	test("a save from an old page takes nothing off the pool", async () => {
+		const [first, second, third] = [
+			await addTemplate("One", []),
+			await addTemplate("Two", []),
+			await addTemplate("Three", []),
+		];
+		const pool = await createPool("A");
+		await place(pool.id, { templateIds: [first] });
+		const was = places({ templateIds: [first] });
+		// Somebody else adds the second one, after this page was opened.
+		await place(pool.id, { templateIds: [first, second], was });
+		const late = await place(pool.id, { templateIds: [first, third], was });
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("MISSION_POOL_CHANGED");
+		const now = await read<MissionPool>(`${BASE}/${pool.id}`);
+		expect(now.templateIds).toEqual([first, second]);
+
+		const all = [third, second, first];
+		const again = await place(pool.id, {
+			templateIds: all,
+			was: places({ templateIds: [second, first] }),
+		});
+		expect(await again.json()).toMatchObject({ templateIds: all });
+	});
+
 	test("the pool for all, then the template's, then the server's own", async () => {
 		const server = await addServer("203.0.113.7:27015");
 		const other = await addServer("203.0.113.8:27015");
@@ -363,6 +389,7 @@ describe("one mission into pools", () => {
 		expect(await add({ targets: [target, target] })).toEqual({
 			added: [target],
 			alreadyThere: [],
+			newFile: true,
 			serverIds: [server],
 		});
 		const list = alps(await finalOf(server));

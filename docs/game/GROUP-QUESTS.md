@@ -20,10 +20,10 @@ One counter is a `GameGroupQuestRun` with a unique key:
 |---|---|---|
 | server | `server:<questId>:<serverId>:<day>` | 00:00 UTC |
 | team | `team:<questId>:<serverId>:<red\|blue>:<day>` | 00:00 UTC |
-| party | `party:<questId>:<partyId>` | 6 hours after the party (`LfgParty`) was opened |
+| party | `party:<questId>:<partyId>:<day>` | 00:00 UTC |
 
 `day` is the UTC day of the event. The server comes from the signed-in game server and the party
-from the party board (`partyOf`, as in the server queue), never from the plugin. A run keeps the
+from the player's `Party` (as in the server queue), never from the plugin. A run keeps the
 goal, minimum part and reward it started with.
 
 ## Counting
@@ -35,7 +35,7 @@ The plugin sends `groupquest:<questId>`, for a team contract `groupquest:<questI
 2. After the commit a fold adds the waiting rows to the run and deletes them, in one
    transaction. The fold that reaches the goal marks the run complete, once.
 3. Every member with at least the minimum part is paid in a transaction of their own: it claims
-   the part, then inserts the `GameGroupQuestPayout`, unique per quest, UTC day and player.
+   the part, then inserts the `GameGroupQuestPayout`, unique per quest, UTC day of the run and player.
 
 The job `game-group-quests` (every 10 minutes) does what an interrupted fold or payout left.
 

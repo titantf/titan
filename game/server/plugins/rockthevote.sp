@@ -178,6 +178,7 @@ public Action Command_RTV(int client, int args)
 {
 	if (!client)
 	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	
@@ -192,13 +193,13 @@ void AttemptRTV(int client)
 	Recount();
 	if (!g_RTVAllowed || (g_Cvar_RTVPostVoteAction.IntValue == 1 && HasEndOfMapVoteFinished()))
 	{
-		ReplyToCommand(client, "%s%t", TITAN_TAG, "RTV Not Allowed");
+		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "RTV Not Allowed");
 		return;
 	}
 		
 	if (!CanMapChooserStartVote())
 	{
-		ReplyToCommand(client, "%s%t", TITAN_TAG, "RTV Started");
+		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "RTV Started");
 		return;
 	}
 	
@@ -207,13 +208,13 @@ void AttemptRTV(int client)
 	int active = TitanAfk_Count(afk);
 	if (active + afk < g_Cvar_MinPlayers.IntValue)
 	{
-		ReplyToCommand(client, "%s%t", TITAN_TAG, "Minimal Players Not Met");
+		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "Minimal Players Not Met");
 		return;			
 	}
 	
 	if (g_Voted[client])
 	{
-		ReplyToCommand(client, "%s%t", TITAN_TAG, "Already Voted", g_Votes, g_VotesNeeded);
+		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "Already Voted", g_Votes, g_VotesNeeded);
 		return;
 	}	
 	

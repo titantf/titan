@@ -67,6 +67,7 @@ export function WeeklyXpChart({ weeks }: { weeks: StaffXpWeek[] }) {
 						config={WEEKLY_CONFIG}
 					>
 						<BarChart
+							aria-label="Team XP. The left and right arrow keys show each week."
 							data={data}
 							margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
 							stackOffset="sign"

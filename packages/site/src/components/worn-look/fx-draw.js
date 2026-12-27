@@ -6,6 +6,9 @@
 import * as THREE from "three";
 import { A, AGE, C, clamp01, D2R, DT, FLIP, FRAG, LIFE, N, PX, PY, PZ, QX, QY, QZ, R, ROPE_VERT, ROT, SCALE, SEQ, TRAIL, VERT, YAW } from "./fx-shared.js";
 
+// $overbrightfactor is a setting of the game's SpriteCard shader only; the others never read it, though some name it
+const gainOf = ({ overbright, shader }) => (shader === "spritecard" && overbright > 0 ? overbright : 1);
+
 function materialFor(sys, vertexShader, uniforms) {
 	return new THREE.ShaderMaterial({
 		blending: THREE.CustomBlending,
@@ -21,7 +24,7 @@ function materialFor(sys, vertexShader, uniforms) {
 		uniforms: {
 			additive: { value: sys.mat.additive ? 1 : 0 },
 			addself: { value: sys.mat.addself ?? 0 },
-			gain: { value: sys.mat.overbright > 0 ? sys.mat.overbright : 1 },
+			gain: { value: gainOf(sys.mat) },
 			map: { value: sys.effect.textures[sys.def.material] },
 			...uniforms,
 		},
@@ -90,6 +93,8 @@ class Sprites {
 		const { count, data: d, effect, mat } = this.sys;
 		const size = SCALE * effect.scale;
 		const sheet = mat.sheet;
+		// some sheets start at sequence 1; one it does not have is drawn as the first it has
+		const first = sheet?.find(Boolean);
 		const r = this.renderer;
 		const fit = r.animation_fit_lifetime, rate = r["animation rate"] ?? 0, fps = r["use animation rate as FPS"];
 		for (let i = 0; i < count; i++) {
@@ -104,7 +109,7 @@ class Sprites {
 			this.aPos.setXYZ(i, origin.x + d[o + PY] * size, origin.y + d[o + PZ] * size, origin.z + d[o + PX] * size);
 			this.aColor.setXYZW(i, d[o + C], d[o + C + 1], d[o + C + 2], clamp01(d[o + A]));
 			this.aMisc.setXYZW(i, radius * size, d[o + ROT], d[o + FLIP], d[o + YAW]);
-			const seq = sheet?.[d[o + SEQ]] ?? sheet?.[0];
+			const seq = sheet?.[d[o + SEQ]] ?? first;
 			if (seq?.frames.length) {
 				const n = seq.frames.length;
 				const f = fit ? Math.min(n - 1, Math.floor((d[o + AGE] / d[o + LIFE]) * n)) : Math.floor(d[o + AGE] * rate * (fps ? 1 : n)) % n;
@@ -172,7 +177,8 @@ class Rope {
 				this.aPos.setXYZ(v, origin.x + p[1] * size, origin.y + p[2] * size, origin.z + p[0] * size);
 				this.aAlong.setXYZ(v, a[1], a[2], a[0]);
 				this.aColor.setXYZW(v, mix(C), mix(C + 1), mix(C + 2), clamp01(mix(A)));
-				this.aMisc.setXYZW(v, mix(R) * size, side * 2 - 1, side, way);
+				// the game's ribbon is as wide as the radius, so half of it to each side
+				this.aMisc.setXYZW(v, mix(R) * size * 0.5, side * 2 - 1, side, way);
 			}
 			last[0] = p[0]; last[1] = p[1]; last[2] = p[2];
 		}

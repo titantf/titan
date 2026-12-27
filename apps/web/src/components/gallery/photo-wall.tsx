@@ -2,7 +2,6 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { Maximize2Icon } from "lucide-react";
-import { useState } from "react";
 
 import {
 	VIEWER_THUMB,
@@ -40,7 +39,6 @@ function Tile({
 	varied: boolean;
 	eager: boolean;
 }) {
-	const [loaded, setLoaded] = useState(false);
 	const shape = tileShape(image, varied);
 	const title = captionOf(image);
 	return (
@@ -62,26 +60,13 @@ function Tile({
 					<>
 						<Settled>
 							{/* biome-ignore lint/performance/noImgElement: stored WebP versions from the media host; no next/image loader */}
-							{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad is a load event (fade-in), not a user interaction */}
 							<img
 								alt=""
-								className={cn(
-									"size-full object-cover",
-									VIEWER_THUMB,
-									"transition-[opacity,transform] duration-500",
-									loaded ? "opacity-100" : "opacity-0"
-								)}
+								className={cn("size-full object-cover", VIEWER_THUMB)}
 								decoding="async"
 								height={image.height}
 								loading={eager ? "eager" : "lazy"}
-								onLoad={() => setLoaded(true)}
-								ref={(node) => {
-									imageRef(node);
-									// Already in the cache: the load event fired before hydration.
-									if (node?.complete) {
-										setLoaded(true);
-									}
-								}}
+								ref={imageRef}
 								sizes={shape.cols === 2 ? WIDE_SIZES : SIZES}
 								src={imageSrc(base, set, image.id, 480)}
 								srcSet={`${imageSrc(base, set, image.id, 480)} 480w, ${imageSrc(base, set, image.id, 960)} 960w`}
@@ -114,7 +99,9 @@ function Tile({
  * a column (`.gallery-wall`, gallery.css): each tile spans the rows of its
  * shape, so the layout is known before any picture loads and nothing jumps.
  * `varied` gives 16:9 screenshots different crops (see `tileShape`). Each
- * tile opens the gallery's viewer, which wraps the wall (./lightbox).
+ * tile opens the gallery's viewer, which wraps the wall (./lightbox). A
+ * picture shows as soon as it is in, over its own colour: a fade-in that
+ * waits for the script hid it for seconds on a slow phone.
  */
 export function PhotoWall({
 	images,

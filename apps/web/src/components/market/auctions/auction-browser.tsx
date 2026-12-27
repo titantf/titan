@@ -129,7 +129,7 @@ export function AuctionBrowser({
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+				<div className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
 					{shown.map((auction, index) => (
 						<AuctionCard
 							auction={auction}

@@ -45,7 +45,7 @@ body:
     id: place
     attributes:
       label: Page, server or map
-      placeholder: titan.tf/challenges, or Machine Attacks on mvm_mannworks
+      placeholder: titan.tf/contracts/campaign, or Machine Attacks on mvm_mannworks
   - type: input
     id: player
     attributes:

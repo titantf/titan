@@ -249,7 +249,13 @@ export function UpdateRow({
 			</TableCell>
 			<TableCell className="hidden align-top lg:table-cell">
 				{row.createdBy ? (
-					<Person id={row.createdBy.id} name={row.createdBy.name} size="sm" />
+					<Person
+						avatar={row.createdBy.avatar}
+						id={row.createdBy.id}
+						name={row.createdBy.name}
+						size="sm"
+						steamId={row.createdBy.steamId}
+					/>
 				) : (
 					<span className="text-muted-foreground">
 						{UPDATE_SOURCE_LABELS[row.source]}

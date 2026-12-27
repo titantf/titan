@@ -40,8 +40,22 @@ public void OnPluginStart()
 	Tests_Run("other slots, classes and players", Test_Others);
 	Tests_Run("the swap refund leaves carried upgrades alone", Test_SwapRefund);
 	Tests_Run("AutoCarry_Mark", Test_Marks);
+	Tests_Run("the station's refund keeps Fast mode's cash", Test_RespecCash);
 	Tests_Run("AUTO_TEXT_CARRIED", Test_ChatLines);
 	Tests_End();
+}
+
+/** A mission of 400 cash with Fast mode's 29,600 on top. */
+void Test_RespecCash()
+{
+	// 5,000 spent: TF2 gives 400, the player has all 30,000 again.
+	AssertEq("the bonus is back", AutoCarry_RespecCash(25000, 400, 30000, true), 30000);
+	// Nothing bought: the count drops to 400 too.
+	AssertEq("nothing bought, nothing lost", AutoCarry_RespecCash(30000, 400, 30000, false), 30000);
+	AssertEq("a refused refund adds nothing", AutoCarry_RespecCash(25000, 25000, 54600, false), 25000);
+	AssertEq("without Fast mode it is TF2's count", AutoCarry_RespecCash(100, 400, 400, true), 400);
+	// 29,600 spent, exactly the bonus: TF2's count is the 400 the player had left.
+	AssertEq("the bonus spent to the last coin", AutoCarry_RespecCash(400, 400, 30000, true), 30000);
 }
 
 static void Buy(ArrayList bought, int class, int item, int upgrade, int cost)

@@ -10,8 +10,6 @@ import type {
 } from "@hype/contracts/inventory";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
 
-import type { ProfileRead } from "@/lib/seo-schema-social";
-
 import type { OwnerReads } from "./inventory-model";
 
 mock.module("@/env", () => ({
@@ -41,6 +39,7 @@ const owner: InventoryOwner = {
 	maxSlots: 300,
 	name: "#ff0000Heavy",
 	privateInventory: false,
+	privateProfile: false,
 	steamId: "76561198000000001",
 };
 
@@ -102,10 +101,8 @@ const book = (over: Partial<CollectionResponse> = {}) =>
 		...over,
 	}) as unknown as CollectionResponse;
 
-const PUBLIC = { isPrivate: false, stats: {} } as unknown as ProfileRead;
-const HIDDEN = { isPrivate: true, viewable: false } as unknown as ProfileRead;
 const NO_BANS: PlayerBanHistory = { active: false, items: [], total: 0 };
-const OPEN: OwnerReads = { bans: NO_BANS, profile: PUBLIC };
+const OPEN: OwnerReads = { bans: NO_BANS };
 
 const banned = (ban: { allServers: boolean; status: string }) =>
 	({ active: true, items: [ban], total: 1 }) as unknown as PlayerBanHistory;
@@ -113,13 +110,17 @@ const banned = (ban: { allServers: boolean; status: string }) =>
 /** Every way a player's items must stay out of a card. */
 const CLOSED: [string, InventoryOwner, OwnerReads][] = [
 	["a private inventory", { ...owner, privateInventory: true }, OPEN],
-	["a private profile", owner, { ...OPEN, profile: HIDDEN }],
-	["a profile that is gone", owner, { ...OPEN, profile: null }],
-	["a failed ban read", owner, { ...OPEN, bans: null }],
+	["a private profile", { ...owner, privateProfile: true }, OPEN],
+	[
+		"an answer of an older API",
+		{ ...owner, privateProfile: undefined } as unknown as InventoryOwner,
+		OPEN,
+	],
+	["a failed ban read", owner, { bans: null }],
 	[
 		"a banned player",
 		owner,
-		{ ...OPEN, bans: banned({ allServers: true, status: "active" }) },
+		{ bans: banned({ allServers: true, status: "active" }) },
 	],
 ];
 
@@ -130,7 +131,7 @@ describe("isOpenOwner", () => {
 			{ allServers: true, status: "expired" },
 			{ allServers: false, status: "active" },
 		]) {
-			expect(isOpenOwner(owner, { ...OPEN, bans: banned(ban) })).toBe(true);
+			expect(isOpenOwner(owner, { bans: banned(ban) })).toBe(true);
 		}
 	});
 

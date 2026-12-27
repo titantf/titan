@@ -2,12 +2,19 @@
 // the mission (players who join later are topped up to it too) and the wave
 // readies up on its own a short while after the setup starts (ready.sp). On
 // with titan_mvm_fast, or for the rest of the map by a players' vote (!fastmode).
-// titan-economy pays half the wave and mission XP while it is on.
+// titan-economy pays half the wave and mission XP while it is on, and until the next mission
+// when it was voted off after somebody got the cash (TitanMvm_FastMission, #2729).
 //
 // TF2 puts a defender's cash back to the mission's starting cash plus what the
 // team collected minus what they spent whenever it restores a checkpoint (a
 // failed wave, a reconnect), so the bonus each player got is remembered for
-// the mission and added again after every restore.
+// the mission and added again after every restore. That also goes for a mission in
+// which Fast mode was voted off again (#2713): the cash was given, so it stays until the
+// next mission, and Fast mode on again in the same mission gives nobody a second one.
+//
+// A new mission or a restart also sends mvm_wave_failed before its round start, so only
+// mvm_reset_stats, which comes last, tells it from a lost wave (#2708). A jump to another
+// wave sends that too, and keeps everyone's cash (cash-carry.sp).
 
 #define FAST_CASH 30000
 #define FAST_VOTE_TIME 20
@@ -18,9 +25,22 @@ static ConVar g_cvFastVote;
 static bool g_bFastVoted;                    // the vote changed titan_mvm_fast for this map
 static StringMap g_FastBonus;                // account id: cash added this mission
 static bool g_bFastPaid[MAXPLAYERS + 1];     // the bonus is in the player's cash now
+static bool g_bFastGiven;                    // somebody got extra cash this mission
 static bool g_bFastVoteOn;                   // the running vote turns Fast mode on
 static bool g_bFastFailed;                   // a wave failed: the next round start restores cash
 static bool g_bFastQuiet;                    // the map ends: no chat line for the reset
+
+/** From RatingTimes_CreateNative (AskPluginLoad2). */
+void Fast_CreateNative()
+{
+	CreateNative("TitanMvm_FastMission", Native_FastMission);
+}
+
+/** True for a mission with Fast mode on, or with its extra cash still in play after it was voted off. */
+public any Native_FastMission(Handle plugin, int numParams)
+{
+	return Mvm_Playing() && (g_cvFast.BoolValue || g_bFastGiven);
+}
 
 void Fast_Init()
 {
@@ -34,6 +54,7 @@ void Fast_Init()
 	HookEvent("player_spawn", Event_FastSpawn);
 	HookEvent("mvm_wave_failed", Event_FastFailed, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", Event_FastRestore, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_reset_stats", Event_FastReset, EventHookMode_PostNoCopy);
 }
 
 bool Fast_On()
@@ -44,7 +65,7 @@ bool Fast_On()
 /** The Fast mode bonus that is in the player's cash now (0 none): TF2's own cash count does not have it. */
 int Fast_BonusIn(int client)
 {
-	if (!Fast_On() || !g_bFastPaid[client])
+	if (!Mvm_Playing() || !g_bFastPaid[client])
 	{
 		return 0;
 	}
@@ -72,10 +93,11 @@ void Fast_OnDisconnect(int client)
 	g_bFastPaid[client] = false;
 }
 
-/** A new mission (or Fast mode off): nobody has a bonus yet. */
+/** A new mission: nobody has a bonus yet. */
 static void Fast_Forget()
 {
 	g_FastBonus.Clear();
+	g_bFastGiven = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bFastPaid[client] = false;
@@ -84,17 +106,18 @@ static void Fast_Forget()
 
 public void Fast_OnChanged(ConVar cv, const char[] oldValue, const char[] newValue)
 {
-	Fast_Forget();
 	if (g_bFastQuiet)
 	{
 		return;
 	}
 	if (!cv.BoolValue)
 	{
-		Titan_PrintToChatAll("Fast mode is off: the next mission starts with its own cash.");
+		Titan_PrintToChatAll(g_bFastGiven
+			? "Fast mode is off from the next mission on. In this one you keep the extra cash, and wave and mission XP stays halved."
+			: "Fast mode is off: the next mission starts with its own cash.");
 		return;
 	}
-	Titan_PrintToChatAll("Fast mode is on: 30,000 cash for every defender, waves ready up on their own, half wave XP.");
+	Titan_PrintToChatAll("Fast mode is on: 30,000 cash for every defender, waves ready up on their own, half wave and mission XP.");
 	Fast_PayAll();
 }
 
@@ -121,8 +144,9 @@ public void Event_FastFailed(Event event, const char[] name, bool dontBroadcast)
 
 /**
  * The round start after a failed wave restores the checkpoint's cash: the
- * bonus goes in again. Any other one starts a mission (a new map, a mission
- * switch or restart) at the mission's own cash: everyone is topped up afresh.
+ * bonus goes in again. Any other one starts a mission at the mission's own
+ * cash: everyone is topped up afresh. A mission switch or restart looks like
+ * a failed wave here, Event_FastReset corrects it before the cash is given.
  */
 public void Event_FastRestore(Event event, const char[] name, bool dontBroadcast)
 {
@@ -141,6 +165,16 @@ public void Event_FastRestore(Event event, const char[] name, bool dontBroadcast
 	CreateTimer(1.0, Timer_FastPayAll, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
+/** The mission restarted or changed: the bonus of the one before is not of this one. */
+public void Event_FastReset(Event event, const char[] name, bool dontBroadcast)
+{
+	if (!CashCarry_Jumping())
+	{
+		g_bFastFailed = false;
+		Fast_Forget();
+	}
+}
+
 public Action Timer_FastPayAll(Handle timer)
 {
 	Fast_PayAll();
@@ -155,10 +189,10 @@ static void Fast_PayAll()
 	}
 }
 
-/** The player's first time this mission sets their cash to 30,000; later ones add that bonus again. */
+/** The player's first time this mission sets their cash to 30,000; later ones add that bonus again, also with Fast mode off by now. */
 static void Fast_Pay(int client)
 {
-	if (!Fast_On() || !Mvm_IsHuman(client) || g_bFastPaid[client]
+	if (!Mvm_Playing() || !Mvm_IsHuman(client) || g_bFastPaid[client]
 		|| GetClientTeam(client) != view_as<int>(TFTeam_Red))
 	{
 		return;
@@ -169,12 +203,17 @@ static void Fast_Pay(int client)
 	int bonus;
 	if (!g_FastBonus.GetValue(key, bonus))
 	{
+		if (!g_cvFast.BoolValue)
+		{
+			return;
+		}
 		bonus = cash < FAST_CASH ? FAST_CASH - cash : 0;
 		g_FastBonus.SetValue(key, bonus);
 	}
 	g_bFastPaid[client] = true;
 	if (bonus > 0)
 	{
+		g_bFastGiven = true;
 		SetEntProp(client, Prop_Send, "m_nCurrency", cash + bonus);
 	}
 }
@@ -183,7 +222,7 @@ public Action Command_FastMode(int client, int args)
 {
 	if (client == 0 || !Mvm_IsHuman(client))
 	{
-		ReplyToCommand(client, "%sFast mode is %s (titan_mvm_fast).", TITAN_CHAT_TAG, g_cvFast.BoolValue ? "on" : "off");
+		ReplyToCommand(client, "%sFast mode is %s (titan_mvm_fast).", TITAN_TAG_PLAIN, g_cvFast.BoolValue ? "on" : "off");
 		return Plugin_Handled;
 	}
 	if (!Mvm_Playing())
@@ -194,6 +233,10 @@ public Action Command_FastMode(int client, int args)
 	if (!g_cvFastVote.BoolValue)
 	{
 		Titan_PrintToChat(client, "Fast mode votes are off on this server.");
+		return Plugin_Handled;
+	}
+	if (!Mods_VoteWord(client, args, "fastmode", "Fast mode", g_cvFast.BoolValue))
+	{
 		return Plugin_Handled;
 	}
 	if (!Mission_BetweenWaves())
@@ -246,7 +289,7 @@ static bool Fast_ShowNative(int client, const int[] voters, int count)
 		return false;
 	}
 	NativeVotes_SetInitiator(vote, client);
-	NativeVotes_SetDetails(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	NativeVotes_SetDetails(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, auto ready, half mission XP)" : "Turn Fast mode off?");
 	int clients[MAXPLAYERS + 1];
 	for (int i = 0; i < count; i++)
 	{
@@ -263,7 +306,7 @@ static bool Fast_ShowNative(int client, const int[] voters, int count)
 static bool Fast_ShowMenu(const int[] voters, int count)
 {
 	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteEnd | MenuAction_End);
-	Titan_MenuTitle(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	Titan_MenuTitle(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, auto ready, half mission XP)" : "Turn Fast mode off?");
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;

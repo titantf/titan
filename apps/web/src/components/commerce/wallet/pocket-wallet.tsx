@@ -375,8 +375,6 @@ export function PocketWallet({
 							className="pw-card"
 							data-dragging={dragging === i ? "" : undefined}
 							data-open={isOpen ? "" : undefined}
-							// In a phone's bottom sheet, a drag moves the card, not the sheet.
-							data-sheet-nodrag=""
 							key={card.id}
 							onClickCapture={(event) => {
 								if (performance.now() - draggedAt.current < 400) {

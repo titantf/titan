@@ -87,37 +87,50 @@ const unlisted = async (saved: SavedAs): Promise<MissionRunMission> => ({
 
 /** A mission with a finished run, and every way its rows name it. */
 export interface RunMission {
+	/** One of its runs counts; else all of them are invalid. */
+	counts: boolean;
 	mission: MissionRunMission;
 	savedAs: SavedAs[];
 }
 
-/** Every mission with a finished run, ranked or not, by id. */
+/** Every mission with a finished run that has a page, ranked or not, by id. */
 export const runMissions = (): Promise<Map<string, RunMission>> =>
 	cached("mission-runs:missions", MISSIONS_CACHE_MS, async () => {
 		const [names, records] = await Promise.all([
 			NovusMissionCompletionModel.aggregate<{
 				_id: { map: string; popfile?: string };
+				counts: boolean;
 			}>([
-				{ $match: { map: WITH_PAGE.map } },
-				{ $group: { _id: { map: "$map", popfile: "$popfile" } } },
+				{ $match: WITH_PAGE },
+				{
+					$group: {
+						_id: { map: "$map", popfile: "$popfile" },
+						counts: { $max: { $eq: [{ $ifNull: ["$invalid", null] }, null] } },
+					},
+				},
 				{ $limit: MAX_NAMES },
 			]),
 			missionRecords(),
 		]);
 		const played = await Promise.all(
-			names.map(async ({ _id }) => {
+			names.map(async ({ _id, counts }) => {
 				const saved = { map: _id.map, popfile: _id.popfile ?? "" };
 				const known = records.get(missionId(saved));
 				const mission = known
 					? pick(known)
 					: // Only unranked runs, or first played a moment ago.
 						await unlisted(saved);
-				return { mission, saved };
+				return { counts, mission, saved };
 			})
 		);
 		const out = new Map<string, RunMission>();
-		for (const { mission, saved } of played) {
-			const found = out.get(mission.id) ?? { mission, savedAs: [] };
+		for (const { counts, mission, saved } of played) {
+			const found = out.get(mission.id) ?? {
+				counts: false,
+				mission,
+				savedAs: [],
+			};
+			found.counts ||= counts;
 			found.savedAs.push(saved);
 			out.set(mission.id, found);
 		}

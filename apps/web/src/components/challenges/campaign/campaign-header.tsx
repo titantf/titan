@@ -122,8 +122,8 @@ function Glance({ campaign }: { campaign: Campaign }) {
 }
 
 /**
- * The open campaign's head: its art with the group, name and line on it,
- * when it starts and ends, who hosts it, its leaderboard, what unlocks it, its
+ * The open campaign's head: its art with the group and name on it, its
+ * description, when it starts and ends, who hosts it, its leaderboard, what unlocks it, its
  * progress at a glance and a server for its next step.
  */
 export function CampaignHeader({
@@ -157,13 +157,14 @@ export function CampaignHeader({
 					<h2 className="font-display font-semibold text-[22px] leading-tight lg:text-[28px]">
 						{set.name}
 					</h2>
-					{set.description ? (
-						<p className="line-clamp-2 whitespace-pre-line text-sm text-white/80">
-							<CurrencyText>{set.description}</CurrencyText>
-						</p>
-					) : null}
 				</div>
 			</div>
+			{/* Under the picture and in full: it holds the campaign's rules and reward. */}
+			{set.description ? (
+				<p className="wrap-anywhere max-w-prose whitespace-pre-line text-muted-foreground text-sm">
+					<CurrencyText>{set.description}</CurrencyText>
+				</p>
+			) : null}
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				{start ? <When at={start} words={startWords(start, nowMs)} /> : null}
 				<End nowMs={nowMs} set={set} />

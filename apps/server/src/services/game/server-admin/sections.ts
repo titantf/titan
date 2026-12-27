@@ -5,6 +5,7 @@ import {
 	applicationsSection,
 	bansSection,
 	commandsSection,
+	commsSection,
 	contentSection,
 	eventHostsSection,
 	ipBansSection,
@@ -22,6 +23,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { loadBans } from "./bans";
+import { loadComms } from "./comms";
 import { eventHostsSectionBody } from "./event-hosts";
 import { ipBansSectionBody } from "./ip-bans";
 import {
@@ -51,6 +53,10 @@ export function registerServerAdminSections(): void {
 	});
 	registerSnapshotSection(shadowBanSection.name as "shadowBan", {
 		load: ({ server, steamId }) => loadShadowBan(steamId, new Date(), server),
+		visibility: "private",
+	});
+	registerSnapshotSection(commsSection.name as "comms", {
+		load: ({ server, steamId }) => loadComms(steamId, new Date(), server),
 		visibility: "private",
 	});
 

@@ -1,7 +1,7 @@
-// Cross-server chat, emotes (+ favourites), LFG parties and couples.
+// Cross-server chat, emotes (+ favourites) and couples.
 import { MarriageModel, MarriageProposalModel } from "@hype/db";
 
-import { daysAgo, rng, type Seeder } from "../context";
+import { daysAgo, type Seeder } from "../context";
 import { CHAT_LINES, demoCdn } from "../data";
 
 const EMOTES: [string, string, number][] = [
@@ -18,7 +18,6 @@ const EMOTES: [string, string, number][] = [
 ];
 
 export async function seedChat(s: Seeder): Promise<void> {
-	const r = rng("chat");
 	// Emotes by staff/Titan+ players; others favourite them.
 	const creators = ["u01", "u02", "u04", "u08", "u12"];
 	for (const [i, [name, description, img]] of EMOTES.entries()) {
@@ -71,23 +70,6 @@ export async function seedChat(s: Seeder): Promise<void> {
 			},
 			{ key: `chat:${i}` }
 		);
-	}
-
-	// LFG parties.
-	const parties: [string, string, string[], number][] = [
-		["u06", "Advanced Coaltown, need 2", ["Mann Up", "Community MvM"], 6],
-		["u10", "Dodgeball 1v1s", ["Dodgeball"], 2],
-		["u15", "Chill trading, bring offers", ["Trading"], 4],
-		["u20", "Titanium Tank tonight 8pm UTC", ["Titanium Tank", "Mann Up"], 6],
-	];
-	for (const [key, title, tags, players] of parties) {
-		await s.attempt(s.user(key), "POST", "/chat/lfg", {
-			description: "Mic optional, good vibes required. Add me on Steam.",
-			players,
-			tags,
-			title,
-			voice: r.chance(0.5),
-		});
 	}
 
 	// Couples (written by the in-game !marry flow in production).

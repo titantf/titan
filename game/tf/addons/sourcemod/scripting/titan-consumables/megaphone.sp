@@ -7,7 +7,7 @@
 // A refused line or a command (! or /) is not shown and the megaphone stays
 // armed for the rest of the wait. Nothing sent within MEGAPHONE_WAIT seconds
 // (or gagged meanwhile): refunded through `store.consume.undelivered`.
-// Leaving the server while armed spends it. One armed megaphone per server.
+// Leaving the server while armed spends it; a map change refunds it. One armed megaphone per server.
 // Refused (not spent) without titan-chat, while gagged, while another
 // megaphone or the user's Designer waits for a line, and during the server
 // cooldown (titan_consumables_megaphone_cooldown, from the last line shown).
@@ -19,6 +19,7 @@
 #define MEGAPHONE_EVENT_LEN 80
 
 static int s_iMegaphoneUser;      // userid of the armed user (0 = none)
+static int s_iMegaphoneClient;    // and their client index
 static float s_flMegaphoneUntil;  // GetEngineTime() the wait ends
 static int s_iMegaphoneAt;        // GetTime() of the last line shown (0 = never)
 static char s_sMegaphoneEvent[MEGAPHONE_EVENT_LEN]; // the consume to refund
@@ -35,10 +36,25 @@ void Megaphone_Precache()
 }
 
 /** Gagged by basecomm (SourceComms gags go through it too). */
-static bool Megaphone_Gagged(int client)
+bool Megaphone_Gagged(int client)
 {
 	return GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
 		&& BaseComm_IsClientGagged(client);
+}
+
+/** This player's own megaphone waits for a line. */
+bool Megaphone_IsArmed(int client)
+{
+	return Megaphone_Waiting() && s_iMegaphoneUser == GetClientUserId(client);
+}
+
+/** The map ends while the user is armed: they did not leave, so it is refunded. Userids find nobody any more at that time. */
+void Megaphone_OnMapChange(int client)
+{
+	if (Cons_IsHuman(client) && s_iMegaphoneUser != 0 && s_iMegaphoneClient == client)
+	{
+		Megaphone_Refund(client, "The map ended before you sent a message.", "map change");
+	}
 }
 
 /** Someone on this server is armed and still waiting. */
@@ -92,6 +108,7 @@ bool Megaphone_Apply(int client, const char[] eventId)
 		return false; // another capture (Titan+ tag entry…) is waiting
 	}
 	s_iMegaphoneUser = userid;
+	s_iMegaphoneClient = client;
 	s_flMegaphoneUntil = GetEngineTime() + MEGAPHONE_WAIT;
 	strcopy(s_sMegaphoneEvent, sizeof(s_sMegaphoneEvent), eventId);
 	Titan_PrintPlain(client, "Chat Megaphone ready: your next chat message (within 60 seconds) shows in the middle of everyone's screen.");

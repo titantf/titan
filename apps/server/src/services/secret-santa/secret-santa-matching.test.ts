@@ -6,12 +6,14 @@ import { defaultSantaSchedule } from "@hype/contracts/secret-santa";
 import {
 	mongoose,
 	NotificationModel,
+	ProfileModel,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	SecretSantaParcelModel,
 } from "@hype/db";
 
 import type { SantaActor } from "./common";
+import { openParcel } from "./delivery";
 import { finalMatch, matchWaiting } from "./matching";
 import { reviveLegacyEvent } from "./revive";
 import { stageOf } from "./schedule";
@@ -174,6 +176,27 @@ describe("the last match", () => {
 			santaId: late.userId,
 		}).lean();
 		expect(String(lateParcel?.recipientId)).toBe(oldRecipient);
+	});
+
+	test("a matched player who deleted their account does not stop the last match", async () => {
+		const { event, players } = await openEvent(3);
+		const [a, gone, late] = players as [SantaActor, SantaActor, SantaActor];
+		await inOrder([a, gone], (p) => wrapOne(p));
+		expect(await matchWaiting(event._id, dec(5))).toBe(2);
+		// What the deletion removes (../core/account-data): the parcels stay.
+		await ProfileModel.deleteOne({ userId: gone.userId });
+		await SecretSantaEntryModel.deleteOne({ userId: gone.userId });
+		const rows = await wrapOne(late, 1, dec(24, 22));
+		expect(await finalMatch(event._id, dec(24, 23))).toEqual({
+			inserted: 0,
+			matched: 0,
+			returned: 1,
+		});
+		expect((await loadEvent()).finalizedAt).toEqual(dec(24, 23));
+		expect(await inventoryOf(late)).toEqual([...rows].sort());
+		// The gift of the deleted player can be opened.
+		await openParcel(a, dec(25));
+		expect(await inventoryOf(a)).toHaveLength(1);
 	});
 
 	test("a lone giver with no cycle gets the gift back", async () => {

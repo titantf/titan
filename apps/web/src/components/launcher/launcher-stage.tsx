@@ -12,7 +12,7 @@ export const STAGE_BUTTON =
 	"h-12 bg-(--button) px-6 text-(--button-ink) text-base hover:bg-(--button)/85";
 
 /** The launcher's real window; the words beside it say what it is. */
-function StageWindow() {
+function StageWindow({ first }: { first: boolean }) {
 	return (
 		<div aria-hidden="true" className="launcher-stage-scene">
 			<div className="launcher-stage-window">
@@ -22,8 +22,9 @@ function StageWindow() {
 						alt=""
 						decoding="async"
 						draggable={false}
+						fetchPriority={first ? "high" : undefined}
 						height={LAUNCHER_SHOT.height}
-						loading="lazy"
+						loading={first ? "eager" : "lazy"}
 						sizes={LAUNCHER_SHOT.sizes}
 						src={launcherShotSrc(900)}
 						srcSet={LAUNCHER_SHOT.widths
@@ -46,8 +47,13 @@ function StageWindow() {
 export function LauncherStage({
 	action,
 	className,
+	first = false,
 	...props
-}: Omit<ComponentProps<"section">, "children"> & { action: ReactNode }) {
+}: Omit<ComponentProps<"section">, "children"> & {
+	action: ReactNode;
+	/** At the top of its page: the window loads with the page, before the rest. */
+	first?: boolean;
+}) {
 	const titleId = useId();
 	return (
 		<section
@@ -70,7 +76,7 @@ export function LauncherStage({
 					</p>
 					<div className="mt-6 flex flex-col items-start gap-2">{action}</div>
 				</div>
-				<StageWindow />
+				<StageWindow first={first} />
 			</div>
 		</section>
 	);

@@ -1,13 +1,16 @@
 import type { MapDetail } from "@hype/contracts/maps";
+import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { missionMapHref } from "@/components/stats/mission-path";
 import { formatHours } from "../shared/format";
 import { recordText, winRate } from "./format";
 import { Panel, PanelEmpty } from "./panel";
+import { killsRecorded } from "./view-model";
 
 type Player = Pick<
 	MapDetail["topPlayers"][number],
@@ -35,12 +38,39 @@ function MapPlayer({ player }: { player: Player }) {
 	);
 }
 
+/** Kills, on a map that records them, and the share of rounds won. */
+function Results({
+	kills,
+	player,
+}: {
+	kills: boolean;
+	player: MapDetail["topPlayers"][number];
+}) {
+	const won =
+		player.rounds > 0 ? `${winRate(player.wins, player.rounds)} won` : null;
+	if (!(kills || won)) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground">
+			{kills ? (
+				<>
+					<Num value={player.kills} /> {player.kills === 1 ? "kill" : "kills"}
+				</>
+			) : null}
+			{kills && won ? " · " : null}
+			{won}
+		</p>
+	);
+}
+
 /** Most time on the map in the last 30 days. */
 export function MapTopPlayers({
 	players,
 }: {
 	players: MapDetail["topPlayers"];
 }) {
+	const kills = killsRecorded(players);
 	return (
 		<Panel aside="Last 30 days" id="map-top" title="Top players">
 			{players.length > 0 ? (
@@ -60,10 +90,7 @@ export function MapTopPlayers({
 								<p className="font-semibold text-sm">
 									{formatHours(p.secondsPlayed)}
 								</p>
-								<p className="text-muted-foreground">
-									<Num value={p.kills} /> kills
-									{p.rounds > 0 ? ` · ${winRate(p.wins, p.rounds)} won` : null}
-								</p>
+								<Results kills={kills} player={p} />
 							</div>
 						</li>
 					))}
@@ -76,7 +103,14 @@ export function MapTopPlayers({
 }
 
 /** Fastest and longest rounds, most kills in one life, and whatever comes next. */
-export function MapRecords({ records }: { records: MapDetail["records"] }) {
+export function MapRecords({
+	missionsMap,
+	records,
+}: {
+	/** An MvM map: its records are the times of its missions. */
+	missionsMap: string | null;
+	records: MapDetail["records"];
+}) {
 	return (
 		<Panel id="map-records" title="Records">
 			{records.length > 0 ? (
@@ -106,7 +140,21 @@ export function MapRecords({ records }: { records: MapDetail["records"] }) {
 					})}
 				</ul>
 			) : (
-				<PanelEmpty>No records set on this map yet.</PanelEmpty>
+				<PanelEmpty>
+					{missionsMap ? (
+						<>
+							Records here are the best times of each mission.{" "}
+							<Link
+								className="underline underline-offset-2"
+								href={missionMapHref(missionsMap)}
+							>
+								See the MvM records
+							</Link>
+						</>
+					) : (
+						"No records set on this map yet."
+					)}
+				</PanelEmpty>
 			)}
 		</Panel>
 	);

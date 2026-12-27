@@ -147,6 +147,8 @@ export interface SantaParcelItem extends ItemCopyView {
 
 /** The parcel the viewer put in. */
 export interface SantaOutgoingView {
+	/** Delivered after the open window: its recipient never opened it. */
+	autoDelivered?: boolean;
 	/** The items can still be swapped (until joining closes). */
 	canChange: boolean;
 	/** Can be taken back entirely (only while it has no recipient). */

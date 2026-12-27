@@ -144,7 +144,6 @@ export function NumberField({
 			{slider ? (
 				<Slider
 					className="py-2"
-					data-sheet-nodrag=""
 					max={slider.max}
 					min={slider.min}
 					onValueChange={(next) => setSliding(thumb(next))}

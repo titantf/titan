@@ -9,6 +9,7 @@ const STEPS = [4, 96, 480, 1010, TOTAL];
 const STEP_MS = 1200;
 
 const sample = (done: number): BulkJob => ({
+	auto: false,
 	best: null,
 	createdAt: "2026-12-25T00:00:00.000Z",
 	done,

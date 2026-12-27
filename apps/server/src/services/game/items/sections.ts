@@ -3,10 +3,11 @@
 // read stored state and emit keys in a fixed order, so the snapshot ETag is
 // stable.
 import { failChanceOf } from "@hype/contracts/item-fail-chance";
-import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import type { InventorySection } from "@hype/game-contract";
 
 import { isCollectableTier } from "../../inventory";
+import { oid, ownedCounts } from "../../inventory/owned-counts";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { type ItemDefLike, itemRefOf } from "./common";
@@ -27,7 +28,25 @@ const sortedRecord = (entries: Map<string, number>) =>
 const isPassive = (def: ItemDefLike): boolean =>
 	def.type === "Passive" || def.legacyId === PERK_ITEM_IDS.spoiler;
 
-const oid = (id: unknown) => new mongoose.Types.ObjectId(String(id));
+/**
+ * How many copies of each item the player has, and how many of those are
+ * presents. The counts come from the index and the presents from a small one
+ * of their own: a sum over `wrap` opened every copy of the backpack, on every
+ * join (#2928).
+ */
+async function ownCopies(userId: ObjectId) {
+	const counts = await ownedCounts(InventoryItemModel, userId);
+	const presents = await InventoryItemModel.find(
+		{ userId, "wrap.by": { $type: "objectId" } },
+		{ _id: 0, itemId: 1 }
+	).lean();
+	const wrapped = new Map<string, number>();
+	for (const { itemId } of presents) {
+		const key = String(itemId);
+		wrapped.set(key, (wrapped.get(key) ?? 0) + 1);
+	}
+	return { counts, wrapped };
+}
 
 export async function loadInventorySection(
 	ctx: SectionLoadCtx
@@ -43,23 +62,9 @@ export async function loadInventorySection(
 			used: 0,
 		};
 	}
-	const groups = await InventoryItemModel.aggregate<{
-		_id: ObjectId;
-		n: number;
-		wrapped: number;
-	}>([
-		{ $match: { userId: oid(ctx.userId) } },
-		{
-			$group: {
-				_id: "$itemId",
-				n: { $sum: 1 },
-				// `wrap` is absent or null on a copy that is no present.
-				wrapped: { $sum: { $cond: [{ $gt: ["$wrap", null] }, 1, 0] } },
-			},
-		},
-	]);
+	const { counts, wrapped } = await ownCopies(ctx.userId);
 	const defs = await StoreItemModel.find(
-		{ _id: { $in: groups.map((g) => g._id) } },
+		{ _id: { $in: [...counts.keys()].map(oid) } },
 		{
 			failChance: 1,
 			function: 1,
@@ -82,25 +87,25 @@ export async function loadInventorySection(
 	const passives = new Map<string, number>();
 	let used = 0;
 	let spoiler = false;
-	for (const g of groups) {
-		used += g.n;
-		const def = defById.get(String(g._id));
+	for (const [itemId, n] of counts) {
+		used += n;
+		const def = defById.get(itemId);
 		if (!def) {
 			continue;
 		}
 		const type = def.type ?? "";
-		byType.set(type, (byType.get(type) ?? 0) + g.n);
+		byType.set(type, (byType.get(type) ?? 0) + n);
 		// Collectable tiers are never used (#821): titan-consumables skips them.
 		if (type === "Consumable" && !isCollectableTier(def)) {
 			const ref = itemRefOf(def);
-			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
+			consumables.set(ref, (consumables.get(ref) ?? 0) + n);
 			const failChance = failChanceOf(def);
 			if (failChance > 0) {
 				failChances.set(ref, failChance);
 			}
 		}
 		// A present does nothing until its owner unwraps it (#1351).
-		const working = g.n - g.wrapped;
+		const working = n - (wrapped.get(itemId) ?? 0);
 		if (working > 0 && isPassive(def)) {
 			passives.set(itemRefOf(def), working);
 			spoiler ||= def.legacyId === PERK_ITEM_IDS.spoiler;

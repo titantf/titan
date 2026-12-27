@@ -7,8 +7,8 @@
 // the player's max health, not a flat number, so a perk is worth the same on x1000 servers. Left
 // out: Field Medic, Scrap Collector and Spare Part, which build on Renown's graves, XP and lives.
 //
-// Perks end when the mission is won, another mission loads, the mission starts over (a lower wave
-// than before) and at the map's end. A player who leaves and comes back in time has theirs again.
+// Perks end when the mission is won, another mission loads or it starts over (a lower wave without
+// a jump to it, #3012) and at the map's end. Who leaves and comes back in time has theirs again.
 //
 // This file keeps who has what; perks-effects.sp makes it work. titan-mvm.sp calls Perks_Init,
 // Perks_OnMapStart, Perks_OnMapEnd, Perks_OnPluginEnd, Perks_OnDisconnect and Perks_OnEntityCreated.
@@ -33,10 +33,13 @@ void Perks_Init()
 	HookEvent("mvm_begin_wave", Event_PerksWaveBegin);
 	HookEvent("mvm_wave_complete", Event_PerksWaveWon, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Event_PerksMissionWon, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_reset_stats", Event_PerksJump, EventHookMode_PostNoCopy);
 	CreateTimer(5.0, Timer_Perks, _, TIMER_REPEAT);
 	PerksMenu_Init();
 	PerksEffects_Init();
 }
+
+static int g_iPerksGiven; // bits: the waves that gave a perk in this run
 
 void Perks_OnMapStart()
 {
@@ -143,9 +146,19 @@ static void Perks_Reset()
 	g_sPerksPopfile[0] = '\0';
 	g_iPerksWave = 0;
 	g_iPerksHighest = 0;
+	g_iPerksGiven = 0;
 }
 
 // ---- the mission ----
+
+/** A jump to another wave (a vote or staff) is the same run: the perks stay, like cash and buffs (#3012). */
+public void Event_PerksJump(Event event, const char[] name, bool dontBroadcast)
+{
+	if (CashCarry_Jumping())
+	{
+		g_iPerksHighest = 0; // the next look takes the wave as it is
+	}
+}
 
 /** Perks are of one run of one mission: another one, or a start over, begins without any. */
 static void Perks_CheckMission()
@@ -210,7 +223,11 @@ public Action Timer_PerksOffer(Handle timer)
 	if (Perks_Active() && !Extras_WaveRunning() && g_iPerksWave > 0 && g_iPerksWave < Mvm_TotalWaves())
 	{
 		Perks_CheckMission();
-		PerksMenu_OfferAll(g_iPerksWave);
+		if (Perks_WaveGives(g_iPerksWave, g_iPerksGiven))
+		{
+			g_iPerksGiven = Perks_WithWave(g_iPerksWave, g_iPerksGiven);
+			PerksMenu_OfferAll(g_iPerksWave);
+		}
 	}
 	return Plugin_Stop;
 }

@@ -89,7 +89,8 @@ const classArt = (cls: TfClass, team: TeamId = "red"): DetailArt => ({
 
 interface Dressed {
 	cls: TfClass;
-	items: readonly { defindex: number }[];
+	/** With TF2's number of the effect on it. */
+	items: readonly { defindex: number; unusual?: number }[];
 	team?: TeamId;
 }
 
@@ -100,9 +101,17 @@ async function dressed({
 	team,
 }: Dressed): Promise<{ art: DetailArt; names: string }> {
 	const faces = items.length > 0 ? await facesOf(cls) : NO_FACES;
-	const worn = items.flatMap(({ defindex }) => faces.get(defindex) ?? []);
-	const pictures = worn.flatMap(({ icon }) =>
-		icon ? { src: iconUrl(DEFAULT_ASSET_BASE, icon) } : []
+	const worn = items.flatMap(({ defindex, unusual }) => {
+		const face = faces.get(defindex);
+		return face ? { ...face, unusual } : [];
+	});
+	const pictures = worn.flatMap(({ icon, unusual }) =>
+		icon
+			? {
+					effect: unusual ? `/art/unusual/${unusual}.webp` : undefined,
+					src: iconUrl(DEFAULT_ASSET_BASE, icon),
+				}
+			: []
 	);
 	return {
 		art:

@@ -31,6 +31,16 @@ stock const float g_fTitanTierDefaults[] = { 1.0, 1.15, 1.3, 1.5, 2.0 };
 
 stock const char g_sTitanTierNames[][] = { "normal", "intermediate", "advanced", "expert", "666" };
 
+// TF2's own missions whose file name does not say their difficulty, as TF2 and the mission menu show it.
+stock const char g_sTitanStockTierMissions[][] =
+{
+	"mvm_mannhattan", "mvm_rottenburg", "mvm_mannworks_ironman", "mvm_ghost_town"
+};
+stock const int g_iTitanStockTiers[] =
+{
+	TitanTier_Intermediate, TitanTier_Intermediate, TitanTier_Advanced, TitanTier_666
+};
+
 /** "normal", "intermediate", "advanced", "expert" or "666" (server logs). */
 stock void Titan_TierName(int tier, char[] out, int maxlen)
 {
@@ -87,7 +97,7 @@ stock int Titan_TierOfWord(const char[] word, int index)
  * The difficulty (TitanTier_*) of a mission (popfile name without path or extension) on `map`: the
  * words (split on "_" and spaces, since community missions write a title like "Int Anomalous
  * Materials") after the map name (else after "mvm_"), the first that names a difficulty. A mission
- * that names none is Normal.
+ * that names none is Normal, except TF2's own ones in g_sTitanStockTierMissions.
  */
 stock int Titan_MissionTier(const char[] mission, const char[] map)
 {
@@ -125,6 +135,13 @@ stock int Titan_MissionTier(const char[] mission, const char[] map)
 			index++;
 		}
 		len = 0;
+	}
+	for (int i = 0; i < sizeof(g_sTitanStockTierMissions); i++)
+	{
+		if (StrEqual(mission, g_sTitanStockTierMissions[i], false))
+		{
+			return g_iTitanStockTiers[i];
+		}
 	}
 	return TitanTier_Normal;
 }

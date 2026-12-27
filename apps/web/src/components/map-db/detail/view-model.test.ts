@@ -12,6 +12,7 @@ import {
 	hasPlayStats,
 	heroShots,
 	hourSeries,
+	missionsMapOf,
 	mvmServers,
 	pickJoinServer,
 	serversOnMap,
@@ -91,6 +92,16 @@ describe("serversOnMap", () => {
 			"koth_lakeside_final"
 		);
 		expect(picked.map((s) => s.serverId)).toEqual(["a", "b", "d"]);
+	});
+});
+
+describe("missionsMapOf", () => {
+	test("an MvM map, and one of another mode with missions", () => {
+		const mapOf = (name: string, mode: "cp" | "mvm", hasMissions: boolean) =>
+			missionsMapOf({ hasMissions, mode, name });
+		expect(mapOf("mvm_decoy", "mvm", false)).toBe("mvm_decoy");
+		expect(mapOf("cp_granary", "cp", true)).toBe("cp_granary");
+		expect(mapOf("cp_steel", "cp", false)).toBeNull();
 	});
 });
 

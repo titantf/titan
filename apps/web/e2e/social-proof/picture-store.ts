@@ -7,11 +7,12 @@ import { once } from "node:events";
 import {
 	createServer,
 	type IncomingMessage,
+	type Server,
 	type ServerResponse,
 } from "node:http";
 import { crc32, deflateSync } from "node:zlib";
 
-import type { Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import {
 	type Asked,
@@ -111,14 +112,27 @@ async function answer(
 	res.end(req.method === "HEAD" ? undefined : body);
 }
 
+/**
+ * The API knows one address only, so the walks that need the store take turns.
+ * A walk gets the time back that it waited here.
+ */
+async function takeTurn(server: Server): Promise<void> {
+	const asked = Date.now();
+	await expect(async () => {
+		server.listen(PORT, "127.0.0.1");
+		await once(server, "listening");
+	}).toPass({ intervals: [1000], timeout: 600_000 });
+	const walk = test.info();
+	walk.setTimeout(walk.timeout + Date.now() - asked);
+}
+
 export async function startPictureStore(): Promise<PictureStore> {
 	const objects: Objects = new Map();
 	const uploads = new OpenUploads();
 	const server = createServer((req, res) => {
 		answer(objects, uploads, req, res).catch(() => res.destroy());
 	});
-	server.listen(PORT, "127.0.0.1");
-	await once(server, "listening");
+	await takeTurn(server);
 	return {
 		close: async () => {
 			const closed = once(server, "close");

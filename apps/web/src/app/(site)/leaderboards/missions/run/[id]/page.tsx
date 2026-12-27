@@ -1,7 +1,7 @@
 import type { MissionRunDetail } from "@hype/contracts/mission-runs";
 import type { Metadata } from "next";
 
-import { missionWithMap } from "@/components/stats/mission-name";
+import { missionTitle, missionWithMap } from "@/components/stats/mission-name";
 import { MissionRun } from "@/components/stats/mission-run";
 import { missionRunHref } from "@/components/stats/mission-runs";
 import { apiGetPublicForPage } from "@/lib/api";
@@ -23,7 +23,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 		// opengraph-image.tsx next to this page draws the run's card.
 		image: null,
 		path: missionRunHref(id),
-		title: `${mission.name}: MvM run`,
+		title: missionTitle(mission, "run"),
 	});
 }
 

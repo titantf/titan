@@ -7,6 +7,7 @@ import { join, relative, sep } from "node:path";
 import type { ContentFileInput } from "./manifest";
 import { type ResolvedAssets, resolveAssets } from "./mode-assets";
 import type { ModePack } from "./mode-packs";
+import { readRotationMaps } from "./mode-rotation";
 import {
 	createContentLookup,
 	isIgnored,
@@ -195,8 +196,8 @@ export interface ModeBuildOptions {
 	/** Maps and assets to leave out. */
 	exclude?: RegExp;
 	/**
-	 * This repo's `game` folder, for modes with `lists`; without it those are
-	 * reported as missing.
+	 * This repo's `game` folder, for modes with `lists` or a `rotation`;
+	 * without it lists are reported as missing, and a rotation fails the build.
 	 */
 	game?: string;
 	/** The hub's map configs (`game/custom/hub/map-cfg`). */
@@ -258,12 +259,19 @@ function isLeftOut(mode: ModePack, path: string): boolean {
 /**
  * The maps of a mode: those under the root, and every published one that is
  * not there, so a root with a few new maps never drops the others. Maps in
- * `leaveOutMaps` are in neither.
+ * `leaveOutMaps` are in neither. With a `rotation` only its maps count, and
+ * those found nowhere are `missingMaps`.
  */
-async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
+async function modeMaps(
+	mode: ModePack,
+	options: ModeBuildOptions,
+	excluded: ReadonlySet<string>
+) {
 	if (mode.mapPrefixes.length === 0) {
-		return { keptMaps: [], maps: [] };
+		return { keptMaps: [], maps: [], missingMaps: [] };
 	}
+	const names = await readRotationMaps(mode, options.game, excluded);
+	const played = names && new Set(names.map((name) => `maps/${name}.bsp`));
 	const leftOut = new Set(
 		(mode.leaveOutMaps ?? []).map((name) => `maps/${name}.bsp`.toLowerCase())
 	);
@@ -278,14 +286,16 @@ async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 		),
 		root: options.root,
 	});
-	const files = scan.files.filter(
-		(file) => !leftOut.has(file.path.toLowerCase())
-	);
+	const files = scan.files.filter((file) => {
+		const path = file.path.toLowerCase();
+		return !leftOut.has(path) && (played?.has(path) ?? true);
+	});
 	const fresh = new Set(files.map((file) => file.path.toLowerCase()));
 	const kept = (options.published.get(mode.key) ?? []).filter((file) => {
 		const path = file.path.toLowerCase();
 		return (
 			path.startsWith("maps/") &&
+			(played?.has(path) ?? true) &&
 			!(
 				fresh.has(path) ||
 				leftOut.has(path) ||
@@ -298,7 +308,14 @@ async function modeMaps(mode: ModePack, options: ModeBuildOptions) {
 			`${mode.key}: no maps under ${options.root} and none published`
 		);
 	}
-	return { keptMaps: kept, maps: files };
+	const held = new Set([
+		...fresh,
+		...kept.map((file) => file.path.toLowerCase()),
+	]);
+	const missingMaps = [...(played ?? [])]
+		.filter((path) => !(held.has(path) || options.exclude?.test(path)))
+		.map((path) => ({ from: `${GAME_DIR}${mode.rotation}`, path }));
+	return { keptMaps: kept, maps: files, missingMaps };
 }
 
 const contentId = (file: ContentFileInput) =>
@@ -361,7 +378,7 @@ export async function buildModeFiles(
 		lookup,
 		root: options.root,
 	});
-	const maps = await modeMaps(mode, options);
+	const { missingMaps, ...maps } = await modeMaps(mode, options, excluded);
 	const assets = found.filter((file) => file.size > 0);
 	const keptAssets = publishedAssets(
 		mode,
@@ -375,9 +392,12 @@ export async function buildModeFiles(
 		assets,
 		empty: found.filter((file) => file.size === 0).map((file) => file.path),
 		keptAssets,
-		missing: resolved.missing.filter(
-			({ path }) => !(kept.has(path.toLowerCase()) || isLeftOut(mode, path))
-		),
+		missing: [
+			...resolved.missing.filter(
+				({ path }) => !(kept.has(path.toLowerCase()) || isLeftOut(mode, path))
+			),
+			...missingMaps,
+		],
 		missingSources,
 		unsafe: skipped,
 	};

@@ -3,6 +3,8 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemImageUrl } from "@hype/contracts/items";
 import { contractWords } from "@hype/contracts/law-words";
+import { playedMapName } from "@hype/contracts/map-names";
+import { SLENDER_BOSSES } from "@hype/contracts/slender-bosses.generated";
 import { ALL_TITLES } from "@hype/contracts/titles-catalog";
 import {
 	CampaignModel,
@@ -21,9 +23,14 @@ import { dayOf, type NamedRow, registerNameSource } from "./search-names";
 /** Several aliases of one command stand in one field. */
 const ALIAS_BREAK = /[\s,]+/;
 
-/** Each map once: its current version, found by the name of any version. */
+/**
+ * Each map once: its current version, found by the name of any version. The
+ * most played first: "2fort" is a name of several maps.
+ */
 async function maps(): Promise<NamedRow[]> {
-	const groups = await mapCardGroups(new Date());
+	const groups = [...(await mapCardGroups(new Date()))].sort(
+		(a, b) => b.item.allTimeSeconds - a.item.allTimeSeconds
+	);
 	return groups.map(({ family, id, item }) => ({
 		description: [item.name, item.creators[0]?.name]
 			.filter(Boolean)
@@ -98,6 +105,25 @@ async function commands(): Promise<NamedRow[]> {
 	}));
 }
 
+/** The missions with a record page. A name like "Expert" says its map too. */
+async function missions(): Promise<NamedRow[]> {
+	const rows = [...(await missionRecords()).values()];
+	const seen = new Map<string, number>();
+	for (const { name } of rows) {
+		seen.set(name, (seen.get(name) ?? 0) + 1);
+	}
+	return rows.map(({ id, map, name }) => {
+		const shared = (seen.get(name) ?? 0) > 1;
+		return {
+			description: `Fastest times on ${map}`,
+			href: `/leaderboards/missions/${encodeURIComponent(id)}`,
+			id,
+			keywords: shared ? [name, map, id] : [map, id],
+			name: shared ? `${playedMapName(map)}: ${name}` : name,
+		};
+	});
+}
+
 registerNameSource({
 	cost: 6,
 	key: "items",
@@ -139,16 +165,24 @@ registerNameSource({
 registerNameSource({
 	cost: 6,
 	key: "missions",
-	load: async () =>
-		[...(await missionRecords()).values()].map(({ id, map, name }) => ({
-			description: `Fastest times on ${map}`,
-			href: `/leaderboards/missions/${encodeURIComponent(id)}`,
-			id,
-			keywords: [map, id],
-			name,
-		})),
+	load: missions,
 	order: 36,
 	title: "Missions",
+});
+registerNameSource({
+	cost: 6,
+	key: "bosses",
+	load: () =>
+		Promise.resolve(
+			SLENDER_BOSSES.map(({ name, packs }) => ({
+				description: `Slender Fortress · ${packs}`,
+				href: "/docs/servers/game-modes#slender-fortress",
+				id: name,
+				name,
+			}))
+		),
+	order: 37,
+	title: "Slender bosses",
 });
 registerNameSource({
 	cost: 8,
@@ -156,6 +190,8 @@ registerNameSource({
 	load: commands,
 	order: 80,
 	title: "Chat commands",
+	// As in the game's chat: "!shop" is the command, not the shop.
+	typedAs: /^[!/]\s*\p{L}/u,
 });
 registerNameSource({
 	cost: 7,

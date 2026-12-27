@@ -9,7 +9,9 @@
 //   (SteamID), so reconnecting cannot spam the chat; a map change announces
 //   nothing (the players carried over are remembered like titan-players'
 //   connect messages);
-// - Join Team: once per TITAN_FX_TEAM_MESSAGE_COOLDOWN seconds per player.
+// - Join Team: once per TITAN_FX_TEAM_MESSAGE_COOLDOWN seconds per player, and
+//   not when the game itself moves players: a team scramble puts everybody on
+//   the spectators first and marks each move as silent (#2748).
 
 #define ITEM_MESSAGE_CARRY_SECONDS 300
 
@@ -164,8 +166,8 @@ public void Event_ItemMessagesTeam(Event event, const char[] name, bool dontBroa
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	int team = event.GetInt("team");
-	if (!Chat_IsHuman(client) || event.GetBool("disconnect") || team < 1 || team == event.GetInt("oldteam")
-		|| g_Messages[client].team[0] == '\0')
+	if (!Chat_IsHuman(client) || event.GetBool("disconnect") || event.GetBool("silent") || team < 1
+		|| team == event.GetInt("oldteam") || g_Messages[client].team[0] == '\0')
 	{
 		return;
 	}

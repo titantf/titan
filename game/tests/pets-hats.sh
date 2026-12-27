@@ -8,7 +8,9 @@
 # pets-hats-api.py stands in for the website: what a player equips there reaches the game as it does live. Copies of the
 # plugins are built for this test, and in them a bot called "Person <n>" is a player with a made-up SteamID. After every
 # change pets-hats-test.sp counts the pets, hats and effects that are on the map.
-# Not tested here: how a hat looks, who is sent an effect, and the website's own checks (mini-hats.test.ts).
+# It also asks the pets plugin who is sent a pet while the Single Player round of Slender Fortress is on (#2965); the
+# test plugin stands in for the mode.
+# Not tested here: how a hat looks, whether the game asks the plugin at every update, and the website's own checks (mini-hats.test.ts).
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -123,15 +125,15 @@ says() { # what, regex: a line of the plugins since mark
 silent() { # what, regex: no such line since mark
 	if smlog | tail -n +$((MARK + 1)) | grep -aE "$2"; then fail "$1"; else ok "$1"; fi
 }
-look() { # what is on the map now
-	local from; from=$(lines)
-	send ph_look
-	wait_after "$from" 10 'PH look: ' || die "the test plugin does not answer"
-	smlog | tail -n +$((from + 1)) | grep -aoE 'PH look: .*' | tail -n 1
+look() { # what is on the map now, or with "sent" who is sent it
+	local from kind=${1:-look}; from=$(lines)
+	send "ph_$kind"
+	wait_after "$from" 10 "PH $kind: " || die "the test plugin does not answer"
+	smlog | tail -n +$((from + 1)) | grep -aoE "PH $kind: .*" | tail -n 1
 }
-sees() { # what, regex, seconds to get there (0: it must be so now)
+sees() { # what, regex, seconds to get there (0: it must be so now), "sent" for that line
 	local end=$((SECONDS + ${3:-25})) line
-	while line=$(look); ! grep -qE "$2" <<<"$line" && ((SECONDS < end)); do sleep 1; done
+	while line=$(look "${4:-look}"); ! grep -qE "$2" <<<"$line" && ((SECONDS < end)); do sleep 1; done
 	if grep -qE "$2" <<<"$line"; then ok "$1"; else fail "$1"; fi
 	echo "    $line"
 }
@@ -199,6 +201,26 @@ send "ph_die 1"
 sees "the owner died: no pet, hat or effect is left" "look: 0 pets, $NONE" 3
 send "ph_spawn 1"
 sees "the owner is back: so are the pet and its three hats" "look: 1 pets, $THREE"
+
+say "the Single Player round of Slender Fortress"
+BOTH='sent: pet to 1 2, hats to 1 2, effect to 1 2$' OWNER='sent: pet to 1, hats to 1, effect to 1$'
+send "ph_meet 1 2"
+sees "another round: everybody is sent the pet, its hats and their effect" "$BOTH" 25 sent
+mark; send "ph_alone 1"
+says "the round starts, with a line in the server log" '\[pets\] Single Player round: its 2 players see only their own pet$'
+sees "only the owner is sent them" "$OWNER" 25 sent
+send "ph_die 1"; sees "the owner died" "look: 0 pets, $NONE" 3
+send "ph_spawn 1"; sees "and is back with a new pet" "look: 1 pets, $THREE"
+send "ph_meet 1 2"; sleep 2
+sees "only the owner is sent the new one" "$OWNER" 25 sent
+send "ph_out 2 1"
+sees "the other one got out and is sent them" "$BOTH" 25 sent
+send "ph_out 2 0"
+sees "and in the round again is not" "$OWNER" 25 sent
+send "ph_alone 0"
+sees "the round is over: everybody is sent them" "$BOTH" 25 sent
+
+say "other pets"
 wears 1 "pet $SOLDIER" "${HATS[@]}"; asked 1
 sees "another pet has them on, on a head that moves" "look: 1 pets, $THREE"
 wears 1 "${HATS[@]}"; asked 1
@@ -225,7 +247,7 @@ sees "the dispenser is destroyed: no hat is left" "dispenser level 0, $NONE" 5
 
 errors=$(cat $SM/logs/errors_*.log 2>/dev/null | tr -d '\r' | grep -aE 'titan-api|pets_tf2|buildinghats' || true)
 [[ -z $errors ]] && ok "no error of the three plugins" || { fail "errors of the plugins"; cut -c1-220 <<<"$errors" | head -n 30; }
-smlog | grep -aE 'hats: Person|pet item: |PH (look|Person)' | sed 's/^L \([^ ]*\) - \([0-9:]*\): */\1 \2 /' | tee "$OUT/lines.txt" || true
+smlog | grep -aE 'hats: Person|pet item: |PH (look|sent|Person)|Single Player round' | sed 's/^L \([^ ]*\) - \([0-9:]*\): */\1 \2 /' | tee "$OUT/lines.txt" || true
 keep
 {
 	echo "**Mini Hats on a pet and a building** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r')): $( ((BAD)) && echo "$BAD wrong" || echo passed)"

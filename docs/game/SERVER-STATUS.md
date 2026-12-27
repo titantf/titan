@@ -53,7 +53,9 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
   (`liveCrowd` in `read.ts`; #200). titan-server sends the row again when the player goes AFK or
   comes back. A row without `afk` (an older plugin) is not away. The plugin sends `afk` only to an
   API whose bootstrap says `server.readsAfk`: an older one refuses the whole row.
-- **Nobody there.** When A2S counts no client at all, rows older than one poll are removed: those
+- **Nobody there.** One answer that counts no client at all changes nothing: a full server can say
+  0 for a moment while it changes map, and the join queue would give every seat away (#2202).
+  When the next answer says the same, the counts are 0 and rows older than one poll are removed: those
   players left without a leave event (a crash, a quick restart, a leave during a map change), and
   an empty server hibernates, so its next snapshot may be far away.
 - **Writes** are compare-and-set on `version` (poller and plugin may write at once). Plugin
@@ -143,14 +145,22 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   message. The post is noted before it is sent, so a restart never sends it twice.
 - **The host's own alerts.** `game/server/staff-alert.py` sends what only the server's machine can
   see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
-  `tf2-update.sh`) to `POST /server/staff-alert` with the server's API key, and the API posts it in
+  `tf2-update.sh`; the disk is 92% full: `health-check.sh`, #2422) to `POST /server/staff-alert` with the server's API key, and the API posts it in
   the same channel as the titan.tf bot (#1339). No game server holds the bot's token.
-- **Player calls** (#1875). `!calladmin` or `!call` in game (`titan-admin/call.sp`) goes to
+- **What the anti-cheat saw** (#2911). StAC only logs (`cfg/stac.cfg`, no bans). `stac-watch.py` reads
+  its log and sends what one player did to `POST /server/anticheat-detections`: a minute after the
+  first detection, then at most every 30 minutes. `anticheat-detections.ts` keeps one row per player
+  and server until 6 hours pass without a detection, and posts one alert for it in the same channel,
+  plus one more when another kind of detection comes in. Rows are staff only (`/admin/users/<id>`,
+  tab Moderation) and go after 12 months.
+- **Player calls** (#1875). `!calladmin` or `!call` in game (`titan-admin/call.sp`, `call_send.sp`) goes to
   `POST /server/staff-call`: the call is kept as a player report (`/admin/reports`) and posted in the
   same channel with the server, map, both players, the reason and a join link. A player waits 3
   minutes between two calls, and one player called for on one server is one alert per 10 minutes
   (`staff-call.ts`). When the alert is given up both waits end at once; when it is queued the feed
-  tries again for 15 minutes. Staff on that server read the call in chat, also while the website does not answer.
+  tries again for 15 minutes. The answer leaves within 6 seconds, before the plugin hangs up (10 s): when
+  Discord is slower the player reads "did not confirm" and the post goes on. Staff on that server read
+  the call in chat, also while the website does not answer.
 - A server that is switched off for good must be disabled in the registry; that closes its alerts.
 
 ## Presence

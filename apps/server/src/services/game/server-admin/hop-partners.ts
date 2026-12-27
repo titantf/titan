@@ -1,6 +1,7 @@
-// server-admin: partner networks in the in-game hop menu. Titan's Mann vs.
-// Machine moved to Renown (renown.tf) on 30 Nov 2026, so `!hop` lists it at
-// the bottom of the top menu and under By mode > Mann vs. Machine.
+// server-admin: partner networks in the in-game hop menu. Titan runs its own
+// Mann vs. Machine servers; `!hop` also lists our sister community Renown
+// (renown.tf) at the bottom of the top menu and under By mode > Mann vs.
+// Machine.
 //
 // HOP_PARTNERS is the one place to change: name, menu row, panel text, mode,
 // website and the partner's public server feed. The plugin only shows what
@@ -34,7 +35,7 @@ export const HOP_PARTNERS: readonly HopPartnerConfig[] = [
 		key: "renown",
 		mode: "Mann vs. Machine",
 		name: "Renown",
-		text: "Titan's Mann vs. Machine moved to Renown on 30 Nov 2026.",
+		text: "Renown is our sister community with more Mann vs. Machine servers.",
 		title: "Mann vs. Machine: play on Renown",
 		website: "renown.tf",
 	},

@@ -2,7 +2,8 @@
 //
 // The game is open in December only, by the server's clock (UTC): `start`
 // refuses outside it. A run that was started in time still counts when it ends
-// after midnight on 1 January, for the December it was started in.
+// after midnight on 1 January, for the December it was started in: on the
+// boards and in that December's campaign.
 //
 // `start` issues a run with a route the server picks (the day's own, or a
 // fresh random one). `finish` takes where the player steered and what they
@@ -114,6 +115,15 @@ function judge(
 
 const refusal = (reason: string) =>
 	reason === "expired" ? runExpired() : replayRejected(reason);
+
+/**
+ * The moment a run counts at in the campaign: now, and the last moment of its
+ * December when it was started in time and ends after midnight.
+ */
+function countsAt({ startedAt }: { startedAt: Date }, now: Date): Date {
+	const last = sleighSeason(startedAt).closesAt.getTime() - 1;
+	return new Date(Math.min(now.getTime(), last));
+}
 
 interface RunKey {
 	_id: ObjectId;
@@ -228,7 +238,7 @@ export async function finishSleigh(
 								score,
 								units: delivered,
 							},
-							{ now, session }
+							{ countsAt: countsAt(run, now), now, session }
 						)
 					: null,
 		};

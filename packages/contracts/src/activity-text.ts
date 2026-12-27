@@ -124,7 +124,7 @@ const DESCRIBE: Record<string, Describe> = {
 		text: `Won jackpot${numbered(p.round)}`,
 	}),
 	"lfg.party": (p) => ({
-		href: "/servers/parties",
+		href: "/servers#parties",
 		text: str(p.title) ? `Started a party: ${str(p.title)}` : "Started a party",
 	}),
 	"market.mysterybox": (p) => ({

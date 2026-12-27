@@ -14,6 +14,10 @@
 # Base images are pinned by tag + digest (Dependabot bumps both together;
 # Node matches .node-version, Bun matches packageManager in package.json).
 
+# Next's build cache of an earlier build, empty here. release-images.yml puts one
+# in its place with --build-context next-cache=<folder> (#991).
+FROM scratch AS next-cache
+
 FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 COPY --from=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo
@@ -46,14 +50,30 @@ ARG HYPE_BUILD=
 ARG HYPE_SOURCE=
 # 1 = next build skips its TypeScript pass (release-images.yml: the CI type check gates the deploy, #991).
 ARG NEXT_SKIP_TYPECHECK=
+# 1 = use the build cache of `next-cache`; save = also keep the new one for the
+# stage next-cache-out (release-images.yml).
+ARG NEXT_BUILD_CACHE=
 # public/build-info.json (read by GET /api/version) and the footer's
 # NEXT_PUBLIC_BUILD_* values, inlined by the build.
-RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
+# /out/next is .next as the server needs it: moved out of the standalone folder,
+# so the image holds it once and with its owner. The standalone folder also has
+# most of public/, which is copied whole below.
+RUN --mount=type=bind,from=next-cache,target=/repo/apps/web/.next/cache,rw \
+    test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
  && bun ../../scripts/build-info/write.ts web public/build-info.json --env /tmp/build-info.env \
  && . /tmp/build-info.env \
  && bun run env:generate \
  && NODE_ENV=production bun run build \
- && bun src/static-br/write.ts .next/static
+ && bun src/static-br/write.ts .next/static .next/cache/static-br \
+ && mkdir -p /out /next-cache-out \
+ && if [ "$NEXT_BUILD_CACHE" = save ]; then cp -a .next/cache/turbopack .next/cache/static-br /next-cache-out/; fi \
+ && rm -rf .next/standalone/apps/web/public \
+ && mv .next/standalone/apps/web/.next /out/next \
+ && mv .next/static /out/next/static \
+ && mkdir -p /out/next/cache
+
+FROM scratch AS next-cache-out
+COPY --from=build /next-cache-out /
 
 FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 # KEEP_ALIVE_TIMEOUT: idle keep-alive sockets outlive the edge proxy's
@@ -71,10 +91,12 @@ RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 RUN addgroup -g 10001 -S hype && adduser -u 10001 -S -G hype -H -s /sbin/nologin hype
 COPY --chown=root:root --chmod=755 docker/env-from-files.sh /usr/local/bin/env-from-files
-# Standalone server (traced node_modules incl. workspace packages), then the
-# assets `next build` leaves out of it.
+# Standalone server (traced node_modules incl. workspace packages), then its
+# .next with the scripts and styles, and public/. Next writes its incremental
+# (ISR) and image caches under .next at runtime, so that folder is the hype
+# user's: set here, as a chown in a later step stores every file twice (#991).
 COPY --from=build --chown=root:root /repo/apps/web/.next/standalone /app
-COPY --from=build --chown=root:root /repo/apps/web/.next/static /app/apps/web/.next/static
+COPY --from=build --chown=hype:hype /out/next /app/apps/web/.next
 COPY --from=build --chown=root:root /repo/apps/web/public /app/apps/web/public
 # Valve's TF2 fonts for /update are not in git (AGPL repo, Valve files): they
 # come from our FastDL, pinned by sha256 (scripts/valve-assets/manifest.json;
@@ -96,8 +118,6 @@ COPY --from=build --chown=root:root /repo/apps/web/src/node-warnings/log.ts /app
 # The launcher's release notes: /docs/help/launcher-releases lists them, and the
 # site draws its docs pages per visit (components/docs/launcher-releases.tsx).
 COPY --from=build --chown=root:root /repo/apps/desktop/release-notes /app/apps/desktop/release-notes
-# Next writes its incremental (ISR) and image caches under .next at runtime.
-RUN mkdir -p /app/apps/web/.next/cache && chown -R hype:hype /app/apps/web/.next
 WORKDIR /app/apps/web
 USER hype
 EXPOSE 3001

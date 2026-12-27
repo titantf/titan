@@ -1,10 +1,10 @@
-// One-time data step (#1747): puts the stored contracts right whose rule did
-// not fit their mode or their own words (./contract-fit-data.ts). Nothing is
+// One-time data steps (#1747, #2910): put the stored contracts right whose rule
+// did not fit their mode or their own words (./contract-fit-data.ts). Nothing is
 // deleted, progress is kept and paid rewards stay paid. A player who holds a
 // daily contract whose goal or reward changes keeps what they got
 // (`PlayerQuest.held`).
 //
-// To undo: the marker in `data_migrations` has the old and the new value of
+// To undo: a step's marker in `data_migrations` has the old and the new value of
 // every field it changed.
 import { mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -14,6 +14,7 @@ import { keepTerms } from "../progression/quest-admin";
 import { questBase } from "../progression/quest-build";
 import {
 	CONTRACT_FITS,
+	CONTRACT_FITS_RETIRED_MODES,
 	type ContractFit,
 	type FitCollection,
 	type FitRow,
@@ -24,6 +25,13 @@ type Session = mongoose.ClientSession;
 type StoredRow = FitRow & { _id: mongoose.Types.ObjectId };
 
 export const CONTRACT_FIT_MIGRATION_ID = "contracts-fit-modes-1747";
+export const RETIRED_MODES_MIGRATION_ID = "contracts-fit-modes-2910";
+
+/** Each runs once, under its own marker: a new list is a new step. */
+const STEPS: readonly { fits: readonly ContractFit[]; id: string }[] = [
+	{ fits: CONTRACT_FITS, id: CONTRACT_FIT_MIGRATION_ID },
+	{ fits: CONTRACT_FITS_RETIRED_MODES, id: RETIRED_MODES_MIGRATION_ID },
+];
 
 export interface ContractsFitted {
 	changed: {
@@ -87,18 +95,16 @@ async function stored(
 }
 
 async function runOnce(
+	step: (typeof STEPS)[number],
 	now: Date,
 	session: Session
 ): Promise<ContractsFitted | null> {
-	const ran = await markers().findOne(
-		{ _id: CONTRACT_FIT_MIGRATION_ID },
-		{ session }
-	);
+	const ran = await markers().findOne({ _id: step.id }, { session });
 	if (ran) {
 		return null;
 	}
 	const result: ContractsFitted = { changed: [], left: [] };
-	for (const fit of CONTRACT_FITS) {
+	for (const fit of step.fits) {
 		const { collection, id } = fit;
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one query at a time
 		const rows = await findRows(fit, session);
@@ -135,20 +141,16 @@ async function runOnce(
 			result.changed.push({ after, before, collection, id: String(row._id) });
 		}
 	}
-	await markers().insertOne(
-		{ _id: CONTRACT_FIT_MIGRATION_ID, at: now, ...result },
-		{ session }
-	);
+	await markers().insertOne({ _id: step.id, at: now, ...result }, { session });
 	return result;
 }
 
-/** Runs the step once; null when the marker says it already ran. */
-export async function fitContractsOnce(
-	now = new Date()
+async function runStep(
+	step: (typeof STEPS)[number],
+	now: Date
 ): Promise<ContractsFitted | null> {
 	try {
-		await ensureModeModules();
-		return await withTransaction((session) => runOnce(now, session));
+		return await withTransaction((session) => runOnce(step, now, session));
 	} catch (error) {
 		// Another replica wrote the marker first.
 		if (isDuplicateKeyError(error)) {
@@ -156,4 +158,25 @@ export async function fitContractsOnce(
 		}
 		throw error;
 	}
+}
+
+/** Runs each step once; null when the markers say they all ran already. */
+export async function fitContractsOnce(
+	now = new Date()
+): Promise<ContractsFitted | null> {
+	await ensureModeModules();
+	const done: ContractsFitted[] = [];
+	for (const step of STEPS) {
+		// biome-ignore lint/performance/noAwaitInLoops: a later step sees what an earlier one wrote
+		const result = await runStep(step, now);
+		if (result) {
+			done.push(result);
+		}
+	}
+	return done.length === 0
+		? null
+		: {
+				changed: done.flatMap((result) => result.changed),
+				left: done.flatMap((result) => result.left),
+			};
 }

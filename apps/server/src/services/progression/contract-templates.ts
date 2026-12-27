@@ -4,6 +4,7 @@
 // edited both in MySQL; without them `restockContracts` never offers a
 // contract (legacy dailyjobs.php skips contracts without tasks).
 import { DomainError } from "@hype/contracts/errors";
+import { gamemodesWithoutServer } from "@hype/contracts/game-modes";
 import {
 	ContractModel,
 	ContractTaskModel,
@@ -17,6 +18,8 @@ import { type LawFilter, parseLegacyLawParameters } from "@hype/game-contract";
 import { z } from "zod";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { PAUSED_GAMEMODE } from "../game/challenges-contracts/game-fit";
+import { assertNoGemPrices } from "../inventory/staff-items/gem-reward-guard";
 
 /** Most tasks / reward lines a contract may have (legacy ConTracker shows 4 tasks). */
 export const CONTRACT_MAX_TASKS = 10;
@@ -183,6 +186,23 @@ export function taskFilter(task: ContractTaskInput): LawFilter {
 	return parsed.filter;
 }
 
+/** A task's rule as staff save it: its modes must be ones that servers run (#2910). */
+function playedFilter(task: ContractTaskInput): LawFilter {
+	const filter = taskFilter(task);
+	const unknown = gamemodesWithoutServer(filter.gamemodes?.any).filter(
+		(mode) => mode !== PAUSED_GAMEMODE
+	);
+	if (unknown.length > 0) {
+		throw new DomainError(
+			400,
+			"UNKNOWN_GAMEMODE",
+			`Task "${task.description}": no server runs the mode ${unknown.join(", ")}.`,
+			{ unknown }
+		);
+	}
+	return filter;
+}
+
 /**
  * Replaces the contract's task templates. Runs already accepted keep their own
  * copies (rows with a `runId`), so editing never changes a run in progress.
@@ -193,7 +213,7 @@ export async function replaceContractTasks(
 	actor?: StaffActor
 ): Promise<ContractTemplatesDto> {
 	const label = await requireContract(contractId);
-	const filters = tasks.map(taskFilter);
+	const filters = tasks.map(playedFilter);
 	const moduleIds = [...new Set(tasks.map((t) => t.lawModuleId))];
 	const found = await LawModuleModel.countDocuments({
 		_id: { $in: moduleIds },
@@ -248,6 +268,7 @@ export async function replaceContractRewards(
 	}
 	const names = new Map(items.map((i) => [String(i._id), i.name || "?"]));
 	await withTransaction(async (session) => {
+		await assertNoGemPrices(itemIds, session);
 		const removed = await GameContractRewardModel.deleteMany(
 			{ contractId },
 			{ session }

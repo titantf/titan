@@ -5,6 +5,7 @@
 import type { StatisticsData } from "@hype/contracts/stats";
 import { ProfileModel, StatisticsSnapshotModel } from "@hype/db";
 
+import { inTurn } from "../../lib/in-turn";
 import { STATS_TIME_ZONE } from "./formulas";
 import { overview } from "./statistics-overview";
 import { chat, games, players } from "./statistics-series";
@@ -18,13 +19,17 @@ export const STATISTICS_KEY = "statistics";
  */
 export const STATISTICS_TIME_ZONE = STATS_TIME_ZONE;
 
+/**
+ * The whole page, one section and one whole-collection read after another: all
+ * at once they were ten full reads in the same second, up to 14 s each (#3041).
+ */
 export async function computeStatistics(): Promise<StatisticsData> {
-	const [o, g, s, p, c] = await Promise.all([
-		overview(),
-		games(),
-		servers(),
-		players(),
-		chat(),
+	const [o, g, s, p, c] = await inTurn([
+		overview,
+		games,
+		servers,
+		players,
+		chat,
 	]);
 	return { chat: c, games: g, overview: o, players: p, servers: s };
 }

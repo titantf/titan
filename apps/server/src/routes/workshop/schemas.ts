@@ -26,6 +26,7 @@ export const actorOf = (c: AppContext): Actor => {
 	const user = currentUser(c);
 	return {
 		id: user.id,
+		name: c.get("profile")?.name || user.name,
 		role: user.role ?? "user",
 		steamId: (user.steamId as string | undefined) ?? null,
 	};

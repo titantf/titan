@@ -2,20 +2,12 @@
 
 import type { MapMode, MapModeCount } from "@hype/contracts/maps";
 import { MAP_SEARCH_MAX } from "@hype/contracts/maps-limits";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "@hype/ui/components/input-group";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
-import { Num } from "@/components/core/num";
+import { FilterChip } from "@/components/site/filter-chip";
 import { PhoneFilters } from "@/components/site/phone-filters";
 import { RememberedReset } from "@/components/site/remembered-list";
+import { SearchField, useTypedSearch } from "@/components/site/search-field";
 import { countLabel } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
@@ -28,116 +20,23 @@ export type ListNavigate = (
 	options?: { replace?: boolean }
 ) => void;
 
-const SEARCH_DELAY_MS = 350;
-
 /**
  * Search box: the list follows as you type (after a short pause) and on
- * Enter. Keeps the typed text when the URL catches up, and takes the URL's
- * text when it changes from outside (Clear filters, Back).
+ * Enter.
  */
 function SearchBox({ q, navigate }: { q: string; navigate: ListNavigate }) {
-	const [text, setText] = useState(q);
-	const sent = useRef(q);
-
-	useEffect(() => {
-		if (q !== sent.current) {
-			sent.current = q;
-			setText(q);
-		}
-	}, [q]);
-
-	useEffect(() => {
-		const next = text.trim();
-		if (next === sent.current) {
-			return;
-		}
-		const timer = setTimeout(() => {
-			sent.current = next;
-			navigate({ q: next }, { replace: true });
-		}, SEARCH_DELAY_MS);
-		return () => clearTimeout(timer);
-	}, [text, navigate]);
-
-	const submit = (value: string) => {
-		const next = value.trim();
-		sent.current = next;
-		navigate({ q: next }, { replace: true });
-	};
-
+	const typed = useTypedSearch(q, (next) =>
+		navigate({ q: next }, { replace: true })
+	);
 	return (
 		<search className="min-w-0 flex-1 sm:max-w-md">
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					submit(text);
-				}}
-			>
-				<label className="sr-only" htmlFor="map-search">
-					Search maps
-				</label>
-				<InputGroup className="h-9">
-					<InputGroupAddon>
-						<SearchIcon aria-hidden="true" />
-					</InputGroupAddon>
-					<InputGroupInput
-						autoComplete="off"
-						enterKeyHint="search"
-						id="map-search"
-						maxLength={MAP_SEARCH_MAX}
-						onChange={(event) => setText(event.target.value)}
-						placeholder="Search by name or creator"
-						spellCheck={false}
-						value={text}
-					/>
-					{text ? (
-						<InputGroupAddon align="inline-end">
-							<InputGroupButton
-								aria-label="Clear search"
-								onClick={() => {
-									setText("");
-									submit("");
-								}}
-								size="icon-xs"
-							>
-								<XIcon />
-							</InputGroupButton>
-						</InputGroupAddon>
-					) : null}
-				</InputGroup>
-			</form>
+			<SearchField
+				{...typed}
+				label="Search maps"
+				maxLength={MAP_SEARCH_MAX}
+				placeholder="Search by name or creator"
+			/>
 		</search>
-	);
-}
-
-function ModeFilterChip({
-	active,
-	count,
-	label,
-	onClick,
-}: {
-	active: boolean;
-	count: number;
-	label: string;
-	onClick: () => void;
-}) {
-	return (
-		<button
-			aria-label={`${label}, ${countLabel(count, "map")}`}
-			aria-pressed={active}
-			className={cn(
-				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
-				active
-					? "bg-brand text-brand-foreground"
-					: "bg-muted text-foreground hover:bg-tint-strong"
-			)}
-			onClick={onClick}
-			type="button"
-		>
-			{label}{" "}
-			<span className="tabular-nums opacity-80">
-				<Num value={count} />
-			</span>
-		</button>
 	);
 }
 
@@ -157,27 +56,32 @@ export function MapToolbar({
 	navigate: ListNavigate;
 }) {
 	const chips = chipModes(modes, state.mode);
+	const all = countAll(modes);
 	const pick = (mode: MapMode | null) => navigate({ mode });
 	const hasChips = chips.length > 1 || state.mode !== null;
 	const modeChips = (
 		<fieldset
 			aria-label="Filter by mode"
-			className="flex min-w-0 flex-wrap gap-2"
+			className="flex min-w-0 flex-wrap gap-1.5"
 		>
-			<ModeFilterChip
-				active={state.mode === null}
-				count={countAll(modes)}
-				label="All modes"
+			<FilterChip
+				aria-label={`All modes, ${countLabel(all, "map")}`}
+				count={all}
 				onClick={() => pick(null)}
-			/>
+				pressed={state.mode === null}
+			>
+				All modes
+			</FilterChip>
 			{chips.map((chip) => (
-				<ModeFilterChip
-					active={state.mode === chip.mode}
+				<FilterChip
+					aria-label={`${MODE_LABEL[chip.mode]}, ${countLabel(chip.count, "map")}`}
 					count={chip.count}
 					key={chip.mode}
-					label={MODE_LABEL[chip.mode]}
 					onClick={() => pick(state.mode === chip.mode ? null : chip.mode)}
-				/>
+					pressed={state.mode === chip.mode}
+				>
+					{MODE_LABEL[chip.mode]}
+				</FilterChip>
 			))}
 		</fieldset>
 	);
@@ -209,7 +113,7 @@ export function MapSortSelect({
 	navigate: ListNavigate;
 }) {
 	return (
-		<div className="flex items-center gap-2 max-sm:w-full">
+		<div className="flex items-center gap-2 max-sm:w-full max-[19rem]:flex-wrap">
 			<label
 				className="shrink-0 text-muted-foreground text-sm"
 				htmlFor="map-sort"
@@ -217,7 +121,7 @@ export function MapSortSelect({
 				Sort by
 			</label>
 			<OptionSelect
-				className="h-9 w-full min-w-0 sm:w-60"
+				className="w-full min-w-0 sm:w-60"
 				id="map-sort"
 				onValueChange={(next) =>
 					navigate({ sort: next as MapListState["sort"] })

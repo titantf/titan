@@ -30,7 +30,6 @@ const {
 	HeartbeatPingModel,
 	HeartbeatPlayerModel,
 	HeartbeatSeedModel,
-	LfgPartyModel,
 	mongoose,
 	RconCommandModel,
 	ServerStatDailyModel,
@@ -179,13 +178,9 @@ describe("ephemeral collections expire", () => {
 			?.expireAfterSeconds;
 	};
 
-	test("seeds, RCON commands and LFG parties have TTL indexes", async () => {
-		await LfgPartyModel.createCollection();
-		await LfgPartyModel.syncIndexes();
+	test("seeds and RCON commands have TTL indexes", async () => {
 		expect(await ttlOf(HeartbeatSeedModel)).toBe(EPHEMERAL_RETENTION_SECONDS);
 		expect(await ttlOf(RconCommandModel)).toBe(EPHEMERAL_RETENTION_SECONDS);
-		// Parties are listed for 6 h; purged after a day.
-		expect(await ttlOf(LfgPartyModel)).toBe(86_400);
 	});
 
 	test("heartbeat players expire after an hour, pings after 7 days", async () => {

@@ -394,9 +394,9 @@ describe("titan-api r4 fixes (source pins)", () => {
 		expect(body("Notices_Dispatch")).toContain(
 			"Notices_First(eventId, kind, steamid, about)"
 		);
-		// Two challenges finished by one event are two notices (#1516).
+		// Two challenges or daily contracts of one event are two notices (#1516).
 		expect(body("Notices_First")).toContain('"%s|%s|%s|%s"');
-		expect(body("Notices_About")).toContain('"userChallengeId"');
+		expect(body("Notices_About")).toContain('Id", "playerQuestId", "runId"');
 	});
 
 	test("the heartbeat reports the outbox health the contract expects (observability)", async () => {

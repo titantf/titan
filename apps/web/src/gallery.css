@@ -73,6 +73,14 @@
 		background-blend-mode: var(--gallery-blend), normal;
 		animation: gallery-title-drift 90s linear infinite;
 	}
+	/* A phone draws the letters small: a copy of 62 KB instead of 273 (#2617). */
+	@media (max-width: 639.98px) {
+		.gallery-title[data-montage] {
+			background-image:
+				linear-gradient(var(--gallery-wash), var(--gallery-wash)),
+				var(--montage-small);
+		}
+	}
 	.gallery-title[data-montage]:hover {
 		animation-play-state: paused;
 	}

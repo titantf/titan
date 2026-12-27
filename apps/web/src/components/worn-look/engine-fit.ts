@@ -10,14 +10,14 @@ import {
 	type PerspectiveCamera,
 	Vector3,
 } from "three";
+import { effectRoom } from "./effect-room";
 import { isMesh } from "./engine-materials";
+import { type AttachedEffect, FEET, HEAD } from "./look";
 
 /** Room around the turning figure, as a share of the picture (10%). */
 const FIT_MARGIN = 1.1;
 /** Moments of an animated clip that the framing measures. */
 const CLIP_SAMPLES = 6;
-/** Room above the head for an unusual effect, in model units. */
-const EFFECT_ROOM = 0.32;
 /** Lower than this share of its width, a figure is only its edge from the
  * side: the Control Point pet. */
 const FLAT = 0.2;
@@ -91,13 +91,14 @@ function isShown(o: Object3D): boolean {
  * Measures the figure (class model, weapon, hats, cosmetics) as posed at a
  * few moments of its clip, around the group's turn axis. For each height
  * band only the point furthest from the axis matters, so the points are
- * kept per centimetre of height.
+ * kept per centimetre of height. `room` is what a worn effect needs above it
+ * (effect-room.ts), 0 without one.
  */
 export function measureSweep(
 	group: Group,
 	moveTo: (time: number) => void,
 	duration: number,
-	effect: boolean
+	room: number
 ): Sweep | null {
 	const bands = new Map<number, number>();
 	const v = new Vector3();
@@ -140,10 +141,8 @@ export function measureSweep(
 	const points = [...bands].map(([band, r]) => ({ r, y: band / 100 }));
 	const reach = Math.max(...points.map((p) => p.r));
 	const flat = maxY - minY < FLAT * 2 * reach;
-	if (effect) {
-		maxY += EFFECT_ROOM;
-	}
-	if (effect) {
+	if (room > 0) {
+		maxY += room;
 		points.push({ r: 0, y: maxY });
 	}
 	return {
@@ -173,6 +172,35 @@ export function withFeetEffect(sweep: Sweep): Sweep {
 		points,
 		reach: Math.max(sweep.reach, FEET_EFFECT.reach),
 	};
+}
+
+/** The sweep with room above the head, as a worn hat's effect has. */
+function withHeadRoom(sweep: Sweep, room: number): Sweep {
+	const heights = sweep.points.map((p) => p.y);
+	const top = Math.max(...heights) + room;
+	return {
+		...sweep,
+		centerY: (Math.min(...heights) + top) / 2,
+		points: [...sweep.points, { r: 0, y: top }],
+	};
+}
+
+/**
+ * The sweep with the room its effects need: they can change while the figure
+ * stays on screen, so this starts from the figure alone each time.
+ */
+export function withEffects(
+	sweep: Sweep,
+	effects: readonly AttachedEffect[] = []
+): Sweep {
+	const rooms = effects
+		.filter((effect) => effect.attachment === HEAD)
+		.map((effect) => effectRoom(effect.id));
+	const headed =
+		rooms.length > 0 ? withHeadRoom(sweep, Math.max(...rooms)) : sweep;
+	return effects.some((effect) => effect.attachment === FEET)
+		? withFeetEffect(headed)
+		: headed;
 }
 
 /** Stands the camera back on the view axis, level with the figure's middle, or

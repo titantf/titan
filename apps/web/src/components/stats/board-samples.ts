@@ -2,6 +2,7 @@
  * Layout samples for the loading screen of each leaderboard (see samples.ts):
  * only their shapes are measured, none of it is ever shown to anyone.
  */
+import type { PetsLeaderboard } from "@hype/contracts/pets/boards";
 import {
 	PLAYER_REGIONS,
 	type PlayerRegion,
@@ -110,6 +111,20 @@ export const LOADING_RICHEST: RichestRow[] = LOADING_ROWS.map(
 		totalCents: SOME_CENTS,
 	})
 );
+
+export const LOADING_PETS: PetsLeaderboard = {
+	computedAt: DATE,
+	level: LOADING_ROWS.map(({ player, rank }) => ({
+		level: 10,
+		pet: { name: "", rarity: "Rare", speciesName: "Seal", unusual: null },
+		player,
+		rank,
+		xp: SOME,
+	})),
+	rarest: [],
+	species: [],
+	speciesTotal: 0,
+};
 
 export const LOADING_TITLES: TitlesBoardRow[] = LOADING_ROWS.map(
 	({ player, rank }) => ({

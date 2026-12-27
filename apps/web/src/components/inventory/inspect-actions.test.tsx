@@ -47,6 +47,7 @@ const HOLDER: InspectResult["owner"] = {
 	maxSlots: 0,
 	name: "Scout",
 	privateInventory: false,
+	privateProfile: false,
 	steamId: "76561190000000000",
 };
 const MEDAL: InventoryRow = {

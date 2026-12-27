@@ -38,6 +38,7 @@ const BUDGET_KEYS = [
 	"creditsOutCents",
 	"creditsSpentCents",
 	"gemsOut",
+	"gemsSpent",
 	"itemsDestroyed",
 	"itemsOut",
 	"levelUps",

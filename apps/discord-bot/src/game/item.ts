@@ -6,7 +6,7 @@ import type { PanelBlock } from "../cards/panel";
 import type { Figure } from "../cards/parts";
 import type { Command, CommandContext } from "../context";
 import { escapeText, notice, option } from "../interaction";
-import { credits, joinedLines, num } from "../text";
+import { credits, cutText, joinedLines, num } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Found = Extract<ItemLookup, { status: "ok" }>;
@@ -107,7 +107,7 @@ export const itemCommand =
 	(ctx: CommandContext, mode: keyof typeof MODES): Command =>
 	async (i) => {
 		const raw = option(i, "name");
-		const query = typeof raw === "string" ? raw.trim().slice(0, QUERY_MAX) : "";
+		const query = typeof raw === "string" ? cutText(raw.trim(), QUERY_MAX) : "";
 		if (!query) {
 			return notice("Tell me which item: give its name.");
 		}

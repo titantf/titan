@@ -254,6 +254,71 @@ Result:
 }
 ```
 
+### `admin.comms`
+
+Staff muted or gagged a player on this server, or anyone lifted it (a silence is one of each). It holds on every official server until `minutes` after the event, and replaces the one that runs; `minutes: 0` lifts it. One from a player vote or the server console stays on its server and is not sent. `until` is the end, or `null` when nothing runs (lifted, or over before the event arrived).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | server | 1 | 300/min per server | 400 d | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "gag",
+        "mute"
+      ]
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080
+    },
+    "targetSteamId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "minutes",
+    "targetSteamId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "until": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "until"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### `admin.ip.ban`
 
 In-game IP ban by the event's player (`sm_banip` with an address that is not exactly one connected player; a connected player gets `admin.ban {withIp}`). Needs the ban right on every server (an IP ban reaches them all; `OUTSIDE_STAFF_SCOPE` for staff limited to some), a session of at least 2 min and at most 10 IP bans per actor and hour. Capped to 7 days like `admin.ban`. Writes an `IpBan`; the staff log and Discord name it by id, never by address.
@@ -1347,6 +1412,49 @@ Hot paths: none
   "required": [
     "active",
     "banned"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Section `comms` (private)
+
+Until when staff muted or gagged the player, on any official server. `titan-admin` applies it at join and on every update, and ends it by itself at that time. Any server that is not official always reads `null` twice.
+
+Hot paths: none
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "gagUntil": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "muteUntil": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "gagUntil",
+    "muteUntil"
   ],
   "additionalProperties": false
 }

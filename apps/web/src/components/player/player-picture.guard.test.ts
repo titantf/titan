@@ -46,16 +46,10 @@ const NO_FLAIR_ALLOWED: Record<string, string> = {
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/app/connect/authorize/consent-form.tsx":
 		"what an app is about to receive: the picture file alone, without flair",
-	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
-	"apps/web/src/components/admin/people/player-header.tsx": "staff tool",
-	"apps/web/src/components/admin/search/admin-search-results.tsx": "staff tool",
-	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":
 		"the spinning strip: square pictures, the winner's burn when it stops",
 	"apps/web/src/components/core/search-result.tsx":
 		"the picture of an item, map or event found; a player found uses PlayerPicture",
-	"apps/web/src/components/staff-profile/staff-actions.tsx":
-		"staff tool: who each action in a staff member's Staff view was on",
 	"apps/web/src/lib/og/detail-art.tsx":
 		"the detail share card image: satori draws a plain <img>, not components",
 	"apps/web/src/lib/og/detail-card.tsx":
@@ -68,6 +62,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 const NO_LEVEL_ALLOWED: Record<string, string> = {
 	"apps/desktop/src/components/chat-author.tsx":
 		"the launcher's one picture; its rows put their own LevelChip by the name",
+	"apps/web/src/app/(site)/party/[code]/page.tsx":
+		"the invite's party: a stack of faces with no names beside them",
 	"apps/web/src/components/casino/poker/poker-seat.tsx":
 		"a bot or a guest of the practice table has no account and no level; players use UserChip",
 	"apps/web/src/components/challenges/past-weeks.tsx":
@@ -84,6 +80,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"a preview of flair on your own card, or on a made-up player",
 	"apps/web/src/components/guilds-hq/parts.tsx":
 		"only the face; the rows that use it put the level beside the name",
+	"apps/web/src/components/hunt/hunt-prize.tsx":
+		"the winner's bigger picture, given to PlayerCell, which shows the level",
 	"apps/web/src/components/servers/play/live-now.tsx":
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
@@ -94,6 +92,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"stands in for a wanted player's head; the name beside it has the level",
 	"apps/web/src/components/theme-designer/preview-popover.tsx":
 		"the made-up player a signed-out visitor tries a design on has no level",
+	"packages/site/src/components/servers/party/party-bar.tsx":
+		"three tiny faces on the bar, decorative; the window has names and levels",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };

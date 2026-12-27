@@ -22,6 +22,7 @@
 
 import { FAIL_CHANCE_MAX } from "./item-fail-chance";
 import { priceOnSale } from "./sale-price";
+import { SHOP_CURRENCY_PRICE_MAX } from "./shop-currency";
 
 export * from "./staff-item-kinds";
 
@@ -46,6 +47,10 @@ export type StaffItemFieldType =
 
 /** The editable values of a store item, exactly as stored. */
 export interface StaffItemValues {
+	/** What the shop charges for it (./shop-currency). */
+	currency: string;
+	/** Its price in gems; `price` is 0 then. */
+	currencyPrice: number;
 	description: string;
 	/** Percent of the uses that fail; 0 never fails (./item-fail-chance). */
 	failChance: number;
@@ -239,6 +244,28 @@ export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 	},
 	{
 		group: "shop",
+		help: "What players pay with. Sales and vouchers only count for credits.",
+		key: "currency",
+		label: "Currency",
+		max: 16,
+		minRole: "root",
+		needsReason: true,
+		ownedConfirm: false,
+		type: "choice",
+	},
+	{
+		group: "shop",
+		help: "The price in gems. 0 keeps it out of the shop.",
+		key: "currencyPrice",
+		label: "Price in gems",
+		max: SHOP_CURRENCY_PRICE_MAX,
+		minRole: "root",
+		needsReason: true,
+		ownedConfirm: false,
+		type: "integer",
+	},
+	{
+		group: "shop",
 		help: "Discount in percent. Gift cards and EXP packs ignore it.",
 		key: "sale",
 		label: "Sale",
@@ -370,6 +397,8 @@ export const STAFF_ITEM_GROUPS: readonly {
  * give its copies. Only the owner role turns one of the three off (#530).
  */
 export const STAFF_ITEM_DEFAULTS: StaffItemValues = {
+	currency: "credits",
+	currencyPrice: 0,
 	description: "",
 	failChance: 0,
 	featured: false,

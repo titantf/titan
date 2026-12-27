@@ -49,11 +49,13 @@ import {
 	useSettings,
 } from "../lib/queries";
 import { setSeasonalEffects, useSeasonalEffects } from "../lib/season-effects";
+import { SETTING_MARKS } from "../lib/setting-dates";
 import { SETTINGS, type SettingKey } from "../lib/settings-index";
 import { errorMessage, pickFolder } from "../lib/tauri";
 import type { PcSetting } from "../lib/types";
 import { updateDescription, useUpdateStatus } from "../lib/updates";
 import { useChatPrefix } from "../lib/use-chat-prefix";
+import { useAbsentRows } from "../lib/use-new-settings";
 
 /**
  * One column up to 64rem of page width; beyond it Game to Notifications sit on
@@ -95,6 +97,7 @@ export function SettingsPage() {
 	const notices = useNoticeSettings();
 	const here = noticesHere(portable, s?.windowsNotifications);
 	const chatPrefix = useChatPrefix();
+	useAbsentRows(SETTING_MARKS);
 	const search = useShownSearch({
 		here,
 		notices,
@@ -133,7 +136,9 @@ export function SettingsPage() {
 			<PageBody className="grid @5xl:grid-cols-2 content-start gap-x-12">
 				{search.results}
 				<section aria-labelledby="settings-game" hidden={search.searching}>
-					<SectionTitle id="settings-game">Game</SectionTitle>
+					<SectionTitle group="Game" id="settings-game">
+						Game
+					</SectionTitle>
 					<Row
 						description={<FolderNote game={g} problem={game.error} />}
 						setting="tf2-folder"
@@ -218,7 +223,11 @@ export function SettingsPage() {
 					<Separator />
 					<ChatPrefixRow {...chatPrefix} />
 
-					<SectionTitle className="mt-6" id="settings-content">
+					<SectionTitle
+						className="mt-6"
+						group="Downloads"
+						id="settings-content"
+					>
 						Downloads
 					</SectionTitle>
 					<Row
@@ -261,7 +270,11 @@ export function SettingsPage() {
 					/>
 				</section>
 				<section aria-labelledby="settings-app" hidden={search.searching}>
-					<SectionTitle className="@5xl:mt-0 mt-6" id="settings-app">
+					<SectionTitle
+						className="@5xl:mt-0 mt-6"
+						group="App"
+						id="settings-app"
+					>
 						App
 					</SectionTitle>
 					<Row

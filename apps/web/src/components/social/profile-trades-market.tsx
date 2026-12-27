@@ -96,6 +96,7 @@ function AskedPrice({ listing }: { listing: Listing }) {
 		<>
 			<CreditsIcon className="size-5 scale-100" />
 			<span className="truncate">{formatCredits(listing.price)}</span>
+			<span className="sr-only"> credits</span>
 		</>
 	);
 }
@@ -239,7 +240,12 @@ function TradeLine({ trade }: { trade: ProfileTrade }) {
 				href={itemPage(item)}
 				prefetch={false}
 			>
-				<ItemTile item={item} size={44} tooltip={false} />
+				<ItemTile
+					beside="name and quality"
+					item={item}
+					size={44}
+					tooltip={false}
+				/>
 				<span className="min-w-0">
 					<span className="line-clamp-2 font-medium text-sm">
 						{item ? (

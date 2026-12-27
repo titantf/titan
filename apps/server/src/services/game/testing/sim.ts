@@ -153,8 +153,10 @@ export class SimServer {
 	): OutboxRow {
 		const seq = this.state.nextSeq;
 		this.state.nextSeq += 1;
-		// Server-scoped rows chain per type (as titan-api does since outbox v2).
-		const chainKey = steamId ?? `#${type}`;
+		// Server-scoped rows chain per type (as titan-api does since outbox v2);
+		// the end of an MvM mission shares the chain of its waves.
+		const chainKey =
+			steamId ?? `#${type === "mvm.mission.complete" ? "mvm.wave" : type}`;
 		const row: OutboxRow = {
 			attempts: 0,
 			immediate: options.immediate ?? false,

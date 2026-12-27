@@ -89,6 +89,7 @@ const overviewResponse = z.object({
 			balance: z.number(),
 			country: z.string(),
 			name: z.string(),
+			steamId: z.string(),
 			userId: z.string(),
 		})
 	),

@@ -48,3 +48,21 @@ export function seasonalCountdown(
 	}
 	return days === 1 ? `${verb} tomorrow` : `${verb} in ${days} days`;
 }
+
+/**
+ * When what the page says of these events changes next: one starts or ends, or
+ * the next UTC day begins.
+ */
+export function nextSeasonalChange(
+	events: readonly Dates[],
+	now: number
+): number {
+	const nextDay = (Math.floor(now / DAY_MS) + 1) * DAY_MS;
+	const turns = events
+		.flatMap(({ endsAt, startsAt }) => [
+			Date.parse(startsAt),
+			Date.parse(endsAt),
+		])
+		.filter((at) => at > now);
+	return Math.min(nextDay, ...turns);
+}

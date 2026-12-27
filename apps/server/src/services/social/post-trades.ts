@@ -24,15 +24,13 @@ import type { PostLean } from "../market/trade-post-views";
 import type { StoredWant } from "../tf2/trading/listings/present-listing";
 import { isObjectIdString } from "./ids";
 import { groupTiles, type PostItem, tile } from "./post-items";
-import { fmt, price } from "./post-words";
+import { fmt, price, TRADE_BOARDS } from "./post-words";
 import type { NamedThing } from "./system-posts";
 
 /** Trades one post shows, the newest first; its headline has the number. */
 const TRADES_SHOWN = 3;
 /** Things a side shows; the rest are counted. */
 const SIDE_SHOWN = 5;
-
-const BOARDS = { tf2: "/outpost", titan: "/market/posts" } as const;
 
 /** One thing of a trade: an item of titan, a TF2 item, or words. */
 export interface TradeThing {
@@ -123,7 +121,7 @@ const NOTHING: TradeSide = { list: [], more: 0 };
 const goneTrade = ({ id, tf2 }: TradeRef): PostTrade => ({
 	closed: true,
 	has: NOTHING,
-	href: tf2 ? BOARDS.tf2 : BOARDS.titan,
+	href: tf2 ? TRADE_BOARDS.tf2 : TRADE_BOARDS.titan,
 	id,
 	wants: NOTHING,
 });
@@ -145,7 +143,7 @@ function copyTile(
 	const page =
 		copy?.serial && itemTargetHref({ place: "copy", ref: String(copy.serial) });
 	if (copy && hidesItem(copy.wrap)) {
-		return tile(PRESENT, page || `${BOARDS.titan}/${id}`);
+		return tile(PRESENT, page || `/market/posts/${id}`);
 	}
 	const item = definitions.get(String(itemId));
 	// A copy that is gone may have been a present; the post named the others.
@@ -206,7 +204,7 @@ function titanTrade(
 			],
 			trade.has.length - tiles.length
 		),
-		href: `${BOARDS.titan}/${ref.id}`,
+		href: `/market/posts/${ref.id}`,
 		id: ref.id,
 		wants: sideOf(trade.wants.flatMap((want) => wantedThing(want, lookup))),
 	};
@@ -271,7 +269,7 @@ function tf2Trade(trade: Tf2Trade, ref: TradeRef): PostTrade {
 				one ? [tf2Thing(one, others.length + 1)] : []
 			)
 		),
-		href: `${BOARDS.tf2}/${ref.id}`,
+		href: `${TRADE_BOARDS.tf2}/${ref.id}`,
 		id: ref.id,
 		wants: sideOf((wants as StoredWant[]).map(tf2Want)),
 	};

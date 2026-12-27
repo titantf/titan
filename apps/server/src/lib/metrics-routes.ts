@@ -87,6 +87,17 @@ function collectLive() {
 	setGauge("hype_live_streams", live.streams);
 }
 
+function collectMemory() {
+	const { external, heapUsed, rss } = process.memoryUsage();
+	for (const [kind, bytes] of Object.entries({
+		external,
+		heap: heapUsed,
+		rss,
+	})) {
+		setGauge("hype_process_memory_bytes", bytes, { kind });
+	}
+}
+
 /** Register GET /metrics (before the request logger: no wide event per scrape). */
 // biome-ignore lint/suspicious/noExplicitAny: any Hono env
 export function metricsRoute(app: Hono<any, any, any>) {
@@ -98,6 +109,7 @@ export function metricsRoute(app: Hono<any, any, any>) {
 			collectJobs,
 			collectRevWatcher,
 			collectLive,
+			collectMemory,
 		]);
 		return c.body(body, 200, {
 			"cache-control": "no-store",

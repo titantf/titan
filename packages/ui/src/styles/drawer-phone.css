@@ -20,7 +20,7 @@
 	   can only move inside its own row; a part that scrolls on its own (an
 	   `overflow-y-auto` list) shrinks to fit instead. It has no top or
 	   bottom padding so the pinned parts sit flush with its edges. */
-	@media (max-width: 767.98px) {
+	@media (max-width: 47.99875rem) {
 		.drawer-on-phone {
 			top: auto !important;
 			right: var(--sheet-gap) !important;
@@ -45,10 +45,38 @@
 		}
 		.drawer-on-phone[data-starting-style],
 		.drawer-on-phone[data-ending-style] {
-			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
+			transform: translateY(
+				calc(100% + var(--sheet-kb, 0px) + var(--sheet-gap-bottom))
+			);
 		}
 		.drawer-on-phone[data-ending-style] {
 			transition-duration: var(--panel-close-dur);
+		}
+		/* A sheet from the bottom (sheet.tsx) moves like the drawers: it slides
+		   in from below, and a pulled one goes on down from the finger. */
+		.motion-sheet[data-side="bottom"] {
+			transition:
+				transform var(--panel-open-dur) var(--panel-ease),
+				translate var(--panel-open-dur) var(--panel-ease),
+				opacity var(--panel-open-dur) var(--panel-ease);
+		}
+		.motion-sheet[data-side="bottom"][data-starting-style],
+		.motion-sheet[data-side="bottom"][data-ending-style] {
+			opacity: 1 !important;
+			transform: translateY(
+				calc(100% + var(--sheet-kb, 0px) + var(--sheet-gap-bottom))
+			);
+			translate: none !important;
+		}
+		.motion-sheet[data-side="bottom"][data-ending-style] {
+			transition-duration: var(--panel-close-dur);
+		}
+		/* The keyboard is up (drawer-grip.tsx): the drawer stands on it and may
+		   take the room that is left, so what a search finds shows (#2887). It
+		   covers the home indicator, so only the gap stays. */
+		:is(.drawer-on-phone, .motion-sheet[data-side="bottom"])[data-keyboard] {
+			bottom: calc(var(--sheet-kb, 0px) + var(--sheet-gap)) !important;
+			max-height: calc(var(--sheet-room) - var(--sheet-gap)) !important;
 		}
 		/* Only the top drawer shows (#1867): one with another window open over
 		   it waits below the screen, and comes back when that one closes. It
@@ -73,7 +101,8 @@
 			display: none;
 		}
 		/* A pull on the header moves the drawer, not the page. */
-		.drawer-on-phone [data-slot$="-header"] {
+		.drawer-on-phone [data-slot$="-header"],
+		.motion-sheet[data-side="bottom"] > [data-slot$="-header"] {
 			touch-action: none;
 		}
 		/* The handle: pinned on top, the full width, on the drawer's colour,
@@ -89,11 +118,16 @@
 			margin-bottom: 0 !important;
 			background-color: inherit;
 		}
+		/* A form often holds the whole dialog, header and footer too: they are
+		   pinned there as well (#2635). */
+		.drawer-on-phone > form {
+			background-color: inherit;
+		}
 		/* The header stays under the handle while the content scrolls. Two
 		   side shadows fill the drawer's side padding, so nothing shows
 		   beside it as content slides under. A header with its own colour
 		   keeps it. */
-		.drawer-on-phone > [data-slot$="-header"] {
+		:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-header"] {
 			position: sticky;
 			top: 0;
 			z-index: 11;
@@ -104,7 +138,8 @@
 				1rem 0 0 var(--popover);
 		}
 		/* The handle, where there is one, is the drawer's first part. */
-		.drawer-on-phone > .drawer-grip ~ [data-slot$="-header"] {
+		.drawer-on-phone > .drawer-grip ~ [data-slot$="-header"],
+		.drawer-on-phone > .drawer-grip ~ form > [data-slot$="-header"] {
 			top: 1.5rem;
 		}
 		/* At the top of the content nothing is under the header, so it has no
@@ -112,24 +147,32 @@
 		   out over it whole (#2005). drawer-grip.tsx sets `data-scrolled`. */
 		.drawer-on-phone:not([data-scrolled])
 			> .drawer-grip
-			~ [data-slot$="-header"] {
+			~ [data-slot$="-header"],
+		.drawer-on-phone:not([data-scrolled])
+			> .drawer-grip
+			~ form
+			> [data-slot$="-header"] {
 			background-color: transparent;
 			box-shadow: none;
 		}
 		/* A phone on its side: half the screen is about 195px, so the header
 		   scrolls away with the content instead of keeping most of it. */
 		@media (max-height: 500px) {
-			.drawer-on-phone > [data-slot$="-header"] {
+			:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-header"] {
 				position: static;
 			}
 		}
 		/* The footer (the action buttons) is pinned to the bottom edge, under
 		   the rounded corners, on a solid colour (the footer's own tint is
 		   see-through, which would show the content passing under it). */
-		.drawer-on-phone:has(> [data-slot$="-footer"], [data-drawer-footer]) {
+		.drawer-on-phone:has(
+			> [data-slot$="-footer"],
+			> form > [data-slot$="-footer"],
+			[data-drawer-footer]
+		) {
 			padding-bottom: 0 !important;
 		}
-		.drawer-on-phone > [data-slot$="-footer"] {
+		:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-footer"] {
 			position: sticky;
 			bottom: 0;
 			z-index: 11;
@@ -138,8 +181,8 @@
 			margin-bottom: 0 !important;
 			border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
 		}
-		.drawer-on-phone > [data-slot="dialog-footer"],
-		.drawer-on-phone > [data-slot="alert-dialog-footer"] {
+		:is(.drawer-on-phone, .drawer-on-phone > form)
+			> :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
 			background-color: color-mix(
 				in oklab,
 				var(--muted) 50%,
@@ -154,7 +197,11 @@
 		.drawer-on-phone {
 			--sf-on-t: 0 !important;
 		}
-		.drawer-on-phone:has(> [data-slot$="-footer"], [data-drawer-footer]) {
+		.drawer-on-phone:has(
+			> [data-slot$="-footer"],
+			> form > [data-slot$="-footer"],
+			[data-drawer-footer]
+		) {
 			--sf-on-b: 0 !important;
 		}
 	}
@@ -162,7 +209,7 @@
 	   turns it off (`overflow-hidden`, with its own scrolling parts inside)
 	   gets no fade on its box, even while something inside (confetti) runs
 	   past its edge. */
-	@media (min-width: 768px) {
+	@media (min-width: 48rem) {
 		.drawer-on-phone:not([class*="overflow-y-auto"], [class*="overflow-auto"]) {
 			--sf-on-t: 0 !important;
 			--sf-on-b: 0 !important;

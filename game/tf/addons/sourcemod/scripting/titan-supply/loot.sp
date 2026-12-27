@@ -14,6 +14,9 @@
 #define LOOT_MEDAL_CAP_PAUSE 300.0
 /** No answer for a picked-up item or fragment by then: say that it is saved. */
 #define LOOT_SLOW_SECONDS 5.0
+/** Every this many seconds: is the player who found something in the game by now? */
+#define LOOT_LOADING_TICK 5.0
+#define LOOT_RESULT_BYTES 2048
 
 /** XP and medals of the answer being read, shown one frame later (Loot_FrameMedalXp). */
 static int g_iLootMedalNewXp[MAXPLAYERS + 1];
@@ -344,6 +347,61 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		return;
 	}
+	if (!IsClientInGame(client))
+	{
+		Loot_ShowLater(client, result);
+		return;
+	}
+	Loot_Show(client, result);
+}
+
+/**
+ * The map changed before the answer came and the player still loads the new one:
+ * chat to them fails now, and the server takes the item as shown. So it is kept
+ * and shown once they are in the game.
+ */
+static void Loot_ShowLater(int client, JSONObject result)
+{
+	char kind[16], text[LOOT_RESULT_BYTES];
+	result.GetString("kind", kind, sizeof(kind));
+	// Gems show no line, and medals only a short hint.
+	if (StrEqual(kind, "gems") || StrEqual(kind, "xpBadge") || StrEqual(kind, "crumpkin")
+		|| !result.ToString(text, sizeof(text), JSON_COMPACT))
+	{
+		return;
+	}
+	DataPack pack;
+	CreateDataTimer(LOOT_LOADING_TICK, Timer_LootShowLater, pack, TIMER_REPEAT); // goes on through another map change
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteString(text);
+}
+
+public Action Timer_LootShowLater(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if (client == 0)
+	{
+		return Plugin_Stop;
+	}
+	if (!IsClientInGame(client))
+	{
+		return Plugin_Continue;
+	}
+	char text[LOOT_RESULT_BYTES];
+	pack.ReadString(text, sizeof(text));
+	JSONObject result = JSONObject.FromString(text);
+	if (result != null)
+	{
+		Loot_Show(client, result);
+		delete result;
+	}
+	return Plugin_Stop;
+}
+
+/** Tell a player in the game, or everyone, what a pickup gave. */
+static void Loot_Show(int client, JSONObject result)
+{
 	char kind[16];
 	result.GetString("kind", kind, sizeof(kind));
 	JSONObject granted = view_as<JSONObject>(result.Get("granted"));
@@ -352,6 +410,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		return;
 	}
 	int xp = granted.GetInt("xp");
+	int container = Container_OfKind(kind);
 	int gems = granted.GetInt("gems"), luckyCoins = granted.GetInt("luckycoins");
 	char name[128], quality[32], amount[24];
 	Loot_FirstItem(granted, name, sizeof(name), quality, sizeof(quality));
@@ -375,7 +434,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 			SUPPLY_RARITY_MYTHIC, amount);
 		g_bLootFaucetBreaker[client] = false;
 	}
-	else if ((container = Container_OfKind(kind)) != -1)
+	else if (container != -1)
 	{
 		if (name[0] != '\0')
 		{

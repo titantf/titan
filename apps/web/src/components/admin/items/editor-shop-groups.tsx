@@ -2,6 +2,14 @@
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
+	OTHER_SHOP_CURRENCIES,
+	type OtherShopCurrency,
+	SHOP_CURRENCIES,
+	SHOP_CURRENCY_LABELS,
+	SHOP_CURRENCY_PRICE_MAX,
+	type ShopCurrency,
+} from "@hype/contracts/shop-currency";
+import {
 	canEditStaffItemField,
 	STAFF_ITEM_LEVEL_MAX,
 	STAFF_ITEM_LIMIT_MAX,
@@ -96,14 +104,106 @@ export function SlotGroup({ form, isRoot, meta }: GroupProps) {
 	);
 }
 
-/** Shop: price, sale with the price players pay, featured, who can buy it and for how long. */
-export function ShopGroup({ form, isRoot }: GroupProps) {
+interface PriceProps {
+	form: GroupProps["form"];
+	locked: boolean;
+}
+
+const CURRENCY_OPTIONS = SHOP_CURRENCIES.map((value) => ({
+	label: SHOP_CURRENCY_LABELS[value],
+	value,
+}));
+
+/**
+ * What players pay with (#233). EXP packs, Titan+ gifts and other items with
+ * a shop of their own keep the price field they have.
+ */
+function CurrencyField({ form, locked }: PriceProps) {
+	const { currency, function: fn } = form.values;
+	const shown = SHOP_CURRENCIES.find((one) => one === currency) ?? "credits";
+	if (isGemPriced(fn) && shown === "credits") {
+		return null;
+	}
+	const pick = (next: ShopCurrency) => {
+		form.set("currency", next);
+		// The other price would stay behind unseen, and the save refuses both.
+		if (next === "credits") {
+			form.set("currencyPrice", 0);
+		} else {
+			form.set("price", 0);
+			form.set("sale", 0);
+		}
+	};
+	return (
+		<EditorField field="currency" locked={locked} wide>
+			{locked ? (
+				<Input
+					className="max-w-sm"
+					disabled
+					id={fieldId("currency")}
+					readOnly
+					value={SHOP_CURRENCY_LABELS[shown]}
+				/>
+			) : (
+				<SimpleSelect
+					className="max-w-sm"
+					id={fieldId("currency")}
+					onChange={pick}
+					options={CURRENCY_OPTIONS}
+					value={shown}
+				/>
+			)}
+		</EditorField>
+	);
+}
+
+/** The price in gems: a full price, there is no sale on it. */
+function OtherPriceField({
+	currency,
+	form,
+	locked,
+}: PriceProps & { currency: OtherShopCurrency }) {
+	const { currencyPrice } = form.values;
+	return (
+		<>
+			<EditorField field="currencyPrice" locked={locked} wide>
+				<NumberBox
+					disabled={locked}
+					id={fieldId("currencyPrice")}
+					max={SHOP_CURRENCY_PRICE_MAX}
+					onChange={(next) => form.set("currencyPrice", next)}
+					suffix={SHOP_CURRENCY_LABELS[currency].toLowerCase()}
+					value={currencyPrice}
+				/>
+			</EditorField>
+			<p
+				aria-live="polite"
+				className="rounded-lg bg-tint p-3 text-sm sm:col-span-2"
+				role="status"
+			>
+				{currencyPrice > 0 ? (
+					<>
+						Players pay{" "}
+						<span className="font-semibold tabular-nums">
+							<CurrencyAmount amount={currencyPrice} currency={currency} />
+						</span>
+						. It is not in plain chests and players cannot sell it back.
+					</>
+				) : (
+					"Price 0: the item is not in the shop and not in plain chests."
+				)}
+			</p>
+		</>
+	);
+}
+
+/** The price in credits, or in gems for EXP packs and Titan+ gifts, and its sale. */
+function CreditsPriceFields({ form, locked }: PriceProps) {
 	const { values } = form;
-	const locked = !canEditStaffItemField("price", isRoot);
 	const gems = isGemPriced(values.function);
 	const pays = staffItemSalePrice(values.price, values.sale);
 	return (
-		<EditorGroup group="shop">
+		<>
 			<EditorField
 				field="price"
 				help={
@@ -168,6 +268,23 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 					</>
 				)}
 			</p>
+		</>
+	);
+}
+
+/** Shop: currency, price, sale with the price players pay, featured, who can buy it and for how long. */
+export function ShopGroup({ form, isRoot }: GroupProps) {
+	const { values } = form;
+	const locked = !canEditStaffItemField("price", isRoot);
+	const other = OTHER_SHOP_CURRENCIES.find((one) => one === values.currency);
+	return (
+		<EditorGroup group="shop">
+			<CurrencyField form={form} locked={locked} />
+			{other ? (
+				<OtherPriceField currency={other} form={form} locked={locked} />
+			) : (
+				<CreditsPriceFields form={form} locked={locked} />
+			)}
 			<FlagRow
 				checked={values.featured}
 				field="featured"

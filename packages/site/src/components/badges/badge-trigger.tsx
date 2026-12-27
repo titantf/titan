@@ -9,6 +9,8 @@ import {
 	useContext,
 } from "react";
 
+import { TAP_LINE } from "@/lib/tap-area";
+
 import {
 	type BadgeWindowRequest,
 	openBadgeWindow,
@@ -82,9 +84,11 @@ export function BadgeTrigger({
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a <button> cannot sit inside the links and buttons these badges are drawn in.
 		<span
+			aria-description={hintOf(request)}
 			aria-haspopup="dialog"
 			className={cn(
 				"cursor-pointer rounded-md outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring",
+				TAP_LINE,
 				className
 			)}
 			data-badge-family={requestKind(request)}
@@ -101,7 +105,6 @@ export function BadgeTrigger({
 			title={title}
 		>
 			{children}
-			<span className="sr-only">{`, ${hintOf(request)}`}</span>
 		</span>
 	);
 }

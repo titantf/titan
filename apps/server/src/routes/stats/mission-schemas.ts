@@ -281,6 +281,7 @@ export const missionTimesResponse = z.object({
 		.array(
 			z.object({
 				completedAt: z.string(),
+				id: z.string().describe("The run's own id"),
 				players: missionPlayers,
 				seconds: z
 					.number()

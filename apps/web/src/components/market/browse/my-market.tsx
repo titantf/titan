@@ -98,7 +98,12 @@ function ItemLine({
 				href={href}
 				prefetch={false}
 			>
-				<ItemTile item={item} size={40} tooltip={false} />
+				<ItemTile
+					beside="name and quality"
+					item={item}
+					size={40}
+					tooltip={false}
+				/>
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
 						{item ? (

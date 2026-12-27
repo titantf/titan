@@ -7,6 +7,7 @@ import { defineJob } from "./types";
 
 export const stormsJob = defineJob({
 	name: "overcharge-storms",
+	onTheMinute: true,
 	async run(ctx) {
 		const planned = await ensureStormPlan();
 		if (planned > 0) {

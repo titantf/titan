@@ -21,7 +21,6 @@ read it before changing code.
 | `packages/contracts` | Dependency-free shared types: errors, pagination, idempotency, client versions, per-package DTOs | – |
 | `packages/ui` | Shared shadcn/ui primitives and global styles | – |
 | `packages/game-contract` | Game API v1 contract: event/section schemas, generated docs (`docs/game/api`) and SourcePawn includes | – |
-| `packages/migrate` | One-off import of the legacy MySQL `titan` database (README) | – |
 | `packages/config` | Shared TypeScript config | – |
 | `game/` | TF2 server tree and the SourceMod plugins that call the Game API (`game/plugins.txt`; [README](../game/README.md), [architecture](game/ARCHITECTURE.md), [API](game/API.md)) | – |
 # Development
@@ -54,8 +53,6 @@ sessions in [TESTING.md](TESTING.md).
   Check with `mongosh --eval 'db.hello().isWritablePrimary'` (→ `true`). The
   connection string must name the set:
   `mongodb://127.0.0.1:27017/hype?replicaSet=rs0`.
-- Optional: MariaDB/MySQL with the legacy `titan` dump, only for
-  `bun run db:migrate`.
 
 ## Setup
 
@@ -125,9 +122,6 @@ Native releases.
 **`apps/extension`**: `WXT_PUBLIC_SITE_URL` at build time (defaults to
 `http://localhost:3001`).
 
-**`packages/migrate/.env`**: `DATABASE_URL` plus the `LEGACY_MYSQL_*`
-connection (see its README).
-
 **`apps/trade-bot/.env`**: see `apps/trade-bot/.env.example` and its
 [README](../apps/trade-bot/README.md) (the server side is `TRADEBOT_*` above).
 
@@ -191,7 +185,7 @@ CI:
 
 | Workflow | Runs |
 | --- | --- |
-| [`ci.yml`](../.github/workflows/ci.yml) | Frozen install, `ultracite check`, `check-types` (every package, desktop UI included), `check:hygiene` (incl. the code-quality ratchets: desktop Tauri ACL, one copy of shared server helpers, env through `ENV`, no unused dependencies), a gitleaks secret scan, `turbo run test` against a MongoDB replica set (incl. the API contract ratchets, `test:api-contract`: explicit DTOs, stable error codes, OpenAPI response coverage), the fault-injection suite (`test:chaos`, job `chaos`), the dependency audit gate (`audit:deps`), builds of server, web, docs, the desktop UI and the extension (each shipping its `THIRD_PARTY_NOTICES.txt`: `check:notices`), an Android `expo export` of the native app (Metro + Hermes bundle; its license notices must be current), an e2e subset (journeys, the `a11y` regressions, the `webperf` suite in short mode and a three-project crawl), the web first-load JS budget (`check:bundle`, job `build`), the docs-site e2e (`test:e2e:docs`), the extension e2e (`test:e2e:extension`), the native app probe (`test:e2e:native`), the Game API protocol probe in short mode (`test:probe:game`, job `game-probe`), the ops runtime checks (job `ops-smoke`: `test:ops:image`, `test:ops:maintenance`), the image builds run read-only as uid 10001 (job `docker-images`: API with the `sync-indexes` one-shot until `/readyz` 200, web with maintenance on/off, docs, the trade bot's runtime deps; a CycloneDX SBOM per image and a grype scan failing on fixable high/critical), The **`CI OK`** job aggregates all of them (docs/ops/ci.md). The game and desktop suites below run beside it in [`suites.yml`](../.github/workflows/suites.yml) ("CI suites", aggregated by **`Suites OK`**) when their paths change, so the CI run autoship reads ends with its gate jobs |
+| [`ci.yml`](../.github/workflows/ci.yml), for a full run with [`ci-full.yml`](../.github/workflows/ci-full.yml) | Frozen install, `ultracite check`, `check-types` (every package, desktop UI included), `check:hygiene` (incl. the code-quality ratchets: desktop Tauri ACL, one copy of shared server helpers, env through `ENV`, no unused dependencies), a gitleaks secret scan, `turbo run test` against a MongoDB replica set (incl. the API contract ratchets, `test:api-contract`: explicit DTOs, stable error codes, OpenAPI response coverage), the fault-injection suite (`test:chaos`, job `chaos`), the dependency audit gate (`audit:deps`), builds of server, web, docs, the desktop UI and the extension (each shipping its `THIRD_PARTY_NOTICES.txt`: `check:notices`), an Android `expo export` of the native app (Metro + Hermes bundle; its license notices must be current), an e2e subset (journeys, the `a11y` regressions, the `webperf` suite in short mode and a three-project crawl), the web first-load JS budget (`check:bundle`, job `build`), the docs-site e2e (`test:e2e:docs`), the extension e2e (`test:e2e:extension`), the native app probe (`test:e2e:native`), the Game API protocol probe in short mode (`test:probe:game`, job `game-probe`), the ops runtime checks (job `ops-smoke`: `test:ops:image`, `test:ops:maintenance`), the image builds run read-only as uid 10001 (job `docker-images`: API with the `sync-indexes` one-shot until `/readyz` 200, web with maintenance on/off, docs, the trade bot's runtime deps; a CycloneDX SBOM per image and a grype scan failing on fixable high/critical), The **`CI OK`** job aggregates all of them (docs/ops/ci.md). The game and desktop suites below run beside it in [`suites.yml`](../.github/workflows/suites.yml) ("CI suites", aggregated by **`Suites OK`**) when their paths change, so the CI run autoship reads ends with its gate jobs |
 | [`suites.yml`](../.github/workflows/suites.yml) | The game and desktop suites (next two rows). On main a suite runs when one of its files differs from the last commit where it passed, so the newest run also tests the pushes whose waiting runs it replaced (`scripts/ci/replaced.ts`) |
 | [`game.yml`](../.github/workflows/game.yml) | Called by `suites.yml`: plugin compile (SourceMod 1.12 from `game/vendor/lock.json`, checksummed; warnings as errors, each standalone) + lint, plugin name collisions with the kept stock SourceMod plugins (`game:collisions --stock`) and include reachability (`game:includes`), contract/doc/include drift checks, titan-api's SQLite/regression gate (`game:test`), and a short fleet soak (`game:soak:ci`: 12 servers × 6 players, exactly-once verification) |
 | [`desktop-check.yml`](../.github/workflows/desktop-check.yml) / `desktop.yml` | Called by `suites.yml`: UI build, `cargo clippy` + `cargo test` (`--locked`) on Linux/Windows/macOS, `cargo deny` (RustSec advisories, licenses, sources; `apps/desktop/src-tauri/deny.toml`), the desktop UI e2e (`test:e2e:desktop`); `desktop.yml` on `desktop-v*` tags: signed installers for Windows/macOS/Linux built with a read-only token, then a separate publish job drafts the release with `latest.json`, `SHA256SUMS`, a CycloneDX SBOM and the third-party license notices (UI packages + Rust crates) |
@@ -200,19 +194,6 @@ CI:
 | [`launcher-packs.yml`](../.github/workflows/launcher-packs.yml) | Every day and when a list changes: fails when a file of the servers' lists (`game/server/*files*.txt`, `*.sha256`) is not in the live launcher packs, so publish the pack before you push a list (`scripts/game/launcher-pack-files.ts`) |
 | [`mvm-presets.yml`](../.github/workflows/mvm-presets.yml) | When the mission code changes: opens and exports every one of Valve's MvM missions, read from titan.tf, and adds each of their waves, squads and robots to another mission. The files are the game's, so they are never kept |
 | [`slender-upstream.yml`](../.github/workflows/slender-upstream.yml) | Every day: reports new commits and releases of the upstream Slender Fortress in an issue, one report per new state. It merges nothing (`game/server/plugins/slender/README.md`) |
-| `migrate.yml` | Called by `ci.yml`: the `packages/migrate` suite against a MariaDB service with the seeded legacy fixture when the importer, the models or the lockfile change |
-
-## Data import
-
-```bash
-bun run db:migrate:dry      # read + transform + validate, writes nothing
-bun run db:migrate          # import the legacy MySQL database (idempotent)
-bun run db:migrate:verify   # counts, checksums and references; exit 1 on mismatch
-bun run db:sync-indexes     # create/verify every declared index
-```
-
-The production import (freeze, maintenance mode, verify, DNS, rollback) is
-in `docs/ops/cutover.md`.
 
 ## Scripts
 
@@ -221,7 +202,7 @@ in `docs/ops/cutover.md`.
 | `bun run dev` / `dev:server` / `dev:web` / `dev:native` | Development servers |
 | `bun run build` | Build all apps |
 | `bun run check` / `fix` | Lint + format check / apply |
-| `bun run check:hygiene` | Repository hygiene gate: no committed credentials or vendored binaries, game vendor pins + plugin provenance, game plugin name collisions and include reachability, SHA-pinned actions, aggregated CI check, Dependabot coverage, supply chain (trusted install scripts, release-age cooldowns, digest-pinned images, the desktop release split) (docs/ops/ci.md) |
+| `bun run check:hygiene` | Repository hygiene gate: no committed credentials or vendored binaries, game vendor pins + plugin provenance, game plugin include reachability, SHA-pinned actions, aggregated CI check, Dependabot coverage, supply chain (trusted install scripts, release-age cooldowns, digest-pinned images, the desktop release split) (docs/ops/ci.md) |
 | `bun run mcp:install` / `bun run mcp:smoke` | Install the stdio MCP servers of `.mcp.json` / `.cursor/mcp.json` from `tools/mcp`'s own lockfile (frozen, no install scripts) / check each answers an MCP `initialize` (CI job `audit`) (docs/ops/ci.md) |
 | `bun run check:notices` | After the desktop UI / extension builds: each bundle ships `THIRD_PARTY_NOTICES.txt` naming its packages (`scripts/supply/notices.ts`; also `notices.ts native` / `cargo` for the Expo app and the Rust crates) (docs/ops/ci.md) |
 | `bun run check:bundle` | First-load JS budget of apps/web (shared chunks, any route, static shell pages) from `.next/diagnostics/route-bundle-stats.json`; CI job `build` runs it after `next build` ([docs/TESTING.md](TESTING.md#9-web-performance--bun-run-teste2ewebperf-check-bundle)) |
@@ -249,10 +230,9 @@ in `docs/ops/cutover.md`.
 | `bun run game:test` | titan-api gate: its SQL against the real local schema (bun:sqlite) and pins for the r4 plugin fixes |
 | `bun run game:soak` | Fleet soak of the game pipeline (real API process + Mongo proxy + plugin model, faults, exact verification; `-- --servers 24 --players 32 --minutes 30 --scenario full`); `game:soak:ci` is the short CI mode |
 | `bun run env:generate` | Regenerate `src/env.ts` from each `.env.schema` |
-| `bun run db:migrate[:dry\|:verify]` | Legacy import |
 | `bun run db:sync-indexes` | Sync MongoDB indexes (run on every deploy; prints the target host/db) |
 | `bun run game:deps` | Every required extension/library of the listed plugins is in the pinned runtime (also in `check:hygiene`) |
-| `bun run game:collisions` | One owner per command/convar/native/library name across the Titan plugins, the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `check:hygiene`; CI `game` adds `--stock`) |
+| `bun run game:collisions` | One owner per command/convar/native/library name across the Titan plugins, the Hub plugins `setup.sh` builds, the live snapshot (`docs/game/live-commands/third-party.md`), the enabled vendored `.smx` and (`--stock <SM scripting dir>`) the stock plugins a server keeps (`game/vendor/stock-plugins.json`); overlaps only via `game/collisions.allow.json` (also in `game:test`; CI `game` adds `--stock`) |
 | `bun run game:includes` | Every file under `scripting/include` is reached by a listed plugin in compile.sh's include order (unused ones live in `scripting/legacy/include`; also in `check:hygiene`) |
 | `bun run test:ops:image` / `test:ops:maintenance` | Runtime checks of the API image layout and of maintenance mode on a standalone web build |
 | `bun run smoke:prod -- --base <url>` | Signed-out, read-only smoke of a deployed origin (cutover §4, after deploys) |
@@ -374,12 +354,12 @@ plain `next start` keeps working without it.
 - API changes must stay backwards compatible for installed app/extension builds (see "Compatibility" in `apps/fumadocs/content/docs/api/index.mdx`); raise `MIN_CLIENT_VERSIONS` in `packages/contracts/src/client.ts` only after the deprecation window.
 - API reference: `/api/docs` (every route, OpenAPI at `/api/openapi.json`) and the public reference on the docs site under `/docs/api`, built from `apps/fumadocs/openapi.json` (`bun run openapi:export` in `apps/server` refreshes it).
 - Probes: API `GET /livez` (process up), `GET /readyz` (503 while booting, draining, when MongoDB does not answer `hello` within 1 s, or when it is not a writable replica-set primary (game events and the ledger need transactions, the game rev watcher change streams)) and `GET /healthz` (the same verdict as JSON per check, plus the game rev watcher: `running` / `unavailable` → `degraded`, never 503 / `disabled` on replicas with `GAME_REV_WATCHER=false`, and `jobs.overdue`: jobs whose last success is older than 3 × their schedule → `degraded`); web `GET /healthz` and `GET /readyz` (ready when the API is). Point load-balancer health checks at `/readyz`.
-- Deploys: the server drains on SIGTERM/SIGINT: `/readyz` turns 503, in-flight requests finish (25 s deadline, under the usual 30 s grace period), running jobs (the game API's included) are aborted and their locks released, the game rev watcher's change stream closes, then it exits 0. Idle keep-alive sockets stay open 120 s, longer than the web proxy's keep-alive. The web and docs servers keep idle sockets 130 s (`next start --keepAliveTimeout 130000`, `KEEP_ALIVE_TIMEOUT` in the standalone images), longer than the edge proxy's idle timeout (Caddy: 2 min; keep the load balancer's below that), so the proxy never reuses a socket Next is closing.
+- Deploys: the server drains on SIGTERM/SIGINT: it still serves for 3 s while every answer closes its connection, so the web proxy sends nothing more on one that is about to close (#2355), then `/readyz` turns 503, in-flight requests finish (25 s deadline, under the usual 30 s grace period), running jobs (the game API's included) are aborted and their locks released, the game rev watcher's change stream closes, then it exits 0. Idle keep-alive sockets stay open 120 s, longer than the web proxy's keep-alive. The web and docs servers keep idle sockets 130 s (`next start --keepAliveTimeout 130000`, `KEEP_ALIVE_TIMEOUT` in the standalone images), longer than the edge proxy's idle timeout (Caddy: 2 min; keep the load balancer's below that), so the proxy never reuses a socket Next is closing.
 - Live updates: `GET /api/live` is a long response (Server-Sent Events) through the whole chain, Cloudflare, then the edge proxy, then web (the `/api` rewrite), then an API replica. It sends `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`, and a comment line every 15 s. No proxy in the chain may buffer or compress it or close it while it is idle for less than a minute; check with `curl -N https://<site>/api/live` (the `ready` event arrives at once, then `: hb` every 15 s). The API must see the client's address (`CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS`), or every visitor shares the 30 streams of the proxy's address. `LIVE_STREAM=true` on the API replicas, `false` on the scheduler (the compose example sets it per service); the kill switch is `LIVE_STREAM=false` and a restart (404, clients poll). On a deploy the replica ends its streams first, so the drain does not wait for them.
 - Game API: game servers reach `https://<site>/api/game/v1` through the edge, so `GAME_API_ALLOW_HTTP` stays `false`; `GAME_REV_WATCHER=true` on the scheduler only (the compose example sets it per service). Server tokens are issued and rotated in the server registry (`/admin/servers`); `/admin/servers/game-api` shows installs, sessions and events.
 - Trade bot: the API's `TRADEBOT_API_TOKEN_SHA256` is the sha256 of the bot's `BOT_API_TOKEN` and `TRADEBOT_HMAC_SECRET` equals its `BOT_HMAC_SECRET` (the compose example shares the bot's secret file); `TRADEBOT_ENABLED=true` plus the bot's trade URL and SteamID turn key payments on.
 - Jobs: the scheduler runs one cron slot once across replicas (Mongo lock + per-slot claim). Run it on one or two replicas only: set `JOBS_ENABLED=false` on the others.
-- Job failures go to the staff tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`), once a day per job and problem, in plain words without the raw error; a failed run only when the job has not worked for 90 minutes (#2247). With `JOBS_ALERT_WEBHOOK_URL` (a Discord webhook for ops) they go there as well, with the raw error: a failed run posts there once per job per hour across all replicas and restarts (claimed on the job's `JobRun`), and again after the job has succeeded in between; jobs raise their own alerts the same way with `ctx.alert` (stuck trade-bot key orders). Every run is a structured event (`action: "job.run"` with duration and result, or `action: "job.failed"` with the error) to alert on in your log platform; `GET /api/jobs` (admin) shows each job's last status, last success, duration, error and `overdue` flag.
+- Job failures go to the staff tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`), once a day per job and problem, in plain words without the raw error; a failed run only when the job has not worked for 90 minutes (#2247). A job that was due and has not finished since, without an error (it did not start, hangs or is cut off by each release), is told by the job `late-jobs` (#2420): two intervals after it was due, at least 90 minutes and at most 6 hours. With `JOBS_ALERT_WEBHOOK_URL` (a Discord webhook for ops) they go there as well, with the raw error: a failed run posts there once per job per hour across all replicas and restarts (claimed on the job's `JobRun`), and again after the job has succeeded in between; jobs raise their own alerts the same way with `ctx.alert` (stuck trade-bot key orders). Every run is a structured event (`action: "job.run"` with duration and result, or `action: "job.failed"` with the error) to alert on in your log platform; `GET /api/jobs` (admin) shows each job's last status, last success, duration, error and `overdue` flag.
 - Game server alerts: the job `game-server-watch` tells staff in the tickets channel (`DISCORD_FEED_CHANNELS`, else `SUPPORT_DISCORD_WEBHOOK_URL`) when a game server misses `SERVER_ALERT_MISSED_HEARTBEATS` heartbeats (3), restarts without a planned stop, uses `SERVER_ALERT_ENTITY_PERCENT` of its entity limit (90), or has more players than the number set in Admin → Servers → Config or Edit server (#409): docs/game/SERVER-STATUS.md "Alerts".
 
 ## Dependency audit
@@ -390,7 +370,5 @@ Remaining advisories:
 
 - **Trade-bot runtime** (`apps/trade-bot`): `image-size` (via `steamcommunity`, ICNS parser loop) only sizes our own avatar uploads; `domutils` 3 (via `cheerio`, no fixed 3.x release) parses only Steam's own pages.
 - **Build/dev tooling** (not shipped): `braces` via `micromatch`, `postcss-selector-parser` via `shadcn` / `@tailwindcss/typography`, `@expo/cli`'s own `zod@3.25.76`.
-
-`packages/migrate` pins `mysql2` 3.24.5 (≥3.23.1 fixes GHSA-3f6p-5ww8-9rcr, the auth-plugin downgrade to `mysql_clear_password`, and GHSA-rgwj-5xj2-c3m3; `test/deps.test.ts` guards it). Use `LEGACY_MYSQL_SSL=true` for any non-local legacy connection.
 
 Re-check with `bun run audit:deps` when Dependabot proposes updates, and drop allowlist lines once an upgrade fixes them (the gate warns about stale ones).

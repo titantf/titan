@@ -6,6 +6,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
+	EmptyContent,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
@@ -74,11 +75,20 @@ export function CalendarList({
 				empty={
 					<Empty className="rounded-2xl bg-card">
 						<EmptyHeader>
-							<EmptyTitle>No posts yet</EmptyTitle>
+							<EmptyTitle>No announcements yet</EmptyTitle>
 							<EmptyDescription>
-								Townhall announcements and seasonal events appear here.
+								Looking for an event? The seasonal events page has the dates of
+								every big event.
 							</EmptyDescription>
 						</EmptyHeader>
+						<EmptyContent>
+							<Link
+								className={buttonVariants({ className: "min-h-11" })}
+								href="/events/seasonal"
+							>
+								See seasonal events
+							</Link>
+						</EmptyContent>
 					</Empty>
 				}
 				error={query.error}

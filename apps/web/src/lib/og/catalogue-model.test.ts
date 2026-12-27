@@ -64,6 +64,14 @@ describe("catalogItemCard", () => {
 		});
 	});
 
+	test("a profile theme fills the panel with its scene", () => {
+		const image = "/site-look/theme-badlands";
+		expect(catalogItemCard(detail({ image })).art).toEqual({
+			kind: "cover",
+			src: "/themes/badlands/day.webp",
+		});
+	});
+
 	test("takes the sale price, and gems for an item sold for gems", () => {
 		const onSale = catalogItemCard(detail({ sale: 0.2, salePrice: 400 }));
 		expect(onSale.facts?.[0]).toEqual({ label: "Price now", value: "$4.00" });

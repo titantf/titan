@@ -46,6 +46,8 @@ interface Call {
 /** A fake backend and Discord. `rows` are the channel's recent messages. */
 function fakeWorld(opts: {
 	deleted?: boolean;
+	/** Discord makes the post, but its answer never arrives. */
+	noAnswer?: boolean;
 	postStatus?: number;
 	rows?: unknown[];
 	views: BoardView[];
@@ -76,6 +78,9 @@ function fakeWorld(opts: {
 			return opts.deleted
 				? json({ message: "Unknown Message" }, 404)
 				: json({ id: url.split("/").at(-1) });
+		}
+		if (opts.noAnswer) {
+			return Promise.reject(new DOMException("timed out", "TimeoutError"));
 		}
 		return json({ id: "990000000000000001" }, opts.postStatus ?? 200);
 	};
@@ -220,6 +225,31 @@ describe("createServerBoard", () => {
 			"PATCH",
 			"POST",
 		]);
+	});
+
+	test("a new list whose answer never came is found again, not posted twice", async () => {
+		const opts: Parameters<typeof fakeWorld>[0] = { views: [VIEW] };
+		const world = fakeWorld(opts);
+		const { clock, made } = board(world);
+		await made.pass();
+		clock.at += BOARD_REFRESH_MS;
+		opts.deleted = true;
+		opts.noAnswer = true;
+		await made.pass();
+		opts.deleted = false;
+		opts.noAnswer = false;
+		opts.rows = [
+			{ author: { id: BOT_ID }, embeds: [{ title: BOARD_TITLE }], id: "42" },
+		];
+		await made.pass();
+		const sent = writes(world.calls);
+		expect(sent.map((c) => c.method)).toEqual([
+			"POST",
+			"PATCH",
+			"POST",
+			"PATCH",
+		]);
+		expect(sent.at(-1)?.url).toEndWith("/messages/42");
 	});
 
 	test("logs a refused post once, without any token or id", async () => {

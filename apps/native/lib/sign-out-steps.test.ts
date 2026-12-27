@@ -1,7 +1,11 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { runSignOut, type SignOutSteps } from "./sign-out-steps";
+import {
+	runSignOut,
+	type SignOutSteps,
+	signOutMessage,
+} from "./sign-out-steps";
 
 function steps(overrides: Partial<SignOutSteps> = {}) {
 	const calls: string[] = [];
@@ -54,5 +58,11 @@ describe("sign-out", () => {
 		});
 		await expect(runSignOut(all)).rejects.toThrow("offline");
 		expect(calls.at(-1)).toBe("clearCache");
+	});
+
+	test("the question names the saved actions that will be lost", () => {
+		expect(signOutMessage(0)).not.toContain("saved action");
+		expect(signOutMessage(1)).toContain("1 saved action has not");
+		expect(signOutMessage(3)).toContain("3 saved actions have not");
 	});
 });

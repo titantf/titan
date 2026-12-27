@@ -233,7 +233,7 @@ describe("PUT /api/core/seen-badges", () => {
 		expect([...stored].sort()).toEqual(["arcade", "guilds", "titan-farm"]);
 	});
 
-	test("the stored list stops at the cap and keeps the oldest ids", async () => {
+	test("the stored list stops at the cap and keeps the newest ids", async () => {
 		const user = await makeUser();
 		const ids = Array.from(
 			{ length: SEEN_BADGES_MAX + 15 },
@@ -241,17 +241,18 @@ describe("PUT /api/core/seen-badges", () => {
 		);
 		let last: string[] = [];
 		for (let i = 0; i < ids.length; i += SEEN_BADGE_IDS_PER_CALL) {
-			// biome-ignore lint/performance/noAwaitInLoops: the cap keeps the oldest ids, so the calls run in order
+			// biome-ignore lint/performance/noAwaitInLoops: the cap keeps the newest ids, so the calls run in order
 			const res = await put(user, ids.slice(i, i + SEEN_BADGE_IDS_PER_CALL));
 			expect(res.status).toBe(200);
 			last = await listOf(res);
 		}
-		expect(last).toEqual(ids.slice(0, SEEN_BADGES_MAX));
-		expect(await storedOf(user.id)).toEqual(ids.slice(0, SEEN_BADGES_MAX));
-		// An id that is already stored is still accepted at the cap.
-		const again = await put(user, ["b-0"]);
+		const newest = ids.slice(-SEEN_BADGES_MAX);
+		expect(last).toEqual(newest);
+		expect(await storedOf(user.id)).toEqual(newest);
+		// An id that is already stored changes nothing at the cap.
+		const again = await put(user, [newest[0] ?? ""]);
 		expect(again.status).toBe(200);
-		expect(await listOf(again)).toHaveLength(SEEN_BADGES_MAX);
+		expect(await listOf(again)).toEqual(newest);
 	});
 
 	test("a profile from before the field existed starts empty and takes ids", async () => {

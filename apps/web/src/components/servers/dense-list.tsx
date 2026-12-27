@@ -12,22 +12,16 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { ChevronDownIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
 
 import { useKeptText } from "@/components/site/use-kept-text";
 import { countLabel } from "@/lib/format";
-import { useLauncherPings } from "@/lib/launcher-pings";
-import { usePings } from "@/lib/ping/use-pings";
 
 import {
 	type Filters,
 	favoriteRows,
 	kindsPresent,
 	NO_FILTERS,
-	pingOutage,
-	pingTargets,
 	type Row,
-	toRows,
 	visibleRows,
 	withoutKind,
 } from "./browser-model";
@@ -35,11 +29,10 @@ import { BrowserToolbar } from "./browser-toolbar";
 import { withoutFavoritesParam } from "./favorites-model";
 import { emptyCopy } from "./list-empty";
 import type { NoServer } from "./lobby/lobby-model";
-import { PingOutageNote } from "./ping-meter";
 import { SERVER_LIST } from "./server-list-memory";
-import { ServerListHeader, ServerRow } from "./server-row";
+import { ServerRow } from "./server-row";
 import { isOnline, seated } from "./server-status";
-import type { ServerView } from "./types";
+import { ServerList } from "./server-table";
 import type { ListFavorites } from "./use-favorites";
 
 const NO_IDS: ReadonlySet<string> = new Set();
@@ -109,38 +102,6 @@ function useListFilters(signedIn: boolean) {
 		picked,
 		reset,
 	};
-}
-
-function ServerList({
-	rows,
-	onPick,
-	thumbnails,
-	favorites,
-}: {
-	rows: readonly Row[];
-	onPick?: (row: Row) => void;
-	thumbnails?: ReadonlyMap<string, string>;
-	favorites?: ListFavorites;
-}) {
-	const outage = pingOutage(rows);
-	return (
-		<div className="@container overflow-hidden rounded-2xl bg-card">
-			{outage ? <PingOutageNote kind={outage} /> : null}
-			<ServerListHeader />
-			<ul className="space-y-0.5 p-1">
-				{rows.map((row) => (
-					<ServerRow
-						favorites={favorites}
-						key={row.server.serverId}
-						onPick={onPick}
-						quietPing={outage !== null}
-						row={row}
-						thumbnails={thumbnails}
-					/>
-				))}
-			</ul>
-		</div>
-	);
 }
 
 /** Nothing to list: why, and the one way out. */
@@ -319,16 +280,4 @@ export function DenseList({
 			) : null}
 		</div>
 	);
-}
-
-/** A plain list of given servers with the player's ping (the map page). */
-export function ServerTable({ servers }: { servers: ServerView[] }) {
-	const targets = useMemo(() => pingTargets(servers), [servers]);
-	const { readings } = usePings(targets);
-	const launcher = useLauncherPings();
-	const rows = useMemo(
-		() => visibleRows(toRows(servers, readings, launcher), NO_FILTERS),
-		[servers, readings, launcher]
-	);
-	return <ServerList rows={rows} />;
 }

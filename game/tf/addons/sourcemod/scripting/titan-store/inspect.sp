@@ -204,14 +204,13 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 	Inspect_Panel(client, id, description);
 }
 
-/** "Buy 5x for $n (bulk -5%)" into `line`; returns the total in cents. */
+/** "Buy 5x for $n (bulk -5%)" into `line`; returns the total in the item's currency. */
 static int Inspect_CostLine(int client, const CatalogItem item, int quantity, char[] line, int maxlen)
 {
-	int unit = Store_UnitPrice(item);
-	int total = Store_BulkTotal(unit, quantity);
-	char cost[24];
-	Titan_FormatCredits(total, cost, sizeof(cost));
-	int bulk = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
+	int total = Store_ItemTotal(item, quantity);
+	char cost[40];
+	Store_PriceText(client, item.cur, total, cost, sizeof(cost));
+	int bulk = item.cur != CURRENCY_CREDITS ? 0 : quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	if (item.sale > 0.0 && bulk > 0)
 	{
 		FormatEx(line, maxlen, "%T", "Panel buy sale bulk", client, quantity, cost, item.sale * 100.0, bulk);
@@ -293,12 +292,13 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 		StrCat(title, sizeof(title), page);
 	}
 
-	int credits = Store_GetCredits(client);
+	int balance = 0;
+	Store_ReadBalance(client, item.cur, balance);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	for (int i = 0; i < sizeof(quantities); i++)
 	{
-		panel.DrawItem(costs[i], credits >= totals[i] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+		panel.DrawItem(costs[i], balance >= totals[i] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
 	panel.DrawItem(addRow);
 	panel.DrawItem(openRow);

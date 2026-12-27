@@ -3,6 +3,7 @@
 // game sync all get the same lines.
 import { describe, expect, test } from "bun:test";
 
+import { cleanDescription } from "../inventory/catalog";
 import { cleanItemDescription } from "./items";
 
 const THREE = "Line one\nLine two\nLine three";
@@ -27,5 +28,15 @@ describe("cleanItemDescription", () => {
 
 	test("nothing becomes an empty string", () => {
 		expect(cleanItemDescription(null)).toBe("");
+	});
+
+	test("the old filler is no text, in the shop and in the inventory (#2279)", () => {
+		for (const clean of [cleanItemDescription, cleanDescription]) {
+			expect(clean("No description.")).toBe("");
+			expect(clean(" no description ")).toBe("");
+			expect(clean("No description. Yet it glows.")).toBe(
+				"No description. Yet it glows."
+			);
+		}
 	});
 });

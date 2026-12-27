@@ -3,12 +3,12 @@ import { PING_HOST_SUFFIX } from "@hype/contracts/servers-limits";
 
 import { PING_CONNECT_SOURCES } from "@/lib/csp";
 
-import { gradeInfo, gradePing, summarisePing } from "./grade";
+import { gradeInfo, gradePing, summarisePing } from "@/lib/ping/grade";
 import {
 	REGION_PING_POINTS,
 	regionPingOrigins,
 	regionPingPoint,
-} from "./regions";
+} from "@/lib/ping/regions";
 
 describe("gradePing", () => {
 	test("bands a player knows from the scoreboard", () => {

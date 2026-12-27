@@ -31,8 +31,12 @@ const MercStageView = dynamic(
 	{ loading: () => null, ssr: false }
 );
 
-const robotName = ({ giant }: MercRobot, cls: WeaponClass) =>
-	`${giant ? "Giant robot" : "Robot"} ${cls.name}`;
+/** "Giant Soldier" where the weapon has the name (#2929), else "Giant robot Soldier". */
+const robotName = (
+	{ giant }: MercRobot,
+	cls: WeaponClass,
+	name: string | undefined
+) => name ?? `${giant ? "Giant robot" : "Robot"} ${cls.name}`;
 
 const LABEL =
 	"absolute rounded-md bg-background/85 px-1.5 py-0.5 text-foreground text-xs";
@@ -41,22 +45,31 @@ const LABEL =
 function mercLabel(
 	cls: WeaponClass,
 	robot: MercRobot | null | undefined,
+	name: string | undefined,
 	holding: string,
 	backName: string | undefined
 ): string {
 	if (robot) {
-		return `${robotName(robot, cls)} holding ${holding}`;
+		return `${robotName(robot, cls, name)} holding ${holding}`;
 	}
 	const wears = backName ? `, ${backName} on the back` : "";
 	return `${cls.name} holding ${holding}${wears}`;
 }
 
 /** Which robot the stage shows, and how big. */
-function RobotLabel({ cls, robot }: { cls: WeaponClass; robot: MercRobot }) {
+function RobotLabel({
+	cls,
+	name,
+	robot,
+}: {
+	cls: WeaponClass;
+	name: string | undefined;
+	robot: MercRobot;
+}) {
 	const size = Math.round(robot.scale * 100) / 100;
 	return (
 		<p className={cn(LABEL, "pointer-events-none bottom-2 left-2 font-medium")}>
-			{robotName(robot, cls)}
+			{robotName(robot, cls, name)}
 			{size === 1 ? null : `, ${size}× size`}
 		</p>
 	);
@@ -170,13 +183,13 @@ export function WeaponMerc({
 						"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
 						ready || "opacity-0"
 					)}
-					label={mercLabel(cls, robot, holding, back && backName)}
+					label={mercLabel(cls, robot, body?.name, holding, back && backName)}
 					onFigure={setFigure}
 					onState={onState}
 					spec={spec}
 				/>
 			) : null}
-			{robot ? <RobotLabel cls={cls} robot={robot} /> : null}
+			{robot ? <RobotLabel cls={cls} name={body?.name} robot={robot} /> : null}
 		</div>
 	);
 }

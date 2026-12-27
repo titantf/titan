@@ -3,6 +3,7 @@
 // every few seconds while they are on RED or BLU, not AFK, and not played for
 // by the server. Who leaves is kept until the round ends: leaving must not
 // save anybody from a loss. The website decides what a round is worth.
+// On Slender Fortress everybody plays RED: BLU are the caught and the waiting.
 
 #define ROUNDTIME_TICK    5
 /** Shorter than this is not sent. */
@@ -43,9 +44,39 @@ void RoundTime_ResetClient(int client)
 	g_iRoundBlu[client] = 0;
 }
 
-static bool RoundTime_IsPlaying(int client)
+/** The team this player plays the round on now, 0 for nobody who plays it. */
+static int RoundTime_Team(int client)
 {
-	return Maps_Earns(client) && !TitanAfk_Is(client) && Maps_IsPlayingTeam(GetClientTeam(client));
+	if (!Maps_Earns(client) || TitanAfk_Is(client))
+	{
+		return 0;
+	}
+	if (TitanSlender_IsRunning())
+	{
+		return TitanSlender_InRound(client) ? MAPS_TEAM_RED : 0;
+	}
+	int team = GetClientTeam(client);
+	return Maps_IsPlayingTeam(team) ? team : 0;
+}
+
+/**
+ * The team a player's round counts for in the map's stats, 0 for not at all.
+ * On Slender only who was in the round, and only who is out or alive at the
+ * end won: when the boss gets everybody the game says that BLU won.
+ */
+int RoundTime_ResultTeam(int client, int winner)
+{
+	if (!TitanSlender_IsRunning())
+	{
+		int team = GetClientTeam(client);
+		return Maps_IsPlayingTeam(team) ? team : 0;
+	}
+	if (g_iRoundRed[client] == 0)
+	{
+		return 0;
+	}
+	bool caught = winner == MAPS_TEAM_RED && !TitanSlender_Won(winner, TitanSlender_InRound(client));
+	return caught ? MAPS_TEAM_BLU : MAPS_TEAM_RED;
 }
 
 public Action Timer_RoundTime(Handle timer)
@@ -56,17 +87,10 @@ public Action Timer_RoundTime(Handle timer)
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!RoundTime_IsPlaying(client))
+		switch (RoundTime_Team(client))
 		{
-			continue;
-		}
-		if (GetClientTeam(client) == MAPS_TEAM_RED)
-		{
-			g_iRoundRed[client] += ROUNDTIME_TICK;
-		}
-		else
-		{
-			g_iRoundBlu[client] += ROUNDTIME_TICK;
+			case MAPS_TEAM_RED: g_iRoundRed[client] += ROUNDTIME_TICK;
+			case MAPS_TEAM_BLU: g_iRoundBlu[client] += ROUNDTIME_TICK;
 		}
 	}
 	return Plugin_Continue;
@@ -114,7 +138,7 @@ JSONArray RoundTime_Rows()
 		RoundTime_TakeLeft(time);
 		time.red += g_iRoundRed[client];
 		time.blu += g_iRoundBlu[client];
-		RoundTime_Push(rows, time, RoundTime_IsPlaying(client) ? GetClientTeam(client) : 0);
+		RoundTime_Push(rows, time, RoundTime_Team(client));
 	}
 	for (int i = 0; i < g_hRoundLeft.Length; i++)
 	{

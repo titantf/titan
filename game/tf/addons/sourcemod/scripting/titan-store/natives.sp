@@ -81,7 +81,8 @@ static void Natives_IndexType(const char[] type)
 	for (int i = 0; i < Catalog_Count(); i++)
 	{
 		Catalog_GetAt(i, item);
-		if (item.func[0] != '\0' && StrEqual(item.type, type))
+		// The callers show a price in credits (#233).
+		if (item.cur == CURRENCY_CREDITS && item.func[0] != '\0' && StrEqual(item.type, type))
 		{
 			// The first item with a function wins, so its price does not jump.
 			s_FindIndex.SetString(item.func, item.id, false);

@@ -45,6 +45,8 @@ export class OrderOfferLedger {
 	readonly known = new Set<string>();
 	/** Offer id → order, while the backend has not answered for it. */
 	readonly unrecorded = new Map<string, OrderOfferOrder>();
+	/** Accepted offers that paid their order, or that staff were told about. */
+	readonly settled = new Set<string>();
 	/** The open orders the backend named last: it may be away when one is needed. */
 	private opened: OpenOrderOffer[] = [];
 	/** There was an open offer since the start, also one from before a switch-off. */
@@ -60,6 +62,17 @@ export class OrderOfferLedger {
 	alarm(event: string, fields: Record<string, unknown>): void {
 		audit(this.log, event, { ...fields, alert: true });
 		this.options.alert(event, fields);
+	}
+
+	/** The items are here and pay nothing: staff give them back. */
+	extraPayment(ref: { orderId: string; tradeOfferId: string }): void {
+		this.settled.add(ref.tradeOfferId);
+		this.alarm("order_offer.extra_payment", ref);
+	}
+
+	/** The next look asks Steam about the offers of this order. */
+	isListed(orderId: string): boolean {
+		return this.opened.some((o) => o.orderId === orderId);
 	}
 
 	withRetry<T>(
@@ -213,7 +226,21 @@ export class OrderOfferLedger {
 			// Accepted in the same moment, still open, or no answer.
 			this.log.error({ err: error, ...ref }, "late offer not settled");
 		}
-		this.alarm("order_offer.extra_payment", ref);
+		this.extraPayment(ref);
+	}
+
+	/**
+	 * Close an offer its order does not need. While Steam does not answer it
+	 * stays in `unrecorded`, so the next look tries again. One the player accepted
+	 * first cannot be closed: order-offer-unknown.ts asks what it pays.
+	 */
+	async drop(order: OrderOfferOrder, tradeOfferId: string): Promise<void> {
+		this.unrecorded.set(tradeOfferId, order);
+		const { state } = await this.steam.sentOffer(tradeOfferId);
+		if (!(FAILED_STATES.has(state) || isAccepted(state))) {
+			await this.steam.cancelSentOffer(tradeOfferId);
+		}
+		this.unrecorded.delete(tradeOfferId);
 	}
 
 	/**
@@ -272,6 +299,9 @@ export class OrderOfferLedger {
 		const result = await this.withRetry(() =>
 			this.backend.orderOfferAccepted(ref)
 		);
+		if (result !== "wait") {
+			this.settled.add(offer.id);
+		}
 		if (result === "claimed") {
 			audit(this.log, "order_offer.accepted", ref);
 			this.options.onAccepted({
@@ -280,8 +310,7 @@ export class OrderOfferLedger {
 				give: order.give,
 			});
 		} else if (result === "extra") {
-			// The items are here and pay nothing: staff give them back.
-			this.alarm("order_offer.extra_payment", ref);
+			this.extraPayment(ref);
 		}
 		return result;
 	}

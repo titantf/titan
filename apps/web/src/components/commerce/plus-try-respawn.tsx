@@ -22,6 +22,7 @@ import {
 } from "./plus-respawn";
 import { RESPAWN_EFFECTS } from "./plus-respawn-effects";
 import { ChipField } from "./plus-try-options";
+import "@/tf2-scene.css";
 
 const EFFECT_OPTIONS = RESPAWN_EFFECTS.map(([id, name]) => ({ id, name }));
 

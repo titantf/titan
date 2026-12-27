@@ -8,7 +8,8 @@
 // replica and restart shares it. The two places have a window each: a post in
 // one never uses up the other's. A successful run re-arms the failure alert.
 // The tickets channel is read by all staff, so it gets less: a longer window,
-// no raw error, and a failed run only once the job has not worked for a while.
+// no raw error, and a failed run only once the job has not worked for a while,
+// measured against how often it runs (#2918).
 import { JobRunModel } from "@hype/db";
 import { log } from "evlog";
 
@@ -18,6 +19,7 @@ import { type PostResult, postToFeed } from "../services/discord-feeds/post";
 import { discordText } from "../services/discord-feeds/text";
 import { feedTarget } from "../services/discord-feeds/webhooks";
 import { isDiscordWebhookUrl, postWebhook } from "../services/servers/discord";
+import { scheduleIntervalMs } from "./interval";
 
 /** Minimum time between two alerts of the same job and kind. */
 export const JOB_ALERT_WINDOW_MS = 60 * 60 * 1000;
@@ -25,8 +27,29 @@ export const JOB_ALERT_WINDOW_MS = 60 * 60 * 1000;
 /** The same in the staff tickets channel. */
 export const STAFF_ALERT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** Staff hear of a failed run when the job's last success is older than this. */
+/** Staff hear of a failed run when the job's last success is at least this old. */
 export const STAFF_FAILING_FOR_MS = 90 * 60 * 1000;
+/** Up to this interval the next run repairs a failed one soon enough. */
+const REPAIRED_WITHIN_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * How long a job on `schedule` has not worked before staff hear of it: one and
+ * a half intervals, so a single failed run stays quiet and the second one does
+ * not. A daily or weekly job (draws, payouts) has no next run that soon: its
+ * first failed run is news.
+ */
+export function staffFailingForMs(schedule: string, now: number): number {
+	const intervalMs = scheduleIntervalMs(schedule, new Date(now)) ?? 0;
+	return intervalMs > REPAIRED_WITHIN_MS
+		? STAFF_FAILING_FOR_MS
+		: Math.max(STAFF_FAILING_FOR_MS, 1.5 * intervalMs);
+}
+
+/** "90 minutes", "9 hours" */
+const lengthText = (ms: number): string =>
+	ms < 2 * 60 * 60 * 1000
+		? `${Math.floor(ms / 60_000)} minutes`
+		: `${Math.floor(ms / 1_800_000) / 2} hours`;
 
 const RED = 0xdc_26_26;
 
@@ -109,6 +132,8 @@ export async function rearmJobAlerts(
 }
 
 export interface JobAlert {
+	/** Staff hear of it only when the job has not worked for this long. */
+	failingForMs?: number;
 	job: string;
 	/** Debounce key per job ("failure" for failed runs). */
 	kind: string;
@@ -162,7 +187,7 @@ async function sendToStaff(
 	const { job, kind } = alert;
 	try {
 		const claimed = await claim(job, kind, now, {
-			failingForMs: kind === FAILURE_ALERT ? STAFF_FAILING_FOR_MS : undefined,
+			failingForMs: alert.failingForMs,
 			windowMs: STAFF_ALERT_WINDOW_MS,
 			windows: "staffAlerts",
 		});
@@ -180,6 +205,7 @@ async function sendToStaff(
 		);
 		// "queued" is sent by the retry job; "unknown" may have arrived.
 		if (result !== "off" && result !== "failed") {
+			log.info({ action: "job.alert.posted", job, kind, result });
 			return true;
 		}
 		warnAlert("job.alert.failed", alert);
@@ -254,6 +280,8 @@ export interface JobFailure {
 	error: string;
 	host: string;
 	job: string;
+	/** The job's cron schedule: how often it runs. */
+	schedule: string;
 	trigger: string;
 }
 
@@ -262,8 +290,13 @@ export function alertJobFailure(
 	failure: JobFailure,
 	options: AlertOptions = {}
 ): Promise<boolean> {
+	const failingForMs = staffFailingForMs(
+		failure.schedule,
+		options.now ?? Date.now()
+	);
 	return sendJobAlert(
 		{
+			failingForMs,
 			job: failure.job,
 			kind: FAILURE_ALERT,
 			lines: [
@@ -273,8 +306,7 @@ export function alertJobFailure(
 				failure.error.slice(0, 1500),
 				"```",
 			],
-			staff:
-				"This job of the website fails and has not worked for at least 90 minutes. It tries again at its next run. The reason is in the site's log.",
+			staff: `This job of the website fails and has not worked for at least ${lengthText(failingForMs)}. It tries again at its next run. The reason is in the site's log.`,
 			title: `Job failed: ${failure.job}`,
 		},
 		options

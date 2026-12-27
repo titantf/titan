@@ -264,6 +264,12 @@ public Action Listener_Pitch(int client, const char[] command, int args)
 	return Plugin_Stop;
 }
 
+/** The player leaves, or the map does: a choice made since the last look goes to the account now. */
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Choices_Update(client);
+}
+
 public int Menu_Pitch(Menu menu, MenuAction action, int client, int item)
 {
 	if (action == MenuAction_End)

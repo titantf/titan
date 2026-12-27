@@ -202,7 +202,9 @@ describe("deletion", () => {
 			id: string;
 			requestedAt: string;
 			runAfter: string;
+			started: boolean;
 		};
+		expect(pending.started).toBe(false);
 		const days =
 			(Date.parse(pending.runAfter) - Date.parse(pending.requestedAt)) /
 			86_400_000;
@@ -231,6 +233,26 @@ describe("deletion", () => {
 		};
 		expect(after.pending).toBeNull();
 		expect((await call(user, "DELETE", "/deletion")).status).toBe(404);
+	});
+
+	test("a deletion that began to erase cannot be cancelled", async () => {
+		const user = await makeUser("user");
+		const res = await call(user, "POST", "/deletion", { confirm: "DELETE" });
+		const { id } = (await res.json()) as { id: string };
+		await AccountDeletionModel.updateOne(
+			{ _id: id },
+			{ $set: { heldReason: "error", noticeSavedAt: new Date() } }
+		);
+
+		const status = (await (await call(user, "GET", "")).json()) as {
+			pending: { started: boolean } | null;
+		};
+		expect(status.pending?.started).toBe(true);
+		const cancel = await call(user, "DELETE", "/deletion");
+		expect(cancel.status).toBe(409);
+		expect(await errorCode(cancel)).toBe("DELETION_STARTED");
+		const row = await AccountDeletionModel.findById(id).lean();
+		expect(row?.status).toBe("pending");
 	});
 
 	test("open market listings block a deletion", async () => {

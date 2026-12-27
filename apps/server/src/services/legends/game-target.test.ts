@@ -34,13 +34,14 @@ describe("gameTarget", () => {
 		expect(target?.today[0]?.startsAt).toBe(unix("2026-12-25T00:00:00Z"));
 	});
 
-	test("all seven defeated: all rotate again, marked defeated (#1614)", () => {
+	test("all seven defeated: no target, they do not come back (#1975)", () => {
 		const beatenAt = new Date("2026-12-24T00:00:00.000Z");
 		const all = bosses.map((b) => ({ ...b, beatenAt }));
-		const target = gameTarget(all, ENDS, NOW);
-		expect(target?.slot).toBe(3);
-		expect(target?.defeated).toBe(true);
-		expect(target?.today).toHaveLength(7);
+		expect(gameTarget(all, ENDS, NOW)).toBeNull();
+		const oneLeft = all.map((b) =>
+			b.slot === 6 ? { ...b, beatenAt: null } : b
+		);
+		expect(gameTarget(oneLeft, ENDS, NOW)?.slot).toBe(6);
 	});
 
 	test("the next day runs backwards; nothing after the hunt", () => {

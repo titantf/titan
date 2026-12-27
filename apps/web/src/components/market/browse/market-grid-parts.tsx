@@ -4,9 +4,9 @@ import type { BrowsePage } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { isFiltered, type MarketFilters } from "./filters";
 import { MarketCard } from "./market-card";
@@ -17,7 +17,9 @@ import { errorText, MarketNotice } from "./market-notice";
  * first row. The rest load lazily, so they do not hold the first paint back.
  */
 const FIRST_ROW = 2;
-const GRID = "grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4";
+/** One a row with very large text (under 19rem): in half the width the price was cut. */
+const GRID =
+	"grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4";
 
 export function GridSkeleton({ count = 8 }: { count?: number }) {
 	return (
@@ -73,7 +75,7 @@ export function EmptyGrid({
 				) : (
 					<Button
 						nativeButton={false}
-						render={<a href={steamSignInUrl("/market")} />}
+						render={<SignInLink callbackURL="/market" />}
 					>
 						{t("Sign in to sell")}
 					</Button>

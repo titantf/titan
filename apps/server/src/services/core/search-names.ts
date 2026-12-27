@@ -39,9 +39,14 @@ export interface NameSource {
 	order: number;
 	title: string;
 	ttlMs?: number;
+	/** Words typed like this mean this section: its matches win from all others. */
+	typedAs?: RegExp;
 	/** Whether this viewer may see the section at all (null: signed out). */
 	visible?: (viewerId: string | null) => Promise<boolean>;
 }
+
+/** What a match gains in the section its words are typed for. */
+const TYPED_FOR = 10;
 
 /** Cache keys of the names (`clearCache(SEARCH_NAMES_CACHE)` drops them all). */
 export const SEARCH_NAMES_CACHE = "search:names:";
@@ -61,9 +66,9 @@ export const scoreLess = (score: number, cost: number): number =>
  * For a list the global search does not have a section for (#1757).
  */
 export function nameSearch(
-	source: Pick<NameSource, "cost" | "key" | "load" | "ttlMs">
+	source: Pick<NameSource, "cost" | "key" | "load" | "ttlMs" | "typedAs">
 ): (q: string, max: number) => Promise<SearchResult[]> {
-	const { cost, key, load } = source;
+	const { cost, key, load, typedAs } = source;
 	const names = () =>
 		cached(
 			`${SEARCH_NAMES_CACHE}${key}`,
@@ -79,6 +84,7 @@ export function nameSearch(
 		const ranked = q.trim()
 			? rankByName(rows, q, foldedOf, max)
 			: rows.slice(0, max).map((row) => ({ row, score: MATCH.text }));
+		const lost = typedAs?.test(q.trim()) ? -TYPED_FOR : cost;
 		return ranked.map(
 			({ row, score }): SearchResult => ({
 				...(row.description ? { description: row.description } : {}),
@@ -86,7 +92,7 @@ export function nameSearch(
 				id: row.id,
 				...(row.image ? { image: row.image } : {}),
 				...(row.item ? { item: row.item } : {}),
-				score: scoreLess(score, cost),
+				score: scoreLess(score, lost),
 				title: row.name,
 			})
 		);

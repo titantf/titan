@@ -35,6 +35,7 @@ import {
 	type GrantedItem,
 	parseEventId,
 	SERVER_SIDE_CONSUMABLES,
+	SHOWDOWN_FUNCTION,
 	type StoreConsumePayload,
 	type StoreConsumeResult,
 	type StoreConsumeUndeliveredPayload,
@@ -90,6 +91,7 @@ import {
 	requireMvmServer,
 } from "./mvm-items";
 import { alterQuest } from "./quest-alter";
+import { closeShowdown } from "./showdown";
 import { castSpell, uncastSpell } from "./spells";
 
 const CONSUMABLES = new Set<string>(CONSUMABLE_FUNCTIONS);
@@ -330,6 +332,9 @@ export async function applyUndelivered(
 	}
 	// A Piñata that did not hang gives no loot; one that gave some stays spent.
 	await unhangPinata(ctx, payload.consumeEventId);
+	if (consume.result.item.function === SHOWDOWN_FUNCTION) {
+		await closeShowdown(ctx, parsed);
+	}
 	const { itemId } = consume.result.item;
 	const [inventoryId] = await grantItems(owner, itemId, 1, ctx.session, {
 		cause: {

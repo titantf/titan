@@ -65,6 +65,7 @@ export function ownerView(profile: ProfileDoc, viewer: ProfileDoc | null) {
 		maxSlots: profile.maxSlots ?? 0,
 		name: profile.name,
 		privateInventory: Boolean(profile.settings?.privateInventory),
+		privateProfile: Boolean(profile.settings?.privateProfile),
 		steamId: profile.steamId,
 	};
 }

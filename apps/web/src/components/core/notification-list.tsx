@@ -130,11 +130,7 @@ export function NotificationList({
 			) : null}
 			{list.hasNextPage && !list.isFetchingNextPage ? (
 				<div className="flex justify-center">
-					<Button
-						onClick={() => list.fetchNextPage()}
-						size="sm"
-						variant="ghost"
-					>
+					<Button onClick={() => list.fetchNextPage()} variant="outline">
 						Load more
 					</Button>
 				</div>

@@ -148,6 +148,6 @@ describe("ledgerHref", () => {
 		expect(ledgerHref(book, NO_FACTS, "self")).toBe("/collection");
 		expect(
 			ledgerHref(row({ reason: "site:challenges.weekly" }), NO_FACTS, "staff")
-		).toBe("/challenges");
+		).toBe("/contracts/campaign");
 	});
 });

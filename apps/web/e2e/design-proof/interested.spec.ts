@@ -1,8 +1,8 @@
-// "Interested" (#1922) as a demo player sees it: on a server's page, on a
-// mission's page and on the Play page's playlist, who is interested, the
-// notice once enough are, its Join button and the way out again. The game
-// server is a demo one registered here; this file sends the plugin's reports
-// and no game starts.
+// "I want to play this" (#1922, #2202) as a demo player sees it: on a server's
+// page, on a mission's page, on the Play page's playlist and in its list, who
+// wants it, the notice once enough do, its Join button and the way out again.
+// The game server is a demo one registered here; this file sends the plugin's
+// reports and no game starts.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { BASE_URL, ROLE_USERS } from "../env";
@@ -51,13 +51,20 @@ interface Notice {
 	type: string;
 }
 
-/** The panel, on the page or in a part of it. */
-const panelIn = (where: Locator | Page) =>
-	where.getByRole("region", { name: "Interested players" });
-const interested = (panel: Locator) =>
-	panel.getByRole("button", { exact: true, name: "Interested" });
-const notAnyMore = (panel: Locator) =>
-	panel.getByRole("button", { name: "Not interested any more" });
+/** "I want to play this", or "Me too" when somebody wants it already. */
+const want = (where: Locator) =>
+	where
+		.getByRole("button", { name: /^(I want to play this|Me too): / })
+		.first();
+const imIn = (where: Locator) =>
+	where.getByRole("button", { name: /^You're in: / }).first();
+const offTheList = (where: Locator) =>
+	where.getByRole("button", { name: /^Take me off the list: / }).first();
+/** The faces with how many are missing. */
+const counted = (where: Locator, count: number, needed: number) =>
+	where
+		.getByRole("button", { name: `${count} of ${needed} want to play` })
+		.first();
 const connect = (where: Locator) => where.locator('a[href^="steam://"]');
 
 /** An empty demo server with the mission on, and its plugin's report. */
@@ -94,7 +101,7 @@ async function gameServer({ api, context }: Session, name: string) {
 	return { id: server.id, open };
 }
 
-test("interested players find each other and join (#1922)", async ({
+test("players who want the same find each other and join (#1922, #2202)", async ({
 	browser,
 }) => {
 	test.setTimeout(300_000);
@@ -115,38 +122,35 @@ test("interested players find each other and join (#1922)", async ({
 		);
 
 	await test.step("a server's page: press, and see who", async () => {
-		const panel = panelIn(page);
-		await server.open(page, `/servers/${server.id}`, panel);
-		await expect(panel.getByText("Nobody is interested yet")).toBeVisible();
-		await expect(panel.getByText("At 5 players")).toBeVisible();
-		await shoot(page, "1922-server-empty", panel);
+		await server.open(page, `/servers/${server.id}`, want(main));
+		await expect(main.getByText("5 players needed")).toBeVisible();
+		await shoot(page, "2202-server-empty", want(main));
 
-		await clickUntil(interested(panel), notAnyMore(panel));
-		const count = panel.getByRole("button", { name: "1 of 5 interested" });
+		await clickUntil(want(main), imIn(main));
+		const count = counted(main, 1, 5);
 		await expect(count).toBeVisible(SLOW);
-		await expect(panel.getByText("or when you join or leave")).toBeVisible();
-		await expect(connect(panel)).toHaveCount(0);
-		await shoot(page, "1922-server-mine", panel);
+		await shoot(page, "2202-server-mine", imIn(main));
 
-		const who = dialogWith(page, "Players with a private profile");
+		const who = dialogWith(page, "Who wants to play");
 		await clickUntil(count, who);
 		await expect(
 			who.getByRole("link", { name: player.user.name })
 		).toBeVisible();
-		await shoot(page, "1922-who");
+		await shoot(page, "2202-who");
 		await page.keyboard.press("Escape");
 		await expect(who).toBeHidden();
 	});
 
-	await test.step("a mission's page has it too", async () => {
-		const panel = panelIn(page);
-		await server.open(page, MISSION_PAGE, panel);
-		await clickUntil(interested(panel), notAnyMore(panel));
-		await expect(panel.getByText("1 of 5 interested")).toBeVisible(SLOW);
-		await shoot(page, "1922-mission", panel);
+	await test.step("a mission's page has it too, for a full team", async () => {
+		await server.open(page, MISSION_PAGE, want(main));
+		await clickUntil(want(main), imIn(main));
+		await expect(counted(main, 1, 6)).toBeVisible(SLOW);
+		await shoot(page, "2202-mission", imIn(main));
 	});
 
 	const card = page.getByRole("region", { name: `Play ${playlist}` });
+	const list = page.getByRole("region", { name: "Who wants to play" });
+	const row = list.getByRole("listitem").filter({ hasText: playlist });
 	await test.step("a playlist: the fifth player completes it", async () => {
 		const key = `walk-${run}`;
 		inDatabase("four others press", OTHERS_PRESS, {
@@ -158,24 +162,34 @@ test("interested players find each other and join (#1922)", async ({
 			[PICK_KEY, key] as const
 		);
 		await server.open(page, "/servers", card);
-		const panel = panelIn(card);
-		await expect(panel.getByText("4 of 5 interested")).toBeVisible(SLOW);
-		await shoot(page, "1922-playlist-four", panel);
+		await expect(counted(card, 4, 5)).toBeVisible(SLOW);
+		await expect(counted(row, 4, 5)).toBeVisible(SLOW);
+		await shoot(page, "2202-list", list);
 		expect(await notices()).toEqual([]);
 
-		await clickUntil(interested(panel), notAnyMore(panel));
-		await expect(panel.getByText("5 interested", { exact: true })).toBeVisible(
-			SLOW
-		);
-		await expect(connect(panel)).toBeVisible(SLOW);
-		await shoot(page, "1922-playlist-full", panel);
+		// The row in the list and the card on top are one: a press shows on both.
+		await clickUntil(want(row), offTheList(row));
+		await expect(offTheList(card)).toBeVisible(SLOW);
+		await expect(card.getByText("Enough players")).toBeVisible(SLOW);
+		await shoot(page, "2202-list-full", list);
 
-		const who = dialogWith(page, "Players with a private profile");
-		await clickUntil(panel.getByRole("button", { name: "5 interested" }), who);
+		const who = dialogWith(page, "Who wants to play");
+		await clickUntil(counted(row, 5, 5), who);
 		await expect(who.getByText("And 1 private profile.")).toBeVisible();
-		await shoot(page, "1922-who-full");
+		await shoot(page, "2202-who-full");
 		await page.keyboard.press("Escape");
 		await expect(who).toBeHidden();
+	});
+
+	await test.step("the list filters by kind and keeps it", async () => {
+		await list.getByRole("button", { name: /^Missions/ }).click();
+		await expect(row).toHaveCount(0);
+		await page.reload();
+		await expect(
+			list.getByRole("button", { name: /^Missions/ })
+		).toHaveAttribute("aria-pressed", "true");
+		await list.getByRole("button", { name: /^All/ }).click();
+		await expect(row).toBeVisible(SLOW);
 	});
 
 	await test.step("one notice, with Join on it", async () => {
@@ -183,20 +197,21 @@ test("interested players find each other and join (#1922)", async ({
 		expect(more).toEqual([]);
 		expect(notice?.title).toBe(`Enough players for ${playlist}`);
 		await page.goto("/notifications");
-		const row = main.getByText(notice?.title ?? "").first();
-		await expect(row).toBeVisible(SLOW);
+		const line = main.getByText(notice?.title ?? "").first();
+		await expect(line).toBeVisible(SLOW);
 		await expect(connect(main).first()).toBeVisible(SLOW);
-		await shoot(page, "1922-notice", row);
+		await shoot(page, "2202-notice", line);
 
-		// The notice itself opens the Play page on the playlist.
-		await server.open(page, notice?.href ?? "", card);
-		await expect(connect(panelIn(card))).toBeVisible(SLOW);
+		// The notice itself opens the Play page with Join on top.
+		const banner = page.getByRole("region", { name: `Join ${playlist}` });
+		await server.open(page, notice?.href ?? "", banner);
+		await expect(connect(banner)).toBeVisible(SLOW);
+		await shoot(page, "2202-banner", banner);
 	});
 
 	await test.step("and the player can end it", async () => {
-		const panel = panelIn(card);
-		await clickUntil(notAnyMore(panel), interested(panel));
-		await expect(panel.getByText("4 of 5 interested")).toBeVisible(SLOW);
+		await clickUntil(offTheList(row), want(row));
+		await expect(counted(row, 4, 5)).toBeVisible(SLOW);
 		// Switching it off tells nobody.
 		expect(await notices()).toHaveLength(1);
 	});

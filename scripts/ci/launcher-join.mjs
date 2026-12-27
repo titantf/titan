@@ -1,11 +1,12 @@
 // Join and Play in the released Titan Launcher, up to Steam's hand-over
 // (#1457): from the launcher's own buttons, from a titan.tf page inside it,
-// after TF2 went away under a window that was let go, and after a time without
-// internet. Steam is a stand-in that writes down what it is asked
-// (launcher-steam.cs); each address it gets is then asked for its name, so it
-// is shown to lead to a live server. Last, Steam starts nothing and the player
-// has to be told. Runs after launcher-shots.mjs in the open launcher, on a
-// throwaway machine (.github/workflows/launcher-shots.yml).
+// after TF2 went away under a window that was let go, while TF2 is open, with
+// Steam closed, and after a time without internet. Steam is a stand-in that
+// writes down what it is asked (launcher-steam.cs); each address it gets is
+// then asked for its name, so it is shown to lead to a live server. Last, Steam
+// starts nothing and the player has to be told. Runs after
+// launcher-shots.mjs in the open launcher, on a throwaway machine
+// (.github/workflows/launcher-shots.yml).
 import { execFileSync, spawn } from "node:child_process";
 import { createSocket } from "node:dgram";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -152,8 +153,15 @@ async function pressConnect(page) {
 	await button.click({ timeout: 15_000 });
 }
 
-/** Presses, then expects one new request at Steam, and TF2 noted as started. */
-async function reaches(what, wanted, press) {
+/** Steam's note that it is closed: no process number. */
+const steamGone = () =>
+	execFileSync("reg", [
+		...["add", `${NOTE}\\ActiveProcess`, "/v", "pid", "/t", "REG_DWORD"],
+		...["/d", "0", "/f"],
+	]);
+
+/** Presses, then expects one new request at Steam, and `says` in the log. */
+async function reaches(what, wanted, press, says = "TF2 started after") {
 	const had = asked().length;
 	const logged = log().length;
 	try {
@@ -173,10 +181,13 @@ async function reaches(what, wanted, press) {
 	const server = match[1]
 		? `, a live server: ${await until("the server", () => serverInfo(match[1], Number(match[2])))}`
 		: "";
-	const news = await until(`${what}: no TF2 in the launcher's log`, () => {
-		const fresh = log().slice(logged);
-		return fresh.some((line) => line.includes("TF2 started after")) && fresh;
-	});
+	const news = await until(
+		`${what}: no "${says}" in the launcher's log`,
+		() => {
+			const fresh = log().slice(logged);
+			return fresh.some((line) => line.includes(says)) && fresh;
+		}
+	);
 	console.log(`::notice::${what}: Steam got "${request}"${server}`);
 	console.log(news.filter((line) => OWN_LINE.test(line)).join("\n"));
 }
@@ -212,6 +223,24 @@ await reaches("Connect on Home, window rebuilt after a crash", CONNECT, () =>
 tf2Gone();
 main = await reopen();
 await reaches("Play again, after a second crash", PLAY, () => pressPlay(main));
+
+// TF2 is open now: the server goes to that TF2, nothing starts twice.
+main = await reopen();
+await reaches(
+	"Connect while TF2 is open",
+	CONNECT,
+	() => pressConnect(main),
+	"; TF2 is open"
+);
+// The stand-in notes "TF2 runs" 3 s after each request, also after this one.
+await sleep(4000);
+
+// Steam is closed: the link opens it (the stand-in then notes its process
+// number again), and TF2 comes up on the server.
+tf2Gone();
+steamGone();
+main = await reopen();
+await reaches("Connect with Steam closed", CONNECT, () => pressConnect(main));
 
 tf2Gone();
 main = await reopen();

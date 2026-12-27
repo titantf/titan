@@ -29,6 +29,7 @@ const JOB_FIELDS = { detail: 0, failedIds: 0, pick: 0 };
 type JobFields = Omit<BulkJobRow, "detail" | "failedIds" | "pick">;
 
 export const toBulkJob = (row: JobFields): BulkJob => ({
+	auto: Boolean(row.autoAt),
 	best: row.best,
 	createdAt: row.createdAt.toISOString(),
 	done: row.done,

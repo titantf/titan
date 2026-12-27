@@ -41,9 +41,17 @@ function runPage({
 	const recheck = element();
 	const nodes: Record<string, FakeElement> = { back, local, recheck };
 	let tick: () => void = () => undefined;
+	let seen: () => void = () => undefined;
 	const answers: ((res: { ok: boolean }) => void)[] = [];
 	let reloads = 0;
 	const clock = { now: NOW };
+	const page = {
+		addEventListener: (_type: string, listener: () => void) => {
+			seen = listener;
+		},
+		getElementById: (id: string) => nodes[id] ?? null,
+		hidden: false,
+	};
 	const FakeDate = class extends Date {
 		static now = () => clock.now;
 	};
@@ -57,7 +65,7 @@ function runPage({
 		statusPageScript(30)
 	);
 	run(
-		{ getElementById: (id: string) => nodes[id] ?? null },
+		page,
 		intlIn(timeZone),
 		() =>
 			new Promise((resolve) => {
@@ -85,6 +93,10 @@ function runPage({
 		local,
 		recheck,
 		reloads: () => reloads,
+		show: (shown: boolean) => {
+			page.hidden = !shown;
+			seen();
+		},
 		tick: (times = 1) => {
 			for (let i = 0; i < times; i += 1) {
 				tick();
@@ -137,6 +149,33 @@ describe("re-check every 30 s", () => {
 		await page.answer(false);
 		expect(page.recheck.textContent).toBe("Checking again in 30 s.");
 		expect(page.reloads()).toBe(0);
+	});
+
+	test("a hidden tab asks for nothing, and once at once when shown (#1459)", async () => {
+		const page = runPage();
+		page.tick(10);
+		page.show(false);
+		page.tick(600);
+		expect(page.asks()).toBe(0);
+		page.show(true);
+		expect(page.recheck.textContent).toBe("Checking now.");
+		page.show(false);
+		page.show(true); // no second ask while one is out
+		expect(page.asks()).toBe(1);
+		await page.answer(false);
+		expect(page.recheck.textContent).toBe("Checking again in 30 s.");
+		page.tick(29);
+		expect(page.asks()).toBe(0);
+		page.tick();
+		expect(page.asks()).toBe(1);
+	});
+
+	test("the time that passes still shows in a hidden tab", () => {
+		const page = runPage();
+		page.show(false);
+		page.clock.now = Date.parse("2026-12-09T08:30:00.000Z");
+		page.tick();
+		expect(page.back.textContent).toBe("Back soon.");
 	});
 
 	test("reloads once /readyz answers 200", async () => {

@@ -9,7 +9,7 @@
 		"es"		"{dodgerblue}[%s] {white}Recuerda, pon {lightblue}/tc {white} antes de cualquier mensaje relacionado con el comercio."
 		"fr"		"{dodgerblue}[%s] {white}N'oubliez pas, tapez {lightblue}/tc {white}avant les messages pour trade."
 		"pt"		"{dodgerblue}[%s] {white}Lembre-se, digite {lightblue}/tc {white}antes de mensagens sobre trocas."
-		"ko"		"[green][%s] {white}거래와 관련된 이야기를 하려면, /tc 기능을 사용하세요."
+		"ko"		"{dodgerblue}[%s] {white}거래와 관련된 이야기를 하려면, /tc 기능을 사용하세요."
 	}
 	"Advert2"
 	{
@@ -44,7 +44,7 @@
 		"es"		"{dodgerblue}[%s] {lightblue}Ya {dodgerblue}no {lightblue}verás el chat de comercio."
 		"fr"		"{dodgerblue}[%s] {lightblue}Vous {dodgerblue}n'allez pas {lightblue}voir le chat de trade."
 		"pt"		"{dodgerblue}[%s] {lightblue}Voce {dodgerblue}não verá {lightblue}o chat de trocas."
-		"ko"		"{green][%s] {lightblue}이제 거래 채팅은 {dodgerblue}나오지 않습니다{lightblue}."
+		"ko"		"{dodgerblue}[%s] {lightblue}이제 거래 채팅은 {dodgerblue}나오지 않습니다{lightblue}."
 	}
 	"HideChatOff"
 	{
@@ -106,6 +106,10 @@
 		"fr"		"{dodgerblue}[%s] {lightblue}%s {white}a debanni {lightblue}%s {white}du chat de trade."
 		"pt"		"{dodgerblue}[%s] {lightblue}%s {white}desbaniu {lightblue}%s {white}do chat de trocas."
 		"ko"		"{dodgerblue}[%s] {lightblue}%s{white}님이 {lightblue}%s{white}님의 거래 채팅 금지을 해제했습니다."
+	}
+	"TradeUsage"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}Type your offer after the command: {dodgerblue}/tc <offer>"
 	}
 	"TradeGagUsage"
 	{

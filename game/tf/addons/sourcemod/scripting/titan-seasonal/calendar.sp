@@ -67,8 +67,16 @@ public Action Command_ForceHoliday(int client, int args)
 {
 	char arg[16];
 	GetCmdArg(1, arg, sizeof(arg));
-	int forced = StringToInt(arg);
+	int forced;
+	int read = StringToIntEx(arg, forced);
+	if (read == 0 || read != strlen(arg) || forced < 0 || forced > 11)
+	{
+		// Without this a typo turned every holiday off.
+		Seasonal_Reply(client, "Usage: sm_fh <0-11>, 0 turns the forced holiday off. Now: %d.", g_cvForceHoliday.IntValue);
+		return Plugin_Handled;
+	}
 	g_cvForceHoliday.SetInt(forced);
+	LogAction(client, -1, "\"%L\" set the forced holiday to %d", client, forced);
 	static const char messages[][] =
 	{
 		"Holidays have been disabled",
@@ -89,8 +97,8 @@ public Action Command_ForceHoliday(int client, int args)
 		"cappoint_progressbar_blocked", "d_purgatory", "ico_notify_highfive", "eotl_duck_dneg", "eotl_duck_dneg",
 		"ico_kart", "obj_status_icon_sapper", "ico_ghost", "ico_ghost", "d_purgatory", "d_purgatory", "d_purgatory"
 	};
-	int index = (forced >= 1 && forced <= 11) ? forced : 0;
-	Calendar_GameMessage(messages[index], icons[index], 5.0);
+	Calendar_GameMessage(messages[forced], icons[forced], 5.0);
+	Seasonal_Reply(client, "%s.", messages[forced]);
 	return Plugin_Handled;
 }
 

@@ -12,6 +12,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import type { InventoryPage } from "@hype/contracts/inventory";
 import {
 	type DropsPage,
 	type DropsSummary,
@@ -263,6 +264,21 @@ for (const setting of ["privateInventory", "privateProfile"] as const) {
 		});
 	});
 }
+
+describe("the owner of an inventory", () => {
+	beforeEach(() => setUp("privateProfile"), 60_000);
+
+	test("says whether their profile is private", async () => {
+		const ownerOf = async (user: User) =>
+			(await get<InventoryPage>(`/api/inventory/users/${user.steamId}/items`))
+				.body.owner;
+		expect(await ownerOf(hidden)).toMatchObject({
+			privateInventory: false,
+			privateProfile: true,
+		});
+		expect(await ownerOf(pub)).toMatchObject({ privateProfile: false });
+	});
+});
 
 describe("a public player", () => {
 	beforeEach(async () => {

@@ -96,6 +96,10 @@ html[data-quiet] {
 [data-quiet] [data-side-panel] {
 	display: none;
 }
+/* The feed takes the side panel's room (timeline.tsx keeps it free). */
+[data-quiet] [data-quiet-narrow] > * {
+	max-width: none;
+}
 [data-quiet] [data-quiet-show] {
 	display: flex;
 }

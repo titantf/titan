@@ -101,6 +101,28 @@ describe("live hints in the query cache", () => {
 		expect(t.other.fetches()).toBe(1);
 	});
 
+	test("the page's first stream refetches only what the page did not ask for", async () => {
+		const client = new QueryClient();
+		// Came with the page, which may have been kept for a while.
+		client.setQueryData(ME_QUERY_KEY, 0);
+		const early = watch(client, coinflipDetailKey(5));
+		const sync = createLiveCacheSync(client, () => false);
+		const lobby = watch(client, COINFLIP_LOBBY_KEY);
+		const me = watch(client, ME_QUERY_KEY);
+		await settle();
+		expect(me.fetches()).toBe(0);
+		sync.started();
+		await settle();
+		expect(me.fetches()).toBe(1);
+		expect(early.fetches()).toBe(1);
+		expect(lobby.fetches()).toBe(1);
+		// A catch-up later on is for everything.
+		sync.resync();
+		await settle();
+		expect(lobby.fetches()).toBe(2);
+		sync.stop();
+	});
+
 	test("a hidden tab marks queries stale and fetches them when shown", async () => {
 		const t = await setup();
 		t.hide(true);

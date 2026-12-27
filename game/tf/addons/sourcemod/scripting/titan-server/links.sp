@@ -16,7 +16,7 @@ static LinkCommand g_Links[] =
 	{ "/docs/getting-started/levels", "sm_tiers sm_ranks sm_levels", "Open the levels table." },
 	{ "https://steamcommunity.com/sharedfiles/filedetails/?id=403586019", "sm_ma sm_mahelp", "Machine Attacks help." },
 	{ "http://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
-	{ "/docs/servers/game-modes", "sm_slpacks", "Slender Fortress boss packs." }
+	{ "/docs/servers/game-modes#slender-fortress", "sm_slpacks", "Slender Fortress boss packs." }
 };
 
 StringMap g_LinkByCommand;
@@ -66,18 +66,36 @@ public Action Command_Link(int client, int args)
 	return Plugin_Handled;
 }
 
+/** !stuck: the same steps as "I'm stuck" of !help (HelpGuide_Unstick in titan-players). */
 public Action Command_JoinRed(int client, int args)
 {
-	if (Server_IsHuman(client) && !IsPlayerAlive(client))
+	if (!Server_IsHuman(client))
+	{
+		return Plugin_Handled;
+	}
+	bool watching = GetClientTeam(client) <= view_as<int>(TFTeam_Spectator);
+	if (!watching && IsPlayerAlive(client))
+	{
+		Titan_PrintToChat(client, "You are in the game already. Can't move? Open the console and type: %skill", TITAN_COLOR_TAG);
+	}
+	else if (CommandExists("sm_red"))
 	{
 		FakeClientCommand(client, "sm_red");
+	}
+	else if (watching)
+	{
+		FakeClientCommand(client, "autoteam");
+	}
+	else
+	{
+		Titan_PrintToChat(client, "You are on a team. You come back at the next respawn, or when the next round starts.");
 	}
 	return Plugin_Handled;
 }
 
 public Action Command_JoinBlu(int client, int args)
 {
-	ReplyToCommand(client, "%sThis is not a valid command on this server. To enable joining the blue team, use !votemenu and once successful spectate a robot and call for medic to take control of the robot.", TITAN_CHAT_TAG);
+	ReplyToCommand(client, "%sThis is not a valid command on this server. To enable joining the blue team, use !votemenu and once successful spectate a robot and call for medic to take control of the robot.", TITAN_TAG_PLAIN);
 	return Plugin_Handled;
 }
 

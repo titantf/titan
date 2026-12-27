@@ -33,6 +33,9 @@ jobs:
   # OS-specific desktop code (registry lookup, lock-error retries,
   # case-insensitive paths).
   test:
+    # At most three machines at a time for this file, main's checks go first (list in
+    # ci.yml, #966): one per UI half (10 minutes), the three short jobs in the third line.
+    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +84,7 @@ jobs:
   # Steam really use. Those tests are ignored elsewhere, because they would
   # change the settings of whoever runs them.
   idle-windows:
+    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -107,12 +111,20 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: |
           cargo test --locked --lib idle:: -- --include-ignored
+      # Only Windows keeps a file in place while a program has it open, and says
+      # "Access is denied" for that and for a folder without rights (#2866, #2876).
+      - name: Files in use and folders without rights
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo test --locked --lib -- content::tests:: fsutil:: front::
 
   # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
   # sources and wildcard requirements for the locked Rust tree, against
   # apps/desktop/src-tauri/deny.toml (accepted advisories carry a reason there).
   # The bun tree has its own gate (ci.yml job `audit`).
   cargo-deny:
+    concurrency: { group: "suites-3-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -131,6 +143,7 @@ jobs:
   # Two halves side by side: in one job the 434 tests ran into the 20 minutes,
   # and a job that is cut off stops the release, also with ui-e2e-blocks off.
   ui-e2e:
+    concurrency: { group: "suites-${{ matrix.part }}-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:

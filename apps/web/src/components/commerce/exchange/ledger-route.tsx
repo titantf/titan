@@ -19,6 +19,7 @@ export async function LedgerRoute({
 	return (
 		<RequireSignIn
 			callbackURL={LEDGER_PAGES[view].path}
+			description={LEDGER_PAGES[view].description}
 			preview={<CurrencyWallet className="mb-6 max-w-md" />}
 			title={LEDGER_PAGES[view].title}
 		>

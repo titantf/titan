@@ -158,6 +158,51 @@ describe("casino escrow lifecycle", () => {
 		expect(again.refundedCents).toBe(0);
 	});
 
+	test("casino.mapEnd of a plugin start gives back towers and duels, not the jackpot", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B, C]);
+		ok(
+			await run(sim, "casino.jackpot.deposit", A, {
+				amountCents: 1000,
+				roundId: "round-reload",
+			})
+		);
+		ok(
+			await run(sim, "casino.towers.start", C, {
+				difficulty: "easy",
+				stakeCents: 300,
+			})
+		);
+		ok(
+			await run(sim, "casino.duel.create", A, {
+				choice: "tails",
+				game: "coinflip",
+				opponentSteamId: B,
+				stakeCents: 700,
+			})
+		);
+		const res = ok<MapEndResult>(
+			await run(
+				sim,
+				"casino.mapEnd",
+				null,
+				{ keepJackpot: true, map: "pl_upward" },
+				{ duplicate: true }
+			)
+		);
+		expect(res).toMatchObject({
+			duelsCancelled: 1,
+			jackpotRefunds: 0,
+			refundedCents: 300 + 700,
+			towerRefunds: 1,
+		});
+		expect(await credits(A)).toBe(99_000);
+		expect(await credits(C)).toBe(100_000);
+		expect(await GameJackpotRoundModel.countDocuments({ status: "open" })).toBe(
+			1
+		);
+	});
+
 	test("session.end refunds the leaver's tower stake and cancels their duels", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A, B]);

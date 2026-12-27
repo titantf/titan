@@ -105,6 +105,34 @@ describe("fragment cooldown (#225)", () => {
 	});
 });
 
+describe("an answer that comes while the player loads the next map", () => {
+	const loot = source("titan-supply/loot.sp");
+	const part = (signature: string) => {
+		const start = loot.indexOf(signature);
+		expect(start).toBeGreaterThan(-1);
+		return loot.slice(start, loot.indexOf("\n}\n", start));
+	};
+
+	test("is kept, not shown to a player who is not in the game", () => {
+		const answer = part("public void TitanAPI_OnEventResult(");
+		const guard = answer.indexOf("if (!IsClientInGame(client))");
+		expect(guard).toBeGreaterThan(-1);
+		expect(answer.indexOf("Loot_ShowLater(client, result);")).toBeGreaterThan(
+			guard
+		);
+		expect(answer.indexOf("Loot_Show(client, result);")).toBeGreaterThan(guard);
+	});
+
+	test("is shown once they are, also after another map change", () => {
+		const later = part("public Action Timer_LootShowLater(");
+		expect(later).toContain("return Plugin_Continue;");
+		expect(later).toContain("Loot_Show(client, result);");
+		expect(part("static void Loot_ShowLater(")).not.toContain(
+			"TIMER_FLAG_NO_MAPCHANGE"
+		);
+	});
+});
+
 describe("loot glow (#146)", () => {
 	const outline = source("titan-supply/outline.sp");
 

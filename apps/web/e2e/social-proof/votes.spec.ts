@@ -249,10 +249,10 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 		await test.step(width, async () => {
 			const run = runId();
 			const title = `Respawn timer stuck ${run}`;
-			const screen = await openScreen(browser, "user2", width);
+			const screen = await openScreen(browser, "modNew", width);
 			const { api, page, press, shoot } = screen;
+			// Not "user" or "user2": other walks count the money of those two.
 			await buyTicket(api);
-
 			await page.goto("/forum/votes/new");
 			await page.locator("#vote-title").fill(title, SLOW);
 			const bug = categoryButton(screen, "Bug");

@@ -278,6 +278,22 @@ class MdlGlbTest(unittest.TestCase):
         self.assertEqual(gltf["extras"]["skins"], [[0, 1], [0, 1]])
         self.assertEqual(gltf["meshes"][1]["primitives"][0]["extras"], {"skinref": 1})
 
+    def test_two_parts_with_bones_of_the_same_name_keep_their_own(self):
+        model, part = files(), files()
+        read = {
+            **{path: raw.replace(b"bip_head", b"tank_top") for path, raw in model.items()},
+            **{path.replace("test.", "part."): raw for path, raw in part.items()},
+        }
+        look = mdl_glb.Look(body=0, parts=(("models/part.mdl", None), ("models/part.mdl", None)))
+        glb, _ = mdl_glb.convert(read.get, "models/test.mdl", look=look)
+        gltf = parse(glb)[0]
+        model, left, right = [skin["joints"] for skin in gltf["skins"]]
+        names = [[gltf["nodes"][node]["name"] for node in part] for part in (left, right)]
+        self.assertEqual(names, [["bip_pelvis", "bip_head"]] * 2)
+        self.assertEqual((left[0], right[0]), (model[0], model[0]))
+        self.assertNotEqual(left[1], right[1])
+        self.assertTrue({left[1], right[1]} <= set(gltf["nodes"][model[0]]["children"]))
+
     def test_a_part_with_fewer_skins_keeps_its_first(self):
         self.assertEqual(mdl_glb._join_skins([[0, 1], [2, 1]], [[0]]), [[0, 1, 2], [2, 1, 2]])
         self.assertEqual(mdl_glb._join_skins([[0]], [[0], [1]]), [[0, 1], [0, 2]])
@@ -286,8 +302,17 @@ class MdlGlbTest(unittest.TestCase):
         f = files()
         model = mdl_mesh.read(f["models/test.mdl"], f["models/test.vvd"], f["models/test.dx90.vtx"])
         table = [[0], [3], [5]]
-        self.assertEqual(mdl_glb._drawn_materials(model, table, 1), {0})
-        self.assertEqual(mdl_glb._drawn_materials(model, table, 2), {0, 3})
+        self.assertEqual(mdl_glb._drawn_materials(model, table, ()), {0})
+        self.assertEqual(mdl_glb._drawn_materials(model, table, (0, 1)), {0, 3})
+        self.assertEqual(mdl_glb._drawn_materials(model, table, (0, 2)), {0, 5})
+
+    def test_a_skin_can_have_bodygroups_of_its_own(self):
+        look = mdl_glb.Look(skin_groups=((1, ("body", "star")),))
+        glb, warnings = mdl_glb.convert(files().get, "models/test.mdl", look=look)
+        gltf = parse(glb)[0]
+        self.assertEqual(gltf["extras"]["skinGroups"], {"1": {"body": 1}})
+        self.assertIn("no bodygroup star", warnings)
+        self.assertEqual([n["extras"] for n in gltf["nodes"] if "mesh" in n], [{"bodygroup": "body", "choice": 0}])
 
     def test_what_glows_is_seen_as_far_as_it_is_bright(self):
         image = Image.new("RGBA", (2, 1), (51, 0, 0, 9))

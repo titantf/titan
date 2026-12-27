@@ -12,7 +12,10 @@ import {
 	type Tf2CreationErrorCode,
 	type Visibility,
 } from "@hype/contracts/tf2-creations/index";
-import { missionContract } from "@hype/contracts/tf2-creations/mission";
+import {
+	MISSION_POP_MAX_LENGTH,
+	missionContract,
+} from "@hype/contracts/tf2-creations/mission";
 import {
 	type InfiniteData,
 	useInfiniteQuery,
@@ -71,7 +74,10 @@ export function saveProblem(
 		return "Set the map to a map name like mvm_decoy first.";
 	}
 	const size = BYTES.encode(JSON.stringify({ name, payload })).length;
-	if (size > missionContract.limits.maxRequestBytes - 1024) {
+	if (
+		payload.pop.length > MISSION_POP_MAX_LENGTH ||
+		size > missionContract.limits.maxRequestBytes - 1024
+	) {
 		return "This mission is too big to save to the account. Download its .pop file instead.";
 	}
 	return null;

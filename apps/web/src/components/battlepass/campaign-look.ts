@@ -9,10 +9,11 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type {
 	BattlepassLevel,
+	BattlepassProgressView,
 	CampaignSummary,
 	RewardItem,
 } from "@/components/progression/types";
-import { formatCountdown } from "./pass-look";
+import { formatCountdown, REWARD_MARK, type RewardState } from "./pass-look";
 
 /** Rarity rank, Common 0 up to Titanium; unknown counts as Common. */
 export function qualityRank(quality: string | null | undefined): number {
@@ -49,34 +50,85 @@ export type TierState =
 	| "next"
 	/** Further on. */
 	| "ahead"
+	/** Not reached, and the pass has ended: it can no longer be earned. */
+	| "missed"
+	/** The pass has not started: nothing can be earned yet. */
+	| "waiting"
 	/** Signed out: no progress to compare with. */
 	| "open";
 
-/** A tier's state for a player at tier `reached` (null when signed out). */
-export function tierState(level: number, reached: number | null): TierState {
+/**
+ * A tier's state for a player at tier `reached` (null when signed out). Once
+ * the pass has `ended` there is no next tier: what was not reached is missed.
+ * Before it has `started` every tier waits.
+ */
+export function tierState(
+	level: number,
+	reached: number | null,
+	ended = false,
+	started = true
+): TierState {
 	if (reached === null) {
 		return "open";
 	}
 	if (level <= reached) {
 		return "earned";
 	}
+	if (ended) {
+		return "missed";
+	}
+	if (!started) {
+		return "waiting";
+	}
 	return level === reached + 1 ? "next" : "ahead";
+}
+
+/** The reward card's state for each tier's; signed out, a card is plain. */
+const CARD_STATE: Record<TierState, RewardState | undefined> = {
+	ahead: "upcoming",
+	earned: "claimed",
+	missed: "missed",
+	next: "next",
+	open: undefined,
+	waiting: "upcoming",
+};
+
+export const cardState = (state: TierState): RewardState | undefined =>
+	CARD_STATE[state];
+
+/**
+ * What a screen reader hears for one reward on the track, with the word its
+ * card shows: "Tier 5: Epic Party Hat, locked".
+ */
+export function rewardWords(
+	level: number,
+	item: Pick<RewardItem, "name" | "quality">,
+	state: TierState
+): string {
+	const card = cardState(state);
+	const mark = card ? `, ${REWARD_MARK[card].toLowerCase()}` : "";
+	return `Tier ${level}: ${item.quality} ${plainText(item.name)}${mark}`;
 }
 
 /**
  * The tier the page opens on: the next one to reach, else (signed out or
- * finished) the last tier, where the pass keeps its best rewards. Falls back
- * to the nearest tier shown when a search hides that one.
+ * finished) the last tier, where the pass keeps its best rewards. A pass that
+ * has `ended` opens on the tier the player finished on, if they reached one.
+ * Falls back to the nearest tier shown when a search hides that one.
  */
 export function openingTier(
 	levels: readonly BattlepassLevel[],
 	reached: number | null,
-	maxLevel: number
+	maxLevel: number,
+	ended = false
 ): number | null {
 	if (levels.length === 0) {
 		return null;
 	}
-	const want = reached !== null && reached < maxLevel ? reached + 1 : maxLevel;
+	let want = maxLevel;
+	if (reached !== null && reached < maxLevel) {
+		want = ended ? reached || maxLevel : reached + 1;
+	}
 	let best = levels[0]?.level ?? null;
 	for (const l of levels) {
 		if (best === null || Math.abs(l.level - want) < Math.abs(best - want)) {
@@ -93,6 +145,16 @@ export function passProgress(reached: number, maxLevel: number): number {
 	}
 	return Math.min(100, Math.max(0, (reached / maxLevel) * 100));
 }
+
+/**
+ * The tiers reached with the part of the next one its XP makes, for the bar:
+ * tier 2 with 40 of 100 XP is 2.4.
+ */
+export const tiersWithXp = (
+	reached: number,
+	{ xp, xpPerLevel }: Pick<BattlepassProgressView, "xp" | "xpPerLevel">
+): number =>
+	xpPerLevel > 0 ? reached + Math.min(1, xp / xpPerLevel) : reached;
 
 /** Every reward on the pass. */
 export const countRewards = (levels: readonly BattlepassLevel[]): number =>
@@ -140,12 +202,18 @@ export function shortDate(iso: string): string {
 	return Number.isNaN(d.getTime()) ? "" : SHORT_DATE.format(d);
 }
 
+/** False while the pass is still to come. No start date counts as begun. */
+export const hasStarted = (
+	campaign: Pick<CampaignSummary, "startsAt">,
+	now = Date.now()
+): boolean => !(new Date(campaign.startsAt).getTime() > now);
+
 /** "Ends in 12d 4h", "Starts 1 Jan 2027" or "Ended 30 Oct 2018". */
 export function passWhen(
 	campaign: Pick<CampaignSummary, "startsAt" | "endsAt">,
 	now = Date.now()
 ): string {
-	if (new Date(campaign.startsAt).getTime() > now) {
+	if (!hasStarted(campaign, now)) {
 		return `Starts ${shortDate(campaign.startsAt)}`;
 	}
 	const left = formatCountdown(campaign.endsAt, now);
@@ -155,8 +223,10 @@ export function passWhen(
 const STATE_WORDS: Record<TierState, string> = {
 	ahead: "not reached",
 	earned: "earned",
+	missed: "not reached, the pass has ended",
 	next: "your next tier",
 	open: "",
+	waiting: "the pass has not started",
 };
 
 /** What a screen reader hears for a tier: "Tier 5, earned, 3 rewards: …". */

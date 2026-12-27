@@ -2,6 +2,10 @@
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
+import {
+	SHOP_CURRENCY_LABELS,
+	shopAmountText,
+} from "@hype/contracts/shop-currency";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -42,8 +46,14 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { CART_LIMIT, cartWithDrafts, mostInCart } from "./cart-change";
+import {
+	CART_LIMIT,
+	cartWithDrafts,
+	missingFor,
+	mostInCart,
+} from "./cart-change";
 import { CartVoucherBox } from "./cart-voucher";
+import { CheckoutButton } from "./checkout-button";
 import { SAMPLE_CART } from "./commerce-sample";
 import { SupportingCreator } from "./creator-code-card";
 import { EndedCartItems } from "./ended-cart-items";
@@ -57,7 +67,7 @@ import {
 import { QualityTag } from "./item-visuals";
 import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
-import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
+import { CartTotal, ShopPrice } from "./shop-price";
 import type { CartLine, PurchaseResult, Recipient } from "./types";
 import { toastBuyError } from "./use-api-error";
 import { useChangeCart } from "./use-change-cart";
@@ -68,6 +78,20 @@ interface CartChoices {
 	recipient: Recipient | null;
 }
 
+/** "$12.50 credits and 200 gems": what a purchase cost, in every currency. */
+const paidText = ({
+	currency,
+	otherTotals = [],
+	total,
+}: PurchaseResult): string =>
+	[{ amount: total, currency }, ...otherTotals]
+		.map((paid) =>
+			paid.currency === "credits"
+				? formatCredits(paid.amount, { unit: true })
+				: shopAmountText(paid.currency, paid.amount)
+		)
+		.join(" and ");
+
 /** cart.php + load_user_cart.php + increment/decrement/remove/checkout_cart.php. */
 export function CartView() {
 	const { data: me } = useMe();
@@ -75,7 +99,7 @@ export function CartView() {
 	const invalidate = useInvalidateCommerce();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
 	const [offFeed, setOffFeed] = useState(false);
-	// Back from getting credits: the same friend again (#2057).
+	// Back from getting credits or gems: the same friend again (#2057).
 	useKeptChoices<CartChoices>("cart", true, (kept) => {
 		setRecipient(kept.recipient ?? null);
 		setOffFeed(kept.offFeed === true);
@@ -97,8 +121,8 @@ export function CartView() {
 	const shownCart = cartWithDrafts(cart, drafts);
 
 	// One attempt = this recipient, the feed switch *and* these cart lines:
-	// the request body names no items (`{ expectedTotal, offFeed,
-	// recipientId }`), so a key kept across cart changes would replay an older checkout of different items
+	// the request body names no items (`{ expectedOther, expectedTotal,
+	// offFeed, recipientId }`), so a key kept across cart changes would replay an older checkout of different items
 	// and report it as this one's success.
 	const checkoutAttempt = {
 		...cartAttempt(recipient?.id ?? null, cart),
@@ -110,6 +134,7 @@ export function CartView() {
 			api.post<PurchaseResult>(
 				"/api/commerce/cart/checkout",
 				{
+					expectedOther: cart?.otherTotals,
 					expectedTotal: cart?.total,
 					offFeed: keepOff,
 					recipientId: recipient?.id ?? null,
@@ -162,8 +187,8 @@ export function CartView() {
 						<EmptyDescription>
 							<CurrencyText>
 								{result.recipient
-									? `${result.recipient.name} received ${countLabel(result.items.length, "item")} worth ${formatCredits(result.total, { unit: true })}.`
-									: `${countLabel(result.items.length, "item")} for ${formatCredits(result.total, { unit: true })} ${result.items.length === 1 ? "was" : "were"} added to your inventory.`}
+									? `${result.recipient.name} received ${countLabel(result.items.length, "item")} worth ${paidText(result)}.`
+									: `${countLabel(result.items.length, "item")} for ${paidText(result)} ${result.items.length === 1 ? "was" : "were"} added to your inventory.`}
 							</CurrencyText>
 						</EmptyDescription>
 					</EmptyHeader>
@@ -231,6 +256,8 @@ export function CartView() {
 					<div className="grid gap-4 lg:grid-cols-[1fr_320px]">
 						<div className="divide-y rounded-lg bg-tint">
 							{shown.lines.map((line) => {
+								const balance =
+									me?.balances[line.item.currency ?? "credits"] ?? 0;
 								const limit =
 									line.quantity + Math.max(0, CART_LIMIT - shown.count);
 								return (
@@ -238,7 +265,7 @@ export function CartView() {
 										key={line.item.id}
 										limit={limit}
 										line={line}
-										most={mostInCart(shown, line.item.id, credits, limit)}
+										most={mostInCart(shown, line.item.id, balance, limit)}
 										onChange={(quantity) =>
 											change({ itemId: line.item.id, quantity })
 										}
@@ -290,6 +317,19 @@ export function CartView() {
 										<Credits cents={credits} />
 									</span>
 								</div>
+								{shown.otherTotals?.map(({ currency }) => (
+									<div className="flex justify-between text-sm" key={currency}>
+										<span className="text-muted-foreground">
+											Your {SHOP_CURRENCY_LABELS[currency].toLowerCase()}
+										</span>
+										<span className="inline-flex items-center gap-1 tabular-nums">
+											<ShopPrice
+												amount={me?.balances[currency] ?? 0}
+												currency={currency}
+											/>
+										</span>
+									</div>
+								))}
 								{shown.voucher && shown.voucher.discount > 0 ? (
 									<div className="flex justify-between text-sm">
 										<span className="text-muted-foreground">Voucher</span>
@@ -300,44 +340,26 @@ export function CartView() {
 								) : null}
 								<div className="flex justify-between font-medium">
 									<span>Total</span>
-									<span className="inline-flex items-center gap-1 tabular-nums">
-										<Credits cents={shown.total} />
+									<span className="inline-flex flex-wrap items-center justify-end gap-1 tabular-nums">
+										<CartTotal cart={shown} />
 									</span>
 								</div>
-								{me && credits < shown.total ? (
-									<MissingNote
-										amount={shown.total - credits}
-										currency="credits"
-									/>
-								) : null}
-								{me && credits < shown.total && drafts.size === 0 ? (
-									<GetCurrencyButton
-										amount={shown.total - credits}
-										back="/cart"
-										className="w-full"
-										currency="credits"
-										keep={{
-											choices: { offFeed, recipient } satisfies CartChoices,
-											place: "cart",
-										}}
-									/>
-								) : (
-									<Button
-										busy={checkout.isPending}
-										className="w-full"
-										// A changed amount is saved first, in a moment.
-										disabled={drafts.size > 0 || credits < shown.total}
-										onClick={(e) => {
-											checkoutButton.current = e.currentTarget;
-											checkout.mutate();
-										}}
-									>
-										{recipient ? "Send gift" : "Checkout"}
-										<span className="inline-flex items-center">
-											(<Credits cents={shown.total} />)
-										</span>
-									</Button>
-								)}
+								<CheckoutButton
+									busy={checkout.isPending}
+									cart={shown}
+									keep={{
+										choices: { offFeed, recipient } satisfies CartChoices,
+										place: "cart",
+									}}
+									label={recipient ? "Send gift" : "Checkout"}
+									missing={missingFor(shown, me?.balances)}
+									onClick={(e) => {
+										checkoutButton.current = e.currentTarget;
+										checkout.mutate();
+									}}
+									saving={drafts.size > 0}
+									signedIn={Boolean(me)}
+								/>
 							</CardContent>
 						</Card>
 					</div>
@@ -356,7 +378,7 @@ function CartLineRow({
 	/** How many fit in the cart next to the rest of it. */
 	limit: number;
 	line: CartLine;
-	/** How many the player's credits pay for next to the rest of the cart. */
+	/** How many the player's balance pays for next to the rest of the cart. */
 	most: number;
 	/** 0 takes the line out. */
 	onChange: (quantity: number) => void;
@@ -385,10 +407,11 @@ function CartLineRow({
 			/>
 			<div className="w-24 text-right">
 				<p className="flex items-center justify-end gap-1 text-sm tabular-nums">
-					<Credits cents={line.lineTotal} />
+					<ShopPrice amount={line.lineTotal} currency={line.item.currency} />
 				</p>
 				<p className="flex items-center justify-end gap-1 text-muted-foreground text-xs tabular-nums">
-					<Credits cents={line.unitPrice} /> each
+					<ShopPrice amount={line.unitPrice} currency={line.item.currency} />{" "}
+					each
 				</p>
 			</div>
 			<Button

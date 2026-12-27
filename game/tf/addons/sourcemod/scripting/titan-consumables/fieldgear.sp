@@ -212,30 +212,9 @@ void Field_RemoveAll()
 	Extra_RemoveAll();
 }
 
-/**
- * The player leaves. A consume that still waits for its result can no longer
- * be delivered, so its refund is queued behind it while the player is here.
- */
+/** The player leaves. A consume that still waits is refunded by Results_OnLeaving. */
 void Field_ResetClient(int client)
 {
-	if (IsClientInGame(client) && !IsFakeClient(client) && g_bApi)
-	{
-		int userid = GetClientUserId(client);
-		StringMapSnapshot keys = g_Pending.Snapshot();
-		char eventId[80];
-		ConsumePending pending;
-		for (int i = 0; i < keys.Length; i++)
-		{
-			keys.GetKey(i, eventId, sizeof(eventId));
-			if (g_Pending.GetArray(eventId, pending, sizeof(pending)) && pending.userid == userid
-				&& pending.state == CONSUME_WAIT
-				&& ((Field_Is(pending.func) || Summon_Is(pending.func)) || Giant_Waits(pending.func) || StrEqual(pending.func, ARMAGEDDON_FUNCTION) || StrEqual(pending.func, FIREWORKS_FUNCTION)))
-			{
-				Results_Undelivered(client, eventId, pending.func);
-			}
-		}
-		delete keys;
-	}
 	Shield_End(client, false);
 	Pad_ResetClient(client);
 	NextDeath_ResetClient(client);

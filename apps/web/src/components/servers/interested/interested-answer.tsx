@@ -1,11 +1,12 @@
 "use client";
 
 import type { InterestedTarget } from "@hype/contracts/interested";
-
-import { useNow } from "@/hooks/use-now";
-
+import {
+	isFresh,
+	noticeTarget,
+} from "@/components/servers/interested/interested-model";
+import { useServerNow } from "@/hooks/use-server-now";
 import { InterestedJoin } from "./interested-join";
-import { isFresh, noticeTarget } from "./interested-model";
 
 const CHECK_MS = 60_000;
 
@@ -18,7 +19,7 @@ function Answer({
 	onAnswered: () => void;
 	target: InterestedTarget;
 }) {
-	const now = useNow(CHECK_MS);
+	const now = useServerNow(CHECK_MS);
 	return isFresh({ createdAt }, now) ? (
 		// Above the row's own full-size link.
 		<div className="pointer-events-auto relative z-10 mt-2 flex w-fit">

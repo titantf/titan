@@ -30,6 +30,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
+import { announceOnIos } from "@/lib/announce";
 import { mapItems } from "@/lib/cache";
 import { formatMinuteOfDay, stepMinuteOfDay } from "@/lib/format";
 import {
@@ -180,16 +181,16 @@ function PermissionCard({
 				onOptedIn();
 				await queryClient.invalidateQueries({ queryKey: keys.pushTokens() });
 				if (result?.evicted) {
-					toast.show({
-						label: `Your least used device stopped getting pushes (limit ${MAX_PUSH_TOKENS_PER_USER}).`,
-					});
+					const label = `Your least used device stopped getting pushes (limit ${MAX_PUSH_TOKENS_PER_USER}).`;
+					announceOnIos(label);
+					toast.show({ label });
 				}
 			}
 		} catch (error) {
-			toast.show({
-				label: error instanceof Error ? error.message : "Could not enable push",
-				variant: "danger",
-			});
+			const label =
+				error instanceof Error ? error.message : "Could not enable push";
+			announceOnIos(label);
+			toast.show({ label, variant: "danger" });
 		} finally {
 			setBusy(false);
 		}

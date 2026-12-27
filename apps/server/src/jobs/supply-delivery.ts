@@ -6,6 +6,7 @@ import { defineJob } from "./types";
 
 export const supplyDelivery = defineJob({
 	name: "commerce-supply-delivery",
+	onTheMinute: true,
 	async run(ctx) {
 		const run = await deliverDueOrders(new Date(), ctx.signal);
 		if (run.failed.length > 0) {

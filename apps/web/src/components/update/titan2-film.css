@@ -38,6 +38,7 @@
 	color: rgb(242 234 217 / 0.55);
 	text-transform: uppercase;
 	letter-spacing: 0.24em;
+	text-wrap: balance;
 }
 .t2-card__text {
 	margin-top: 0.4rem;

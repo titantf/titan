@@ -5,15 +5,20 @@
 //
 // - A day is the UTC day of the event's receive time, the day of the
 //   `GamePlaytimeDay` bucket. The bucket keeps what counts: `active` (seconds
-//   on a team, not AFK) and `kills` (`stat:kills`; the plugin sends none for
-//   bots). Idle, community and dev servers add to neither.
+//   on a team, not AFK), `kills` (`stat:kills`; the plugin sends none for
+//   bots) and `robots` (`stat:robotKills`, MvM only), so the streak can be
+//   earned on the MvM servers too: `ROBOTS_PER_KILL` robots are one kill.
+//   Idle, community and dev servers add to none of them.
 // - The first event with both minimums reached counts the day: it moves
 //   `GamePlayerSocial.battleStreak` to today and pays through the reward
 //   kernel, in the same event transaction. The move matches only a streak
 //   that is not on today yet, so a day never pays twice.
 // - A missed day resets the streak. Nothing runs for that: a streak whose last
 //   day is before yesterday reads as 0, as a player without one does.
-import type { BattleStreak } from "@hype/contracts/progression";
+import {
+	type BattleStreak,
+	ROBOTS_PER_KILL,
+} from "@hype/contracts/progression";
 import { GamePlayerSocialModel, GamePlaytimeDayModel } from "@hype/db";
 
 import { playPaysNothing } from "../core/idle-server";
@@ -35,7 +40,11 @@ export const BATTLE_STREAK = {
 export interface BattleDay {
 	active?: number;
 	kills?: number;
+	robots?: number;
 }
+
+/** The fields of `BattleDay`, for every read that settles or shows a day. */
+export const BATTLE_DAY_FIELDS = { active: 1, kills: 1, robots: 1 } as const;
 
 /** `GamePlayerSocial.battleStreak`; missing on older documents. */
 interface StoredStreak {
@@ -48,10 +57,14 @@ export const battleStreakGems = (day: number): number =>
 	Math.min(Math.max(day, 1), BATTLE_STREAK.maxPaidDay) *
 	BATTLE_STREAK.gemsPerDay;
 
+/** The kills of a day; robots left over wait for the next ones. */
+export const battleKills = (day: BattleDay | null): number =>
+	(day?.kills ?? 0) + Math.floor((day?.robots ?? 0) / ROBOTS_PER_KILL);
+
 /** Did this day reach both minimums? */
 export const isBattleDay = (day: BattleDay): boolean =>
 	(day.active ?? 0) >= BATTLE_STREAK.minActiveMinutes * 60 &&
-	(day.kills ?? 0) >= BATTLE_STREAK.minKills;
+	battleKills(day) >= BATTLE_STREAK.minKills;
 
 /** Days in a row as of `now`: 0 once a whole day was missed. */
 export function streakDaysAt(
@@ -76,24 +89,24 @@ export const battleSeconds = (
 		? Math.max(0, played.team.red + played.team.blu - played.afk)
 		: 0;
 
-/** Add the kills of one flush, if it had any, to today's bucket (economy's `stat` handler). */
+/** Add the kills and robots of one flush, if it had any, to today's bucket (economy's `stat` handler). */
 export async function countBattleKills(
 	ctx: EventCtx,
-	kills = 0
+	{ kills = 0, robots = 0 }: { kills?: number; robots?: number }
 ): Promise<void> {
 	const { session, steamId, userId } = ctx;
-	if (!(steamId && kills > 0 && playCounts(ctx))) {
+	if (!(steamId && kills + robots > 0 && playCounts(ctx))) {
 		return;
 	}
 	const day = utcDay(ctx.receivedAt);
 	const today = await GamePlaytimeDayModel.findOneAndUpdate(
 		{ day, steamId },
 		{
-			$inc: { kills },
+			$inc: { kills, robots },
 			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId },
 		},
 		{
-			projection: { active: 1, kills: 1 },
+			projection: BATTLE_DAY_FIELDS,
 			returnDocument: "after",
 			session,
 			upsert: true,
@@ -148,7 +161,7 @@ export async function battleStreakOf(
 	const [bucket, social] = await Promise.all([
 		GamePlaytimeDayModel.findOne(
 			{ day: today, steamId },
-			{ active: 1, kills: 1 }
+			BATTLE_DAY_FIELDS
 		).lean<BattleDay>(),
 		GamePlayerSocialModel.findOne({ steamId }, { battleStreak: 1 }).lean<{
 			battleStreak?: StoredStreak;
@@ -161,7 +174,7 @@ export async function battleStreakOf(
 		days,
 		doneToday,
 		gems: battleStreakGems(doneToday ? days : days + 1),
-		kills: bucket?.kills ?? 0,
+		kills: battleKills(bucket),
 		maxGems: battleStreakGems(BATTLE_STREAK.maxPaidDay),
 		minKills: BATTLE_STREAK.minKills,
 		minMinutes: BATTLE_STREAK.minActiveMinutes,

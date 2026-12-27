@@ -17,7 +17,10 @@ import { type ReactNode, useState } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { listingCap } from "@/components/market/browse/price-words";
+import {
+	creditPrice,
+	listingCap,
+} from "@/components/market/browse/price-words";
 import type { InventoryEntry } from "@/components/market/types";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits } from "@/lib/format";
@@ -53,7 +56,7 @@ export function AuctionForm({
 	const [buyout, setBuyout] = useState("");
 	const [durationMs, setDurationMs] = useState<number>(DAY_MS);
 	const form = useFormErrors();
-	const cap = entry ? listingCap(entry.item.price) : null;
+	const cap = entry ? listingCap(creditPrice(entry.item)) : null;
 	const start = toCents(startPrice);
 	const out = buyout.trim() === "" ? null : toCents(buyout);
 	const problems = startProblems({ buyout: out, cap, startPrice: start });

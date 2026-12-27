@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { isBannedAnswer, noteBanned } from "../lib/ban";
 import { pushUrl } from "../lib/nav-history";
 import { saveChoice, savedText } from "../lib/saved-choice";
+import { joinSiteServer, measuredPings } from "../lib/site-join";
 import { call, errorMessage, isTauri } from "../lib/tauri";
 import { bundledArt } from "../lib/web-assets";
 import {
@@ -92,6 +93,8 @@ export function installLauncherPlatform() {
 		// A post with only a picture would look empty without it (#743).
 		failedPicture: "retry",
 		fetch: launcherFetch,
+		// As Connect does: a steam:// link could open a second game.
+		joinServer: joinSiteServer,
 		// The window has no tabs: the browser shows the page.
 		openTab: (path) => {
 			call("open_site", { path }).catch((error: unknown) =>
@@ -109,6 +112,7 @@ export function installLauncherPlatform() {
 			saveChoice(FEED_TAB_KEY, feedTabOf(page));
 			pushUrl(feedAddress(window.location.href, page));
 		},
+		serverPings: measuredPings,
 		signIn,
 		// The bytes cross to Rust in one piece: there is no part of them to show.
 		uploadProgress: false,

@@ -408,6 +408,8 @@ public Action:Command_Vote(client, args)
 
 	if (result)
 	{
+		//titan: the website's staff log reads LogAction lines
+		LogAction(client, -1, "\"%L\" started a map vote", client);
 		ReplyToCommand(client, "[UMC] Started Vote.");
 	}
 	else

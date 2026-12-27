@@ -54,6 +54,8 @@ export type WeaponTier = z.infer<typeof weaponTierSchema>;
 export const weaponBodySchema = z.object({
 	/** The look of a giant robot. */
 	giant: z.boolean(),
+	/** The robot's name; only of a weapon with random stats (#2929). */
+	name: z.string().optional(),
 	/** Body size against robots: 1 is normal. */
 	scale: z.number(),
 });

@@ -16,6 +16,9 @@
 // Machine Attacks maps script their own robots, so nothing is moved there. But they count a boss
 // as beaten only once no robot is left in its arena, so a plain robot stuck in there hangs the
 // mission (#1873). In a boss step of the guide such a robot is removed (Stuck_BossDecide).
+// The Adventure of 30 Wave maps are left alone for the same reason, but their Elf Scouts are 8% of
+// a player's size and halt at every point of their path, so the last one held up the wave for
+// minutes. There a stuck plain robot is removed in every wave, by the same rule.
 //
 // titan-mvm.sp calls Stuck_Init, Stuck_OnMapStart and Stuck_OnDisconnect.
 
@@ -96,6 +99,10 @@ void Stuck_OnMapStart()
 	{
 		LogMessage("titan-mvm: stuck robot watch loaded: in boss fights a plain robot stuck for %d s is removed (#1873)", STUCK_WORKER_AFTER);
 	}
+	else if (Mvm_MapContains("mvm_adventure_of_30wave"))
+	{
+		LogMessage("titan-mvm: stuck robot watch loaded: a plain robot stuck for %d s is removed, giants stay", STUCK_WORKER_AFTER);
+	}
 }
 
 void Stuck_OnDisconnect(int client)
@@ -137,10 +144,11 @@ static void Stuck_Remember(const float at[3])
 public Action Timer_Stuck(Handle timer)
 {
 	bool watch = Walls_Watch();
-	bool boss = !watch && Walls_Running() && Mvm_MapContains("mvm_ma_") && Guide_BossFight();
+	bool scripted = !watch && Walls_Running()
+		&& (Mvm_MapContains("mvm_adventure_of_30wave") || (Mvm_MapContains("mvm_ma_") && Guide_BossFight()));
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (boss && Walls_IsRobot(client) && IsPlayerAlive(client))
+		if (scripted && Walls_IsRobot(client) && IsPlayerAlive(client))
 		{
 			Stuck_CheckBoss(client);
 			continue;
@@ -155,7 +163,7 @@ public Action Timer_Stuck(Handle timer)
 	return Plugin_Continue;
 }
 
-/** A boss fight of a Machine Attacks map: a plain robot that is stuck goes, so the map can count the boss (#1873). */
+/** A boss fight of a Machine Attacks map (#1873) or a wave of Adventure of 30 Wave: a plain robot that is stuck goes, so it can end. */
 static void Stuck_CheckBoss(int client)
 {
 	float at[3], botSeconds;

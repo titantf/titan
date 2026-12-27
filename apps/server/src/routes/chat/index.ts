@@ -1,14 +1,13 @@
 // Work package: chat
 //
-// Chat, emotes, LFG, weddings/couples. Mounted at /api/chat. Each sub-router
-// lists its endpoints: messages.ts, stream.ts (live), emotes.ts, lfg.ts,
+// Chat, emotes, weddings/couples. Mounted at /api/chat. Each sub-router
+// lists its endpoints: messages.ts, stream.ts (live), emotes.ts,
 // couples.ts, sponsor.ts, reads.ts.
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
 import { coupleRoutes } from "./couples";
 import { emoteRoutes } from "./emotes";
-import { lfgRoutes } from "./lfg";
 import { messageRoutes } from "./messages";
 import { readRoutes } from "./reads";
 import { sponsorRoutes } from "./sponsor";
@@ -18,7 +17,6 @@ export const chatRoutes = new Hono<AppEnv>()
 	.route("/", messageRoutes)
 	.route("/", streamRoutes)
 	.route("/", emoteRoutes)
-	.route("/", lfgRoutes)
 	.route("/", coupleRoutes)
 	.route("/", sponsorRoutes)
 	.route("/", readRoutes);

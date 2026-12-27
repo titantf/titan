@@ -7,6 +7,7 @@ describe("placeOfHost", () => {
 		expect(placeOfHost("eastus")).toBe("US");
 		expect(placeOfHost(" GermanyWestCentral ")).toBe("DE");
 		expect(placeOfHost("eastasia")).toBe("HK");
+		expect(placeOfHost("malaysiawest")).toBe("MY");
 		expect(placeOfHost("fsn1")).toBe("DE");
 	});
 

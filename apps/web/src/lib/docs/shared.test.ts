@@ -24,6 +24,12 @@ describe("plainSnippet", () => {
 		);
 	});
 
+	test("shows the row with the most of the words, not the first with one", () => {
+		expect(plainSnippet(TABLE, "$0.10 towers")).toBe(
+			"Towers, !towers, $0.10 to $500"
+		);
+	});
+
 	test("shows the first table row when no row has the word", () => {
 		expect(plainSnippet(TABLE, "stake")).toBe(
 			"Jackpot, !jackpot, $0.10 to $5,000"

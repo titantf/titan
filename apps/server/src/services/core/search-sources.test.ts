@@ -2,6 +2,7 @@
 // guilds, events, workshop, votes. Hidden ones stay hidden.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { MATCH } from "@hype/contracts/search-rank";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -133,6 +134,22 @@ describe("sections found by name", () => {
 	test("the section with the best match comes first", async () => {
 		const [first] = await globalSearch("walrus club");
 		expect(first?.key).toBe("guilds");
+	});
+
+	test("words typed as in the game's chat find the command first (#2322)", async () => {
+		const [plain] = await globalSearch("walrus week");
+		expect(plain?.key).toBe("campaigns");
+		const [first] = await globalSearch("!walrus");
+		expect(first?.key).toBe("commands");
+		expect(first?.items[0]?.score).toBeGreaterThan(MATCH.exact);
+	});
+
+	test("a Slender Fortress boss is found by its name (#2919)", async () => {
+		expect((await found("slender man", "bosses"))[0]).toMatchObject({
+			href: "/docs/servers/game-modes#slender-fortress",
+			title: "Slender Man",
+		});
+		expect((await found("foxy", "bosses"))[0]?.title).toBe("Foxy the Fox");
 	});
 
 	test("a player under 18 is not shown giveaways", async () => {

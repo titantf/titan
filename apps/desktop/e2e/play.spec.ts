@@ -56,7 +56,7 @@ for (const theme of THEMES) {
 		const problems = watch(page);
 		await useTheme(page, theme);
 		await open(page, "home", ["no-auto-update", "signed-in"]);
-		const hero = page.getByRole("region", { name: "Play" });
+		const hero = page.getByRole("region", { exact: true, name: "Play" });
 		await shot(page, `${theme}-closed`);
 		await startTf2(page);
 		await expect(playing(page)).toHaveText("Playing");

@@ -4,6 +4,7 @@ import {
 	storageAdapter,
 } from "@better-auth/expo/client";
 import { CLIENT_HEADER, clientHeaderValue } from "@hype/contracts/client";
+import { fetchWithTimeout } from "@hype/contracts/http-client";
 import type {
 	SteamCodeExchangeRequest,
 	SteamCodeExchangeResponse,
@@ -22,6 +23,8 @@ import {
 	signInUrl,
 	verifierFromBytes,
 } from "@/lib/pkce";
+import { createSessionRecheck } from "@/lib/session-recheck";
+import { createOwedSignOuts, signOutSettled } from "@/lib/sign-out-owed";
 import { ENV } from "@/src/env";
 
 const SCHEME = (Constants.expoConfig?.scheme as string | undefined) ?? "hype";
@@ -29,6 +32,9 @@ const SCHEME = (Constants.expoConfig?.scheme as string | undefined) ?? "hype";
 const COOKIE_PREFIX = "hype";
 /** SecureStore key the Expo client keeps its cookie jar under. */
 const COOKIE_STORE_KEY = `${SCHEME}_cookie`;
+/** SecureStore key of the sessions signed out here but not with the server. */
+const OWED_SIGN_OUTS_KEY = `${SCHEME}_owed_sign_outs`;
+const OWED_SIGN_OUT_TIMEOUT_MS = 10_000;
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
 
 export const authClient = createAuthClient({
@@ -192,3 +198,43 @@ export function sessionCookie(): Promise<string> {
 	}
 	return authClient.getCookie();
 }
+
+/** Sessions this phone signed out of while the server could not be told. */
+export const owedSignOuts = createOwedSignOuts({
+	read: () =>
+		Platform.OS === "web"
+			? Promise.resolve(null)
+			: SecureStore.getItemAsync(OWED_SIGN_OUTS_KEY),
+	write: (value) =>
+		Platform.OS === "web"
+			? Promise.resolve()
+			: SecureStore.setItemAsync(OWED_SIGN_OUTS_KEY, value),
+});
+
+/** Tell the server about them: at start, when back online, before a push registration. */
+export const finishOwedSignOuts = (): Promise<void> =>
+	owedSignOuts.finish(async (cookie) => {
+		const res = await fetchWithTimeout(
+			fetch,
+			new URL("/api/auth/sign-out", ENV.EXPO_PUBLIC_SERVER_URL).toString(),
+			{
+				body: "{}",
+				credentials: "omit",
+				headers: {
+					"content-type": "application/json",
+					cookie,
+					"expo-origin": appOrigin,
+					[CLIENT_HEADER]: clientHeaderValue("native", APP_VERSION),
+				},
+				method: "POST",
+			},
+			OWED_SIGN_OUT_TIMEOUT_MS
+		);
+		return signOutSettled(res.status);
+	});
+
+/** Call with the status of every API answer: a 401 loads the session again. */
+export const recheckSession = createSessionRecheck({
+	check: () => authClient.$store.notify("$sessionSignal"),
+	signedIn: () => Boolean(authClient.$store.atoms.session?.get()?.data),
+});

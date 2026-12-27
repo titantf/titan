@@ -53,7 +53,8 @@ export const levelRoutes = new Hono<AppEnv>().get(
 		})
 	),
 	async (c) => {
-		cacheFor(c, 120);
+		// Each set of ids is kept on its own, so not for long (level-tags.ts).
+		cacheFor(c, 30, { staleWhileRevalidate: 0 });
 		return c.json(await levelTags(c.req.valid("query").ids));
 	}
 );

@@ -49,6 +49,47 @@ export function readReportFilters(f: Record<ReportFilterKey, string>) {
 }
 export type ReportFilters = ReturnType<typeof readReportFilters>;
 
+/** Filters that are on, for "Filters (2)" (the search box is apart). */
+export const activeFilters = (f: ReportFilters): number =>
+	[f.category, f.reporter, f.status !== "open"].filter(Boolean).length;
+
+/**
+ * An empty list's words and the way on. It starts on open reports, so an empty
+ * one never says that there are no reports, and a search that found nothing
+ * goes on in the closed ones.
+ */
+export function emptyReports(f: ReportFilters): {
+	action?: { label: string; patch: Partial<Record<ReportFilterKey, string>> };
+	hint: string;
+	title: string;
+} {
+	const all = f.status === "all";
+	const usual = !f.q && activeFilters(f) === 0;
+	if (all && !(f.q || f.category || f.reporter)) {
+		return {
+			hint: "Reports from the website, the in-game !report menu and staff show up here.",
+			title: "No reports yet",
+		};
+	}
+	if (f.q && !all) {
+		return {
+			action: { label: "Search every status", patch: { status: "all" } },
+			hint: "It may be closed or have another status.",
+			title: "No report matches",
+		};
+	}
+	return {
+		action: {
+			label: "Show all reports",
+			patch: { category: "", q: "", reporter: "", status: "all" },
+		},
+		hint: usual
+			? "New reports show up here."
+			: "Try another word, number, status or category.",
+		title: usual ? "No open reports" : "No report matches",
+	};
+}
+
 export const CATEGORY_OPTIONS = [
 	{ label: "Any category", value: "" },
 	...REPORT_CATEGORIES.map((value) => ({ label: value, value })),

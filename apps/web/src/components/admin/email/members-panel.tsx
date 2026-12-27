@@ -128,6 +128,7 @@ function MemberRow({
 				className="w-56"
 				id={member.id}
 				name={member.name}
+				steamId={member.steamId}
 				sub={member.nickname || undefined}
 			/>
 			<RolePill role={member.role} />

@@ -29,7 +29,11 @@ const OWNERS_TTL_MS = 60_000;
 const HOLDER_CHUNK = 5000;
 /** Reads of profiles that run side by side. */
 const PROFILE_READS = 4;
-/** `hidesItems` as a query: neither the inventory nor the profile is private. */
+/**
+ * `hidesItems` as a query: neither the inventory nor the profile is private.
+ * With `userId`, the fields of one profile index (packages/db
+ * profile-indexes.ts): one more field here and every holder is opened again.
+ */
 const OPEN_PROFILE = {
 	"settings.privateInventory": { $ne: true },
 	"settings.privateProfile": { $ne: true },
@@ -50,7 +54,9 @@ interface Holders {
 }
 
 /** Which holders have a public profile and inventory, as user ids. */
-async function openHolders(all: readonly Holder[]): Promise<Set<string>> {
+export async function openHolders(
+	all: readonly Pick<Holder, "_id">[]
+): Promise<Set<string>> {
 	const chunks: ObjectId[][] = [];
 	for (let start = 0; start < all.length; start += HOLDER_CHUNK) {
 		chunks.push(

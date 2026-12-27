@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   robots:
-    # Two game server tests at a time over all workflows: the site's CI goes
+    # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
     concurrency: { group: game-server-tests-1, queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh

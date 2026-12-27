@@ -25,6 +25,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { cleanNote } from "../../lib/sanitize";
 import { cleanItemName } from "../commerce/items";
 import { pruneLoadout } from "../inventory";
@@ -117,6 +118,27 @@ export async function returnParcel(
 		session
 	);
 	return true;
+}
+
+/**
+ * One parcel of a sweep, in its own transaction: what `move` answers, or null
+ * when it failed. A failed parcel is logged and stays wrapped for the next
+ * run, and the sweep goes on with the others.
+ */
+export async function trySettle(
+	parcelId: ObjectId,
+	move: (session: Session) => Promise<boolean>
+): Promise<boolean | null> {
+	try {
+		return await withTransaction(move);
+	} catch (error) {
+		logEvent(
+			"warn",
+			{ action: "secret_santa.parcel_failed", parcelId: String(parcelId) },
+			error
+		);
+		return null;
+	}
 }
 
 /** End of the player's active Secret Santa ban (from earlier years), or null. */

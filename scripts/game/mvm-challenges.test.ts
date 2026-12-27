@@ -1,7 +1,7 @@
 // MvM challenge packs (titantf/titan#934 Machine Attacks, #950 30 Waves, #1856
 // Hellburg): the files of titan-mvm-challenges in game/custom/mvm/challenges
 // against the catalogue in game-contract, both ways, how setup.sh installs
-// them, and the Hellburg goals against the mission file.
+// them, and the Hellburg and 30 Waves goals against the mission files.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -54,6 +54,14 @@ const configs: ConfigFile[] = readdirSync(join(GAME, FOLDER))
 const included = new Set(
 	configs.flatMap((c) => (c.include ? [c.include] : []))
 );
+
+/** A file's goals with those of its include, when that is the same mission's. */
+const goalsOf = (c: ConfigFile) => [
+	...c.challenges,
+	...configs
+		.filter((o) => o.file === c.include && o.mission === c.mission)
+		.flatMap((o) => o.challenges),
+];
 
 const missionOf = (pack: string, mission: string) =>
 	(MVM_CHALLENGE_PACKS as Record<string, MvmChallengePack>)[pack]?.missions[
@@ -185,7 +193,7 @@ describe("titan-mvm-challenges (#934, #950, #1856)", () => {
 					}
 					for (const file of files) {
 						expect(
-							file.challenges.some(([cid]) => cid === challenge),
+							goalsOf(file).some(([cid]) => cid === challenge),
 							`${file.file}: missing ${challenge}`
 						).toBe(true);
 					}
@@ -293,5 +301,70 @@ describe("the Hellburg goals against the mission file (#1856)", () => {
 		expect(Number(goal("welcome").count)).toBeLessThan(1239);
 		expect(Number(goal("giants_of_the_pit").count)).toBeLessThan(786);
 		expect(Number(goal("tank_graveyard").count)).toBeLessThan(33);
+	});
+});
+
+describe("the 30 Waves milestones against the mission files (#2443, #2444)", () => {
+	const MILESTONES = "wave30-milestones";
+	const POPFILES = "custom/mvm/population-community";
+	const rotation = new Set(
+		read("server/rotations/mvm.txt")
+			.split("\n")
+			.map((line) => line.split("//")[0].trim())
+	);
+	const pulled = new Set(
+		read("custom/mvm/missions-pulled.txt")
+			.split("\n")
+			.map((line) => line.split("//")[0].trim())
+	);
+	/** The 30 Waves missions in play: `mvm_<map>_<nor|adv...>_<name>` in the rotation. */
+	const missions = readdirSync(join(GAME, POPFILES))
+		.map((file) => file.slice(0, -".pop".length))
+		.filter((name) => name.includes("30wave") && !pulled.has(name))
+		.map((name) => ({
+			map: [...rotation].find((map) => map && name.startsWith(`${map}_`)),
+			name,
+		}))
+		.filter(({ map }) => map !== undefined)
+		.map(({ map, name }) => {
+			const pop = read(`${POPFILES}/${name}.pop`).replace(COMMENT, "");
+			return {
+				map: String(map),
+				name,
+				robots: [...pop.matchAll(NAME)].map((m) => m[1].toLowerCase()),
+				waves: pop.match(WAVE)?.length ?? 0,
+			};
+		});
+	const goals = configs.find((c) => c.file === MILESTONES)?.challenges ?? [];
+
+	test("every one in the rotation has a file with the milestones", () => {
+		expect(missions.length).toBeGreaterThan(0);
+		for (const { map, name } of missions) {
+			expect(configs.find((c) => c.file === map)?.include, name).toBe(
+				MILESTONES
+			);
+		}
+	});
+
+	test("each robot is on a mission by its name", () => {
+		const kills = goals.filter(([id]) => id.startsWith("kill_"));
+		expect(kills).toHaveLength(3);
+		for (const [id, block] of kills) {
+			const part = String(block.robot).replaceAll("*", "").toLowerCase();
+			expect(part.length, id).toBeGreaterThan(0);
+			expect(
+				missions.some(({ robots }) => robots.some((r) => r.includes(part))),
+				id
+			).toBe(true);
+		}
+	});
+
+	test("a mission has enough waves for each wave goal", () => {
+		const most = Math.max(...missions.map(({ waves }) => waves));
+		for (const [id, block] of goals.filter(([key]) =>
+			key.startsWith("wave_")
+		)) {
+			expect(Number(block.wave), id).toBeLessThanOrEqual(most);
+		}
 	});
 });

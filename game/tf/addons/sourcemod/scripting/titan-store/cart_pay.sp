@@ -16,7 +16,8 @@ static bool Cart_PayInFlight(int client)
 		&& GetEngineTime() - s_fPayStarted[client] < PURCHASE_GUARD_SECONDS;
 }
 
-void Cart_Pay(int client, const char[] total)
+/** `shown`: the "cents|gems" of the confirm screen. */
+void Cart_Pay(int client, const char[] shown)
 {
 	if (Cart_PayInFlight(client))
 	{
@@ -27,8 +28,30 @@ void Cart_Pay(int client, const char[] total)
 	{
 		return;
 	}
+	char parts[CURRENCY_COUNT][CART_MONEY_LEN];
+	ExplodeString(shown, "|", parts, sizeof(parts), sizeof(parts[]));
 	JSONObject payload = new JSONObject();
-	payload.SetString("expectedTotalCents", total);
+	payload.SetString("expectedTotalCents", parts[CURRENCY_CREDITS]);
+	JSONArray others = new JSONArray();
+	for (int cur = CURRENCY_GEMS; cur < CURRENCY_COUNT; cur++)
+	{
+		int amount = StringToInt(parts[cur]);
+		if (amount > 0)
+		{
+			char key[16];
+			Store_CurrencyKey(cur, key, sizeof(key));
+			JSONObject one = new JSONObject();
+			one.SetInt("amount", amount);
+			one.SetString("currency", key);
+			others.Push(one);
+			delete one;
+		}
+	}
+	if (others.Length > 0)
+	{
+		payload.Set("expectedOther", others);
+	}
+	delete others;
 	bool queued = TitanAPI_EmitEx(client, TITAN_EV_STORE_CART_CHECKOUT, payload, TITAN_EV_STORE_CART_CHECKOUT_FLAGS,
 		s_sPayEvent[client], sizeof(s_sPayEvent[]));
 	delete payload;
@@ -145,11 +168,15 @@ static void Cart_Paid(int client, JSONObject result)
 		TitanAPI_RefreshPlayer(client, "wallet");
 		return;
 	}
-	char cents[CART_MONEY_LEN], total[40], balance[40];
+	char cents[CART_MONEY_LEN], total[CART_AMOUNTS_LEN], balance[CART_AMOUNTS_LEN];
+	bool other = result.HasKey("other") && !result.IsNull("other");
 	result.GetString("totalCents", cents, sizeof(cents));
-	Titan_FormatBalance(cents, total, sizeof(total));
+	if (!other || !StrEqual(cents, "0"))
+	{
+		Cart_AddAmount(client, total, sizeof(total), CURRENCY_CREDITS, 0, cents);
+	}
 	result.GetString("balanceCents", cents, sizeof(cents));
-	Titan_FormatBalance(cents, balance, sizeof(balance));
+	Cart_AddAmount(client, balance, sizeof(balance), CURRENCY_CREDITS, 0, cents);
 	if (strlen(cents) <= 9)
 	{
 		Purchase_PatchWallet(client, StringToInt(cents));
@@ -157,6 +184,21 @@ static void Cart_Paid(int client, JSONObject result)
 	else
 	{
 		TitanAPI_RefreshPlayer(client, "wallet"); // more than a cell holds
+	}
+	if (other)
+	{
+		JSONArray list = view_as<JSONArray>(result.Get("other"));
+		for (int i = 0; i < list.Length; i++)
+		{
+			JSONObject one = view_as<JSONObject>(list.Get(i));
+			int cur = Store_ReadCurrency(one, "currency");
+			int left = one.GetInt("balance");
+			Cart_AddAmount(client, total, sizeof(total), cur, one.GetInt("amount"));
+			Cart_AddAmount(client, balance, sizeof(balance), cur, left);
+			Purchase_PatchWallet(client, left, cur);
+			delete one;
+		}
+		delete list;
 	}
 	int count = result.GetInt("count");
 	Titan_PrintToChat(client, "%t", count == 1 ? "Pay done one" : "Pay done many", total, count, balance);

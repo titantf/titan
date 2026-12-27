@@ -30,7 +30,11 @@ describe("describeSystemPost with trades", () => {
 		expect(one?.trades).toHaveLength(1);
 		expect(read(2, "/outpost/a1", "/outpost/a2")?.href).toBe("/outpost");
 		expect(read(2, "/outpost/a1", "/market/posts/a2")?.href).toBe(
-			"/market/posts"
+			"/outpost?kind=titan"
+		);
+		// Two deleted trades of titan's items link to their list, not to TF2's.
+		expect(read(2, "/outpost?kind=titan", "/outpost?kind=titan")?.href).toBe(
+			"/outpost?kind=titan"
 		);
 	});
 });

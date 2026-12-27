@@ -146,6 +146,36 @@ describe("cosmetics.set", () => {
 		expect(body.respawnEffect).toBe(RESPAWN_EFFECTS_PLUS[5]);
 	});
 
+	test("Titan+ skins, effects and Random stop showing when Titan+ ends, and stay saved", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		await givePlus(A);
+		const [free] = SKIN_MODELS_FREE;
+		const [plus] = SKIN_MODELS_PLUS;
+		const skins = { heavy: "Random", scout: free, spy: plus };
+		const [, effect] = RESPAWN_EFFECTS_PLUS;
+		const pick = async (payload: Record<string, unknown>) =>
+			ok(await run(sim, "cosmetics.set", A, payload));
+		await pick({ class: "heavy", kind: "skin", value: skins.heavy });
+		await pick({ class: "scout", kind: "skin", value: skins.scout });
+		await pick({ class: "spy", kind: "skin", value: skins.spy });
+		await pick({ kind: "respawnEffect", value: effect });
+		const shown = async () =>
+			CosmeticsSectionSchema.parse(await section(sim, A, "cosmetics"));
+		expect(await shown()).toMatchObject({ respawnEffect: effect, skins });
+
+		await givePlus(A, -1);
+		expect(await shown()).toMatchObject({
+			respawnEffect: "",
+			skins: { heavy: "", scout: free, spy: "" },
+		});
+		const doc = await GameCosmeticsModel.findOne({ steamId: A }).lean();
+		expect(doc).toMatchObject({ respawnEffect: effect, skins });
+
+		await givePlus(A);
+		expect(await shown()).toMatchObject({ respawnEffect: effect, skins });
+	});
+
 	test("petLook: the look of the pet, a skin its owner may use", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

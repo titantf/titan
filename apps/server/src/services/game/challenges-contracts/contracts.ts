@@ -24,6 +24,7 @@ import type { z } from "zod";
 import { earnFromEvent } from "../../coloured-gems/earn";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { addGuildXp } from "../../guilds/xp";
+import type { TurnInResult } from "../../player-contracts/game";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { shareThings } from "../../social/moment-events-site";
 import type { EventCtx } from "../core/registry";
@@ -218,7 +219,7 @@ export async function applyAbandon(
 export async function applyTurnIn(
 	ctx: EventCtx,
 	payload: z.infer<(typeof contractsTurnIn)["payload"]>
-) {
+): Promise<TurnInResult> {
 	const userId = ctx.userId as Id;
 	const run = await ContractRunModel.findOneAndUpdate(
 		{ _id: payload.runId, status: "complete", userId },

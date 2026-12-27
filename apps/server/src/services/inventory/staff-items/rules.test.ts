@@ -290,6 +290,8 @@ describe("price, confirmations and reason", () => {
 				.sort()
 		).toEqual(
 			[
+				"currency",
+				"currencyPrice",
 				"failChance",
 				"function",
 				"isGiftable",

@@ -15,6 +15,7 @@ import { Landing } from "@/components/landing/landing";
 import { LegendsChapter } from "@/components/legends/legends-chapter";
 import { CHAPTERS } from "@/components/legends/legends-data";
 import { MapServers } from "@/components/map-db/detail/map-servers";
+import { ServerTable } from "@/components/servers/server-table";
 import type {
 	BrowserResponse,
 	ServerState,
@@ -146,8 +147,8 @@ async function views(switches: typeof OFF) {
 describe("OpenSection", () => {
 	const gate = (switches: typeof OFF | null, fallback?: string) =>
 		renderWithSwitches(
-			<OpenSection fallback={fallback} href="/servers/parties">
-				<a href="/servers/parties">Parties</a>
+			<OpenSection fallback={fallback} href="/servers/boosts">
+				<a href="/servers/boosts">Boosts</a>
 			</OpenSection>,
 			switches
 		);
@@ -156,8 +157,8 @@ describe("OpenSection", () => {
 		expect(gate(OFF)).toBe("");
 		expect(gate(null)).toBe("");
 		expect(gate(OFF, "No server list")).toBe("No server list");
-		expect(gate(ON)).toBe('<a href="/servers/parties">Parties</a>');
-		expect(gate({ ...OFF, servers: true })).toContain("Parties");
+		expect(gate(ON)).toBe('<a href="/servers/boosts">Boosts</a>');
+		expect(gate({ ...OFF, servers: true })).toContain("Boosts");
 		expect(gate({ ...ON, servers: false })).toBe("");
 	});
 });
@@ -230,7 +231,7 @@ describe("servers switch on", () => {
 		expect(hub).toContain('href="/servers"');
 		expect(legends).toContain('href="/servers"');
 		expect(legends).toContain("On the servers page now.");
-		expect(landing).toContain("Use the live server list, or enter");
+		expect(landing).toContain("use the live server list, or enter");
 		expect(landing).toContain("Start playing now");
 		expect(landing).toContain("Join Titan and start playing today.");
 		expect(landing).toContain('id="play"');
@@ -238,6 +239,10 @@ describe("servers switch on", () => {
 		expect(chapterView(TAUNTS_CHAPTER, ON)).toContain(
 			"On every Titan server: type !taunt."
 		);
-		expect(map).toContain(`href="/servers/${SERVER.serverId}"`);
+		// The panel's rows load as a chunk of their own (server-table-lazy.tsx).
+		expect(map).toContain("Playing this map now");
+		expect(
+			renderWithSwitches(<ServerTable servers={[SERVER]} />, ON)
+		).toContain(`href="/servers/${SERVER.serverId}"`);
 	});
 });

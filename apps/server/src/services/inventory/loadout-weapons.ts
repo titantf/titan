@@ -141,6 +141,7 @@ async function ownedWeapons(
 						attrs: plainAttrs(w.robot.attrs),
 						health: w.robot.health,
 						model: w.robot.model,
+						...(w.robot.name ? { name: w.robot.name } : {}),
 						scale: w.robot.scale,
 					}
 				: null,

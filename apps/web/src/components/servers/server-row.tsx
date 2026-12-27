@@ -14,13 +14,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MapPicture } from "@/components/servers/map-picture";
 import { coverOf } from "@/components/servers/modes";
+import { mapHref } from "@/components/servers/rotation-model";
 import { RelativeTime } from "@/components/site/relative-time";
 import { BoostBadge } from "./boosts/boost-badge";
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
 import { PingMeter } from "./ping-meter";
 import { PlayerIcons } from "./player-icons";
-import { mapHref } from "./rotation-model";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
@@ -41,9 +41,12 @@ const MAX_FACES = 5;
 /**
  * Column template shared by the rows and the list header. It follows the
  * list's own width, not the screen's: beside the menu a tablet has no room for
- * four columns, and the names shrank to "Mac...".
+ * four columns, and the names shrank to "Mac...". The last column has a least
+ * width, that of Join and two buttons: the header has nothing in it, and with
+ * plain `auto` its other names stood 120 px beside their columns.
  */
-export const ROW_GRID = "@3xl:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
+export const ROW_GRID =
+	"@3xl:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_minmax(7.625rem,auto)]";
 
 function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 	return (

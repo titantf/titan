@@ -7,6 +7,8 @@
 #   - the console does not answer an echo either (servers with the console bridge).
 # The query alone says too little: a game that banned this machine's own address (failed rcon logins) never answers it.
 # An empty server can be silent for a minute, so silence alone says too little too.
+# A disk that is nearly full is told to staff first (titantf/titan#2422), once a day while it stays full.
+# On the one server with $R/site-watch it also looks at the website, which cannot say itself that it is down (#2428).
 # Keep a stopped server down: sudo touch /srv/titan/health-hold (remove the file afterwards).
 # Lines in the journal: journalctl -t titan-health. A hang restart first saves the console tail with crash-capture.sh.
 set -u
@@ -14,6 +16,8 @@ R=${TITAN_ROOT:-/srv/titan}
 FIFO=${TITAN_CONSOLE_FIFO:-/run/alchemy-console/titan-tf2.fifo}
 PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' "${TITAN_ENV:-/etc/titan/server.env}" 2>/dev/null); PORT=${PORT:-27015}
 TRIES=7; GAP=20; QUIET=60; LOAD_MAX=240; YOUNG=300
+DISK_FULL=92; DISK_FINE=90; DISK_TOLD=${TITAN_RUN:-/run}/titan-disk-full   # /run: it can be written on a full disk
+SITE=${TITAN_SITE:-https://titan.tf/api/servers}; SITE_LOOKS=3; SITE_BAD=${TITAN_RUN:-/run}/titan-site-bad; SITE_TOLD=${TITAN_RUN:-/run}/titan-site-told
 # The terminal repeats what the Alchemy agent and staff type, maybe also while the game hangs.
 TYPED='^(status|stats|echo .*|sm .*|sm_[a-z_]+( .*)?)$'
 
@@ -33,7 +37,37 @@ answers(){ # the game prints the token on a line of its own; the terminal only r
 	for _ in 1 2 3 4 5; do sleep 2; console 30 | grep -qxE "$t *" && return 0; done
 	return 1
 }
+disk(){ # below 10% free (DISK_FINE) no new map of the rotation is downloaded any more, see README.md "Maps on demand"
+	local used
+	used=$(df --output=pcent "$R" 2>/dev/null | tr -dc '0-9\n' | tail -n 1)
+	[ -n "$used" ] || return
+	[ "$used" -lt $DISK_FINE ] && { rm -f "$DISK_TOLD"; return; }
+	[ "$used" -ge $DISK_FULL ] || return
+	[ -n "$(find "$DISK_TOLD" -mmin -1440 2>/dev/null)" ] && return
+	log "disk ${used}% full"
+	timeout 60 python3 -I "$R/bin/staff-alert.py" diskFull "The disk of this server is ${used}% full. It downloads no new maps now, and at 100% it cannot save logs or take updates. Free some space: old crash reports, demos and logs first." < /dev/null > /dev/null 2>&1 &&
+		: > "$DISK_TOLD"
+}
 
+site(){ # SITE_LOOKS checks in a row without an answer are 10 minutes: a release is over long before
+	[ -e "$R/site-watch" ] || return
+	if curl -fsS -m 15 -o /dev/null "$SITE" 2>/dev/null; then
+		rm -f "$SITE_BAD"
+		[ -e "$SITE_TOLD" ] || return
+		log "titan.tf answers again"
+		timeout 60 python3 -I "$R/bin/staff-alert.py" site "titan.tf works again." < /dev/null > /dev/null 2>&1 && rm -f "$SITE_TOLD"
+		return
+	fi
+	echo bad >> "$SITE_BAD"
+	log "titan.tf does not answer ($(grep -c bad "$SITE_BAD"))"
+	[ -e "$SITE_TOLD" ] && return
+	[ "$(grep -c bad "$SITE_BAD")" -ge $SITE_LOOKS ] || return
+	timeout 60 python3 -I "$R/bin/staff-alert.py" site "titan.tf has not answered for 10 minutes, seen from a game server. The website and everything in the game that needs it do not work now. You get one more message when it works again." < /dev/null > /dev/null 2>&1 &&
+		: > "$SITE_TOLD"
+}
+
+disk
+site
 [ -e "$R/health-hold" ] && { log "on hold ($R/health-hold), skip"; exit 0; }
 st=$(state)
 case "$st" in

@@ -16,6 +16,7 @@ import {
 	tradeLookupSchema,
 } from "./commerce-exchange";
 import { exchangePayoutSchema } from "./commerce-payout";
+import { otherTotals, paidCurrency } from "./shop-paid";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -330,10 +331,12 @@ export type Stock = InferSchemaType<typeof stockSchema>;
 /* -------------------------------------------------------------------------- */
 const shopPurchaseSchema = new Schema(
 	{
-		currency: { enum: ["credits", "gems"], required: true, type: String },
+		currency: paidCurrency,
 		items: [
 			{
 				_id: false,
+				/** Only on an item paid in another currency (#233). */
+				currency: String,
 				itemId: { ref: "StoreItem", type: ObjectId },
 				name: String,
 				price: Number,
@@ -360,6 +363,7 @@ const shopPurchaseSchema = new Schema(
 		 * replaying another purchase.
 		 */
 		fingerprint: { type: String },
+		otherTotals,
 		recipientId: { ref: "User", type: ObjectId },
 		/** Idempotency-Key of the request (unique per user: replays return this purchase). */
 		requestId: { required: true, type: String },

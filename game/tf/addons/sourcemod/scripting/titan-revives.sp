@@ -14,7 +14,8 @@
 //
 // Each helper gets a revive_player_complete event (titan-law counts it for
 // contracts and challenges as revive_player) and base XP `xp:revive` through
-// titan-economy, with a chat line that names the other player (#747).
+// titan-economy, with a chat line that names the other player (#747). So does a
+// Medic whose beam heals the marker, from any distance.
 //
 // Where: titan_revive_enabled (0 off, 1 by mode, 2 every mode). By mode is a
 // normal server (titan-modes detected no mode) or a mode of
@@ -91,6 +92,7 @@ ConVar g_cvHoldGrace;
 ConVar g_cvHoldLimit;
 bool g_bActive;
 bool g_bPrompted[MAXPLAYERS + 1];
+float g_fTeamChange[MAXPLAYERS + 1]; // GetGameTime() when the player last changed team
 
 #include "titan-revives/gate.sp"
 #include "titan-revives/native.sp"
@@ -122,7 +124,7 @@ public void OnPluginStart()
 {
 	g_Markers = new ArrayList(Rec_Columns);
 	g_cvEnabled = CreateConVar("titan_revive_enabled", "1", "Revive markers (#901): 0 off, 1 on a normal server and the modes of titan_revive_modes (never boss modes or arena), 2 on every mode", _, true, 0.0, true, 2.0);
-	g_cvModes = CreateConVar("titan_revive_modes", "mvm machine-attacks mann-vs-mann stop-that-tank attack-on-teufort x1000 class-wars randomizer halloween winter uberupgrades player-destruction huntsman-hell", "titan-modes ids (space separated) where revive markers run with titan_revive_enabled 1; with no mode they always run");
+	g_cvModes = CreateConVar("titan_revive_modes", "mvm machine-attacks mann-vs-mann stop-that-tank attack-on-teufort x1000 class-wars randomizer halloween winter player-destruction huntsman-hell", "titan-modes ids (space separated) where revive markers run with titan_revive_enabled 1; with no mode they always run");
 	g_cvSeconds = CreateConVar("titan_revive_seconds", "4.0", "Seconds one teammate needs to revive a player at their marker (two teammates take half as long)", _, true, 0.5, true, 60.0);
 	g_cvRadius = CreateConVar("titan_revive_radius", "96.0", "How close (units) a teammate stands to a revive marker to revive", _, true, 32.0, true, 512.0);
 	g_cvLifetime = CreateConVar("titan_revive_marker_lifetime", "30", "Seconds a revive marker of this plugin stays (0 = until the player respawns); TF2's own MvM markers keep TF2's rules", _, true, 0.0);
@@ -168,6 +170,7 @@ public void OnMapStart()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bPrompted[client] = false;
+		g_fTeamChange[client] = 0.0;
 		g_bHudOn[client] = false;
 		Box_Reset(client);
 		Hold_Clear(client);
@@ -195,7 +198,9 @@ public void OnClientDisconnect(int client)
 {
 	Hold_Clear(client);
 	Markers_RemoveOwned(client);
+	Beam_StopFrom(client);
 	g_bPrompted[client] = false;
+	g_fTeamChange[client] = 0.0;
 	g_bHudOn[client] = false;
 	Box_Reset(client);
 }
@@ -245,6 +250,7 @@ public void Event_ReviveSpawn(Event event, const char[] name, bool dontBroadcast
 	if (client > 0)
 	{
 		Hold_OnSpawn(client);
+		Tick_MedicRevive(client);
 		Markers_RemoveOwned(client);
 		g_bPrompted[client] = false;
 	}
@@ -270,7 +276,7 @@ public void Event_ReviveWaveComplete(Event event, const char[] name, bool dontBr
 }
 
 /**
- * Another team: TF2 removes the marker. A class change needs nothing here: past
+ * Another team: TF2 removes the marker, and the prompt goes with it. A class change needs nothing here: past
  * their respawn time TF2 respawns the player at once (player_spawn), before it
  * the revive brings them back as the new class.
  */
@@ -279,6 +285,8 @@ public void Event_ReviveTeam(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 	{
+		g_fTeamChange[client] = GetGameTime();
+		Prompt_Stop(client);
 		Hold_Cancel(client);
 	}
 }
@@ -286,11 +294,20 @@ public void Event_ReviveTeam(Event event, const char[] name, bool dontBroadcast)
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (g_bActive && Revives_CanOwn(client) && !IsPlayerAlive(client) && Markers_FindForOwner(client) == -1)
+	if (g_bActive && Revives_CanOwn(client) && !IsPlayerAlive(client) && !Revives_ChangedTeam(client) && Markers_FindForOwner(client) == -1)
 	{
 		Markers_Create(client);
 	}
 	return Plugin_Stop;
+}
+
+/**
+ * They changed team a moment ago. TF2 kills who does that alive, after the change, and names whoever hurt them last as
+ * the attacker: a marker would stand among their old team for their new one.
+ */
+static bool Revives_ChangedTeam(int client)
+{
+	return g_fTeamChange[client] > 0.0 && GetGameTime() - g_fTeamChange[client] < 1.0;
 }
 
 /** A player in RED or BLU who may leave a marker: a human, or a bot with titan_revive_bots 1. */
@@ -300,8 +317,12 @@ bool Revives_CanOwn(int client)
 		&& (!IsFakeClient(client) || g_cvBots.BoolValue);
 }
 
-/** A human in game (revives, chat lines and XP are for humans). */
+/** A human in game (revives, chat lines and XP are for humans). The server test builds with TITAN_BOTS_REVIVE: bots too. */
 bool Revives_IsHuman(int client)
 {
+#if defined TITAN_BOTS_REVIVE
+	return client > 0 && client <= MaxClients && IsClientInGame(client);
+#else
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+#endif
 }

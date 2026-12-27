@@ -14,6 +14,37 @@ bool Freeze_Is(int ms, float mapSeconds, int humans)
 	return ms >= FREEZE_MS && mapSeconds >= FREEZE_MAP_SECONDS && humans > 0;
 }
 
+/** The first minutes of a map, where its slow frames are counted apart: up to 10 s, 1 min and 5 min. */
+#define FREEZE_SPANS 3
+
+/** Which of them a frame belongs to, -1 for the rest of the map. */
+int Freeze_Span(float mapSeconds)
+{
+	if (mapSeconds < FREEZE_MAP_SECONDS)
+	{
+		return 0;
+	}
+	if (mapSeconds < 60.0)
+	{
+		return 1;
+	}
+	return mapSeconds < 300.0 ? 2 : -1;
+}
+
+/**
+ * What a frame took beyond its own length. In slow motion (`speed`, host_timescale below 1) a frame is long on
+ * purpose: Saxton Hale's rage at 0.1 makes each one 150 ms, and 19 of them in one map were logged as freezes.
+ */
+int Freeze_Beyond(int ms, float tick, float speed)
+{
+	if (speed <= 0.0 || speed >= 1.0)
+	{
+		return ms;
+	}
+	int slow = RoundToNearest((tick / speed - tick) * 1000.0);
+	return ms > slow ? ms - slow : 0;
+}
+
 /** What happened just before: "wave start 0.3 s before", or "nothing noted". `ago` is below 0 when nothing has happened yet. */
 void Freeze_Before(const char[] event, float ago, char[] buffer, int maxlen)
 {

@@ -60,6 +60,12 @@ const mapDaySchema = new Schema(
 );
 mapDaySchema.index({ mapName: 1, day: 1 }, { unique: true });
 mapDaySchema.index({ day: 1 });
+// The days the first servers recorded play on, which are few: all-time play is
+// summed from this index alone (services/maps/play-totals.ts, #2599).
+mapDaySchema.index(
+	{ sampleSeconds: 1, mapName: 1, day: 1 },
+	{ partialFilterExpression: { sampleSeconds: { $gt: 0 } } }
+);
 
 export const MapDayModel = defineModel("MapDay", mapDaySchema);
 export type MapDay = InferSchemaType<typeof mapDaySchema>;

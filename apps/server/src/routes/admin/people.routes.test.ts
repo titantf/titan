@@ -279,21 +279,21 @@ describe("GET /api/admin/staff", () => {
 		});
 	});
 
-	test("a name without its colour tag, and the Steam picture behind a chosen avatar", async () => {
-		const steamAvatar = "https://avatars.steamstatic.com/abc_full.jpg";
+	test("a name without its colour tag, and the avatar they chose", async () => {
+		const avatar = "https://titan.tf/chosen.png";
 		await ProfileModel.updateOne(
 			{ userId: perk.id },
 			{
 				$set: {
-					avatar: "https://titan.tf/chosen.png",
+					avatar,
 					avatarChoice: { kind: "class" },
 					name: "<#ef8141>Perk Mod",
-					steamAvatar,
+					steamAvatar: "https://avatars.steamstatic.com/abc_full.jpg",
 				},
 			}
 		);
 		const row = (await list(cast.mod)).find((i) => i.id === perk.id);
-		expect(row).toMatchObject({ image: steamAvatar, name: "Perk Mod" });
+		expect(row).toMatchObject({ image: avatar, name: "Perk Mod" });
 	});
 
 	test("a permanent role gives the lifetime date to plusUntil (the staff perk)", async () => {

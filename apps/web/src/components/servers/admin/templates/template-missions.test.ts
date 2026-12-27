@@ -10,14 +10,24 @@ const pools = [
 describe("missionPoolChange", () => {
 	test("another pool: keeps its places and adds the template", () => {
 		expect(missionPoolChange(pools, "t1", "b")).toEqual({
-			places: { forAll: false, serverIds: [], templateIds: ["t3", "t1"] },
+			places: {
+				forAll: false,
+				serverIds: [],
+				templateIds: ["t3", "t1"],
+				was: { forAll: false, serverIds: [], templateIds: ["t3"] },
+			},
 			poolId: "b",
 		});
 	});
 
 	test("no pool: takes the template off the one it has", () => {
 		expect(missionPoolChange(pools, "t1", null)).toEqual({
-			places: { forAll: true, serverIds: ["s1"], templateIds: ["t2"] },
+			places: {
+				forAll: true,
+				serverIds: ["s1"],
+				templateIds: ["t2"],
+				was: { forAll: true, serverIds: ["s1"], templateIds: ["t1", "t2"] },
+			},
 			poolId: "a",
 		});
 	});

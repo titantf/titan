@@ -75,6 +75,13 @@ async function user(role: string) {
 	return _id;
 }
 
+/** The doors of 1 to 25 December, as the calendar stores them. */
+const adventDoors = (year: number) =>
+	Array.from({ length: 25 }, (_, k) => ({
+		date: `${year}-12-${String(k + 1).padStart(2, "0")}`,
+		day: k + 1,
+	}));
+
 const rows = () => UpdateEntryModel.find({}).sort({ date: 1 }).lean();
 
 describe("syncHypeRecords", () => {
@@ -201,7 +208,7 @@ describe("syncHypeRecords", () => {
 	test("Advent calendars once live, Secret Santa rounds once joining opens, Return of the Legends once a post names it", async () => {
 		await AdventCalendarModel.collection.insertMany([
 			{
-				doors: Array.from({ length: 25 }, (_, k) => ({ day: k + 1 })),
+				doors: adventDoors(2026),
 				liveAt: day("2026-12-01"),
 				year: 2026,
 			},
@@ -241,7 +248,7 @@ describe("syncHypeRecords", () => {
 			["Advent Calendar 2026", day("2026-12-01").toISOString(), true],
 		]);
 		expect(pages[2]?.summary).toBe(
-			"25 doors, one a day from 1 December: open each for a reward."
+			"25 doors, one a day from 1 to 25 December: open each for a reward."
 		);
 		// Each has a picture of its own, and the web app has the file.
 		const covers = [pages[0]?.cover?.url ?? "", pages[2]?.cover?.url ?? ""];
@@ -250,6 +257,27 @@ describe("syncHypeRecords", () => {
 			expect(url).toStartWith("/");
 			expect(existsSync(join(WEB_PUBLIC, url))).toBe(true);
 		}
+	});
+
+	test("an Advent calendar that went live late names its doors' days, and stops asking to open them after the last one", async () => {
+		await AdventCalendarModel.collection.insertOne({
+			doors: adventDoors(2026),
+			liveAt: new Date("2026-12-10T03:20:00Z"),
+			year: 2026,
+		});
+		const summaryAt = async (iso: string) => {
+			await syncHypeRecords(new Date(iso));
+			return (await rows()).map((r) => r.summary);
+		};
+		const open =
+			"25 doors, one a day from 1 to 25 December: open each for a reward.";
+		const over =
+			"25 doors with a reward each, one a day from 1 to 25 December.";
+		expect(await summaryAt("2026-12-10T04:00:00Z")).toEqual([open]);
+		expect(await summaryAt("2026-12-25T23:59:59.999Z")).toEqual([open]);
+		expect(await summaryAt("2026-12-26T00:00:00Z")).toEqual([over]);
+		// The wall came down on 28 February; the past event stays.
+		expect(await summaryAt("2027-03-01T00:00:00Z")).toEqual([over]);
 	});
 
 	test("a re-run changes nothing; an edit updates the row; a hidden record loses it", async () => {

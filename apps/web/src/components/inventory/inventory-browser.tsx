@@ -34,6 +34,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useFlags } from "@/hooks/use-flags";
+import { useSteadyHandler } from "@/hooks/use-steady-handler";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { ApiError } from "@/lib/api-client";
@@ -281,6 +282,9 @@ function ItemsView({
 	const pages = query.data?.pages;
 	const items = pages?.flatMap((page) => page.items) ?? [];
 	useScrollToShown(shownId, items, query);
+	// The page renders on every letter of the search and every window; with its
+	// new `onPick` each time, all the tiles read so far were drawn again (#1459).
+	const pick = useSteadyHandler(onPick);
 	const grouped = view.mode === "group";
 	const type = filterBaseType(view.category);
 	const looking = grouped || view.mode === "inspect";
@@ -326,7 +330,7 @@ function ItemsView({
 							favourite={row.favourite}
 							item={row}
 							key={row.id}
-							onClick={() => onPick(row)}
+							onClick={() => pick(row)}
 							priority={index < PRIORITY_TILES}
 							selected={row.id === shownId}
 						/>

@@ -36,16 +36,22 @@ const guildStats = defineJob({
  * results are fixed soon after Monday 00:00 UTC (the results page also
  * closes its own week on first read). Then score the closed weeks that have
  * no score yet and give each guild its place once all are in. Once last
- * week is final, settle its rivalries and pair this week's rivals.
+ * week is final, settle its rivalries and pair this week's rivals. A guild
+ * whose week cannot be closed does not stop the others.
  */
 const guildContractWeeks = defineJob({
 	name: "guild-contract-weeks",
+	partFailed:
+		"The week of some guilds could not be closed, so their results and Rival Cups wait. The site tries again every 10 minutes.",
 	async run(ctx) {
 		const now = Date.now();
-		const closed = await closeEndedGuildContractWeeks(now, ctx.signal);
+		const { closed, failed } = await closeEndedGuildContractWeeks(
+			now,
+			ctx.signal
+		);
 		const { placed, scored } = await scoreGuildWeeks(now, ctx.signal);
 		const { matched, settled } = await runGuildRivals(now);
-		const counts = { closed, matched, placed, scored, settled };
+		const counts = { closed, failed, matched, placed, scored, settled };
 		ctx.log("closed guild contract weeks", counts);
 		return counts;
 	},
@@ -88,6 +94,7 @@ const guildLand = defineJob({
 /** Opens the day's raids on guild land and settles those that are over. */
 const farmRaids = defineJob({
 	name: "farm-raids",
+	onTheMinute: true,
 	async run(ctx) {
 		const counts = await runFarmRaids(new Date());
 		if (counts.opened > 0 || counts.settled > 0) {

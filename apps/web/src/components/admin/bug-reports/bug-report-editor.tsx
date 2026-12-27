@@ -366,6 +366,7 @@ export function EditBugReportButton({ report }: { report: BugReportDetail }) {
 	return (
 		<>
 			<Button
+				className="pointer-coarse:h-11 max-sm:h-11"
 				onClick={() => {
 					setDraft(start);
 					form.clear(ids.issue);

@@ -91,6 +91,12 @@ void LevelUp_OnReward(int client, JSONObject data)
 	}
 	char chestName[48];
 	Format(chestName, sizeof(chestName), "%s Chest", chest);
+	int on;
+	if (chest[0] != '\0' && g_bApi && TitanAPI_GetSetting(client, "autoOpenChests", on) && on != 0)
+	{
+		panel.DrawText(chests > 1 ? " \nYour chests open by themselves." : " \nYour chest opens by itself."); // #2281
+		chest[0] = '\0'; // nothing to offer, and no way to titan.tf needed
+	}
 	bool offer = chest[0] != '\0' && LevelUp_CanOfferChest(client, chestName);
 	if (chest[0] != '\0' && !offer)
 	{

@@ -371,6 +371,31 @@ test("GET /api/updates/sitemap: every entry, blog posts too", async () => {
 	);
 });
 
+test("GET /api/updates/sitemap: no entry whose canonical address is an event", async () => {
+	const eventId = "0123456789abcdef89abcdef";
+	const row = await UpdateEntryModel.create({
+		date: day("2021-01-20"),
+		ref: {
+			id: eventId,
+			kind: "event",
+			path: `/events/${eventId}`,
+			title: "Lunar New Year",
+		},
+		slug: "lunar-new-year-2021-01-20",
+		source: { id: eventId, kind: "hype-events", url: `/events/${eventId}` },
+		summary: "A week of red envelopes.",
+		title: "Lunar New Year",
+		type: "event",
+	});
+	const { items } = await json<{ items: { href: string; slug: string }[] }>(
+		"/api/updates/sitemap"
+	);
+	expect(items).toHaveLength(32);
+	expect(items.map((i) => i.slug)).not.toContain(row.slug);
+	expect(items.map((i) => i.href)).toContain(`/blog/${blogId}`);
+	await UpdateEntryModel.deleteOne({ _id: row._id });
+});
+
 test("GET /api/updates/media/:file: the stored picture, immutable; 404 and 400 otherwise", async () => {
 	const res = await get(pictureUrl);
 	expect(res.status).toBe(200);

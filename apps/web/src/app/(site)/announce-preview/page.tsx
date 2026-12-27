@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/site/page-header";
 import { PostCard } from "@/components/social/post-card";
 import { SAMPLE_SYSTEM_POSTS, SAMPLE_USER_POST } from "./sample-posts";
+import "@/announce.css";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },

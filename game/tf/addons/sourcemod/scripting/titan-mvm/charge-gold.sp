@@ -8,14 +8,14 @@
 //
 // A zombie robot of a Halloween mission (#1846) has no robot model: it is the plain player model in
 // its zombie skin, with a Voodoo-Cursed Soul on it. It gets the Golden skin's body of its class
-// instead, and its soul is not drawn while it is gold. Those files are titan-cosmetics' (skin_statue.sp):
-// only when this map offers them to every player, so nobody downloads anything new.
+// instead (titan-cosmetics/skin_statue.sp), and its soul is not drawn while it is gold.
 //
-// The robot's own model is one for everyone, and a game without our files would draw no robot. So while a player
-// here does not have them, no robot is gold: they keep TF2's model and the tint (titantf/titan#2074).
+// The robot's own model is one for everyone, and a game without our files would draw no robot. So a robot is gold only
+// while everybody here, and everybody who is joining, has Titan Launcher, whose pack has the files. With anyone else
+// they keep TF2's model and the tint (titantf/titan#2074).
 //
-// The files: scripts/game/golden-models.py makes them, setup-golden.sh puts them on the server. They
-// are offered from a map start only: a player who is in the game already could not download them.
+// The files: scripts/game/golden-models.py makes them, setup-golden.sh puts them on the server. They are not
+// in the downloads table: the 25 files were seven seconds of every first join (titantf/titan#1690).
 
 static const char s_sGoldParts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
 static const char s_sGoldMaterial[] = "materials/models/titan/gold2/gold2.vmt";
@@ -34,42 +34,36 @@ void Gold_OnMapStart()
 		return;
 	}
 	int ready = 0;
-	int bytes = 0;
-	bool material = FileExists(s_sGoldMaterial, true) && Gold_MayOffer(s_sGoldMaterial);
+	bool material = FileExists(s_sGoldMaterial, true);
 	for (int index = 0; material && index < TITAN_GOLD_ROBOTS; index++)
 	{
-		s_bGoldReady[index] = Gold_Offer(index, bytes);
+		s_bGoldReady[index] = Gold_Load(index);
 		ready += s_bGoldReady[index] ? 1 : 0;
 	}
-	if (ready > 0)
-	{
-		AddFileToDownloadsTable(s_sGoldMaterial);
-	}
-	LogMessage("Australium robots: %d of %d gold robot models ready (%d KB on disk, the others keep the tint)", ready, TITAN_GOLD_ROBOTS, bytes / 1024);
+	LogMessage("Australium robots: %d of %d gold robot models ready, for a game of Titan Launcher players (else the tint)", ready, TITAN_GOLD_ROBOTS);
 }
 
-/** All files of this robot into the downloads table, and its model precached. False when one is missing. */
-static bool Gold_Offer(int index, int &bytes)
+/** Precaches the gold model of this robot. False when one of its files is missing. */
+static bool Gold_Load(int index)
 {
-	char model[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	char model[PLATFORM_MAX_PATH];
 	Titan_GoldRobotModel(index, model, sizeof(model));
-	int size = 0;
+	return Gold_HasParts(model) && PrecacheModel(model, true) > 0;
+}
+
+/** All files of the model are on this server. */
+static bool Gold_HasParts(const char[] model)
+{
+	char path[PLATFORM_MAX_PATH];
 	for (int part = 0; part < sizeof(s_sGoldParts); part++)
 	{
 		Gold_Part(model, part, path, sizeof(path));
-		if (!FileExists(path, true) || !Gold_MayOffer(path))
+		if (!FileExists(path, true))
 		{
 			return false;
 		}
-		size += FileSize(path, true);
 	}
-	for (int part = 0; part < sizeof(s_sGoldParts); part++)
-	{
-		Gold_Part(model, part, path, sizeof(path));
-		AddFileToDownloadsTable(path);
-	}
-	bytes += size;
-	return PrecacheModel(model, true) > 0;
+	return true;
 }
 
 static void Gold_Part(const char[] model, int part, char[] path, int maxlen)
@@ -78,23 +72,12 @@ static void Gold_Part(const char[] model, int part, char[] path, int maxlen)
 	ReplaceString(path, maxlen, ".mdl", s_sGoldParts[part], false);
 }
 
-/** The file is in this map's downloads table. */
-static bool Gold_IsOffered(const char[] path)
+/** Everybody in the game has the files, and everybody on the way in: they would see an error sign for a moment. */
+static bool Gold_AllHaveFiles()
 {
-	int table = FindStringTable("downloadables");
-	return table != INVALID_STRING_TABLE && FindStringIndex(table, path) != INVALID_STRING_INDEX;
-}
-
-/** Every player here has the file or gets it while joining: nobody is in yet, or this map listed it before. */
-static bool Gold_MayOffer(const char[] path)
-{
-	if (Gold_IsOffered(path))
-	{
-		return true;
-	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && !IsFakeClient(client))
+		if (IsClientConnected(client) && !IsFakeClient(client) && !Titan_HasLauncherFiles(client))
 		{
 			return false;
 		}
@@ -105,7 +88,7 @@ static bool Gold_MayOffer(const char[] path)
 /** Puts the gold body on. True while the robot wears it, false for a robot that has none or may not have it now. */
 bool Gold_Dress(int client)
 {
-	if (Titan_AnyLacksSkinFiles())
+	if (!Gold_AllHaveFiles())
 	{
 		Titan_GoldBodyShade(client, false);
 		Gold_Undress(client);
@@ -155,19 +138,10 @@ static bool Gold_IsZombieBody(const char[] model)
 	return Titan_StockZombieOf(copy, sizeof(copy));
 }
 
-/** titan-cosmetics has this body and its material ready, and every player has the files. */
+/** titan-cosmetics has this body and its material ready. */
 static bool Gold_ZombieReady(const char[] model)
 {
-	char path[PLATFORM_MAX_PATH];
-	for (int part = 0; part < sizeof(s_sGoldParts); part++)
-	{
-		Gold_Part(model, part, path, sizeof(path));
-		if (!Gold_IsOffered(path))
-		{
-			return false;
-		}
-	}
-	return Gold_IsOffered(TITAN_GOLD_ZOMBIE_MATERIAL) && IsModelPrecached(model);
+	return Gold_HasParts(model) && FileExists(TITAN_GOLD_ZOMBIE_MATERIAL, true) && IsModelPrecached(model);
 }
 
 /** The Voodoo-Cursed Soul a zombie robot wears, -1 for none. */

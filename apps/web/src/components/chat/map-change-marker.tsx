@@ -5,6 +5,7 @@ import { Separator } from "@hype/ui/components/separator";
 import { cn } from "@hype/ui/lib/utils";
 import { MapIcon } from "lucide-react";
 import type { BubbleSize } from "@/components/chat/message-bubbles";
+import { announceJoin } from "@/components/servers/announce-join";
 import { RelativeTime } from "@/components/site/relative-time";
 import { mapSrc } from "@/lib/art-src";
 
@@ -123,6 +124,7 @@ export function MapChangeLine({
 			<a
 				className="rounded-sm px-1 py-0.5 font-medium text-brand-text underline-offset-2 hover:underline focus-visible:underline"
 				href={server.connectUrl}
+				onClick={announceJoin}
 			>
 				Connect<span className="sr-only"> to {server.name}</span>
 			</a>

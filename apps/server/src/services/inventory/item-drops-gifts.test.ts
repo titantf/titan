@@ -181,6 +181,24 @@ describe("the summary counts finds only", () => {
 		expect(summary.today).toBe(1);
 		expect(summary.best.map((row) => row.how)).toEqual(["unbox"]);
 	});
+
+	test("the website is no server, and no server shows its address (#2873)", async () => {
+		const player = await makePlayer("finder");
+		const hat = await makeStoreItem({ quality: "Legendary" });
+		await giveCopy(player, hat._id);
+		const row = await ItemDropModel.findOne().lean();
+		const { _id: _row, ...find } = row ?? {};
+		const id = new mongoose.Types.ObjectId();
+		await ItemDropModel.insertMany([
+			{ ...find, serverId: new mongoose.Types.ObjectId("0".repeat(24)) },
+			{ ...find, serverId: id, serverName: "203.0.113.10:27015" },
+		]);
+
+		const { servers } = await computeDropsSummary(new Date());
+		expect(servers).toEqual([
+			{ id: String(id), name: "", notable: 1, total: 1 },
+		]);
+	});
 });
 
 describe("backfill", () => {

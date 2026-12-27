@@ -7,7 +7,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { me, openSession, runId } from "../flows/helpers";
 import { centre, type Look, look } from "./forum-kit";
-import { onlyLocal, SLOW, WIDTHS, write } from "./kit";
+import { onlyLocal, pressUntil, SLOW, SOON, WIDTHS, write } from "./kit";
 import { FEED, newPost, POSTS_API, postCard } from "./post-kit";
 
 test.describe.configure({ mode: "default" });
@@ -30,7 +30,8 @@ async function expectLike(row: Locator, liked: boolean): Promise<void> {
 }
 
 /** Presses the heart, and waits until the server has it. */
-async function pressLike({ page, press }: Look, row: Locator, liked: boolean) {
+async function pressLike(screen: Look, row: Locator, liked: boolean) {
+	const { page } = screen;
 	await expect(heart(row)).toBeVisible(SLOW);
 	await centre(heart(row));
 	const saved = page.waitForResponse(
@@ -38,7 +39,10 @@ async function pressLike({ page, press }: Look, row: Locator, liked: boolean) {
 			res.request().method() === "PUT" &&
 			new URL(res.url()).pathname.endsWith("/like")
 	);
-	await press(heart(row));
+	const pressed = String(liked);
+	await pressUntil(screen, heart(row), () =>
+		expect(heart(row)).toHaveAttribute("aria-pressed", pressed, SOON)
+	);
 	expect((await saved).status()).toBe(200);
 	await expectLike(row, liked);
 }

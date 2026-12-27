@@ -1,7 +1,8 @@
 // titan-server: the plugin report for the admin panel (`POST /plugins/report`,
 // titantf/titan#690). Part of the plugin switch (plugins.sp): every plugin SourceMod
 // has, the files it could not load (from "sm plugins list") and the files this
-// server moved to plugins/disabled/, each with its name, version and error.
+// server moved to plugins/disabled/, each with its name, version and error. A plugin
+// that belongs on this kind of server and is not there is in it too (#2633).
 
 static char s_PluginsList[32768]; // "sm plugins list" (its Errors: part)
 static int s_iReportRevision = -1;
@@ -179,6 +180,17 @@ void Plugins_Report(ArrayList moved, int revision)
 		list.Push(entry);
 		delete entry;
 	}
+	ArrayList missing = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
+	Rules_Missing(seen, missing);
+	for (int i = 0; i < missing.Length && list.Length < PLUGINS_MAX_REPORT; i++)
+	{
+		missing.GetString(i, file, sizeof(file));
+		LogError("titan-server: %s is not on this server, every MvM server needs it: run setup.sh", file);
+		JSONObject entry = Plugins_Entry(file, file, "", "failed", "Not on this server. Every MvM server needs it: run setup.sh.");
+		list.Push(entry);
+		delete entry;
+	}
+	delete missing;
 	delete seen;
 	if (skipped > 0)
 	{

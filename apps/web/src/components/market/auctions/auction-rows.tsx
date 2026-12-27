@@ -60,7 +60,12 @@ export function AuctionRows({
 									href={hrefOf(auction)}
 									prefetch={false}
 								>
-									<ItemTile item={auction.item} size={44} tooltip={false} />
+									<ItemTile
+										beside="name and quality"
+										item={auction.item}
+										size={44}
+										tooltip={false}
+									/>
 									<div className="min-w-0 flex-1">
 										<p className="truncate font-medium text-sm">
 											{auction.item.quality}{" "}

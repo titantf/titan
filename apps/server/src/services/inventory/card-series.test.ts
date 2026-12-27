@@ -157,6 +157,18 @@ describe("trading card series 2 (#350)", () => {
 		expect(
 			(await listCardSeries(owner.userId)).find((s) => s.id === 2)?.craftable
 		).toBe(true);
+		// a card in a present does not count until it is unwrapped (#2425)
+		const present = { itemId: cards[0]?._id, userId: owner.userId };
+		await InventoryItemModel.updateOne(present, {
+			$set: { wrap: { at: new Date(), by: owner.userId } },
+		});
+		const wrapped = (await listCardSeries(owner.userId)).find(
+			(s) => s.id === 2
+		);
+		expect(wrapped?.owned).toBe(7);
+		expect(wrapped?.craftable).toBe(false);
+		await expect(craftSet(owner, 2)).rejects.toThrow();
+		await InventoryItemModel.updateOne(present, { $unset: { wrap: 1 } });
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(book.sections.some((s) => s.title === "Series 2: Titan Maps")).toBe(
 			true

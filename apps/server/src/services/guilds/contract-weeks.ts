@@ -1,7 +1,9 @@
 // Closing picked guild contract weeks: when a week ends its bars are frozen
 // into `results` (the close job in jobs/pkg-guilds.ts, or the first read of
 // last week's results), so last week's page never moves after that. The
-// same transaction stores the guild's week score (week-scores.ts).
+// same transaction stores the guild's week score (week-scores.ts). A week
+// that cannot be closed is logged and tried again by the next run; the other
+// guilds go on without it.
 //
 // Rewards: guild contracts have no reward amounts in the code or config
 // (`ContractReward` is only a type), so closing a week grants nothing and
@@ -9,9 +11,10 @@
 
 import type { GuildContractLastWeek } from "@hype/contracts/guild-contracts";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
-import { GuildContractWeekModel } from "@hype/db";
+import { GuildContractWeekModel, GuildRivalModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import {
 	type Bar,
 	barsFrom,
@@ -23,7 +26,7 @@ import {
 } from "./contract-bars";
 import { shareGuildContracts } from "./contract-news";
 import { logGuildEvent } from "./events";
-import { loadGuildByTag, requireMember } from "./guards";
+import { loadGuildByTag, type ObjectId, requireMember } from "./guards";
 import { guildRivalResult, guildTrophies } from "./rivals";
 import { guildWeekResults, recordGuildWeekScore } from "./week-scores";
 
@@ -76,11 +79,29 @@ async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 	);
 }
 
-/** The close job: freeze every ended week not closed yet. */
+/** `closeWeek` for a guild nobody waits for: a failure is logged, not thrown. */
+async function closeQuietly(week: WeekLean, nowMs: number): Promise<boolean> {
+	try {
+		await closeWeek(week, nowMs);
+		return true;
+	} catch (error) {
+		logEvent(
+			"warn",
+			{ action: "guilds.week_close_failed", guildId: String(week.guildId) },
+			error
+		);
+		return false;
+	}
+}
+
+/**
+ * The close job: freeze every ended week not closed yet. `failed` counts the
+ * weeks that could not be closed; they stay open for the next run.
+ */
 export async function closeEndedGuildContractWeeks(
 	nowMs = Date.now(),
 	signal?: AbortSignal
-): Promise<number> {
+): Promise<{ closed: number; failed: number }> {
 	const rows = await GuildContractWeekModel.find({
 		closedAt: null,
 		weekStart: { $lte: new Date(weekStart(nowMs) - WEEK_MS) },
@@ -89,15 +110,39 @@ export async function closeEndedGuildContractWeeks(
 		.limit(CLOSE_BATCH)
 		.lean<WeekLean[]>();
 	let closed = 0;
+	let failed = 0;
 	for (const row of rows) {
 		if (signal?.aborted) {
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one week at a time keeps the database load flat and honours the abort signal
-		await closeWeek(row, nowMs);
-		closed += 1;
+		if (await closeQuietly(row, nowMs)) {
+			closed += 1;
+		} else {
+			failed += 1;
+		}
 	}
-	return closed;
+	return { closed, failed };
+}
+
+/**
+ * Close the week of the guild's rival too, when the results are read before
+ * the job ran: an open week has no stored score, so the rival would show 0
+ * points and the reader's guild would look like the winner.
+ */
+async function closeRivalWeek(
+	guildId: ObjectId,
+	startMs: number,
+	nowMs: number
+): Promise<void> {
+	const row = await GuildRivalModel.findOne(
+		{ guildId, settledAt: null, weekStart: new Date(startMs) },
+		{ rivalId: 1 }
+	).lean<{ rivalId: ObjectId }>();
+	const week = row ? await weekRow(row.rivalId, startMs) : null;
+	if (week && !week.closedAt) {
+		await closeQuietly(week, nowMs);
+	}
 }
 
 /**
@@ -117,6 +162,7 @@ export async function guildContractLastWeek(
 	if (week && !week.closedAt) {
 		week = await closeWeek(week, nowMs);
 	}
+	await closeRivalWeek(guild._id, start, nowMs);
 	const bars = new Map<string, Bar>(
 		(week?.results ?? []).map((r) => {
 			const { contractId, ...bar } = r;

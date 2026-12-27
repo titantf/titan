@@ -109,7 +109,11 @@ export function WavePanel({
 		>
 			<CardHeader className="flex flex-wrap items-center justify-between gap-2">
 				<div className="grid gap-0.5">
-					<CardTitle className="flex items-center gap-1.5">
+					<CardTitle
+						aria-level={2}
+						className="flex items-center gap-1.5"
+						role="heading"
+					>
 						{label}
 						<WaveRafmodMark waveId={wave.id} />
 					</CardTitle>

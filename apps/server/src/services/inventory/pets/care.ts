@@ -14,6 +14,8 @@ import { findBlockedWord } from "@hype/contracts/text-blocklist";
 import { InventoryItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { countPetTask, countSitePetTask } from "../../challenges/pet-tasks";
+import type { EventCtx } from "../../game/core/registry";
 import { InventoryError, itemNotFound } from "../errors";
 import { changePet } from "../item-gateway-pet";
 import type { ItemEnd } from "../item-history";
@@ -39,6 +41,8 @@ export interface FedPet {
 }
 
 export interface FeedOptions {
+	/** The game event it was fed in; without one it was fed on the website. */
+	event?: EventCtx;
 	/** The caller's transaction; without one the meal gets its own. */
 	session?: ClientSession;
 	/** Where it was fed, for the food's item history. */
@@ -106,7 +110,7 @@ export function feedPet(
 	owner: Owner,
 	petId: Id,
 	food: PetFoodKey,
-	{ session, via }: FeedOptions
+	{ event, session, via }: FeedOptions
 ): Promise<FedPet> {
 	return withTransaction(
 		async (tx) => {
@@ -130,6 +134,12 @@ export function feedPet(
 				tx
 			);
 			await changePet(row._id, owner.userId, { food: after }, tx);
+			if (event) {
+				await countPetTask(event, "pet_feed");
+			} else {
+				const ref = { id: row._id, type: "InventoryItem" };
+				await countSitePetTask({ ref, userId: owner.userId }, "pet_feed", tx);
+			}
 			return {
 				favourite: food === liked,
 				hunger: { after: petHunger(after), before: petHunger(row.pet.food) },

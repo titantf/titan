@@ -59,7 +59,8 @@ export function NewsCard() {
 				return (
 					<SettingRow
 						description={t(NEWS_LABEL[section].description)}
-						id={`setting-new-${section}`}
+						// Not `setting-new-votes`: that is a row of the notifications.
+						id={`setting-counts-${section}`}
 						inline
 						key={section}
 						label={title}

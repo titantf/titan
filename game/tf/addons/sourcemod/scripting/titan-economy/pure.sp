@@ -56,6 +56,33 @@ void Economy_ReasonLabel(const char[] reason, char[] label, int maxlen)
 	strcopy(label, maxlen, "Bonus");
 }
 
+/* ------------------------- the day's mission XP (#2943) ------------------------- */
+
+/**
+ * The part of a mission's base milli-XP that the server pays: `left` is what is
+ * left of the day's limit, good until `resetsAt` (unix seconds). All of it when
+ * the server sent no limit (`resetsAt` 0) or a new day began.
+ */
+int Economy_MissionXpPaid(int baseMilli, int left, int resetsAt, int now)
+{
+	if (resetsAt <= 0 || now >= resetsAt || left >= baseMilli)
+	{
+		return baseMilli;
+	}
+	return left > 0 ? left : 0;
+}
+
+/** What the XP hint says after the total of a mission that was not paid in full, else "". */
+void Economy_MissionXpNote(int baseMilli, int paidMilli, char[] note, int maxlen)
+{
+	if (paidMilli >= baseMilli)
+	{
+		note[0] = '\0';
+		return;
+	}
+	strcopy(note, maxlen, paidMilli > 0 ? " (last mission XP for today)" : " (today's mission XP is used up)");
+}
+
 /** The career stat counter `stat:<key>`. */
 void Economy_StatCounterKey(const char[] stat, char[] key, int maxlen)
 {

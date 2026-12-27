@@ -13,8 +13,10 @@ bin=/srv/titan/bin
 
 install -d -m 755 "$bin"
 # A new file, then a rename: a check that runs right now keeps reading the old one.
-install -m 755 "$here/health-check.sh" "$bin/health-check.sh.new"
-mv -f "$bin/health-check.sh.new" "$bin/health-check.sh"
+for f in health-check.sh staff-alert.py; do
+	install -m 755 "$here/$f" "$bin/$f.new"
+	mv -f "$bin/$f.new" "$bin/$f"
+done
 cat > /etc/systemd/system/titan-tf2-health.service <<EOF
 [Unit]
 Description=titan TF2 server health check: start it when down, restart it when it hangs (game/server/health-check.sh, titantf/titan#1803)

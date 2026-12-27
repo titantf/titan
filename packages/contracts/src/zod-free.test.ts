@@ -8,10 +8,9 @@ import { ARCADE_PLAY_RULES as arcadePlayRules } from "./arcade-play";
 import { ARCADE_PLAY_RULES } from "./arcade-play-rules";
 import {
 	GLOBAL_CHANNEL as chatGlobal,
-	LFG_TITLE_MAX as chatLfgTitle,
 	CHAT_MESSAGE_MAX as chatMax,
 } from "./chat";
-import { CHAT_MESSAGE_MAX, GLOBAL_CHANNEL, LFG_TITLE_MAX } from "./chat-limits";
+import { CHAT_MESSAGE_MAX, GLOBAL_CHANNEL } from "./chat-limits";
 import { dollarsToCents as commerceDollars } from "./commerce";
 import { formatSerial as historyFormatSerial } from "./item-history";
 import { formatSerial } from "./item-history-limits";
@@ -60,6 +59,7 @@ describe("zod-free contract entry points", () => {
 		"member-card-limits.ts",
 		"mine-rules.ts",
 		"money.ts",
+		"new-marks.ts",
 		"news-limits.ts",
 		"news-text.ts",
 		"guilds-xp-rules.ts",
@@ -209,6 +209,16 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	test("setting-dates.ts imports types only", () => {
+		const source = readFileSync(
+			new URL("setting-dates.ts", import.meta.url),
+			"utf8"
+		);
+		for (const match of source.matchAll(IMPORT_RE)) {
+			expect(match[0]).toStartWith("import type ");
+		}
+	});
+
 	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {
 		const source = readFileSync(
 			new URL("role-levels.ts", import.meta.url),
@@ -347,7 +357,6 @@ describe("zod-free contract entry points", () => {
 		expect(arcadePlayRules).toBe(ARCADE_PLAY_RULES);
 		expect(chatMax).toBe(CHAT_MESSAGE_MAX);
 		expect(chatGlobal).toBe(GLOBAL_CHANNEL);
-		expect(chatLfgTitle).toBe(LFG_TITLE_MAX);
 		expect(marketMax).toBe(MYSTERYBOX_MAX_ITEMS);
 		expect(marketTradeMessage).toBe(TRADE_MESSAGE_MAX);
 		expect(socialPost).toBe(POST_MAX_LENGTH);

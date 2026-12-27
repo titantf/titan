@@ -16,7 +16,10 @@ export default function NewEventPage() {
 				description="Host an event for the community."
 				title="New Event"
 			/>
-			<RequireSignIn callbackURL="/events/new">
+			<RequireSignIn
+				callbackURL="/events/new"
+				description="Sign in with Steam to host an event."
+			>
 				<EventForm />
 			</RequireSignIn>
 		</PageContainer>

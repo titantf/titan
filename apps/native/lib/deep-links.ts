@@ -14,11 +14,12 @@ const OBJECT_ID = "[a-f0-9]{24}";
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 const NUMBER = "\\d{1,9}";
 
+/** The app screen, or null when only the website has what the link is about. */
 type To = (
 	match: RegExpMatchArray,
 	query: URLSearchParams,
 	hash: string
-) => string;
+) => string | null;
 type Rule = [RegExp, To];
 
 const rule = (pattern: string, to: To): Rule => [
@@ -40,12 +41,34 @@ const threadPath: To = (match, query, hash) => {
 		: `/forum/${match[1]}`;
 };
 
+const TRADE_HASH_RE = /^trade-([a-f0-9]{24})$/i;
+
+/** The offer when the link names one (`/trading#trade-<id>`), else the list. */
+const tradePath: To = (_match, _query, hash) => {
+	const id = TRADE_HASH_RE.exec(hash)?.[1];
+	return id ? `/trades/${id}` : "/trades";
+};
+
+/** The item when the link names one (`/inventory/me?inspect=<id>`: a gift). */
+const ownInventoryPath: To = (_match, query) => {
+	const id = query.get("inspect");
+	return id && OBJECT_ID_RE.test(id) ? `/inventory/${id}` : "/inventory";
+};
+
+/**
+ * The server list. A link to a part of the Play page, as an "Enough players"
+ * notice (`/servers?join=<target>`) and a party's (`/servers#party`) have,
+ * stays on the website: the app's list has no Join banner and no parties.
+ */
+const serversPath: To = (_match, query, hash) =>
+	query.toString() || hash ? null : "/servers";
+
 /** Ordered: first match wins. Paths match without query/hash (rules get both). */
 const RULES: Rule[] = [
 	fixed("", "/"),
 	fixed("/home", "/"),
 	// trading
-	fixed("/trading(?:/(?:sent|history))?", "/trades"),
+	rule("/trading(?:/(?:sent|history))?", tradePath),
 	rule(`/trading/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	rule(`/trades/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	fixed("/trades", "/trades"),
@@ -53,7 +76,9 @@ const RULES: Rule[] = [
 	fixed("/market", "/market"),
 	fixed("/market/mine", "/market/mine"),
 	rule(`/market/item/(${OBJECT_ID}|${NUMBER})`, (m) => `/market/item/${m[1]}`),
+	rule(`/market/(${OBJECT_ID})`, (m) => `/market/item/${m[1]}`),
 	fixed("/inventory", "/inventory"),
+	rule("/inventory/me", ownInventoryPath),
 	rule(`/inventory/(?:item/)?(${OBJECT_ID})`, (m) => `/inventory/${m[1]}`),
 	// progression
 	fixed("/dailies", "/progress"),
@@ -65,7 +90,7 @@ const RULES: Rule[] = [
 	fixed("/events", "/events"),
 	rule(`/events/(${OBJECT_ID})`, (m) => `/events/${m[1]}`),
 	// servers
-	fixed("/servers", "/servers"),
+	rule("/servers", serversPath),
 	rule(`/servers/(${OBJECT_ID})`, (m) => `/servers/${m[1]}`),
 	// arcade ("/casino" is its old address)
 	fixed("/(?:arcade|casino)/giveaways", "/giveaways"),
@@ -87,6 +112,7 @@ const RULES: Rule[] = [
 ];
 
 const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
+const SAFE_HASH_RE = /^[\w-]+$/;
 const SAFE_PATH_RE = /^\/(?!\/)[\w\-./~%]*$/;
 const LEADING_SLASHES_RE = /^\/+/;
 const TRAILING_SLASHES_RE = /\/+$/;
@@ -154,12 +180,17 @@ export function resolveLink(raw: string, siteOrigin?: string): LinkTarget {
 	for (const [pattern, to] of RULES) {
 		const match = split.path.match(pattern);
 		if (match) {
-			return { path: to(match, split.query, split.hash), type: "app" };
+			const path = to(match, split.query, split.hash);
+			if (path === null) {
+				break;
+			}
+			return { path, type: "app" };
 		}
 	}
 	const search = split.query.toString();
+	const hash = SAFE_HASH_RE.test(split.hash) ? `#${split.hash}` : "";
 	return {
-		path: `${split.path || "/"}${search ? `?${search}` : ""}`,
+		path: `${split.path || "/"}${search ? `?${search}` : ""}${hash}`,
 		type: "web",
 	};
 }

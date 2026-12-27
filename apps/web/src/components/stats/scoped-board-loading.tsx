@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { PageHeader } from "@/components/site/page-header";
 import { BoardLoading } from "@/components/stats/board-loading";
 import { ScopeBarView } from "@/components/stats/board-scope-bar";
 import { SAMPLE_SCOPE } from "@/components/stats/samples";
@@ -42,8 +41,7 @@ export function ScopedBoardLoading({
 	title: string;
 }) {
 	return (
-		<BoardLoading id={id}>
-			<PageHeader description={description} title={title} />
+		<BoardLoading description={description} id={id} title={title}>
 			{nav}
 			<LoadingScope basePath={basePath} />
 			{children}

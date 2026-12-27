@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
-import { activityOf, catchUp, pollEvery } from "./activity";
+import { activityOf, catchUp, inFront, pollEvery, watchHost } from "./activity";
 import { keys } from "./keys";
 
 describe("activityOf", () => {
@@ -27,6 +27,87 @@ describe("activityOf", () => {
 		expect(activityOf({ focused: true, hidden: false, playing: true })).toBe(
 			"active"
 		);
+	});
+});
+
+describe("watchHost", () => {
+	const page = globalThis.document;
+	const stops: (() => void)[] = [];
+
+	beforeEach(() => {
+		// WebView2 says so even when the window never had the focus.
+		globalThis.document = {
+			hasFocus: () => true,
+			visibilityState: "visible",
+		} as Document;
+	});
+
+	afterEach(() => {
+		for (const stop of stops.splice(0)) {
+			stop();
+		}
+		globalThis.document = page;
+	});
+
+	/** A launcher window with `front` as Windows' answer. */
+	async function open(front: boolean, every = 60_000) {
+		const windows = { asked: 0, front };
+		let change = () => undefined as unknown;
+		const host = await watchHost(
+			{
+				inFront: () => {
+					windows.asked += 1;
+					return Promise.resolve(windows.front);
+				},
+				onFocusChanged: (heard) => {
+					change = heard;
+					return Promise.resolve(() => undefined);
+				},
+			},
+			every
+		);
+		stops.push(host.stop);
+		return { ask: host.ask, change: () => change(), windows };
+	}
+
+	test("a window that opens in front is in front, and asks once", async () => {
+		const { windows } = await open(true, 1);
+		await new Promise((done) => setTimeout(done, 20));
+		expect(inFront()).toBe(true);
+		expect(windows.asked).toBe(1);
+	});
+
+	test("a focus event of a window behind the game changes nothing", async () => {
+		const { change, windows } = await open(false);
+		expect(inFront()).toBe(false);
+		await change();
+		expect(inFront()).toBe(false);
+		windows.front = true;
+		await change();
+		expect(inFront()).toBe(true);
+	});
+
+	test("coming to the front without an event is noticed", async () => {
+		const { windows } = await open(false, 1);
+		windows.front = true;
+		await new Promise((done) => setTimeout(done, 50));
+		expect(inFront()).toBe(true);
+	});
+
+	test("shown again from the tray behind the game, it is asked anew", async () => {
+		const { ask, windows } = await open(true);
+		windows.front = false;
+		await ask();
+		expect(inFront()).toBe(false);
+	});
+
+	test("no answer keeps the page as it was: in front", async () => {
+		const host = await watchHost({
+			inFront: () => Promise.reject(new Error("gone")),
+			onFocusChanged: () => Promise.resolve(() => undefined),
+		});
+		stops.push(host.stop);
+		expect(inFront()).toBe(true);
 	});
 });
 

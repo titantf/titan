@@ -61,8 +61,11 @@ bundle.
 ## Prices and sales
 
 - Every item has a price. An item can go **on sale**: it shows an "**N% OFF**" badge, and you pay `price × (1 − discount)`.
-- If you do not have enough credits, the button reads **Get credits**. It opens the
-  <SiteLink href="/bank/exchange">Exchange</SiteLink> with the amount you still need filled in, and brings you back to the item after.
+- Most items cost credits. Some cost **gems** instead: the price shows which one, on the
+  website and in the game. These prices never have a sale, and chests and random drops never give
+  these items.
+- If you do not have enough credits, the button reads **Get credits**, or **Get gems** for an item
+  that costs gems. It opens the <SiteLink href="/bank/exchange">Exchange</SiteLink> with the amount you still need filled in, and brings you back to the item after.
 - Gift cards, Titan+ gift passes and EXP packs are not sold here. See [Gifts](/docs/economy/gifts).
 - Items that give a random item are not sold for credits, gems or money: chests, the Stack of Chests,
   Time Capsule, Basket of Eggs, Golden Key, Giftapult and MvM Tour Ticket. Copies you own keep working,
@@ -99,6 +102,9 @@ Add items to your <SiteLink href="/cart">cart</SiteLink> and change how many you
 **−**, **+** and **Max**, or type the number. The cart holds up to **100** items. At checkout the total is the sum of each
 item's sale-adjusted price, and you need enough credits to cover the whole cart.
 
+If the cart also has items that cost gems, you see a total for each currency. One checkout pays
+them all; if you have too little of one, nothing is charged.
+
 **Gift the cart:** before checking out, pick a player under **Gift to** (type at least 3
 characters to search). Every item in the cart goes to them instead, and they get a
 **New Gift** notification with your name and what the cart was worth.
@@ -118,6 +124,7 @@ type the code, or press **Use** next to one of your vouchers. The discount and t
 - A cart takes **one voucher**. Remove it to use another one.
 - Some vouchers count only for some items, and every voucher has a last day. The cart says so.
 - The discount is never more than what those items cost.
+- A voucher takes something off **credits** only, not off items that cost gems.
 - It is **used up only when the purchase succeeds**. If the purchase fails or you leave the cart, you
   keep it.
 - Each player can use a **code once**. A voucher **item** is gone after one purchase; if you own more
@@ -138,7 +145,7 @@ Type `!buy` (or `!shop`, except on roleplay maps) to open the item shop menu, wi
 Browse and Search. Browse has the same groups of categories as the website. Pick **Search** and type the
 name of an item in chat to find it, or use `!ss <text>`.
 From an item you can buy 1, 5 or 10 copies, or add it to your cart. Buying 5 takes **5%** off and buying 10 takes **15%** off,
-on top of any sale.
+on top of any sale. Items that cost gems have no discount for more copies.
 
 - After you buy a chest, a supply fragment or a gift card, **Open it now** opens it at once. A chest still asks
   whether you are 18 or older the first time.
@@ -160,7 +167,7 @@ For example, an item normally priced at **$10.00** that you bought for **$5.00**
 bought for $10.00 and sell during that 50% sale gets 60% × $5.00 = $3.00 as well.
 
 <Callout type="info">
-  Items priced over **$5,000**, gift items, EXP packs and items with no shop price
+  Items priced over **$5,000**, gift items, EXP packs and items with no shop price in credits
   cannot be sold back. You can list them on the [Marketplace](/docs/economy/market) instead.
   Badges, medals, bounty heads, pets and titles you were given are never sold back either.
 </Callout>

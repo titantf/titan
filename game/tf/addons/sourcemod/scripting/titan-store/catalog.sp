@@ -140,6 +140,7 @@ static void Catalog_RequestPage(int page, bool delta)
 	IntToString(page, value, sizeof(value));
 	query.SetString("page", value);
 	query.SetString("limit", CATALOG_PAGE_SIZE);
+	query.SetString("gems", "1"); // this plugin shows prices in gems (#233)
 	if (delta)
 	{
 		IntToString(g_iCatalogRev, value, sizeof(value));
@@ -163,6 +164,7 @@ static void Catalog_ReadItem(JSONObject json, CatalogItem item)
 	json.GetString("n", item.name, sizeof(item.name));
 	json.GetString("t", item.type, sizeof(item.type));
 	json.GetString("f", item.func, sizeof(item.func));
+	item.cur = Store_ReadCurrency(json, "cur");
 	item.price = json.GetInt("p");
 	item.sale = json.GetFloat("s");
 	item.slot = json.GetInt("l");

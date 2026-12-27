@@ -1,11 +1,12 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
+import "@/birthday-cake.css";
 
 /**
  * The birthday cake: two chunky tiers, dripping icing, sprinkles and one
  * candle whose flame flickers (still under reduced motion). Our own art, drawn
  * in the same thick-outline style as the item art. Worn next to a name on the
- * day, and big on the birthday banner. Styles: `.bday-cake` in birthday.css.
+ * day, and big on the birthday banner. Styles: `.bday-cake` in birthday-cake.css.
  */
 export function BirthdayCake({
 	size = 20,

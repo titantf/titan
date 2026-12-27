@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { prefersReducedMotion } from "@/lib/a11y";
+import "@/podium.css";
 
 /** When the winner has landed on the plinth (podium.css: the entry timeline). */
 const LANDED_MS = 1150;

@@ -14,8 +14,8 @@ import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
 import { ListMemoryScript } from "@/components/site/list-memory-script";
 import { PageThemeScript } from "@/components/site/page-theme-script";
-import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
+import { WornSiteTheme } from "@/components/site-themes/worn-site-theme";
 import { ENV } from "@/env";
 import { I18nProvider } from "@/i18n/provider";
 import { siteI18n } from "@/i18n/server";
@@ -206,7 +206,6 @@ export default async function RootLayout({
 				) : (
 					<>
 						<PageThemeScript nonce={nonce} />
-						<SeenBadgesScript nonce={nonce} />
 						<ListMemoryScript nonce={nonce} />
 					</>
 				)}
@@ -222,6 +221,7 @@ export default async function RootLayout({
 				)}
 			</head>
 			<body className="min-h-svh antialiased">
+				{look.siteTheme ? <WornSiteTheme /> : null}
 				{shell ? (
 					<SiteShell {...shell} ingame={ingame} nonce={nonce}>
 						{children}

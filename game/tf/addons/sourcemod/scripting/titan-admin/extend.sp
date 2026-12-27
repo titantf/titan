@@ -59,20 +59,20 @@ public Action Admin_ExtendVote(int client, int args)
 		GetCmdArg(1, arg, sizeof(arg));
 		if (StringToIntEx(arg, minutes) != strlen(arg) || minutes < 1 || minutes > EXTEND_MINUTES_MAX)
 		{
-			ReplyToCommand(client, "%sUsage: !extendvote [minutes, 1 to %d]", TITAN_CHAT_TAG, EXTEND_MINUTES_MAX);
+			ReplyToCommand(client, "%sUsage: !extendvote [minutes, 1 to %d]", TITAN_TAG_PLAIN, EXTEND_MINUTES_MAX);
 			return Plugin_Handled;
 		}
 	}
 	int limit;
 	if (!GetMapTimeLimit(limit) || limit <= 0)
 	{
-		ReplyToCommand(client, "%sThis map has no time limit, so there is nothing to extend.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThis map has no time limit, so there is nothing to extend.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	bool nativeVote = LibraryExists(NATIVEVOTES_LIBRARY);
 	if (IsVoteInProgress() || (nativeVote && NativeVotes_IsVoteInProgress()))
 	{
-		ReplyToCommand(client, "%sA vote is already running.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sA vote is already running.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	int voters[MAXPLAYERS + 1];
@@ -86,13 +86,13 @@ public Action Admin_ExtendVote(int client, int args)
 	}
 	if (count == 0)
 	{
-		ReplyToCommand(client, "%sNobody is in game to vote.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sNobody is in game to vote.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	g_iExtendMinutes = minutes;
 	if (!(nativeVote ? Extend_ShowNative(client, voters, count) : Extend_ShowMenu(voters, count)))
 	{
-		ReplyToCommand(client, "%sThe vote could not start. Try again in a moment.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sThe vote could not start. Try again in a moment.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	LogAction(client, -1, "\"%L\" started a vote to extend the map by %d minutes", client, minutes);

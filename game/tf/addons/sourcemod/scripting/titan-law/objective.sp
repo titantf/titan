@@ -1,6 +1,13 @@
 // Objective, movement and round laws (legacy titan/law/event.sp): payload,
 // captures, buildings, jumps, banners / übercharges, round start and round end
 // (top damage, win / play round, play wave).
+//
+// A wave ends once, but TF2 can say so twice: the last wave of a mission sends
+// mvm_wave_complete and then mvm_mission_complete, and a won Machine Attacks
+// episode sends mvm_mission_complete while its last wave still runs (#1789).
+// The first of them counts, the rest wait for the next wave.
+
+static bool s_bWaveOver; // MvM: the end of this wave was counted
 
 void Objective_Init()
 {
@@ -145,6 +152,7 @@ public void Objective_RoundStart(Event event, const char[] name, bool dontBroadc
 		g_iRoundDamage[client] = 0;
 	}
 	Round_Reset();
+	s_bWaveOver = false;
 	Law_FireAll(LAW_INTERNAL_ROUNDSTART);
 }
 
@@ -166,6 +174,12 @@ static int Objective_TopDamage(int skip1, int skip2)
 
 public void Objective_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
+	bool mvm = GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+	if (mvm && s_bWaveOver)
+	{
+		return;
+	}
+	s_bWaveOver = mvm;
 	int first = Objective_TopDamage(-1, -1);
 	int second = Objective_TopDamage(first, -1);
 	int third = Objective_TopDamage(first, second);
@@ -185,7 +199,6 @@ public void Objective_RoundEnd(Event event, const char[] name, bool dontBroadcas
 		Law_Fire(third, 0, LAW_TOP_DAMAGE_TOP3);
 	}
 
-	bool mvm = GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
 	int winner = event.GetInt("team");
 	for (int client = 1; client <= MaxClients; client++)
 	{

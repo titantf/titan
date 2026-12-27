@@ -72,6 +72,9 @@ Notes:
   Trash and Donacdum have the same names as older copies in `population-community/`; these win.
 - The Single Soldier Robot (`mvm_coaltown_exp_single_soldier_robot`) sends its groups of 50 and 30 robots
   in groups of 10: 50 at once do not fit on a server with 32 places next to the players (titantf/titan#2195).
+- Chat texts: Petrolleum Pandemonium (`mvm_oilrig_rc5d`) no longer threatens a ban from another Discord
+  server or asks players to install its sounds by hand (they download by themselves), and a colour tag
+  that hid the end of a line in The Single Soldier Robot is closed.
 - Extended Deadline and Mayfield Heights show two missing-texture robot icons on purpose (a joke of
   the missions).
 - Power Palooza spawns map props through the sigsegv extension (`PointTemplates`), which the MvM

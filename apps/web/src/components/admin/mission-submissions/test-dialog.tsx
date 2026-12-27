@@ -82,7 +82,8 @@ export function TestDialog({
 						<DialogDescription>
 							Saves version {detail.version} to the mission pool of one server.
 							It can be played there from the next map change and stays in that
-							pool until staff switch it off.
+							pool until staff switch it off. A new version cannot be tested
+							while other servers play an earlier one.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>

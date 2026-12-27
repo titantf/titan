@@ -265,6 +265,57 @@ describe("two offers for one order", () => {
 	});
 });
 
+describe("an offer its order does not need cannot be taken back", () => {
+	/** While it was being sent, the order was paid with another offer. */
+	async function unneeded() {
+		const made = setup();
+		const { backend, sender, steam } = made;
+		const row = backend.add();
+		const ask = steam.askForItems.bind(steam);
+		steam.askForItems = async (input) => {
+			const sent = await ask(input);
+			Object.assign(row, { paidWith: "1", state: "extra", tradeOfferId: "1" });
+			return sent;
+		};
+		steam.cancelError = new Error("no connection");
+		await sender.tick();
+		const [offerId = ""] = row.offerIds;
+		expect(steam.offers.get(offerId)?.state).toBe(OfferState.Active);
+		return { ...made, offerId, row };
+	}
+
+	test("Steam is away for a while: it is closed as soon as Steam answers", async () => {
+		const { alerts, open, paid, sender, steam } = await unneeded();
+		await sender.tick();
+		await sender.tick();
+		expect(open()).toHaveLength(1);
+		steam.cancelError = null;
+		await sender.tick();
+		expect(open()).toHaveLength(0);
+		expect(steam.asked).toHaveLength(1);
+		expect(paid).toHaveLength(0);
+		expect(alerts).toEqual([]);
+	});
+
+	test.each([false, true])(
+		"the player accepted it first (bot restarts: %p): staff are told once",
+		async (restarts) => {
+			const { alerts, clock, offerId, paid, row, sender, start, steam } =
+				await unneeded();
+			steam.set(offerId, OfferState.Accepted);
+			const bot = restarts ? start() : sender;
+			for (let look = 0; look < 3; look += 1) {
+				clock.now += 11 * MINUTE;
+				// biome-ignore lint/performance/noAwaitInLoops: one look after the other
+				await bot.tick();
+			}
+			expect(paid).toHaveLength(0);
+			expect(row).toMatchObject({ paidWith: "1", state: "extra" });
+			expect(alerts).toEqual(["order_offer.extra_payment"]);
+		}
+	);
+});
+
 describe("a restart while the server is away", () => {
 	test("an open offer is still ours; anything else is not", async () => {
 		const { backend, sender, start, steam } = setup();

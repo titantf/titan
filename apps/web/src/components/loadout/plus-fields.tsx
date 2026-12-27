@@ -17,6 +17,7 @@ import {
 	SettingSelect,
 } from "@/components/core/player-setting-controls";
 import { SettingRow } from "@/components/core/setting-controls";
+import { NewBadge } from "@/components/site/new-badge";
 import { useT } from "@/i18n/provider";
 import { isColour } from "@/lib/hex-colour";
 import {
@@ -91,6 +92,7 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<Label htmlFor={id}>{label}</Label>
 				{lock}
+				<NewBadge anchor={settingAnchor(setting.key)} />
 			</div>
 			{setting.type === "colour" ? (
 				<ColourInput

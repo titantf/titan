@@ -1,18 +1,37 @@
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, LockIcon } from "lucide-react";
+import {
+	CalendarXIcon,
+	CheckIcon,
+	ChevronsRightIcon,
+	GiftIcon,
+	LockIcon,
+	type LucideIcon,
+} from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import type { RewardState } from "./pass-look";
+import { REWARD_MARK, type RewardState } from "./pass-look";
 import "@/battlepass.css";
+
+/** The icon in front of each state's word. */
+const MARK_ICON: Record<RewardState, LucideIcon | null> = {
+	claimable: GiftIcon,
+	claimed: CheckIcon,
+	empty: null,
+	locked: LockIcon,
+	missed: CalendarXIcon,
+	next: ChevronsRightIcon,
+	upcoming: LockIcon,
+};
 
 /**
  * A battle pass reward as a card (#1335): a frame in the item's rarity, a lit
  * stage for the art and a name plate with the rarity's word over the name.
- * Currency rewards show the amount large with its unit under it. Once paid it
- * gets a tick, newly reached a "New" chip, and a premium reward without
- * premium is greyed with a lock that says so on hover. Styles: `.bp-stub` in
- * battlepass-stubs.css. Decorative: the parent carries the words for screen
- * readers.
+ * Currency rewards show the amount large with its unit under it. Where it
+ * stands for the player is a chip in the top left corner, always an icon and a
+ * word ("Earned", "Locked", "Missed"), so no state is told by colour alone; the
+ * card itself is bright once earned, dimmed while locked and grey once missed.
+ * Styles: `.bp-stub` in battlepass-stubs.css. Decorative: the parent carries
+ * the words for screen readers.
  */
 export function RewardCard({
 	art,
@@ -76,18 +95,7 @@ export function RewardCard({
 					)}
 				</span>
 			</span>
-			{state === "claimed" ? (
-				<span className="bp-stub-tick">
-					<CheckIcon strokeWidth={3.5} />
-				</span>
-			) : null}
-			{state === "claimable" ? <span className="bp-stub-new">New</span> : null}
-			{state === "locked" ? (
-				<span className="bp-stub-lock">
-					<LockIcon strokeWidth={2.5} />
-					<span className="bp-stub-lock-word">Premium</span>
-				</span>
-			) : null}
+			{state ? <StateMark state={state} /> : null}
 			{unlocking ? (
 				<span className="bp-stub-unlock">
 					<LockIcon strokeWidth={2.5} />
@@ -95,4 +103,15 @@ export function RewardCard({
 			) : null}
 		</span>
 	);
+}
+
+/** The chip that says where the reward stands: an icon and a word. */
+function StateMark({ state }: { state: RewardState }) {
+	const Icon = MARK_ICON[state];
+	return Icon ? (
+		<span className="bp-stub-mark">
+			<Icon strokeWidth={3} />
+			{REWARD_MARK[state]}
+		</span>
+	) : null;
 }

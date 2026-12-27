@@ -15,6 +15,7 @@ import {
 	ChallengeModel,
 	ChallengeSetModel,
 	FlairUnlockModel,
+	GamePlayerStateModel,
 	LawModuleModel,
 	LedgerEntryModel,
 	mongoose,
@@ -134,6 +135,72 @@ describe("the sleigh campaign, flown", () => {
 			userId: p.userId,
 		}).lean();
 		expect(gems.map(({ delta }) => delta)).toEqual([250]);
+	});
+});
+
+describe("a run started in December and over in January", () => {
+	/** Takes off a minute before the campaign ends, lands after it did. */
+	async function flyPastMidnight(userId: string) {
+		const start = new Date("2026-12-31T23:59:00Z");
+		const issued = await startSleigh(
+			userId,
+			{ day: sleighDay(start), mode: "daily" },
+			{ now: start }
+		);
+		const { game, moves } = flyRun(issued.seed, 2500);
+		await finishSleigh(userId, issued.id, moves, {
+			now: new Date("2027-01-01T00:05:00Z"),
+		});
+		return game;
+	}
+
+	test("it counts for the campaign, and as a play of its own day", async () => {
+		const p = await player();
+		const game = await flyPastMidnight(p.id);
+		expect(game.delivered).toBeGreaterThan(0);
+		expect(await progressOf(p.userId)).toMatchObject({
+			"Special Delivery": [game.delivered, "active"],
+			"Top of the Nice List": [game.score, "active"],
+		});
+		const state = await GamePlayerStateModel.findOne({
+			steamId: p.steamId,
+		}).lean<{ daily?: { day?: string; totals?: Record<string, number> } }>();
+		expect(state?.daily?.day).toBe("2027-01-01");
+		expect(state?.daily?.totals?.["arcade:xp:sleigh"]).toBeGreaterThan(0);
+	});
+
+	test("the last present still gives the cap and the Gems", async () => {
+		const p = await player();
+		await flyShort(p);
+		await UserChallengeModel.updateMany(
+			{ userId: p.userId },
+			{ $set: { completedAt: NOW, status: "completed" } }
+		);
+		const presents = await ChallengeModel.findOne({
+			name: "Special Delivery",
+		}).lean();
+		await UserChallengeModel.updateOne(
+			{ challengeId: presents?._id, userId: p.userId },
+			{ $set: { completedAt: null, progress: 99, status: "active" } }
+		);
+		await flyPastMidnight(p.id);
+		expect((await progressOf(p.userId))["Special Delivery"]).toEqual([
+			100,
+			"completed",
+		]);
+		expect(
+			await FlairUnlockModel.countDocuments({
+				itemId: sleighHatFor(2026),
+				steamId: p.steamId,
+			})
+		).toBe(1);
+		expect(
+			await LedgerEntryModel.countDocuments({
+				currency: "gems",
+				delta: 250,
+				userId: p.userId,
+			})
+		).toBe(1);
 	});
 });
 

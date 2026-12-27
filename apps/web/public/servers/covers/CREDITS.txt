@@ -15,3 +15,8 @@ mvm     background_mvm_widescreen.vtf, with the menu characters mvm_tank,
         mvm_soldier_bot and mvm_heavy_bot
 zombie  title_team_halloween_widescreen.vtf, with the menu characters
         zombie_scout and zombie_heavy
+
+slender is not from the game files: it is titan.tf's own picture of the map
+slender_decay_b5c (Slender Fortress), taken in the game for the map page
+(media.titan.tf/maps/slender_decay_b5c), made a little brighter and saved as
+1280x720 WebP.

@@ -7,7 +7,7 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import { avatarSource, itemSource, resolveAssetUrl } from "@/lib/assets";
-import { appOrigin, sessionCookie } from "@/lib/auth-client";
+import { appOrigin, recheckSession, sessionCookie } from "@/lib/auth-client";
 import { clientErrorReport, createReportGate } from "@/lib/client-errors";
 import {
 	type ApiRequestOptions,
@@ -90,6 +90,7 @@ export async function apiFetch<T>(
 		init,
 		requestTimeoutMs(init.method)
 	);
+	recheckSession(res.status);
 	return parseResponse<T>(res);
 }
 

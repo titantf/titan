@@ -12,6 +12,13 @@
 
 export const CLIENT_HEADER = "X-Hype-Client";
 
+/**
+ * Sent by the website's server with the reads of a page it renders for a
+ * visitor. Cookies on the answer do not reach the visitor's browser, so the
+ * API does not renew the sign-in on them (server lib/session-renewal.ts).
+ */
+export const PAGE_RENDER_HEADER = "X-Titan-Render";
+
 export const CLIENT_APPS = ["native", "extension"] as const;
 export type ClientApp = (typeof CLIENT_APPS)[number];
 

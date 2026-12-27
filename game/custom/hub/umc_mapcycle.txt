@@ -176,7 +176,7 @@
         
         "cp_orange_plaza" {}
         "cp_orange_plaza_titan_v2e" {}
-        "cp_orange_transport_alpha3" {}
+        "cp_orange_transport_alpha3b" {}
         "cp_orange_x_7" {}
         "cp_orange_x3_8cp" {}
         "cp_orange_sg_v4" {}
@@ -195,7 +195,7 @@
         
         "cp_orange_plaza" {}
         "cp_orange_plaza_titan_v2e" {}
-        "cp_orange_transport_alpha3" {}
+        "cp_orange_transport_alpha3b" {}
         "cp_orange_x_7" {}
         "cp_orange_x3_8cp" {}
         "cp_orange_sg_v4" {}

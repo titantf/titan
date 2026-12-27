@@ -7773,9 +7773,9 @@ WaveSchedule
 			Line "{FFFFFF}--------------------------------------------------------------------------"
 			Line "{FFFFFF}For this wave only, you will be unable to use {FF0000}ubercharge canteens{FFFFFF}."
 			Line "{FFFFFF}Medic's uber build up rate is also reduced to near zero."
-			Line "{FFFFFF}Rest assured that there is {12E8EE}absolutely zero logical reason {FFFFFFfor this balancing to exist in this wave."
+			Line "{FFFFFF}Rest assured that there is {12E8EE}absolutely zero logical reason {FFFFFF}for this balancing to exist in this wave."
 			Line "{FFFFFF}I just {12E8EE}felt like it{FFFFFF}."
-			Line "{FFFFFF}After this wave, the aforemntioned will return to normal."
+			Line "{FFFFFF}After this wave, the aforementioned will return to normal."
 			Line "{FFFFFF}--------------------------------------------------------------------------"
 		}
 

@@ -25,6 +25,11 @@
 #define TITAN_EV_ADMIN_BAN_CLASS "admin"
 #define TITAN_EV_ADMIN_BAN_FLAGS TitanEmit_Default
 
+// admin.comms [admin] server-scoped, v1
+#define TITAN_EV_ADMIN_COMMS "admin.comms"
+#define TITAN_EV_ADMIN_COMMS_CLASS "admin"
+#define TITAN_EV_ADMIN_COMMS_FLAGS (TitanEmit_ServerScoped)
+
 // admin.ip.ban [admin], v1
 #define TITAN_EV_ADMIN_IP_BAN "admin.ip.ban"
 #define TITAN_EV_ADMIN_IP_BAN_CLASS "admin"

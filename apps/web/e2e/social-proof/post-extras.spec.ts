@@ -16,7 +16,15 @@ import {
 	threadPath,
 	titleMark,
 } from "./forum-kit";
-import { onlyLocal, pressToOpen, SLOW, WIDTHS, write } from "./kit";
+import {
+	onlyLocal,
+	pressToOpen,
+	pressUntil,
+	SLOW,
+	SOON,
+	WIDTHS,
+	write,
+} from "./kit";
 import {
 	endPoll,
 	expectHighlight,
@@ -274,12 +282,23 @@ async function hold({ page }: Look, on: Locator, until: () => Promise<void>) {
 	}
 }
 
-/** Who reacted, on the screen: under the mouse, or after a finger held it. */
+/** Longer than a popup takes to close and fade after the finger lifts. */
+const STAYS_MS = 1000;
+
+/**
+ * Who reacted, on the screen: under the mouse, or while a finger holds it. On a
+ * phone the names stay when the finger lifts, until the next touch (#2874).
+ */
 async function expectNames(screen: Look, mark: Locator, names: string[]) {
 	const tip = screen.page
 		.locator('[data-slot="tooltip-content"]')
 		.filter({ hasText: `reacted with :${EMOTE}:` });
-	const shows = () => expect(tip).toBeVisible({ timeout: 3000 });
+	const shows = async () => {
+		await expect(tip).toBeVisible({ timeout: 3000 });
+		for (const name of names) {
+			await expect(tip).toContainText(name, { timeout: 3000 });
+		}
+	};
 	await centre(mark);
 	// The page may not listen at once.
 	await expect(async () => {
@@ -291,11 +310,15 @@ async function expectNames(screen: Look, mark: Locator, names: string[]) {
 			const right = (screen.page.viewportSize()?.width ?? 0) - 20;
 			await screen.page.mouse.move(right, 300);
 			await mark.hover();
+			await shows();
 		}
-		await shows();
 	}).toPass({ timeout: 45_000 });
-	for (const name of names) {
-		await expect(tip).toContainText(name);
+	if (screen.width === "phone") {
+		// Not tried again: a popup that closes by itself fails here. After a touch
+		// the browser may send a mouse that leaves, but not every time.
+		await mark.dispatchEvent("mouseleave");
+		await screen.page.waitForTimeout(STAYS_MS);
+		await shows();
 	}
 }
 
@@ -398,7 +421,9 @@ test("players react to a reply with an emote until the thread is locked (#1235)"
 			// Taking it back leaves the other player's.
 			await player.page.reload();
 			await expectMark(player, 2, true);
-			await player.press(mark(player));
+			await pressUntil(player, mark(player), () =>
+				expect(mark(player)).toHaveAttribute("aria-pressed", "false", SOON)
+			);
 			await expectMark(player, 1, false);
 			await expect
 				.poll(() => reactionOf(player.api, threadId))

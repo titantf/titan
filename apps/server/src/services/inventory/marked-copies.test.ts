@@ -6,9 +6,16 @@
  */
 import { expect, test } from "bun:test";
 import { PET_SPECIES } from "@hype/contracts/pets/species";
-import { InventoryItemModel, mongoose } from "@hype/db";
+import {
+	InventoryItemModel,
+	mongoose,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
 
 import { explainFind, profiledReads, readsOn } from "../../testing/plan-checks";
+import type { GameProfile, GameServerCtx } from "../game/core/types";
+import { loadInventorySection } from "../game/items/sections";
 import {
 	currentOwner,
 	makeItem,
@@ -16,6 +23,7 @@ import {
 } from "./inventory.fixtures";
 import { ownedWearables } from "./loadout-owned";
 import { repairedWeapons } from "./loadout-weapons";
+import { myOwnedItems } from "./owned-items";
 import { livePets } from "./pets/worn";
 
 setupInventoryDatabase();
@@ -92,4 +100,48 @@ test("so do the pets, the weapons, the repaired ones and the medals' styles", as
 	}
 	const docs = await docsRead(() => repairedWeapons(userId));
 	expect(docs).toEqual([1]);
+});
+
+test('"You own" reads only the presents of others, which it leaves out', async () => {
+	const { trail, userId } = await fillBackpack();
+	const all = await InventoryItemModel.countDocuments({ userId });
+	const [present] = await InventoryItemModel.find({ userId, wrap: null })
+		.limit(1)
+		.lean();
+	await InventoryItemModel.updateOne(
+		{ _id: present?._id },
+		{ $set: { wrap: { at: new Date(), by: new mongoose.Types.ObjectId() } } }
+	);
+
+	const docs = await docsRead(() => myOwnedItems(String(userId)));
+	expect(docs.length).toBeGreaterThanOrEqual(2);
+	expect(Math.max(...docs)).toBeLessThanOrEqual(2);
+	expect(await myOwnedItems(String(userId))).toEqual({
+		counts: { [String(trail._id)]: all - 1 },
+	});
+});
+
+test("a game server's item list reads only the presents, and leaves them out", async () => {
+	const { trail, userId } = await fillBackpack();
+	await StoreItemModel.updateOne({ _id: trail._id }, { type: "Passive" });
+	const profile = (await ProfileModel.findOne({
+		userId,
+	}).lean()) as unknown as GameProfile;
+	const load = () =>
+		loadInventorySection({
+			profile,
+			server: {} as GameServerCtx,
+			steamId: profile.steamId,
+			userId: new mongoose.Types.ObjectId(String(userId)),
+		});
+	const all = await InventoryItemModel.countDocuments({ userId });
+
+	const docs = await docsRead(load);
+	expect(docs.length).toBeGreaterThanOrEqual(2);
+	expect(Math.max(...docs)).toBeLessThanOrEqual(1);
+
+	const section = await load();
+	expect(section.used).toBe(all);
+	expect(section.byType).toEqual({ Passive: all });
+	expect(Object.values(section.passives)).toEqual([all - 1]);
 });

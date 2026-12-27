@@ -1,4 +1,4 @@
-// The `double:`, `drag:`, `picture:`, `touch:` and `turn` steps of web-shots.mjs: what a
+// The `double:`, `drag:`, `leads:`, `picture:`, `text:`, `touch:` and `turn` steps of web-shots.mjs: what a
 // hand does with the pictures of a post, a game or the device. Same moves as apps/web/e2e/flows/edit-post.spec.ts.
 import { ADDED } from "./web-shots-post-edit.mjs";
 
@@ -58,6 +58,27 @@ async function drag(page, name, target) {
 	console.log(`${name}: dragged with a finger`);
 }
 
+/**
+ * Clicks a link and logs where it leads by then, but stays on the page: some
+ * links get their address on the press, such as Sign in (sign-in-link.tsx).
+ */
+async function leads(page, name, target) {
+	await page.evaluate(() => {
+		window.addEventListener(
+			"click",
+			(event) => {
+				event.preventDefault();
+				const link = event.target.closest("a");
+				document.documentElement.dataset.leads = link?.href ?? "no link";
+			},
+			{ once: true }
+		);
+	});
+	await page.locator(target).first().click({ timeout: 10_000 });
+	const to = await page.evaluate(() => document.documentElement.dataset.leads);
+	console.log(`${name}: "${target}" leads to ${to}`);
+}
+
 /** Gives a file field a picture of a map. */
 async function picture(page, _name, target) {
 	const answer = await page.request.get(ADDED);
@@ -74,6 +95,27 @@ async function picture(page, _name, target) {
 		);
 }
 
+/**
+ * The browser's own text size, as a player sets it (20 is Large, 24 Very large):
+ * `rem` in media queries follows it, which no style on the page can do.
+ */
+async function text(page, name, px) {
+	const size = Number(px);
+	// Stays attached: the size ends with the session.
+	const line = await page.context().newCDPSession(page);
+	await line.send("Page.enable");
+	await line.send("Page.setFontSizes", {
+		fontSizes: { fixed: size, standard: size },
+	});
+	await page.reload({ timeout: 60_000, waitUntil: "domcontentloaded" });
+	await page.waitForTimeout(6000);
+	const seen = await page.evaluate(() => ({
+		layout: matchMedia("(min-width: 48rem)").matches ? "desktop" : "phone",
+		root: getComputedStyle(document.documentElement).fontSize,
+	}));
+	console.log(`${name}: text ${seen.root}, ${seen.layout} layout`);
+}
+
 /** A finger's tap: a real touch, which a click is not. */
 async function touch(page, name, target) {
 	const { x, y } = await middle(page.locator(target).first());
@@ -88,4 +130,4 @@ async function turn(page, name) {
 	console.log(`${name}: turned to ${height}x${width}`);
 }
 
-export const hands = { double, drag, picture, touch, turn };
+export const hands = { double, drag, leads, picture, text, touch, turn };

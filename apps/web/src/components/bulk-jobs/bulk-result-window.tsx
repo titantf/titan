@@ -219,6 +219,33 @@ function SlottedDetail({
 	);
 }
 
+/** What claimed contracts paid, and each one that was closed without pay. */
+function ClaimedDetail({
+	rewards,
+	unpaid = [],
+}: Extract<BulkDetail, { kind: "contracts" }>) {
+	return (
+		<>
+			{unpaid.length > 0 ? (
+				<ul
+					aria-label="Closed without pay"
+					className="space-y-1 rounded-lg bg-muted p-3 text-sm"
+				>
+					{unpaid.map((line) => (
+						<li key={line}>{line}</li>
+					))}
+				</ul>
+			) : null}
+			{rewards.length > 0 ? (
+				<p className="text-sm">
+					You received{" "}
+					<CurrencyText>{rewardsLine(sumRewards(rewards))}</CurrencyText>.
+				</p>
+			) : null}
+		</>
+	);
+}
+
 /** What the items do not say, drawn by each page's own summary. */
 function Detail({ detail }: { detail: BulkDetail }) {
 	switch (detail.kind) {
@@ -227,13 +254,7 @@ function Detail({ detail }: { detail: BulkDetail }) {
 		case "collection":
 			return <SlottedDetail {...detail} />;
 		case "contracts":
-			return detail.rewards.length > 0 ? (
-				<p className="text-sm">
-					You received{" "}
-					<CurrencyText>{rewardsLine(sumRewards(detail.rewards))}</CurrencyText>
-					.
-				</p>
-			) : null;
+			return <ClaimedDetail {...detail} />;
 		case "lottery":
 			return <LotteryBatchSummary result={detail.result} />;
 		case "safe":

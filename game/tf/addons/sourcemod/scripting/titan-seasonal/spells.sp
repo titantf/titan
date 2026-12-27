@@ -99,13 +99,21 @@ public Action Timer_SaveRareSpellPositions(Handle timer)
 
 public Action Command_SpawnRareSpells(int client, int args)
 {
-	if (client > 0 && !Seasonal_NoSpawnMode())
+	if (client == 0)
 	{
-		float pos[3];
-		GetClientAbsOrigin(client, pos);
-		Spells_StartShow();
-		Spells_CreateRare(pos);
+		Seasonal_Reply(client, "This command can only be run by players.");
+		return Plugin_Handled;
 	}
+	if (Seasonal_NoSpawnMode())
+	{
+		Seasonal_Reply(client, "Rare spells cannot come in this mode.");
+		return Plugin_Handled;
+	}
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	Spells_StartShow();
+	Spells_CreateRare(pos);
+	LogAction(client, -1, "\"%L\" spawned rare spells", client);
 	return Plugin_Handled;
 }
 

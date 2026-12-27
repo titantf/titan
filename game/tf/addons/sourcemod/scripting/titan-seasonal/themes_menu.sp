@@ -283,7 +283,7 @@ bool ThemeMenu_Preview(int client, ThemeId theme, float time, bool tell)
 		Theme_ChoiceTitle(view_as<int>(theme), title, sizeof(title));
 		bool off = !g_bSnowSetting[client] || g_bLowPerformance[client];
 		Seasonal_Reply(client, "Only you see %s for %d seconds: its sky, its colours%s. Its light comes when you choose it.", title,
-			RoundToCeil(time), off ? " (you have snow and fog off, see !snow)" : ", its fog and its weather");
+			RoundToCeil(time), off ? " (you have snow and fog off, see !snow)" : Fog_MapKeeps() ? " and its weather (a Slender map keeps its own fog)" : ", its fog and its weather");
 	}
 	return true;
 }

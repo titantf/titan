@@ -267,6 +267,8 @@ class PicturesTest(unittest.TestCase):
     def test_icon_names(self):
         self.assertEqual(wiki_pictures.icon_files("Taunt: The Dance")[0], "Item icon The Dance.png")
         self.assertIn("Item icon Dance.png", wiki_pictures.icon_files("Taunt: The Dance"))
+        self.assertIn("Item icon Meet the Medic (taunt).png", wiki_pictures.icon_files("Taunt: The Meet the Medic"))
+        self.assertNotIn("Item icon Hat (taunt).png", wiki_pictures.icon_files("The Hat"))
 
 
 class CommandTest(unittest.TestCase):

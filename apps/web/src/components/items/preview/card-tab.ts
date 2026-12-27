@@ -15,6 +15,14 @@ const cardIsOf = (host: HTMLElement) =>
 	host.matches(OPEN) || host.querySelector(OPEN) !== null;
 
 /**
+ * Ends the listening of the item that last sent the focus into the card. All
+ * items share one card, so there is one of these for the page: an item from
+ * before that still listened took the focus back, and Tab went round between
+ * two items for ever.
+ */
+let inside: AbortController | undefined;
+
+/**
  * Lets Tab go from `host`, the tile of an item picture, into its card. Returns
  * the clean-up.
  */
@@ -23,17 +31,23 @@ export function tabIntoCard(
 	findCard: () => HTMLElement | null
 ): () => void {
 	const listening = new AbortController();
-	let inside: AbortController | undefined;
+	let own: AbortController | undefined;
 	const enter = (card: HTMLElement, first: HTMLElement) => {
 		inside?.abort();
-		inside = new AbortController();
-		const { signal } = inside;
+		const visit = new AbortController();
+		inside = visit;
+		own = visit;
+		const { signal } = visit;
+		const backToItem = () => {
+			visit.abort();
+			host.focus();
+		};
 		card.addEventListener(
 			"keydown",
 			(event) => {
 				if (event.key === "Escape") {
 					// The card closes on it: the focus stays on the page.
-					host.focus();
+					backToItem();
 				}
 				if (event.key !== "Tab") {
 					return;
@@ -41,14 +55,14 @@ export function tabIntoCard(
 				if (event.shiftKey) {
 					if (event.target === first) {
 						event.preventDefault();
-						host.focus();
+						backToItem();
 					}
 					return;
 				}
 				const last = [...card.querySelectorAll(STOPS)].at(-1);
 				if (event.target === last) {
 					// The browser takes this Tab on from the item.
-					host.focus();
+					backToItem();
 				}
 			},
 			{ signal }
@@ -58,7 +72,7 @@ export function tabIntoCard(
 			(event) => {
 				// A key press: a window it opens gives the focus back to the item.
 				if (event.detail === 0) {
-					host.focus();
+					backToItem();
 				}
 			},
 			{ capture: true, signal }
@@ -83,6 +97,6 @@ export function tabIntoCard(
 	);
 	return () => {
 		listening.abort();
-		inside?.abort();
+		own?.abort();
 	};
 }

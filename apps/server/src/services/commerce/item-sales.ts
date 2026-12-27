@@ -17,7 +17,7 @@ import {
 } from "@hype/db";
 
 import { ownedOf } from "../inventory/staff-items/facts";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { dayKey } from "./daily-sales-pick";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
@@ -203,18 +203,33 @@ export const itemSales = (id: string): Promise<ItemSales> =>
 		}
 	);
 
+/**
+ * How many copies of an item exist and how many players own one: one count for
+ * its page, its card and the shop. It walks every holder of the item, up to 3 s
+ * for the common ones, so past its minute the last count still answers while
+ * the next one runs (#1459). Totals of everybody, private players too: they
+ * name nobody.
+ */
+export const itemCirculation = (
+	id: string
+): Promise<ItemNumbers["circulation"]> =>
+	cached(
+		`${ITEM_NUMBERS_CACHE_PREFIX}owned:${id}`,
+		NUMBERS_TTL_MS,
+		async () => {
+			const owned = await ownedOf(new mongoose.Types.ObjectId(id));
+			return { copies: owned.copies, owners: owned.players };
+		},
+		BRIEF_STALE_MS
+	);
+
 /** One item's sales, how many copies exist and how many players own one. */
 export async function itemNumbers(id: string): Promise<ItemNumbers> {
-	const [owned, sales] = await Promise.all([
-		cached(`${ITEM_NUMBERS_CACHE_PREFIX}owned:${id}`, NUMBERS_TTL_MS, () =>
-			ownedOf(new mongoose.Types.ObjectId(id))
-		),
+	const [circulation, sales] = await Promise.all([
+		itemCirculation(id),
 		itemSales(id),
 	]);
-	return {
-		circulation: { copies: owned.copies, owners: owned.players },
-		sales,
-	};
+	return { circulation, sales };
 }
 
 /** The shop items with `soldThisWeek` on the ones that sell well. */

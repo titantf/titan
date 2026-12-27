@@ -2350,9 +2350,6 @@ population
 			Name "Biomechanoid Major"
 			ClassIcon soldier_crit
 			Health 5000
-			Attributes MiniBoss
-			Attributes HoldFireUntilFullReload
-			Attributes AlwaysCrit
 			ChangeAttributes [$SIGSEGV]
 			{
 				Delay			0
@@ -2375,6 +2372,9 @@ population
 				{
 					Skill Expert
 					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					Attributes AlwaysCrit
 					Item "Upgradeable TF_WEAPON_ROCKETLAUNCHER"
 					ItemAttributes
 					{
@@ -2397,6 +2397,9 @@ population
 				{
 					Skill Expert
 					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					Attributes AlwaysCrit
 					Item "Upgradeable TF_WEAPON_ROCKETLAUNCHER"
 					ItemAttributes
 					{

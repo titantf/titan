@@ -7,17 +7,19 @@ import { cn } from "@hype/ui/lib/utils";
 import { SwordsIcon, XIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
-
-import { useMe } from "@/hooks/use-me";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
-
-import { canChallenge, contractTarget, isAskedFor } from "./challenge-model";
+import {
+	canChallenge,
+	contractTarget,
+	isAskedFor,
+} from "@/components/servers/challenge-now/challenge-model";
 import {
 	useChallenge,
 	useChallengeTargets,
 	useLeaveChallenge,
 	useStartChallenge,
-} from "./use-challenge";
+} from "@/components/servers/challenge-now/use-challenge";
+import { SignInLink } from "@/components/site/sign-in-link";
+import { useMe } from "@/hooks/use-me";
 
 /** For a place that a server can run: ask for it, or end the request. */
 function PlayerButton({
@@ -77,13 +79,13 @@ function TargetButton({
 	}
 	if (!me) {
 		return (
-			<a
+			<SignInLink
+				callbackURL={pathname || "/leaderboards/missions"}
 				className={cn(buttonVariants(), className)}
-				href={steamSignInUrl(pathname || "/leaderboards/missions")}
 			>
 				<SwordsIcon aria-hidden="true" />
 				Sign in to challenge
-			</a>
+			</SignInLink>
 		);
 	}
 	return <PlayerButton className={className} target={target} title={title} />;

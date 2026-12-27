@@ -4,11 +4,37 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { LandingQuestion } from "./landing-lazy";
 import { DISPLAY, KICKER } from "./parts";
 
+/** A page outside titan.tf, named in an answer. */
+function OffSite({ children, href }: { children: ReactNode; href: string }) {
+	return (
+		<a
+			className="font-semibold underline"
+			href={href}
+			rel="noopener noreferrer"
+			target="_blank"
+		>
+			{children}
+		</a>
+	);
+}
+
 const QUESTIONS: readonly { answer: ReactNode; question: string }[] = [
+	{
+		answer: (
+			<>
+				A computer with Team Fortress 2, which is free on{" "}
+				<OffSite href="https://store.steampowered.com/app/440">Steam</OffSite>.
+				Our servers are free too. On a phone or tablet you can use the website,
+				but not play.
+			</>
+		),
+		question: "What do I need to play?",
+	},
 	{
 		answer: (
 			<>
@@ -16,7 +42,8 @@ const QUESTIONS: readonly { answer: ReactNode; question: string }[] = [
 				<Link className="font-semibold underline" href="/tickets">
 					Tickets
 				</Link>
-				. You can also speak up on the forum or on the Discord server.
+				. You can also speak up on the forum or on the{" "}
+				<OffSite href={EXTERNAL_LINKS.discord}>Discord server</OffSite>.
 			</>
 		),
 		question: "How can I report another player or a bug?",

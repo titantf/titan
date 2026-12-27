@@ -6,7 +6,12 @@
 // Also the Accept and Decline buttons of an invite sent as a DM (#717,
 // ./guild-invite-dm.ts).
 import { guildTagSchema } from "@hype/contracts/guilds";
-import { GuildModel, GuildPendingModel, type mongoose } from "@hype/db";
+import {
+	GuildMemberModel,
+	GuildModel,
+	GuildPendingModel,
+	type mongoose,
+} from "@hype/db";
 
 import { getActiveBan } from "../core/bans";
 import { answerGuildInvite } from "../game/players-chat/guild-invites";
@@ -48,14 +53,22 @@ export async function acceptGuildInvite(
 	if (await getActiveBan(asker.steamId)) {
 		return { status: "banned" };
 	}
+	const joined = {
+		name: guild.name,
+		status: "joined" as const,
+		tag: guild.tag,
+	};
+	const who = { guildId: guild._id, userId: oid(asker.userId) };
+	// Joining uses up the invite. When that answer came too late for the bot,
+	// the member was told to try again: tell them they are in (#2205).
+	const alreadyIn = async () => Boolean(await GuildMemberModel.exists(who));
 	const invite = await GuildPendingModel.exists({
-		guildId: guild._id,
+		...who,
 		kind: "invite",
-		userId: oid(asker.userId),
 		...openPending(new Date()),
 	});
 	if (!invite) {
-		return { status: "no_invite" };
+		return (await alreadyIn()) ? joined : { status: "no_invite" };
 	}
 	try {
 		await joinGuild(
@@ -65,11 +78,13 @@ export async function acceptGuildInvite(
 	} catch (error) {
 		// Full, already in a guild, or changed at that moment: the site's words.
 		if (error instanceof GuildError) {
-			return { message: error.message, status: "refused" };
+			return (await alreadyIn())
+				? joined
+				: { message: error.message, status: "refused" };
 		}
 		throw error;
 	}
-	return { name: guild.name, status: "joined", tag: guild.tag };
+	return joined;
 }
 
 /** The invite is no longer stored, so what became of it is not known. */

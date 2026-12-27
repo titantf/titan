@@ -4,13 +4,13 @@
 // (#1785): one bar to search, sort and filter it, and a card for each (#1870).
 import { type BalanceListId, isBanList } from "@hype/contracts/balance/lists";
 import { filterByWords } from "@hype/contracts/search-words";
-import { Button } from "@hype/ui/components/button";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, flag, oneOf, word } from "@hype/ui/lib/list-memory";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
 
 import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
+import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { CLASSES } from "@/components/tf2/classes";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
@@ -83,7 +83,6 @@ export function WeaponOverview({
 	weapons: readonly OverviewWeapon[];
 }) {
 	const bans = isBanList(list);
-	const [limit, setLimit] = useState(PAGE);
 	const { changed, pending, reset, set, values } = useListMemory(OVERVIEW_LIST);
 	const query = useDeferredValue(values.search);
 	const sorted = useMemo(
@@ -95,12 +94,13 @@ export function WeaponOverview({
 			(!values.voted || isVoted(weapon)) &&
 			fitsIn(weapon, values.class, values.slot)
 	);
+	const reveal = useReveal(
+		shown.length,
+		PAGE,
+		[query, values.class, values.slot, values.voted, values.sort].join("|")
+	);
 	const byVotes = weapons.filter(isVoted).length;
-	const pick = (change: Partial<typeof values>) => {
-		set(change);
-		setLimit(PAGE);
-	};
-	const clear = () => pick({ class: ANY, search: "", slot: ANY, voted: false });
+	const clear = () => set({ class: ANY, search: "", slot: ANY, voted: false });
 	const all = countLabel(weapons.length, "weapon");
 	return (
 		<section aria-labelledby="weapons" className="mt-10 space-y-4">
@@ -109,22 +109,14 @@ export function WeaponOverview({
 			</h2>
 			<div className="space-y-2" {...pending}>
 				<ListBar
-					action={
-						<ListReset
-							changed={changed}
-							onReset={() => {
-								reset();
-								setLimit(PAGE);
-							}}
-						/>
-					}
+					action={<ListReset changed={changed} onReset={reset} />}
 					filters={[
 						{
 							anyLabel: "All classes",
 							display: (value) => CLASS_NAMES.get(value) ?? value,
 							facets: CLASS_FACETS,
 							label: "Class",
-							onChange: (value) => pick({ class: value || ANY }),
+							onChange: (value) => set({ class: value || ANY }),
 							value: values.class === ANY ? "" : values.class,
 						},
 						{
@@ -132,7 +124,7 @@ export function WeaponOverview({
 							display: (value) => SLOT_NAMES.get(value) ?? value,
 							facets: SLOT_FACETS,
 							label: "Slot",
-							onChange: (value) => pick({ slot: value || ANY }),
+							onChange: (value) => set({ slot: value || ANY }),
 							value: values.slot === ANY ? "" : values.slot,
 						},
 					]}
@@ -142,12 +134,12 @@ export function WeaponOverview({
 						{
 							label: "Changed by votes",
 							on: values.voted,
-							onChange: (on) => pick({ voted: on }),
+							onChange: (on) => set({ voted: on }),
 						},
 					]}
 					search={{
 						label: "Search weapons",
-						onChange: (next) => pick({ search: next.slice(0, SEARCH_MAX) }),
+						onChange: (next) => set({ search: next.slice(0, SEARCH_MAX) }),
 						placeholder: bans ? "Weapon, or banned" : "Weapon or stat",
 						value: values.search,
 					}}
@@ -156,7 +148,7 @@ export function WeaponOverview({
 						labels: bans
 							? { ...SORT_LABELS, stats: "Banned first" }
 							: SORT_LABELS,
-						onChange: (next) => pick({ sort: next as Sort }),
+						onChange: (next) => set({ sort: next as Sort }),
 						options: SORTS,
 						value: values.sort,
 					}}
@@ -179,20 +171,12 @@ export function WeaponOverview({
 					/>
 				) : (
 					<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-						{shown.slice(0, limit).map((weapon) => (
+						{shown.slice(0, reveal.shown).map((weapon) => (
 							<OverviewCard key={weapon.id} list={list} weapon={weapon} />
 						))}
 					</ul>
 				)}
-				{shown.length > limit ? (
-					<Button
-						className="max-sm:w-full"
-						onClick={() => setLimit(limit + PAGE)}
-						variant="secondary"
-					>
-						Show more
-					</Button>
-				) : null}
+				<RevealEnd noun="weapons" reveal={reveal} />
 			</div>
 		</section>
 	);

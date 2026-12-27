@@ -45,6 +45,7 @@ export interface StoredBountyHead extends StoredHeadLook {
 	serverId?: mongoose.Types.ObjectId | null;
 	serverName?: string | null;
 	victimName?: string | null;
+	/** Empty once the victim deleted their account. */
 	victimSteamId: string;
 }
 
@@ -166,7 +167,9 @@ function viewOf(
 			victim: {
 				name:
 					victims.name(head.victimSteamId) ??
-					(plainPlayerName(head.victimName) || head.victimSteamId),
+					(plainPlayerName(head.victimName) ||
+						head.victimSteamId ||
+						"Unknown player"),
 				steamId: head.victimSteamId,
 			},
 		}
@@ -198,7 +201,7 @@ export async function bountyHeadViews(
 	heads: readonly (StoredBountyHead | null | undefined)[]
 ): Promise<(BountyHead | null)[]> {
 	const victims = await headVictims(
-		heads.flatMap((head) => (head ? [head.victimSteamId] : []))
+		heads.flatMap((head) => head?.victimSteamId || [])
 	);
 	return heads.map((head) => (head ? viewOf(head, victims) : null));
 }

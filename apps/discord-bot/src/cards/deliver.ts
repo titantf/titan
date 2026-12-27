@@ -31,8 +31,8 @@ export interface CardDeliveryDeps extends WebhookDeps {
 }
 
 export interface CardDelivery {
-	/** Waits (at most 10 s) for cards still on their way. */
-	drain: () => Promise<void>;
+	/** Waits for cards still on their way; one that takes too long goes out as the embed. */
+	drain: (settleMs?: number) => Promise<void>;
 	/** The command handler, answering with cards where a command made one. */
 	wrap: (inner: InteractionHandler) => InteractionHandler;
 }
@@ -41,6 +41,27 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 	const log: Log = deps.log ?? (() => undefined);
 	const maxPending = deps.maxPending ?? MAX_PENDING;
 	const jobs = pendingJobs();
+
+	/** The same reply as the embed the command made. */
+	async function sendEmbed(
+		i: Deferrable,
+		{ data }: InteractionResponse
+	): Promise<void> {
+		const embed = {
+			allowed_mentions: { parse: [] },
+			components: data?.components ?? [],
+			content: data?.content ?? "",
+			embeds: data?.embeds ?? [],
+		};
+		try {
+			await editReply(i, () => embed, deps);
+		} catch (err) {
+			log("error", "reply not sent", {
+				command: i.data?.name ?? null,
+				error: err instanceof Error ? err.message : "error",
+			});
+		}
+	}
 
 	async function deliver(i: Deferrable, response: InteractionResponse) {
 		const { data } = response;
@@ -81,20 +102,7 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 				error: err instanceof Error ? err.message : "error",
 			});
 		}
-		try {
-			const fallback = {
-				allowed_mentions: { parse: [] },
-				components: data?.components ?? [],
-				content: data?.content ?? "",
-				embeds: data?.embeds ?? [],
-			};
-			await editReply(i, () => fallback, deps);
-		} catch (err) {
-			log("error", "reply not sent", {
-				command,
-				error: err instanceof Error ? err.message : "error",
-			});
-		}
+		await sendEmbed(i, response);
 	}
 
 	return {
@@ -104,7 +112,7 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 			if (!(response.card && canDefer(i)) || jobs.size >= maxPending) {
 				return toWire(response);
 			}
-			jobs.add(deliver(i, response));
+			jobs.add(deliver(i, response), () => sendEmbed(i, response));
 			// "Thinking", private when the reply is: a private reply stays private.
 			return {
 				data: {

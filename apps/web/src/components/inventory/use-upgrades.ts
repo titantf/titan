@@ -14,16 +14,19 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { useCopyReads } from "./use-inspect";
 
 const pathOf = (id: string) => `/api/inventory/items/${encodeURIComponent(id)}`;
 
 /** Under the inventory key: every inventory change refreshes it too. */
-export const useUpgrades = (id: string, enabled: boolean) =>
-	useQuery({
-		enabled,
+export function useUpgrades(id: string, enabled: boolean) {
+	const reads = useCopyReads(id);
+	return useQuery({
+		enabled: (query) => enabled && reads(query),
 		queryFn: () => api.get<ItemUpgrades>(`${pathOf(id)}/upgrades`),
 		queryKey: [...INVENTORY_KEY, "item", id, "upgrades"],
 	});
+}
 
 /**
  * One upgrade. A retry after a network error sends the same key, so it is

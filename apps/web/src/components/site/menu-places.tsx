@@ -28,7 +28,6 @@ import { useT } from "@/i18n/provider";
 import { openNavHref } from "@/lib/open-nav-href";
 import { IntentLink } from "./intent-link";
 import { NavMark } from "./nav-mark";
-import { NewBadge } from "./new-badge";
 
 /** A small filled square that holds a menu row's icon. */
 export const MENU_TILE =
@@ -56,20 +55,13 @@ function RowTile({ row }: { row: NavRow }) {
 }
 
 /**
- * The end of a row: its counter (#1559) and the "New" badge, or the arrow of an
- * address elsewhere.
+ * The end of a row: its counter (#1559) and what is new (#2914), or the arrow
+ * of an address elsewhere.
  */
 function RowEnd({ entry }: { entry: NavEntry }) {
 	const t = useT();
 	if (!entry.external) {
-		return (
-			<>
-				<NavMark className="ml-auto" page={entry} />
-				{entry.newBadge ? (
-					<NewBadge className="ml-auto" id={entry.newBadge} />
-				) : null}
-			</>
-		);
+		return <NavMark className="ml-auto" page={entry} />;
 	}
 	return opensNewTab(entry.href) ? (
 		<>
@@ -92,13 +84,13 @@ export function MenuPlaceItems() {
 	return useNavPlaces()
 		.rows("menu")
 		.map((row) => {
-			const { entry, id, pages } = row;
+			const { entry, head, id, pages } = row;
 			return pages ? (
 				<DropdownMenuSub key={id}>
 					<DropdownMenuSubTrigger className={MENU_ROW}>
 						<RowTile row={row} />
 						{entry.title}
-						<NavMark className="ml-2" page={entry} />
+						<NavMark className="ml-2" head={head} page={entry} />
 					</DropdownMenuSubTrigger>
 					<DropdownMenuSubContent
 						className="max-h-[min(70vh,32rem)] w-56 overflow-y-auto p-1.5"
@@ -140,7 +132,7 @@ export function MenuPlaceSections({
 	return useNavPlaces()
 		.rows("menu")
 		.map((row) => {
-			const { entry, id, pages } = row;
+			const { entry, head, id, pages } = row;
 			return pages ? (
 				<Collapsible key={id}>
 					<CollapsibleTrigger
@@ -151,7 +143,7 @@ export function MenuPlaceSections({
 					>
 						<RowTile row={row} />
 						<span className="flex-1">{entry.title}</span>
-						<NavMark page={entry} />
+						<NavMark head={head} page={entry} />
 						<ChevronRightIcon
 							aria-hidden="true"
 							className="size-4 text-muted-foreground transition-transform group-data-panel-open/section:rotate-90"

@@ -31,9 +31,9 @@ export const WIN_RUN = {
 /** Which games count, in the words of the website and the game menu. */
 export const WIN_RUN_RULES: readonly string[] = [
 	`A round counts when it lasts ${WIN_RUN.round.minSeconds / 60} minutes or more, ${WIN_RUN.round.minPerTeam} players on each team play it, and you play at least half of it on one team.`,
-	`An MvM mission counts with ${WIN_RUN.mission.minPlayers} players or more and ${WIN_RUN.mission.minSeconds / 60} minutes of fighting. Losing ${WIN_RUN.mission.lostWaves} waves in it is a loss.`,
+	`An MvM mission counts with ${WIN_RUN.mission.minPlayers} players or more and ${WIN_RUN.mission.minSeconds / 60} minutes of fighting, unless too short for full rewards. Losing ${WIN_RUN.mission.lostWaves} waves is a loss.`,
 	"If you leave a round, go away or change teams, you can still lose it, but not win it.",
-	"Idle servers, bots and duels do not count.",
+	"Slender Fortress, Idle servers, bots and duels do not count.",
 ];
 
 export interface WinRunPrize {

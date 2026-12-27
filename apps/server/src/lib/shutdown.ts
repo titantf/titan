@@ -1,14 +1,19 @@
 /**
  * Graceful shutdown on SIGTERM / SIGINT (deploys, scale-down):
  *
- *   0. keep serving until the process is calm (`whenCalm`, well under a
+ *   0. have the requests that hold their answer open on purpose (the game
+ *      long-polls, `./drain.ts`) answer now, and keep serving for `lingerMs`
+ *      while every answer asks to close its connection (`lastAnswer`). The
+ *      site keeps connections to the API open for its next requests; closing
+ *      one of them as a request came in lost that request, a 500 for the
+ *      visitor (#2355);
+ *   1. keep serving until the process is calm (`whenCalm`, well under a
  *      second, 2 s at most): requests that queued up while it was busy are
  *      read and answered. Closing the listener on top of that queue reset
- *      them, and the site turned each one into a 500 (#635);
- *   1. report not-ready (`/readyz` → 503) so the load balancer drains us,
- *      and have the requests that hold their answer open on purpose (the
- *      game long-polls, `./drain.ts`) answer now;
- *   2. stop accepting connections and let in-flight requests finish, while
+ *      them (#635);
+ *   2. report not-ready (`/readyz` → 503) and, in the same step, so that
+ *      nothing queues up in between, stop accepting connections. In-flight
+ *      requests finish, while
  *      the scheduler stops and running jobs (the game API's included) are
  *      aborted and their locks released (`stopJobs`), and background workers
  *      that are not jobs stop (`stopBackground`: the game rev watcher's
@@ -38,6 +43,12 @@ export interface ShutdownDeps {
 }
 
 export const SHUTDOWN_DEADLINE_MS = 25_000;
+
+/**
+ * How long the process still serves after the signal. Every connection that
+ * is in use gets an answer in this time and is not used again.
+ */
+export const LINGER_MS = 3000;
 
 /** The longest wait for a calm moment before the listener closes. */
 const CALM_MAX_MS = 2000;
@@ -80,26 +91,30 @@ const settleWithin = async (promise: Promise<unknown>, ms: number) => {
 /** Returns the signal handler; repeated signals while draining are ignored. */
 export function createShutdown(
 	deps: ShutdownDeps,
-	{ deadlineMs = SHUTDOWN_DEADLINE_MS } = {}
+	{ deadlineMs = SHUTDOWN_DEADLINE_MS, lingerMs = LINGER_MS } = {}
 ) {
 	let started: Promise<void> | null = null;
 	return (signal: string): Promise<void> => {
 		started ??= (async () => {
 			const begin = Date.now();
-			await whenCalm(Math.min(CALM_MAX_MS, deadlineMs / 2));
+			beginDrain();
+			await new Promise((resolve) =>
+				setTimeout(resolve, Math.min(lingerMs, deadlineMs / 4))
+			);
+			await whenCalm(Math.min(CALM_MAX_MS, deadlineMs / 4));
+			markDraining();
+			const stopped = deps.server.stop(false);
 			log.info({
 				action: "server.shutdown",
-				calmMs: Date.now() - begin,
 				phase: "draining",
+				servedMs: Date.now() - begin,
 				signal,
 			});
-			markDraining();
-			beginDrain();
-			// The wait above counts: the whole shutdown stays under the grace period.
+			// The waits above count: the whole shutdown stays under the grace period.
 			const leftMs = Math.max(0, deadlineMs - (Date.now() - begin));
 			const drained = await settleWithin(
 				Promise.all([
-					deps.server.stop(false),
+					stopped,
 					deps.stopJobs({ graceMs: Math.max(0, leftMs - 2000) }),
 					deps.stopBackground?.(),
 				]),

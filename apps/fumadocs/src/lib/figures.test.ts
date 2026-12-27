@@ -20,6 +20,11 @@ const EXTERNAL_LOAD =
 	/(?:href|src)\s*=\s*["'](?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//i;
 const FIGURE_TAG = /<Figure\b([^>]*)>/g;
 const NAME_ATTRIBUTE = /\bname="([^"]*)"/;
+const ALT_ATTRIBUTE = /\balt="([^"]*)"/;
+/** The drawings that open a section are all this high; diagrams are not. */
+const SECTION_DRAWING_HEIGHT = 460;
+/** A screen reader says a section drawing's text before the page itself. */
+const SECTION_ALT_LIMIT = 150;
 const FENCE = /^\s*(```|~~~)/;
 
 /** The picture's own size: width and height, or the viewBox without them. */
@@ -112,6 +117,33 @@ describe("figures", () => {
 			for (const attributes of figureTags(readFileSync(file, "utf8"))) {
 				const name = NAME_ATTRIBUTE.exec(attributes)?.[1] ?? "";
 				expect([file, name, isFigureName(name)]).toEqual([file, name, true]);
+			}
+		}
+	});
+
+	test("the drawing that opens a section has one short sentence as its text", () => {
+		const drawings = Object.entries(figures).filter(
+			([, figure]) => figure.height === SECTION_DRAWING_HEIGHT
+		);
+		expect(drawings.length).toBeGreaterThan(0);
+		for (const [name, figure] of drawings) {
+			expect([name, figure.alt.length <= SECTION_ALT_LIMIT]).toEqual([
+				name,
+				true,
+			]);
+		}
+		const drawingNames = new Set(drawings.map(([name]) => name));
+		for (const file of mdxFiles(contentDir)) {
+			for (const attributes of figureTags(readFileSync(file, "utf8"))) {
+				const name = NAME_ATTRIBUTE.exec(attributes)?.[1] ?? "";
+				const alt = ALT_ATTRIBUTE.exec(attributes)?.[1] ?? "";
+				if (drawingNames.has(name)) {
+					expect([file, name, alt.length <= SECTION_ALT_LIMIT]).toEqual([
+						file,
+						name,
+						true,
+					]);
+				}
 			}
 		}
 	});

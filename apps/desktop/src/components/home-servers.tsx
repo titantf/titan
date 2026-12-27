@@ -3,22 +3,23 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import { LockIcon, StarIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import { useConnection } from "../lib/connection";
+import { useCurrentGame } from "../lib/current-game";
 import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
-import { fillOf, topServers } from "../lib/home";
-import { type ServerInterest, useServerInterest } from "../lib/interested";
+import { fillOf, quietServers, topServers } from "../lib/home";
 import { modeArt, serverArt } from "../lib/map-art";
 import { TILE_COVER } from "../lib/map-cover";
 import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
-import { useCommand, useServers } from "../lib/queries";
+import { useAccount, useCommand, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 import type { Server } from "../lib/types";
 import { HomeCard, OpenPage } from "./home-card";
-import { InterestedToggle } from "./interested-toggle";
+import { ServerWant } from "./home-want";
 import { RetryButton } from "./load-error";
 import { Picture } from "./picture";
 import { PingSignal } from "./ping-signal";
@@ -59,21 +60,21 @@ function MapArt({ server }: { server: Server }) {
  * One server: star, map picture, name, then its ping from this PC, map and
  * place, players, Connect. In a narrow card the players move under the name
  * and then the picture goes, so the name always keeps its room (#736). A quiet
- * server has "Interested" (#1922) in place of the players bar, or under the
- * name in a narrow card.
+ * server has the button of who wants to play (#1922, #2202) in place of the
+ * players bar, or under the name in a narrow card.
  */
 function ServerRow({
 	connect,
-	interest,
 	pending,
 	ping,
+	quiet,
 	server,
 }: {
 	connect: (address: string) => void;
-	/** Only for a server worth waiting for others on. */
-	interest: ServerInterest | undefined;
 	pending: boolean;
 	ping: PingValue;
+	/** Worth waiting for others on. */
+	quiet: boolean;
 	server: Server;
 }) {
 	const { isFavorite, toggle, pending: starring } = useFavorites();
@@ -84,6 +85,17 @@ function ServerRow({
 	const full = slots > 0 && players >= slots;
 	const favourite = isFavorite(server);
 	const map = server.state?.mapName || server.state?.map || "-";
+	const bar = (
+		<div
+			aria-hidden="true"
+			className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"
+		>
+			<div
+				className="h-full rounded-full bg-brand"
+				style={{ width: `${fillOf(players, slots) * 100}%` }}
+			/>
+		</div>
+	);
 	return (
 		<li className="flex min-w-0 items-center gap-3 rounded-2xl px-2 py-1 hover:bg-tint">
 			<Button
@@ -123,41 +135,32 @@ function ServerRow({
 					<span className="truncate" title={map}>
 						{map} · {placeOf(server)}
 					</span>
-					<span className="@md:hidden shrink-0 tabular-nums">
+					<span className="@lg:hidden shrink-0 tabular-nums">
 						· {players}/{slots}
 					</span>
 				</div>
-				{interest ? (
-					<InterestedToggle
-						className="@md:hidden mt-1"
-						interest={interest}
-						name={name}
+				{quiet ? (
+					<ServerWant
+						className="mt-1 flex @lg:hidden flex-wrap items-center gap-x-2"
+						serverId={server.serverId}
 					/>
 				) : null}
 			</div>
-			<div className="@max-md:hidden w-28 shrink-0">
+			<div className="@max-lg:hidden w-36 shrink-0">
 				<p className="text-muted-foreground text-xs">
 					<span className="font-semibold text-foreground tabular-nums">
 						{players}
 					</span>{" "}
 					/ {slots} players
 				</p>
-				{interest ? (
-					<InterestedToggle
-						className="mt-1 w-full"
-						interest={interest}
-						name={name}
+				{quiet ? (
+					<ServerWant
+						className="mt-1 space-y-0.5"
+						fallback={bar}
+						serverId={server.serverId}
 					/>
 				) : (
-					<div
-						aria-hidden="true"
-						className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"
-					>
-						<div
-							className="h-full rounded-full bg-brand"
-							style={{ width: `${fillOf(players, slots) * 100}%` }}
-						/>
-					</div>
+					bar
 				)}
 			</div>
 			<Button
@@ -191,7 +194,13 @@ export function ServersCard() {
 	const all = servers.data ?? [];
 	const live = all.filter((s) => s.live);
 	const top = topServers(all, favorites, 3);
-	const interest = useServerInterest(top);
+	const { data: account } = useAccount();
+	const game = useCurrentGame();
+	// The button is titan.tf's: signed out and offline there is none.
+	const quiet =
+		account && online
+			? quietServers(top, game ? game.address : account.playing?.address)
+			: [];
 
 	let body: ReactNode;
 	if (servers.isPending) {
@@ -220,10 +229,10 @@ export function ServersCard() {
 					{top.map((server) => (
 						<ServerRow
 							connect={(address) => connect.mutate({ address })}
-							interest={interest.get(server.serverId)}
 							key={server.serverId}
 							pending={connect.isPending}
 							ping={pings.get(server.address)}
+							quiet={quiet.includes(server)}
 							server={server}
 						/>
 					))}

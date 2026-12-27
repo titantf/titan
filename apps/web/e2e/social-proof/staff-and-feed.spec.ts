@@ -20,7 +20,8 @@ import {
 const WAITING = /^Waiting for approval/;
 const LIKED = /^Liked by the author/;
 const OLDEST = /[?&]sort=oldest/;
-const YEAR = /\b20\d\d\b/;
+/** A card's own date (the year on its stub is for search results only). */
+const DAY = /^20\d\d-\d\d-\d\d/;
 const CHANNEL = /^Channel: /;
 const POSTS = '[id^="post-"]';
 const MANY = 60;
@@ -262,7 +263,10 @@ test("the updates sort both ways (#529)", async ({ browser }) => {
 			await screen.press(oldest);
 			await page.waitForURL(OLDEST);
 			await expect(sort).toContainText("Oldest first");
-			await expect(page.locator("main")).toContainText(YEAR);
+			await expect(page.locator(".upd-card time").first()).toHaveAttribute(
+				"datetime",
+				DAY
+			);
 			await screen.shoot("updates-oldest");
 			await screen.context.close();
 		});

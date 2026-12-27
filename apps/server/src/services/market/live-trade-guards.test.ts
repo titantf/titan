@@ -4,8 +4,10 @@
 // and a seat kept by a table nobody sits at.
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { BlockModel, InventoryItemModel, LiveTradeModel } from "@hype/db";
 
+import { testPet } from "../inventory/pets/testing";
 import type { Actor } from "./common";
 import {
 	copiesOf,
@@ -137,6 +139,49 @@ describe("an item its owner changes on the table", () => {
 		const seen = await readTable(id, red.userId);
 		expect(seen?.items).toEqual([]);
 		expect(seen?.trade.sides.blu.items).toEqual([]);
+	});
+});
+
+describe("a pet on the table", () => {
+	/** BLU's pet for RED's credits, and RED confirmed. */
+	async function petAtReview() {
+		const red = await onlineUser("red", 1000);
+		const blu = await onlineUser("blu");
+		const def = await makeItem(0, { type: PET_ITEM_TYPE });
+		const row = await giveItem(blu, def._id, { pet: testPet({ food: 42 }) });
+		const id = await openTable(red, blu);
+		await press(blu, id, { itemId: String(row._id), type: "add_item" });
+		await press(red, id, { amount: 300, type: "set_credits" });
+		await toReview(red, blu, id);
+		await press(red, id, "confirm");
+		const change = (update: Record<string, unknown>) =>
+			InventoryItemModel.updateOne({ _id: row._id }, update);
+		return { blu, change, def, id, red, row };
+	}
+
+	test("that its owner plays with meanwhile is still the pet they confirmed", async () => {
+		const { blu, change, def, id, red, row } = await petAtReview();
+		// What a minute of play does (../game/economy/pet-playtime.ts).
+		await change({ $inc: { "pet.xp": 1 }, $set: { "pet.food": 41 } });
+		const seen = await readTable(id, red.userId);
+		expect(seen?.trade.sides.red.confirmed).toBe(true);
+		await press(blu, id, "confirm");
+		expect(await copiesOf(red, def._id)).toBe(1);
+		const pet = (await InventoryItemModel.findById(row._id).lean())?.pet;
+		expect(pet).toMatchObject({ food: 41, xp: testPet().xp + 1 });
+	});
+
+	test("that had a litter meanwhile is not: both look again", async () => {
+		const { blu, change, def, id, red } = await petAtReview();
+		await change({
+			$set: {
+				"pet.litters": 1,
+				"pet.restsUntil": new Date(Date.now() + 4 * 86_400_000),
+			},
+		});
+		expect(await codeOf(press(blu, id, "confirm"))).toBe("LIVE_TRADE_REFUSED");
+		expect(await copiesOf(red, def._id)).toBe(0);
+		expect((await tableOf(id)).state.sides.red.ready).toBe(false);
 	});
 });
 

@@ -23,6 +23,8 @@ import { formatNumber, formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
 import { XmasDrift, XmasGarland, XmasSnow } from "./xmas-motif";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /** The parts of a standing the hero shows (structurally a SeasonStandingDto). */
 export interface SeasonHeroStanding {

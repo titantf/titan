@@ -50,7 +50,7 @@ public void OnPluginStart()
 	Tests_Run("Auto_FromLine", Test_AutoFromLine);
 	Tests_Run("Auto_Rank", Test_AutoRank);
 	Tests_Run("Auto_Rank stays calm", Test_AutoCalm);
-	Tests_Run("Auto_Blocks", Test_AutoBlocks);
+	Tests_Run("Auto tracked only", Test_AutoTrackedOnly);
 	Tests_Run("Auto_Blocks pages", Test_AutoPages);
 	Tests_Run("Titan_HintSafe", Test_HintSafe);
 	Tests_Run("Titan_Wrap", Test_Wrap);

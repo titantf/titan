@@ -72,7 +72,7 @@ export function EditorStage({
 					<div className="flex min-h-8 items-center pl-13">{stage.options}</div>
 				) : null}
 				<div className="flex items-center gap-2 pt-1">
-					<div className="-ml-1.5 flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]">
+					<div className="-my-1 -ml-2.5 flex min-w-0 flex-1 items-center overflow-x-auto p-1 [scrollbar-width:none]">
 						{tools}
 					</div>
 					{counter}

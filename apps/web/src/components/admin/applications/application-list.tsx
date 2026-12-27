@@ -7,6 +7,7 @@ import {
 	APPLICATION_STATUS_TEXT,
 	type ApplicationRow,
 } from "@hype/contracts/admin-applications";
+import { Button } from "@hype/ui/components/button";
 import { CheckCircle2Icon, ClipboardListIcon, XCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -14,10 +15,15 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
-import { FilterChips, SearchField } from "@/components/admin/kit/controls";
+import {
+	FilterChips,
+	FilterReset,
+	SearchField,
+} from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
@@ -184,15 +190,29 @@ function Row({ row }: { row: ApplicationRow }) {
 
 /** Staff applications, newest first, with the issue's five filters. */
 export function ApplicationList() {
-	const [filters, setFilters] = useApplicationFilters();
+	const [filters, setFilters, memory] = useApplicationFilters();
 	const [applicant, setApplicant] = useSearchText(filters.applicant, (next) =>
 		setFilters({ applicant: next })
 	);
 	const { items, query } = useApplicationList(filters);
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const filtered = Boolean(filters.applicant) || activeFilters(filters) > 0;
+	const showAll = () => {
+		setApplicant("");
+		setFilters({
+			applicant: "",
+			date: "",
+			eligibility: "",
+			role: "",
+			status: "",
+		});
+	};
 	return (
 		<div className="min-w-0 space-y-3">
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					label="Search applicants"
 					onChange={setApplicant}
@@ -200,6 +220,10 @@ export function ApplicationList() {
 					value={applicant}
 				/>
 				<PhoneFilters filters={filters} setFilters={setFilters} />
+				{/* On a phone the sheet clears them. */}
+				<div className="hidden sm:contents">
+					<FilterReset />
+				</div>
 			</div>
 			<div className="hidden sm:block">
 				<FilterControls filters={filters} setFilters={setFilters} />
@@ -207,9 +231,16 @@ export function ApplicationList() {
 			<QueryState
 				empty={
 					<EmptyState
+						action={
+							filtered ? (
+								<Button onClick={showAll} variant="outline">
+									Show all applications
+								</Button>
+							) : undefined
+						}
 						hint={
 							filtered
-								? "Clear a filter to see more."
+								? "Try another name, role, status or date."
 								: "Applications from /apply and the ones staff add show up here."
 						}
 						icon={ClipboardListIcon}
@@ -232,7 +263,7 @@ export function ApplicationList() {
 					<span>Eligibility</span>
 					<span>Status</span>
 				</div>
-				<ul className="grid gap-1">
+				<ul className="grid grid-cols-1 gap-1">
 					{items.map((row) => (
 						<li key={row.id}>
 							<Row row={row} />

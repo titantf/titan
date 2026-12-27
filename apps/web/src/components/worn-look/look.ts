@@ -56,6 +56,8 @@ export interface AttachedEffect {
 
 /** Where a respawn effect stands: the player's own origin, at their feet. */
 export const FEET = "origin";
+/** The top of the head, where the game hangs a hat's unusual effect. */
+export const HEAD = "head";
 
 /** What the viewer draws: model URLs, already resolved. */
 export interface WornModels {

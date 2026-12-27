@@ -1,6 +1,5 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
@@ -15,12 +14,12 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import type { BattlepassLevel } from "@/components/progression/types";
 import { prefersReducedMotion } from "@/lib/a11y";
 import {
+	cardState,
 	isBigTier,
-	type TierState,
+	rewardWords,
 	tierState,
 	tierWords,
 } from "./campaign-look";
-import type { RewardState } from "./pass-look";
 import { RewardCard } from "./reward-card";
 import "@/battlepass.css";
 
@@ -61,6 +60,8 @@ export function CampaignTrack({
 	levels,
 	maxLevel,
 	reached,
+	ended = false,
+	started = true,
 	selected,
 	picked,
 	onSelect,
@@ -70,6 +71,10 @@ export function CampaignTrack({
 	maxLevel: number;
 	/** The player's tier, null when signed out. */
 	reached: number | null;
+	/** The pass is over: tiers not reached can no longer be earned. */
+	ended?: boolean;
+	/** False before the pass begins: no tier can be earned yet. */
+	started?: boolean;
 	selected: number | null;
 	/** Key of the reward shown in the showcase. */
 	picked: string | null;
@@ -186,6 +191,7 @@ export function CampaignTrack({
 						<TierStop
 							big={isBigTier(level, maxLevel)}
 							current={current?.level === level.level ? current.key : null}
+							ended={ended}
 							key={level.level}
 							last={level.level === maxLevel}
 							level={level}
@@ -193,6 +199,7 @@ export function CampaignTrack({
 							onSelect={onSelect}
 							reached={reached}
 							selected={level.level === selected}
+							started={started}
 						/>
 					))}
 				</ol>
@@ -201,14 +208,6 @@ export function CampaignTrack({
 	);
 }
 
-/** The cards' state for each tier's; signed out, every card is plain. */
-const CARD_STATE: Record<TierState, RewardState | undefined> = {
-	ahead: "upcoming",
-	earned: "claimed",
-	next: "upcoming",
-	open: undefined,
-};
-
 /**
  * One tier on the track: a card per reward (each a button), over its stop on
  * the rail. The last tier's cards wear the 2026 gradient.
@@ -216,6 +215,8 @@ const CARD_STATE: Record<TierState, RewardState | undefined> = {
 function TierStop({
 	level,
 	reached,
+	ended,
+	started,
 	big,
 	last,
 	selected,
@@ -225,6 +226,8 @@ function TierStop({
 }: {
 	level: BattlepassLevel;
 	reached: number | null;
+	ended: boolean;
+	started: boolean;
 	big: boolean;
 	/** The pass's last tier. */
 	last: boolean;
@@ -234,7 +237,7 @@ function TierStop({
 	onSelect: (level: number, key: string | null) => void;
 	onKeyDown: (e: KeyboardEvent) => void;
 }) {
-	const state = tierState(level.level, reached);
+	const state = tierState(level.level, reached, ended, started);
 	const here = reached !== null && level.level === reached;
 	const n = level.items.length;
 	return (
@@ -266,9 +269,7 @@ function TierStop({
 								tabIndex={item.key === current ? 0 : -1}
 								type="button"
 							>
-								<PictureLabel
-									label={`Tier ${level.level}: ${item.quality} ${plainText(item.name)}`}
-								>
+								<PictureLabel label={rewardWords(level.level, item, state)}>
 									<RewardCard
 										art={
 											<span className="bp-art-img block">
@@ -278,7 +279,7 @@ function TierStop({
 										name={<ColouredText text={item.name} />}
 										quality={item.quality}
 										size={big ? "lg" : "md"}
-										state={CARD_STATE[state]}
+										state={cardState(state)}
 									/>
 								</PictureLabel>
 							</button>

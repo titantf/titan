@@ -69,7 +69,7 @@ export function TicketReplyBox({
 			<div className="flex flex-wrap items-center justify-end gap-2">
 				{status === 0 ? null : (
 					<CloseTicketButton
-						className="mr-auto"
+						className="mr-auto pointer-coarse:h-11 max-sm:h-11"
 						mode={mode}
 						name={name}
 						number={number}
@@ -79,6 +79,7 @@ export function TicketReplyBox({
 				{mode === "staff" ? (
 					<Button
 						busy={reply.isPending}
+						className="pointer-coarse:h-11 max-sm:h-11"
 						disabled={empty}
 						onClick={() => reply.mutate({ close: true })}
 						variant="outline"
@@ -88,6 +89,7 @@ export function TicketReplyBox({
 				) : null}
 				<Button
 					busy={reply.isPending}
+					className="pointer-coarse:h-11 max-sm:h-11"
 					disabled={empty}
 					onClick={() => reply.mutate({})}
 				>

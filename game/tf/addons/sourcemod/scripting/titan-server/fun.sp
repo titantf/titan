@@ -162,7 +162,8 @@ bool Fun_Ready(int client)
 	float since = GetEngineTime() - g_flLastFun[client];
 	if (g_flLastFun[client] > 0.0 && since < FUN_COOLDOWN)
 	{
-		ReplyToCommand(client, "%sYou can only do this again in %.1f seconds.", TITAN_CHAT_TAG, FUN_COOLDOWN - since);
+		// Not ReplyToCommand: from the !hug menu that prints to the console.
+		Titan_PrintToChat(client, "You can only do this again in %.1f seconds.", FUN_COOLDOWN - since);
 		return false;
 	}
 	return true;
@@ -312,7 +313,7 @@ static bool Fun_ReadSeconds(int arg, float &seconds)
 	return true;
 }
 
-/** The self-stun commands need a living player; replies and returns false for a dead one. */
+/** The self-stun commands and !civ need a living player; replies and returns false for a dead one. */
 static bool Fun_Alive(int client)
 {
 	if (!Server_IsHuman(client))
@@ -321,7 +322,7 @@ static bool Fun_Alive(int client)
 	}
 	if (!IsPlayerAlive(client))
 	{
-		ReplyToCommand(client, "%sYou can only do this while you are alive.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sYou can only do this while you are alive.", TITAN_TAG_PLAIN);
 		return false;
 	}
 	return true;
@@ -334,7 +335,7 @@ public Action Command_BonkMe(int client, int args)
 	GetCmdArg(2, type, sizeof(type));
 	if (args != 2 || !Fun_ReadSeconds(1, seconds) || type[1] != '\0' || type[0] < '1' || type[0] > '3')
 	{
-		ReplyToCommand(client, "%sType the seconds and a bonk from 1 (small) to 3 (big), like: !bonkme 5 1", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the seconds and a bonk from 1 (small) to 3 (big), like: !bonkme 5 1", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (!Fun_Alive(client))
@@ -347,7 +348,7 @@ public Action Command_BonkMe(int client, int args)
 		case 1: flags = TF_STUNFLAGS_SMALLBONK;
 		case 2: flags = TF_STUNFLAGS_NORMALBONK;
 	}
-	ReplyToCommand(client, "%sYou have been bonked for %.0f seconds!", TITAN_CHAT_TAG, seconds);
+	ReplyToCommand(client, "%sYou have been bonked for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
 	TF2_StunPlayer(client, seconds, 0.0, flags, 0);
 	return Plugin_Handled;
 }
@@ -357,12 +358,12 @@ public Action Command_StunMe(int client, int args)
 	float seconds;
 	if (args != 1 || !Fun_ReadSeconds(1, seconds))
 	{
-		ReplyToCommand(client, "%sType the seconds, like: !stunme 5", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the seconds, like: !stunme 5", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (Fun_Alive(client))
 	{
-		ReplyToCommand(client, "%sYou have been stunned for %.0f seconds!", TITAN_CHAT_TAG, seconds);
+		ReplyToCommand(client, "%sYou have been stunned for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_LOSERSTATE, 0);
 	}
 	return Plugin_Handled;
@@ -373,12 +374,12 @@ public Action Command_ScareMe(int client, int args)
 	float seconds;
 	if (args != 1 || !Fun_ReadSeconds(1, seconds))
 	{
-		ReplyToCommand(client, "%sType the seconds, like: !scareme 5", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the seconds, like: !scareme 5", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (Fun_Alive(client))
 	{
-		ReplyToCommand(client, "%sYou have been scared for %.0f seconds!", TITAN_CHAT_TAG, seconds);
+		ReplyToCommand(client, "%sYou have been scared for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_GHOSTSCARE, 0);
 	}
 	return Plugin_Handled;
@@ -386,10 +387,10 @@ public Action Command_ScareMe(int client, int args)
 
 public Action Command_Civilian(int client, int args)
 {
-	if (Server_IsHuman(client) && IsPlayerAlive(client))
+	if (Fun_Alive(client))
 	{
 		TF2_RemoveAllWeapons(client);
-		ReplyToCommand(client, "%sStripped all weapons.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sStripped all weapons.", TITAN_TAG_PLAIN);
 	}
 	return Plugin_Handled;
 }
@@ -402,7 +403,7 @@ public Action Command_ChangeName(int client, int args)
 	}
 	if (args < 1)
 	{
-		ReplyToCommand(client, "%sType the new name, like: !name Engineer Gaming", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sType the new name, like: !name Engineer Gaming", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char name[MAX_NAME_LENGTH];
@@ -411,10 +412,10 @@ public Action Command_ChangeName(int client, int args)
 	TrimString(name);
 	if (name[0] == '\0')
 	{
-		ReplyToCommand(client, "%sYou cannot leave your name empty.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sYou cannot leave your name empty.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	SetClientName(client, name);
-	ReplyToCommand(client, "%sUpdated your name.", TITAN_CHAT_TAG);
+	ReplyToCommand(client, "%sUpdated your name.", TITAN_TAG_PLAIN);
 	return Plugin_Handled;
 }

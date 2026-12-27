@@ -122,10 +122,10 @@ export async function acceptWorkshopSubmission(
 		return;
 	}
 	const { input, plan } = await planWorkshopItem(doc, fromStaff);
-	const hold = await holdForFiles(submissionId, input.price ?? 0);
+	const hold = await holdForFiles(submissionId, input);
 	await createStaffItem(
 		{ ...actor, isRoot: true },
-		{ ...input, price: hold.price },
+		{ ...input, ...hold.prices },
 		{
 			inTransaction: async (tx) => {
 				await acceptSubmission(reviewer, submissionId, tx);
@@ -150,6 +150,7 @@ async function publishAgain(
 		return;
 	}
 	await requestPublish(session, {
+		heldCurrency: "credits",
 		heldPrice: null,
 		itemId,
 		submissionId,

@@ -148,7 +148,7 @@ function ServerList({ costs }: { costs: ServerCostsResponse }) {
 							<Flag code={s.countryId} label={country} />
 							<div className="min-w-0 flex-1">
 								<Link
-									className="block truncate font-medium text-sm hover:underline"
+									className="block truncate font-medium text-sm hover:underline pointer-coarse:-my-[3px] pointer-coarse:py-[3px]"
 									href={`/servers/${s.id}` as Route}
 								>
 									{s.name}

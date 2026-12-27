@@ -33,7 +33,8 @@ const expectEven = async (button: Locator) => {
 		.toBeLessThanOrEqual(1);
 };
 
-const hero = (page: Page) => page.getByRole("region", { name: "Play" });
+const hero = (page: Page) =>
+	page.getByRole("region", { exact: true, name: "Play" });
 
 const shot = async (page: Page, name: string) => {
 	if (shots) {

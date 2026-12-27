@@ -4,29 +4,32 @@ import type { HuntAnswer, HuntClueKind, HuntView } from "@hype/contracts/hunt";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
-	ClockIcon,
 	Gamepad2Icon,
+	LockIcon,
 	type LucideIcon,
 	MapIcon,
 	MapPinIcon,
 } from "lucide-react";
 import Link from "next/link";
 
-import { useHydrated } from "@/hooks/use-hydrated";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { useNow } from "@/hooks/use-now";
-import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 
 import { NextPrize } from "./hunt-prize";
-import { countdown, nowTitle } from "./hunt-words";
+import { type ClueStep, clueSteps, countdown, nowTitle } from "./hunt-words";
 
-const CLUE_ICONS: Record<HuntClueKind, LucideIcon> = {
-	area: MapPinIcon,
-	map: MapIcon,
-	mode: Gamepad2Icon,
+const CLUES: Record<HuntClueKind, { Icon: LucideIcon; label: string }> = {
+	area: { Icon: MapPinIcon, label: "Area" },
+	map: { Icon: MapIcon, label: "Map" },
+	mode: { Icon: Gamepad2Icon, label: "Game mode" },
 };
 
 const TITLE =
 	"text-balance font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl";
+const MAIN_BUTTON = cn(
+	buttonVariants({ size: "lg", variant: "secondary" }),
+	"h-11 w-full bg-white px-5 hover:bg-white/90 sm:w-auto"
+);
 
 /** A big clock to `at`; `soon` once that time has come. */
 function Clock({
@@ -57,50 +60,63 @@ function Clock({
 	);
 }
 
-/** The time until the next clue, in the row where that clue will be. */
-function NextClue({ at }: { at: string }) {
+/** The time until the next clue, where that clue will be. */
+function NextClue({ at }: { at: string | null }) {
 	const left = countdown(at, useNow());
 	return (
-		<li className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2.5 text-white/85">
-			<ClockIcon aria-hidden="true" className="size-5 shrink-0" />
-			<span className="tabular-nums" suppressHydrationWarning>
-				{left ? `Next clue in ${left}` : "The next clue is coming"}
+		<span className="tabular-nums" suppressHydrationWarning>
+			{left ? `Next clue in ${left}` : "Coming in a moment"}
+		</span>
+	);
+}
+
+function Clue({
+	nextClueAt,
+	step: { kind, state, text },
+}: {
+	nextClueAt: string | null;
+	step: ClueStep;
+}) {
+	const { Icon, label } = CLUES[kind];
+	const known = state === "known";
+	const words = state === "later" ? "After that" : text;
+	const Shown = known ? Icon : LockIcon;
+	return (
+		<li
+			className={cn(
+				"flex items-start gap-3 rounded-xl px-3 py-2.5",
+				known ? "bg-white/15" : "bg-black/20 text-white/85"
+			)}
+		>
+			<Shown aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+			<span className="min-w-0">
+				<span className="block text-sm text-white/85">{label}</span>
+				<span className="block break-words font-semibold">
+					{state === "next" ? <NextClue at={nextClueAt} /> : null}
+					{words}
+				</span>
 			</span>
 		</li>
 	);
 }
 
-function Clues({ hunt }: { hunt: HuntView }) {
-	const { clues, nextClueAt } = hunt.now;
+/** The steps to the card that is out: what is known, and what is still to come. */
+function Clues({ now }: { now: HuntView["now"] }) {
 	return (
-		<ol aria-label="Clues" className="space-y-2">
-			{clues.map(({ kind, text }) => {
-				const Icon = CLUE_ICONS[kind];
-				return (
-					<li
-						className="flex items-center gap-3 rounded-xl bg-white/15 px-3 py-2.5 font-semibold"
-						key={kind}
-					>
-						<Icon aria-hidden="true" className="size-5 shrink-0" />
-						<span className="min-w-0 break-words">{text}</span>
-					</li>
-				);
-			})}
-			{nextClueAt ? <NextClue at={nextClueAt} /> : null}
+		<ol aria-label="Clues" className="grid gap-2 sm:grid-cols-3">
+			{clueSteps(now).map((step) => (
+				<Clue key={step.kind} nextClueAt={now.nextClueAt} step={step} />
+			))}
 		</ol>
 	);
 }
 
-/** The end of the running hunt, under its name: in UTC until the browser knows the viewer's zone. */
+/** The end of the running hunt, under its name. */
 export function HuntEnds({ at }: { at: string }) {
-	const hydrated = useHydrated();
 	const left = countdown(at, useNow());
 	return (
 		<p className="text-muted-foreground text-sm" suppressHydrationWarning>
-			Ends{" "}
-			<time dateTime={at}>
-				{hydrated ? formatViewerDateTime(at) : formatUtcDateTime(at)}
-			</time>
+			Ends <ViewerDate at={at} format="time" />
 			{left ? `, in ${left}` : null}
 		</p>
 	);
@@ -126,15 +142,40 @@ export function NextHunt({
 	);
 }
 
+/** What the player does now, with the one button for it. */
+function Todo({ phase }: { phase: HuntView["now"]["phase"] }) {
+	return phase === "race" ? (
+		<>
+			<p className="max-w-prose text-pretty text-white/90">
+				Now it is about who holds them. Trade, buy or ask for the cards you
+				miss. The first player with all nine wins.
+			</p>
+			<a className={cn(MAIN_BUTTON, "text-[#611619]")} href="#hunt-cards">
+				See who holds which card
+			</a>
+		</>
+	) : (
+		<>
+			<p className="max-w-prose text-pretty text-white/90">
+				{phase === "hidden"
+					? "Join a server that fits the clues and walk into the card before somebody else does."
+					: "It can be on any of our servers. Three clues follow here: the game mode, the map, then the area."}
+			</p>
+			<Link className={cn(MAIN_BUTTON, "text-[#1d3b51]")} href="/servers">
+				Find a server
+			</Link>
+		</>
+	);
+}
+
 /** What goes on now: the time to the next card, or the clues to the one that is out. */
 export function HuntNowPanel({ hunt }: { hunt: HuntView }) {
 	const { nextAt, phase } = hunt.now;
-	const race = phase === "race";
 	return (
 		<section
 			aria-labelledby="hunt-now"
-			className="hunt-panel space-y-5 p-5 sm:p-6"
-			data-tone={race ? "red" : undefined}
+			className="hunt-panel h-full space-y-5 p-5 sm:p-6"
+			data-tone={phase === "race" ? "red" : undefined}
 		>
 			<h2 className={TITLE} id="hunt-now">
 				<span role="status">{nowTitle(hunt)}</span>
@@ -146,23 +187,8 @@ export function HuntNowPanel({ hunt }: { hunt: HuntView }) {
 					soon="It shows up on one of our servers soon."
 				/>
 			) : null}
-			{phase === "hidden" ? <Clues hunt={hunt} /> : null}
-			{race ? (
-				<p className="text-pretty text-white/90">
-					Now it is about who holds them. Trade, buy or ask for the cards you
-					miss. The first player with all nine wins.
-				</p>
-			) : (
-				<Link
-					className={cn(
-						buttonVariants({ size: "lg", variant: "secondary" }),
-						"h-11 w-full bg-white px-5 text-[#1d3b51] hover:bg-white/90 sm:w-auto"
-					)}
-					href="/servers"
-				>
-					Find a server
-				</Link>
-			)}
+			{phase === "hidden" ? <Clues now={hunt.now} /> : null}
+			<Todo phase={phase} />
 		</section>
 	);
 }

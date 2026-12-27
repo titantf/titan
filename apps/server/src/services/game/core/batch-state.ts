@@ -3,6 +3,7 @@
 // (types only).
 import type { Notice, StoredStatus } from "@hype/game-contract";
 
+import type { TeamReports } from "./batch-teams";
 import type { GameServerCtx, InstallCtx } from "./types";
 
 /** The part of a stored `GameEvent` row that answers a re-sent event. */
@@ -50,6 +51,8 @@ export interface BatchState {
 	 * the unique index). Optional for callers that build a BatchState by hand.
 	 */
 	stored?: Map<number, StoredRow>;
+	/** Team changes the server tells in this batch (applied after the players' events). */
+	readonly teamReports?: TeamReports;
 	/** Seqs that reached a terminal status in this batch (chain check). */
 	readonly terminal: Set<number>;
 }

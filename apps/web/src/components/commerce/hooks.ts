@@ -101,6 +101,7 @@ export function cartAttempt(
 			line.item.id,
 			line.quantity,
 			line.unitPrice,
+			...(line.item.currency ? [line.item.currency] : []),
 		]),
 		recipientId,
 		...(cart?.voucher ? { voucherId: cart.voucher.id } : {}),

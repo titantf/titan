@@ -4,8 +4,10 @@
  * Each name has two pre-rendered, standalone SVG files in `public/figures`:
  * `<name>.light.svg` and `<name>.dark.svg`. `width` and `height` are the
  * picture's own size in px (it is never shown wider), `alt` is its text
- * alternative. To add a figure, put both files in `public/figures` and add an
- * entry here; `figures.test.ts` checks the two against each other.
+ * alternative: one short sentence for a drawing that opens a section, all the
+ * facts for a diagram that shows some. To add a figure, put both files in
+ * `public/figures` and add an entry here; `figures.test.ts` checks the two
+ * against each other.
  */
 export interface FigureEntry {
 	alt: string;
@@ -15,7 +17,7 @@ export interface FigureEntry {
 
 export const figures = {
 	api: {
-		alt: "A junction box on a workbench. Its front panel has a row of five identical sockets, one for each client that uses the same API: the website, the mobile app, the browser extension, Titan Launcher and the trade bot. Cables from a handset and a small desktop unit are plugged into two of them. Its side has five key switches, each with its own key in it: the five server-to-server integrations each use their own token. On top, a dial with four equal steps has its needle on the first step, because the default request size limit is a quarter of the largest one, and a row of five set knobs stands for the five conventions every endpoint follows.",
+		alt: "Drawing: a junction box with cables from several devices plugged in, one box for every client.",
 		height: 460,
 		width: 720,
 	},
@@ -35,7 +37,7 @@ export const figures = {
 		width: 635,
 	},
 	casino: {
-		alt: "A safe on a workbench. Its door has a row of four code wheels, one for each digit of the code, above a three-spoke handle. A coin slot on the side has a coin half way in, with a stack of five coins on a tray below: the price of one try. A small sealed strongbox sits on top of the safe: the code is fixed and sealed before anyone guesses. Three players wait in front of the door.",
+		alt: "Drawing: a locked safe with a four-digit code, and three players waiting in front of it.",
 		height: 460,
 		width: 720,
 	},
@@ -50,7 +52,7 @@ export const figures = {
 		width: 811,
 	},
 	community: {
-		alt: "A telephone switchboard on a workbench. Its upright panel has eight jacks in two rows, one for each community feature: feed, events, workshop, votes, party board, chat, emotes and couples. Two patch cords hang between jacks. The coloured cord is the live line, from the chat jack with its lamp on to the emotes jack, because emotes are typed in chat. The plain cord joins the party board to the feed, where each new party is announced. On the desk are three keys for the three answers to an event invitation, one of them thrown, a selector with seven stops for the seven daily raid gamemodes, and the operator's handset. A party of five players stands on a plate beside the desk and a couple shares one mat in front of it.",
+		alt: "Drawing: a telephone switchboard with a cord between two jacks, and a group of players beside it.",
 		height: 460,
 		width: 720,
 	},
@@ -60,7 +62,7 @@ export const figures = {
 		width: 834,
 	},
 	economy: {
-		alt: "A shop till on a workbench with its cash drawer pulled open. The drawer has three compartments, one for each currency: a banded bundle of notes for credits, six gems, and lucky coins in a stack of five and a single coin. Above the drawer three steps carry the keys: five menu keys, four sort keys and three keys for buying one, five or ten copies. A display on the head shows ten bars with six raised: selling an item back to the shop pays 60 percent. A receipt comes out of the top and a crank sits on the side. Beside the till an opened chest holds the one item it gives, and nine trading cards, the set named The Nine, sit three by three in a binder page.",
+		alt: "Drawing: a shop till with notes, gems and coins in its drawer, next to an open chest and trading cards.",
 		height: 460,
 		width: 720,
 	},
@@ -75,17 +77,17 @@ export const figures = {
 		width: 883,
 	},
 	"getting-started": {
-		alt: "A waist-high ticket gate on a workbench. One card reader on the gate holds one pass card: making an account takes a single step, signing in with Steam or simply joining a server. A three-arm turnstile hangs from the gate and a plain post stands on the other side of the lane. Four floor plates lead up to the gate, one for each step of starting to play: find a server, install the content pack, set up your settings and read the rules. A new player stands on the first plate. Past the gate a tray has five compartments, one for each thing you earn by playing: a bar meter for experience points, a stack of coins for credits, a gem, one large lucky coin and a small chest for the chests you get when you level up.",
+		alt: "Drawing: a ticket gate with four steps in front of it, and a new player on the first step.",
 		height: 460,
 		width: 720,
 	},
 	help: {
-		alt: "A front desk set on a workbench. A call bell stands at the front with a player waiting before it: ring it to open a ticket and talk to the staff. Beside it a ticket spike holds five paper slips, the most tickets you can open in ten minutes. A blank form on a clipboard has three boxes: category, subject and message. At the back a sorter has nine pigeonholes, one for each group of ticket categories, and each hole holds one card per category in its group. Next to it stand three stacked trays, one for each ticket status: open, support reply and closed.",
+		alt: "Drawing: a front desk with a call bell, and a player waiting for an answer.",
 		height: 460,
 		width: 720,
 	},
 	legal: {
-		alt: "A notary's seal press on a workbench. Its lever is down and the round die on the end of the ram presses a fan of three documents, one for each legal page: the community rules, the terms of service and the privacy policy. The top sheet is the terms, with fifteen ruled lines for its fifteen sections. The two sheets under it show seven lines each, for the seven sections of the rules and of the privacy policy. A closed padlock stands on the privacy sheet. A fountain pen lies on its rest in front of the press, next to an ink bottle.",
+		alt: "Drawing: a seal press on three documents: the rules, the terms and the privacy policy.",
 		height: 460,
 		width: 720,
 	},
@@ -105,7 +107,7 @@ export const figures = {
 		width: 552,
 	},
 	progression: {
-		alt: "A stepped stand on a workbench: a stair of seven steps, one for each day of the post streak. Every step has a tray with as many gem seats as its day, one on the first step up to seven on the top step, because each day pays more than the day before. A player pawn stands on the fourth step, which is lit. The seats of the three steps behind it are empty, and the gems of the fourth step and the steps above still wait in their seats. At the foot of the stair, a tray with five card slots holds four cards: a player can hold up to five quests at once.",
+		alt: "Drawing: a stair of seven steps with more gems on every step, and a player on the fourth step.",
 		height: 460,
 		width: 720,
 	},
@@ -115,7 +117,7 @@ export const figures = {
 		width: 802,
 	},
 	rules: {
-		alt: "A judge's gavel on a workbench. Its head lies on a round sound block and its handle rests in a forked cradle, both fixed to one stand. Along the front of the stand a strip carries seven lamps, one for each place the rules apply, with the first one lit. In front stand six rule cards in a rack, one for each gamemode with rules of its own, and a stack of four rulebooks, one for each group of rules. A single player stands on a mat before the block.",
+		alt: "Drawing: a judge's gavel on its block, and a player standing in front of it.",
 		height: 460,
 		width: 720,
 	},
@@ -135,7 +137,7 @@ export const figures = {
 		width: 836,
 	},
 	servers: {
-		alt: "A server rack cabinet on a workbench. It holds eight units, one for each named section of the server list: five tall units above three slim ones. The top unit is pulled out and lit: it is the section of servers looking for players, the one you join, and its face has the three buttons found at the end of every server row. Three lamps on top stand for the three regions that always have a card at the top of the list, and three cables for the same regions run from a patch panel on the side down to floor sockets. The patch panel has twenty ports, one for each location a sponsored server can run in. Six players stand in front of the rack beside a supply crate, because supplies only appear with at least six players on a server.",
+		alt: "Drawing: a server rack with one unit pulled out, and six players in front of it.",
 		height: 460,
 		width: 720,
 	},

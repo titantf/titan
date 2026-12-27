@@ -21,9 +21,10 @@ StringMap g_PendingPurchases;   // eventId → userid (purchases this plugin is 
 static char s_sBuyEvent[MAXPLAYERS + 1][80];
 static int s_iBuyUser[MAXPLAYERS + 1];
 static float s_fBuyStarted[MAXPLAYERS + 1];
-static bool s_bBuyPatched[MAXPLAYERS + 1];   // wallet.credits lowered locally
+static bool s_bBuyPatched[MAXPLAYERS + 1];   // the wallet lowered locally
 static int s_iBuyWallet[MAXPLAYERS + 1];     // the value written
 static int s_iBuyDebit[MAXPLAYERS + 1];      // what it was lowered by
+static int s_iBuyCurrency[MAXPLAYERS + 1];   // the balance that pays (CURRENCY_*)
 
 static void Purchase_Init()
 {
@@ -34,10 +35,12 @@ static void Purchase_Init()
 }
 
 /** Optimistic local write of the wallet (the next snapshot refresh or hot patch wins). */
-void Purchase_PatchWallet(int client, int cents)
+void Purchase_PatchWallet(int client, int balance, int cur = CURRENCY_CREDITS)
 {
+	char key[16];
+	Store_CurrencyKey(cur, key, sizeof(key));
 	JSONObject wallet = new JSONObject();
-	wallet.SetInt("credits", cents);
+	wallet.SetInt(key, balance);
 	TitanAPI_PatchLocal(client, "wallet", wallet);
 	delete wallet;
 }
@@ -66,10 +69,11 @@ static bool Purchase_InFlight(int client)
 /** Refused or expired: nothing was charged, undo our debit unless a refresh already replaced it. */
 static void Purchase_Rollback(int client)
 {
-	int credits;
-	if (s_bBuyPatched[client] && Store_ReadCredits(client, credits) && credits == s_iBuyWallet[client])
+	int cur = s_iBuyCurrency[client];
+	int balance;
+	if (s_bBuyPatched[client] && Store_ReadBalance(client, cur, balance) && balance == s_iBuyWallet[client])
 	{
-		Purchase_PatchWallet(client, credits + s_iBuyDebit[client]);
+		Purchase_PatchWallet(client, balance + s_iBuyDebit[client], cur);
 	}
 	s_bBuyPatched[client] = false;
 }
@@ -92,14 +96,13 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	}
 	// The live wallet refuses at once what the server would refuse (INSUFFICIENT_FUNDS).
 	// A snapshot read from the local cache may be old: then only the server decides.
-	int total = Store_BulkTotal(Store_UnitPrice(item), quantity);
-	int credits = 0;
+	int total = Store_ItemTotal(item, quantity);
+	int balance = 0;
 	bool live = g_bApi && TitanAPI_IsPlayerLoaded(client) && !TitanAPI_IsPlayerFromCache(client)
-		&& Store_ReadCredits(client, credits);
-	if (live && credits < total)
+		&& Store_ReadBalance(client, item.cur, balance);
+	if (live && balance < total)
 	{
-		Store_Hud(client, 2.0, "Buy no credits");
-		Titan_PrintToChat(client, "%t", "Buy no credits");
+		Store_SayNotEnough(client, item.cur);
 		Purchase_KeepItem(client, false);
 		TitanPerf_Log("buy", "cache", started);
 		return;
@@ -113,6 +116,12 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	payload.SetString("itemRef", item.id);
 	payload.SetInt("quantity", quantity);
 	payload.SetInt("expectedUnitPriceCents", Store_UnitPrice(item));
+	if (item.cur != CURRENCY_CREDITS)
+	{
+		char key[16];
+		Store_CurrencyKey(item.cur, key, sizeof(key));
+		payload.SetString("currency", key);
+	}
 	char eventId[80];
 	bool queued = TitanAPI_EmitEx(client, TITAN_EV_STORE_PURCHASE, payload, TITAN_EV_STORE_PURCHASE_FLAGS, eventId, sizeof(eventId));
 	delete payload;
@@ -126,13 +135,14 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	strcopy(s_sBuyEvent[client], sizeof(s_sBuyEvent[]), eventId);
 	s_iBuyUser[client] = GetClientUserId(client);
 	s_fBuyStarted[client] = started;
+	s_iBuyCurrency[client] = item.cur;
 	s_bBuyPatched[client] = live;
 	if (live)
 	{
 		// The wallet shows the debit now; the result settles it (or the refusal undoes it).
-		s_iBuyWallet[client] = credits - total;
+		s_iBuyWallet[client] = balance - total;
 		s_iBuyDebit[client] = total;
-		Purchase_PatchWallet(client, credits - total);
+		Purchase_PatchWallet(client, balance - total, item.cur);
 	}
 	Store_ShowLoading(client, "Buy loading");
 	Store_Hud(client, 2.0, "Buy processing");
@@ -164,7 +174,7 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 			// The server's balance after the debit (the same value its hot patch brings next).
 			if (result != null && result.HasKey("balanceCents"))
 			{
-				Purchase_PatchWallet(client, result.GetInt("balanceCents"));
+				Purchase_PatchWallet(client, result.GetInt("balanceCents"), Store_ReadCurrency(result, "currency"));
 			}
 			s_bBuyPatched[client] = false;
 		}
@@ -198,8 +208,7 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 		{
 			if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 			{
-				Store_Hud(client, 2.0, "Buy no credits");
-				Titan_PrintToChat(client, "%t", "Buy no credits");
+				Store_SayNotEnough(client, s_iBuyCurrency[client]);
 				Purchase_KeepItem(client, late);
 			}
 			else if (StrEqual(code, "PRICE_CHANGED"))

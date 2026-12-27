@@ -12,6 +12,11 @@
 #define STORE_BULK_5 5
 #define STORE_BULK_10 15
 
+/** What an item is priced in (#233); an index of the names in Store_CurrencyKey. */
+#define CURRENCY_CREDITS 0
+#define CURRENCY_GEMS 1
+#define CURRENCY_COUNT 2
+
 enum struct CatalogItem
 {
 	char id[STORE_ID_LEN];
@@ -19,7 +24,8 @@ enum struct CatalogItem
 	char name[96];
 	char type[48];
 	char func[48];
-	int price;      // base price, cents
+	int cur;        // what price is in: CURRENCY_CREDITS or _GEMS (#233)
+	int price;      // base price, cents (gems: whole ones)
 	float sale;     // 0..1
 	int slot;       // loadoutid
 	int sold;
@@ -74,10 +80,51 @@ bool Store_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
-/** Wallet credits (cents) for a logic check (enough to buy, rollback match); false when unknown. Never shown. */
-bool Store_ReadCredits(int client, int &cents)
+/** The name of a currency in the contract and in the snapshot's wallet. */
+void Store_CurrencyKey(int cur, char[] out, int maxlen)
 {
-	return g_bApi && TitanAPI_GetInt(client, "wallet.credits", cents);
+	static const char keys[][] = { "credits", "gems" };
+	strcopy(out, maxlen, keys[cur]);
+}
+
+/** The optional `cur` of a catalog item or a cart line; without it credits. */
+int Store_ReadCurrency(JSONObject json, const char[] field)
+{
+	char key[16];
+	if (json.HasKey(field) && !json.IsNull(field))
+	{
+		json.GetString(field, key, sizeof(key));
+	}
+	return StrEqual(key, "gems") ? CURRENCY_GEMS : CURRENCY_CREDITS;
+}
+
+/** One wallet balance (credits in cents) for a logic check (enough to buy, rollback match); false when unknown. Never shown. */
+bool Store_ReadBalance(int client, int cur, int &value)
+{
+	char key[16], path[32];
+	Store_CurrencyKey(cur, key, sizeof(key));
+	Format(path, sizeof(path), "wallet.%s", key);
+	return g_bApi && TitanAPI_GetInt(client, path, value);
+}
+
+/** "$12.50" or "200 gems". */
+void Store_PriceText(int client, int cur, int amount, char[] out, int maxlen)
+{
+	if (cur == CURRENCY_CREDITS)
+	{
+		Titan_FormatCredits(amount, out, maxlen);
+		return;
+	}
+	char number[24];
+	Titan_FormatNumber(amount, number, sizeof(number));
+	FormatEx(out, maxlen, "%T", amount == 1 ? "Price gem one" : "Price gem many", client, number);
+}
+
+/** Says that the balance does not cover the price. */
+void Store_SayNotEnough(int client, int cur)
+{
+	Store_Hud(client, 2.0, cur == CURRENCY_GEMS ? "Buy no gems" : "Buy no credits");
+	Titan_PrintToChat(client, "%t", cur == CURRENCY_GEMS ? "Buy no gems" : "Buy no credits");
 }
 
 /** Wallet credits (cents) from the snapshot (economy `wallet.credits`); 0 when unknown. */
@@ -124,6 +171,12 @@ int Store_BulkTotal(int unit, int quantity)
 	int discount = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	int full = unit * quantity;
 	return full / 100 * (100 - discount) + (full % 100 * (100 - discount) + 50) / 100;
+}
+
+/** What `quantity` copies cost; the bulk discount is for credits only (#233). */
+int Store_ItemTotal(const CatalogItem item, int quantity)
+{
+	return item.cur == CURRENCY_CREDITS ? Store_BulkTotal(Store_UnitPrice(item), quantity) : item.price * quantity;
 }
 
 /** "Rare Fancy Hat" with hex colour codes removed (legacy RemoveHEX). */

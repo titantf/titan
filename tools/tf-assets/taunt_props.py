@@ -46,7 +46,7 @@ SCHEMA = os.path.join("tf", "scripts", "items", "items_game.txt")
 # Of a prop that plays its own scene, before the name of each bone.
 OWN = "own_"
 CLIP = "taunt"
-TEAMS = 2
+TEAMS = (0, 1)
 TEXTURE_SIZE = 512
 # Parts that the game shows only during the taunt, by the end of the model's
 # name: the pool (1) and the duck (8) of Pool Party.

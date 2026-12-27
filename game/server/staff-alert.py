@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Tell titan staff on Discord about this game server (titantf/titan#1339).
 
-    staff-alert.py KIND MESSAGE < log lines     KIND: stacOff, stacReloaded, stacBack, gamedata
+    staff-alert.py KIND MESSAGE < log lines     KIND: stacOff, stacReloaded, stacBack, gamedata, diskFull, site
+    staff-alert.py detections < report           what the anti-cheat saw a player do, JSON (titantf/titan#2911)
 
 The alert goes to our own API (POST /server/staff-alert) with this server's API key, and the API posts it as the
-titan.tf bot, so no Discord secret is needed here. stac-watch.py and tf2-update.sh call this as root.
+titan.tf bot, so no Discord secret is needed here. stac-watch.py, tf2-update.sh and
+health-check.sh call this as root.
 When the API cannot be reached or did not send it, the staff webhook in /srv/titan/secrets/staff-webhook (root,
 600) is used if there is one: an anti-cheat alert must not wait for the website. Exit 1: nobody was told.
+KIND site (the website is down, or works again) goes to the webhook at once.
+Detections name a player, so they go to our API only (POST /server/anticheat-detections), once: exit 1 means try
+later (the same report is never counted twice), 2 that the API does not take it.
 """
-import json, os, re, sys, time, urllib.request
+import json, os, re, sys, time, urllib.error, urllib.request
 
 ENV = "/etc/titan/server.env"
 TOKEN = "/srv/titan/secrets/api-token"
@@ -32,13 +37,13 @@ def first_line(path):
         return ""
 
 
-def api_url():
+def api_url(path):
     try:
         with open(ENV) as f:
             m = re.search(r"^TITAN_API_URL=[\"']?(https://[^\s\"']+)", f.read(), re.M)
     except OSError:
         return ""
-    return m.group(1).rstrip("/") + "/server/staff-alert" if m else ""
+    return m.group(1).rstrip("/") + "/server/" + path if m else ""
 
 
 def post(url, body, headers):
@@ -51,8 +56,12 @@ def say(text):
     print(text, flush=True)    # never an address or a key
 
 
+def key():
+    return re.sub(r"[^A-Za-z0-9_-]", "", first_line(TOKEN))
+
+
 def by_api(kind, message, log, at):
-    url, token = api_url(), re.sub(r"[^A-Za-z0-9_-]", "", first_line(TOKEN))
+    url, token = api_url("staff-alert"), key()
     if not (url and token):
         return False
     body = {"at": at, "kind": kind, "log": log, "message": message}
@@ -84,12 +93,30 @@ def by_webhook(message, log):
 def send(kind, message, log=()):
     message = message[:MESSAGE_MAX]
     log = [line[-LINE_MAX:] for line in log if line.strip()][-LINES:]
-    if by_api(kind, message, log, int(time.time())):
+    if kind != "site" and by_api(kind, message, log, int(time.time())):
         return "bot"
     return "webhook" if by_webhook(message, log) else None
 
 
+def detections(report):
+    """The exit code."""
+    url, token = api_url("anticheat-detections"), key()
+    if not (url and token):
+        return 1
+    try:
+        post(url, report, {"Authorization": "Bearer " + token})
+        return 0
+    except urllib.error.HTTPError as e:
+        say(f"detections refused: {e.code}")
+        return 2 if e.code in (400, 403, 413, 422) else 1
+    except Exception as e:  # noqa: BLE001 - stac-watch.py tries again
+        say(f"detections not sent: {type(e).__name__}")
+        return 1
+
+
 def main():
+    if sys.argv[1:] == ["detections"]:
+        sys.exit(detections(json.load(sys.stdin)))
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     how = send(sys.argv[1], sys.argv[2], sys.stdin.read().splitlines())

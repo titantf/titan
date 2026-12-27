@@ -385,7 +385,7 @@ static bool Worn_Has(int client, const Tf2Item item)
 
 /* --------------------------------- Engineer ------------------------------- */
 
-static bool Worn_HasBuildings(int client)
+bool Worn_HasBuildings(int client)
 {
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "obj_*")) != -1)

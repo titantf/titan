@@ -81,6 +81,23 @@ describe("cross-server chat in titan-chat", () => {
 		);
 	});
 
+	test("a listen call that never comes back does not close the relay", () => {
+		const listen = body(relay, "void Global_Listen()");
+		expect(listen).toContain(
+			"GetEngineTime() - g_fListenAt < GLOBAL_LISTEN_LOST"
+		);
+		expect(listen).toContain("OnGlobalListen, g_iListenCall, 0,");
+		expect(body(relay, "public void OnGlobalListen(")).toContain(
+			"if (data != g_iListenCall)"
+		);
+	});
+
+	test("a player with global chat off still sees their own !gc line", () => {
+		expect(body(relay, "static void Global_Deliver(")).toContain(
+			"(i != author && (!g_Cache[i].globalChat || g_Cache[i].hideChat))"
+		);
+	});
+
 	test("the event says it is offered and leaves at the next tick", () => {
 		const log = body(say, "void Say_Log(");
 		expect(log).toContain('payload.SetBool("crossChat", crossChat);');

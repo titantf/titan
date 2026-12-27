@@ -8,6 +8,7 @@ import {
 	type HuntMine,
 	type HuntView,
 } from "@hype/contracts/hunt";
+import type { PlayerRef } from "@hype/contracts/stats";
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	PathnameContext,
@@ -20,8 +21,18 @@ import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 import { HuntPage } from "./hunt-page";
 import { HuntHand } from "./hunt-prize";
 
-const FINDER = { name: "Finder", steamId: "76561197960287930" };
+const person = (name: string, steamId: string): PlayerRef => ({
+	avatar: "",
+	flair: null,
+	name,
+	nameColor: "",
+	steamId,
+});
+const FINDER = person("Finder", "76561197960287930");
+const WINNER = person("Winner", "76561197960287931");
+const BUYER = person("Buyer", "76561197960287932");
 const LATER = "2099-01-01T00:00:00.000Z";
+const END_IN_UTC = /Jan 1, 2099, 12:00\sAM UTC/u;
 
 /** A running hunt whose first `found` cards are found. */
 function huntWith(found: number, change: Partial<HuntView> = {}): HuntView {
@@ -31,6 +42,10 @@ function huntWith(found: number, change: Partial<HuntView> = {}): HuntView {
 			foundAt: card <= found ? "2026-12-25T10:00:00.000Z" : null,
 			foundBy: card <= found ? FINDER : null,
 			foundMap: card <= found ? "cp_dustbowl" : null,
+			holder:
+				card <= found
+					? { auctionId: null, place: "inventory", player: FINDER }
+					: null,
 			image,
 			itemId: `item-${card}`,
 			name,
@@ -54,6 +69,7 @@ function huntWith(found: number, change: Partial<HuntView> = {}): HuntView {
 			name: "The Prize Hat",
 			quality: "Iconic",
 		},
+		standings: [],
 		startedAt: "2026-12-25T09:00:00.000Z",
 		state: "running",
 		theme: "cards",
@@ -149,7 +165,71 @@ describe("the hunt page", () => {
 		expect(html).toContain("The Pyro Card is out now");
 		expect(html).toContain("On a Payload map");
 		expect(html).toContain("Next clue in");
+		// The third one is there as a step, without what it says.
+		expect(html).toContain("After that");
 		expect(count(html, 'class="hunt-card" data-state="out"')).toBe(1);
+	});
+
+	test("shows who holds a card now, and who found it when they are two", () => {
+		const hunt = huntWith(2);
+		const [first, ...others] = hunt.cards;
+		if (!first) {
+			throw new Error("no first card");
+		}
+		const html = page({
+			...hunt,
+			cards: [
+				{
+					...first,
+					holder: { auctionId: null, place: "inventory", player: BUYER },
+				},
+				...others,
+			],
+		});
+		expect(count(html, "Held by")).toBe(2);
+		expect(count(html, "Found by")).toBe(1);
+		expect(count(html, `href="/u/${BUYER.steamId}"`)).toBe(1);
+		expect(count(html, `href="/u/${FINDER.steamId}"`)).toBe(2);
+	});
+
+	test("says where a card is that does not count, and links to its sale", () => {
+		const hunt = huntWith(4);
+		const places = [
+			{ auctionId: null, place: "wrapped" },
+			{ auctionId: null, place: "listing" },
+			{ auctionId: "auction-1", place: "auction" },
+		] as const;
+		const html = page({
+			...hunt,
+			cards: hunt.cards.map((card, index) => {
+				const place = places[index];
+				return place
+					? { ...card, holder: { ...place, player: FINDER } }
+					: { ...card, holder: index === 3 ? null : card.holder };
+			}),
+		});
+		expect(html).toContain("Wrapped as a present");
+		expect(html).toContain('href="/market/item-2"');
+		expect(html).toContain('href="/market/auctions/auction-1"');
+		expect(count(html, "does not count now")).toBe(3);
+		expect(html).toContain("Nobody holds it right now");
+	});
+
+	test("shows who is ahead with their cards", () => {
+		const html = page(
+			huntWith(3, {
+				standings: [
+					{ cards: [1, 3], player: BUYER },
+					{ cards: [2], player: FINDER },
+				],
+			})
+		);
+		const table = html.slice(html.indexOf('id="hunt-standings"'));
+		expect(table.indexOf("Buyer")).toBeLessThan(table.indexOf("Finder"));
+		expect(table).toContain("2 cards");
+		expect(table).toContain("1 card<");
+		expect(count(table, 'class="hunt-mini"')).toBe(3);
+		expect(page(huntWith(0))).toContain("Nobody has a card yet");
 	});
 
 	test("names the winner, and offers no claim any more", () => {
@@ -157,11 +237,13 @@ describe("the hunt page", () => {
 			huntWith(9, {
 				...OVER,
 				state: "won",
-				winner: { name: "Winner", steamId: "76561197960287931" },
+				winner: WINNER,
 				winnerCards: 9,
 			})
 		);
 		expect(html).toContain("Winner won");
+		expect(count(html, `href="/u/${WINNER.steamId}"`)).toBe(1);
+		expect(html).not.toContain("Who is ahead");
 		expect(html).not.toContain("Sign in to see");
 		expect(html).not.toContain("Ends ");
 	});
@@ -170,7 +252,7 @@ describe("the hunt page", () => {
 		const html = page(huntWith(2), { returnDays: 7 });
 		expect(html).toContain("Ends ");
 		// The server and the first draw in the browser say the same (React #418).
-		expect(html).toContain("1 Jan 2099, 00:00 UTC");
+		expect(html).toMatch(END_IN_UTC);
 		expect(html).toContain("10 minutes in 7 days goes back into play");
 		expect(page(huntWith(2))).not.toContain("goes back into play");
 	});

@@ -2,8 +2,12 @@
  * "Add to calendar" for an event page (#1059): a Google Calendar link, an
  * Outlook link and an .ics file (Apple Calendar and every other app), each
  * with the event's times in UTC so the calendar shows them in its own zone.
- * The .ics carries a reminder 30 minutes before, like the site's own.
+ * The .ics carries a reminder 30 minutes before, like the site's own. An
+ * all-day event has a day and no time: the day its page shows this viewer.
  */
+
+import { toViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
 
 const DAY_MS = 86_400_000;
 const FOLD = 73;
@@ -29,9 +33,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const utcStamp = (d: Date) =>
 	`${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 
-/** 20261221, the day as the event's start names it in UTC. */
-const utcDay = (d: Date) =>
-	`${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+/** The day an all-day event is on in `zone`, and the day after: 2026-12-21. */
+function allDaySpan(e: CalendarEvent, zone: string) {
+	const start = toViewerInput(e.startAt, zone).slice(0, 10);
+	const next = new Date(Date.parse(start) + DAY_MS);
+	return { end: next.toISOString().slice(0, 10), start };
+}
+
+/** 20261221 */
+const compact = (day: string) => day.replaceAll("-", "");
 
 function span(e: CalendarEvent): { end: Date; start: Date } {
 	const start = new Date(e.startAt);
@@ -45,10 +55,14 @@ function span(e: CalendarEvent): { end: Date; start: Date } {
 const details = (e: CalendarEvent) =>
 	[e.description.trim(), e.url].filter(Boolean).join("\n\n");
 
-export function googleCalendarUrl(e: CalendarEvent): string {
+export function googleCalendarUrl(
+	e: CalendarEvent,
+	zone = viewerZone()
+): string {
 	const { end, start } = span(e);
-	const dates = e.allDay
-		? `${utcDay(start)}/${utcDay(new Date(start.getTime() + DAY_MS))}`
+	const days = e.allDay ? allDaySpan(e, zone) : null;
+	const dates = days
+		? `${compact(days.start)}/${compact(days.end)}`
 		: `${utcStamp(start)}/${utcStamp(end)}`;
 	return `https://calendar.google.com/calendar/render?${new URLSearchParams({
 		action: "TEMPLATE",
@@ -59,17 +73,21 @@ export function googleCalendarUrl(e: CalendarEvent): string {
 	})}`;
 }
 
-export function outlookCalendarUrl(e: CalendarEvent): string {
+export function outlookCalendarUrl(
+	e: CalendarEvent,
+	zone = viewerZone()
+): string {
 	const { end, start } = span(e);
+	const days = e.allDay ? allDaySpan(e, zone) : null;
 	return `https://outlook.live.com/calendar/0/action/compose?${new URLSearchParams(
 		{
 			allday: e.allDay ? "true" : "false",
 			body: details(e),
-			enddt: end.toISOString(),
+			enddt: days?.end ?? end.toISOString(),
 			location: e.location,
 			path: "/calendar/action/compose",
 			rru: "addevent",
-			startdt: start.toISOString(),
+			startdt: days?.start ?? start.toISOString(),
 			subject: e.title,
 		}
 	)}`;
@@ -95,12 +113,17 @@ function fold(line: string): string {
 	return parts.join("\r\n");
 }
 
-export function icsFile(e: CalendarEvent, now = new Date()): string {
+export function icsFile(
+	e: CalendarEvent,
+	now = new Date(),
+	zone = viewerZone()
+): string {
 	const { end, start } = span(e);
-	const when = e.allDay
+	const days = e.allDay ? allDaySpan(e, zone) : null;
+	const when = days
 		? [
-				`DTSTART;VALUE=DATE:${utcDay(start)}`,
-				`DTEND;VALUE=DATE:${utcDay(new Date(start.getTime() + DAY_MS))}`,
+				`DTSTART;VALUE=DATE:${compact(days.start)}`,
+				`DTEND;VALUE=DATE:${compact(days.end)}`,
 			]
 		: [`DTSTART:${utcStamp(start)}`, `DTEND:${utcStamp(end)}`];
 	const lines = [

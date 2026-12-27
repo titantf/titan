@@ -24,13 +24,16 @@ export interface PetSpecies {
 	size: Readonly<PetSizeLimits>;
 	/** The skin it normally has, a real skin number of the model. */
 	skin: number;
-	/** How many skins the model has: 0 to `skins` - 1. */
+	/** The model's own numbers of its skins, where they are not 0 to `skins` - 1. */
+	skinNumbers?: readonly number[];
+	/** How many skins it has. */
 	skins: number;
 }
 
 function parseRow(row: string): PetSpecies {
-	const [id, name = "", colour, skin, skins, favourite, min, max] =
+	const [id, name = "", colour, skin, skins = "", favourite, min, max] =
 		row.split("|");
+	const [count, numbers] = skins.split(":");
 	return {
 		colourable: colour === "1",
 		favourite: favourite as PetFoodKey,
@@ -41,7 +44,8 @@ function parseRow(row: string): PetSpecies {
 			min: Number(min ?? PET_SIZE_LIMITS.min),
 		},
 		skin: Number(skin),
-		skins: Number(skins),
+		skinNumbers: numbers?.split(" ").map(Number),
+		skins: Number(count),
 	};
 }
 
@@ -62,8 +66,15 @@ export const EGG_SPECIES: readonly PetSpecies[] = [
 export const petSpecies = (id: number): PetSpecies | null =>
 	PET_SPECIES.get(id) ?? null;
 
-/** Every real skin number of a species, its normal one first. */
-export function petSkins(species: PetSpecies): number[] {
+/**
+ * The skins of a species as pets.cfg counts them (from 0), its normal one
+ * first. An owned pet keeps its place in this list, so it never changes.
+ */
+export function petBreeds(species: PetSpecies): number[] {
 	const others = Array.from({ length: species.skins }, (_, skin) => skin);
 	return [species.skin, ...others.filter((skin) => skin !== species.skin)];
 }
+
+/** The same list with the model's own skin numbers, which the game is sent. */
+export const petSkins = (species: PetSpecies): number[] =>
+	petBreeds(species).map((breed) => species.skinNumbers?.[breed] ?? breed);

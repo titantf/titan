@@ -8,6 +8,7 @@ import type { LedgerItem } from "@hype/contracts/ledger";
 import type { LedgerCheck, LedgerCheckRun } from "@hype/contracts/ledger-check";
 import type { CursorPage } from "@hype/contracts/pagination";
 import {
+	LedgerCheckRunModel,
 	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
@@ -27,7 +28,9 @@ process.env.JOBS_ENABLED = "false";
 const { call, json } = await import("./hub-test-app");
 const { onError } = await import("../../lib/http");
 const { ledgerAdminRoutes } = await import("../admin/ledger");
-const { checkLine } = await import("../../services/commerce/ledger-check");
+const { checkLine, runLedgerCheck } = await import(
+	"../../services/commerce/ledger-check"
+);
 const { openingsForPage } = await import(
 	"../../services/commerce/ledger-opening"
 );
@@ -334,6 +337,28 @@ describe("balance check routes", () => {
 			await staff("/ledger-check", boss)
 		).json()) as LedgerCheckRun;
 		expect(latest).toEqual(run);
+	});
+
+	test("a run that is stopped halfway keeps the last full result (#2597)", async () => {
+		await seed(await makeUser());
+		await seed(await makeUser());
+		await runLedgerCheck();
+		const full = await LedgerCheckRunModel.find().lean();
+		expect(full).toHaveLength(1);
+		// Stopped when it takes its second balance.
+		const stop = new AbortController();
+		const look = stop.signal.throwIfAborted.bind(stop.signal);
+		let looks = 0;
+		stop.signal.throwIfAborted = () => {
+			looks += 1;
+			if (looks === 2) {
+				stop.abort(new Error("time is up"));
+			}
+			look();
+		};
+		await expect(runLedgerCheck(stop.signal)).rejects.toThrow("time is up");
+		expect(looks).toBe(2);
+		expect(await LedgerCheckRunModel.find().lean()).toEqual(full);
 	});
 });
 

@@ -61,6 +61,8 @@ export interface ServerBudgets {
 	creditsSpentCents: number;
 	/** Gems granted. */
 	gemsOut: number;
+	/** Gems players paid for store items (#233). */
+	gemsSpent: number;
 	/** Inventory rows destroyed (consumed, used, sold, deleted). */
 	itemsDestroyed: number;
 	/** Items granted. */
@@ -99,6 +101,7 @@ export const BUDGET_FIELD_TEXT: Readonly<
 		money: true,
 	},
 	gemsOut: { label: "gems given to players", money: false },
+	gemsSpent: { label: "gems players spent in the store", money: false },
 	itemsDestroyed: {
 		label: "items used up, sold or deleted",
 		money: false,
@@ -132,11 +135,13 @@ export const BUDGET_WARN_FRACTION = 0.8;
  * cost `DEAREST_ORDER_CENTS`), so a leaked server key is noticed here: above
  * the busiest real hour on any server ($1,700,472.91, 22 Dec 2026). Credits
  * given out: $40,000, twice the busiest real hour ($19,999.04, 24 Dec 2026,
- * #1945). A level at or above `BUDGET_WARN_FRACTION` of a server's own limit
+ * #1945). Gems spent: 50,000, worth $15,000 at the site's gem rate (#233).
+ * A level at or above `BUDGET_WARN_FRACTION` of a server's own limit
  * is not used: that server gets the normal warning, which pages nobody.
  */
 export const BUDGET_UNUSUAL: Readonly<Partial<ServerBudgets>> = {
 	creditsOutCents: 4_000_000,
+	gemsSpent: 50_000,
 	storeSpentCents: 200_000_000,
 };
 
@@ -150,6 +155,7 @@ const COMMUNITY_BUDGETS: ServerBudgets = {
 	creditsOutCents: 200_000,
 	creditsSpentCents: 0,
 	gemsOut: 2000,
+	gemsSpent: 0,
 	itemsDestroyed: 0,
 	itemsOut: 200,
 	levelUps: 200,
@@ -167,6 +173,7 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 	dev: {
 		...COMMUNITY_BUDGETS,
 		creditsSpentCents: 200_000,
+		gemsSpent: 2000,
 		itemsDestroyed: 200,
 		p2pTransfersCents: 200_000,
 		storeSpentCents: 200_000,
@@ -183,8 +190,14 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 		// Fees and casino stakes; store orders have `storeSpentCents`.
 		creditsSpentCents: 250_000_000,
 		gemsOut: 20_000,
+		// Store items priced in gems (#233). Staff hear of unusual spending at
+		// a tenth of it (`BUDGET_UNUSUAL`).
+		gemsSpent: 500_000,
 		itemsDestroyed: 5000,
-		itemsOut: 2000,
+		// Sized to fit `levelUps` (#2978): in the busiest real hours a level paid
+		// 1.0 to 1.15 items, so 2,000 levels are about 2,300. At 2,000, HK MvM
+		// x1000 held rewards back in normal play on 24 and 25 Dec 2026.
+		itemsOut: 3000,
 		levelUps: 2000,
 		luckycoinsOut: 20_000,
 		newUsers: 60,

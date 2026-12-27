@@ -148,8 +148,6 @@ void Acts_Start(int client, int pet, int type)
 	int acts = Copy_Acts(client, type);
 	g_Act[client].check = now + (acts & ACT_MINI ? 0.8 : ACT_CHECK); // the owner's cosmetics come just after a spawn
 	g_Act[client].next = now + GetRandomFloat(12.0, 20.0);
-	if (g_Pet[type].body > 0)
-		SetEntProp(pet, Prop_Send, "m_nBody", g_Pet[type].body);
 	if (acts & ACT_MINI)
 	{
 		char model[PLATFORM_MAX_PATH];
@@ -185,11 +183,11 @@ void Acts_Wear(int client, int pet, const char[] model)
 	Hats_Move(client, pet); // its head may be another attachment
 }
 
-void Acts_Sound(int entity, const char[] sound, float volume, int pitch = SNDPITCH_NORMAL)
+void Acts_Sound(int client, int entity, const char[] sound, float volume, int pitch = SNDPITCH_NORMAL)
 {
 	float pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
-	EmitAmbientSound(sound, pos, entity, _, _, volume, pitch);
+	PetSound(client, sound, pos, entity, volume, pitch);
 }
 
 /** After each move of a pet that is seen. */
@@ -247,12 +245,12 @@ bool Acts_Clear(const float from[3], const float to[3])
 	return clear;
 }
 
-void Acts_Puff(int entity, const char[] effect)
+void Acts_Puff(int client, int entity, const char[] effect)
 {
 	float pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += 15.0;
-	ParticleAt(effect, pos);
+	ParticleAt(effect, pos, client);
 }
 
 /** One line per map: a pet has done its act to the end on this server. */
@@ -276,9 +274,11 @@ void Acts_Kill(int client)
 	GetAngleVectors(ang, ahead, NULL_VECTOR, NULL_VECTOR);
 	ScaleVector(ahead, 12.0);
 	AddVectors(pos, ahead, pos);
-	Acts_Sound(pet, ACT_PHOTO, 0.35);
+	Acts_Sound(client, pet, ACT_PHOTO, 0.35);
 	if (g_FlashSprite <= 0)
 		return;
 	TE_SetupGlowSprite(pos, g_FlashSprite, 0.2, 0.7, 200);
-	TE_SendToAllInRange(pos, RangeType_Visibility);
+	int viewers[MAXPLAYERS + 1];
+	int count = Pet_Viewers(client, viewers);
+	TE_Send(viewers, count);
 }

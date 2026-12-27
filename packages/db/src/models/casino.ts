@@ -190,6 +190,10 @@ const lotterySchema = new Schema(
 		itemCount: { default: 0, type: Number },
 		/** Set once every player's lucky coins were reset after this draw (legacy UPDATE user SET luckycoins = 0). */
 		luckyCoinsResetAt: { type: Date },
+		/** When that reset began: a later try leaves the coins earned since then. */
+		luckyCoinsResetStartedAt: { type: Date },
+		/** Set when the games gave their coins back but a wallet still has to be reset. */
+		luckyCoinsReturnedAt: { type: Date },
 		number: { required: true, type: Number }, // id
 		pot: { default: 0, min: 0, type: Number }, // sum ($ → cents): value of pooled items
 		/** Lottery the items rolled over into when nobody bought a ticket. */

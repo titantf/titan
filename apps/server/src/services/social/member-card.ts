@@ -12,6 +12,7 @@ import { UserModel } from "@hype/db";
 import { memberTotal, titan3ActivityAt } from "@hype/db/lib/member-numbers";
 
 import { isPlusActive, USER_BADGE_LABELS, userBadge } from "../core/user-cards";
+import { isUndercover } from "./badge-choices";
 import { loadProfileDoc } from "./profiles";
 
 export async function memberCardOf(
@@ -29,7 +30,12 @@ export async function memberCardOf(
 		typeof user?.titan3Number === "number" && firstAt
 			? user.titan3Number
 			: null;
-	const badge = userBadge(user?.role, isPlusActive(profile.plusUntil));
+	// The card is the same for every viewer, so undercover staff (#1242) have no
+	// staff role on it.
+	const badge = userBadge(
+		isUndercover(profile) ? null : user?.role,
+		isPlusActive(profile.plusUntil)
+	);
 	const hidden = Boolean(profile.settings?.privateProfile);
 	return {
 		finish: number === null ? null : memberFinish(number),

@@ -11,8 +11,13 @@ import {
 	LotteryModel,
 	LotteryTicketModel,
 	mongoose,
+	ProfileModel,
 } from "@hype/db";
+import { credit } from "@hype/db/lib/wallet";
 
+import { job as drawLotteryJob } from "../../jobs/draw-lottery";
+import { runJob } from "../../jobs/runner";
+import { warnedBy } from "../../testing/warned";
 import { createCoinflip } from "../coinflip/coinflips";
 import { depositToJackpot, ensureCurrentRound } from "../coinflip/jackpot";
 import { giveTestTradeBan } from "../commerce/testing/trade-standing";
@@ -300,5 +305,92 @@ describe("draw", () => {
 		expect((await profileOf(player.id))?.luckycoins).toBe(0);
 		expect(await CoinflipModel.countDocuments({ ended: false })).toBe(0);
 		expect((await JackpotModel.findOne({ round }).lean())?.coins).toBe(0);
+	});
+
+	/** A drawn lottery whose lucky coins still have to be reset. */
+	const drawnLottery = async (startedAt?: Date) => {
+		const { _id } = await ensureOpenLottery();
+		await LotteryModel.updateOne(
+			{ _id },
+			{
+				$set: {
+					status: "drawn",
+					...(startedAt && { luckyCoinsResetStartedAt: startedAt }),
+				},
+			}
+		);
+		return _id;
+	};
+	const earn = (user: { userId: mongoose.Types.ObjectId }, coins: number) =>
+		credit(user.userId, "luckycoins", coins, { reason: "test.earned" });
+	const coinsOf = async (user: { id: string }) =>
+		(await profileOf(user.id))?.luckycoins;
+
+	test("a reset that was cut off leaves the coins earned since it began", async () => {
+		const emptied = await makeUser();
+		const waiting = await makeUser({ luckycoins: 50 });
+		const host = await makeUser({ luckycoins: 40 });
+		await drawnLottery(new Date(Date.now() - 60_000));
+		await earn(emptied, 10);
+		await earn(waiting, 5);
+		// Old coins in a game, and new coins in a game: both come back first.
+		await createCoinflip(host, 1, 40);
+		await createCoinflip(emptied, 1, 10);
+
+		const first = await drawDueLotteries();
+		expect(first.resetFailures).toBe(0);
+		expect(await coinsOf(emptied)).toBe(10);
+		expect(await coinsOf(waiting)).toBe(5);
+		expect(await coinsOf(host)).toBe(0);
+
+		const second = await drawDueLotteries();
+		expect(second.resetProfiles).toBe(0);
+		expect(await coinsOf(emptied)).toBe(10);
+	});
+
+	test("a wallet that fails is tried again alone: no new coins taken, no games ended", async () => {
+		const player = await makeUser({ luckycoins: 30 });
+		const broken = await makeUser({ luckycoins: 1 });
+		// Half a coin cannot be booked, so this wallet fails.
+		const setBroken = (luckycoins: number) =>
+			ProfileModel.collection.updateOne(
+				{ userId: broken.userId },
+				{ $set: { luckycoins } }
+			);
+		await setBroken(1.5);
+		const lotteryId = await drawnLottery();
+		const { events, result: first } = await warnedBy(
+			"casino.lucky_coin_reset_failed",
+			() => drawDueLotteries()
+		);
+		expect(first.resetFailures).toBe(1);
+		// The reason is in the log.
+		expect(events).toMatchObject([{ error: { message: expect.any(String) } }]);
+		expect(await coinsOf(player)).toBe(0);
+
+		await earn(player, 20);
+		await createCoinflip(player, 1, 5);
+		const second = await drawDueLotteries();
+		expect(second).toMatchObject({ resetFailures: 1, resetProfiles: 0 });
+		expect(await coinsOf(player)).toBe(15);
+		expect(await CoinflipModel.countDocuments({ ended: false })).toBe(1);
+
+		// The job tells staff.
+		const told = await warnedBy("job.alert", () =>
+			runJob(drawLotteryJob, "manual")
+		);
+		expect(told.result).toMatchObject({ result: { failed: 1 }, status: "ok" });
+		expect(told.events).toMatchObject([
+			{ data: { failed: 1 }, job: "draw-lottery", kind: "part-failed" },
+		]);
+
+		await setBroken(3);
+		const third = await drawDueLotteries();
+		expect(third).toMatchObject({ resetFailures: 0, resetProfiles: 1 });
+		expect(await coinsOf(broken)).toBe(0);
+		expect(await coinsOf(player)).toBe(15);
+		expect(
+			(await LotteryModel.findById(lotteryId).lean())?.luckyCoinsResetAt
+		).toBeTruthy();
 	});
 });

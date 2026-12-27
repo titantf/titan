@@ -18,6 +18,9 @@
 /* The giant weapon the hands and sounds are set for (reference). */
 static int s_iCarried[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 
+/* The kept weapon of each slot whose powers are in the server log already (RobotWeaponItem.copy). */
+static int s_iPowersLogged[MAXPLAYERS + 1][ROBOTLOADOUT_SLOTS];
+
 /** The weapon with its stats in the player's slot, with full ammo; -1 if it could not be made. */
 int RobotWeapons_Equip(int client, const RobotWeaponItem item)
 {
@@ -131,6 +134,21 @@ void RobotWeapons_LoseAll()
 /* --------------------- giant weapons and robot powers --------------------- */
 
 /**
+ * The first time a Mythic or Exotic weapon from the player's inventory is in
+ * their hands (#2929): the server log gets what it gives, once per weapon.
+ */
+static bool Carry_IsNew(int client, const RobotWeaponItem item)
+{
+	if (item.copy == 0 || item.tier == TitanWeaponTier_Base || item.slot < 0 || item.slot >= ROBOTLOADOUT_SLOTS
+		|| s_iPowersLogged[client][item.slot] == item.copy)
+	{
+		return false;
+	}
+	s_iPowersLogged[client][item.slot] = item.copy;
+	return true;
+}
+
+/**
  * The custom weapon in the player's hands is a giant's: the hands grow and the
  * giant sounds play. A Mythic or Exotic one: its robot's powers are on.
  * `picked`: just taken, so the server log gets its lines.
@@ -140,7 +158,8 @@ void Carry_Update(int client, bool picked)
 	int which = RobotWeapons_Out(client);
 	RobotWeaponItem item;
 	int weapon = which == -1 ? -1 : RobotWeapons_Get(client, which, item);
-	TitanPowers_Carry(client, weapon, item.tier, item.robot, item.title, picked);
+	bool log = picked || (weapon != -1 && Carry_IsNew(client, item));
+	TitanPowers_Carry(client, weapon, item.tier, item.robot, item.title, log);
 	if (weapon == -1 || item.scale <= 1.0 || (!picked && EntRefToEntIndex(s_iCarried[client]) == weapon))
 	{
 		return;

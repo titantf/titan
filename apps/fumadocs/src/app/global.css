@@ -3,6 +3,7 @@
 @import "fumadocs-ui/css/preset.css";
 @import "fumadocs-openapi/css/preset.css";
 @import "../../../../packages/ui/src/styles/springs.css";
+@import "./a11y.css";
 
 /*
  * Titan docs: the site's own tokens (packages/ui/src/styles/globals.css), so a

@@ -36,6 +36,10 @@ impl AppError {
             Self::Busy(job) => format!("Still busy with {job}. Wait for it to finish, then try again."),
             Self::NotFound(text) => or_plain(text, "That isn't there any more."),
             Self::InUse { path, .. } => format!("{} is in use. Close TF2 and try again.", file_name(path)),
+            Self::NoAccess { path, .. } => format!(
+                "The launcher isn't allowed to change the folder {}. Give your account full access to it, then try again.",
+                file_name(path)
+            ),
             Self::GameRunning => "TF2 is running. Close it and try again.".into(),
             Self::Io(e) => match file_problem(e) {
                 Some(why) => why.into(),
@@ -168,6 +172,12 @@ mod tests {
         let source = std::io::Error::from(ErrorKind::PermissionDenied);
         let in_use = AppError::InUse { path: "C:\\tf\\custom\\hud.vpk".into(), source };
         assert_eq!(in_use.friendly(), "hud.vpk is in use. Close TF2 and try again.");
+        let source = std::io::Error::from(ErrorKind::PermissionDenied);
+        let closed = AppError::NoAccess { path: "D:\\Games\\tf\\custom".into(), source };
+        assert_eq!(
+            closed.friendly(),
+            "The launcher isn't allowed to change the folder custom. Give your account full access to it, then try again."
+        );
         let full = AppError::DiskSpace { needed: 3 * 1024 * 1024 * 1024 / 2, available: 10 * 1024 * 1024 };
         assert_eq!(full.friendly(), "Not enough space on the drive. This needs 1.5 GB and 10 MB is free.");
     }

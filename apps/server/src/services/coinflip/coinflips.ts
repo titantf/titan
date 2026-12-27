@@ -119,7 +119,7 @@ async function announceResult(
 	const base = {
 		category: "casino" as const,
 		createdAt: now,
-		payload: { coinflip: cf.number, href: `/casino/coinflips/${cf.number}` },
+		payload: { coinflip: cf.number, href: `/arcade/coinflips/${cf.number}` },
 		title: `Coinflip #${cf.number}`,
 	};
 	const amount = coinsText(coins);
@@ -385,7 +385,7 @@ export async function cancelOpenFlips(
 								category: "casino",
 								createdAt: now,
 								message,
-								payload: { coinflip: number, href: "/casino/coinflips" },
+								payload: { coinflip: number, href: "/arcade/coinflips" },
 								recipientId: hostId,
 								title: `Coinflip #${number}`,
 								type: "coinflip.returned",

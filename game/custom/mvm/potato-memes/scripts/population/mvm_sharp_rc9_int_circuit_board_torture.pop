@@ -2103,7 +2103,7 @@ WaveSchedule
 					Health			3000
 					ItemAttributes
 					{
-						ItemName 		"Upgradeable TF_WEAPON_ROCKETLAUNCHER"
+						ItemName 		"TF_WEAPON_ROCKETLAUNCHER"
 						"damage bonus"	0.69
 					}
 				}

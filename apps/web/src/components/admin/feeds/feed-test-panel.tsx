@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@hype/ui/lib/utils";
 import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -55,7 +54,7 @@ function PreviewPost({
 	index: number;
 }) {
 	return (
-		<li className={cn("flex gap-3", item.seen && "opacity-60")}>
+		<li className="flex gap-3">
 			<BotAvatar bot={bot} />
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center justify-between gap-2">

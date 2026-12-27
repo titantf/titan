@@ -189,4 +189,21 @@ describe("emote approval (#529)", () => {
 		await deleteEmote(player, id, { now });
 		expect(await EmoteModel.countDocuments({})).toBe(0);
 	});
+
+	test("staff deleting someone else's emote is one row in the staff log", async () => {
+		const [player, mod] = [actor(), actor("mod")];
+		const moderator = { moderator: true };
+		await deleteEmote(player, (await add(player, "mine")).id);
+		await deleteEmote(mod, (await add(mod, "staffs")).id, moderator);
+		expect(await ServerLogModel.countDocuments({})).toBe(0);
+
+		await deleteEmote(mod, (await add(player, "rude")).id, moderator);
+		const rows = await ServerLogModel.find({}).lean();
+		expect(rows).toHaveLength(1);
+		expect(String(rows[0]?.actorId)).toBe(mod.userId);
+		expect(rows[0]?.undo).toBeUndefined();
+		expect(rows[0]?.message).toContain(
+			`deleted the emote :rude: (https://x/rude.png) of ${player.steamId}`
+		);
+	});
 });

@@ -35,6 +35,8 @@ export interface EconomyHolder {
 	balance: number;
 	country: string;
 	name: string;
+	/** Empty for an account that is gone. */
+	steamId: string;
 	userId: string;
 }
 

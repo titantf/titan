@@ -61,6 +61,17 @@ export function santaSteps(
 	];
 }
 
+/** What became of the viewer's own gift once it reached its recipient. */
+export function givenText({ outgoing, recipient }: SantaViewer): string {
+	const name = recipient?.name;
+	if (outgoing?.autoDelivered) {
+		return name
+			? `Your gift was delivered to ${name}.`
+			: "Your gift was delivered.";
+	}
+	return name ? `${name} opened your gift.` : "Your gift was opened.";
+}
+
 /** "You opened your gift." plus, once it happened, that the viewer's own gift was opened. */
 function openedLine(viewer: SantaViewer): string {
 	if (viewer.outgoing?.state !== "opened") {
@@ -104,9 +115,7 @@ function viewerCard(
 			? `You are matched. Gifts open on ${opens}.`
 			: "Your gift is in. Waiting for a match.";
 		if (out.state === "opened") {
-			line = viewer.recipient
-				? `${viewer.recipient.name} opened your gift.`
-				: "Your gift was opened.";
+			line = givenText(viewer);
 		}
 		return {
 			action: { href: SANTA_HREF, label: "See your gift" },

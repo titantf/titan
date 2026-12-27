@@ -9,6 +9,8 @@ import {
 	tf2Tone,
 } from "@/components/holiday/tf2-lights";
 import { useSnowSetting } from "@/hooks/use-seasonal-theme";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /*
  * The Christmas Season's dressing: a pine garland with bows and bulbs, a
@@ -29,6 +31,7 @@ function seeded(seed: number) {
 }
 
 const W = 1200;
+const SWAG = 300;
 const ANCHORS = [0, 300, 600, 900, 1200];
 const TOP = 12;
 const SAG = 74;
@@ -43,34 +46,37 @@ function swagPoint(a: number, b: number, t: number): [number, number] {
 
 const NEEDLE_SHADES = ["#0c3a27", "#145a3b", "#1d7049", "#2a8a5a"] as const;
 
-/** The needles, one path per shade; the snow lying on top; the bulbs. */
+/**
+ * The needles of one swag, one path per shade, and the snow lying on top: the
+ * four swags show the same drawing, every second one mirrored, so the page
+ * carries it once and not four times (#1459). The bulbs of all four.
+ */
 const GARLAND = (() => {
 	const rnd = seeded(20_261_201);
 	const needles: string[][] = NEEDLE_SHADES.map(() => []);
 	let snow = "";
 	const bulbs: { x: number; y: number; drop: number }[] = [];
-	for (const [s, a] of ANCHORS.slice(0, -1).entries()) {
-		const b = ANCHORS[s + 1] ?? W;
-		const steps = 64;
-		for (let i = 0; i <= steps; i += 1) {
-			const [x, y] = swagPoint(a, b, i / steps);
-			for (let k = 0; k < 5; k += 1) {
-				const shade = Math.floor(rnd() * NEEDLE_SHADES.length);
-				const angle = rnd() * Math.PI * 2;
-				const len = 7 + rnd() * 8;
-				const ox = (rnd() - 0.5) * 6;
-				const oy = (rnd() - 0.5) * 6;
-				needles[shade]?.push(
-					`M${(x + ox).toFixed(1)} ${(y + oy).toFixed(1)}l${(Math.cos(angle) * len).toFixed(1)} ${(Math.sin(angle) * len * 0.8).toFixed(1)}`
-				);
-			}
-			if (i % 2 === 0 && rnd() > 0.25) {
-				const w = 4 + rnd() * 9;
-				snow += `M${(x - w / 2).toFixed(1)} ${(y - 6 - rnd() * 2).toFixed(1)}h${w.toFixed(1)}`;
-			}
+	const steps = 64;
+	for (let i = 0; i <= steps; i += 1) {
+		const [x, y] = swagPoint(0, SWAG, i / steps);
+		for (let k = 0; k < 5; k += 1) {
+			const shade = Math.floor(rnd() * NEEDLE_SHADES.length);
+			const angle = rnd() * Math.PI * 2;
+			const len = 7 + rnd() * 8;
+			const ox = (rnd() - 0.5) * 6;
+			const oy = (rnd() - 0.5) * 6;
+			needles[shade]?.push(
+				`M${(x + ox).toFixed(1)} ${(y + oy).toFixed(1)}l${(Math.cos(angle) * len).toFixed(1)} ${(Math.sin(angle) * len * 0.8).toFixed(1)}`
+			);
 		}
+		if (i % 2 === 0 && rnd() > 0.25) {
+			const w = 4 + rnd() * 9;
+			snow += `M${(x - w / 2).toFixed(1)} ${(y - 6 - rnd() * 2).toFixed(1)}h${w.toFixed(1)}`;
+		}
+	}
+	for (const a of ANCHORS.slice(0, -1)) {
 		for (const t of [0.22, 0.5, 0.78]) {
-			const [x, y] = swagPoint(a, b, t);
+			const [x, y] = swagPoint(a, a + SWAG, t);
 			bulbs.push({
 				drop: 7 + rnd() * 6,
 				x,
@@ -112,19 +118,32 @@ export function XmasGarland({ className }: { className?: string }) {
 					);
 				})}
 			</g>
-			<g fill="none" strokeLinecap="round" strokeWidth="2.4">
-				{GARLAND.needles.map((d, i) => (
-					<path d={d} key={NEEDLE_SHADES[i]} stroke={NEEDLE_SHADES[i]} />
-				))}
-			</g>
-			<path
-				className="xmas-garland-snow"
-				d={GARLAND.snow}
-				fill="none"
-				stroke="#f7fbff"
-				strokeLinecap="round"
-				strokeWidth="4.5"
-			/>
+			<defs>
+				<g fill="none" id={`${uid}-swag`} strokeLinecap="round">
+					<g strokeWidth="2.4">
+						{GARLAND.needles.map((d, i) => (
+							<path d={d} key={NEEDLE_SHADES[i]} stroke={NEEDLE_SHADES[i]} />
+						))}
+					</g>
+					<path
+						className="xmas-garland-snow"
+						d={GARLAND.snow}
+						stroke="#f7fbff"
+						strokeWidth="4.5"
+					/>
+				</g>
+			</defs>
+			{ANCHORS.slice(0, -1).map((a, i) => (
+				<use
+					href={`#${uid}-swag`}
+					key={a}
+					transform={
+						i % 2 === 0
+							? `translate(${a} 0)`
+							: `translate(${a + SWAG} 0) scale(-1 1)`
+					}
+				/>
+			))}
 			{/* Festivizer bulbs on short drops, their tips where they were */}
 			{GARLAND.bulbs.map((b, i) => (
 				<g key={`${b.x.toFixed(0)}`}>

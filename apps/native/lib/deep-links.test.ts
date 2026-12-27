@@ -25,6 +25,14 @@ describe("resolveLink — push urls from the server", () => {
 		// Pushes already on a phone keep the address they were sent with.
 		["/trading?view=sent", "/trades"],
 		[`/trading/${ID}`, `/trades/${ID}`],
+		// trade notifications name the offer after the # (#2467)
+		[`/trading#trade-${ID}`, `/trades/${ID}`],
+		[`/trading/history#trade-${ID}`, `/trades/${ID}`],
+		[`${SITE}/trading#trade-${ID}`, `/trades/${ID}`],
+		["/trading#trade-nope", "/trades"],
+		[`/inventory/me?inspect=${ID}`, `/inventory/${ID}`],
+		["/inventory/me", "/inventory"],
+		[`/market/${ID}`, `/market/item/${ID}`],
 		["/casino/giveaways/42", "/giveaways/42"],
 		["/casino/giveaways", "/giveaways"],
 		["/casino/lottery?round=17", "/lottery"],
@@ -33,6 +41,8 @@ describe("resolveLink — push urls from the server", () => {
 		["/arcade/lottery/history", "/lottery"],
 		[`/events/${ID}`, `/events/${ID}`],
 		[`/servers/${ID}`, `/servers/${ID}`],
+		// Overcharge Storm notice (services/storms/notices.ts)
+		["/servers", "/servers"],
 		["/notifications", "/notifications"],
 		["/leaderboards", "/leaderboards"],
 		["/leaderboards/career", "/leaderboards"],
@@ -56,6 +66,27 @@ describe("resolveLink — push urls from the server", () => {
 		expect(resolveLink(url, SITE)).toEqual(app(path));
 	});
 
+	test("a part of the Play page the app does not have opens on the website", () => {
+		// "Enough players" (services/servers/interested/places.ts joinHref)
+		for (const target of [
+			"mode:mvm-x1000",
+			"mission:mvm_decoy/adv_ambush",
+			`server:${ID}`,
+		]) {
+			const path = `/servers?join=${encodeURIComponent(target)}`;
+			expect(resolveLink(path, SITE)).toEqual({ path, type: "web" });
+		}
+		// party notices (services/servers/party/notices.ts PARTY_HREF)
+		expect(resolveLink("/servers#party", SITE)).toEqual({
+			path: "/servers#party",
+			type: "web",
+		});
+		expect(resolveLink("/servers?playlist=mvm-x1000", SITE)).toEqual({
+			path: "/servers?playlist=mvm-x1000",
+			type: "web",
+		});
+	});
+
 	test("pages without an app screen open on the website", () => {
 		expect(resolveLink("/tickets/12", SITE)).toEqual({
 			path: "/tickets/12",
@@ -63,6 +94,10 @@ describe("resolveLink — push urls from the server", () => {
 		});
 		expect(resolveLink("/u/76561198000000000?tab=comments", SITE)).toEqual({
 			path: "/u/76561198000000000?tab=comments",
+			type: "web",
+		});
+		expect(resolveLink(`/activity/${ID}#comment-${CID}`, SITE)).toEqual({
+			path: `/activity/${ID}#comment-${CID}`,
 			type: "web",
 		});
 	});

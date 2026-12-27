@@ -11,7 +11,10 @@ export default function NewCalendarPostPage() {
 	return (
 		<PageContainer className="max-w-3xl">
 			<PageHeader description="Admins only." title="New calendar post" />
-			<RequireSignIn callbackURL="/calendar/new">
+			<RequireSignIn
+				callbackURL="/calendar/new"
+				description="Sign in with a staff account to write a calendar post."
+			>
 				<CalendarForm />
 			</RequireSignIn>
 		</PageContainer>

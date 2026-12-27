@@ -87,6 +87,7 @@ curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/S
 sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
 mkdir -p $SM/logs $SM/data $TF/custom
 echo "$(date +%s) smug" >$SM/data/titan-used-smugdance.txt # danced here lately: else the dance waits for the next map
+for name in skin_tail skin_0_{1..9} skin_1_{1..9} skin_3_{1..9}; do echo "$(date +%s) $name"; done >$SM/data/titan-used-taunts.txt # and worn here lately
 (G=$ROOT/game; tf2_install() { install "$@"; }; . "$ROOT/game/server/setup-golden.sh") || die "no Golden skin"
 cp -r $TAIL/models $TAIL/materials $TF/
 chown -R tf2:tf2 $TF/addons $TF/custom $TF/models $TF/materials

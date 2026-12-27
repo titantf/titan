@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PET_BABY_DAYS } from "@hype/contracts/pets/age";
+import { petOneIn } from "@hype/contracts/pets/boards";
 import {
 	PET_BRED_UNUSUAL_PCT,
 	PET_BREEDING_AT_ONCE,
@@ -32,6 +33,7 @@ import {
 import { PET_EGG_POOLS } from "@hype/contracts/pets/egg-pools";
 import { PET_EGG_KEYS, PET_EGG_RARITY } from "@hype/contracts/pets/eggs";
 import { PET_FEMALE_PCT } from "@hype/contracts/pets/gender";
+import { PET_COLOURS } from "@hype/contracts/pets/gene-looks";
 import {
 	PET_MOODS,
 	PET_RARITIES,
@@ -58,7 +60,9 @@ import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
 import { PET_PERK_NAMES, petPercent } from "@hype/contracts/pets/words";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 
-import { PET_ITEMS } from "./services/inventory/pet-items";
+import { PET_WEEK } from "./services/challenges/pet-week-pack";
+import { PET_WEEK_EVENT } from "./services/events/seasonal-seed";
+import { FOUND_EGGS, PET_ITEMS } from "./services/inventory/pet-items";
 import { PET_TITLE_ITEMS } from "./services/inventory/pet-title-items";
 
 const page = readFileSync(
@@ -88,7 +92,8 @@ const FINDS: Record<EggSource, string> = {
 	container: "Search a trash bag or a cardboard box",
 	legendDefeat: "Get loot for a defeated Legend",
 	legendRobot: "Get loot from a Legend robot",
-	mission: "Finish an MvM or Machine Attacks mission",
+	mission:
+		"Finish an MvM or Machine Attacks mission that pays a [rating bonus](/docs/getting-started/levels#mvm-mission-ratings)",
 	play: `Play on a team, every ${EGG_PLAY_MINUTES} minutes`,
 	specialRobot: "Pick up the weapon of a giant robot",
 };
@@ -230,6 +235,50 @@ describe("the pets docs quote the rules", () => {
 			const { how, text } = PET_EARNED_TITLES[key];
 			expect(page).toContain(row(text, how));
 		}
+	});
+
+	test("the pet book has a place for every kind", () => {
+		expect(page).toContain(row("Species", EGG_SPECIES.length));
+		expect(page).toContain(row("Rarities", PET_RARITIES.length));
+		expect(page).toContain(row("Colours", PET_COLOURS.filter(Boolean).length));
+		expect(page).toContain(row("Unusual effects", UNUSUAL_PET_EFFECTS.length));
+	});
+
+	test("the odds on the Rarest board", () => {
+		const odds = (unusual: boolean) =>
+			`1 in ${petOneIn("Mythic", unusual).toLocaleString("en-US")}`;
+		expect(page).toContain(
+			`a Mythic pet is **${odds(false)}** and a Mythic\nUnusual pet **${odds(true)}**`
+		);
+	});
+
+	test("the goals of Pet Week", () => {
+		for (const { description, name } of PET_WEEK.challenges) {
+			expect(page).toContain(row(name, description.slice(0, -1)));
+		}
+	});
+
+	test("the dates of Pet Week, here and on the events page", () => {
+		const { endsAt, startsAt } = PET_WEEK_EVENT;
+		expect(PET_WEEK.unlockAt).toEqual(startsAt);
+		expect(PET_WEEK.expiresAt).toEqual(endsAt);
+		for (const at of [startsAt, endsAt]) {
+			expect(page).toContain(
+				`**${at.getUTCDate()} January ${at.getUTCFullYear()} at ${at.getUTCHours()}:00 UTC**`
+			);
+		}
+	});
+
+	test("the rewards of Pet Week", () => {
+		const items = [...PET_ITEMS, ...FOUND_EGGS];
+		const nameOf = (id?: number) =>
+			items.find(({ legacyId }) => legacyId === id)?.name;
+		const [xp, gems, treat] = PET_WEEK.rewards ?? [];
+		expect(page).toContain(
+			`**${xp?.quantity.toLocaleString("en-US")} XP**, **${gems?.quantity} Gems** and **${treat?.quantity} ${nameOf(treat?.itemLegacyId)}**`
+		);
+		const [egg] = PET_WEEK.challenges[0]?.rewards ?? [];
+		expect(page).toContain(`gives you a **${nameOf(egg?.itemLegacyId)}**`);
 	});
 
 	test("names", () => {

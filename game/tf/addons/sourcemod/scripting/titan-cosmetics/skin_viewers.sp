@@ -229,12 +229,13 @@ public Action Hook_SkinStand(int entity, int viewer)
 	return s_bDisguise[client] && !Titan_SeesDisguise(GetClientTeam(client), GetClientTeam(viewer)) ? Plugin_Handled : Plugin_Continue;
 }
 
-/** The skin itself, only while there is a stand-in for it. The Fox Tail always: the body under it is there. */
+/** The skin itself, only while there is a stand-in for it. The Fox Tail always, a Spy's copy too: the body under it is there. */
 public Action Hook_SkinFiles(int entity, int viewer)
 {
 	Effects_SetFlags(entity);
 	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	bool leftOut = client >= 1 && client <= MaxClients && s_bLeftOut[client];
+	bool over = client >= 1 && client <= MaxClients && EntRefToEntIndex(s_iOver[client]) == entity;
+	bool leftOut = over ? s_bLeftOut[client] : SkinTail_LeftOut();
 	return viewer >= 1 && viewer <= MaxClients && !SkinViewers_Has(viewer, leftOut) ? Plugin_Handled : Plugin_Continue;
 }
 
@@ -252,7 +253,7 @@ void SkinViewers_Remove(int client)
 	int skin = EntRefToEntIndex(s_iOver[client]), stand = EntRefToEntIndex(s_iStand[client]);
 	s_iOver[client] = INVALID_ENT_REFERENCE;
 	s_iStand[client] = INVALID_ENT_REFERENCE;
-	s_bLeftOut[client] = false; // a Fox Tail put on next is offered to everyone
+	s_bLeftOut[client] = false;
 	if (skin > MaxClients && IsValidEntity(skin))
 	{
 		SDKUnhook(skin, SDKHook_SetTransmit, Hook_SkinFiles);
@@ -293,8 +294,8 @@ void SkinViewers_CreateNatives()
 }
 
 /**
- * For another plugin whose model of ours can't differ per viewer (titan-mvm/charge-gold.sp). Only a player whose game
- * answered: one who is joining has not seen anything yet.
+ * For another plugin whose model of ours can't differ per viewer and is in the downloads table. Only a player whose
+ * game answered: one who is joining has not seen anything yet.
  */
 public any Native_SkinLacksFiles(Handle plugin, int params)
 {

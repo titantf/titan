@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@hype/ui/components/badge";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { TableRow } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +12,7 @@ import {
 	IN_PLACE,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
+import { FilterChip } from "@/components/site/filter-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
@@ -190,15 +190,13 @@ export function TradeCasesTab() {
 			) : null}
 			<div className="flex flex-wrap items-center gap-2">
 				{VIEWS.map((v) => (
-					<Button
-						aria-pressed={v.value === view}
+					<FilterChip
 						key={v.value}
 						onClick={() => set({ view: v.value })}
-						size="sm"
-						variant={v.value === view ? "default" : "outline"}
+						pressed={v.value === view}
 					>
 						{v.label}
-					</Button>
+					</FilterChip>
 				))}
 				<span className="text-muted-foreground text-sm">{hint}</span>
 			</div>

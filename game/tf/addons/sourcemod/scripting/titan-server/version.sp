@@ -5,7 +5,8 @@
 // old check stays: `GET /version` (v1 alias of /api/servers/game/version)
 // every 60 s. Decisions wait until 60 s after the map start, as the old timer
 // did, so a build that is not installed yet cannot reload the map in a loop.
-// A newer *required* build reloads the map after 5 s; a newer optional build
+// A newer *required* build reloads the map after 5 s, but never during an MvM run: there it waits for
+// the next map change or for an empty server; a newer optional build
 // reloads an empty server after 30 s (also when the last player leaves),
 // otherwise it is applied at the next map change. Either reload waits until a
 // new titan-server.smx is on disk (a pinned server keeps its older release, so
@@ -41,6 +42,8 @@ static char s_sVersionAheadOf[32];
 // (a reload that installed new plugin files starts fresh), so a reload that changed nothing is not
 // repeated: without this an empty server reloads its map every minute or two forever.
 static char s_sVersionReloadedFor[32];
+// The required build that waits for an MvM run: said once.
+static char s_sVersionHeldFor[32];
 // Change time of this plugin's own .smx when it loaded. A server pinned to an older release
 // (plugin-pull) keeps the same file, so a reload for a newer published build would install
 // nothing and only change the map; reloads wait until a new file is on disk.
@@ -78,18 +81,18 @@ void Version_OnBootstrap()
 	}
 }
 
-/** The last player leaving lets a pending optional build install. */
+/** The last player leaving lets a pending build install. */
 void Version_OnClientDisconnect(int client)
 {
 	if (IsFakeClient(client) || !s_bVersionSettled || s_hVersionRestart != null || !g_bVersionKnown
-		|| s_bVersionRequired || Version_Compare() <= 0 || !Version_MayReload())
+		|| Version_Compare() <= 0 || !Version_MayReload())
 	{
 		return;
 	}
 	// The leaving player still counts as connected here.
 	if (Server_CountConnectedHumans() <= 1)
 	{
-		LogMessage("The server is empty: installing the optional server patch (%s -> %s) in 30 seconds..", TITAN_VERSION, g_sVersionGlobal);
+		LogMessage("The server is empty: installing the server patch (%s -> %s) in 30 seconds..", TITAN_VERSION, g_sVersionGlobal);
 		s_hVersionRestart = CreateTimer(30.0, Timer_VersionRestartMap, false, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
@@ -334,6 +337,13 @@ static bool Version_ReadSection()
 	return true;
 }
 
+/** Players are in an MvM run, which a reload of the map would end. */
+static bool Version_RunHolds()
+{
+	bool wave;
+	return Server_CountConnectedHumans() > 0 && Tf2Update_InRun(wave);
+}
+
 /** Act on the published build (once per map while a reload is pending). */
 static void Version_Evaluate()
 {
@@ -378,6 +388,16 @@ static void Version_Evaluate()
 		{
 			LogMessage("A newer server build is published (%s -> %s). Not reloading the map: a reload for it already ran and changed nothing.", TITAN_VERSION, g_sVersionGlobal);
 		}
+	}
+	else if (s_bVersionRequired && Version_RunHolds())
+	{
+		if (StrEqual(s_sVersionHeldFor, g_sVersionGlobal))
+		{
+			return;
+		}
+		strcopy(s_sVersionHeldFor, sizeof(s_sVersionHeldFor), g_sVersionGlobal);
+		PrintToChatAll("\x07FF4040A mandatory server patch has been released (%s -> %s). It loads after your mission, at the next map change.", TITAN_VERSION, g_sVersionGlobal);
+		LogMessage("A mandatory server patch has been released (%s -> %s). An MvM run is on: it loads at the next map change.", TITAN_VERSION, g_sVersionGlobal);
 	}
 	else if (s_bVersionRequired)
 	{

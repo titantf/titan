@@ -262,7 +262,10 @@ export function MissionTimesTable({
 	);
 }
 
-/** Runs from before the ranked rules, fastest first, without a rank. */
+/**
+ * Runs from before the ranked rules, fastest first, without a rank. A row opens
+ * its run.
+ */
 export function MissionOlderTable({
 	caption,
 	rows,
@@ -274,7 +277,13 @@ export function MissionOlderTable({
 	const columns: Column<MissionOlderRun>[] = [
 		{
 			align: "right",
-			cell: (r) => <TimeCell completedAt={r.completedAt} seconds={r.seconds} />,
+			cell: (r) => (
+				<TimeCell
+					completedAt={r.completedAt}
+					href={missionRunHref(r.id)}
+					seconds={r.seconds}
+				/>
+			),
 			className: "w-px max-sm:[&:is(td)]:align-top",
 			header: "Time",
 			id: "time",
@@ -295,7 +304,8 @@ export function MissionOlderTable({
 			defaultSort={{ desc: false, id: "time" }}
 			name="mission-times-older"
 			noun="teams"
-			rowKey={(r) => r.players.map((player) => player.steamId).join()}
+			rowHref={(r) => missionRunHref(r.id)}
+			rowKey={(r) => r.id}
 			rows={rows}
 		/>
 	);

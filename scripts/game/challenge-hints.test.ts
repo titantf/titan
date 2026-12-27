@@ -39,6 +39,16 @@ test("the New Year show looks through that whole list (#1684)", () => {
 	expect(max).toBe(define("CHALLENGES_MAX"));
 });
 
+test("a contract that ended on a running map says Ended, not a time below zero", () => {
+	const line = between(globals, "void Challenges_TimeLine", "\n}\n");
+	const left = line.indexOf("else if (slot.expiresAt > now)");
+	const ended = line.indexOf("else if (slot.expiresAt > 0)");
+	expect(left).toBeGreaterThan(0);
+	expect(ended).toBeGreaterThan(left);
+	expect(line.slice(left, ended)).toContain('"\\nEnds in %s"');
+	expect(line.slice(ended)).toContain('"\\nEnded"');
+});
+
 describe("challenge progress hints", () => {
 	test("wait 30 s per challenge, with a step every tenth of the goal", () => {
 		expect(define("CHALLENGE_HINT_GAP")).toBe("30.0");

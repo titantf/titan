@@ -2,10 +2,18 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import type { ComponentProps } from "react";
-import { type ColorValue, Pressable, View } from "react-native";
+import {
+	type ColorValue,
+	Platform,
+	Pressable,
+	useWindowDimensions,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import { tabBarHeight } from "@/lib/tab-bar";
 
 // A crash in the tab layout itself (each tab screen has its own boundary).
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
@@ -46,6 +54,8 @@ export default function TabLayout() {
 	const background = useThemeColor("background");
 	const muted = useThemeColor("muted");
 	const border = useThemeColor("border");
+	const insets = useSafeAreaInsets();
+	const { fontScale } = useWindowDimensions();
 
 	return (
 		<Tabs
@@ -58,7 +68,14 @@ export default function TabLayout() {
 				sceneStyle: { backgroundColor: background },
 				tabBarActiveTintColor: foreground,
 				tabBarInactiveTintColor: muted,
-				tabBarStyle: { backgroundColor: background, borderTopColor: border },
+				tabBarStyle: {
+					backgroundColor: background,
+					borderTopColor: border,
+					// iOS keeps the tab names at one size; on Android they grow.
+					...(Platform.OS === "android" && fontScale > 1
+						? { height: tabBarHeight(insets.bottom, fontScale) }
+						: {}),
+				},
 			}}
 		>
 			<Tabs.Screen

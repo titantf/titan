@@ -53,6 +53,13 @@ describe("a round", () => {
 		).toHaveLength(16);
 	});
 
+	test("everybody on one side, as on Slender Fortress: nothing", () => {
+		const played = players(RED, 12);
+		for (const winner of ["red", "blu"] as const) {
+			expect(roundResults({ played, seconds: SECONDS, winner })).toEqual([]);
+		}
+	});
+
 	test("the same player twice is one player", () => {
 		const blu = players(BLU, 3);
 		expect(

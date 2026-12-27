@@ -393,14 +393,6 @@ export const GAME_MODE_LIST = [
 		sets: "combat support engineer objective movement round worldboss event",
 	},
 	{
-		id: "uberupgrades",
-		law: "",
-		maps: "",
-		name: "Uberupgrades",
-		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
-	},
-	{
 		id: "warioware",
 		law: "",
 		maps: "warioware_redux_",

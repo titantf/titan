@@ -1,9 +1,9 @@
 // Work package: chat
 //
-// Chat, emotes, LFG, weddings/couples.
+// Chat, emotes, weddings/couples.
 //
-// Legacy tables: chat, emote, emote_favourite, lfg, lfg_tag,
-// weddings_marriages, weddings_proposals. Legacy unix INT timestamps become
+// Legacy tables: chat, emote, emote_favourite, weddings_marriages,
+// weddings_proposals. Legacy unix INT timestamps become
 // `Date`; legacy Steam3 steamids become SteamID64 strings (`steamId`) plus an
 // ObjectId user ref where the row belongs to a site user.
 import { type InferSchemaType, Schema } from "mongoose";
@@ -80,6 +80,12 @@ const chatMessageSchema = new Schema(
 		 * game servers as it is; the website shows `message`.
 		 */
 		styled: { type: String },
+		/**
+		 * Team chat of a game server (new; titantf/titan#2805): staff read it,
+		 * no public chat shows it. Missing on every other line and on team lines
+		 * from before it was stored.
+		 */
+		teamOnly: { type: Boolean },
 		/** Author's site user, when known (game-server rows may predate a site account). */
 		userId: { ref: "User", type: ObjectId },
 		/** Sent from the website (legacy `web`). */
@@ -317,33 +323,6 @@ export const EmoteFavouriteModel = defineModel(
 export type EmoteFavourite = InferSchemaType<typeof emoteFavouriteSchema>;
 
 /* -------------------------------------------------------------------------- */
-/* LfgParty — legacy `lfg` + `lfg_tag` (tags embedded).                        */
-/* -------------------------------------------------------------------------- */
-const lfgPartySchema = new Schema(
-	{
-		...legacyField, // id
-		createdAt: { default: Date.now, required: true, type: Date }, // date
-		description: { default: "", type: String }, // description (plain text)
-		leaderId: { ref: "User", required: true, type: ObjectId }, // steamid → user
-		/** Players needed, 2–32. */
-		players: { default: 5, max: 32, min: 2, required: true, type: Number }, // players
-		steamId: { required: true, type: String }, // steamid (leader, SteamID64)
-		/** Legacy `lfg_tag` rows (party_id → this party). */
-		tags: { default: [], type: [String] },
-		title: { required: true, trim: true, type: String }, // title
-		voice: { default: false, type: Boolean }, // voice
-	},
-	{ collection: "lfg_parties", versionKey: false }
-);
-lfgPartySchema.plugin(legacyPlugin);
-// Parties are listed for 6 h (chat LFG_VISIBLE_MS); purge a day after creation.
-lfgPartySchema.index({ createdAt: -1 }, { expireAfterSeconds: 86_400 });
-lfgPartySchema.index({ leaderId: 1, createdAt: -1 });
-
-export const LfgPartyModel = defineModel("LfgParty", lfgPartySchema);
-export type LfgParty = InferSchemaType<typeof lfgPartySchema>;
-
-/* -------------------------------------------------------------------------- */
 /* Marriage — legacy `weddings_marriages`. The only source of truth of the     */
 /* built-in weddings (#764): titan-chat's game events social.propose/accept/   */
 /* divorce and the `couple:*` counters (services/chat/weddings.ts), read by    */
@@ -445,30 +424,6 @@ export const chatLegacyTableMap: Record<string, LegacyTableEntry> = {
 		},
 		model: "EmoteFavourite",
 		refs: { emote: "Emote", steamid: "User" },
-	},
-	lfg: {
-		collection: "lfg_parties",
-		fields: {
-			date: "createdAt", // unix ts → Date
-			description: "description",
-			id: "legacyId",
-			players: "players", // clamp to 2..32
-			steamid: "steamId", // Steam3 → SteamID64; also resolved to leaderId
-			title: "title",
-			voice: "voice", // tinyint → boolean
-		},
-		model: "LfgParty",
-		refs: { steamid: "User" },
-	},
-	lfg_tag: {
-		collection: "lfg_parties",
-		embedIn: { model: "LfgParty", parentKey: "party_id", path: "tags" },
-		fields: {
-			party_id: null, // embedded: selects the LfgParty whose legacyId = party_id
-			tag: "tags", // pushed into LfgParty.tags
-		},
-		model: "LfgParty",
-		refs: { party_id: "LfgParty" },
 	},
 	weddings_marriages: {
 		collection: "marriages",

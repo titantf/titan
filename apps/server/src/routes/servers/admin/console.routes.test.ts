@@ -181,6 +181,21 @@ describe("who may use it", () => {
 	});
 });
 
+describe("the names", () => {
+	test("the registry's name comes first, as on the other staff pages", async () => {
+		await GameServerModel.updateOne(
+			{ _id: serverId },
+			{ $set: { alias: "titan.tf HK 2 | MvM" } }
+		);
+		const { servers } = (await (
+			await list(staff.root)
+		).json()) as ConsoleServerList;
+		const nameOf = (id: string) => servers.find((row) => row.id === id)?.name;
+		expect(nameOf(serverId)).toBe("titan.tf HK 2 | MvM");
+		expect(nameOf(otherId)).toBe("10.8.2.2:27015");
+	});
+});
+
 describe("commands", () => {
 	test("are queued, logged and shown with who sent them", async () => {
 		const res = await send(staff.admin, "status");

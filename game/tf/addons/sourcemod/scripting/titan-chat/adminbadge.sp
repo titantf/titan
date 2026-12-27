@@ -162,13 +162,17 @@ public Action AdminBadge_Command(int client, int args)
 			continue;
 		}
 		AdminBadge_Format(target, true, badge, sizeof(badge));
+		if (GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
+		{
+			strcopy(badge, sizeof(badge), badge[7]); // a console prints the colour code as it is
+		}
 		Titan_CleanClientName(target, player, sizeof(player));
-		ReplyToCommand(client, "%s %s%s", CHAT_TAG, badge, player);
+		ReplyToCommand(client, "%s%s%s", TITAN_TAG_PLAIN, badge, player);
 		shown++;
 	}
 	if (shown == 0)
 	{
-		ReplyToCommand(client, "%s No staff with an admin rank is in game.", CHAT_TAG);
+		ReplyToCommand(client, "%sNo staff with an admin rank is in game.", TITAN_TAG_PLAIN);
 	}
 	return Plugin_Handled;
 }

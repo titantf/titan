@@ -56,6 +56,7 @@ export const serverBoostListSchema = z.object({
 const boostServer = z.object({
 	id: z.string(),
 	name: z.string(),
+	online: z.boolean(),
 	region: z.string(),
 });
 

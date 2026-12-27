@@ -18,10 +18,12 @@ html[data-season="christmas"],
 
 @layer components {
 	/* A strip four badges wide moves under the rim, so only a couple of the
-	   2026 colours show at once. */
+	   2026 colours show at once. In steps, four a second (each under a pixel on
+	   a badge): a moving part of an SVG makes the browser lay the page out
+	   again on every frame. */
 	.level-badge-drift {
 		transform-box: fill-box;
-		animation: level-badge-drift 24s linear infinite alternate;
+		animation: level-badge-drift 24s steps(96) infinite alternate;
 	}
 	@keyframes level-badge-drift {
 		to {

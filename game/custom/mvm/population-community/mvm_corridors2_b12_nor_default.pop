@@ -256,7 +256,7 @@ population
 					Scale	1.5
 					Class	Sniper
 					Skill	Normal
-					WeaponRestrictions	SecondaryOnly
+					WeaponRestrictions	PrimaryOnly
 					Tag	"bot_giant"
 					Item	"the sydney sleeper"
 					Item	"the toowoomba tunic"

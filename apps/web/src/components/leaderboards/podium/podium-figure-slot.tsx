@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PodiumFigureMode, PodiumRank } from "./podium-model";
+import "@/podium.css";
 
 export { type PodiumFigureMode, podiumFigureMode } from "./podium-model";
 

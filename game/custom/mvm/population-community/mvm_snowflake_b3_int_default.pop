@@ -237,7 +237,7 @@ population
 				{
 					ClassIcon	pyro
 					Health	175
-					Name	Soldier
+					Name	Pyro
 					Class	Pyro
 					Skill	Normal
 					Item	"festive flamethrower 2011"

@@ -6,12 +6,23 @@ import {
 	checkSources,
 	NEWS_FAILING_AFTER,
 } from "../services/discord-feeds/sources";
+import {
+	getServersConfig,
+	isDiscordWebhookUrl,
+} from "../services/servers/discord";
 import { defineJob, type Job } from "./types";
 
 export const discordFeedRetryJob = defineJob({
 	name: "discord-feed-retry",
+	partFailed:
+		"Some posts for our Discord channels were not sent. They are not tried again.",
 	async run(ctx) {
-		const result = await retryPosts({ signal: ctx.signal });
+		// The webhook for calls for players is on the servers settings page.
+		const { seedWebhookUrl: seeds } = await getServersConfig();
+		const result = await retryPosts({
+			signal: ctx.signal,
+			webhooks: isDiscordWebhookUrl(seeds) ? { seeds } : {},
+		});
 		if (result.sent + result.queued + result.failed + result.cutOff > 0) {
 			ctx.log("retried", { ...result });
 		}

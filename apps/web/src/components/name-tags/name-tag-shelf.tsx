@@ -4,6 +4,7 @@
 // prices, right in the picker that asks for one.
 import { formatFlairCredits } from "@hype/contracts/flair-catalog";
 import { tagFromItem } from "@hype/contracts/name-tags";
+import { shopAmountText } from "@hype/contracts/shop-currency";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -50,7 +51,11 @@ export function SaleTile({
 	return (
 		<ChoiceTile
 			name={tagFromItem({ ...item, function: item.effect }).text}
-			note={formatFlairCredits(item.salePrice)}
+			note={
+				item.currency
+					? shopAmountText(item.currency, item.salePrice)
+					: formatFlairCredits(item.salePrice)
+			}
 			onClick={() => onOpen(item.id)}
 			quality={item.quality}
 		>

@@ -35,6 +35,7 @@ public Action OnLogAction(Handle source, Identity ident, int client, int target,
 	{
 		return Plugin_Continue;
 	}
+	Comms_OnStaffAction(client, target);
 	char name[MAX_NAME_LENGTH], targetSteamId[32], text[1024];
 	strcopy(text, sizeof(text), message);
 	IpBans_Redact(text, sizeof(text));

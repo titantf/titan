@@ -89,9 +89,6 @@ export function emoteLimitFor(input: {
 /** Emotes can be deleted by their creator within this window (legacy 3600 s). */
 export const EMOTE_DELETE_WINDOW_MS = 3_600_000;
 
-/** LFG parties are listed for 6 hours (legacy `now - date < 21600`). */
-export const LFG_VISIBLE_MS = 21_600_000;
-
 /** Legacy chat_post strips literal "\n" sequences; we also normalise whitespace. */
 export const normaliseChatMessage = (message: string): string =>
 	message

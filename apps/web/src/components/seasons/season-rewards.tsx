@@ -9,13 +9,26 @@ import {
 	seasonRewardTier,
 } from "@hype/contracts/season-rewards";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
+import {
+	CheckIcon,
+	ClockIcon,
+	type LucideIcon,
+	MapPinIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { type PlaceMark, placeMark } from "@/components/seasons/reward-place";
 import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
 import { formatNumberFull } from "@/lib/format";
+
+/** The mark on the viewer's tier. Only a paid one gets the tick and green. */
+const PLACE_MARK: Record<PlaceMark, { Icon: LucideIcon; text: string }> = {
+	final: { Icon: ClockIcon, text: "Your final place" },
+	now: { Icon: MapPinIcon, text: "Your place now" },
+	paid: { Icon: CheckIcon, text: "Paid to you" },
+};
 
 const places = (t: SeasonRewardTier) =>
 	t.from === t.to
@@ -151,9 +164,7 @@ export function SeasonRewards({
 	signedIn: boolean;
 }) {
 	const frozen = season.status === "frozen";
-	const yours = paid ? seasonRewardTier(paid.rank) : null;
-	const live = !frozen && mine ? seasonRewardTier(mine.rank) : null;
-	const highlight = yours ?? live;
+	const place = placeMark(season, mine, paid);
 	let intro: ReactNode = `When Season ${season.number} ends, the final top 100 of the global board are paid once, by place, and keep a rank badge with their exact place. Tied players share the place and its reward.`;
 	if (frozen) {
 		intro = season.rewardsPaidAt ? (
@@ -177,12 +188,12 @@ export function SeasonRewards({
 			{signedIn ? <YourPlace mine={mine} paid={paid} season={season} /> : null}
 			<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{SEASON_REWARD_TIERS.map((t) => {
-					const mineHere = highlight === t;
+					const mark = place?.tier === t ? PLACE_MARK[place.mark] : null;
 					return (
 						<li
 							className={cn(
-								"flex items-center gap-3 rounded-xl bg-card p-3",
-								mineHere && "ring-1 ring-primary"
+								"flex items-center gap-3 rounded-xl p-3",
+								mark ? "bg-muted" : "bg-card"
 							)}
 							key={t.from}
 						>
@@ -203,10 +214,15 @@ export function SeasonRewards({
 									) : null}
 									{chestText(t.chests)}
 								</p>
-								{mineHere ? (
-									<p className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
-										<CheckIcon aria-hidden="true" className="size-3" />
-										{paid ? "Paid to you" : "Your place now"}
+								{mark ? (
+									<p
+										className={cn(
+											"inline-flex items-center gap-1 font-semibold text-xs",
+											paid && "text-emerald-700 dark:text-emerald-400"
+										)}
+									>
+										<mark.Icon aria-hidden="true" className="size-3" />
+										{mark.text}
 									</p>
 								) : null}
 							</div>

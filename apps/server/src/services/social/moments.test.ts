@@ -223,7 +223,7 @@ describe("headlines", () => {
 		expect(read("coinflip_win", { coins: 1800, number: 7, wins: 1 })).toEqual([
 			"Ana won 1,800 Lucky Coins in a coinflip",
 			"Coinflip #7.",
-			"/casino/coinflips/7",
+			"/arcade/coinflips/7",
 		]);
 		expect(
 			read("jackpot_win", { chance: 8, coins: 6400, round: 9, wins: 1 })[0]
@@ -234,7 +234,7 @@ describe("headlines", () => {
 		).toEqual([
 			"Ana won a $182.40 coinflip",
 			"Coinflip #7.",
-			"/casino/coinflips/7",
+			"/arcade/coinflips/7",
 		]);
 		expect(
 			read("jackpot_win", {
@@ -246,7 +246,7 @@ describe("headlines", () => {
 		).toEqual([
 			"Ana won the $640 jackpot",
 			"Round #1,207. The chance to win was 8.31%.",
-			"/casino/jackpot/history#round-1207",
+			"/arcade/jackpot/history#round-1207",
 		]);
 	});
 

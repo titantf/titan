@@ -8,6 +8,7 @@ import { isTfClass } from "@/lib/class-avatar";
 import { PlayerFace } from "./player-faces";
 import type { LivePlayer } from "./types";
 import { flagEmoji, titleCase } from "./utils";
+import "@/servers-list.css";
 
 const TEAMS = [
 	{ key: "red", label: "RED" },

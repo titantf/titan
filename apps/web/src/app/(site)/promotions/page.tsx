@@ -12,7 +12,11 @@ export const metadata: Metadata = {
 
 export default function PromotionsPage() {
 	return (
-		<RequireSignIn callbackURL="/promotions" title="Promotions">
+		<RequireSignIn
+			callbackURL="/promotions"
+			description="Sign in with Steam to use a promo code."
+			title="Promotions"
+		>
 			<PromotionsView />
 		</RequireSignIn>
 	);

@@ -24,6 +24,7 @@ on:
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
+      - game/scripts/compile-randomizer.sh
       - game/scripts/compile-rtd.sh
       - game/scripts/compile-sf2.sh
       - game/scripts/event_types.py
@@ -80,7 +81,7 @@ jobs:
           echo "::notice::titan $version.$GITHUB_RUN_NUMBER"
   plugins:
     needs: version
-    uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@97a65f4506e4530a81f53ea6bc5b98afc51ccc1a # main
+    uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@fb7e77c465f7b3b123cd18d0845681bdf8414a11 # main
     permissions:
       contents: write
       id-token: write

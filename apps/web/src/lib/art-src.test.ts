@@ -16,6 +16,8 @@ import {
 	mapSrc,
 	originalUrl,
 	parseArtPath,
+	uploadSrc,
+	wallTitleSrc,
 	widestOf,
 } from "@/lib/art-src";
 
@@ -161,9 +163,9 @@ describe("the site's own large pictures (#1459)", () => {
 			...readdirSync(join(root, "art/cards"), { recursive: true })
 				.map((file) => `art/cards/${String(file).replaceAll("\\", "/")}`)
 				.filter((file) => file.endsWith(".png")),
-			...readdirSync(join(root, "legends/seven")).map(
-				(file) => `legends/seven/${file}`
-			),
+			...readdirSync(join(root, "legends/seven"))
+				.filter((file) => file.endsWith(".webp"))
+				.map((file) => `legends/seven/${file}`),
 		];
 		expect(files.length).toBeGreaterThan(7);
 		for (const file of files) {
@@ -339,6 +341,49 @@ describe("parseArtPath", () => {
 		];
 		for (const parts of no) {
 			expect(parseArtPath(parts)).toBeNull();
+		}
+	});
+
+	test("an uploaded picture has one copy, 1024 wide (#1459)", () => {
+		const file = "ff5ec824cd71dc0e7a57a08d1a334bec.webp";
+		const small = `/img/v1/1024/media/uploads/${file}.webp`;
+		expect(uploadSrc(`https://media.titan.tf/uploads/${file}`)).toBe(small);
+		expect(parseArtPath(small.split("/").slice(2))).toEqual({
+			path: ["media", "uploads", file],
+			width: 1024,
+		});
+		expect(
+			parseArtPath(["v1", "512", "media", "uploads", `${file}.webp`])
+		).toBeNull();
+		for (const url of [
+			`https://media.titan.tf/uploads/${file.replace("webp", "gif")}`,
+			`https://media.titan.tf/uploads/a/${file}`,
+			`https://media.titan.tf/uploads/${file}?v=2`,
+			`https://example.com/uploads/${file}`,
+			null,
+		]) {
+			expect(uploadSrc(url)).toBeNull();
+		}
+	});
+
+	test("the pictures behind a wall's title have one copy, 1024 wide (#2617)", () => {
+		const montage = "https://media.titan.tf/gallery/weare/montage.webp";
+		const small = "/img/v1/1024/media/gallery/weare/montage.webp.webp";
+		expect(wallTitleSrc(montage)).toBe(small);
+		expect(parseArtPath(small.split("/").slice(2))).toEqual({
+			path: ["media", "gallery", "weare", "montage.webp"],
+			width: 1024,
+		});
+		for (const parts of [
+			["512", "media", "gallery", "weare", "montage.webp.webp"],
+			["1024", "media", "gallery", "weare", "960", "e4b4d11b2cb9.webp.webp"],
+			["1024", "media", "gallery", "maps", "montage.webp.webp"],
+			["1024", "images", "gallery", "weare", "montage.webp.webp"],
+		]) {
+			expect(parseArtPath(["v1", ...parts])).toBeNull();
+		}
+		for (const url of [`${montage}?v=2`, "/gallery/weare/montage.webp", null]) {
+			expect(wallTitleSrc(url)).toBeNull();
 		}
 	});
 

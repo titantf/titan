@@ -16,6 +16,12 @@ export const MISSION_POOL_CHANGED = {
 	description: "Somebody saved this pool after `revision` was read",
 	status: 409,
 };
+/** The same code: the page loads the pool again for both. */
+export const MISSION_POOL_PLACES_CHANGED = {
+	code: MISSION_POOL_CHANGED.code,
+	description: "The pool no longer plays at the places in `was`",
+	status: 409,
+};
 export const MISSION_POOL_IN_USE = {
 	code: "MISSION_POOL_IN_USE",
 	description: "The pool still plays on a server, a template or everywhere",

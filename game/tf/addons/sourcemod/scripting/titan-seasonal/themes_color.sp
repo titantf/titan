@@ -2,9 +2,9 @@
 // themes.sp. A color_correction entity over the whole map with one of six colour
 // files, two at once for some themes: those of "[TF2] Themes" by J-Factor (GPL v3),
 // where dusk is a darker one of ours and night is our own. Players fetch the files
-// (about half a megabyte, once) from our
-// download server; the server itself does not need them. A game without a file
-// keeps its colours.
+// of the theme a map starts with from our download server (#1690); the server itself
+// does not need them. A game without a file keeps its colours, as when a theme is
+// put on later.
 //
 // Black stays black. Night and dusk pull down the bright parts most: white is a dim
 // blue or red there, so no wall in the sun is left, and what was dark already (players,
@@ -39,10 +39,16 @@ void ThemeColor_OnMapStart()
 		s_iColorRef[i] = INVALID_ENT_REFERENCE;
 		s_iColorSelf[i] = INVALID_ENT_REFERENCE;
 	}
-	char path[PLATFORM_MAX_PATH];
-	for (int i = 0; i < sizeof(g_sThemeColorFiles); i++)
+}
+
+/** Map start: only the files of the theme this map starts with, every file makes a first join longer (#1690). */
+void ThemeColor_Offer(ThemeId theme)
+{
+	char files[THEME_COLOR_MOST][16], path[PLATFORM_MAX_PATH];
+	int count = Theme_ColorFiles(theme, files);
+	for (int i = 0; i < count; i++)
 	{
-		ThemeColor_Path(g_sThemeColorFiles[i], path, sizeof(path));
+		ThemeColor_Path(files[i], path, sizeof(path));
 		AddFileToDownloadsTable(path);
 	}
 }

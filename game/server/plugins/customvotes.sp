@@ -8,6 +8,9 @@
 
 #include <sourcemod>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#include <titan/afk>
+#define REQUIRE_PLUGIN
 
 #define CONFIG "configs/customvotes.cfg"
 #define VOTE_SECONDS 30
@@ -111,6 +114,7 @@ public Action Command_VoteMenu(int client, int args)
 {
 	if (client < 1)
 	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Votes);
@@ -187,6 +191,7 @@ void StartVote(int client, int index)
 	{
 		return;
 	}
+	TitanAfk_Touch(client);
 	if (IsVoteInProgress())
 	{
 		PrintToChat(client, "%s%t", TITAN_TAG, "Vote in Progress");
@@ -253,6 +258,10 @@ public int Menu_YesNo(Menu menu, MenuAction action, int param1, int param2)
 	else if (action == MenuAction_VoteCancel)
 	{
 		g_iCurrent = -1;
+		if (param1 == VoteCancel_NoVotes)
+		{
+			Say(vote, vote.fail, 0, false);
+		}
 	}
 	else if (action == MenuAction_VoteEnd)
 	{
@@ -313,12 +322,13 @@ bool IsOn(Vote vote)
 	return cvar != null && cvar.BoolValue;
 }
 
+/** Yes votes of active players: AFK players have no weight in a vote (#1408). */
 int CountYes()
 {
 	int count = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (g_bYes[i] && IsClientInGame(i))
+		if (g_bYes[i] && IsClientInGame(i) && !TitanAfk_Is(i))
 		{
 			count++;
 		}
@@ -328,15 +338,8 @@ int CountYes()
 
 int VotesNeeded(Vote vote)
 {
-	int players = 0;
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (IsClientInGame(i) && !IsFakeClient(i))
-		{
-			players++;
-		}
-	}
-	int needed = RoundToCeil(float(players) * vote.ratio);
+	int afk;
+	int needed = TitanAfk_Needed(TitanAfk_Count(afk), vote.ratio);
 	if (needed < vote.minimum)
 	{
 		needed = vote.minimum;

@@ -71,7 +71,7 @@ export function CardConversation({
 	return (
 		<div className="grid min-w-0 gap-3">
 			<Fold>
-				<TicketThreadView name={label} thread={thread.data} />
+				<TicketThreadView name={label} staff thread={thread.data} />
 			</Fold>
 			{replying ? (
 				<TicketReplyBox

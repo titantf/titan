@@ -10,6 +10,7 @@
 //!   instead of opening TF2 without it.
 //! - Outdated Titan packs are updated before TF2 starts (`before_play.rs`,
 //!   #1442): the click is answered and TF2 starts after them.
+//! - TF2 isn't started for a server that went offline meanwhile (`gone.rs`).
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -28,6 +29,8 @@ use crate::launcher::{connect_url, open, start, validate_address, Ask};
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
 use crate::window_chrome::main_window;
+
+mod gone;
 
 /// A sentence about a join or start that went wrong after the click was
 /// answered (`src/components/site-connect.tsx` shows it).
@@ -195,7 +198,7 @@ pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Pla
     if validate_address(address).is_ok() && updates_first(app, state, click, from, Some(address)).await {
         return Ok(());
     }
-    let done = join(app, state, address, click).await;
+    let done = join(app, state, address, click, from).await;
     if let Err(e) = &done {
         log::error!("join #{click} stopped before Steam: {e}");
         end_join(click);
@@ -236,7 +239,7 @@ async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Plac
         }
         let state = app.state::<AppState>();
         let done = match &address {
-            Some(address) => join(&app, &state, address, click).await,
+            Some(address) => join(&app, &state, address, click, from).await,
             None => play(&app, &state, click).await,
         };
         if let Err(e) = done {
@@ -248,8 +251,15 @@ async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Plac
     true
 }
 
-async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> AppResult<()> {
-    let target = numeric(validate_address(address)?, dns).await?;
+async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from: Place) -> AppResult<()> {
+    let address = validate_address(address)?;
+    // Idle mode looks at the server itself before it asks for this.
+    let look = async { matches!(from, Place::Window | Place::Tray) && gone::is_gone(state, address).await };
+    let (is_gone, target) = tokio::join!(look, numeric(address, dns));
+    if is_gone {
+        return Err(AppError::invalid(gone::OFFLINE));
+    }
+    let target = target?;
     let url = connect_url(&target)?;
     let running = is_running().await;
     log::info!("join #{click}: asking Steam for {target}; {}", told(running));
@@ -293,7 +303,14 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     }
     let join = match waiting {
         // A join that waited for updates still has the server's name.
-        Some((_, address)) => Some(numeric(&address, dns).await.unwrap_or(address)),
+        Some((_, address)) => {
+            let (is_gone, target) = tokio::join!(gone::is_gone(state, &address), numeric(&address, dns));
+            if is_gone {
+                log::warn!("play #{click}: {address} is offline, starting TF2 without it");
+                tell(app, gone::WITHOUT);
+            }
+            (!is_gone).then(|| target.unwrap_or(address))
+        }
         None => None,
     };
     let own = state.settings.read().await.launch_options.clone();

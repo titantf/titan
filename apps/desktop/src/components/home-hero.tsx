@@ -7,7 +7,7 @@ import { stopTip, usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
 import { updateTip, useUpdateLine } from "../lib/play-update";
-import { useCommand, useGame, useServers } from "../lib/queries";
+import { useAccount, useCommand, useGame, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import { useTf2Folder } from "../lib/use-tf2-folder";
@@ -161,7 +161,8 @@ export function HomeHero() {
 	const install = game.data?.install;
 	const known = game.data !== undefined;
 	const missing = known && !install;
-	const best = bestServer(servers.data ?? [], favorites);
+	const plus = useAccount().data?.plus ?? false;
+	const best = bestServer(servers.data ?? [], favorites, plus);
 
 	let headline = "Looking for TF2";
 	if (play.running) {

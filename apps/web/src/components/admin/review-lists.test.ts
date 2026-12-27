@@ -9,8 +9,10 @@ import { join } from "node:path";
  * everything again. A new list like these is added here.
  */
 const REVIEW_LISTS = [
+	"applications/application-list.tsx",
 	"ban-appeals/ban-appeal-list.tsx",
 	"ban-reviews/review-list.tsx",
+	"bug-reports/bug-report-list.tsx",
 	"gallery/screenshot-queue.tsx",
 	"mission-submissions/submission-list.tsx",
 	"reports/report-list.tsx",

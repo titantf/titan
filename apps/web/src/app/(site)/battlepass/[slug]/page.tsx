@@ -3,7 +3,10 @@ import { searchWords } from "@hype/contracts/search-words";
 import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
 import { CampaignHero } from "@/components/battlepass/campaign-hero";
-import { countRewards } from "@/components/battlepass/campaign-look";
+import {
+	countRewards,
+	hasStarted,
+} from "@/components/battlepass/campaign-look";
 import { CampaignPass } from "@/components/battlepass/campaign-pass";
 import { searchLevels } from "@/components/progression/battlepass-search";
 import type { BattlepassDetail } from "@/components/progression/types";
@@ -62,6 +65,7 @@ export default async function BattlepassCampaignPage({
 	const words = searchWords(query);
 	const levels = searchLevels(detail.levels, query);
 	const path = `/battlepass/${campaign.slug}` as Route;
+	const now = Date.now();
 	const reached = progress
 		? Math.min(Math.max(0, progress.level), detail.maxLevel)
 		: null;
@@ -77,7 +81,7 @@ export default async function BattlepassCampaignPage({
 			<CampaignHero
 				campaign={campaign}
 				maxLevel={detail.maxLevel}
-				now={Date.now()}
+				now={now}
 				progress={progress}
 				rewardCount={countRewards(detail.levels)}
 			/>
@@ -105,6 +109,7 @@ export default async function BattlepassCampaignPage({
 							levels={levels}
 							maxLevel={detail.maxLevel}
 							reached={reached}
+							started={hasStarted(campaign, now)}
 						/>
 					)}
 				</>

@@ -119,7 +119,7 @@ export function MileageRewards({
 			>
 				Looks to claim
 			</SectionTitle>
-			<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+			<ul className="grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 sm:grid-cols-3 lg:grid-cols-4">
 				{rows.map(({ item, reward }) => {
 					const name = plainText(item.name);
 					return (

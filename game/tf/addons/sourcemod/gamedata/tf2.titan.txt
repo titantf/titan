@@ -26,6 +26,15 @@
 				}
 			}
 
+			// titan-server join help (#1690): the first message to a player, with the server's settings.
+			"CBaseClient::SendServerInfo"
+			{
+				"signature"	"CBaseClient::SendServerInfo"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"address"
+			}
+
 			// titan-server edict guard (#1289): every edict the engine hands out.
 			"ED_Alloc"
 			{
@@ -349,6 +358,21 @@
 			{
 				"library"	"server"
 				"linux"		"@_Z18CreateEntityByNamePKci"
+			}
+
+			// titan-server join help (#1690).
+			"CBaseClient::SendServerInfo"
+			{
+				"library"	"engine"
+				"linux"		"@_ZN11CBaseClient14SendServerInfoEv"
+				"linux64"	"@_ZN11CBaseClient14SendServerInfoEv"
+			}
+
+			"CBaseClient::GetPlayerSlot"
+			{
+				"library"	"engine"
+				"linux"		"@_ZNK11CBaseClient13GetPlayerSlotEv"
+				"linux64"	"@_ZNK11CBaseClient13GetPlayerSlotEv"
 			}
 
 			// titan-server edict guard (#1289).

@@ -46,5 +46,8 @@ export function ProfileTabLink({
 			tabs.scrollIntoView();
 		}
 	};
-	return <Link {...props} href={href as Route} onClick={open} />;
+	// The tab opens in place, so its own page is never loaded ahead.
+	return (
+		<Link {...props} href={href as Route} onClick={open} prefetch={false} />
+	);
 }

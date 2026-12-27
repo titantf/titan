@@ -14,32 +14,38 @@ import {
 	RowIcon,
 } from "@/components/site/nav-row";
 import type { NavEntry } from "@/config/nav";
+import type { MenuRow } from "@/hooks/use-new-in";
 import type { Mark } from "@/lib/nav-marks";
 
-import { NewBadge } from "./new-badge";
+import { NewBadge, NewTrail } from "./new-badge";
 import { OutsideMark } from "./outside-mark";
 
 /**
  * The closed rail has no room for the word "New": a dot on the row's icon,
  * which gives way to the word beside the label as the rail opens.
  */
-const newDot = (item: NavEntry) =>
-	!item.external && item.newBadge ? (
-		<NewBadge
-			className="rail-closed-only absolute -top-1 -right-1.5"
-			id={item.newBadge}
-			look="dot"
-		/>
-	) : undefined;
+export const newDot = (item: MenuRow) => (
+	<NewBadge
+		className="rail-closed-only absolute -top-1 -right-1.5"
+		href={item.href}
+		look="dot"
+	/>
+);
 
-/** The word "New" after a row's label, while its section is new. */
-export const newWord = (item: NavEntry, rail: boolean) =>
-	!item.external && item.newBadge ? (
-		<NewBadge
-			className={rail ? "rail-label ml-2.5" : "-ml-1.5"}
-			id={item.newBadge}
-		/>
-	) : null;
+/** What is new, after a row's label: the row, or something under it. */
+export const newWord = (
+	item: MenuRow,
+	{ claim, count }: Mark,
+	rail: boolean,
+	head: boolean
+) => (
+	<NewTrail
+		className={rail ? "rail-label ml-2.5" : "-ml-1.5"}
+		counted={claim || count > 0}
+		head={head}
+		row={item}
+	/>
+);
 
 /** The counter for screen readers; the badge on the icon is a picture. */
 export function SpokenCount({ claim, count, why }: Mark) {

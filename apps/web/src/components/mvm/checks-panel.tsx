@@ -121,7 +121,9 @@ export function ChecksPanel({ mission }: { mission: Mission }) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Check and export</CardTitle>
+				<CardTitle aria-level={2} role="heading">
+					Check and export
+				</CardTitle>
 				<CardDescription>
 					Put the file in tf/scripts/population on the server.
 				</CardDescription>

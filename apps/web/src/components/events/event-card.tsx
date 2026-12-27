@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { ZoneText } from "@/components/core/zone-text";
 import { SnowCap } from "@/components/seasonal/snow-cap";
+import { announceJoin } from "@/components/servers/announce-join";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { newFirst } from "@/hooks/use-news";
@@ -58,6 +59,7 @@ export function EventActions({ event }: { event: EventItem }) {
 			<a
 				className={buttonVariants({ size: "sm", variant: "secondary" })}
 				href={steamConnectUrl(event.serverIp)}
+				onClick={announceJoin}
 			>
 				<PlayIcon /> Connect
 			</a>
@@ -145,7 +147,7 @@ export function EventCard({
 						at={event.startAt}
 						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
 					/>
-					<div className="absolute top-3 right-3 flex gap-1">
+					<div className="absolute top-3 right-3 flex gap-1 max-[19rem]:left-18 max-[19rem]:flex-wrap max-[19rem]:justify-end">
 						<NewHere id={event.parentId ?? event.id} />
 						{event.live ? <LiveBadge /> : null}
 						{event.recurring ? (
@@ -160,14 +162,14 @@ export function EventCard({
 				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">
 					<ZoneText>{() => timeLine(event)}</ZoneText>
 					<span
-						className={cn(event.live && "text-red-600 dark:text-red-400")}
+						className={cn(event.live && "text-destructive")}
 						suppressHydrationWarning
 					>
 						{countdown(event)}
 					</span>
 				</p>
 				<Link
-					className="font-semibold text-base leading-snug hover:underline"
+					className="font-semibold text-base leading-snug hover:underline pointer-coarse:-my-[1px] pointer-coarse:py-[1px]"
 					href={href}
 					prefetch={false}
 				>

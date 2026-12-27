@@ -4,7 +4,8 @@
 // count at the same time (#1858): one batch may name the tasks of many runs,
 // and each run moves on its own, once per event. A run whose needed steps are
 // done still counts the bonus steps that pay credits (#1795), until it is
-// turned in or its time runs out.
+// turned in or its time runs out. A side run that expired before its last
+// points arrived counts those made in time (#2968).
 import type { mongoose } from "@hype/db";
 import { ContractRunModel } from "@hype/db";
 import { CONTRACT_FEES, scoreHitCap } from "@hype/game-contract";
@@ -27,6 +28,7 @@ import {
 	type ContractInfo,
 	type HeldRun,
 	heldRuns,
+	lateSideRuns,
 	runClock,
 	saveTaskProgress,
 	singleRun,
@@ -169,7 +171,7 @@ function openEntries(
 	tasks: readonly TaskRow[],
 	entries: CounterEntryInput[]
 ): { closed: string[]; open: CounterEntryInput[] } {
-	if (run.status === "active") {
+	if (run.status !== "complete") {
 		return { closed: [], open: entries };
 	}
 	const paying = new Set(
@@ -238,7 +240,7 @@ async function countRun(
 	await saveTaskProgress(tasks, changed, progress, ctx.session);
 	// A finished run stays as it is: `completedAt` decides whether it is paid.
 	const complete =
-		run.status === "active" &&
+		run.status !== "complete" &&
 		(info.scoreGoal > 0
 			? score >= info.scoreGoal
 			: stepsComplete(tasks, progress));
@@ -305,6 +307,21 @@ export async function applyContractCounters(
 		];
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one run after the other
 		ignored.push(...(await countRun(ctx, one, paths, own, window)));
+	}
+	const late = ctx.userId
+		? await lateSideRuns(
+				ctx.userId as Id,
+				[...byRun.keys()].filter(isObjectId),
+				ctx.occurredAt,
+				ctx.session
+			)
+		: [];
+	for (const one of late) {
+		const runId = String(one.run._id);
+		const own = byRun.get(runId) ?? [];
+		byRun.delete(runId);
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one run after the other
+		ignored.push(...(await countRun(ctx, one, [], own, window)));
 	}
 	// Left over: another player's run, or one that is not running.
 	for (const rest of byRun.values()) {

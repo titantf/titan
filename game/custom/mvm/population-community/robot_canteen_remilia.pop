@@ -79,7 +79,7 @@ WaveSchedule
 					WeaponRestrictions	SecondaryOnly
 					ItemAttributes
 					{
-						ItemName "TF_WEAPON_PISTOL"
+						ItemName "TF_WEAPON_PISTOL_SCOUT"
 						"damage bonus"	0.55
 						"faster reload rate" 0.01
 						"fire rate bonus" 0.7
@@ -110,7 +110,7 @@ WaveSchedule
 					WeaponRestrictions	SecondaryOnly
 					ItemAttributes
 					{
-						ItemName "TF_WEAPON_PISTOL"
+						ItemName "TF_WEAPON_PISTOL_SCOUT"
 						"damage bonus"	0.55
 						"faster reload rate" 0.01
 						"fire rate bonus" 0.7

@@ -30,6 +30,7 @@ export const SITEMAP_COLLECTIONS = [
 	"events",
 	"calendar",
 	"support-topics",
+	"mvm-missions",
 ] as const;
 export type SitemapCollection = (typeof SITEMAP_COLLECTIONS)[number];
 

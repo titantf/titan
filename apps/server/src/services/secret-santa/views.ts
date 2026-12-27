@@ -126,6 +126,7 @@ function outgoingView(
 		parcel.state === "wrapped" &&
 		stageOf(event, now) === "join";
 	return {
+		autoDelivered: Boolean(parcel.autoDelivered),
 		canChange,
 		canUnwrap: canChange && entry?.state === "waiting",
 		card: parcel.card,

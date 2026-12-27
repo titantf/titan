@@ -48,7 +48,7 @@ bool Random_Plays(int client)
 }
 
 /** A change now would break off what they do, or give weapons to the losers of a round. */
-static bool Random_IsBusy(int client)
+bool Random_IsBusy(int client)
 {
 	static const TFCond conditions[] = {
 		TFCond_Taunting, TFCond_Cloaked, TFCond_CloakFlicker, TFCond_DeadRingered, TFCond_Charging, TFCond_Parachute,

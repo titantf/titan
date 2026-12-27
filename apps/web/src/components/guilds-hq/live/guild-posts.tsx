@@ -26,6 +26,7 @@ import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import type { GuildFeedPost } from "./guild-composer";
+import "@/announce.css";
 
 export type GuildPostsPage = GuildPostPage<GuildFeedPost>;
 

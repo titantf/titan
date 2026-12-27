@@ -7,9 +7,11 @@ import { Card } from "@hype/ui/components/card";
 import { PlusIcon, TagIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { ListSearchBox } from "@/components/items/picker/list-bar";
-import { PageHeader } from "@/components/site/page-header";
+import { useIsSample } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useT } from "@/i18n/provider";
+
+import { MarketTitle } from "./market-title";
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
@@ -75,7 +77,8 @@ function Facts({
  * Top of the market page, under its sections (market-tabs.tsx): the page
  * title and, from a tablet up, the two things a player can start here (on a
  * phone those live in the bar that stays on screen, market-browser.tsx),
- * then the search and the live facts as a row of cards.
+ * then the search and the live facts as a row of cards. On the loading screen
+ * the title already stands above it (market-title.tsx).
  */
 export function MarketHeader({
 	q,
@@ -96,36 +99,35 @@ export function MarketHeader({
 	onCreateBox: () => void;
 }) {
 	const t = useT();
+	const sample = useIsSample();
 	return (
 		<div className="space-y-4">
-			<PageHeader
-				actions={
-					<div className="hidden items-center gap-2 md:flex">
-						{signedIn ? (
-							<>
-								<Button onClick={onCreateBox} variant="outline">
-									<PlusIcon data-icon="inline-start" />
-									{t("Create a bundle")}
-								</Button>
-								<Button onClick={onSell}>
-									<TagIcon data-icon="inline-start" />
-									{t("Sell an item")}
-								</Button>
-							</>
-						) : (
-							<SteamSignInButton
-								label={t("Sign in to buy and sell")}
-								size="default"
-							/>
-						)}
-					</div>
-				}
-				className="pb-0"
-				description={t(
-					"Buy from other players, sell what you do not use, or trade item for item."
-				)}
-				title={t("Market")}
-			/>
+			{sample ? null : (
+				<MarketTitle
+					actions={
+						<div className="hidden items-center gap-2 md:flex">
+							{signedIn ? (
+								<>
+									<Button onClick={onCreateBox} variant="outline">
+										<PlusIcon data-icon="inline-start" />
+										{t("Create a bundle")}
+									</Button>
+									<Button onClick={onSell}>
+										<TagIcon data-icon="inline-start" />
+										{t("Sell an item")}
+									</Button>
+								</>
+							) : (
+								<SteamSignInButton
+									label={t("Sign in to buy and sell")}
+									size="default"
+								/>
+							)}
+						</div>
+					}
+					className="pb-0"
+				/>
+			)}
 			<search className="flex">
 				<ListSearchBox
 					label={t("Search the Market")}

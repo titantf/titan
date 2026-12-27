@@ -1119,7 +1119,7 @@ COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVE
 		Explanation	[$SIGSEGV]
 		{
 			Line	"{red}You have been trolled! The robot force has tampered with your weapons, making certain items either useless or not functioning properly. They have also managed to totally trash certain devices like Reanimators. Be careful not to die!"
-			Line 	"{d69ffe}Note: This mission uses a LOT of custom sounds. Please make sure you installed them for maximum comedy!"
+			Line 	"{d69ffe}Note: This mission uses a LOT of custom sounds. Allow downloads of custom files in the multiplayer options for maximum comedy!"
 		}
 		WaveSpawn
 		{
@@ -3280,7 +3280,6 @@ COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVERYOURSELFINOIL_COVE
 		{
 			Line	"{orange}Tip: Music plays in this wave. Use 'snd_restart' in console to stop it if it persists after the end of the mission."
 			Line	"{ff0000}A horrendous presence lurks among the fog..."
-			Line	"{950000}Also I swear to fucking god if you people spam this wave in the #memes channel on the Discord server again, I am going to get the Discord moderators to ban you."
 		}
 
 		// clean up the absolute fucking mess that W6 was

@@ -1,8 +1,8 @@
 // titan-missions: the escort's walk (#865), from Renown's sidequest_escort.inc.
 // The route is a nav mesh path from TF2's own VScript NavMesh API, run in
 // titan/spots.inc's script entity (no gamedata, nothing client-side). The
-// Civilian walks it through OnPlayerRunCmd while an owner is near; when it is
-// stuck it jumps, and after a while it is put on its next waypoint. In a PvP
+// Civilian walks it through OnPlayerRunCmd while an owner is near; when it
+// does not get on it jumps, and after a while it is put on its next waypoint. In a PvP
 // race (#1274) each team walks its own Civilian on the same route: RED's
 // (lane 0, NPC slot 0) from the start to the goal, BLU's (lane 1, slot 1)
 // the other way.
@@ -18,7 +18,7 @@ float g_flSqPathLength;     // start to goal, for the progress
 static int s_iSqPathAt[2];  // the waypoint each lane walks to (in its own order)
 static bool s_bSqEscortWalk[2];
 static bool s_bSqEscortJump[2];
-static float s_flSqStuckPos[2][3];
+static float s_flSqStuckLeft[2]; // the least walk that was left, a hop or a stop sets it anew
 static float s_flSqStuckSince[2];
 
 // %% is a literal % for FormatEx; the six %.0f are the start and the goal.
@@ -144,11 +144,9 @@ bool SideQuestEscort_Tick(int civilian, int near, float &done, int lane = 0)
 	}
 
 	float now = GetGameTime();
-	if (!s_bSqEscortWalk[lane] || GetVectorDistance(pos, s_flSqStuckPos[lane]) > 24.0)
+	if (!s_bSqEscortWalk[lane] || s_flSqStuckSince[lane] == 0.0 || SideQuest_EscortGetsOn(left, s_flSqStuckLeft[lane]))
 	{
-		s_flSqStuckPos[lane][0] = pos[0];
-		s_flSqStuckPos[lane][1] = pos[1];
-		s_flSqStuckPos[lane][2] = pos[2];
+		s_flSqStuckLeft[lane] = left;
 		s_flSqStuckSince[lane] = now;
 	}
 	else if (now - s_flSqStuckSince[lane] >= 4.0)
@@ -159,9 +157,7 @@ bool SideQuestEscort_Tick(int civilian, int near, float &done, int lane = 0)
 		hop[2] = g_flSqPath[next][2] + 16.0;
 		float zero[3];
 		TeleportEntity(civilian, hop, NULL_VECTOR, zero);
-		s_flSqStuckPos[lane][0] = hop[0];
-		s_flSqStuckPos[lane][1] = hop[1];
-		s_flSqStuckPos[lane][2] = hop[2];
+		s_flSqStuckLeft[lane] = SideQuestEscort_Remaining(hop, lane);
 		s_flSqStuckSince[lane] = now;
 	}
 	else if (now - s_flSqStuckSince[lane] >= 2.0)

@@ -7,7 +7,7 @@ import { StarIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 
-import { steamSignInUrl } from "@/lib/steam-sign-in";
+import { SignInLink } from "@/components/site/sign-in-link";
 
 import { type FavoriteSeed, starLabel } from "./favorites-model";
 import { useSetFavorite } from "./use-favorites";
@@ -69,14 +69,14 @@ export function FavoriteStar({
 	);
 	if (!signedIn) {
 		return (
-			<a
+			<SignInLink
 				aria-label={label}
+				callbackURL={pathname || "/servers"}
 				className={cn(STAR, className)}
-				href={steamSignInUrl(pathname || "/servers")}
 				title={label}
 			>
 				{icon}
-			</a>
+			</SignInLink>
 		);
 	}
 	return (

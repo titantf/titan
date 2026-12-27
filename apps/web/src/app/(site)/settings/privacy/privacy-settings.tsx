@@ -14,6 +14,7 @@ import {
 	PlayerSettingRow,
 	SaveNote,
 } from "@/components/core/player-setting-rows";
+import { SettingChoice } from "@/components/core/setting-choice";
 import {
 	SettingRow,
 	SettingsCard,
@@ -25,7 +26,6 @@ import {
 	titanTradeUrl,
 	useTradeUrl,
 } from "@/components/core/titan-trade-url";
-import { TradeOfferChoice } from "@/components/core/trade-offer-choice";
 import type { SettingsResponse } from "@/components/core/types";
 import {
 	usePlayerSettings,
@@ -154,7 +154,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 					saved={data.privacy.tradeUrl}
 				/>
 			)}
-			<TradeOfferChoice name="tradeOffersSteam" />
+			<SettingChoice name="tradeOffersSteam" />
 			<SettingRow
 				description={`${t(TITAN_LINK_NOTES[choice] ?? "Anyone with this link can send you Titan trade offers.")} ${t("Regenerating invalidates the previous link.")}`}
 				id="setting-titan-trade-url"
@@ -196,7 +196,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 					</ConfirmButton>
 				)}
 			</SettingRow>
-			<TradeOfferChoice name="tradeOffersTitan" />
+			<SettingChoice name="tradeOffersTitan" />
 			<OpenGiftsSetting />
 		</SettingsCard>
 	);

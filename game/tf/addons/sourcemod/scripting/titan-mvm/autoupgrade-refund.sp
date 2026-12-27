@@ -48,6 +48,7 @@ public any Native_RefundUpgrades(Handle plugin, int numParams)
 	{
 		SetEntProp(client, Prop_Send, "m_nCurrency", after);
 	}
+	ScaleSpend_OnRefund(client, before, after);
 	// The caps auto-upgrade reached are open again.
 	AutoUpgrade_ForgetAll(client);
 	char steamid[32];

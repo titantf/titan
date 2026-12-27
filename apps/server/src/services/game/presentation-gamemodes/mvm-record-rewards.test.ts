@@ -160,8 +160,8 @@ describe("a new best time", () => {
 		const sim = await mvmServer(app);
 		const one = await finish(sim, "session-one");
 		expect(one).toMatchObject({
-			lines: ["New PR, your first time here: +500 XP"],
-			linesOfB: ["New PR, your first time here: +500 XP"],
+			lines: ["New PR, first time here: +500 XP"],
+			linesOfB: ["New PR, first time here: +500 XP"],
 			xp: 500,
 		});
 		expect(
@@ -222,7 +222,7 @@ describe("a new best time", () => {
 		const sim = await mvmServer(app);
 		await rivals([FAST]);
 		expect((await finish(sim, "session-one")).lines).toEqual([
-			"New PR, your first time here: +500 XP",
+			"New PR, first time here: +500 XP",
 		]);
 	});
 
@@ -264,7 +264,7 @@ describe("players passed on the board", () => {
 		await rivals([1000, ...Array.from({ length: 12 }, (_, i) => 1300 + i)]);
 		expect(await finish(sim, "session-one")).toMatchObject({
 			lines: [
-				"New PR, your first time here: +500 XP",
+				"New PR, first time here: +500 XP",
 				"Passed 12 players, now 2nd: +1,000 XP",
 			],
 			xp: 1500,
@@ -314,7 +314,7 @@ describe("wave records", () => {
 		);
 		const one = await finish(sim, "session-one");
 		expect(one.lines).toEqual([
-			"New PR, your first time here: +500 XP",
+			"New PR, first time here: +500 XP",
 			"2 wave WRs: +200 XP",
 		]);
 		const before = await xpOf(A);

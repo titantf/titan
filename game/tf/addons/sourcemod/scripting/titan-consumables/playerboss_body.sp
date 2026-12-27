@@ -153,6 +153,7 @@ public Action PlayerBoss_OnMaxHealth(int client, int &maxhealth)
 	{
 		return Plugin_Continue;
 	}
+	g_iPBossOwnMax = maxhealth;
 	maxhealth = g_iPBossMax;
 	return Plugin_Changed;
 }

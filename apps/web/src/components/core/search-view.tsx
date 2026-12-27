@@ -22,9 +22,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
+import { searchHint } from "@/lib/search-hint";
 import { revealSetting } from "@/lib/settings-reveal";
 import type { FoundItem } from "@/lib/site-results";
 
+import { HELP_URL } from "./docs-link";
 import { RecentPlayersCard } from "./recent-players";
 import { SearchResultBody } from "./search-result";
 import { SearchStatus } from "./search-status";
@@ -109,7 +111,11 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 					<EmptyHeader>
 						<EmptyTitle>No results</EmptyTitle>
 						<EmptyDescription>
-							Nothing matches “{value.trim()}”. Try a shorter or different word.
+							Nothing matches “{value.trim()}”. {searchHint(value)}
+						</EmptyDescription>
+						<EmptyDescription>
+							Still stuck? Read the <a href={HELP_URL}>help pages</a> or ask{" "}
+							<Link href="/support">Support</Link>.
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>

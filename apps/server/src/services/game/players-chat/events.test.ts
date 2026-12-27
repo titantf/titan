@@ -12,6 +12,8 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
+import { ensureChatFeed, stopChatFeed } from "../../chat/live/feed";
+import { chatHub } from "../../chat/live/hub";
 import { listMessages } from "../../chat/messages";
 import { lastMessages } from "../../chat/previews";
 import { recentChat } from "../../social/profile-extras";
@@ -228,6 +230,53 @@ describe("chat.message", () => {
 			expect(page.items.map((m) => m.message)).toEqual(["hello"]);
 			const { last } = await lastMessages([id], null);
 			expect(last.get(id)?.message).toBe("hello");
+		}
+	});
+
+	test("team chat is for staff: in no public chat, live or in the list (#2805)", async () => {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		await ensureChatFeed();
+		try {
+			const from = chatHub().head();
+			const team = sim.emit("chat.message", A, {
+				crossChat: true,
+				message: "uber in ten seconds",
+				team: 2,
+				teamOnly: true,
+			});
+			sim.emit("chat.message", A, { message: "gg" });
+			expect(resultOf(sim, await sim.flush(), team).status).toBe("applied");
+
+			expect((await recentChat(A)).map((r) => [r.message, r.teamOnly])).toEqual(
+				expect.arrayContaining([
+					["uber in ten seconds", true],
+					["gg", false],
+				])
+			);
+			const channel = await addressOf(sim);
+			for (const id of [channel, "global"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: two small reads
+				const page = await listMessages(id, {}, null);
+				expect(page.items.map((m) => m.message)).toEqual(["gg"]);
+				const { last } = await lastMessages([id], null);
+				expect(last.get(id)?.message).toBe("gg");
+			}
+
+			// The stream follows the order of the writes: the team line would be
+			// here before the public one.
+			const live = () =>
+				(chatHub().since(from) ?? []).flatMap(({ event }) =>
+					event.kind === "message" ? [event.row.message] : []
+				);
+			for (let i = 0; i < 50 && !live().includes("gg"); i += 1) {
+				// biome-ignore lint/performance/noAwaitInLoops: waits for the stream
+				await chatHub().changed(100);
+			}
+			expect(live()).toEqual(["gg"]);
+		} finally {
+			await stopChatFeed();
 		}
 	});
 

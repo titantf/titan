@@ -244,8 +244,13 @@ export const accountDataRoutes = new Hono<AppEnv>()
 			errors: [
 				RATE_LIMITED,
 				{
+					code: "DELETION_STARTED",
+					description: "It already began to erase and goes on.",
+					status: 409,
+				},
+				{
 					code: "NO_DELETION",
-					description: "No deletion is waiting (or it is already running).",
+					description: "No deletion is waiting.",
 					status: 404,
 				},
 			],
@@ -262,6 +267,13 @@ export const accountDataRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			if (!(await cancelDeletion(user.id))) {
+				if (await pendingDeletionOf(user.id)) {
+					throw new HttpError(
+						409,
+						"DELETION_STARTED",
+						"Your account is already being deleted. This can no longer be cancelled."
+					);
+				}
 				throw new HttpError(
 					404,
 					"NO_DELETION",

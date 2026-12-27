@@ -1,6 +1,6 @@
-// titan-players: the !settings menu (legacy titan/settings/*). Its pages and
-// rows are titan/settings.inc, generated from the list the website and the
-// launcher use too (packages/contracts/src/player-settings.ts). A choice is
+// titan-players: one page of the !settings menu (legacy titan/settings/*). The
+// list of pages is settings_pages.sp. The pages and their rows are
+// titan/settings.inc, generated from the list the website and the launcher use too (packages/contracts/src/player-settings.ts). A choice is
 // written with TitanAPI_SetSetting (coalesced into `player.settings.set`,
 // last-write-wins per key against website edits), so leaving the menu after a
 // change only prints that it is saved. Four rows run the command that owns
@@ -10,6 +10,7 @@
 // options: their row opens the menu of titan-cosmetics, which leads back here. The level HUD position has
 // a menu in settings_place.sp (#120). Titan+ choices are no game settings: the
 // title and the trail change through titan-plus, the colours on the website.
+// The word "New" at what came lately is settings_new.sp (#3001).
 // HUD hiding (m_iHideHUD) is per-life and local, as before.
 
 #define HIDEHUD_FLAG_ALL (1 << 2)
@@ -23,8 +24,6 @@ stock const char g_sHideLabels[][] = { "Hide Hud", "Hide Health", "Hide Chat", "
 static const int g_iHideFlags[] = { HIDEHUD_FLAG_ALL, HIDEHUD_FLAG_HEALTH, HIDEHUD_FLAG_CHAT, HIDEHUD_FLAG_CROSSHAIR };
 
 bool g_bChanged[MAXPLAYERS + 1];
-/** First row of the page of the main list the player picked from (#1915). */
-int g_iSettingsFirst[MAXPLAYERS + 1];
 
 void Settings_Init()
 {
@@ -35,25 +34,6 @@ void Settings_Init()
 	RegConsoleCmd("sm_titan", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
 }
 
-/** The list of pages. `!settings` comes here through settings_search.sp, once the saved settings are loaded. */
-void Settings_ShowPages(int client)
-{
-	SettingsSearch_Clear(client);
-	Menu menu = new Menu(Menu_Settings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Settings\n \n");
-	char info[8];
-	for (int page = 0; page < sizeof(g_TitanSettingSections); page++)
-	{
-		IntToString(page, info, sizeof(info));
-		bool buy = Settings_IsPlusPage(page) && Settings_NeedsPlus(client);
-		menu.AddItem(info, buy ? "Get Titan+" : g_TitanSettingSections[page].title);
-	}
-	menu.AddItem("web", "All settings (website)");
-	menu.AddItem("pages", "Website pages");
-	menu.ExitBackButton = true;
-	menu.DisplayAt(client, Lists_First(g_iSettingsFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
-}
-
 void Settings_Saved(int client)
 {
 	if (g_bChanged[client])
@@ -61,49 +41,6 @@ void Settings_Saved(int client)
 		g_bChanged[client] = false;
 		Players_Reply(client, "Your settings have been saved.");
 	}
-}
-
-public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
-{
-	switch (action)
-	{
-		case MenuAction_Select:
-		{
-			char info[8];
-			menu.GetItem(item, info, sizeof(info));
-			g_iSettingsFirst[client] = menu.Selection;
-			if (StrEqual(info, "web"))
-			{
-				Motd_OpenSite(client, "/settings");
-				Command_Settings(client, 0);
-			}
-			else if (StrEqual(info, "pages"))
-			{
-				Pages_ShowFrom(client, true);
-			}
-			else
-			{
-				Settings_ShowPage(client, StringToInt(info), 0);
-			}
-		}
-		case MenuAction_Cancel:
-		{
-			g_iSettingsFirst[client] = 0;
-			if (item == MenuCancel_Exit)
-			{
-				Settings_Saved(client);
-			}
-			else if (item == MenuCancel_ExitBack)
-			{
-				Today_Show(client);
-			}
-		}
-		case MenuAction_End:
-		{
-			delete menu;
-		}
-	}
-	return 0;
 }
 
 /* ---------------------------------- rows ----------------------------------- */
@@ -177,7 +114,7 @@ static bool Settings_IsServed(int client, int def)
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
 		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music", "tradeChat", "zombieSkin", "voicePitch",
 		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY", "mentionSounds", "mentionSoundVolume", "mentionSound",
-		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier", "trailGun"
+		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier", "trailGun", "autoOpenChests", "autoHatchEggs"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{
@@ -192,11 +129,12 @@ static bool Settings_IsServed(int client, int def)
 
 static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 {
-	char shown[TITAN_PRESET_NAME_LEN];
+	char shown[TITAN_PRESET_NAME_LEN], mark[8];
+	strcopy(mark, sizeof(mark), SettingsNew_Has(client, def) ? SETTINGS_NEW_MARK : "");
 	if (StrEqual(g_TitanSettings[def].key, "loadoutPreset") && g_bApi)
 	{
 		TitanPreset_Name(client, Settings_Value(client, def), shown, sizeof(shown));
-		Format(out, maxlen, "[%s] %s", shown, g_TitanSettings[def].label);
+		Format(out, maxlen, "[%s] %s%s", shown, g_TitanSettings[def].label, mark);
 		return;
 	}
 	switch (g_TitanSettings[def].type)
@@ -235,7 +173,7 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 		}
 	}
 	char after[96];
-	Format(after, sizeof(after), "] %s%s", g_TitanSettings[def].label, Settings_OpensSite(def) ? " (website)" : "");
+	Format(after, sizeof(after), "] %s%s%s", g_TitanSettings[def].label, Settings_OpensSite(def) ? " (website)" : "", mark);
 	if (g_TitanSettings[def].type == TitanSetting_Colour)
 	{
 		Format(out, maxlen, "[%s%s", shown, after); // half a colour code says nothing
@@ -269,13 +207,13 @@ void Settings_ShowPage(int client, int page, int firstItem)
 		Settings_BuyPlus(client);
 		return;
 	}
-	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel | MenuAction_DisplayItem);
 	Titan_MenuTitle(menu, "Settings -> %s\n \n", g_TitanSettingSections[page].title);
 	char text[112];
 	if (Settings_IsPlusPage(page) && !g_Player[client].plus)
 	{
 		// titan-plus only serves subscribers; the website lets staff in too.
-		menu.AddItem("@/settings/plus", "Titan+ settings (website)");
+		menu.AddItem("@/plus/perks", "Titan+ settings (website)");
 	}
 	else
 	{
@@ -284,9 +222,14 @@ void Settings_ShowPage(int client, int page, int firstItem)
 			if (g_TitanSettings[def].section == page && Settings_IsRow(client, def))
 			{
 				Settings_ItemText(client, def, text, sizeof(text));
+				if (SettingsNew_Has(client, def))
+				{
+					SettingsNew_Keep(text, sizeof(text));
+				}
 				menu.AddItem(g_TitanSettings[def].key, text);
 			}
 		}
+		SettingsNew_Open(client, page);
 	}
 	if (StrEqual(g_TitanSettingSections[page].id, "hud"))
 	{
@@ -300,30 +243,10 @@ void Settings_ShowPage(int client, int page, int firstItem)
 	menu.ExitBackButton = true;
 	// Remember the page in a hidden item of the menu.
 	PushMenuCell(menu, "page", page);
-	menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER);
-}
-
-/** Store an int in a menu as a hidden item (ITEMDRAW_IGNORE: never drawn or selectable). */
-void PushMenuCell(Menu menu, const char[] key, int value)
-{
-	char info[32];
-	Format(info, sizeof(info), "%s=%d", key, value);
-	menu.AddItem(info, "", ITEMDRAW_IGNORE);
-}
-
-int MenuCell(Menu menu, const char[] key)
-{
-	char info[32], prefix[24];
-	Format(prefix, sizeof(prefix), "%s=", key);
-	for (int i = menu.ItemCount - 1; i >= 0; i--)
+	if (menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER))
 	{
-		menu.GetItem(i, info, sizeof(info));
-		if (StrContains(info, prefix) == 0)
-		{
-			return StringToInt(info[strlen(prefix)]);
-		}
+		SettingsNew_Shown(client, SettingsView_Page, firstItem, page);
 	}
-	return 0;
 }
 
 /* --------------------------------- changes --------------------------------- */
@@ -454,6 +377,7 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		case MenuAction_Select:
 		{
 			char key[32];
+			SettingsNew_Closed(client);
 			menu.GetItem(item, key, sizeof(key));
 			if (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder"))
 			{
@@ -481,6 +405,7 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		}
 		case MenuAction_Cancel:
 		{
+			SettingsNew_Closed(client);
 			if (item == MenuCancel_Exit)
 			{
 				Settings_Saved(client);
@@ -489,6 +414,10 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 			{
 				SettingsSearch_Back(client);
 			}
+		}
+		case MenuAction_DisplayItem:
+		{
+			SettingsNew_Drawn(client, item);
 		}
 		case MenuAction_End:
 		{

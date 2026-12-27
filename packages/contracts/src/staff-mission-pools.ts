@@ -100,6 +100,11 @@ export interface MissionPoolPlaces {
 	templateIds: string[];
 }
 
+/** A save of the places. `was`: those it started from; refused when they changed. */
+export interface MissionPoolPlacesBody extends MissionPoolPlaces {
+	was?: MissionPoolPlaces;
+}
+
 export interface MissionPoolSummary extends MissionPoolPlaces {
 	description: string;
 	entryCount: number;

@@ -152,6 +152,7 @@ function ReopenButton({ appeal }: { appeal: AdminBanAppealDetail }) {
 	return (
 		<Button
 			busy={reopen.isPending}
+			className="pointer-coarse:h-11 max-sm:h-11"
 			onClick={() => reopen.mutate({ status: "reviewing" })}
 			variant="secondary"
 		>
@@ -173,7 +174,13 @@ function DeleteButton({ appeal }: { appeal: AdminBanAppealDetail }) {
 			destructive
 			onConfirm={(reason) => remove.mutate({ reason })}
 			title="Delete this appeal?"
-			trigger={<Button busy={remove.isPending} variant="destructive" />}
+			trigger={
+				<Button
+					busy={remove.isPending}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					variant="destructive"
+				/>
+			}
 		>
 			Delete
 		</ReasonDialog>

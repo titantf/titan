@@ -4,8 +4,6 @@ import { playerRegionName } from "@hype/contracts/player-regions";
 import type { CountryRow } from "@hype/contracts/stats";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, oneOf } from "@hype/ui/lib/list-memory";
-import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
@@ -13,6 +11,7 @@ import { type ReactNode, useMemo } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { CountryPodium } from "@/components/leaderboards/podium/board-podiums";
+import { FilterChip } from "@/components/site/filter-chip";
 import { CAREER_HREF } from "@/config/leaderboard-pages";
 
 import {
@@ -188,23 +187,13 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 						Rank by
 					</span>
 					{COUNTRY_RANKINGS.map((ranking) => (
-						<button
-							aria-pressed={by === ranking.id}
-							className={cn(
-								"inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-								by === ranking.id
-									? "bg-brand font-semibold text-brand-foreground"
-									: "bg-tint text-foreground hover:bg-tint-strong"
-							)}
+						<FilterChip
 							key={ranking.id}
 							onClick={() => set({ by: ranking.id })}
-							type="button"
+							pressed={by === ranking.id}
 						>
-							{by === ranking.id ? (
-								<CheckIcon aria-hidden className="size-3.5" />
-							) : null}
 							{ranking.label}
-						</button>
+						</FilterChip>
 					))}
 				</div>
 			</div>

@@ -37,7 +37,8 @@ interface Sent {
 
 function setup(
 	opts: {
-		answers?: number[];
+		/** Statuses in order; null: the connection breaks. */
+		answers?: (number | null)[];
 		maxPending?: number;
 		render?: CardRenderer["render"];
 	} = {}
@@ -50,9 +51,10 @@ function setup(
 		apiBase: API,
 		fetch: ((url: string, init?: RequestInit) => {
 			sent.push({ body: init?.body, method: init?.method, url });
-			return Promise.resolve(
-				new Response(null, { status: answers.shift() ?? 200 })
-			);
+			const status = answers.length > 0 ? answers.shift() : 200;
+			return status === null
+				? Promise.reject(new Error(`socket closed: ${url}`))
+				: Promise.resolve(new Response(null, { status }));
 		}) as unknown as typeof fetch,
 		log: (level, msg, fields) =>
 			logs.push(`${level} ${msg} ${JSON.stringify(fields)}`),
@@ -145,7 +147,8 @@ describe("card replies", () => {
 					user: { id: ID.alpha },
 				})
 			);
-			await delivery.drain();
+			// Real drawing: a slow machine may need more than a stopping bot waits.
+			await delivery.drain(20_000);
 			const form = sent.at(-1)?.body as FormData;
 			const { embeds } = JSON.parse(String(form.get("payload_json")));
 			expect(embeds).toEqual([]);
@@ -168,6 +171,29 @@ describe("card replies", () => {
 		expect(sent.every((s) => s.body instanceof FormData)).toBe(true);
 	});
 
+	test("a broken connection is tried again, and the card still arrives", async () => {
+		const { delivery, logs, run, sent, sleeps } = setup({
+			answers: [null, null, 200],
+		});
+		await run(command("leaderboard", ID.nobody, undefined, withToken));
+		await delivery.drain();
+		expect(sent).toHaveLength(3);
+		expect(sleeps).toEqual([600, 600]);
+		expect(sent.every((s) => s.body instanceof FormData)).toBe(true);
+		expect(logs).toEqual([]);
+	});
+
+	test("Discord out of reach: four tries for the card and four for the embed, no token logged", async () => {
+		const { delivery, logs, run, sent } = setup({
+			answers: new Array(8).fill(null),
+		});
+		await run(command("leaderboard", ID.nobody, undefined, withToken));
+		await delivery.drain();
+		expect(sent).toHaveLength(8);
+		expect(logs.join("\n")).toContain("discord was not reached");
+		expect(logs.join("\n")).not.toContain(TOKEN);
+	});
+
 	test("a failed render sends the embed instead, and logs no token", async () => {
 		const { delivery, logs, run, sent } = setup({
 			render: () => Promise.reject(new Error("resvg broke")),
@@ -181,6 +207,17 @@ describe("card replies", () => {
 		expect(body.allowed_mentions).toEqual({ parse: [] });
 		expect(logs.join("\n")).toContain("resvg broke");
 		expect(logs.join("\n")).not.toContain(TOKEN);
+	});
+
+	test("a bot that stops while the card is still being drawn sends the embed", async () => {
+		const { delivery, run, sent } = setup({
+			render: () => new Promise<RenderedCard>(() => undefined),
+		});
+		await run(command("rank", ID.alpha, undefined, withToken));
+		await delivery.drain(10);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.url).toBe(ORIGINAL);
+		expect(JSON.parse(String(sent[0]?.body)).embeds[0].title).toBe("Alpha");
 	});
 
 	test("a refused upload (400) falls back to the embed once", async () => {

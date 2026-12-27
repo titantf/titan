@@ -49,7 +49,14 @@ const stateBody = z
 const count = z.number().int();
 const rowSchema = z.object({
 	announced: z.boolean(),
-	author: z.object({ id: z.string(), name: z.string() }).nullable(),
+	author: z
+		.object({
+			avatar: z.string(),
+			id: z.string(),
+			name: z.string(),
+			steamId: z.string(),
+		})
+		.nullable(),
 	href: z.string(),
 	id: z.string(),
 	number: z.string().optional(),

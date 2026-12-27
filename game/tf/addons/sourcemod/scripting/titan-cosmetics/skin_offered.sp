@@ -1,29 +1,27 @@
 // titan-cosmetics: which of our class models a first join downloads (titantf/titan#1690).
 //
 // A statue skin and a fitted skin have one model per class, four files each, and TF2 fetches the files of a join
-// one by one. Players of one server wear a handful of these models. So only those are offered: the skins saved by
-// the players of the last SKIN_OFFER_DAYS days (TitanAPI_ReadSavedSkins) and those of everyone seen since this
-// plugin loaded. The list changes at a map start only.
+// one by one, before the player sees the map. So a map offers only the models that somebody wore here in the last
+// SKIN_OFFER_HOURS hours, and the Fox Tail for SKIN_OFFER_TAIL_HOURS after somebody had it on. The names are in the list
+// of the custom taunts (used-lately.inc): "skin_<place>_<class>" and "skin_tail". What is offered changes at a map start only.
 //
-// Every model stays on the server and in the menu. A skin that nobody here had before shows at once to players with
+// Every model stays on the server and in the menu. A skin that nobody had on lately shows at once to players with
 // Titan Launcher, whose pack has all of these files. For the others the class model stands in, as for a player who
-// turned downloads off (skin_viewers.sp), until the next map offers it.
-//
-// While the saved skins cannot be read, or go back less than those days, every model is offered.
+// turned downloads off (skin_viewers.sp), until the next map offers it. The wearer is told, once a map.
 
-#define SKIN_OFFER_DAYS 3
-/** The statue skins (STATUE_*), then the fitted ones (SkinFitted_Kind). */
+#include <titan/common/used-lately>
+
+#define SKIN_OFFER_HOURS 6
+#define SKIN_OFFER_TAIL_HOURS 24
+/** The places in the names: the statue skins (STATUE_*), then the fitted ones (SkinFitted_Kind). */
 #define SKIN_OFFER_STATUES 3
-#define SKIN_OFFER_SKINS 5
 
-/** Somebody here has this skin on this class. Never cleared: the plugin loads again with every release. */
-static bool s_bUsed[SKIN_OFFER_SKINS][10];
-/** The saved skins are in s_bUsed. */
-static bool s_bKnown;
 /** Model -> it is in this map's downloads table; one that is not in here is not ours to offer. */
 static StringMap s_Models;
+/** The player knows that others do not see their skin yet (this map). */
+static bool s_bTold[MAXPLAYERS + 1];
 
-/** Before the models are offered (SkinStatue_OnMapStart, SkinFitted_OnMapStart). */
+/** Before the models are offered (SkinStatue_OnMapStart, SkinFitted_OnMapStart, SkinTail_OnMapStart). */
 void SkinOffered_OnMapStart()
 {
 	if (s_Models == null)
@@ -31,71 +29,63 @@ void SkinOffered_OnMapStart()
 		s_Models = new StringMap();
 	}
 	s_Models.Clear();
-	if (s_bKnown || !g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_ReadSavedSkins") != FeatureStatus_Available)
+	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
-		return;
+		s_bTold[client] = false;
 	}
-	int now = GetTime();
-	int oldest = TitanAPI_ReadSavedSkins(SkinOffered_OnSaved, now - SKIN_OFFER_DAYS * 86400);
-	s_bKnown = oldest > 0 && now - oldest >= SKIN_OFFER_DAYS * 86400;
 }
 
-/** `path`: "cosmetics.skins.<class key>". */
-static void SkinOffered_OnSaved(const char[] path, const char[] skin, int savedAt)
+void SkinOffered_Reset(int client)
 {
-	for (int cls = 1; cls < sizeof(g_sClassKeys); cls++)
-	{
-		if (StrEqual(path[16], g_sClassKeys[cls]))
-		{
-			SkinOffered_Note(skin, cls);
-			return;
-		}
-	}
+	s_bTold[client] = false;
 }
 
-/** A player here has this skin saved for this class: the next map offers its model. */
+/** The name of a menu value in the list, and how many hours a use counts; 0 for a skin without models of ours. */
+static int SkinOffered_Name(const char[] skin, int cls, char[] name, int size)
+{
+	if (SkinTail_Is(skin))
+	{
+		strcopy(name, size, "skin_tail");
+		return SKIN_OFFER_TAIL_HOURS;
+	}
+	int place = Skin_Statue(skin);
+	if (place == -1)
+	{
+		int fitted = SkinFitted_Kind(skin);
+		if (fitted == -1)
+		{
+			return 0;
+		}
+		place = SKIN_OFFER_STATUES + fitted;
+	}
+	FormatEx(name, size, "skin_%d_%d", place, cls);
+	return SKIN_OFFER_HOURS;
+}
+
+/** A player here has this skin on, or just picked it: the next map offers its model. */
 void SkinOffered_Note(const char[] skin, int cls)
 {
-	int slot = SkinOffered_Slot(skin);
-	if (slot != -1 && cls >= 1 && cls <= 9)
+	char name[16];
+	if (SkinOffered_Name(skin, cls, name, sizeof(name)) > 0)
 	{
-		s_bUsed[slot][cls] = true;
+		UsedLately_Mark(name);
 	}
 }
 
-/** The place of a menu value in s_bUsed, -1 for a skin without models of ours. */
-static int SkinOffered_Slot(const char[] skin)
+/** At map start: the model that `skin` has on this class. True when its files are in the downloads table: it was worn lately. */
+bool SkinOffered_Model(const char[] model, const char[] skin, int cls)
 {
-	int statue = Skin_Statue(skin);
-	if (statue != -1)
-	{
-		return statue;
-	}
-	int fitted = SkinFitted_Kind(skin);
-	return fitted != -1 ? SKIN_OFFER_STATUES + fitted : -1;
-}
-
-/** At map start: the model that `skin` has on this class, its files into the downloads table when it is in use. */
-void SkinOffered_Model(const char[] model, const char[] skin, int cls)
-{
-	int slot = SkinOffered_Slot(skin);
-	if (!s_bKnown || slot == -1 || s_bUsed[slot][cls] || (slot == STATUE_GOLD && SkinOffered_GoldZombies()))
+	char name[16];
+	int hours = SkinOffered_Name(skin, cls, name, sizeof(name));
+	if (hours == 0 || UsedLately(name, hours))
 	{
 		Titan_AddModelDownloads(model);
 		s_Models.SetValue(model, true);
-		return;
+		return true;
 	}
 	// Two skins may share one model: the other one may have offered it.
 	s_Models.SetValue(model, false, false);
-}
-
-/** On these maps the Australium zombie robots of titan-mvm wear the gold body of any class (charge-gold.sp, #1846). */
-static bool SkinOffered_GoldZombies()
-{
-	char map[PLATFORM_MAX_PATH];
-	GetCurrentMap(map, sizeof(map));
-	return StrContains(map, "mvm_", false) != -1
-		&& (StrContains(map, "ghost", false) != -1 || StrContains(map, "_event", false) != -1 || StrContains(map, "hallow", false) != -1);
+	return false;
 }
 
 /** A model of ours that this map does not offer: only Titan Launcher's players have it. */
@@ -117,29 +107,51 @@ void SkinOffered_Log()
 		models.GetKey(i, model, sizeof(model));
 		offered += s_Models.GetValue(model, is) && is ? 1 : 0;
 	}
-	LogMessage("Skins: a first join downloads %d of %d class models%s.", offered, models.Length, s_bKnown ? ", those in use here" : "");
+	LogMessage("Skins: a first join downloads %d of %d models, those worn here lately.", offered, models.Length);
 	delete models;
+}
+
+/** The menu value of the skin that goes on now (a "Random" pick is not one): it counts for the next maps. */
+void SkinOffered_OnWear(int client, const char[] skin, int cls)
+{
+	if (!Cosmetics_IsHuman(client) || !SkinApply_Allowed(client))
+	{
+		return;
+	}
+	SkinOffered_Note(skin, cls);
+	char model[PLATFORM_MAX_PATH];
+	if (!s_bTold[client] && SkinOffered_ModelOf(skin, cls, model, sizeof(model)) && !SkinViewers_MayOwn(model))
+	{
+		s_bTold[client] = true;
+		Cosmetics_Reply(client, "Players with Titan Launcher see your skin now, everyone else from the next map.");
+	}
 }
 
 /** The player just picked this skin: tells them who does not see it yet. */
 void SkinOffered_Tell(int client, const char[] skin, int cls)
 {
 	char model[PLATFORM_MAX_PATH];
+	if (SkinOffered_ModelOf(skin, cls, model, sizeof(model)) && SkinOffered_IsLeftOut(model))
+	{
+		s_bTold[client] = true;
+		Cosmetics_Reply(client, "Players with Titan Launcher see it now, everyone else from the next map.");
+	}
+}
+
+/** The model a menu value has on this class; false when a statue has none here. */
+static bool SkinOffered_ModelOf(const char[] skin, int cls, char[] model, int size)
+{
 	int statue = Skin_Statue(skin);
 	if (statue != -1)
 	{
-		if (!SkinStatue_ModelOf(cls, statue, model, sizeof(model)))
-		{
-			return;
-		}
+		return SkinStatue_ModelOf(cls, statue, model, size);
 	}
-	else
+	if (SkinTail_Is(skin))
 	{
-		strcopy(model, sizeof(model), skin);
-		SkinFitted_Resolve(model, sizeof(model), cls);
+		strcopy(model, size, SKIN_TAIL_MODEL);
+		return true;
 	}
-	if (SkinOffered_IsLeftOut(model))
-	{
-		Cosmetics_Reply(client, "Players with Titan Launcher see it now, everyone else from the next map.");
-	}
+	strcopy(model, size, skin);
+	SkinFitted_Resolve(model, size, cls);
+	return true;
 }

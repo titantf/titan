@@ -21,6 +21,8 @@ public void OnPluginStart()
 	Tests_Begin("titan-server-freezes");
 	Tests_Run("Freeze_Is", Test_Is);
 	Tests_Run("Freeze_Before", Test_Before);
+	Tests_Run("Freeze_Span", Test_Span);
+	Tests_Run("Freeze_Beyond", Test_Beyond);
 	Tests_End();
 }
 
@@ -31,6 +33,25 @@ void Test_Is()
 	AssertFalse("nobody on", Freeze_Is(500, 60.0, 0));
 	AssertFalse("the map still starts", Freeze_Is(500, 9.0, 12));
 	AssertTrue("the map has started", Freeze_Is(500, 10.0, 12));
+}
+
+void Test_Span()
+{
+	AssertTrue("the map loads", Freeze_Span(0.0) == 0);
+	AssertTrue("10 s", Freeze_Span(10.0) == 1);
+	AssertTrue("just under a minute", Freeze_Span(59.9) == 1);
+	AssertTrue("a minute", Freeze_Span(60.0) == 2);
+	AssertTrue("5 min", Freeze_Span(300.0) == -1);
+}
+
+void Test_Beyond()
+{
+	AssertEq("normal speed", Freeze_Beyond(150, 0.015, 1.0), 150);
+	AssertEq("a slow frame at 0.1", Freeze_Beyond(150, 0.015, 0.1), 15);
+	AssertEq("a freeze in slow motion", Freeze_Beyond(400, 0.015, 0.1), 265);
+	AssertEq("never below 0", Freeze_Beyond(100, 0.015, 0.1), 0);
+	AssertEq("fast motion", Freeze_Beyond(150, 0.015, 2.0), 150);
+	AssertEq("no speed set", Freeze_Beyond(150, 0.015, 0.0), 150);
 }
 
 void Test_Before()

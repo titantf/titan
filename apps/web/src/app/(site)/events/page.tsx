@@ -6,6 +6,8 @@ import type { Metadata } from "next";
 
 import { EventsHome } from "@/components/events/events-home";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
+import { SeasonRefresh } from "@/components/events/season-refresh";
+import { nextSeasonalChange } from "@/components/events/seasonal-dates";
 import { SeasonOnNow } from "@/components/events/seasonal-events";
 import type { LiveAndSoon } from "@/components/events/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -33,9 +35,12 @@ export default async function EventsPage() {
 		).catch(() => null),
 		apiGet<TugState>("/api/tug-of-war").catch(() => null),
 	]);
+	const now = Date.now();
+	const seasons = season?.items ?? [];
 	return (
 		<PageContainer>
 			<JsonLd data={breadcrumbList([{ name: title, path }])} />
+			<SeasonRefresh at={nextSeasonalChange(seasons, now)} now={now} />
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}
@@ -44,11 +49,7 @@ export default async function EventsPage() {
 			/>
 			<div className="space-y-10">
 				<TugOnNow state={tug} />
-				<SeasonOnNow
-					events={season?.items ?? []}
-					now={Date.now()}
-					santa={santa?.event}
-				/>
+				<SeasonOnNow events={seasons} now={now} santa={santa?.event} />
 				<EventsStorm
 					initial={storms ? { ...storms, now: new Date().toISOString() } : null}
 				/>

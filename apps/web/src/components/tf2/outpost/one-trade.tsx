@@ -1,16 +1,53 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
-import { ArrowLeftIcon } from "lucide-react";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
 
+import { BackButton } from "@/components/site/back-link";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
+import { ApiError } from "@/lib/api-client";
 
 import type { GoTo } from "./outpost-address";
 import { SAMPLE_TRADE } from "./outpost-sample";
 import { TradeRow } from "./trade-row";
 import type { Bookmarks } from "./use-bookmarks";
 import { useTrade } from "./use-trades";
+
+/** Why a trade is not here: gone for good, or a failure worth another try. */
+export function TradeTrouble({
+	error,
+	onRetry,
+}: {
+	error: unknown;
+	onRetry: () => void;
+}) {
+	if (error instanceof ApiError && error.status === 404) {
+		return (
+			<Empty className="rounded-xl bg-card">
+				<EmptyHeader>
+					<EmptyTitle>This trade is gone</EmptyTitle>
+					<EmptyDescription>
+						It was taken down, or the link is wrong. The other trades are under
+						All trades.
+					</EmptyDescription>
+				</EmptyHeader>
+			</Empty>
+		);
+	}
+	return (
+		<QueryError
+			className="rounded-xl bg-card"
+			error={error}
+			onRetry={onRetry}
+			title="Couldn't load this trade"
+		/>
+	);
+}
 
 /** One trade on its own, with its comments open: what a shared link shows. */
 export function OneTrade({
@@ -27,24 +64,14 @@ export function OneTrade({
 	const trade = useTrade(id);
 	return (
 		<div className="space-y-4">
-			<Button
-				onClick={() => goTo({ show: "open", trade: "" })}
-				size="sm"
-				variant="secondary"
-			>
-				<ArrowLeftIcon aria-hidden data-icon="inline-start" />
+			<BackButton onClick={() => goTo({ show: "open", trade: "" })}>
 				All trades
-			</Button>
+			</BackButton>
 			<SkeletonOf
 				data={trade.data}
 				error={
 					trade.error ? (
-						<QueryError
-							className="rounded-xl bg-card"
-							error={trade.error}
-							onRetry={() => trade.refetch()}
-							title="Couldn't load this trade"
-						/>
+						<TradeTrouble error={trade.error} onRetry={() => trade.refetch()} />
 					) : undefined
 				}
 				label="Loading the trade"

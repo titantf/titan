@@ -96,6 +96,13 @@ export const PAGE_CARDS = {
 		picture: `${SCENES}/line-up.webp`,
 		title: "Player hire",
 	},
+	"leaderboards/missions": {
+		alt: "MvM records on Titan",
+		kind: "Leaderboards",
+		line: "The fastest teams on every MvM mission played on Titan, and the best time of each wave.",
+		picture: "/servers/covers/mvm.webp",
+		title: "MvM records",
+	},
 	plus: {
 		alt: "Titan+ Access Pass",
 		kind: "Titan+",
@@ -124,6 +131,13 @@ export const PAGE_CARDS = {
 		line: "Your account, acceptable use, content you post, purchases and refunds, items and bans.",
 		picture: `${SCENES}/veterans.webp`,
 		title: "Terms of Service",
+	},
+	"titan-2": {
+		alt: "TITAN 2.0 on titan.tf",
+		kind: "Update",
+		line: "Player profiles, monthly seasons, guilds, birthdays, strikes and Store 2.0.",
+		picture: "/landing/celebrations.webp",
+		title: "TITAN 2.0",
 	},
 	tournament: {
 		alt: "Battle of Titan.TF: a tournament of rounds",

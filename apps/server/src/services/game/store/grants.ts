@@ -214,6 +214,13 @@ const fragmentBase = () => ({
 	...droppableFilter(),
 });
 
+/** The trading cards of `quality` a fragment can hold. Exported for tests. */
+export const fragmentCardPool = (quality: string) => ({
+	...droppableFilter(),
+	quality,
+	type: "Trading Card",
+});
+
 const rollCount = ([min, max]: readonly [number, number]) =>
 	randomInt(min, max + 1);
 
@@ -277,7 +284,7 @@ export async function rollFragment(
 	}
 	for (let i = rollCount(rolls.cards); i > 0; i -= 1) {
 		const { quality } = rollTable(FRAGMENT_CARD_RARITY, randomInt(1, 101));
-		picks.push({ quality, type: "Trading Card" });
+		picks.push(fragmentCardPool(quality));
 	}
 	for (const filter of picks) {
 		// biome-ignore lint/performance/noAwaitInLoops: rolls share the event transaction

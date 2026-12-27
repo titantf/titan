@@ -5,9 +5,8 @@
 // where it sold if they like.
 
 import { BUMP_COOLDOWN_MS, type Listing } from "@hype/contracts/tf2-trading";
-import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { Button } from "@hype/ui/components/button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
@@ -21,13 +20,12 @@ import {
 	instantViews,
 	useInstantSave,
 } from "@/lib/instant-save";
-import { bumpTrade, closeTrade, setAutoBump } from "@/lib/tf2/trading";
-import { toast } from "@/lib/toast";
+import { setAutoBump } from "@/lib/tf2/trading";
 
 import { tradeError } from "./trade-errors";
+import { useTradeActions } from "./use-trade-actions";
 import {
 	refreshTrades,
-	showTrade,
 	TRADES_KEY,
 	tradeKey,
 	useTradeUsage,
@@ -81,29 +79,9 @@ export function TradeAutoBump({ listing }: { listing: Listing }) {
 }
 
 export function TradeOwnerActions({ listing }: { listing: Listing }) {
-	const client = useQueryClient();
 	const [closing, setClosing] = useState(false);
 	const wait = useMinutesUntil(nextBumpAt(listing));
-	const bump = useMutation({
-		mutationFn: () => bumpTrade(listing.id),
-		onError: (error) => toast.error(tradeError(error, "Couldn't bump it.")),
-		onSuccess: ({ bumpedAt }) => {
-			toast.success("Bumped to the top.");
-			// The cooldown shows now, so the button can't be pressed again while
-			// the lists reload.
-			showTrade(client, { ...listing, bumpedAt });
-			refreshTrades(client);
-		},
-	});
-	const close = useMutation({
-		mutationFn: (answer: CloseAnswer) => closeTrade(listing.id, answer),
-		onError: (error) => toast.error(tradeError(error, "Couldn't close it.")),
-		onSuccess: (closed) => {
-			toast.success("Trade closed.");
-			showTrade(client, closed);
-			refreshTrades(client);
-		},
-	});
+	const { bump, close } = useTradeActions(listing);
 	if (listing.status === "closed") {
 		return null;
 	}

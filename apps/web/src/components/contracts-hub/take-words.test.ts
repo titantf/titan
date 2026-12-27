@@ -42,7 +42,14 @@ describe("taking a contract", () => {
 		expect(words.button).toBe("Take contract");
 		expect(words.title).toBe(`Take ${job.name}?`);
 		expect(words.description).toContain("The time limit of 1 d starts now.");
-		expect(words.description).toContain("late fee of $19.50 credits");
+		// Late but finished within the grace time costs nothing.
+		expect(words.description).toContain(
+			"If it is still not finished 2 d after the time limit, it ends and a late fee of $19.50 credits is charged."
+		);
+		expect(words.description).not.toContain("pays nothing");
+		expect(takeWords({ ...job, lateUnpaid: true }).description).toContain(
+			"a Workshop contract finished late pays nothing."
+		);
 		expect(words.description).toContain(
 			"Dropping it costs $112.32 credits at the start, less as the timer runs down, and $195.00 credits once the time is up."
 		);

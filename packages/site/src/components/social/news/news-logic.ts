@@ -1,6 +1,8 @@
 // Pure rules for news posts in the feed: which posts show, how runs of them
 // fold into one group, how an excerpt is cut, which links and pictures are
 // safe to draw. No React, no clock.
+import { opensNewTab } from "@hype/contracts/own-site";
+
 import type { FeedScope, NewsPrefs } from "./types";
 
 /** This many news posts in a row fold into one group. */
@@ -69,6 +71,19 @@ export function trimExcerpt(text: string, max = EXCERPT_MAX): string {
 	const cut = atBoundary || lastSpace <= 0 ? hard : hard.slice(0, lastSpace);
 	return `${cut.replace(TRAILING, "")}…`;
 }
+
+/**
+ * A link to an outside item: a new tab that cannot reach back into the site,
+ * no referrer, and no search credit for a link nobody on staff picked.
+ */
+const OUTSIDE_LINK = {
+	rel: "noopener noreferrer nofollow",
+	target: "_blank",
+} as const;
+
+/** A link of a feed: one to our own site (a news bot of ours) keeps the tab. */
+export const newsLinkProps = (href: string) =>
+	opensNewTab(href) ? OUTSIDE_LINK : {};
 
 const WWW = /^www\./;
 

@@ -33,6 +33,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 			browserLiveOptions({
 				hints: sync.hints,
 				resync: sync.resync,
+				started: sync.started,
 				state: (state) => {
 					setLiveState(state);
 					sync.state(state);
@@ -52,6 +53,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 		return () => {
 			document.removeEventListener("visibilitychange", onVisibility);
 			live.stop();
+			sync.stop();
 			client.current = null;
 			setLiveState(INITIAL_LIVE_STATE);
 		};

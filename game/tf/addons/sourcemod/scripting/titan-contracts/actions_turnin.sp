@@ -103,6 +103,48 @@ void Actions_TurnIn(int client, const char[] runId)
 	delete payload;
 }
 
+/** Why the server refused it: also a contract that was turned in on titan.tf first. */
+static void Actions_TurnInRefused(int client, const char[] code)
+{
+	if (StrEqual(code, "NOT_COMPLETE"))
+	{
+		Titan_PrintToChat(client, "This contract was already turned in, or it is not finished yet.");
+	}
+	else if (StrEqual(code, "ALREADY_PAID"))
+	{
+		Titan_PrintToChat(client, "You were already paid for this contract.");
+	}
+	else if (StrEqual(code, "TRADE_BANNED"))
+	{
+		Titan_PrintToChat(client, "You have a trade ban. You can turn in this workshop contract when it ends.");
+	}
+	else if (code[0] != '\0')
+	{
+		Titan_PrintToChat(client, "This contract cannot be turned in right now (%s).", code);
+	}
+}
+
+/** It is closed but paid nothing: say why ("Finished after the time limit: not paid."). */
+static void Actions_TellUnpaid(int client, JSONObject result)
+{
+	JSONArray skipped = result != null && result.HasKey("skipped") ? view_as<JSONArray>(result.Get("skipped")) : null;
+	char reason[128];
+	for (int i = 0; skipped != null && i < skipped.Length; i++)
+	{
+		skipped.GetString(i, reason, sizeof(reason));
+		TitanAPI_SanitizeRemoteText(reason, sizeof(reason));
+		if (StrContains(reason, "not paid") != -1)
+		{
+			Titan_PrintToChat(client, "%s", reason);
+		}
+		else
+		{
+			Titan_PrintToChat(client, "Not paid: %s", reason); // the name of a reward
+		}
+	}
+	delete skipped;
+}
+
 void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
@@ -124,9 +166,9 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		{
 			g_Contract[client][n].status = CONTRACT_STATUS_COMPLETE;
 		}
-		if (StrEqual(code, "NOT_COMPLETE"))
+		if (status == TitanEvent_Rejected)
 		{
-			Titan_PrintToChat(client, "This contract is not ready to turn in.");
+			Actions_TurnInRefused(client, code);
 		}
 		s_bTurnInAll[client] = false;
 		Actions_Unavailable(client, status);
@@ -155,6 +197,7 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		Objective_PrintRewardAll(client, "earned from a contract", quality, label);
 	}
 	delete rewards;
+	Actions_TellUnpaid(client, result);
 	Places_Close(client, g_sActionRun[client]);
 	Panel_Refresh(client);
 	if (s_bTurnInAll[client] && !late && Actions_TurnInNext(client))

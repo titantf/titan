@@ -340,6 +340,34 @@ Result:
 
 ## Snapshot sections
 
+### Section `limits` (private)
+
+What is left of the daily XP limit for finished MvM missions (`xp:missionCompleted`, UTC day): `missionXpLeft` in base milli-XP, 0 when it is used up, and `resetsAt`, the next UTC midnight in unix seconds. A value past `resetsAt` is out of date: the limit is full again. Every mission award patches the hot paths.
+
+Hot paths: `limits.*`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "missionXpLeft": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "resetsAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    }
+  },
+  "required": [
+    "missionXpLeft",
+    "resetsAt"
+  ]
+}
+```
+
 ### Section `season` (public)
 
 The current season (a UTC calendar month) and the player's season XP and level (level n needs 1000 + 250 x (n - 1) XP to reach n + 1, no cap). Every profile XP grant also adds the same XP to the season. `null` before the first season opens. Grants patch the hot paths; the rev bumps when the player's season row changes (first XP of a new season included).

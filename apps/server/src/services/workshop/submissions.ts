@@ -12,6 +12,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { fieldChanges } from "../admin/log-changes";
 import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	changeWorkshopReview,
@@ -31,6 +32,7 @@ import {
 import { planEditedDesign, saveDesign, withDesign } from "./designer";
 import { missionEdit, missionOf } from "./mission-rules";
 import { requestRemoval } from "./publish/request";
+import { logIfStaff } from "./staff-log";
 import {
 	fieldsOf,
 	insertParts,
@@ -67,15 +69,21 @@ export async function updateSubmission(
 	}
 	// A designed item keeps its design: the form edits everything around it.
 	const design = mission ? null : await planEditedDesign(doc._id, input);
+	const set = mission
+		? missionEdit(input)
+		: withDesign(fieldsOf(input), design);
 	await withTransaction(async (session) => {
 		await WorkshopSubmissionModel.updateOne(
 			{ _id: doc._id },
-			{
-				$set: mission
-					? missionEdit(input)
-					: withDesign(fieldsOf(input), design),
-			},
+			{ $set: set },
 			{ session }
+		);
+		await logIfStaff(
+			actor,
+			"edited workshop submission",
+			doc,
+			fieldChanges(doc, set),
+			session
 		);
 		await saveDesign(session, actor, doc._id, design);
 		await WorkshopImageModel.deleteMany({ workshopId: doc._id }, { session });
@@ -157,7 +165,16 @@ export async function closeSubmission(
 			"Staff vote on this one. Vote to decline it instead."
 		);
 	}
-	await withTransaction((session) => closeByStaff(actor, doc, reason, session));
+	await withTransaction(async (session) => {
+		await closeByStaff(actor, doc, reason, session);
+		await logIfStaff(
+			actor,
+			"took down workshop submission",
+			doc,
+			` (${doc.result} -> closed_mod; reason: ${reason || "none"})`,
+			session
+		);
+	});
 	return { result: "closed_mod" as const };
 }
 

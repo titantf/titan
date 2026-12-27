@@ -84,7 +84,7 @@ export const NEW_YEAR_2027: SeasonPack = {
 		"See in 2027 on any server: play, eliminate, assist and be there for one of the hourly fireworks shows. Finish all six for Confetti on your profile, 3 Party Poppers, a Party Pack, 20,000 XP and 1,000 Gems.",
 	// The end of 2 January in Singapore.
 	expiresAt: new Date("2027-01-02T16:00:00Z"),
-	image: "/landing/scenes/winter-trio.webp",
+	image: "/art/challenges/winter/new-year-2027.webp",
 	key: "new-year-2027",
 	name: "New Year 2027",
 	plusMonths: 0,

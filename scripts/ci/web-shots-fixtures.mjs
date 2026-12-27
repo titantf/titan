@@ -10,8 +10,9 @@ import { avatarCrowd } from "./web-shots-avatar-crowd.mjs";
 import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
+import { breedingSets } from "./web-shots-breeding.mjs";
 import { brokenWeapons } from "./web-shots-broken.mjs";
-import { bulkOpening } from "./web-shots-bulk-jobs.mjs";
+import { bulkSets } from "./web-shots-bulk-jobs.mjs";
 import { chat } from "./web-shots-chat.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
@@ -32,7 +33,7 @@ import { liveCounts } from "./web-shots-live-counts.mjs";
 import { loadoutSets } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
-import { marks } from "./web-shots-marks.mjs";
+import { markSets } from "./web-shots-marks.mjs";
 import { miniHats } from "./web-shots-mini-hats.mjs";
 import { nameMarks } from "./web-shots-names.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
@@ -382,9 +383,9 @@ export const FIXTURES = {
 	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
 	"bank-trade": bank(TEST_VIEWER, { trade: true }),
+	...breedingSets(TEST_VIEWER, inventory),
 	broken: brokenWeapons(TEST_VIEWER, inventory),
-	"bulk-done": bulkOpening(TEST_VIEWER, { done: true }),
-	"bulk-running": bulkOpening(TEST_VIEWER),
+	...bulkSets(TEST_VIEWER),
 	"bank-paused": bank(TEST_VIEWER, { mode: "orders-paused" }),
 	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
@@ -412,7 +413,7 @@ export const FIXTURES = {
 	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),
 	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
 	"market-buy": marketBuy(TEST_VIEWER),
-	marks: marks(TEST_VIEWER),
+	...markSets(TEST_VIEWER),
 	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
 	names: nameMarks(TEST_VIEWER),
 	notifications: notifications(TEST_VIEWER),

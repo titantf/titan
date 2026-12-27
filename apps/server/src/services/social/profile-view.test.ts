@@ -28,6 +28,8 @@ import {
 import { profileOps } from "../../testing/profiler";
 import { seedLive } from "../servers/live-state/testing";
 import { clearCache } from "../stats/cache";
+import { loadAuthors } from "./authors";
+import { onlineWebUsers } from "./directory";
 import { createPost } from "./posts";
 import {
 	getProfilePage,
@@ -265,6 +267,57 @@ describe("profile name", () => {
 		});
 		expect((await view(player.steamId, null)).user.name).toBe("Painter #1");
 		expect((await view(hidden.steamId, null)).user.name).toBe("Quiet");
+	});
+});
+
+describe("undercover staff (#1242)", () => {
+	const undercover = { settings: { undercover: true } };
+	const staff = async (name: string, extra: Record<string, unknown>) => {
+		const user = await makeUser(name, extra);
+		await UserModel.updateOne({ _id: user.id }, { $set: { role: "admin" } });
+		return { ...user, role: "admin" };
+	};
+
+	test("others read the role user; the player and staff the real one", async () => {
+		const owner = await staff("Undercover", undercover);
+		const open = await staff("Open", {});
+		const other = await makeUser("Reader");
+		for (const [viewer, role] of [
+			[null, "user"],
+			[other, "user"],
+			[owner, "admin"],
+			[{ ...other, role: "mod" }, "admin"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time
+			const page = await getProfilePage(owner.steamId, viewer);
+			expect(page.user).toMatchObject({ badge: null, role });
+		}
+		// Staff who are not undercover: as before.
+		expect((await view(open.steamId, null)).user).toMatchObject({
+			badge: { kind: "admin" },
+			role: "admin",
+		});
+	});
+
+	test("a private profile, author cards and the online list say user", async () => {
+		const owner = await staff("Shy staff", {
+			lastSeenWebAt: new Date(),
+			settings: { privateProfile: true, undercover: true },
+		});
+		const open = await staff("Open undercover", {
+			...undercover,
+			lastSeenWebAt: new Date(),
+		});
+		const { user } = await getProfileView(owner.steamId, null);
+		const author = (await loadAuthors([owner.id])).get(owner.id);
+		const online = await onlineWebUsers();
+		const listed = online.users.find((u) => u.id === open.id);
+		// A private profile counts, but the list does not name it.
+		expect(online.users.map((u) => u.id)).not.toContain(owner.id);
+		expect(online.total).toBeGreaterThan(online.users.length);
+		for (const shown of [user, author, listed]) {
+			expect(shown).toMatchObject({ badge: null, role: "user" });
+		}
 	});
 });
 

@@ -14,7 +14,7 @@ import {
 	test,
 } from "@playwright/test";
 
-import { ROLE_USERS, WEB_DIR } from "../env";
+import { BASE_URL, ROLE_USERS, WEB_DIR } from "../env";
 import { type Api, clearRewards, clickUntil, openSession } from "./helpers";
 
 const THEME = /<html[^>]*\sdata-site-theme="([^"]*)"/;
@@ -146,6 +146,8 @@ test("a theme from the Theme menu is in the first bytes of every page (#1784)", 
 	);
 	await option("Mann Co. Catalog").click();
 	await expect(root).toHaveAttribute("data-site-theme", "mann-co");
+	// The page came without the styles of the themes: they are there now.
+	await expect(root).not.toHaveCSS("--site-paper-size", "");
 	expect((await saved).status()).toBe(200);
 	await context.close();
 
@@ -157,6 +159,25 @@ test("a theme from the Theme menu is in the first bytes of every page (#1784)", 
 	}
 	// Nobody else gets it.
 	expect(await sentTheme(visitor.context, "/shop")).toBeNull();
+	// Its styles come only to who wears one (#2933), and with the page itself:
+	// they are there without any code of the page.
+	const still = await browser.newContext({
+		baseURL: BASE_URL,
+		javaScriptEnabled: false,
+		storageState: await other.context.storageState(),
+	});
+	const stillPage = await still.newPage();
+	await stillPage.goto("/shop", { waitUntil: "domcontentloaded" });
+	const paper = (on: Page) =>
+		on
+			.locator("html")
+			.evaluate((html) =>
+				getComputedStyle(html).getPropertyValue("--site-paper-size").trim()
+			);
+	expect(await paper(stillPage)).not.toBe("");
+	await still.close();
+	await visitor.page.goto("/shop");
+	expect(await paper(visitor.page)).toBe("");
 	await wear(other.api, null);
 	expect(await sentTheme(other.context, "/shop")).toBeNull();
 	await other.context.close();

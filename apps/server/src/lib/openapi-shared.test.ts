@@ -23,7 +23,9 @@ test("a schema with an id is shared by the routes that answer it", () => {
 			properties: { look: { $ref: "#/components/schemas/TestLook" } },
 		},
 	});
-	expect(doc.components.schemas.Error).toBeDefined();
+	expect(doc.components.schemas.Error).toMatchObject({
+		properties: { error: { properties: { requestId: { type: "string" } } } },
+	});
 	expect(JSON.stringify(doc.paths)).toContain(
 		'"items":{"$ref":"#/components/schemas/TestLook"}'
 	);

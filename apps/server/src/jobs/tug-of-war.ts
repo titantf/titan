@@ -6,6 +6,7 @@ import { defineJob } from "./types";
 
 export const tugOfWarJob = defineJob({
 	name: "tug-of-war",
+	onTheMinute: true,
 	async run(ctx) {
 		const result = await runTugOfWar(new Date(), ctx.signal);
 		if (result.ended || result.rewarded > 0) {

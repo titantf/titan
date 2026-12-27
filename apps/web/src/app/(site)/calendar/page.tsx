@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"The Titan calendar: Townhall announcements and seasonal events for our Team Fortress 2 community, each with its banner, its date and the full post behind it.",
+		"The Titan calendar: Townhall announcements for our Team Fortress 2 community, newest first, each with its banner, its date and the full post behind it.",
 	path: "/calendar",
 	title: "Calendar",
 });
@@ -36,7 +36,7 @@ export default async function CalendarPage({
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}
-				description="Townhall announcements and seasonal events."
+				description="Townhall announcements, newest first."
 				title="Calendar"
 			/>
 			<AdventEntry className="mb-4" />

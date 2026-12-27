@@ -53,6 +53,16 @@ static int Pinata_Live()
 	return EntRefToEntIndex(s_iPinataRef);
 }
 
+/** Plugin unload: nobody could break it any more. */
+void Pinata_Remove()
+{
+	int pinata = Pinata_Live();
+	if (pinata > MaxClients)
+	{
+		RemoveEntity(pinata);
+	}
+}
+
 /** Where the piñata would hang (its model origin, the bottom). False when there is no clear spot. */
 static bool Pinata_Spot(int client, float spot[3])
 {

@@ -4,6 +4,8 @@
 // stack as the pictures in its body (photo-stack/). Nothing when it has none.
 import { useMemo } from "react";
 
+import { uploadSrc } from "@/lib/art-src";
+
 import { storedPicture } from "./news/news-logic";
 import { PhotoStack } from "./photo-stack/photo-stack";
 import { PostBody } from "./photo-stack/post-body";
@@ -26,7 +28,7 @@ export function drawablePhotos(
 				color: a.color,
 				height: a.height,
 				id: a.id,
-				thumb: storedPicture(a.thumbUrl) ?? url,
+				thumb: storedPicture(a.thumbUrl) ?? uploadSrc(url) ?? url,
 				url,
 				width: a.width,
 			},

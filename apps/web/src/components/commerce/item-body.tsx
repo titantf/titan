@@ -52,11 +52,11 @@ import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
 import { EggOddsNote } from "@/components/pets/egg-odds-note";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
 import { mostAffordable } from "@/lib/amount";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { PartOfBundles } from "./bundles/part-of-bundles";
 import { FavouriteButton } from "./favourites";
@@ -65,6 +65,7 @@ import { OwnedCount } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
 import { shopItemHref } from "./shop-filters";
+import { ShopPrice } from "./shop-price";
 import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
 import type { ShopItemDetail, ShopVariant } from "./types";
 import type { ItemPurchase } from "./use-item-purchase";
@@ -231,11 +232,13 @@ export function ItemBody({
 						disabled={buying.buyPending || buying.addPending}
 						label={`How many of ${plainText(item.name)}`}
 						limit={mostCopies}
-						most={mostAffordable(buying.credits, item.salePrice, mostCopies)}
+						most={mostAffordable(buying.balance, item.salePrice, mostCopies)}
 						onChange={buying.setAmount}
 						value={buying.amount}
 					/>
-					{item.type === CONSUMABLE_TYPE ? <GameBulkNote /> : null}
+					{item.type === CONSUMABLE_TYPE && !item.currency ? (
+						<GameBulkNote />
+					) : null}
 				</div>
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
@@ -278,7 +281,7 @@ export function ItemBody({
 						amount={buying.amount}
 						buyPending={buying.buyPending}
 						item={item}
-						missing={item.salePrice * buying.amount - buying.credits}
+						missing={item.salePrice * buying.amount - buying.balance}
 						onAdd={buying.onAdd}
 						onBuy={buying.onBuy}
 						signedIn={buying.signedIn}
@@ -328,7 +331,7 @@ function Variants({
 						type="button"
 					>
 						<QualityTag quality={v.quality} />
-						<Credits cents={v.salePrice} />
+						<ShopPrice amount={v.salePrice} currency={v.currency} />
 					</button>
 				))}
 			</div>
@@ -348,7 +351,7 @@ function ItemActions({
 }: {
 	item: ShopItemDetail;
 	signedIn: boolean;
-	/** The credits the player is short of, in cents; 0 or less: enough. */
+	/** What the player is short of, in the item's currency; 0 or less: enough. */
 	missing: number;
 	amount: number;
 	onBuy: () => void;
@@ -361,7 +364,7 @@ function ItemActions({
 		return (
 			<Button
 				nativeButton={false}
-				render={<a href={steamSignInUrl("/shop")} />}
+				render={<SignInLink callbackURL="/shop" />}
 				size="sm"
 			>
 				Sign in to buy
@@ -369,7 +372,7 @@ function ItemActions({
 					<>
 						{" "}
 						·
-						<Credits cents={item.salePrice} />
+						<ShopPrice amount={item.salePrice} currency={item.currency} />
 					</>
 				) : null}
 			</Button>
@@ -398,11 +401,12 @@ function ItemActions({
 			</Button>
 		);
 	}
+	const { currency = "credits" } = item;
 	const price = item.salePrice * amount;
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{missing > 0 ? (
-				<MissingNote amount={missing} currency="credits" price={price} />
+				<MissingNote amount={missing} currency={currency} price={price} />
 			) : null}
 			<Button
 				aria-label={amount > 1 ? `Add ${amount} to cart` : "Add to cart"}
@@ -417,7 +421,7 @@ function ItemActions({
 				<GetCurrencyButton
 					amount={missing}
 					back={shopItemHref(item)}
-					currency="credits"
+					currency={currency}
 					keep={{ choices: { amount }, place: `item:${item.id}` }}
 					size="sm"
 				/>
@@ -425,7 +429,7 @@ function ItemActions({
 				<Button busy={buyPending} onClick={onBuy} size="sm">
 					<ShoppingCartIcon />
 					{amount > 1 ? `Buy ${amount} now` : "Buy now"} ·
-					<Credits cents={price} />
+					<ShopPrice amount={price} currency={currency} />
 				</Button>
 			)}
 		</div>

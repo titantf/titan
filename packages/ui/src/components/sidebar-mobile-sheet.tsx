@@ -37,8 +37,8 @@ export default function SidebarMobileSheet({
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent
 				// Only the inner list scrolls; the drawer stays at its half-screen
-				// cap (#784).
-				className="gap-0 bg-sidebar p-0 text-sidebar-foreground data-[side=bottom]:overflow-hidden [&>button]:hidden"
+				// cap (#784). The handle keeps its own room above the list.
+				className="gap-0 bg-sidebar p-0 text-sidebar-foreground data-[side=bottom]:overflow-hidden [&>.drawer-grip]:mb-0 [&>button]:hidden"
 				data-mobile="true"
 				data-sidebar="sidebar"
 				data-slot="sidebar"

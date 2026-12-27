@@ -35,18 +35,37 @@ public void OnPluginStart()
 
 public Action Command_VoteWaveRestart(int iClient, int iArgs)
 {
+	if (iClient == 0)
+	{
+		ReplyToCommand(iClient, "This command is for players in the game.");
+		return Plugin_Handled;
+	}
+
+	// On a normal map a yes would only end the round.
+	if (GameRules_GetProp("m_bPlayingMannVsMachine") == 0 && !(LibraryExists("aot") && AOT_IsActive()))
+	{
+		PrintCenterText(iClient, "There are no waves on this map.");
+		return Plugin_Handled;
+	}
+
+	if (GetClientTeam(iClient) != 2) // RED: the defenders
+	{
+		PrintCenterText(iClient, "Only defenders can call this vote.");
+		return Plugin_Handled;
+	}
+
+	// Check if a vote is in progress (first: a running vote is no new vote allowed either)
+	if (NativeVotes_IsVoteInProgress())
+	{
+		PrintCenterText(iClient, "A vote is already in progress.");
+		return Plugin_Handled;
+	}
+
 	// Check cooldown
 	if (!NativeVotes_IsNewVoteAllowed())
 	{
 		int seconds = NativeVotes_CheckVoteDelay();
-		PrintCenterText(iClient, "Vote is not allowed for %d more seconds.", seconds);
-		return Plugin_Handled;
-	}
-
-	// Check if a vote is in progress
-	if (NativeVotes_IsVoteInProgress())
-	{
-		PrintCenterText(iClient, "A vote is already in progress.");
+		PrintCenterText(iClient, "Next vote in %d s.", seconds);
 		return Plugin_Handled;
 	}
 

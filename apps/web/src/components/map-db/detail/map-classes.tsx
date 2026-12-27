@@ -1,10 +1,11 @@
 import type { MapDetail } from "@hype/contracts/maps";
+import { cn } from "@hype/ui/lib/utils";
 
 import { ClassIcon } from "@/components/core/class-icon";
 
 import { formatHours } from "../shared/format";
 import { Panel, PanelEmpty } from "./panel";
-import { classRows } from "./view-model";
+import { classRows, killsRecorded } from "./view-model";
 
 const CLASS_NAME: Record<string, string> = {
 	demoman: "Demoman",
@@ -18,16 +19,22 @@ const CLASS_NAME: Record<string, string> = {
 	spy: "Spy",
 };
 
-/** The nine classes: how much of the time on this map each one gets, and its K/D. */
+/**
+ * The nine classes: how much of the time on this map each one gets, and its
+ * K/D on a map with recorded kills.
+ */
 export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 	const rows = classRows(byClass);
 	const played = rows.some((r) => r.secondsPlayed > 0);
+	const kills = killsRecorded(rows);
 	return (
 		<Panel aside="All time" id="map-classes" title="Classes">
 			{played ? (
 				<table className="w-full text-sm">
 					<caption className="sr-only">
-						Share of play time and kills per death for each class
+						{kills
+							? "Share of play time and kills per death for each class"
+							: "Share of play time for each class"}
 					</caption>
 					<thead className="text-muted-foreground text-xs">
 						<tr>
@@ -37,9 +44,11 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 							<th className="pb-2 text-left font-normal" scope="col">
 								Share of time
 							</th>
-							<th className="pb-2 text-right font-normal" scope="col">
-								K/D
-							</th>
+							{kills ? (
+								<th className="pb-2 text-right font-normal" scope="col">
+									K/D
+								</th>
+							) : null}
 						</tr>
 					</thead>
 					<tbody>
@@ -51,7 +60,7 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 										{CLASS_NAME[row.class] ?? row.class}
 									</span>
 								</th>
-								<td className="w-full py-1.5 pr-3">
+								<td className={cn("w-full py-1.5", kills && "pr-3")}>
 									<span className="flex items-center gap-2">
 										<span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
 											<span
@@ -67,9 +76,11 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 										</span>
 									</span>
 								</td>
-								<td className="py-1.5 text-right tabular-nums">
-									{row.kills + row.deaths > 0 ? row.kd : "None"}
-								</td>
+								{kills ? (
+									<td className="py-1.5 text-right tabular-nums">
+										{row.kills + row.deaths > 0 ? row.kd : "None"}
+									</td>
+								) : null}
 							</tr>
 						))}
 					</tbody>

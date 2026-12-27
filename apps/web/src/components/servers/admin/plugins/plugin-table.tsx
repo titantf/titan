@@ -31,16 +31,16 @@ function PluginRow({
 	const pending = pendingNote(plugin);
 	return (
 		<TableRow>
-			<TableCell className="max-w-0 pl-4 md:w-[38%]">
+			<TableCell className="max-w-0 pl-4 max-md:whitespace-normal md:w-[38%]">
 				<button
 					className="block w-full rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={onOpen}
 					type="button"
 				>
-					<span className="block truncate font-medium hover:underline">
+					<span className="block font-medium hover:underline max-md:break-words md:truncate">
 						{pluginTitle(plugin)}
 					</span>
-					<span className="block truncate font-mono text-muted-foreground text-xs">
+					<span className="block font-mono text-muted-foreground text-xs max-md:break-words md:truncate">
 						{plugin.file}
 					</span>
 				</button>

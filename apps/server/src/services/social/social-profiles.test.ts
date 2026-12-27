@@ -5,15 +5,18 @@ import {
 	ActivityModel,
 	mongoose,
 	PostModel,
+	ProfileModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
 	ServerPlaytimeModel,
+	UserModel,
 } from "@hype/db";
 
 import { registerChatServerDirectory } from "../chat/servers";
 import { calculateLevel } from "../core/level";
 import { mapActivity, syncActivityPosts } from "./activity-bridge";
 import { badgeFor } from "./authors";
+import { searchProfiles } from "./directory";
 import { bucketOf, listSessions, profileAnalysis } from "./profile-analysis";
 import { resolveProfile } from "./profiles";
 import { makeUser, registerSocialSuite } from "./social.fixtures";
@@ -34,6 +37,67 @@ describe("authors", () => {
 		const u = await makeUser("resolver");
 		expect((await resolveProfile(u.id))?.steamId).toBe(u.steamId);
 		expect((await resolveProfile(u.steamId))?.steamId).toBe(u.steamId);
+	});
+});
+
+describe("player directory", () => {
+	const seen = (minutesAgo: number) => ({
+		country: "DE",
+		lastSeenWebAt: new Date(Date.now() - minutesAgo * 60_000),
+	});
+	const hidden = { settings: { privateProfile: true } };
+
+	test("a private profile shows no country or presence, and stands last", async () => {
+		// Last seen: dirp-b, dirp-a, dirp-d, dirp-c, dirp-e. Private: a and b.
+		await makeUser("dirp-a", { ...seen(2), ...hidden });
+		await makeUser("dirp-b", { ...seen(1), ...hidden });
+		await makeUser("dirp-c", seen(60));
+		await makeUser("dirp-d", seen(3));
+		await makeUser("dirp-e");
+		const names = async (page: number, limit: number) =>
+			(await searchProfiles("dirp-", page, limit)).items.map((p) => p.name);
+
+		const { items, total } = await searchProfiles("dirp-", 1, 10);
+		expect(total).toBe(5);
+		const row = (name: string) => items.find((p) => p.name === name);
+		for (const name of ["dirp-a", "dirp-b"]) {
+			expect(row(name)).toMatchObject({
+				country: "",
+				countryCode: null,
+				online: false,
+			});
+		}
+		expect(row("dirp-d")).toMatchObject({
+			country: "Germany",
+			countryCode: "DE",
+			online: true,
+		});
+		expect(row("dirp-c")).toMatchObject({ countryCode: "DE", online: false });
+
+		// The private ones by account, newest first, not by their last visit.
+		const order = ["dirp-d", "dirp-c", "dirp-e", "dirp-b", "dirp-a"];
+		expect(items.map((p) => p.name)).toEqual(order);
+		await ProfileModel.collection.updateOne(
+			{ name: "dirp-a" },
+			{ $set: { lastSeenWebAt: new Date() } }
+		);
+		expect(await names(1, 10)).toEqual(order);
+
+		// Every page size gives the same list: no gap and no repeat.
+		for (const limit of [1, 2, 3, 4]) {
+			const pages = Array.from({ length: 5 }, (_, i) => names(i + 1, limit));
+			// biome-ignore lint/performance/noAwaitInLoops: one page size at a time
+			expect((await Promise.all(pages)).flat()).toEqual(order);
+		}
+	});
+
+	test("undercover staff carry no staff badge in it", async () => {
+		const staff = await makeUser("diru-staff", {
+			settings: { undercover: true },
+		});
+		await UserModel.updateOne({ _id: staff.id }, { $set: { role: "admin" } });
+		const { items } = await searchProfiles("diru-", 1, 10);
+		expect(items.map((p) => p.badge)).toEqual([null]);
 	});
 });
 

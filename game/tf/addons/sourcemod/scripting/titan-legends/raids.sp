@@ -272,6 +272,11 @@ static void Raids_Row(const Raid raid, int now, char[] out, int maxlen)
 public Action Command_Raids(int client, int args)
 {
 	int now = Raids_Now();
+	if (g_fPolledAt <= 0.0)
+	{
+		ReplyToCommand(client, "[Raid] The raid list did not load yet. Try again in a minute, or see titan.tf/raids.");
+		return Plugin_Handled;
+	}
 	if (s_iRaidCount == 0)
 	{
 		ReplyToCommand(client, "[Raid] No raids are scheduled in the next 7 days. See titan.tf/raids.");
@@ -283,7 +288,7 @@ public Action Command_Raids(int client, int args)
 		for (int i = 0; i < s_iRaidCount; i++)
 		{
 			Raids_Line(s_Raids[i], now, line, sizeof(line));
-			if (s_Raids[i].here)
+			if (s_Raids[i].here || s_Raids[i].address[0] == '\0')
 			{
 				ReplyToCommand(client, "[Raid] %s", line);
 			}

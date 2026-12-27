@@ -7,7 +7,7 @@ import {
 	type SantaViewer,
 } from "@hype/contracts/secret-santa";
 
-import { santaCardView, santaCardWhen } from "./card-view";
+import { givenText, santaCardView, santaCardWhen } from "./card-view";
 
 const schedule = defaultSantaSchedule(2026);
 
@@ -189,6 +189,32 @@ describe("santaCardView", () => {
 		expect(santaCardView(back)?.line).toContain("came back");
 		expect(santaCardView(stateAt("waiting", {}))?.line).toBe(
 			"Joining is closed. 12 players have joined this year."
+		);
+	});
+});
+
+describe("givenText", () => {
+	const recipient = { avatar: "", name: "Scout", profileHref: null };
+	const given = (
+		over: Partial<SantaOutgoingView>,
+		to: SantaViewer["recipient"] = recipient
+	) =>
+		givenText({
+			entry: null,
+			incoming: null,
+			outgoing: outgoing({ state: "opened", ...over }),
+			recipient: to,
+			staff: false,
+		});
+
+	test("opened by the recipient, or delivered without being opened", () => {
+		expect(given({})).toBe("Scout opened your gift.");
+		expect(given({}, null)).toBe("Your gift was opened.");
+		expect(given({ autoDelivered: true })).toBe(
+			"Your gift was delivered to Scout."
+		);
+		expect(given({ autoDelivered: true }, null)).toBe(
+			"Your gift was delivered."
 		);
 	});
 });

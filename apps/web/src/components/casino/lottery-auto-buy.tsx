@@ -25,6 +25,7 @@ import {
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -169,11 +170,15 @@ export function useRandomTickets(
 ) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
+	const keys = useAttemptKeys();
 	return useMutation({
 		mutationFn: (count: number) =>
-			api.post<LotteryBatchResult>(
-				`/api/casino/lottery/${lotteryId}/tickets/random`,
-				{ count }
+			sendAttempt(keys, { count, lotteryId }, (init) =>
+				api.post<LotteryBatchResult>(
+					`/api/casino/lottery/${lotteryId}/tickets/random`,
+					{ count },
+					init
+				)
 			),
 		onError: (error) => toast.error(error.message),
 		onMutate: () => holdBulkJob("lottery"),

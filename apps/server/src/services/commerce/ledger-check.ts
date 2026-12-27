@@ -173,15 +173,11 @@ function allTotals(signal?: AbortSignal): AsyncIterable<Totals> {
 		.cursor();
 	return (async function* () {
 		for await (const doc of wallet) {
-			if (signal?.aborted) {
-				return;
-			}
+			signal?.throwIfAborted();
 			yield totalsOf(doc);
 		}
 		for await (const doc of xp) {
-			if (signal?.aborted) {
-				return;
-			}
+			signal?.throwIfAborted();
 			yield totalsOf(doc, "xp");
 		}
 	})();
@@ -213,7 +209,8 @@ export interface LedgerCheckSummary {
 /**
  * Compare every player's balances with their ledger and keep the result.
  * A pair that does not match is read again on its own before it is kept, so
- * a payment that landed between the two reads is not reported.
+ * a payment that landed between the two reads is not reported. Throws when
+ * `signal` stops it: a part result never replaces the last full one (#2597).
  */
 export async function runLedgerCheck(
 	signal?: AbortSignal,
@@ -236,6 +233,7 @@ export async function runLedgerCheck(
 	const flagged: LedgerCheckFlag[] = [];
 	let flaggedCount = 0;
 	for (const userId of new Set(suspects.map((t) => String(t.userId)))) {
+		signal?.throwIfAborted();
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time, few
 		const check = await checkPlayerLedger(userId, now);
 		for (const line of check.lines.filter((l) => !l.ok)) {
@@ -252,6 +250,7 @@ export async function runLedgerCheck(
 			}
 		}
 	}
+	signal?.throwIfAborted();
 	await LedgerCheckRunModel.updateOne(
 		{ key: RUN_KEY },
 		{

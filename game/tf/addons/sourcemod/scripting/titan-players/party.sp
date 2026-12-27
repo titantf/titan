@@ -1,8 +1,7 @@
 // titan-players: party invites (#494). A leader on the website's party board
 // invites a player; the server queues the `party.invite` notice for the game
 // server that player is on ({ from, title }). It is printed to that player
-// only. The invite also sits in their notifications (!inbox); its page on the
-// website, a key there, is where they join it.
+// only; `!party` (party_menu.sp) has it with keys to join or decline.
 
 void Party_OnInvite(int client, JSONObject data)
 {
@@ -22,6 +21,6 @@ void Party_OnInvite(int client, JSONObject data)
 		return;
 	}
 	PrintToChat(client, "%s %s%s%s invited you to their party: %s%s", CHAT_TAG, C_BLUE, from, C_WHITE, C_LIGHTYELLOW, title);
-	PrintToChat(client, "%s Type %s!inbox%s to join.", CHAT_TAG, C_BLUE, C_WHITE);
+	PrintToChat(client, "%s Type %s!party%s to join.", CHAT_TAG, C_BLUE, C_WHITE);
 	EmitSoundToClient(client, "ui/quest_alert.wav");
 }

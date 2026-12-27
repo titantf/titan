@@ -456,16 +456,16 @@ pub fn cancel_sign_in(state: State<'_, AppState>) {
 /// (or belongs to a different site than the configured one). While titan.tf
 /// can't be reached: what it last answered (#1380).
 #[tauri::command]
-pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account>> {
+pub async fn get_account(app: AppHandle, state: State<'_, AppState>) -> AppResult<Option<Account>> {
     if !has_session_for_site(&state).await {
         return Ok(None);
     }
     match api::get_kept::<Account>(&state, "/core/me", api::MAX_JSON_BYTES, Keep::Account).await {
         Ok(kept) => Ok(Some(kept.value)),
         Err(AppError::Api { status: 401, .. }) => {
-            *state.session.write().await = None;
-            state.offline.forget_account().await;
-            store::delete().await?;
+            // Signed out on another device: the window's titan.tf page and what
+            // the UI holds of the account go too.
+            forget_session(&app, &state).await?;
             Ok(None)
         }
         Err(e) => Err(e),

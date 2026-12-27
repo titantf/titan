@@ -165,7 +165,7 @@ describe("a finished mission", () => {
 		await sent(oneRobot(143));
 		const over = await finish(next, 2);
 		expect(over).toMatchObject({ chests: 4, xp: FULL_XP });
-		expect(over.lines).toContain("New PR, your first time here: +500 XP");
+		expect(over.lines).toContain("New PR, first time here: +500 XP");
 	});
 
 	test("of the usual length pays what it always did", async () => {

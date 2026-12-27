@@ -8,6 +8,7 @@
 import {
 	ActivityModel,
 	AdventCalendarModel,
+	AutoOpeningModel,
 	BlogPostModel,
 	BulkJobModel,
 	CalendarPostModel,
@@ -212,6 +213,14 @@ const bulkStarts: TriggerRule = {
 	operations: ["insert"],
 };
 
+/** A new chest or Pet Egg that opens by itself (#2281); many at once are one job. */
+const autoOpenings: TriggerRule = {
+	collection: collectionOf(AutoOpeningModel),
+	delayMs: 1500,
+	job: bulkJobs,
+	operations: ["insert"],
+};
+
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
@@ -223,6 +232,7 @@ export const triggerRules: readonly TriggerRule[] = [
 	mapAddRequests,
 	sponsoredMapChecks,
 	bulkStarts,
+	autoOpenings,
 ];
 
 /** Ask for a run of the rule's job (now + `delayMs` at the latest). */

@@ -16,7 +16,6 @@ import {
 	getServersConfig,
 	hexColor,
 	isDiscordWebhookUrl,
-	postWebhook,
 } from "./discord";
 
 /* --------------------------------- seeds ---------------------------------- */
@@ -98,8 +97,9 @@ interface BroadcastOptions {
 /**
  * Posts one seed request: as the titan.tf bot when the "seeds" feed has a
  * channel (#1339; the webhook of the servers settings then helps out when
- * Discord refuses the bot), else through that webhook. True when it is posted,
- * or will be.
+ * Discord refuses the bot), else through that webhook. When Discord says
+ * "later", the retry job sends it (jobs/discord-feeds.ts). True when it is
+ * posted, or will be.
  */
 async function postSeed(
 	seed: { _id: unknown; createdAt: Date },
@@ -107,19 +107,17 @@ async function postSeed(
 	webhook: string,
 	{ fetchImpl, now, target = feedTarget("seeds") }: BroadcastOptions
 ): Promise<boolean> {
-	if (!target) {
-		return await postWebhook(webhook, message, fetchImpl, "servers.seed");
-	}
+	const url = isDiscordWebhookUrl(webhook) ? webhook : null;
 	const result = await postToFeed(
 		"seeds",
 		`seed:${String(seed._id)}`,
 		{ ...message },
 		{ staleAt: new Date(seed.createdAt.getTime() + SEED_STALE_MS) },
 		{
-			fallback: isDiscordWebhookUrl(webhook) ? webhook : null,
+			fallback: url,
 			fetchImpl,
 			now,
-			target,
+			target: target ?? (url ? { kind: "webhook", url } : null),
 		}
 	);
 	return result === "sent" || result === "queued";

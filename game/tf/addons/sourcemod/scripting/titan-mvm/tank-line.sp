@@ -97,7 +97,7 @@ static void TankLine_Say(int count, int low, int high, const char[] tanks)
 	TankLine_Hud(count, low, high, line, sizeof(line));
 	int fg[4] = { 255, 255, 255, 255 };
 	int fx[4] = { 0, 0, 0, 0 };
-	SetHudTextParamsEx(-1.0, 0.35, 5.0, fg, fx, 2, 0.5, 0.2, 0.3);
+	SetHudTextParamsEx(-1.0, TITAN_HUD_TANK_Y, 5.0, fg, fx, 2, 0.5, 0.2, 0.3);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Mvm_IsHuman(client) && g_bTankNotifications[client])

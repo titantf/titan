@@ -5,6 +5,7 @@
 // The query cache (AsyncStorage) and the paused offline mutations persisted
 // with it are not keyed by user. A session can end without `signOut()`
 // (expiry, a revoke from the web, a cold start that resolves to no session),
+// and an action under way can write its answer after `signOut()` cleared it,
 // so "the user id changed from A to B" is not enough to notice that another
 // account signed in: the cache records its owner, and a different account
 // signing in — whatever happened in between — clears it before any screen
@@ -15,7 +16,6 @@ export const CACHE_OWNER_KEY = "hype.cache.owner";
 
 export interface OwnerStorage {
 	getItem: (key: string) => Promise<string | null>;
-	removeItem: (key: string) => Promise<void>;
 	setItem: (key: string, value: string) => Promise<void>;
 }
 
@@ -38,11 +38,6 @@ export async function claimCacheOwner(
 		await storage.setItem(CACHE_OWNER_KEY, userId);
 	}
 	return foreign;
-}
-
-/** Forget the owner (explicit sign-out, after the cache was cleared). */
-export function releaseCacheOwner(storage: OwnerStorage): Promise<void> {
-	return storage.removeItem(CACHE_OWNER_KEY).catch(() => undefined);
 }
 
 /* -------------------------------- the gate -------------------------------- */

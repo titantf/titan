@@ -330,7 +330,8 @@ describe("global chat relay", () => {
 			relayed.push(...page.body.items);
 			next = page.body.nextCursor;
 		}
-		expect(relayed.map((i) => i.message)).toEqual(["hi all", "from the web"]);
+		const texts = relayed.map((i) => i.message);
+		expect(texts).toEqual(["hi (red)all", "from the web"]);
 		expect(relayed[0]).toMatchObject({
 			name: "Alpha",
 			styled: "\u0007B8383BAlpha\u0007FFFFFF : hizz all",

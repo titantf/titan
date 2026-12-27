@@ -102,12 +102,12 @@ export function ProfileRuns({
 	steamId: string;
 }) {
 	const { changed, pending, reset, set, values } = useListMemory(PROFILE_RUNS);
-	const asked = profileRunsQuery(steamId, values);
+	const asked = profileRunsQuery(values);
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: MissionRunList) => nextPageParam(last),
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) =>
-			api.get<MissionRunList>("/api/stats/leaderboards/missions/runs", {
+			api.get<MissionRunList>(`/api/social/profiles/${steamId}/missions/runs`, {
 				...asked,
 				page: pageParam,
 			}),

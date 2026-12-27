@@ -1,15 +1,13 @@
 "use client";
 
 import type { CollectionSort } from "@hype/contracts/workshop-social";
-import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 
 import { RememberedReset } from "@/components/site/remembered-list";
+import { SearchField, useTypedSearch } from "@/components/site/search-field";
 
 export const COLLECTION_SORT_OPTIONS: {
 	label: string;
@@ -30,59 +28,54 @@ export function CollectionsToolbar({ query }: { query: string }) {
 	const pathname = usePathname();
 	const params = new URLSearchParams(query);
 	const [pending, startTransition] = useTransition();
-	const [search, setSearch] = useState(params.get("search") ?? "");
-	const push = (mutate: (next: URLSearchParams) => void) => {
+	const go = (mutate: (next: URLSearchParams) => void) => {
 		const next = new URLSearchParams(params.toString());
 		mutate(next);
 		next.delete("page");
 		const qs = next.toString();
-		startTransition(() => {
-			router.push(`${pathname}${qs ? `?${qs}` : ""}` as Route);
-		});
+		return `${pathname}${qs ? `?${qs}` : ""}` as Route;
 	};
+	const typed = useTypedSearch(params.get("search") ?? "", (text) =>
+		startTransition(() => {
+			// The search follows the typing, so it does not fill the history.
+			router.replace(
+				go((next) => {
+					if (text) {
+						next.set("search", text);
+					} else {
+						next.delete("search");
+					}
+				}),
+				{ scroll: false }
+			);
+		})
+	);
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<form
-				className="flex min-w-48 flex-1 gap-2"
-				onSubmit={(e) => {
-					e.preventDefault();
-					push((next) => {
-						if (search.trim()) {
-							next.set("search", search.trim());
-						} else {
-							next.delete("search");
-						}
-					});
-				}}
-			>
-				<Input
-					aria-label="Search collections"
-					maxLength={100}
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Search collections"
-					value={search}
-				/>
-				<Button aria-label="Search" size="icon" type="submit" variant="outline">
-					<SearchIcon />
-				</Button>
-			</form>
+			<SearchField
+				{...typed}
+				className="min-w-48 flex-1"
+				label="Search collections"
+				maxLength={100}
+				pending={pending}
+				placeholder="Search collections"
+			/>
 			<OptionSelect
 				aria-label="Sort"
 				className="w-44"
 				onValueChange={(sort) =>
-					push((next) => {
-						next.set("sort", sort);
+					startTransition(() => {
+						router.push(
+							go((next) => {
+								next.set("sort", sort);
+							})
+						);
 					})
 				}
 				options={COLLECTION_SORT_OPTIONS}
 				value={params.get("sort") ?? "top"}
 			/>
 			<RememberedReset />
-			{pending ? (
-				<span className="text-muted-foreground text-xs" role="status">
-					Loading
-				</span>
-			) : null}
 		</div>
 	);
 }

@@ -1,8 +1,6 @@
 @import "@hype/ui/globals.css";
 @import "./site-fonts.css";
 @import "./micro.css";
-@import "./seasons.css";
-@import "./arcade-coin.css";
 @import "./flair.css";
 @import "./flair-hats.css";
 @import "./flair-warpaints.css";
@@ -21,16 +19,12 @@
 @import "./birthday.css";
 @import "./titan-birthday.css";
 @import "./lunar-new-year.css";
-@import "./contracts.css";
-@import "./podium.css";
 @import "./holiday.css";
-@import "./xmas-season.css";
 @import "./tf2-lights.css";
 @import "./worn-look.css";
 @import "./backdrops.css";
-@import "./announce.css";
 @import "./titles.css";
-@import "./servers-list.css";
+@import "./servers.css";
 @import "./media-viewer.css";
 @import "./news.css";
 @import "./rail.css";
@@ -44,20 +38,18 @@
  * announcement card, the seasonal themes and the Titan+ wash.
  */
 @import "./site-looks.css";
-@import "./site-own.css";
 @import "./navbar.css";
 @import "./ingame.css";
 @import "./item-frame.css";
 @import "./item-preview-popup.css";
 @import "./item-preview.css";
-@import "./item-sound.css";
-@import "./tf2-scene.css";
 @import "./like-heart.css";
 @import "./feed-touch.css";
 @import "./site-alert.css";
 @import "./seasonal.css";
 @import "./plus-titan.css";
 @import "./legal.css";
+@import "./large-text.css";
 @import "./video-link-card.css";
 @import "./mention.css";
 @import "./components/site/rest-off-screen.css";
@@ -124,11 +116,13 @@
  * A row that runs to both screen edges from inside a page's own side padding
  * (16px, or `--page-gutter`) and the shell's (`--page-side`, set once in
  * app/(site)/layout.tsx), while what it holds still lines up with the page.
- * In a dialog, outside the shell, only the 16px count.
+ * In a dialog, outside the shell, only the 16px count. Both are said in
+ * `--spacing`, as the paddings they take back are.
  */
 @utility page-bleed {
-	padding-inline: calc(var(--page-gutter, 1rem) + var(--page-side, 0rem));
-	margin-inline: calc(-1 * (var(--page-gutter, 1rem) + var(--page-side, 0rem)));
+	--page-bleed: calc(var(--page-gutter, --spacing(4)) + var(--page-side, 0rem));
+	padding-inline: var(--page-bleed);
+	margin-inline: calc(-1 * var(--page-bleed));
 }
 
 /*

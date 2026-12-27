@@ -165,6 +165,8 @@ export const forbiddenError = (message = "Forbidden") =>
 /** The acting user as seen by services (decoupled from Hono / Better Auth). */
 export interface Actor {
 	id: string;
+	/** Display name, for the staff log (routes set it; tests may leave it out). */
+	name?: string | null;
 	role: string;
 	steamId: string | null;
 }

@@ -11,7 +11,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
-import { changedPrice, withNewPrice } from "./price-changed";
+import { changedCurrency, changedPrice, withNewPrice } from "./price-changed";
 import type { PurchaseResult, ShopItemDetail } from "./types";
 import { toastBuyError } from "./use-api-error";
 
@@ -64,7 +64,8 @@ export function useItemPurchase(
 			api.get<ShopItemDetail>(`/api/commerce/shop/items/${itemId}`),
 		queryKey: ["commerce", "item", itemId],
 	});
-	// Back from getting credits: the same amount again (#2057).
+	const currency = item?.currency ?? "credits";
+	// Back from getting credits or gems: the same amount again (#2057).
 	useKeptChoices<{ amount: number }>(
 		item ? `item:${item.id}` : null,
 		true,
@@ -81,12 +82,14 @@ export function useItemPurchase(
 				// The card may be open by legacy id (a site look's link).
 				{
 					amount,
+					currency,
 					expectedPrice: item?.salePrice,
 					itemId: item?.id ?? itemId,
 				},
 				{
 					idempotencyKey: attempts.keyFor(`buy:${itemId}`, {
 						amount,
+						currency,
 						price: item?.salePrice,
 					}),
 				}
@@ -103,7 +106,7 @@ export function useItemPurchase(
 				// get the old one from the browser's 30 s copy.
 				queryClient.setQueryData<ShopItemDetail>(
 					["commerce", "item", itemId],
-					(old) => old && withNewPrice(old, price)
+					(old) => old && withNewPrice(old, price, changedCurrency(e))
 				);
 			} else if (settled) {
 				// Sold out or no longer sold: ask the server itself, the browser's
@@ -135,8 +138,9 @@ export function useItemPurchase(
 	return {
 		addPending: addToCart.isPending,
 		amount,
+		/** What the player has in the item's currency. */
+		balance: me?.balances[currency] ?? 0,
 		buyPending: buy.isPending,
-		credits: me?.balances.credits ?? 0,
 		isError,
 		isPending,
 		item,

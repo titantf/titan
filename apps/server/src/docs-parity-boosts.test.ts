@@ -5,7 +5,13 @@ import { describe, expect, test } from "bun:test";
 
 import { LEVEL_TIERS } from "@hype/contracts/level-tiers";
 import { SAFE_RULES } from "@hype/db";
-import { BREAKTHROUGHS, LIMITS } from "@hype/game-contract";
+import {
+	BREAKTHROUGHS,
+	ECONOMY_XP_BASE,
+	LIMITS,
+	SEASONAL_XP_BASE,
+	SEASONAL_XP_REASONS,
+} from "@hype/game-contract";
 
 import {
 	BUY_GEMS_PER_REFINED,
@@ -30,6 +36,10 @@ import {
 } from "./services/game/economy/clock";
 import { doc, usd } from "./testing/docs";
 
+const SPACES = /\s+/gu;
+/** XP caps are in thousandths of an XP. */
+const MILLI = 1000;
+
 const idleState: ServerBoostState = {
 	at: 0,
 	gemsEvent: "",
@@ -49,6 +59,33 @@ const at = (weekday: LocalTime["weekday"], hour: number): LocalTime => ({
 
 describe("levels docs quote the boosts the server applies", () => {
 	const page = doc("getting-started/levels.mdx");
+
+	test("what a kill, a robot, a tank and a revive pay", () => {
+		const rows: [string, number][] = [
+			["Kill", ECONOMY_XP_BASE.kill],
+			["Assist", ECONOMY_XP_BASE.assist],
+			["Round won", ECONOMY_XP_BASE.roundWon],
+			["Round completed", ECONOMY_XP_BASE.roundComplete],
+			["Tank destroyed", ECONOMY_XP_BASE.tankDestroyed],
+			["Giant killed", ECONOMY_XP_BASE.giantKill],
+			["MvM robot destroyed, other than a giant", ECONOMY_XP_BASE.robotKill],
+			["Teammate revived", ECONOMY_XP_BASE.revive],
+		];
+		for (const [label, xp] of rows) {
+			expect(page).toContain(`| ${label} | ${xp} |`);
+		}
+	});
+
+	test("what a page and an escape pay in Slender Fortress", () => {
+		const { escaped, pageCollected } = SEASONAL_XP_BASE;
+		const text = page.replaceAll(SPACES, " ");
+		const perDay = (reason: "escaped" | "pageCollected") =>
+			SEASONAL_XP_REASONS[reason].capPerDay /
+			(SEASONAL_XP_BASE[reason] * MILLI);
+		expect(text).toContain(
+			`pays **${pageCollected} XP** to everyone on RED, for up to ${perDay("pageCollected")} pages a day, and getting out pays you **${escaped} XP** more, up to ${perDay("escaped")} times a day`
+		);
+	});
 
 	test("every XP bonus is listed with its value", () => {
 		const rows: [string, number][] = [

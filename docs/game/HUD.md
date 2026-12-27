@@ -18,7 +18,8 @@ one exception, below.
 | Height | Name | For |
 | --- | --- | --- |
 | 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, three lines: the Legend, the question of a Trivia Blitz. After a mission: its rating |
-| 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown |
+| 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown, a new wave |
+| 0.38 | `TITAN_HUD_TANK_Y` | one line under the news: a new tank's health (Mann vs. Machine) |
 | 0.76 | `TITAN_HUD_WEAPON_Y` | Mann vs. Machine, 2.5 seconds after every switch to a custom weapon: its name with its wear in the color of its rarity, such as "Soldier's Rocket Launcher (80%)" (#1661), above the health and the ammo. TF2's own label says the stock weapon's name: the player's game writes it, and a server cannot change it |
 | 0.62 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |
 

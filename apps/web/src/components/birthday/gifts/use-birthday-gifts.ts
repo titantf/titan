@@ -6,13 +6,14 @@
  * opened, returned) refreshes these lists on both sides; they are
  * re-exported here for the components.
  */
-import type {
-	BirthdayGift,
-	BirthdayGiftableItem,
-	BirthdayGiftablePage,
-	BirthdayGiftInput,
-	BirthdayGiftList,
-	BirthdayGiftResult,
+import {
+	BIRTHDAY_GIFTABLE_MAX,
+	type BirthdayGift,
+	type BirthdayGiftableItem,
+	type BirthdayGiftablePage,
+	type BirthdayGiftInput,
+	type BirthdayGiftList,
+	type BirthdayGiftResult,
 } from "@hype/contracts/birthday-gifts";
 import {
 	type InfiniteData,
@@ -43,16 +44,14 @@ export {
 	birthdayGiftableKey,
 } from "@/lib/live/query-keys";
 
-/** Copies per read: the server's largest page. */
-const GIFTABLE_READ = 100;
 /** Reads at most (5,000 copies, the trade inventory's own limit). */
-const GIFTABLE_MAX_READS = 50;
+const GIFTABLE_MAX_READS = 5;
 /** Reads in flight at once. */
-const GIFTABLE_PARALLEL = 4;
+const GIFTABLE_PARALLEL = 2;
 
 const readGiftable = (page: number) =>
 	api.get<BirthdayGiftablePage>(`${BASE}/giftable`, {
-		limit: GIFTABLE_READ,
+		limit: BIRTHDAY_GIFTABLE_MAX,
 		page,
 	});
 

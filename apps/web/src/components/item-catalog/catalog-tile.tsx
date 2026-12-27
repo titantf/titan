@@ -47,25 +47,30 @@ export function CatalogTile({
 						</span>
 					) : null
 				}
+				beside="name and quality"
 				item={item}
+				label={item.status === "gone" ? CATALOG_STATUS_LABEL.gone : undefined}
 				priority={priority}
 				size="fill"
 				sizes="(min-width: 1280px) 180px, (min-width: 768px) 25vw, 45vw"
 				tooltip={false}
 			/>
 			<span className="flex flex-1 flex-col gap-1 p-3">
-				<span className="line-clamp-2 font-semibold text-sm leading-snug">
+				<span className="wrap-anywhere font-semibold text-sm leading-snug">
 					<ColouredText text={shownName(item)} />
 				</span>
-				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
-					<QualityDot quality={item.quality} />
-					<span className="truncate">
+				<span className="flex min-w-0 items-start gap-1.5 text-muted-foreground text-xs">
+					{/* As high as a line, so the dot stays at the first one. */}
+					<span className="flex h-lh shrink-0 items-center">
+						<QualityDot quality={item.quality} />
+					</span>
+					<span className="wrap-anywhere min-w-0">
 						{quality ? `${quality} ` : ""}
 						{itemTypeName(item.type)}
 					</span>
 				</span>
 				{item.set || item.season ? (
-					<span className="truncate text-muted-foreground text-xs">
+					<span className="wrap-anywhere text-muted-foreground text-xs">
 						{item.set ?? item.season}
 					</span>
 				) : null}

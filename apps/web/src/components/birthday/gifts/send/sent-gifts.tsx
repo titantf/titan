@@ -1,7 +1,6 @@
 "use client";
 
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,6 +8,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import { PresentCard } from "../present-card";
@@ -53,16 +53,7 @@ export function SentGifts({ initial }: { initial?: BirthdayGiftList }) {
 						</li>
 					))}
 				</ul>
-				{list.hasNextPage ? (
-					<Button
-						disabled={list.isFetchingNextPage}
-						onClick={() => list.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						{list.isFetchingNextPage ? "Loading…" : "Load more"}
-					</Button>
-				) : null}
+				<InfiniteEnd inPanel noun="gifts" query={list} />
 			</QueryState>
 		</section>
 	);

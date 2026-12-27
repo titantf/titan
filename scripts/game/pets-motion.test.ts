@@ -224,6 +224,49 @@ describe("pets that do things (#1605)", () => {
 	});
 });
 
+/** The body of a SourcePawn function, from its signature to the closing brace. */
+const body = (source: string, signature: string): string => {
+	const start = source.indexOf(`\n${signature}\n{`);
+	if (start === -1) {
+		throw new Error(`${signature} not found`);
+	}
+	return source.slice(start, source.indexOf("\n}", start));
+};
+
+describe("what a pet lost for a while comes back", () => {
+	test("its parts, when there is room again, and each only once", () => {
+		expect(body(PLUGIN, "public Action Timer_Missing(Handle timer)")).toContain(
+			"Parts_Keep(i);"
+		);
+		const keep = body(ACTS, "void Parts_Keep(int client)");
+		expect(keep).toContain("!PetIsHidden(client)");
+		expect(keep).toContain("Parts_Add(client, pet, type);");
+		// A second copy of a part would stay behind when the pet goes.
+		const add = body(ACTS, "void Parts_Add(int client, int pet, int type)");
+		const has = add.indexOf("Parts_Get(client, n - 1) != -1");
+		expect(has).toBeGreaterThan(-1);
+		expect(has).toBeLessThan(add.indexOf("Parts_New("));
+	});
+
+	test("the clothes of a Mini-Me, which count as worn only when they fit", () => {
+		const dress = body(ACTS, "void Mini_Dress(int client, int pet, int type)");
+		const room = dress.indexOf("!Parts_Room(count)");
+		expect(room).toBeGreaterThan(-1);
+		expect(room).toBeLessThan(dress.indexOf(".outfit = outfit;"));
+		expect(body(ACTS, "void Acts_DropIfLow()")).toContain(".outfit = 0;");
+	});
+
+	test("the pet itself after a Dead Ringer, without a greeting", () => {
+		const death = body(
+			PLUGIN,
+			"public void Event_Death(Event event, const char[] name, bool dontBroadcast)"
+		);
+		const feign = death.indexOf("TF_DEATHFLAG_DEADRINGER");
+		expect(feign).toBeGreaterThan(death.indexOf("KillPet(client, true);"));
+		expect(death.indexOf("Room_Away(client);")).toBeGreaterThan(feign);
+	});
+});
+
 describe("pets_tf2 movement", () => {
 	test("the check runs when pets.cfg was read and adds no lasting entity", () => {
 		expect(PLUGIN).toContain("if (!g_PetsChecked)");

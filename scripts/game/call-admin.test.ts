@@ -1,4 +1,4 @@
-// titan-admin `!calladmin` / `!call` (call.sp, #1875): source pins. The website
+// titan-admin `!calladmin` / `!call` (call.sp, call_send.sp, #1875): source pins. The website
 // decides the waits and posts on Discord; the plugin tells the player only what
 // really happened. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -33,10 +33,10 @@ function fn(source: string, header: string): string {
 
 describe("titan-admin player calls", () => {
 	const main = read("titan-admin.sp");
-	const call = read("titan-admin/call.sp");
+	const call = `${read("titan-admin/call.sp")}\n${read("titan-admin/call_send.sp")}`;
 	const finish = fn(call, "static void StaffCall_Finish(");
 	const answer = fn(call, "static void StaffCall_Answer(");
-	const send = fn(call, "static void StaffCall_Send(");
+	const send = fn(call, "void StaffCall_Send(");
 
 	test("both names are player commands of the same handler", () => {
 		expect(main).toContain('#include "titan-admin/call.sp"');
@@ -87,6 +87,50 @@ describe("titan-admin player calls", () => {
 		);
 	});
 
+	test("text of players goes out as whole characters", () => {
+		expect(main).toContain("#include <titan/common/utf8>");
+		const post = send.indexOf("body.SetString(");
+		for (const text of ["text", "name", "targetName"]) {
+			const clean = send.indexOf(`StaffCall_Clean(${text});`);
+			expect(clean).toBeGreaterThan(-1);
+			expect(clean).toBeLessThan(post);
+		}
+		// Cleaned before addresses are masked.
+		expect(send.indexOf("StaffCall_Clean(text);")).toBeLessThan(
+			send.indexOf("IpBans_Redact(")
+		);
+		// Characters, not bytes, like the website.
+		expect(send).toContain("StaffCall_Length(text) < CALL_MIN_REASON");
+		// The arguments of the engine split "can't" and are cut at their buffer.
+		expect(call).not.toContain("GetCmdArg(");
+	});
+
+	test("a lost answer is not called a failed call", () => {
+		const onAnswer = fn(call, "public void StaffCall_OnAnswer(");
+		expect(onAnswer).toContain('!StrEqual(error, "offline")');
+		expect(onAnswer).toContain("status >= 500");
+		const unsure = answer.indexOf("StrEqual(result, CALL_UNSURE)");
+		expect(unsure).toBeGreaterThan(-1);
+		expect(unsure).toBeLessThan(answer.indexOf("result[0] != '\\0'"));
+		expect(answer).toContain("we do not know if staff got your call");
+	});
+
+	test("an answer that comes during a map change waits for the caller", () => {
+		const wait = fn(call, "static void StaffCall_FinishInGame(");
+		expect(wait).toContain("GetGameTime() >= CALL_JOIN_TIME");
+		expect(wait).toContain("CreateDataTimer(3.0, StaffCall_Later, later);");
+	});
+
+	test("a reason that starts with another player's name asks who is meant", () => {
+		const command = fn(call, "public Action Command_Call(");
+		expect(command.indexOf("StaffCall_AskWho(")).toBeLessThan(
+			command.indexOf("StaffCall_FromMenu(")
+		);
+		expect(fn(call, "static bool StaffCall_AskWho(")).not.toContain(
+			"StaffCall_Send("
+		);
+	});
+
 	test("a call that was refused tells no staff in game", () => {
 		const told = finish.indexOf("StaffCall_TellStaff(");
 		expect(finish.indexOf('"wait"')).toBeLessThan(told);
@@ -107,5 +151,23 @@ describe("titan-admin player calls", () => {
 		expect(tell).toContain("ADMFLAG_GENERIC");
 		// log.sp sends every LogAction to the website as a staff action.
 		expect(call).not.toMatch(LOG_ACTION_RE);
+	});
+
+	test("!report about a player opens the staff call, not a bug report", () => {
+		const menu = fn(read("titan-chat/report.sp"), "public int Menu_Report(");
+		const opens = menu.indexOf('FakeClientCommand(client, "sm_call")');
+		expect(opens).toBeGreaterThan(-1);
+		expect(opens).toBeLessThan(menu.indexOf("Report_Send("));
+	});
+
+	test("!report says submitted only when the website has it", () => {
+		const report = read("titan-chat/report.sp");
+		const result = fn(report, "public void OnReportResult(");
+		expect(fn(report, "static void Report_Send(")).not.toContain(
+			"has been submitted"
+		);
+		expect(result.indexOf("TitanEvent_Applied")).toBeLessThan(
+			result.indexOf("has been submitted")
+		);
 	});
 });

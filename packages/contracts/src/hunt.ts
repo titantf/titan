@@ -21,6 +21,7 @@
 import { z } from "zod";
 
 import { huntSettingsSchema, objectIdText } from "./hunt-run";
+import { playerRefSchema } from "./player-ref";
 
 /** The page of the hunt. */
 export const HUNT_PATH = "/hunt";
@@ -120,14 +121,37 @@ export type HuntItem = z.infer<typeof huntItemSchema>;
 const huntPlayerSchema = z.object({ name: z.string(), steamId: z.string() });
 export type HuntPlayer = z.infer<typeof huntPlayerSchema>;
 
+/** Where the copy of a card is now. */
+export const HUNT_CARD_PLACES = [
+	"inventory",
+	"wrapped",
+	"listing",
+	"auction",
+	"bundle",
+	"collection",
+	"elsewhere",
+] as const;
+export type HuntCardPlace = (typeof HUNT_CARD_PLACES)[number];
+
+/** Who has a found card now. Only a card in an `inventory` counts for the win. */
+export const huntHolderSchema = z.object({
+	/** The auction it is in, for its page. */
+	auctionId: z.string().nullable(),
+	place: z.enum(HUNT_CARD_PLACES),
+	player: playerRefSchema,
+});
+export type HuntHolder = z.infer<typeof huntHolderSchema>;
+
 export const huntCardViewSchema = z.object({
 	card: cardNumber,
 	/** ISO time it was found; null while it is still to find. */
 	foundAt: z.string().nullable(),
 	/** Who found it, not who holds it now. */
-	foundBy: huntPlayerSchema.nullable(),
+	foundBy: playerRefSchema.nullable(),
 	/** The map it was found on. */
 	foundMap: z.string().nullable(),
+	/** Who holds it now; null while nobody has it. */
+	holder: huntHolderSchema.nullable(),
 	image: z.string(),
 	itemId: z.string(),
 	name: z.string(),
@@ -156,6 +180,13 @@ export const huntNowSchema = z.object({
 });
 export type HuntNow = z.infer<typeof huntNowSchema>;
 
+/** A player and the cards that count for them now. */
+export const huntStandingSchema = z.object({
+	cards: z.array(cardNumber),
+	player: playerRefSchema,
+});
+export type HuntStanding = z.infer<typeof huntStandingSchema>;
+
 export const huntViewSchema = z.object({
 	cards: z.array(huntCardViewSchema),
 	endedAt: z.string().nullable(),
@@ -167,12 +198,14 @@ export const huntViewSchema = z.object({
 	now: huntNowSchema,
 	number: huntNumber,
 	prize: huntItemSchema.nullable(),
+	/** Who would win if the time was up now, the best first; empty after the end. */
+	standings: z.array(huntStandingSchema),
 	startedAt: z.string().nullable(),
 	state: z.enum(["running", "won", "over"]),
 	theme: z.enum(HUNT_THEMES),
 	/** The title the winner gets. */
 	title: z.string(),
-	winner: huntPlayerSchema.nullable(),
+	winner: playerRefSchema.nullable(),
 	/** How many cards the winner held; fewer than nine when the time was up. */
 	winnerCards: z.number().int().nullable(),
 });
@@ -224,18 +257,6 @@ export const huntRunViewSchema = huntSettingsSchema
 		queue: z.array(huntItemSchema),
 	});
 export type HuntRunView = z.infer<typeof huntRunViewSchema>;
-
-/** Where the copy of a card is now. */
-export const HUNT_CARD_PLACES = [
-	"inventory",
-	"wrapped",
-	"listing",
-	"auction",
-	"bundle",
-	"collection",
-	"elsewhere",
-] as const;
-export type HuntCardPlace = (typeof HUNT_CARD_PLACES)[number];
 
 /**
  * The found cards of the running hunt and when each goes back. Reading it

@@ -31,6 +31,7 @@ import {
 } from "./audit";
 import { copiesInPlay } from "./copies";
 import { type StaffItemDoc, toStaffItemRecord, valuesOf } from "./dto";
+import { assertMayCostGems } from "./gem-reward-guard";
 import {
 	buildFunction,
 	checkEdit,
@@ -154,6 +155,12 @@ async function applyEdit(
 			isRoot: actor.isRoot,
 			owned,
 		});
+		await assertMayCostGems(
+			{ _id: doc._id, legacyId: doc.legacyId },
+			after,
+			changes,
+			session
+		);
 		doc.set(
 			Object.fromEntries(changes.map((change) => [change.field, change.after]))
 		);
@@ -282,6 +289,7 @@ export async function createStaffItem(
 	const create = async (session: Session) => {
 		await assertNotCommunityWords(after, changes, session);
 		const doc = new StoreItemModel(after);
+		await assertMayCostGems({ _id: doc._id }, after, changes, session);
 		await doc.save({ session });
 		await recordChange(session, actor, {
 			action: "create",

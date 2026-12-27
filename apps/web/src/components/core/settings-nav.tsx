@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { NewBadge } from "@/components/site/new-badge";
 import { SubNav } from "@/components/site/sub-nav";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
@@ -78,6 +79,7 @@ export function SettingsNav() {
 						key={tab.href}
 					>
 						{t(tab.title)}
+						<NewBadge className="ml-2 align-middle" href={tab.href} />
 					</Link>
 				);
 			})}

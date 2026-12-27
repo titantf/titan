@@ -10,6 +10,7 @@ import { defineJob } from "./types";
 
 export const supplyDailyDrop = defineJob({
 	name: "commerce-supply-daily-drop",
+	onTheMinute: true,
 	async run(ctx) {
 		const floor = await raiseDeliveryFloorOnce();
 		if (floor) {

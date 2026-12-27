@@ -1,4 +1,5 @@
-// The Marketplace price cap (2× the shop price). One rule for a listing's
+// The Marketplace price cap (2× the shop price; a price in gems counts at the
+// site's gem rate, ./shop-value.ts). One rule for a listing's
 // asking price and a buy order's offered price: both call these functions.
 import {
 	CHEMISTRY_RULES,
@@ -9,6 +10,12 @@ import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
 import { dollars, MarketError } from "./common";
+import {
+	creditValueOf,
+	SHOP_PRICE_FIELDS,
+	type ShopPriced,
+	shopPricedFilter,
+} from "./shop-value";
 
 /** Check a requested price (cents) against the cap for this catalog price. */
 export function validateListingPrice(priceCents: number, shopPrice: number) {
@@ -40,16 +47,15 @@ const noReferencePrice = (what: string) =>
  * rule table's reference price for their rarity.
  */
 export async function referencePrice(
-	def: {
+	def: ShopPriced & {
 		name: string;
 		parentId?: unknown;
-		price?: number | null;
 		quality?: string | null;
 		type?: string | null;
 	},
 	session: mongoose.ClientSession
 ): Promise<number> {
-	const own = def.price ?? 0;
+	const own = creditValueOf(def);
 	if (own > 0) {
 		return own;
 	}
@@ -65,26 +71,25 @@ export async function referencePrice(
 	if (def.parentId) {
 		const base = await StoreItemModel.findById(
 			def.parentId,
-			{ price: 1 },
+			SHOP_PRICE_FIELDS,
 			{ session }
 		).lean();
-		if (!base?.price) {
+		const value = base ? creditValueOf(base) : 0;
+		if (value <= 0) {
 			throw noReferencePrice(def.quality ?? "variant");
 		}
-		return base.price;
+		return value;
 	}
 	if (def.quality !== "Titanium") {
 		return own;
 	}
-	const base = await StoreItemModel.findOne(
-		{ name: def.name, price: { $gt: 0 }, quality: { $ne: "Titanium" } },
-		{ price: 1 },
+	const bases = await StoreItemModel.find(
+		{ ...shopPricedFilter, name: def.name, quality: { $ne: "Titanium" } },
+		SHOP_PRICE_FIELDS,
 		{ session }
-	)
-		.sort({ price: 1 })
-		.lean();
-	if (!base?.price) {
+	).lean();
+	if (bases.length === 0) {
 		throw noReferencePrice("Titanium");
 	}
-	return base.price;
+	return Math.min(...bases.map(creditValueOf));
 }

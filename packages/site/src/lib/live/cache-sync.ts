@@ -18,7 +18,15 @@ export interface LiveCacheSync {
 	resync: () => void;
 	/** The tab was shown again: fetch what hints marked stale meanwhile. */
 	shown: () => void;
+	/**
+	 * The page's first stream is open and hints cover everything since the page
+	 * began to load: refresh only what the page did not ask for itself (it came
+	 * with the page, which a cache may have kept) and what failed.
+	 */
+	started: () => void;
 	state: (state: LiveState) => void;
+	/** Ends the watch on what the page asks for. */
+	stop: () => void;
 }
 
 const ignore = () => undefined;
@@ -32,6 +40,19 @@ export function createLiveCacheSync(
 	const refetchType = () => (isHidden() ? "none" : "active");
 	const live = (query: Query) =>
 		isLiveKey(query.queryKey) && !isLivePaused(query);
+	/** The queries this page has asked the server for. */
+	const asked = new WeakSet<Query>();
+	const cache = client.getQueryCache();
+	for (const query of cache.getAll()) {
+		if (query.state.fetchStatus !== "idle") {
+			asked.add(query);
+		}
+	}
+	const stop = cache.subscribe((event) => {
+		if (event.type === "updated" && event.action.type === "fetch") {
+			asked.add(event.query);
+		}
+	});
 
 	return {
 		hints(hints) {
@@ -64,6 +85,16 @@ export function createLiveCacheSync(
 				})
 				.catch(ignore);
 		},
+		started() {
+			client
+				.invalidateQueries({
+					predicate: (query) =>
+						live(query) &&
+						!(asked.has(query) && query.state.status !== "error"),
+					refetchType: refetchType(),
+				})
+				.catch(ignore);
+		},
 		state(next) {
 			if (next.status === "connecting") {
 				return;
@@ -83,5 +114,6 @@ export function createLiveCacheSync(
 				})
 				.catch(ignore);
 		},
+		stop,
 	};
 }

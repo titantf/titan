@@ -40,6 +40,12 @@ export function comparePrice(
 	};
 }
 
+/** The shop price in credits: a price in gems counts at the site's gem rate. */
+export const creditPrice = (item: {
+	price: number;
+	shopValue?: number;
+}): number => item.shopValue ?? item.price;
+
 /** Highest listing price in cents for a shop price, or null without a cap. */
 export const listingCap = (shopPrice: number): number | null =>
 	shopPrice > 0 ? shopPrice * LISTING_PRICE_MULTIPLIER : null;
@@ -109,13 +115,21 @@ export const overCap = (cents: number | null, cap: number | null): boolean =>
 /**
  * The cap in plain words, for under the price field. A Titanium item has no
  * shop price of its own: the server caps it by the item it was made from.
+ * `inGems`: the shop sells it for gems, and `shopPrice` is what they are worth.
  */
 export function capWords(
 	shopPrice: number,
 	quality?: string,
-	t: Translate = plainEnglish
+	t: Translate = plainEnglish,
+	inGems = false
 ): string {
 	const cap = listingCap(shopPrice);
+	if (cap !== null && inGems) {
+		return t(
+			"The most you can ask is {price}: twice what its shop price in gems is worth.",
+			{ price: formatCredits(cap, { unit: true }) }
+		);
+	}
 	if (cap !== null) {
 		return t(
 			"The most you can ask is {price}: twice the shop price of {shopPrice}.",

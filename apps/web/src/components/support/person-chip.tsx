@@ -7,8 +7,7 @@ import { PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-
-const COLOR = /^[0-9a-f]{3,8}$/i;
+import { nameColorStyle } from "@/lib/name-color";
 
 export function PersonAvatar({
 	person,
@@ -79,15 +78,15 @@ export function PersonChip({
 	staff?: boolean;
 	meta?: ReactNode;
 }) {
-	const color = COLOR.test(person.nameColor)
-		? `#${person.nameColor}`
-		: undefined;
 	return (
 		<div className="flex min-w-0 items-center gap-2.5">
 			<PersonAvatar person={person} />
 			<div className="min-w-0 leading-tight">
 				<div className="flex items-center gap-1.5">
-					<span className="truncate font-medium text-sm" style={{ color }}>
+					<span
+						className="truncate font-medium text-sm"
+						style={nameColorStyle(person.nameColor)}
+					>
 						{person.name}
 					</span>
 					<PlayerRole marks steamId={person.steamId} />

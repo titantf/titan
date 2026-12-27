@@ -24,6 +24,7 @@ import {
 } from "./sample-api";
 import { SAMPLE_VIEWER, TF2_BOT } from "./sample-news";
 import { useSampleApi } from "./use-sample-api";
+import "@/announce.css";
 
 /*
  * One view shows per visit: the feed is in the page, the other three are

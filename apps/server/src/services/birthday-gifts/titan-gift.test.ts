@@ -1,6 +1,6 @@
 // The yearly birthday gift from titan.tf (#222): one voucher per player and
 // year, whatever is repeated or changed, and only that player can use it.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import type { BirthdayVoucherInput } from "@hype/contracts/birthday-voucher";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
+import { warnedBy } from "../../testing/warned";
 import {
 	getBirthdayVoucher,
 	saveBirthdayVoucher,
@@ -155,6 +156,23 @@ describe("the birthday gift from titan.tf", () => {
 		expect(await BirthdayVoucherClaimModel.countDocuments()).toBe(0);
 		expect(await noticesOf(player)).toHaveLength(0);
 		expect((await runTitanGifts(now)).given).toBe(1);
+	});
+
+	test("a gift that fails in a run is counted and logged with its reason", async () => {
+		const player = await celebrant(6, 15);
+		const now = utc(2026, 6, 15, 8);
+		const create = spyOn(VoucherModel, "create").mockImplementationOnce((() =>
+			Promise.reject(new Error("no primary"))) as never);
+		const { events, result } = await warnedBy(
+			"birthday.titan_gift_failed",
+			() => runTitanGifts(now)
+		);
+		create.mockRestore();
+		expect(result).toEqual({ failed: 1, given: 0 });
+		expect(events).toMatchObject([
+			{ error: { message: "no primary" }, userId: player.userId },
+		]);
+		expect(await runTitanGifts(now)).toEqual({ failed: 0, given: 1 });
 	});
 
 	test("a changed birthday gives no second one that year", async () => {

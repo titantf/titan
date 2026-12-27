@@ -181,6 +181,7 @@ export function registerWeaponFindEvent(): void {
 			name: weapon.title,
 			outcome: "found" as const,
 			quality: given.quality,
+			...(weapon.robot?.name ? { robot: weapon.robot.name } : {}),
 			slot: weapon.slot,
 			stats: findStats(weapon),
 			tier: weapon.tier ?? ("base" as const),

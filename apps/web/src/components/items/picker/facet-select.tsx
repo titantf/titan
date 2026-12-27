@@ -8,9 +8,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@hype/ui/components/select";
-import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { FilterChip } from "@/components/site/filter-chip";
 import { formatNumber } from "@/lib/format";
 
 import type { FilterValue } from "./model";
@@ -115,19 +115,13 @@ export function FilterPill({
 	onChange: (on: boolean) => void;
 }) {
 	return (
-		<button
-			aria-pressed={on}
-			className={cn(
-				"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-				on
-					? "bg-brand text-brand-foreground"
-					: "bg-tint text-foreground hover:bg-tint/70",
-				className
-			)}
+		<FilterChip
+			className={className}
 			onClick={() => onChange(!on)}
-			type="button"
+			pressed={on}
+			size="sm"
 		>
 			{children}
-		</button>
+		</FilterChip>
 	);
 }

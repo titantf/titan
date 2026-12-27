@@ -33,7 +33,7 @@ import {
 } from "@/lib/festive-nav";
 
 import { IntentLink } from "./intent-link";
-import { SpokenCount } from "./nav-row-parts";
+import { newDot, newWord, SpokenCount } from "./nav-row-parts";
 
 // Every page ships the menu, so the drawings are a chunk of their own that
 // loads with the first row that shows one (#2280).
@@ -112,6 +112,7 @@ function FestiveRow({
 					why={mark.why}
 				/>
 			)}
+			{rail && !(mark.claim || mark.count) ? newDot({ href }) : null}
 		</span>
 	);
 	return (
@@ -132,6 +133,7 @@ function FestiveRow({
 				<span className={rail ? ICON_BOX : "contents"}>{glyph}</span>
 				<span className={label(mode)}>{title}</span>
 				<SpokenCount {...mark} />
+				{newWord({ href }, mark, rail, true)}
 			</IntentLink>
 		</li>
 	);

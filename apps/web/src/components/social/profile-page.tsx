@@ -482,7 +482,7 @@ export async function ProfilePage({
 						statistics={
 							<ProfileStats
 								legends={<ProfileLegends data={legends} />}
-								missions={<ProfileMissions data={missions} />}
+								missions={<ProfileMissions data={missions} steamId={steamId} />}
 								profile={data}
 							/>
 						}

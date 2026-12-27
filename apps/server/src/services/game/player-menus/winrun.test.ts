@@ -78,7 +78,9 @@ describe("the pages", () => {
 			expect(text.length).toBeLessThanOrEqual(MENU_WIDTH);
 		}
 		const rules = await screenOf("rules");
-		expect(rules.text).toEndWith("Idle servers, bots and duels do not count.");
+		expect(rules.text).toEndWith(
+			"Slender Fortress, Idle servers, bots and duels do not count."
+		);
 	});
 });
 

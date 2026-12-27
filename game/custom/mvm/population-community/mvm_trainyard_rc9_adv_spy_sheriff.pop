@@ -107,7 +107,6 @@ WaveSchedule
 		T_TFGateBot_Scout_SemiGiant	//I had to make a gatebot variant of the Shortstop scout. At least. It used to. The normal one with a gatebot pyro make's it weird.
 		{
 			Class 	Scout
-			Skill 	Normal
 			ClassIcon 	scout
 			//Item 	"The Shortstop"	//Doesn't even appear.
 			Item 	"The Milkman"
@@ -123,6 +122,12 @@ WaveSchedule
 					BehaviorModifiers Push			// having these will cause bots to run towards gates
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 					Item "MvM GateBot Light Scout"
+					Skill Normal
+					CharacterAttributes
+					{
+						"head scale" 0.65
+						"move speed bonus" 1.15
+					}
 				}
 				RevertGateBotsBehavior
 				{
@@ -133,20 +138,18 @@ WaveSchedule
 						"item style override" 1
 					}
 					Skill Normal
+					CharacterAttributes
+					{
+						"head scale" 0.65
+						"move speed bonus" 1.15
+					}
 				}
-			}
-			CharacterAttributes
-			{
-				"head scale" 0.65
-				"move speed bonus" 1.15
 			}
 		}
 		T_TFGateBot_Medic_QuickFix	//I had to make a gatebot variant of the QuickFix Medic. The normal one with a gatebot heavyweapons make's it weird.
 		{
 			Class 	Medic
 			Name 	"Quick-Fix Medic"
-			Skill 	Hard
-			Item 	"The Quick-Fix"
 			ClassIcon	medic
 			EventChangeAttributes
 			{
@@ -158,10 +161,14 @@ WaveSchedule
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 
 					Item "MvM GateBot Light Medic"
+					Skill Hard
+					Item "The Quick-Fix"
 				}
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Medic"
+					Skill Hard
+					Item "The Quick-Fix"
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Medic"
@@ -176,7 +183,6 @@ WaveSchedule
 			Name "Super Scout"
 			ClassIcon scout_giant_fast
 			Health 1200
-			Attributes MiniBoss
 			EventChangeAttributes
 			{
 				Default
@@ -188,6 +194,7 @@ WaveSchedule
 					Tag nav_prefer_gate1_flank
 					Tag bot_gatebot
 					Item "MvM GateBot Light Scout"
+					Attributes MiniBoss
 					Item "Bonk Boy"
 					Item "The Holy Mackerel"
 					CharacterAttributes
@@ -203,6 +210,7 @@ WaveSchedule
 					Skill Normal
 					WeaponRestrictions MeleeOnly
 					Item "MvM GateBot Light Scout"
+					Attributes MiniBoss
 					Item "Bonk Boy"
 					Item "The Holy Mackerel"
 					ItemAttributes
@@ -224,10 +232,7 @@ WaveSchedule
 		{
 			Class 	Heavyweapons
 			Name 	"Heavyweight Champ"
-			Skill 	Normal
 			ClassIcon 	heavy_champ
-			WeaponRestrictions MeleeOnly
-			Item "the killing gloves of boxing"
 			Item "Pugilist's Protector"
 			EventChangeAttributes
 			{
@@ -238,10 +243,16 @@ WaveSchedule
 					BehaviorModifiers push			// having these will cause bots to run towards gates
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 					Item "MvM GateBot Light Heavy"
+					Skill Normal
+					WeaponRestrictions MeleeOnly
+					Item "the killing gloves of boxing"
 				}
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Heavy"
+					Skill Normal
+					WeaponRestrictions MeleeOnly
+					Item "the killing gloves of boxing"
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Heavy"

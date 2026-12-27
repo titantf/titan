@@ -10,6 +10,8 @@
 // Log line (grep "rating:"):
 //   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears[, too short for rewards]
 
+#include "mission-share.sp"
+
 #define RATING_RETRY 60.0       // seconds until failed star times are asked for again
 #define RATING_ANSWER_WAIT 10.0 // seconds a wave's line waits for an answer that is on its way
 #define RATING_NAME 48
@@ -42,17 +44,19 @@ void RatingTimes_CreateNative()
 {
 	CreateNative("TitanMvm_MissionXpPercent", Native_MissionXpPercent);
 	WaveAfk_CreateNative(); // who gets no XP at all
+	Fast_CreateNative(); // who gets half
 }
 
-/** Less than 100 for a mission that is too short for rewards; 100 until the website said so. */
+/** Less than 100 for a mission that is too short for rewards (100 until the website said so) or whose waves were skipped. */
 public any Native_MissionXpPercent(Handle plugin, int numParams)
 {
-	return s_iXpPercent;
+	return MissionShare_Of(s_iXpPercent);
 }
 
 void RatingTimes_Init()
 {
 	CreateTimer(5.0, Timer_RatingTimes, _, TIMER_REPEAT);
+	MissionShare_Init();
 }
 
 void RatingTimes_OnMapStart()
@@ -63,6 +67,7 @@ void RatingTimes_OnMapStart()
 	s_bWaiting = false;
 	s_iToldWave = 0;
 	RatingTimes_Forget("");
+	MissionShare_Clear();
 }
 
 void RatingTimes_OnDisconnect(int client)

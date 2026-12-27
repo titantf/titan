@@ -31,10 +31,10 @@ export const expireKeyOrders = defineJob({
 		ctx.log("expired key payment orders", { expired });
 		setGauge("hype_tradebot_stuck_orders", stuck);
 		if (stuck > 0) {
-			// Needs staff: /admin/commerce/key-payments, "stuck" filter.
+			// Needs staff: /admin/trade-bot, "stuck" filter.
 			await ctx.alert(
 				"stuck-orders",
-				`${stuck} key payment order(s) stuck in accepted: /admin/commerce/key-payments (filter: stuck)`,
+				`${stuck} key payment order(s) stuck in accepted: /admin/trade-bot (filter: stuck)`,
 				{ stuck }
 			);
 		}

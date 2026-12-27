@@ -21,11 +21,12 @@
 //
 // Progress (titantf/titan#139): upgraded defenders outscale the robots, so robot and tank health
 // also grows with the credits the defenders have spent (titan_mvm_scale_progress_step percent per
-// titan_mvm_scale_progress_credits spent, on average per defender now on RED) and optionally per
-// wave, up to titan_mvm_scale_progress_cap. Spend is a drop in a defender's cash (upgrades,
-// canteens, buybacks), sampled each second; a failed wave puts it back to the wave start. By default on
+// titan_mvm_scale_progress_credits spent, on average per defender now on RED: scale-spend.sp) and
+// optionally per wave, up to titan_mvm_scale_progress_cap. By default on
 // Machine Attacks maps (one long wave, so it grows inside it), while the extended upgrades are on
 // (#1640), and with TF2x1000 on every map, up to titan_mvm_scale_progress_x1000_cap (#1464).
+
+#include "scale-spend.sp"
 
 static ConVar g_cvScale;
 static ConVar g_cvScaleHealth;
@@ -50,10 +51,6 @@ static ConVar g_cvScaleProgressCredits;
 static ConVar g_cvScaleProgressWave;
 static ConVar g_cvScaleProgressCap;
 static float g_fScaleProgress = 1.0;               // the progress factor set now
-static int g_iScaleSpentUser[MAXPLAYERS + 1];      // userid the spend below belongs to
-static int g_iScaleSpent[MAXPLAYERS + 1];          // credits spent this mission
-static int g_iScaleSpentWave[MAXPLAYERS + 1];      // ... at the wave start
-static int g_iScaleCash[MAXPLAYERS + 1] = { -1, ... };  // cash at the last sample, -1 none
 
 void Scale_Init()
 {
@@ -86,8 +83,7 @@ void Scale_Init()
 	g_cvScaleProgressWave.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleProgressCap.AddChangeHook(Scale_OnCvarChanged);
 	CreateTimer(1.0, Timer_ScaleProgress, _, TIMER_REPEAT);
-	HookEvent("mvm_wave_failed", Event_ScaleProgressFailed, EventHookMode_PostNoCopy);
-	HookEventEx("mvm_reset_stats", Event_ScaleProgressReset, EventHookMode_PostNoCopy);
+	ScaleSpend_Init();
 	g_cvMaxInvaders = FindConVar("tf_mvm_max_invaders");
 	if (g_cvMaxInvaders != null)
 	{
@@ -308,7 +304,7 @@ void Scale_Reset()
 	g_iScaleDefenders = -1;
 	g_iScaleSupport = 0;
 	g_fScaleProgress = 1.0;
-	Scale_ProgressForget();
+	ScaleSpend_Forget();
 	ScaleX1000_Reset();
 	ScaleResult_Reset();
 	Scale_EndWave();
@@ -337,11 +333,8 @@ void Scale_Reset()
  */
 void Scale_Announce()
 {
-	Scale_SampleSpend();
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		g_iScaleSpentWave[client] = g_iScaleSpent[client];
-	}
+	ScaleSpend_Sample();
+	ScaleSpend_Checkpoint();
 	g_iScaleSupport = 0;
 	Scale_Update();
 	Scale_StartWave(false);
@@ -377,88 +370,17 @@ static float Scale_ProgressNow()
 	{
 		return 1.0;
 	}
-	return Scale_Progress(Mvm_CurrentWave(), Scale_SpentAverage(), g_cvScaleProgressWave.FloatValue, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, ScaleX1000_ProgressCap(g_cvScaleProgressCap.FloatValue));
-}
-
-/** Credits spent this mission, on average over the human defenders now on RED. */
-static int Scale_SpentAverage()
-{
-	int total = 0;
-	int count = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
-		{
-			count++;
-			if (g_iScaleSpentUser[client] == GetClientUserId(client))
-			{
-				total = Cash_Sum(total, g_iScaleSpent[client]);
-			}
-		}
-	}
-	return count == 0 ? 0 : total / count;
-}
-
-/** Add each defender's cash drop since the last sample to their spend (a new player starts at 0). */
-static void Scale_SampleSpend()
-{
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!Mvm_IsHuman(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
-		{
-			continue;
-		}
-		int userid = GetClientUserId(client);
-		int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
-		if (g_iScaleSpentUser[client] != userid)
-		{
-			g_iScaleSpentUser[client] = userid;
-			g_iScaleSpent[client] = 0;
-			g_iScaleSpentWave[client] = 0;
-		}
-		else if (g_iScaleCash[client] > cash)
-		{
-			g_iScaleSpent[client] = Cash_Sum(g_iScaleSpent[client], g_iScaleCash[client] - cash);
-		}
-		g_iScaleCash[client] = cash;
-	}
+	return Scale_Progress(Mvm_CurrentWave(), ScaleSpend_Average(), g_cvScaleProgressWave.FloatValue, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, ScaleX1000_ProgressCap(g_cvScaleProgressCap.FloatValue));
 }
 
 public Action Timer_ScaleProgress(Handle timer)
 {
 	if (Scale_ProgressOn() && Scale_Active())
 	{
-		Scale_SampleSpend();
+		ScaleSpend_Sample();
 		Scale_Update();
 	}
 	return Plugin_Continue;
-}
-
-/** A failed wave: TF2 puts upgrades and cash back to the wave start, so does the spend. */
-public void Event_ScaleProgressFailed(Event event, const char[] name, bool dontBroadcast)
-{
-	for (int client = 0; client <= MaxClients; client++)
-	{
-		g_iScaleSpent[client] = g_iScaleSpentWave[client];
-		g_iScaleCash[client] = -1;
-	}
-}
-
-/** mvm_reset_stats: the mission restarted or changed. */
-public void Event_ScaleProgressReset(Event event, const char[] name, bool dontBroadcast)
-{
-	Scale_ProgressForget();
-}
-
-static void Scale_ProgressForget()
-{
-	for (int client = 0; client <= MaxClients; client++)
-	{
-		g_iScaleSpentUser[client] = 0;
-		g_iScaleSpent[client] = 0;
-		g_iScaleSpentWave[client] = 0;
-		g_iScaleCash[client] = -1;
-	}
 }
 
 /**
@@ -471,21 +393,12 @@ static void Scale_ProgressWave()
 	{
 		return;
 	}
-	int spent = Scale_SpentAverage();
+	int spent = ScaleSpend_Average();
 	ConVar health = FindConVar("tf_populator_health_multiplier");
 	LogMessage("MvM scale progress wave %d: robot health x%.2f from progress (%s; %d credits spent per defender, %.0f%% per %d credits, %.0f%% per wave, cap x%.2f), robot health in all x%.2f", Mvm_CurrentWave(), g_fScaleProgress, Scale_ProgressOn() ? "on" : "off on this map", spent, g_cvScaleProgressStep.FloatValue, g_cvScaleProgressCredits.IntValue, g_cvScaleProgressWave.FloatValue, ScaleX1000_ProgressCap(g_cvScaleProgressCap.FloatValue), health == null ? 0.0 : health.FloatValue);
 	int percent = RoundToNearest((g_fScaleProgress - 1.0) * 100.0);
 	if (percent > 0)
 	{
 		Titan_PrintPlainAll("\x07ADFF2FRobots +%d%% health as the mission goes on ($%d spent per defender).", percent, spent);
-	}
-}
-
-/** Cash that went to something else than an upgrade (buffs.sp): the next sample does not count it as spent on one. */
-void Scale_NotUpgrade(int client, int amount)
-{
-	if (g_iScaleCash[client] != -1)
-	{
-		g_iScaleCash[client] = amount > g_iScaleCash[client] ? -1 : g_iScaleCash[client] - amount;
 	}
 }

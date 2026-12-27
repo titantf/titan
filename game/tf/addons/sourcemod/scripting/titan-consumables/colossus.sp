@@ -34,6 +34,12 @@ int Colossus_OwnMax(int client)
 	return own;
 }
 
+/** The player is a Royal Titan or a Mega Hulk now. */
+bool Colossus_Is(int client)
+{
+	return s_iColossusMax[client] > 0;
+}
+
 void Colossus_On(int client, int health, const float power[COLOSSUS_POWERS], const int color[3], bool glow)
 {
 	s_iColossusOwn[client] = Colossus_OwnMax(client);
@@ -43,6 +49,7 @@ void Colossus_On(int client, int health, const float power[COLOSSUS_POWERS], con
 	s_flColossusNext[client] = GetGameTime() + COLOSSUS_CHECK;
 	SDKHook(client, SDKHook_GetMaxHealth, Colossus_OnGetMaxHealth);
 	SDKHook(client, SDKHook_PostThinkPost, Colossus_OnPostThink);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Colossus_OnHurt);
 	SetEntityHealth(client, health);
 	Colossus_Power(client);
 	ColossusLook_On(client, color, glow);
@@ -77,6 +84,7 @@ void Colossus_Off(int client)
 	Colossus_Forget(client);
 	SDKUnhook(client, SDKHook_GetMaxHealth, Colossus_OnGetMaxHealth);
 	SDKUnhook(client, SDKHook_PostThinkPost, Colossus_OnPostThink);
+	SDKUnhook(client, SDKHook_OnTakeDamageAlivePost, Colossus_OnHurt);
 	if (own > 0 && GetClientHealth(client) > own)
 	{
 		SetEntityHealth(client, own);
@@ -134,6 +142,16 @@ public Action Colossus_OnGetMaxHealth(int client, int &maxhealth)
 	}
 	maxhealth = s_iColossusMax[client];
 	return Plugin_Changed;
+}
+
+/** A hit counts at once, also one of a plugin (those pass OnTakeDamage by): a health kit under the player heals before their next PostThink. */
+public void Colossus_OnHurt(int victim, int attacker, int inflictor, float damage, int damagetype)
+{
+	int health = GetClientHealth(victim);
+	if (health < s_iColossusHealth[victim])
+	{
+		s_iColossusHealth[victim] = health;
+	}
 }
 
 /** What was taken away comes back, and no healing: health above the lowest so far (a Medic, a health kit, a resupply locker) goes again. */

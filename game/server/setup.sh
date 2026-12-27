@@ -159,7 +159,7 @@ TITAN_PLACE=
 EOF
 }
 if [[ ! -f $ENV ]]; then
-	defaults > "$ENV"; say "wrote $ENV with defaults"
+	{ defaults; printf '%s\n' "# 1 = CBaseNPC: Slender Fortress and pets that walk. Only a new file gets this line (#1289)." TITAN_CBASENPC=1; } > "$ENV"; say "wrote $ENV with defaults"
 else
 	while IFS= read -r line; do
 		[[ $line =~ ^(TITAN_[A-Z0-9_]+)= ]] || continue
@@ -252,7 +252,7 @@ fi
 # RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, builds and installs in step 4. Default Titan content (setup-defaults.sh, #53).
 # shellcheck source=game/server/setup-addons.sh
 . "$G/server/setup-addons.sh"; . "$G/server/setup-defaults.sh"
-addons_supply; addons_loadout; addons_hire; addons_hunt; addons_merchants; addons_fetch; defaults_fetch; defaults_install
+addons_supply; addons_loadout; addons_hire; addons_hunt; addons_merchants; addons_autoplay; addons_fetch; defaults_fetch; defaults_install
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
@@ -355,7 +355,7 @@ done
 	&& say "TITAN_GAMEMODES=0: titan-mapconfigs is off, map-cfg game modes do not load (set it to 1 in $ENV)"
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
-tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
+tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"; tf2_install "$G/tf/addons/sourcemod/configs/pets.cfg" "$SM/configs/"   # projectile_replacer/_particles (hub plugins); pets_tf2 does not load without its list
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
 as_tf2 rm -f "$SM/configs/titan-mvm-autoupgrade.txt"   # the auto-upgrade plans are built into titan-mvm, the old file is not read (#1327)
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
@@ -477,6 +477,7 @@ install -m 755 "$G/server/mapfetch.py" "$G/server/mapcheck.py" "$G/server/mapgua
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps, then the map guard: maps without a FastDL copy leave the lists (#724)"
 { sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation; sudo -u tf2 python3 "$R/bin/mapguard.py" --apply --quick 2>&1 >/dev/null; } 2>>"$LOG" | while read -r l; do say "  $l"; done || true
+bash "$G/server/server-archive.sh" check 2>>"$LOG" | while read -r l; do say "$l (game/server/NEW-SERVER.md)"; done || true
 
 # ------------------------------------------------------------------ 7. systemd
 # shellcheck source=game/server/setup-systemd.sh
@@ -488,11 +489,11 @@ if ! systemctl is-active -q titan-tf2.service; then
 elif [[ $RESTART == no ]]; then
 	say "restart skipped (--no-restart): new files load on the next start"
 else
-	h=$(humans); h=${h:-0}
+	h=$(humans)   # empty when the game does not answer: that is not "nobody on"
 	if [[ $RESTART == yes || $h == 0 ]]; then
-		systemctl restart titan-tf2.service; say "restarted titan-tf2 ($h players were on)"
+		systemctl restart titan-tf2.service; say "restarted titan-tf2 (${h:-unknown} players were on)"
 	else
-		say "restart pending: $h players on. Run setup.sh --restart, or it loads on the next start"
+		say "restart pending: ${h:-unknown} players on. Run setup.sh --restart, or it loads on the next start"
 	fi
 fi
 say "done: titan $COMMIT, port $TITAN_PORT, place ${TITAN_PLACE:-none}, plugins: $(cd "$SM/plugins" && ls *.smx | tr '\n' ' ')"

@@ -104,7 +104,14 @@ const count = z.number().int();
 const rowSchema = z.object({
 	body: z.string(),
 	cover: z.string(),
-	createdBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+	createdBy: z
+		.object({
+			avatar: z.string(),
+			id: z.string(),
+			name: z.string(),
+			steamId: z.string(),
+		})
+		.nullable(),
 	date: z.string(),
 	discord: z.boolean(),
 	discordAt: z.string().nullable(),

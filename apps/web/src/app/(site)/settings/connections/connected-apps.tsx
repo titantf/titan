@@ -88,6 +88,7 @@ export function ConnectedApps() {
 			description={t(
 				"Other sites and apps you signed in to with Titan. They never get your email and can't do anything in your name."
 			)}
+			id="connected-apps"
 			title={t("Connected apps")}
 		>
 			<QueryView

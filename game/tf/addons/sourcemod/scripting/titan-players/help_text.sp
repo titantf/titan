@@ -301,7 +301,7 @@ static HelpItem g_HelpItems[] =
 	{ HelpPage_Earn, HelpWhen_Always, "Titan+: extras for real money", "cmd:sm_plus" },
 
 	{ HelpPage_Friends, HelpWhen_Always, "Switch server", "cmd:sm_hop" },
-	{ HelpPage_Friends, HelpWhen_Always, "Find a party (website)", "site:/servers/parties" },
+	{ HelpPage_Friends, HelpWhen_Always, "Your party and who wants to play", "cmd:sm_party" },
 	{ HelpPage_Friends, HelpWhen_Always, "Your invites and messages", "run:sm_inbox" },
 	{ HelpPage_Friends, HelpWhen_Always, "Trade offers sent to you", "cmd:sm_offers" },
 	{ HelpPage_Friends, HelpWhen_Always, "Trade with a player here", "cmd:sm_to" },
@@ -358,7 +358,7 @@ void Help_ActionCommand(const char[] action, char[] out, int maxlen)
 
 /** Private messages (titan-chat/dm.sp), on servers that have them. */
 #define HELP_FRIENDS_DM_1 "Write in private: !dm <name> <message>."
-#define HELP_FRIENDS_DM_2 "Answer with !r. Only they can see it."
+#define HELP_FRIENDS_DM_2 "Answer with !r. Your party: !pc <text>."
 
 /** All commands: above the lines of a part, and the page of the full list. */
 #define HELP_COMMANDS_SERVER "Linked to your Titan account."

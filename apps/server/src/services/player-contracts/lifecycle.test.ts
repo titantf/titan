@@ -22,6 +22,7 @@ import {
 	NotificationModel,
 	PlayerContractModel,
 	PlayerContractPayoutModel,
+	ProfileModel,
 	ServerLogModel,
 } from "@hype/db";
 
@@ -157,6 +158,29 @@ describe("player contract lifecycle", () => {
 				type: "player_contract.expired",
 			})
 		).toBe(1);
+	});
+
+	test("an author whose account is gone does not hold up the others", async () => {
+		const gone = await pending();
+		const other = await pending();
+		const over = await live();
+		await PlayerContractModel.updateOne(
+			{ _id: over.oid },
+			{ $set: { endsAt: new Date(Date.now() + 1000) } }
+		);
+		await ProfileModel.deleteOne({ userId: gone.author.userId });
+		const later = new Date(Date.now() + 73 * 3_600_000);
+		expect(await runPlayerContractLifecycle(later)).toMatchObject({
+			ended: 1,
+			expired: 1,
+			failed: 1,
+			settled: 1,
+		});
+		expect(await creditsOf(other.author.userId)).toBe(START);
+		expect(await creditsOf(over.author.userId)).toBe(START - 600);
+		const left = await PlayerContractModel.findById(gone.oid).lean();
+		expect(left?.status).toBe("pending");
+		expect(left?.settledAt ?? null).toBeNull();
 	});
 
 	test("staff reject refunds pool and fee and is logged", async () => {

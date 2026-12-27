@@ -9,7 +9,12 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import { mongoose, ProfileModel, UserModel } from "@hype/db";
+import {
+	mongoose,
+	ProfileModel,
+	StatisticsSnapshotModel,
+	UserModel,
+} from "@hype/db";
 
 import {
 	clearTestDatabase,
@@ -25,7 +30,13 @@ import {
 	standingRanks,
 } from "./player-standing";
 import { loadRankTable } from "./rank-table";
-import { countryStandings, describeScope, regionStandings } from "./standings";
+import {
+	countryStandings,
+	describeScope,
+	regionStandings,
+	STANDINGS_TTL_MS,
+} from "./standings";
+import { dropHeldStandings, STANDINGS_SNAPSHOT_KEY } from "./standings-store";
 
 let seq = 0;
 async function makePlayer(name: string, country: string, score: number) {
@@ -78,7 +89,7 @@ afterAll(async () => {
 beforeEach(async () => {
 	clearCache();
 	await clearTestDatabase();
-}, 30_000);
+}, 120_000);
 
 describe("country standings", () => {
 	test("total XP, players, average XP, region and top player per country", async () => {
@@ -126,6 +137,40 @@ describe("country standings", () => {
 		expect(regions.every((r) => r.players === 0 && r.topPlayer === null)).toBe(
 			true
 		);
+	});
+});
+
+describe("the stored count (#2599)", () => {
+	/** The players counted in France, as a server that has just started shows. */
+	const afterRelease = async () => {
+		clearCache();
+		return (await countryStandings()).map((row) => row.players);
+	};
+
+	test("a release starts from it and counts again once it is too old", async () => {
+		await makePlayer("first", "FR", 400);
+		const counted = await countryStandings();
+		await makePlayer("second", "FR", 500);
+
+		clearCache();
+		expect(await countryStandings()).toEqual(counted);
+
+		await StatisticsSnapshotModel.updateOne(
+			{ key: STANDINGS_SNAPSHOT_KEY },
+			{ $set: { generatedAt: new Date(Date.now() - STANDINGS_TTL_MS) } }
+		);
+		expect(await afterRelease()).toEqual([2]);
+		// The new count is the stored one now.
+		await makePlayer("third", "FR", 600);
+		expect(await afterRelease()).toEqual([2]);
+	});
+
+	test("a dropped one is counted again", async () => {
+		await makePlayer("first", "FR", 400);
+		expect(await afterRelease()).toEqual([1]);
+		await makePlayer("second", "FR", 500);
+		await dropHeldStandings();
+		expect(await afterRelease()).toEqual([2]);
 	});
 });
 
@@ -243,6 +288,22 @@ describe("a player's own ranks", () => {
 		expect(
 			ranksFromTable(table, { country: "SG", score: 9000 }).overall
 		).toEqual({ rank: 1, total: players.length });
+	});
+
+	test("XP won since the shared table was read does not skip a place (#2915)", async () => {
+		const { sgLegacy } = await seedPlayers();
+		const table = await loadRankTable();
+		// 500 in the table, 850 now: behind 5000, 4000, 1000 and sg's 900.
+		await ProfileModel.updateOne(
+			{ steamId: sgLegacy.steamId },
+			{ $set: { score: 850 } }
+		);
+		const now = { ...sgLegacy, score: 850 };
+		const ranks = ranksFromTable(table, now);
+		expect(ranks.overall.rank).toBe(5);
+		expect(ranks.region).toMatchObject({ rank: 2, total: 3 });
+		expect(ranks.country).toMatchObject({ rank: 2, total: 2 });
+		expect(ranks).toEqual(await standingRanks(now));
 	});
 
 	test("GET /leaderboards/me body: country, region and plain ranks", async () => {

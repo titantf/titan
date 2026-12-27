@@ -4,7 +4,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { serve, sleep, sleepSync } from "bun";
 
-import { isDraining, resetDrain } from "./drain";
+import { isDraining, lastAnswer, resetDrain } from "./drain";
 import { readiness, resetHealth } from "./health";
 import { createShutdown } from "./shutdown";
 
@@ -22,42 +22,47 @@ const slowServer = (delayMs: number) =>
 		port: 0,
 	});
 
+/** Long enough for the requests of a test, short enough to wait for. */
+const lingerMs = 100;
+
 test("SIGTERM during a slow request: the request completes, then exit 0", async () => {
 	const server = slowServer(400);
 	const steps: string[] = [];
 	let exitCode: number | null = null;
-	const shutdown = createShutdown({
-		disconnect: () => {
-			steps.push("disconnect");
-			return Promise.resolve();
+	const shutdown = createShutdown(
+		{
+			disconnect: () => {
+				steps.push("disconnect");
+				return Promise.resolve();
+			},
+			exit: (code) => {
+				exitCode = code;
+			},
+			server,
+			stopBackground: () => {
+				steps.push("stopBackground");
+				return Promise.resolve();
+			},
+			stopJobs: ({ graceMs }) => {
+				steps.push(`stopJobs:${graceMs > 0}`);
+				return Promise.resolve();
+			},
 		},
-		exit: (code) => {
-			exitCode = code;
-		},
-		server,
-		stopBackground: () => {
-			steps.push("stopBackground");
-			return Promise.resolve();
-		},
-		stopJobs: ({ graceMs }) => {
-			steps.push(`stopJobs:${graceMs > 0}`);
-			return Promise.resolve();
-		},
-	});
+		{ lingerMs }
+	);
 
 	const inFlight = fetch(server.url);
 	await sleep(50);
 	const done = shutdown("SIGTERM");
 	// A repeated signal does not start a second shutdown.
 	expect(shutdown("SIGTERM")).toBe(done);
-	// It drains once the process is calm.
-	while (!isDraining()) {
-		// biome-ignore lint/performance/noAwaitInLoops: waiting for one state
-		await sleep(5);
-	}
-	expect((await readiness()).reason).toBe("draining");
 	// Requests that hold their answer open (game long-polls) are told at once.
 	expect(isDraining()).toBe(true);
+	// Not ready once it stops taking requests.
+	// biome-ignore lint/performance/noAwaitInLoops: waiting for one state
+	while ((await readiness()).reason !== "draining") {
+		await sleep(5);
+	}
 
 	const response = await inFlight;
 	expect(response.status).toBe(200);
@@ -73,14 +78,17 @@ test("SIGTERM during a slow request: the request completes, then exit 0", async 
 test("requests queued up behind a busy moment at the signal are answered, not reset", async () => {
 	const server = serve({ fetch: () => new Response("done"), port: 0 });
 	let exitCode: number | null = null;
-	const shutdown = createShutdown({
-		disconnect: () => Promise.resolve(),
-		exit: (code) => {
-			exitCode = code;
+	const shutdown = createShutdown(
+		{
+			disconnect: () => Promise.resolve(),
+			exit: (code) => {
+				exitCode = code;
+			},
+			server,
+			stopJobs: () => Promise.resolve(),
 		},
-		server,
-		stopJobs: () => Promise.resolve(),
-	});
+		{ lingerMs: 0 }
+	);
 	const burst = Array.from({ length: 12 }, async () => {
 		const response = await fetch(server.url);
 		return response.text();
@@ -90,6 +98,38 @@ test("requests queued up behind a busy moment at the signal are answered, not re
 	expect(await Promise.all(burst)).toEqual(new Array(12).fill("done"));
 	await done;
 	expect(exitCode as number | null).toBe(0);
+});
+
+test("after the signal it still answers, and each answer gives its connection up", async () => {
+	const server = serve({
+		fetch: () => lastAnswer(new Response("done")),
+		port: 0,
+	});
+	const shutdown = createShutdown(
+		{
+			disconnect: () => Promise.resolve(),
+			exit: () => undefined,
+			server,
+			stopJobs: () => Promise.resolve(),
+		},
+		{ lingerMs }
+	);
+	const before = await fetch(server.url);
+	expect(before.headers.get("connection")).not.toBe("close");
+	await before.text();
+	const done = shutdown("SIGTERM");
+	const after = await fetch(server.url);
+	expect(after.status).toBe(200);
+	expect(after.headers.get("connection")).toBe("close");
+	expect(await after.text()).toBe("done");
+	await done;
+	expect(fetch(server.url)).rejects.toThrow();
+});
+
+test("an event stream never gives its connection back", () => {
+	const headers = { "Content-Type": "text/event-stream; charset=utf-8" };
+	const stream = lastAnswer(new Response("", { headers }));
+	expect(stream.headers.get("connection")).toBe("close");
 });
 
 test("the deadline force-closes connections that do not finish", async () => {

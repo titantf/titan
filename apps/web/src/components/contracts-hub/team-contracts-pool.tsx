@@ -27,7 +27,7 @@ const GROUPS = TEAM_CONTRACT_DIFFICULTIES.map((difficulty) => {
 
 export function TeamContractsPool() {
 	return (
-		<ul className="grid gap-4 md:grid-cols-2">
+		<ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
 			{GROUPS.map(({ difficulty, names, reward }) => (
 				<li className="space-y-3 rounded-2xl bg-card p-4" key={difficulty}>
 					<h3 className="font-display font-extrabold text-lg uppercase leading-none">

@@ -46,6 +46,7 @@ function TargetRow({
 			type="button"
 		>
 			<ItemTile
+				beside="name and quality"
 				item={inColour(row, spec)}
 				preview={false}
 				size={48}

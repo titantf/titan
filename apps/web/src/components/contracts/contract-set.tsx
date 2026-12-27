@@ -10,6 +10,7 @@ import { ContractCard, RewardChips } from "./contract-card";
 import { ContractCountdown } from "./contract-countdown";
 import { allComplete, completedCount } from "./contract-math";
 import type { ContractCardData, ContractSetData } from "./types";
+import "@/contracts.css";
 
 /** The last pip lands after the stamp hits; contracts.css uses the same. */
 const PIP_DELAY_MS = 420;

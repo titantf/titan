@@ -5,12 +5,15 @@
 // the player saw: when the cart costs more by now the server refuses it, and
 // the menu asks again with the new total. Its event id is the idempotency key,
 // so a resend after a lost answer or a map change never charges twice.
-// Money is text in cents: a full cart can cost more than a cell holds.
+// Money is text in cents: a full cart can cost more than a cell holds. Gems
+// (#233) are whole numbers that the server keeps within a cell.
 // The screens are in ./cart_menus.sp, the payment in ./cart_pay.sp.
 
 /** Units one cart holds (contract CART_MAX_UNITS). */
 #define CART_MAX_UNITS 100
 #define CART_MONEY_LEN 24
+/** "$12.50 + 200 gems" */
+#define CART_AMOUNTS_LEN 80
 /** `sm_cart from:sm_pages`: opened by the "Website pages" menu of titan-players. */
 #define CART_FROM_PAGES "from:sm_pages"
 
@@ -37,6 +40,7 @@ enum struct CartRow
 	char ref[STORE_ID_LEN];
 	char name[128];
 	int n;
+	int cur; // what unit and total are in (CURRENCY_*)
 	char unit[CART_MONEY_LEN];
 	char total[CART_MONEY_LEN];
 	bool ended; // its sale ended: shown, never paid for
@@ -53,6 +57,11 @@ enum struct CartState
 	char voucher[64];
 	char voucherProblem[64];
 	char discount[CART_MONEY_LEN];
+	// Per currency; the credits are the texts above.
+	int otherTotal[CURRENCY_COUNT];
+	int otherBalance[CURRENCY_COUNT];
+	int otherLeft[CURRENCY_COUNT];
+	int otherMissing[CURRENCY_COUNT];
 
 	CartFrom from;
 	char fromItem[STORE_ID_LEN];
@@ -186,7 +195,10 @@ void Cart_Load(int client, CartView view)
 	pack.WriteFloat(GetEngineTime());
 	Store_ShowLoading(client, "Cart loading");
 	Titan_LoadingRetry(client, Cart_Retry, view);
-	TitanAPI_Get(path, null, Cart_OnLoaded, pack);
+	StringMap query = new StringMap();
+	query.SetString("gems", "1"); // this plugin shows prices in gems (#233)
+	TitanAPI_Get(path, query, Cart_OnLoaded, pack);
+	delete query;
 }
 
 public void Cart_OnLoaded(int httpStatus, JSON body, const char[] error, any data)
@@ -228,6 +240,7 @@ static void Cart_Read(int client, JSONObject root)
 	root.GetString("totalCents", g_Cart[client].total, sizeof(CartState::total));
 	root.GetString("leftCents", g_Cart[client].left, sizeof(CartState::left));
 	root.GetString("missingCents", g_Cart[client].missing, sizeof(CartState::missing));
+	Cart_ReadOthers(client, root);
 	Cart_ReadRows(client, root, "lines", false);
 	Cart_ReadRows(client, root, "ended", true);
 
@@ -245,6 +258,34 @@ static void Cart_Read(int client, JSONObject root)
 	}
 }
 
+/** What the cart costs in gems, and what the player has of them. */
+static void Cart_ReadOthers(int client, JSONObject root)
+{
+	for (int cur = 0; cur < CURRENCY_COUNT; cur++)
+	{
+		g_Cart[client].otherTotal[cur] = 0;
+		g_Cart[client].otherBalance[cur] = 0;
+		g_Cart[client].otherLeft[cur] = 0;
+		g_Cart[client].otherMissing[cur] = 0;
+	}
+	if (!root.HasKey("other") || root.IsNull("other"))
+	{
+		return;
+	}
+	JSONArray list = view_as<JSONArray>(root.Get("other"));
+	for (int i = 0; i < list.Length; i++)
+	{
+		JSONObject one = view_as<JSONObject>(list.Get(i));
+		int cur = Store_ReadCurrency(one, "currency");
+		g_Cart[client].otherTotal[cur] = one.GetInt("amount");
+		g_Cart[client].otherBalance[cur] = one.GetInt("balance");
+		g_Cart[client].otherLeft[cur] = one.GetInt("left");
+		g_Cart[client].otherMissing[cur] = one.GetInt("missing");
+		delete one;
+	}
+	delete list;
+}
+
 static void Cart_ReadRows(int client, JSONObject root, const char[] key, bool ended)
 {
 	JSONArray list = view_as<JSONArray>(root.Get(key));
@@ -258,6 +299,7 @@ static void Cart_ReadRows(int client, JSONObject root, const char[] key, bool en
 		line.GetString("name", name, sizeof(name));
 		Store_DisplayName(quality, name, row.name, sizeof(row.name));
 		row.n = line.GetInt("n");
+		row.cur = Store_ReadCurrency(line, "cur");
 		row.ended = ended;
 		if (!ended)
 		{

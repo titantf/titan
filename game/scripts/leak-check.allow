@@ -79,5 +79,6 @@ handoff DmMenu_ShowPick 2              # titan-chat/dm_pick.sp: deletes an empty
 handoff Dm_Post 1                      # titan-chat/dm_send.sp: the request's job, Dm_OnSent retries with it or Dm_Finish deletes it
 handoff Choices_SendPatch 2            # titan-cosmetics/choices.sp: sends the patch, then deletes it on every path
 handoff Rating_OnMission 1             # titan-mvm/rating.sp: keeps it until the credits are known, sends it, then deletes it
+handoff PartyMenu_Display 2             # titan-players/party_menu_lists.sp: shows the menu, PartyMenu_Left deletes it on MenuAction_End
 handler Menu_ResizeNone                # titan-cosmetics/resize.sp: never shown, Resize_Give deletes the menu after its one call
 handler SideQuestAsk_Handler           # titan-missions/sidequest-ask.sp: one menu for everyone, SideQuestAsk_Clear deletes it when the contract ends

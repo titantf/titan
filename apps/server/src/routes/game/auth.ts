@@ -13,6 +13,7 @@ import {
 	unauthorized,
 } from "../../lib/http";
 import { tagRoute } from "../../lib/route-meta";
+import { storedServerName } from "../../services/chat/server-names";
 import { privateReadsAllowed } from "../../services/game/core/presence";
 import { hasCapability, toServerCtx } from "../../services/game/core/trust";
 import type { GameServerCtx } from "../../services/game/core/types";
@@ -182,7 +183,11 @@ export const requireGameServer = tagRoute(
 			countAuthFailure(getClientIp(c));
 			throw unauthorized("Invalid server token");
 		}
-		const serverCtx = toServerCtx(server);
+		const known = toServerCtx(server);
+		// A server without an alias: every text says its live name, not its
+		// address (#2873).
+		const name = await storedServerName(known.address, known.name);
+		const serverCtx = { ...known, name };
 		if (
 			serverCtx.suspended &&
 			!(privateReadsAllowed(serverCtx) && isSuspendedBanLookup(c))

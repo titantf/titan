@@ -8,6 +8,8 @@ import { dirname, join } from "node:path";
  * move: lib/a11y.ts (`prefersReducedMotion`, `isLite`) or hooks/use-lite.ts
  * (`useLite`, `useStill3d`). A new effect or 3D view that doesn't is found
  * here. In CSS, what a reduced-motion rule hides is hidden in lite.css too.
+ * A loop that draws every frame, and a picture that plays by itself, stand
+ * still for "reduce motion" as well: no CSS rule can stop them.
  */
 const ROOT = join(import.meta.dir, "../../../..");
 const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
@@ -86,9 +88,110 @@ const ON_PURPOSE = [
 	"apps/web/src/components/thanks/group-world.ts",
 	// The view itself; every file that shows it is checked.
 	"apps/web/src/components/tf2/merc-stage-view.tsx",
-	// Asks for the name of the graphics card.
+	// Ask for the name of the graphics card, and whether there is one.
+	"packages/site/src/lib/renderer-name.ts",
 	"packages/site/src/lib/watch-speed.ts",
 ];
+
+const LOOP_GATE =
+	/\b(?:useStill3d|useLite|isLite|use(?:Prefers)?ReducedMotion|prefersReducedMotion)\b/;
+const SCRIPTED_MOVE = /\bsetAnimationLoop\(|\.animate\(/;
+const ASKS_FOR_FRAME = /\brequestAnimationFrame\(/g;
+const NAME = /[A-Za-z_]\w*/g;
+/** Loops whose start is up to another file, which asks lib/a11y.ts. */
+const LOOP_DECIDED_IN: Record<string, string> = {
+	...DECIDED_IN,
+	"apps/web/src/components/commerce/wallet/pocket-springs.ts":
+		"apps/web/src/components/commerce/wallet/pocket-wallet.tsx",
+	"apps/web/src/components/core/coin/coin-runtime.ts":
+		"apps/web/src/components/core/coin/coin-3d.tsx",
+	"apps/web/src/components/core/step-player/play-mark.tsx":
+		"apps/web/src/components/core/step-player/step-player.tsx",
+	"apps/web/src/components/new-year/new-year-show.tsx":
+		"apps/web/src/components/seasonal/seasonal-layer.tsx",
+	"apps/web/src/components/seasonal/snowfall.tsx":
+		"packages/site/src/hooks/use-seasonal-theme.ts",
+	"apps/web/src/components/workshop/studio/use-frame-preview.ts":
+		"apps/web/src/components/workshop/studio/crop-box.tsx",
+	"packages/site/src/components/badges-3d/badge-runtime.ts":
+		"packages/site/src/components/badges-3d/badge-3d.tsx",
+	"packages/site/src/components/flair/living-stage.ts":
+		"packages/site/src/components/flair/living-scene.tsx",
+	"packages/site/src/components/flair/scene-depth.ts":
+		"packages/site/src/components/flair/made-scene.tsx",
+	"packages/site/src/components/flair/scene-effects/stage.ts":
+		"packages/site/src/components/flair/made-scene.tsx",
+};
+/** Loops that are no decoration: what they do, or why they must run. */
+const LOOPS_ON_PURPOSE: Record<string, string> = {
+	"apps/desktop/src/components/settings-search.tsx": "waits for a row",
+	"apps/desktop/src/lib/view-restore.ts": "puts the scroll place back",
+	"apps/web/src/components/arcade/farm/defence/use-defence.ts": "the game",
+	"apps/web/src/components/arcade/fishing/use-reel.ts": "the game",
+	"apps/web/src/components/arcade/sleigh/use-sleigh.ts": "the game",
+	"apps/web/src/components/casino/rhythm/use-round-clock.ts": "the game",
+	"apps/web/src/components/items/preview/use-playhead.ts":
+		"the place in the sound that plays",
+	"apps/web/src/components/mvm/use-strip-drag.ts": "follows the finger",
+	"apps/web/src/hooks/use-row-drag.ts": "follows the finger",
+	"packages/site/src/components/core/rich-editor/rich-editor.tsx":
+		"keeps the focus in the text",
+	"packages/site/src/components/site/use-place-drag.ts": "follows the finger",
+	"packages/site/src/components/social/use-picture-drag.ts":
+		"follows the finger",
+	"packages/site/src/lib/watch-speed.ts": "counts the frames",
+};
+
+/** Where the bracket at `open` closes. */
+function closingOf(text: string, open: number): number {
+	let depth = 0;
+	for (let at = open; at < text.length; at += 1) {
+		const sign = text[at];
+		if (sign === "{" || sign === "(") {
+			depth += 1;
+		} else if (sign === "}" || sign === ")") {
+			depth -= 1;
+			if (depth === 0) {
+				return at;
+			}
+		}
+	}
+	return text.length;
+}
+
+/** True when the function called `name` holds the place `at`. */
+function isInside(text: string, name: string, at: number): boolean {
+	const start = new RegExp(
+		`\\b${name}(?: = (?:useCallback\\()?(?:async )?\\([^)]*\\)[^={]*=>|\\([^)]*\\)[^;{(]*) \\{`,
+		"g"
+	);
+	return [...text.matchAll(start)].some((made) => {
+		const open = made.index + made[0].length - 1;
+		return open < at && at < closingOf(text, open);
+	});
+}
+
+/** True when it moves by script: a function that asks for itself again. */
+function movesByScript(text: string): boolean {
+	return (
+		SCRIPTED_MOVE.test(text) ||
+		[...text.matchAll(ASKS_FOR_FRAME)].some((call) => {
+			const open = call.index + call[0].length - 1;
+			const asked = text.slice(open, closingOf(text, open)).match(NAME) ?? [];
+			return asked.some((name) => isInside(text, name, call.index));
+		})
+	);
+}
+
+/** An `!important` in a layer wins over the rules that stop all motion. */
+const FORCED_TIME =
+	/\b(?:animation|transition)(?:-duration)?:([^;{}]*)!important/g;
+/** Nothing, no time at all, or a short fade in place. */
+const CALM_TIME = /^(?:none|0\.01ms|[a-z]+-calm-in .*)$/;
+/** motion.css takes these two to nothing by itself. */
+const PANEL_TIME = /var\(--panel-(?:open|close)-dur\)/;
+const PANEL_STOPS =
+	/(?:prefers-reduced-motion: reduce\) \{ :root|:root\[data-lite\]) \{ --panel-open-dur: 0\.01ms; --panel-close-dur: 0\.01ms; \}/g;
 
 const REDUCED = /@media \(prefers-reduced-motion: reduce\)\s*\{/g;
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
@@ -147,6 +250,54 @@ describe("low performance mode", () => {
 		expect(loose).toEqual([]);
 	});
 
+	test("a loop has a still state, or is listed with its reason", () => {
+		expect(
+			movesByScript("const tick = () => { requestAnimationFrame(tick); };")
+		).toBe(true);
+		expect(
+			movesByScript("function go() { requestAnimationFrame(() => focus()); }")
+		).toBe(false);
+		const loose = [...code]
+			.filter(
+				([file, text]) =>
+					!(file in LOOPS_ON_PURPOSE || LOOP_GATE.test(text)) &&
+					movesByScript(text) &&
+					!LOOP_GATE.test(code.get(LOOP_DECIDED_IN[file] ?? "") ?? "")
+			)
+			.map(([file]) => file);
+		expect(loose).toEqual([]);
+	});
+
+	// An animated emote or a GIF moves whatever the CSS says.
+	test("pictures that play by themselves are held at one frame", () => {
+		expect(code.get("apps/web/src/components/providers.tsx")).toContain(
+			"<StillPictures />"
+		);
+		const holder = code.get(
+			"packages/site/src/components/site/still-pictures.tsx"
+		);
+		expect(holder).toContain("prefersReducedMotion()");
+		expect(holder).toContain("movesByItself(");
+	});
+
+	// The menus of a phone slid in and out: their rule is in a layer.
+	test("no CSS rule keeps its motion with !important", () => {
+		const styles = new Map(
+			["apps/desktop", "apps/web", "packages/ui"].flatMap((app) => [
+				...stylesOf(app),
+			])
+		);
+		const forced = [...styles].flatMap(([file, css]) =>
+			[...css.matchAll(FORCED_TIME)]
+				.map(([, time]) => (time ?? "").replace(SPACE, " ").trim())
+				.filter((time) => !(CALM_TIME.test(time) || PANEL_TIME.test(time)))
+				.map((time) => `${file}: ${time}`)
+		);
+		expect(forced).toEqual([]);
+		const motion = styles.get("packages/ui/src/styles/motion.css") ?? "";
+		expect(motion.replace(SPACE, " ").match(PANEL_STOPS)).toHaveLength(2);
+	});
+
 	// Every <Link> in view loads its page ahead. Next has no switch for that, so
 	// patches/next@*.patch adds one; a new Next version needs the patch again.
 	test.each(["dist/client", "dist/esm/client"])(
@@ -189,9 +340,11 @@ describe("low performance mode", () => {
 	});
 
 	test("the lists above name files that exist", () => {
-		const gone = [...Object.keys(DECIDED_IN), ...ON_PURPOSE].filter(
-			(file) => !existsSync(join(ROOT, file))
-		);
+		const gone = [
+			...Object.keys(LOOP_DECIDED_IN),
+			...Object.keys(LOOPS_ON_PURPOSE),
+			...ON_PURPOSE,
+		].filter((file) => !existsSync(join(ROOT, file)));
 		expect(gone).toEqual([]);
 	});
 

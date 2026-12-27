@@ -15,7 +15,7 @@ const NETWORK_RE =
  * add a new one here too.
  */
 const REGION_RE =
-	/^\[?(?:SEA|SG|HK|EU|US|BR|UK|AU|RU|AZ|CA|CH|DE|ES|FI|FR|GB|IA|IE|IL|IT|JP|KR|NL|NO|OR|PL|SE|TX|VA|WA|WY)\]?\s*(?:\||-\s)\s*/;
+	/^\[?(?:SEA|SG|HK|EU|US|BR|UK|AU|RU|AZ|CA|CH|DE|ES|FI|FR|GB|IA|IE|IL|IT|JP|KR|MY|NL|NO|OR|PL|SE|TX|VA|WA|WY)\]?\s*(?:\||-\s)\s*/;
 /** ◄ ► ✦ and the \x01 colour byte of SourceMod. */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the colour byte is the point
 const DECORATION_RE = /[◄►✦\u0001]/g;

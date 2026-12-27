@@ -69,6 +69,7 @@ afterAll(async () => {
 describe("every registered job", () => {
 	test("runs twice through runJob: ok, JSON-serialisable result", async () => {
 		const failures: Record<string, string> = {};
+		const results = new Map<string, unknown>();
 		for (const job of jobs) {
 			for (const attempt of [1, 2]) {
 				// biome-ignore lint/performance/noAwaitInLoops: jobs share the database; run one at a time
@@ -82,9 +83,16 @@ describe("every registered job", () => {
 					continue;
 				}
 				expect(() => JSON.stringify(run.result)).not.toThrow();
+				results.set(job.name, run.result);
 			}
 		}
 		expect(failures).toEqual({});
+		// Staff hear of a part that failed by this number (./part-failed.ts).
+		const uncounted = jobs.filter((job) => {
+			const result = results.get(job.name);
+			return job.partFailed && result && !Object.hasOwn(result, "failed");
+		});
+		expect(uncounted.map((job) => job.name)).toEqual([]);
 		const rows = await JobRunModel.find({}).lean();
 		expect(rows).toHaveLength(jobs.length);
 		expect(rows.every((r) => r.lastStatus === "ok" && r.runCount === 2)).toBe(

@@ -7,6 +7,8 @@ import {
 } from "@/components/seasons/season-look";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { HollySprig, WaxSeal } from "./xmas-motif";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 const SIZES = { sm: 44, md: 72, lg: 128, xl: 184 } as const;
 

@@ -36,6 +36,8 @@ export interface ChestRandomWeapon {
 	badChancePct: number;
 	/** Chance in percent that an opening gives a weapon. */
 	chancePct: number;
+	/** The robots a Mythic or Exotic one can come with (#2929). */
+	robots?: string[] | undefined;
 	/** Every stat it can have, with its range in TF2's words. */
 	stats: { good: boolean; key: string; special: boolean; text: string }[];
 	/** Chance in percent of each tier once it is a weapon, and its good stats. */
@@ -77,6 +79,7 @@ export const chestContentsSchema = z.object({
 		.object({
 			badChancePct: z.number(),
 			chancePct: z.number(),
+			robots: z.array(z.string()).optional(),
 			stats: z.array(
 				z.object({
 					good: z.boolean(),

@@ -17,6 +17,7 @@ import {
 	depthFromAccount,
 	type Look,
 } from "@/lib/accent";
+import { loadSiteThemes } from "@/lib/load-site-themes";
 import {
 	modeFromAccount,
 	readAccountMode,
@@ -161,9 +162,25 @@ function useWornSiteTheme() {
 	const served = useRef(own);
 	useEffect(() => {
 		const current = readLook();
-		if (!own && worn !== undefined && worn !== current.siteTheme) {
-			applyLook({ ...current, siteTheme: worn });
+		if (own || worn === undefined || worn === current.siteTheme) {
+			return;
 		}
+		if (worn === null) {
+			applyLook({ ...current, siteTheme: null });
+			return;
+		}
+		let gone = false;
+		loadSiteThemes()
+			.then(() => {
+				if (!gone) {
+					applyLook({ ...readLook(), siteTheme: worn });
+				}
+			})
+			// The page keeps the look it has; the next one brings the theme.
+			.catch(() => undefined);
+		return () => {
+			gone = true;
+		};
 	}, [own, worn]);
 	useEffect(() => {
 		const onPage = own === served.current;
@@ -175,8 +192,8 @@ function useWornSiteTheme() {
 			return;
 		}
 		let gone = false;
-		import("@/lib/site-own")
-			.then(({ ownSiteStyle }) => {
+		Promise.all([import("@/lib/site-own"), loadSiteThemes()])
+			.then(([{ ownSiteStyle }]) => {
 				if (!gone) {
 					wearOwnSite(ownSiteStyle(own.look));
 				}

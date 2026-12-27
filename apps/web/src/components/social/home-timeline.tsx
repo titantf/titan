@@ -3,7 +3,7 @@ import type { FeedTab } from "@/components/social/feed-tabs";
 import { TitanBirthdaySlot } from "@/components/titan-birthday/titan-birthday-slot";
 import type { PageQuery } from "@/lib/feed-query";
 
-import { ActivityFeedChunk } from "./feed-chunk";
+import { TimelineFeed } from "./feed-chunk";
 import { Timeline } from "./timeline";
 
 /** Home of a signed-in player, open on one tab of the feed (`/`, `/feed/<tab>`). */
@@ -20,12 +20,7 @@ export function HomeTimeline({
 		<>
 			<TitanBirthdaySlot now={now} signedIn />
 			<RedPacketSlot now={now} signedIn />
-			<Timeline
-				Feed={ActivityFeedChunk}
-				query={query}
-				tab={tab}
-				variant="home"
-			/>
+			<Timeline Feed={TimelineFeed} query={query} tab={tab} variant="home" />
 		</>
 	);
 }

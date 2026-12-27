@@ -8,7 +8,9 @@ import { fixLegacyEventsOnce } from "../services/events/legacy-fix";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
 import {
 	addNewYearEventOnce,
+	addPetWeekEventOnce,
 	dateSmissmasSnowOnce,
+	drawNewYearOnce,
 	linkSmissmasCampaignOnce,
 	seedSeasonalEventsOnce,
 } from "../services/events/seasonal-seed";
@@ -39,6 +41,7 @@ async function liveRaidPool(now: Date): Promise<readonly string[]> {
 /** Legacy dailyraid.php: pick a new 2x gems/XP gamemode every day. */
 const dailyRaid = defineJob({
 	name: "daily-raid",
+	onTheMinute: true,
 	async run(ctx) {
 		// Idempotent: one raid per UTC day (unique DailyRaid.day). Also runs
 		// on start, which catches up a missed day and re-picks a retired mode.
@@ -101,6 +104,8 @@ const seedSeasonalEvents = defineJob({
 		const steps = [
 			await linkSmissmasCampaignOnce(),
 			await addNewYearEventOnce(),
+			await drawNewYearOnce(),
+			await addPetWeekEventOnce(),
 			await dateSmissmasSnowOnce(),
 		];
 		const changed = steps.reduce((sum, step) => sum + (step?.changed ?? 0), 0);

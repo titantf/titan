@@ -107,7 +107,7 @@ function BriefGrid({ items }: { items: readonly CatalogBrief[] }) {
 							className="flex flex-col gap-1.5 rounded-lg p-1.5 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							href={`/items/${item.slug}` as Route}
 						>
-							<ItemTile item={item} size="fill" tooltip={false} />
+							<ItemTile beside="name" item={item} size="fill" tooltip={false} />
 							<span className="flex items-start gap-1.5 text-xs leading-snug">
 								<QualityDot className="mt-1" quality={item.quality} />
 								<span className="line-clamp-2">{name}</span>
@@ -131,7 +131,7 @@ function AttributeLines({ lines }: { lines: readonly PreviewLine[] }) {
 				<li
 					className={cn(
 						"flex items-center gap-2",
-						line.tone === "positive" && "text-[#5b8fd6]",
+						line.tone === "positive" && "text-[#3568ad] dark:text-[#5b8fd6]",
 						line.tone === "negative" && "text-destructive",
 						line.tone === "neutral" && "text-muted-foreground"
 					)}

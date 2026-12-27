@@ -3,25 +3,27 @@
 // A checkpoint copies the WAL into titan_local.sq3 and fsyncs both files.
 // SQLite ran one inside whichever commit pushed the WAL past 1000 pages, so it
 // landed in a game frame: 50-150 ms hitches for every player at once. Now the
-// connection never checkpoints by itself (wal_autocheckpoint=0); one runs at
-// round end, map end, on a server without human players, or (long round) once
-// the WAL passes WAL_MAX_BYTES: one hitch, as before, but far less often.
+// main connection never checkpoints by itself (wal_autocheckpoint=0). It does so
+// at map end and on a server without human players, where nobody feels it.
 //
 // Its length follows the number of different pages in the WAL, not the WAL's
-// size: about 1 ms each on our disks. So write only what changed
-// (snapshot_rows.sp, #2587); one that takes WAL_SLOW_MS with players on is logged.
+// size: about 1 to 1.6 ms each on our disks, nearly all of it the fsync of the
+// database. A long map on HK MvM made that 1039 ms with players on (#2587).
+// So with players on, a second connection does it on SourceMod's database
+// thread, and the game goes on (Wal_SaveBeside).
 //
 // Every commit still goes to the WAL as before (synchronous=NORMAL), so a srcds
-// crash loses nothing. Not on another thread: SourceMod opens SQLite in shared
-// cache mode, where a checkpoint on a second connection would hold the cache
-// lock that the main thread's queries wait for.
+// crash loses nothing. Each changed page costs disk time in every save, so
+// write only what changed (snapshot_rows.sp, #2587).
 
-/** WAL size that forces a checkpoint with players on (32x the old 1000-page cycle). */
-#define WAL_MAX_BYTES 134217728
+/** WAL size that forces a checkpoint in a game frame: 512 MB, only when the saves beside the game fail. */
+#define WAL_MAX_BYTES 536870912
 /** WAL size worth a checkpoint on a server without human players. */
 #define WAL_IDLE_BYTES 1048576
-/** WAL size worth a checkpoint at a round end: short rounds would freeze for one every 90 seconds. */
-#define WAL_ROUND_BYTES 16777216
+/** WAL size worth a save beside the game. The file keeps its size until the map ends, so WAL_SAVE_SECONDS sets the pace. */
+#define WAL_SAVE_BYTES 67108864
+/** Seconds between two saves beside the game. */
+#define WAL_SAVE_SECONDS 600
 /** A checkpoint this long with players on is logged. */
 #define WAL_SLOW_MS 100
 
@@ -34,30 +36,126 @@ void Wal_Init()
 	SQL_FastQuery(g_DB, "PRAGMA wal_autocheckpoint=0");
 }
 
-/** Persist timer (5 s): checkpoint an empty server, or any server past WAL_MAX_BYTES. */
+/** Persist timer (5 s): checkpoint an empty server, save beside the game on one with players. */
 void Wal_Tick()
 {
 	static int s_NextForced;
+	static int s_NextSave;
 	int bytes = FileSize(s_WalPath);
-	if (bytes >= WAL_MAX_BYTES && GetTime() >= s_NextForced)
+	if (bytes >= WAL_IDLE_BYTES && !Wal_HumansOn())
 	{
-		s_NextForced = GetTime() + 60;
-		LogMessage("%s WAL reached %d bytes without a round end: checkpoint with players on", PLUGIN_TAG, bytes);
 		Wal_Checkpoint();
 	}
-	else if (bytes >= WAL_IDLE_BYTES && !Wal_HumansOn())
+	else if (bytes >= WAL_MAX_BYTES && GetTime() >= s_NextForced)
 	{
+		s_NextForced = GetTime() + 60;
+		LogMessage("%s WAL reached %d bytes: checkpoint with players on", PLUGIN_TAG, bytes);
 		Wal_Checkpoint();
+	}
+	else if (bytes >= WAL_SAVE_BYTES && GetTime() >= s_NextSave)
+	{
+		s_NextSave = GetTime() + WAL_SAVE_SECONDS;
+		Wal_SaveBeside();
 	}
 }
 
-/** Round end: a checkpoint once enough has gathered. The same pages change again and again, so waiting costs little. */
-void Wal_RoundEnd()
+/** Passes of one save at most, see Wal_OnPass. */
+#define WAL_PASSES 8
+
+/** The second connection: opened at the first save beside the game. */
+static Database s_SaveDB;
+/** Pass that runs now, 0 = no save runs. */
+static int s_Pass;
+/** WAL pages that the pass before found. */
+static int s_Frames;
+static float s_SaveStart;
+
+/**
+ * Copy the WAL into the database on SourceMod's database thread, without a wait
+ * for the game: a PASSIVE checkpoint blocks no reader and no writer.
+ *
+ * SourceMod opens SQLite in shared cache mode, where two connections to one
+ * file share one lock, and the main thread would wait for it. cache=private
+ * gives this connection a cache and a lock of its own.
+ */
+void Wal_SaveBeside()
 {
-	if (FileSize(s_WalPath) >= WAL_ROUND_BYTES)
+	if (Wal_IsSaving() || (s_SaveDB == null && !Wal_OpenBeside()))
 	{
-		Wal_Checkpoint();
+		return;
 	}
+	s_Pass = 1;
+	s_Frames = 0;
+	s_SaveStart = GetEngineTime();
+	Wal_NextPass();
+}
+
+/** Is a save beside the game running? */
+bool Wal_IsSaving()
+{
+	return s_Pass > 0;
+}
+
+static bool Wal_OpenBeside()
+{
+	// The full path as SQLite knows it: the server's own folder is not the game folder.
+	char file[PLATFORM_MAX_PATH];
+	DBResultSet rs = SQL_Query(g_DB, "PRAGMA database_list");
+	if (rs != null && rs.FetchRow())
+	{
+		rs.FetchString(2, file, sizeof(file));
+	}
+	delete rs;
+	char uri[PLATFORM_MAX_PATH + 32];
+	FormatEx(uri, sizeof(uri), "file:%s?cache=private", file);
+	KeyValues kv = new KeyValues("titan_local_save");
+	kv.SetString("driver", "sqlite");
+	kv.SetString("database", uri);
+	char error[256] = "no path";
+	if (file[0] != '\0')
+	{
+		s_SaveDB = SQL_ConnectCustom(kv, error, sizeof(error), false);
+	}
+	delete kv;
+	if (s_SaveDB == null)
+	{
+		LogError("%s no second connection for the saves: %s", PLUGIN_TAG, error);
+		return false;
+	}
+	return true;
+}
+
+static void Wal_NextPass()
+{
+	s_SaveDB.Query(Wal_OnPass, "PRAGMA wal_checkpoint(PASSIVE)", _, DBPrio_Low);
+}
+
+/**
+ * One pass copies what the WAL held at its start. Commits made meanwhile need
+ * another, much shorter pass. When a pass finds nothing new, the next commit
+ * starts the WAL again from its beginning, and the file stops growing.
+ */
+static void Wal_OnPass(Database db, DBResultSet rs, const char[] error, any data)
+{
+	if (rs == null || !rs.FetchRow())
+	{
+		s_Pass = 0;
+		LogError("%s save beside the game failed: %s", PLUGIN_TAG, error);
+		return;
+	}
+	int frames = rs.FetchInt(1);
+	int copied = rs.FetchInt(2);
+	bool done = s_Pass > 1 && frames <= s_Frames && copied >= frames;
+	if (!done && s_Pass < WAL_PASSES)
+	{
+		s_Pass++;
+		s_Frames = frames;
+		Wal_NextPass();
+		return;
+	}
+	LogMessage("%s saved a %d KB WAL beside the game in %d ms, %d passes, %d pages left", PLUGIN_TAG, FileSize(s_WalPath) / 1024,
+		RoundToNearest((GetEngineTime() - s_SaveStart) * 1000.0), s_Pass, frames - copied);
+	s_Pass = 0;
 }
 
 /**
@@ -88,7 +186,7 @@ void Wal_Checkpoint()
 	Clock_Save(true);
 }
 
-static bool Wal_HumansOn()
+bool Wal_HumansOn()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{

@@ -106,6 +106,23 @@ describe("createSnapshotCache", () => {
 		expect(cache.weight).toBe(3);
 	});
 
+	test("an expired entry goes when another one comes in", () => {
+		const time = clock();
+		const cache = createSnapshotCache<string>({
+			keepMs: 1000,
+			maxEntries: 10,
+			now: time.now,
+		});
+		cache.set("once", "a visitor's backpack", 900);
+		time.advance(500);
+		cache.set("b", "two", 1);
+		expect(cache.size).toBe(2);
+		time.advance(500);
+		cache.set("c", "three", 1);
+		expect(cache.size).toBe(2);
+		expect(cache.weight).toBe(2);
+	});
+
 	test("clear empties it", () => {
 		const cache = createSnapshotCache<string>({ keepMs: 1000, maxEntries: 5 });
 		cache.set("a", "one", 2);

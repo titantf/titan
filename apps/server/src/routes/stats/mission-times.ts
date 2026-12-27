@@ -1,5 +1,4 @@
 // The MvM records (#1443). Mounted on /api/stats/leaderboards by ../stats.ts.
-import type { PlayerRef } from "@hype/contracts/stats";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -14,7 +13,7 @@ import {
 import { describe } from "../../lib/route-meta";
 import { missionTimesList } from "../../services/stats/mission-records";
 import { missionRunDetail } from "../../services/stats/mission-run";
-import { missionRunList } from "../../services/stats/mission-runs";
+import { assertPublicRuns } from "../../services/stats/mission-runs";
 import {
 	missionStars,
 	myMissionStars,
@@ -25,6 +24,7 @@ import {
 	missionRunResponse,
 	missionRunsQuery,
 } from "./mission-run-schemas";
+import { readMissionRuns, withTeamTags } from "./mission-runs-read";
 import {
 	missionsQuery,
 	missionTimesListResponse,
@@ -37,11 +37,7 @@ import {
 	missionStarsResponse,
 	myMissionStarsResponse,
 } from "./mission-star-schemas";
-import { publicCache, SCOPE_ERRORS, withNameTags } from "./shared";
-
-/** Tag chips and marks, once per player card (a card is shared by its rows). */
-const withTeamTags = (players: PlayerRef[]) =>
-	withNameTags(players.map((player) => ({ player })));
+import { publicCache, SCOPE_ERRORS } from "./shared";
 
 export const missionTimeRoutes = new Hono<AppEnv>()
 	/** GET /missions?map=mvm_coaltown: the missions with their best times. */
@@ -132,19 +128,19 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		"/missions/runs",
 		describe({
 			description:
-				"Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
-			errors: SCOPE_ERRORS,
+				"Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name: a 403 for a private profile, which `q` does not find either; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
+			errors: [...SCOPE_ERRORS, { code: "FORBIDDEN", status: 403 }],
 			response: missionRunListResponse,
 			summary: "Finished MvM runs, newest first",
 			tags: ["stats"],
 		}),
 		validate("query", missionRunsQuery),
 		async (c) => {
-			const { best, invalid, ...wanted } = c.req.valid("query");
-			const body = await missionRunList(
-				{ ...wanted, best: onOff(best), invalid: onOff(invalid) },
-				withTeamTags
-			);
+			const query = c.req.valid("query");
+			if (query.player) {
+				await assertPublicRuns(query.player);
+			}
+			const body = await readMissionRuns(query);
 			publicCache(c);
 			return c.json(body);
 		}

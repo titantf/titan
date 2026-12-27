@@ -69,6 +69,11 @@ import {
 } from "../../services/social/wall";
 import { playerMissionTimes } from "../../services/stats/player-missions";
 import { featuredStatsViewSchema } from "../me/featured-stats";
+import {
+	missionRunListResponse,
+	missionRunsQuery,
+} from "../stats/mission-run-schemas";
+import { readMissionRuns } from "../stats/mission-runs-read";
 import { missionInvalid, missionPlayedOn } from "../stats/mission-schemas";
 import { actorOf, viewerOf } from "./context";
 
@@ -375,6 +380,30 @@ export const profileRoutes = new Hono<AppEnv>()
 			await assertViewable(steamId, viewerOf(c));
 			const body: PlayerMissionTimes = await playerMissionTimes(steamId);
 			return c.json(body);
+		}
+	)
+	/** GET /profiles/:steamId/missions/runs: the runs they finished (#2759). */
+	.get(
+		"/:steamId/missions/runs",
+		describe({
+			description:
+				"The runs of /api/stats/leaderboards/missions/runs with this player in them, with the same choices. A private profile answers only its owner and moderators (403).",
+			errors: [
+				{ code: "VALIDATION_ERROR", status: 400 },
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: missionRunListResponse,
+			summary: "The MvM runs one player finished, newest first",
+		}),
+		validate("param", steamIdParam),
+		validate("query", missionRunsQuery.omit({ player: true })),
+		async (c) => {
+			const { steamId } = c.req.valid("param");
+			await assertViewable(steamId, viewerOf(c));
+			return c.json(
+				await readMissionRuns({ ...c.req.valid("query"), player: steamId })
+			);
 		}
 	)
 	/** GET /profiles/:steamId/activity: play per UTC day for the last 53 weeks (profile graph). */

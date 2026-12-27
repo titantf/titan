@@ -5,13 +5,13 @@
 // all of them are too many for it.
 import type { BalanceListId } from "@hype/contracts/balance/lists";
 import { filterByWords } from "@hype/contracts/search-words";
-import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 
 import { FilterField } from "@/components/items/picker/facet-select";
 import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
+import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
@@ -37,13 +37,10 @@ export function LineOverview({
 }) {
 	const router = useRouter();
 	const [search, setSearch] = useState("");
-	const [limit, setLimit] = useState(PAGE);
-	const shown = filterByWords(lines, useDeferredValue(search), textOf);
+	const query = useDeferredValue(search);
+	const shown = filterByWords(lines, query, textOf);
+	const reveal = useReveal(shown.length, PAGE, query);
 	const all = countLabel(lines.length, "subtitle");
-	const find = (next: string) => {
-		setSearch(next);
-		setLimit(PAGE);
-	};
 	return (
 		<section aria-labelledby="subtitles" className="mt-10 space-y-4">
 			<h2 className="scroll-mt-20 font-semibold text-xl" id="subtitles">
@@ -69,10 +66,10 @@ export function LineOverview({
 					)}
 					filters={[]}
 					noun="subtitles"
-					onClear={() => find("")}
+					onClear={() => setSearch("")}
 					search={{
 						label: "Search subtitles of this episode",
-						onChange: find,
+						onChange: setSearch,
 						placeholder: "A few words of the text",
 						value: search,
 					}}
@@ -86,25 +83,17 @@ export function LineOverview({
 			</div>
 			{shown.length === 0 ? (
 				<NoMatch
-					onClear={() => find("")}
+					onClear={() => setSearch("")}
 					title="No subtitle of this episode has these words"
 				/>
 			) : (
 				<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{shown.slice(0, limit).map((line) => (
+					{shown.slice(0, reveal.shown).map((line) => (
 						<OverviewCard key={line.id} list={list} weapon={line} />
 					))}
 				</ul>
 			)}
-			{shown.length > limit ? (
-				<Button
-					className="max-sm:w-full"
-					onClick={() => setLimit(limit + PAGE)}
-					variant="secondary"
-				>
-					Show more
-				</Button>
-			) : null}
+			<RevealEnd noun="subtitles" reveal={reveal} />
 		</section>
 	);
 }

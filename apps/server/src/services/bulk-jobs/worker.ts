@@ -3,6 +3,7 @@
 // or its time is up, and asks for the next run when work is left.
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { sweepArrivals } from "./auto";
 import { claimJob } from "./claims";
 import { workJob } from "./engine";
 import type { ObjectId } from "./types";
@@ -26,6 +27,9 @@ export async function runBulkJobs(
 	const working = new Map<ObjectId, Promise<void>>();
 	let worked = 0;
 	const fill = async () => {
+		if (!signal.aborted) {
+			await sweepArrivals();
+		}
 		while (!signal.aborted && working.size < WORKERS) {
 			// biome-ignore lint/performance/noAwaitInLoops: each claim leaves out the ones before it
 			const job = await claimJob([...working.keys()]);

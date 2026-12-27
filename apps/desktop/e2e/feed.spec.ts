@@ -255,7 +255,7 @@ for (const theme of ["light", "dark"] as const) {
 		await shot(page, `${theme}-comment`);
 		await page.keyboard.press("Escape");
 
-		const editor = page.locator("#compose [contenteditable='true']");
+		const editor = page.locator("#compose").getByRole("textbox");
 		await editor.click();
 		await page.keyboard.type("Hello from the launcher");
 		await page

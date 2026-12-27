@@ -40,18 +40,24 @@ import {
 	withCopy,
 } from "../inventory/item-copies";
 import { dollars } from "../market/common";
+import {
+	creditValueOf,
+	gemPriceValue,
+	SHOP_PRICE_FIELDS,
+	type ShopPriced,
+	shopPricedFilter,
+} from "../market/shop-value";
 import { type MoveFlags, moveBlockReason } from "../market/tradable";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
-export interface GiftDef extends Pick<MoveFlags, "isGiftable"> {
+export interface GiftDef extends Pick<MoveFlags, "isGiftable">, ShopPriced {
 	_id: ObjectId;
 	function?: string | null;
 	image?: string | null;
 	name: string;
 	/** Base item when this is a rarity variant (Chemistry craft, Titanium). */
 	parentId?: ObjectId | null;
-	price?: number | null;
 	quality?: string | null;
 	type?: string | null;
 }
@@ -62,13 +68,13 @@ const DEF_FIELDS = {
 	isGiftable: 1,
 	name: 1,
 	parentId: 1,
-	price: 1,
+	...SHOP_PRICE_FIELDS,
 	quality: 1,
 	type: 1,
 } as const;
 
 const REFUND_TICKET_RE = /refund/i;
-/** Priced in gems in the shop (commerce/items.ts): Titan+ passes, EXP packs, cheat codes. */
+/** `price` itself is in gems (commerce/items.ts): Titan+ passes, EXP packs, cheat codes. */
 const GEM_PRICED_RE = /plus|exppack|^Item_CheatCode_/i;
 
 /** Refund tickets (`Item_Refund`, staff compensation): never giftable. */
@@ -88,17 +94,18 @@ async function pricesByName(
 	}
 	const bases = await StoreItemModel.find(
 		{
+			...shopPricedFilter,
 			name: { $in: [...new Set(names)] },
-			price: { $gt: 0 },
 			quality: { $ne: "Titanium" },
 		},
-		{ name: 1, price: 1 },
+		{ name: 1, ...SHOP_PRICE_FIELDS },
 		opts(session)
-	).lean<{ name: string; price: number }[]>();
+	).lean<(ShopPriced & { name: string })[]>();
 	for (const base of bases) {
+		const value = creditValueOf(base);
 		const known = out.get(base.name);
-		if (known === undefined || base.price < known) {
-			out.set(base.name, base.price);
+		if (known === undefined || value < known) {
+			out.set(base.name, value);
 		}
 	}
 	return out;
@@ -115,18 +122,18 @@ async function pricesById(
 	}
 	const bases = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ price: 1 },
+		SHOP_PRICE_FIELDS,
 		opts(session)
-	).lean<{ _id: ObjectId; price?: number | null }[]>();
+	).lean<(ShopPriced & { _id: ObjectId })[]>();
 	for (const base of bases) {
-		out.set(String(base._id), Math.max(0, Math.round(base.price ?? 0)));
+		out.set(String(base._id), creditValueOf(base));
 	}
 	return out;
 }
 
 /**
  * Shop value per definition, in cents: the list price (a sale does not make
- * an item worth less as a gift). Rarity variants are created with price 0;
+ * an item worth less as a gift), a price in gems at the site's gem rate. Rarity variants are created with price 0;
  * like the market's listing cap (market/price-cap.ts `referencePrice`) they
  * take their base item's price (`parentId`; unlinked legacy Titanium the
  * cheapest shop price of the same name), and unopened Chemistry Sets the
@@ -136,7 +143,7 @@ export async function giftValues(
 	defs: GiftDef[],
 	session?: Session | null
 ): Promise<Map<string, number>> {
-	const unpriced = defs.filter((d) => (d.price ?? 0) <= 0);
+	const unpriced = defs.filter((d) => creditValueOf(d) <= 0);
 	const [byId, byName] = await Promise.all([
 		pricesById(
 			unpriced.flatMap((d) => (d.parentId ? [d.parentId] : [])),
@@ -161,10 +168,10 @@ function defValue(
 	byId: Map<string, number>,
 	byName: Map<string, number>
 ): number {
-	const own = Math.max(0, Math.round(def.price ?? 0));
+	const own = creditValueOf(def);
 	if (own > 0) {
 		// Gem prices count at the gem sell rate, like the Sell Gems page.
-		return GEM_PRICED_RE.test(def.function ?? "")
+		return gemPriceValue(def) === null && GEM_PRICED_RE.test(def.function ?? "")
 			? own * SELL_GEM_CREDIT_CENTS
 			: own;
 	}

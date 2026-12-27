@@ -6,9 +6,10 @@
 //   is tried again every few seconds (Timer_Missing).
 // - Who is sent them is worked out four times a second, and the transmit hook only reads it. A hidden pet shows
 //   neither. A player with Low Performance Mode sees neither, one who hides particle effects only the titles, and
-//   nobody more than the nearest TITLES_NEAR and EFFECTS_NEAR.
+//   nobody more than the nearest TITLES_NEAR and EFFECTS_NEAR. In some Slender rounds only the owner's own (alone.sp).
 // - The effects of its hats (hats.sp, #1998) are sent to whom its own is, and its title is above the hats.
 // - A copied pet on a disguise has neither (disguise.sp).
+// - No title in Slender Fortress (#2746): text in the dark gives a hiding player away. titan-hud has none there either.
 
 #define TITLE_RANGE   1000.0 // units from the eyes of a player
 #define TITLES_NEAR   8
@@ -36,6 +37,18 @@ static int Extra(int ref)
 	return ref == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(ref);
 }
 
+static bool Title_Allowed()
+{
+	static ConVar type; // made by titan-server
+	if (type == null)
+		type = FindConVar("sm_servertype");
+	if (type == null)
+		return true;
+	char name[64];
+	type.GetString(name, sizeof(name));
+	return StrContains(name, "Slender Fortress", false) == -1;
+}
+
 /** Makes the effect and the title that the player's own pet should have and has not, while the server has room. */
 void Title_Keep(int client)
 {
@@ -46,7 +59,7 @@ void Title_Keep(int client)
 		return;
 	bool effect = (g_Item[client].unusual != UNUSUAL_NONE || g_Item[client].effect[0] != '\0')
 		&& Extra(g_ParticleRef[client]) == -1;
-	bool title = g_Item[client].title[0] != '\0' && Extra(s_Title[client]) == -1;
+	bool title = g_Item[client].title[0] != '\0' && Extra(s_Title[client]) == -1 && Title_Allowed();
 	if ((!effect && !title) || FreeEdicts() <= (g_MvM ? PET_RESERVE_MVM : PET_RESERVE) + 2 * ACT_ROOM)
 		return;
 	if (effect)
@@ -228,7 +241,7 @@ public Action Timer_Titles(Handle timer)
 		{
 			sees[i] = s_SeesTitle[owners[i]][viewer];
 			seesGlow[i] = s_SeesEffect[owners[i]][viewer];
-			float distance = looks ? GetVectorDistance(at[i], eye, true) : -1.0;
+			float distance = looks && !Alone_Hides(owners[i], viewer) ? GetVectorDistance(at[i], eye, true) : -1.0;
 			if (distance > TITLE_RANGE * TITLE_RANGE)
 				distance = -1.0;
 			far[i] = titled[i] ? distance : -1.0;

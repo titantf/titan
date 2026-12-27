@@ -87,6 +87,16 @@ describe("items.weapon.find", () => {
 		expect(entry).toMatchObject({ method: "drop", seenOn: "game" });
 	});
 
+	test("an Exotic turns into a robot, which the chat line names", async () => {
+		const tiers = { base: 0, exotic: 100, mythic: 0 };
+		await saveFinds({ chancePct: 100, tiers });
+		const result = await find(await connected());
+		const [copy] = await copies();
+		expect(result.robot).toBeTruthy();
+		expect(copy?.weapon?.robot).toMatchObject({ name: result.robot });
+		expect(copy?.weapon?.robot?.model).toStartWith("models/bots/");
+	});
+
 	test("a report sent twice, or at the same time, rolls once", async () => {
 		await saveFinds({ chancePct: 100 });
 		const sim = await connected();

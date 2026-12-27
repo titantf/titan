@@ -22,15 +22,16 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import {
-	useMyParty,
-	useSendPartyInvite,
-} from "@/components/chat/use-party-invite";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
 import { useSendInvite } from "@/components/guilds/use-send-invite";
 import { ThankConfirm } from "@/components/helpers/thank-confirm";
 import { useHelpers, useThankHelper } from "@/components/helpers/use-helpers";
+import { announceJoin } from "@/components/servers/announce-join";
+import {
+	useCanInvite,
+	useInviteToParty,
+} from "@/components/servers/party/use-party";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
@@ -74,8 +75,8 @@ export function ProfileMorePopup({
 	const ownLook = wearsOwnLook(flair);
 	const tag = useInviteTag();
 	const invite = useSendInvite(tag ?? "");
-	const party = useMyParty();
-	const partyInvite = useSendPartyInvite();
+	const canInvite = useCanInvite(steamId);
+	const partyInvite = useInviteToParty();
 	const thank = useThankHelper();
 	const { data: helpers } = useHelpers({
 		enabled: Boolean(viewer) && viewer !== steamId,
@@ -115,7 +116,9 @@ export function ProfileMorePopup({
 			id: "join",
 			label: `Join ${name}'s game`,
 			onSelect: () => {
-				window.location.href = steamConnectUrl(serverIp);
+				if (announceJoin()) {
+					window.location.href = steamConnectUrl(serverIp);
+				}
 			},
 		}),
 		{
@@ -136,8 +139,8 @@ export function ProfileMorePopup({
 			id: "gift",
 			label: "Send a gift",
 		}),
-		// While the viewer has a party on the board, never on their own profile.
-		...when(Boolean(party) && viewer !== steamId, {
+		// Never on their own profile, nor on who is in their party (#2202).
+		...when(canInvite, {
 			disabled: partyInvite.isPending,
 			icon: <UsersIcon />,
 			id: "party-invite",

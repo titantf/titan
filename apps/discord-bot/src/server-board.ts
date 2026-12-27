@@ -12,7 +12,7 @@
 // again among the bot's own recent messages by the title, so it never posts a
 // second list. Nobody is pinged, and no token or id is ever logged.
 import type { RelayConfig } from "./dm-relay";
-import { cleanText, countryCode, num } from "./text";
+import { cleanText, countryCode, cutText, num } from "./text";
 
 const DISCORD_API = "https://discord.com/api/v10";
 const TIMEOUT_MS = 10_000;
@@ -78,7 +78,7 @@ const flag = (code: string | null) => {
 const joinLabel = (name: string) => {
 	const label = `Join ${cleanText(name, NAME_MAX)}`;
 	return label.length > LABEL_MAX
-		? `${label.slice(0, LABEL_MAX - 1).trimEnd()}…`
+		? `${cutText(label, LABEL_MAX - 1).trimEnd()}…`
 		: label;
 };
 
@@ -329,7 +329,8 @@ export function createServerBoard(deps: ServerBoardDeps): ServerBoard {
 			if (key === lastKey && at.getTime() - lastSaved < BOARD_REFRESH_MS) {
 				return;
 			}
-			if (!(messageId || lastKey)) {
+			// Also when the last post got no answer: Discord may have made it.
+			if (!messageId) {
 				messageId = await findOwn();
 			}
 			await save(boardMessage(view, site, at));

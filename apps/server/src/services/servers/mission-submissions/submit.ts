@@ -31,16 +31,19 @@ import { missionService } from "../../tf2/creations/kinds";
 import { normalizeTags } from "../../workshop/common";
 import { SUBMISSION_GEMS_REQUIRED } from "../../workshop/submission-rules";
 import { voidWorkshopReview } from "../../workshop-reviews/store";
+import { endMissionTest } from "../mission-pools/end-test";
 import { alertNewMission } from "./alert";
 import { checkSaved, type FrozenMission, freezeMission } from "./prepare";
 import {
 	isNameTaken,
 	NOT_ENOUGH_GEMS,
 	nameTaken,
+	nextFileName,
 	openMissionReview,
 	type StoredSubmission,
 	type SubmissionRow,
 	sentMissions,
+	testServers,
 	toRow,
 	toSubmission,
 } from "./shared";
@@ -287,7 +290,7 @@ export async function submitMission(
 		record.name,
 		record.payload as MissionCreation["Payload"]
 	);
-	const { missionName } = frozen;
+	const missionName = await nextFileName(before?._id, frozen);
 	if (
 		await isNameTaken({
 			missionId: record._id,
@@ -300,7 +303,7 @@ export async function submitMission(
 	await assertRoom(record.userId, before?._id ?? null);
 	const sending: Sending = {
 		entry,
-		frozen,
+		frozen: { ...frozen, missionName },
 		maker,
 		missionId: record._id,
 		note: cleanText(body.note ?? "", LIMITS.note),
@@ -355,15 +358,16 @@ export async function mySubmission(
 		record.name,
 		record.payload as MissionCreation["Payload"]
 	);
+	const missionName = frozen && (await nextFileName(row?._id, frozen));
 	if (
-		frozen &&
+		missionName &&
 		(await isNameTaken({
 			missionId: record._id,
-			missionName: frozen.missionName,
+			missionName,
 			userId: record.userId,
 		}))
 	) {
-		checks.unshift(error(nameTaken(frozen.missionName).message));
+		checks.unshift(error(nameTaken(missionName).message));
 	}
 	return {
 		checks,
@@ -387,11 +391,20 @@ export async function withdrawSubmission(
 			},
 			{ $set: { remarks: "", result: "closed" } },
 			{ session }
-		)
-			.select("_id")
-			.lean<{ _id: Id }>();
+		).lean<StoredSubmission>();
 		if (!doc) {
 			throw notFound("This mission is not in review");
+		}
+		const row = toRow(doc);
+		if (!row.approvedVersion) {
+			await endMissionTest(
+				{
+					serverIds: testServers(row),
+					submissionId: String(row._id),
+					why: "its maker took it back",
+				},
+				session
+			);
 		}
 		await voidWorkshopReview(
 			doc._id,

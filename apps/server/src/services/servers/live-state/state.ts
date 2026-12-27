@@ -21,7 +21,13 @@ export const PLUGIN_LIST_FRESH_MS = (SERVER_LIVE_SNAPSHOT_SECONDS + 60) * 1000;
 
 export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 	return {
-		a2s: { answeredAt: null, error: "", polledAt: null, rttMs: null },
+		a2s: {
+			answeredAt: null,
+			empty: 0,
+			error: "",
+			polledAt: null,
+			rttMs: null,
+		},
 		bots: 0,
 		connecting: 0,
 		currentWave: 0,

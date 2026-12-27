@@ -11,10 +11,17 @@ const INVISIBLE_RE =
 export const NAME_MAX = 32;
 const COUNTRY_CODE = /^[a-z]{2}$/i;
 
+/** The first half of an emoji whose second half was cut off. */
+const HALF_EMOJI_RE = /[\uD800-\uDBFF]$/;
+
+/** The start of `text`, at most `max` long, and never half an emoji at the end. */
+export const cutText = (text: string, max: number): string =>
+	text.length > max ? text.slice(0, max).replace(HALF_EMOJI_RE, "") : text;
+
 /** Text on one line: no direction overrides or fillers, at most `max` characters. */
 export function cleanText(text: string, max: number): string {
 	const flat = text.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim();
-	return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+	return flat.length > max ? `${cutText(flat, max - 1)}…` : flat;
 }
 
 const LINE_BREAK_RE = /\r\n|\r|\n/;

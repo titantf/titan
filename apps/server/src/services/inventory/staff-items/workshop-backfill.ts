@@ -140,10 +140,10 @@ async function listInTurn(
 	for (const { id, values } of listings) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per item, in order
-			const hold = await holdForFiles(id, values.price);
+			const hold = await holdForFiles(id, values);
 			await createStaffItem(
 				actor,
-				{ ...values, price: hold.price, reason: WORKSHOP_LISTING_REASON },
+				{ ...values, ...hold.prices, reason: WORKSHOP_LISTING_REASON },
 				{
 					inTransaction: async (session) => {
 						await requestItemPublish(session, id, hold);

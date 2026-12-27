@@ -14,7 +14,7 @@ import {
 } from "@hype/db";
 import { testDatabaseUrl } from "../testing/db";
 import { readsOn } from "../testing/plan-checks";
-import { profileOps } from "../testing/profiler";
+import { profileReads } from "../testing/profiler";
 import { leaderboardPlayers } from "./game/players-chat/reads";
 import {
 	dodgeballLeaderboard,
@@ -85,14 +85,18 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-/** The queries and commands `fn` runs (no updates). */
+/**
+ * The queries and commands `fn` runs (no updates). It can run `fn` again when
+ * the profiler kept nothing, so `fn` clears the caches itself: a second run
+ * that reads from the cache would count too few.
+ */
 const profiled = async (fn: () => Promise<unknown>) =>
-	(await profileOps(fn, { op: { $in: ["query", "command"] } })).ops;
+	(await profileReads(fn, { op: { $in: ["query", "command"] } })).ops;
 
 describe("leaderboards sort from an index", () => {
 	test("score leaderboards (site and game) have no blocking sort", async () => {
-		clearCache();
 		const ops = await profiled(async () => {
+			clearCache();
 			await topProfilesByScore(25);
 			await leaderboardPlayers({ page: 40, size: 6 });
 			await leaderboardPlayers({ country: "SG", page: 3, size: 6 });
@@ -106,8 +110,8 @@ describe("leaderboards sort from an index", () => {
 	});
 
 	test("game leaderboard pages are cached", async () => {
-		clearCache();
 		const ops = await profiled(async () => {
+			clearCache();
 			await leaderboardPlayers({ page: 7, size: 6 });
 			await leaderboardPlayers({ page: 7, size: 6 });
 		});
@@ -115,8 +119,8 @@ describe("leaderboards sort from an index", () => {
 	});
 
 	test("dodgeball leaderboards and records use the partial indexes", async () => {
-		resetDodgeballCaches();
 		const ops = await profiled(async () => {
+			resetDodgeballCaches();
 			for (const metric of ["sr", "speed", "high"] as const) {
 				// biome-ignore lint/performance/noAwaitInLoops: profiled one at a time
 				await dodgeballLeaderboard({ metric, page: 1, season: 2 });
@@ -149,8 +153,8 @@ describe("market", () => {
 	});
 
 	test("the overview is aggregated once per TTL", async () => {
-		clearCache();
 		const ops = await profiled(async () => {
+			clearCache();
 			const a = await listingOverview();
 			const b = await listingOverview();
 			expect(b).toEqual(a);
@@ -189,8 +193,8 @@ describe("directory and community stats", () => {
 	});
 
 	test("community stats are computed once per TTL", async () => {
-		clearCache();
 		const ops = await profiled(async () => {
+			clearCache();
 			await communityStats();
 			await communityStats();
 		});

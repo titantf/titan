@@ -75,20 +75,22 @@ function Glyph({ shape }: { shape: RoleMarkShape }) {
  * player's name, the same marks game chat draws.
  * The role's name is only in the tooltip: on hover with a mouse, on a tap on
  * a touch screen (the tap opens the tooltip instead of following a link the
- * mark sits in). `label` replaces the tooltip text, such as the Contributor's
- * list of repositories. The one place every role mark is drawn.
+ * mark sits in). `tip` replaces the tooltip text, such as the Contributor's
+ * list of repositories. A screen reader always gets the role's name alone: the
+ * mark sits in the link of nearly every player's name, and a long tip would
+ * be read each time. The one place every role mark is drawn.
  */
 export function RoleMark({
 	className,
 	kind,
-	label,
+	tip,
 }: {
 	className?: string;
 	kind: RoleMarkKind;
-	label?: string;
+	/** The tooltip, when it says more than the role's name. */
+	tip?: string;
 }) {
 	const look = ROLE_MARKS[kind];
-	const text = label ?? look.label;
 	const [open, setOpen] = useState(false);
 	const mark = useRef<HTMLSpanElement>(null);
 	// The last press came from a finger or pen (hover tooltips ignore those).
@@ -145,10 +147,10 @@ export function RoleMark({
 		>
 			<TooltipTrigger
 				render={
-					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a touch-only tap that shows the aria-label's text; mouse hover and screen readers get the same name without it
+					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a touch-only tap that shows the tooltip; mouse hover shows it without a tap and screen readers get the role's name
 					// biome-ignore lint/a11y/useKeyWithClickEvents: same; the mark takes no focus, keyboards and screen readers read its aria-label
 					<span
-						aria-label={text}
+						aria-label={look.label}
 						className={cn(
 							"inline-flex size-3.5 shrink-0 items-center justify-center",
 							className
@@ -165,7 +167,7 @@ export function RoleMark({
 			>
 				<Glyph shape={look.shape} />
 			</TooltipTrigger>
-			<TooltipContent>{text}</TooltipContent>
+			<TooltipContent>{tip ?? look.label}</TooltipContent>
 		</Tooltip>
 	);
 }

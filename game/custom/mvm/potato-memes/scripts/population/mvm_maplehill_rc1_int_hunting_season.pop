@@ -1022,7 +1022,7 @@ WaveSchedule
             {
                 ItemName "TF_WEAPON_GRENADELAUNCHER"
                 "custom projectile model" "models/player/items/demo/demo_parrot.mdl"
-                "custom item model" ""models/weapons/c_models/c_tw_eagle/c_tw_eagle.mdl""
+                "custom item model" "models/weapons/c_models/c_tw_eagle/c_tw_eagle.mdl"
                  "damage causes airblast" 1
                  "fuse bonus" 1.5
                  "mult projectile scale" 3

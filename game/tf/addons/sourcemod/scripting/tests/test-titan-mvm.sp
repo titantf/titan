@@ -6,6 +6,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 
 #include <titan/difficulty>
 #include "harness.sp"
@@ -39,6 +40,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_TankHealth and Scale_KeepShare (#1464)", Test_TankHealth);
 	Tests_Run("Scale_BigHealth (#1855)", Test_BigHealth);
 	Tests_Run("Scale_TankLimit and Scale_TankRate (#1698)", Test_TankLimit);
+	Tests_Run("Scale_SpentAfter (#2710)", Test_SpentAfter);
 	Tests_Run("Titan_TierOfWord and Titan_TierName (#1464)", Test_TierOfWord);
 	Tests_Run("Titan_MissionTier (#1464)", Test_MissionTier);
 	Tests_Run("Titan_TierFactor without titan-mvm (#1464)", Test_TierFactor);
@@ -322,9 +324,20 @@ void Test_MissionTier()
 	AssertEq("a title", Titan_MissionTier("mvm_alps_int_siege_of_the_week", "mvm_alps"), TitanTier_Intermediate);
 	AssertEq("666 in front", Titan_MissionTier("mvm_alps_666_hell", "mvm_alps"), TitanTier_666);
 	AssertEq("666 later", Titan_MissionTier("mvm_alps_adv_666_hell", "mvm_alps"), TitanTier_Advanced);
-	AssertEq("no difficulty in the name", Titan_MissionTier("mvm_mannhattan", "mvm_mannhattan"), TitanTier_Normal);
+	AssertEq("no difficulty in the name", Titan_MissionTier("mvm_decoy", "mvm_decoy"), TitanTier_Normal);
+	AssertEq("TF2's Mannhattan", Titan_MissionTier("mvm_mannhattan", "mvm_mannhattan"), TitanTier_Intermediate);
+	AssertEq("TF2's Rottenburg", Titan_MissionTier("mvm_rottenburg", "mvm_rottenburg"), TitanTier_Intermediate);
+	AssertEq("TF2's Mannworks ironman", Titan_MissionTier("mvm_mannworks_ironman", "mvm_mannworks"), TitanTier_Advanced);
+	AssertEq("TF2's Ghost Town", Titan_MissionTier("mvm_ghost_town", "mvm_ghost_town"), TitanTier_666);
 	AssertEq("another map's mission", Titan_MissionTier("mvm_coaltown_advanced", "mvm_decoy"), TitanTier_Advanced);
 	AssertEq("empty", Titan_MissionTier("", "mvm_decoy"), TitanTier_Normal);
+}
+
+void Test_SpentAfter()
+{
+	AssertEq("one upgrade sold", Scale_SpentAfter(5000, 400), 4600);
+	AssertEq("all of it back", Scale_SpentAfter(5000, 5000), 0);
+	AssertEq("more back than was seen spent", Scale_SpentAfter(300, 5000), 0);
 }
 
 void Test_TierFactor()

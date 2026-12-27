@@ -2,11 +2,13 @@
 // is kept as a player report, the wait of the caller, one alert per player, and
 // an honest answer when Discord did not take it. Nothing reaches Discord: the
 // feed is off in the tests, or answers from a stub.
-import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	DiscordFeedPostModel,
 	mongoose,
+	PlayerReportMessageModel,
 	PlayerReportModel,
+	RateLimitModel,
 	SupportReportModel,
 } from "@hype/db";
 import {
@@ -14,6 +16,7 @@ import {
 	type StaffCallBody,
 	StaffCallResponse,
 } from "@hype/game-contract";
+import { sleep } from "bun";
 
 import type { App } from "../../../app";
 import { setupGameTests } from "../testing/setup";
@@ -30,6 +33,8 @@ import {
 	userIdOf,
 } from "./testing";
 
+const CLAIM_KEY_RE = /^staff-call:/u;
+
 let app: App;
 
 beforeAll(async () => {
@@ -37,6 +42,7 @@ beforeAll(async () => {
 		...SERVER_ADMIN_MODELS,
 		"DiscordFeedPost",
 		"PlayerReport",
+		"PlayerReportMessage",
 		"RateLimit",
 		"SupportCounter",
 		"SupportReport",
@@ -94,6 +100,18 @@ function discord(
 		},
 		posts,
 	};
+}
+
+/** Waits for what goes on after the answer. */
+async function until(done: () => Promise<boolean>): Promise<void> {
+	for (let i = 0; i < 200; i += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: polls until it is done
+		if (await done()) {
+			return;
+		}
+		await sleep(25);
+	}
+	throw new Error("it did not happen within 5 seconds");
 }
 
 interface Embed {
@@ -254,6 +272,97 @@ describe("when Discord does not take it", () => {
 		const answer = await callStaff(serverOf(sim), call(), deps);
 		expect(answer.result).toBe("failed");
 		expect(answer.waitSeconds).toBeGreaterThan(0);
+	});
+
+	test("a slow Discord does not hold the answer, and gets one post", async () => {
+		const sim = await withPlayers();
+		let release: () => void = () => undefined;
+		const slow = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const answered = () => Response.json({ id: "42", type: 0 });
+		const { deps, posts } = discord(() => slow.then(answered));
+		const answer = await callStaff(serverOf(sim), call(), {
+			...deps,
+			answerMs: 0,
+		});
+		// Not "sent": nobody knows yet. The report is there and the waits hold.
+		expect(answer.result).toBe("failed");
+		expect(answer.report).toBeGreaterThan(0);
+		expect(answer.waitSeconds).toBeGreaterThan(0);
+		const again = await callStaff(serverOf(sim), call(), deps);
+		expect(again.result).toBe("wait");
+
+		release();
+		await until(
+			async () =>
+				(await DiscordFeedPostModel.countDocuments({ state: "sent" })) === 1
+		);
+		expect(posts).toHaveLength(1);
+	});
+
+	test("a slow Discord that refuses in the end gives the waits back", async () => {
+		const sim = await withPlayers();
+		let release: () => void = () => undefined;
+		const slow = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const answered = () => new Response("{}", { status: 400 });
+		await callStaff(serverOf(sim), call(), {
+			...discord(() => slow.then(answered)).deps,
+			answerMs: 0,
+		});
+		release();
+		await until(
+			async () =>
+				(await RateLimitModel.countDocuments({ key: CLAIM_KEY_RE })) === 0
+		);
+		const { deps, posts } = discord();
+		const retry = await callStaff(serverOf(sim), call(), {
+			...deps,
+			now: new Date(Date.now() + 1000),
+		});
+		expect(retry.result).toBe("sent");
+		expect(posts).toHaveLength(1);
+	});
+
+	test("posted but not written down: a retry makes no second alert", async () => {
+		const sim = await withPlayers();
+		const { deps, posts } = discord();
+		const broken = spyOn(
+			DiscordFeedPostModel,
+			"updateOne"
+		).mockImplementationOnce(() => {
+			throw new Error("database gone");
+		});
+		try {
+			const answer = await callStaff(serverOf(sim), call(), deps);
+			expect(answer.result).toBe("failed");
+			expect(answer.report).toBeGreaterThan(0);
+		} finally {
+			broken.mockRestore();
+		}
+		const again = await callStaff(serverOf(sim), call(), deps);
+		expect(again.result).toBe("wait");
+		expect(posts).toHaveLength(1);
+	});
+
+	test("a retry with another reason keeps both, once each", async () => {
+		const sim = await withPlayers();
+		const refuse = () =>
+			discord(() => Promise.resolve(new Response("{}", { status: 400 }))).deps;
+		const at = (seconds: number) => new Date(Date.now() + seconds * 1000);
+		const first = await callStaff(serverOf(sim), call(), refuse());
+		for (const [i, reason] of ["Cheating", "Aims", "Aims"].entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: one call after the other
+			const retry = await callStaff(serverOf(sim), call({ reason }), {
+				...refuse(),
+				now: at(i + 1),
+			});
+			expect(retry.report).toBe(first.report);
+		}
+		const messages = await PlayerReportMessageModel.find().lean();
+		expect(messages.map((m) => m.message)).toEqual(["Aims"]);
 	});
 });
 

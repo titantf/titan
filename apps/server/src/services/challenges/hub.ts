@@ -29,6 +29,7 @@ import {
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { rewardAllowance } from "../game/challenges-contracts/reward-limit";
 import { dropSpent } from "../item-rewards/campaign";
+import { moduleDescriptions } from "../progression/hub/hub-parts";
 import { countActiveChallenges } from "./activation";
 import { shownSteps } from "./campaign-steps";
 import { fixedSetIds } from "./fixed-rewards";
@@ -98,16 +99,22 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 	return out;
 }
 
-/** Set id → names of prerequisite sets the user has not finished. */
-async function lockedByMap(
+interface Prerequisites {
+	/** Set id → names of prerequisite sets the user has not finished. */
+	lockedBy: Map<string, string[]>;
+	/** Name of every prerequisite set by its id. */
+	names: Map<string, string>;
+}
+
+async function prerequisitesOf(
 	requirements: RequirementDoc[],
 	rows: RowDoc[]
-): Promise<Map<string, string[]>> {
+): Promise<Prerequisites> {
 	const requiredSetIds = [
 		...new Set(requirements.map((r) => String(r.requiredSetId))),
 	];
 	if (requiredSetIds.length === 0) {
-		return new Map();
+		return { lockedBy: new Map(), names: new Map() };
 	}
 	const [requiredChallenges, requiredSets] = await Promise.all([
 		ChallengeModel.find(
@@ -139,7 +146,75 @@ async function lockedByMap(
 			lockedBy.set(String(r.setId), list);
 		}
 	}
-	return lockedBy;
+	return { lockedBy, names };
+}
+
+/** Set id → every pack to finish first, in the order staff added them. */
+function packsBefore(
+	requirements: RequirementDoc[],
+	names: Map<string, string>
+): Map<string, string[]> {
+	const out = new Map<string, string[]>();
+	const added = [...requirements].sort((a, b) =>
+		String(a._id).localeCompare(String(b._id))
+	);
+	for (const r of added) {
+		const name = names.get(String(r.requiredSetId));
+		if (!name) {
+			continue;
+		}
+		const list = out.get(String(r.setId)) ?? [];
+		if (!list.includes(name)) {
+			list.push(name);
+		}
+		out.set(String(r.setId), list);
+	}
+	return out;
+}
+
+/** The LAW modules the steps count with; their descriptions when asked for. */
+async function modulesOf(steps: ChallengeDoc[], described: boolean) {
+	const modules = await moduleCodes(steps.flatMap(lawModulesOf));
+	const descriptions = described
+		? await moduleDescriptions([...modules.values()])
+		: new Map<string, string>();
+	return { descriptions, modules };
+}
+
+/** What the packs pay this player, without the rewards that have run out. */
+async function payoutsOf(
+	setIds: Id[],
+	sets: SetDoc[],
+	steps: ChallengeDoc[],
+	fixed: ReadonlySet<string>
+) {
+	const [setRewardMap, rewardMap] = await Promise.all([
+		setRewards(setIds, fixed),
+		challengeRewards(
+			steps
+				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
+				.map((c) => c._id),
+			new Set(
+				steps
+					.filter((c) => fixed.has(String(c.setId)))
+					.map((c) => String(c._id))
+			)
+		),
+	]);
+	// Items a host gave run out: a reward nobody can earn any more is not shown.
+	const held = new Set(
+		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
+	);
+	await dropSpent(
+		[rewardMap, setRewardMap],
+		[
+			...held,
+			...steps
+				.filter((c) => held.has(String(c.setId)))
+				.map((c) => String(c._id)),
+		]
+	);
+	return { rewardMap, setRewardMap };
 }
 
 /** Still locked, with a date it opens on: it can be previewed. */
@@ -284,10 +359,32 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 	};
 }
 
-export async function buildHub(
+/** Module code and filter of a step, as the game counts it. */
+interface StepLaw {
+	filter: unknown;
+	module: string;
+}
+
+/** What the reads of the hub know about its packs besides the hub itself. */
+interface HubContent {
+	/** Set id → names of the packs to finish first. */
+	after: Map<string, string[]>;
+	/** Public description by module code; empty unless `described`. */
+	descriptions: Map<string, string>;
+	/** By challenge id. */
+	laws: Map<string, StepLaw>;
+}
+
+/**
+ * The hub and the content it was made from, for the contracts hub
+ * (progression/hub/hub-challenges.ts), so that page reads nothing twice
+ * (#1459). `described` also reads the texts of the modules.
+ */
+export async function readHub(
 	userId: Id | string,
-	now = new Date()
-): Promise<Hub> {
+	now: Date,
+	described = false
+): Promise<{ content: HubContent; hub: Hub }> {
 	// What the player has needs only their id: it does not wait for the packs.
 	const [packs, rows, activeCount, art, rewardLimit] = await Promise.all([
 		storedPacks(now),
@@ -326,55 +423,34 @@ export async function buildHub(
 	}
 	const sets = enabled.filter((s) => listed.has(String(s._id)));
 
-	// Names and texts say who counts, as the game shows them (#1607).
-	const modules = await moduleCodes(stored.flatMap(lawModulesOf));
-	const challenges = stored.map((c): ChallengeDoc => {
-		const module = modules.get(String(c.lawModuleId)) ?? "";
-		const { description, name } = challengeLaw(c, module);
-		return { ...c, description, name };
-	});
-
 	// What this player gets: a pack unlocked with gems pays no random item.
 	const fixed = fixedSetIds(sets, rows, now);
-	const [setRewardMap, rewardMap, lockedBy] = await Promise.all([
-		setRewards(setIds, fixed),
-		challengeRewards(
-			challenges
-				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
-				.map((c) => c._id),
-			new Set(
-				challenges
-					.filter((c) => fixed.has(String(c.setId)))
-					.map((c) => String(c._id))
-			)
-		),
-		lockedByMap(requirements, rows),
+	const [law, payouts, required] = await Promise.all([
+		modulesOf(stored, described),
+		payoutsOf(setIds, sets, stored, fixed),
+		prerequisitesOf(requirements, rows),
 	]);
-	// Items a host gave run out: a reward nobody can earn any more is not shown.
-	const held = new Set(
-		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
-	);
-	await dropSpent(
-		[rewardMap, setRewardMap],
-		[
-			...held,
-			...challenges
-				.filter((c) => held.has(String(c.setId)))
-				.map((c) => String(c._id)),
-		]
-	);
+
+	// Names and texts say who counts, as the game shows them (#1607).
+	const laws = new Map<string, StepLaw>();
+	const challenges = stored.map((c): ChallengeDoc => {
+		const module = law.modules.get(String(c.lawModuleId)) ?? "";
+		const { description, filter, name } = challengeLaw(c, module);
+		laws.set(String(c._id), { filter, module });
+		return { ...c, description, name };
+	});
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
 		ended,
 		events: new Map(events.map((e) => [String(e._id), e])),
 		hosts,
-		lockedBy,
-		modules,
+		lockedBy: required.lockedBy,
+		modules: law.modules,
 		now,
 		packArt: art,
-		rewardMap,
+		rewardMap: payouts.rewardMap,
 		rowByChallenge: new Map(rows.map((r) => [String(r.challengeId), r])),
-		setRewardMap,
+		setRewardMap: payouts.setRewardMap,
 	};
 	const setsByCategory = groupBy(
 		// In reading order: "Ep 2" before "Ep 10".
@@ -384,7 +460,7 @@ export async function buildHub(
 		(s) => s.categoryId
 	);
 
-	return {
+	const hub: Hub = {
 		activeCount,
 		activeLimit: MAX_ACTIVE_CHALLENGES,
 		activeWarning: ACTIVE_CHALLENGES_WARNING,
@@ -398,4 +474,19 @@ export async function buildHub(
 		now: now.toISOString(),
 		...(rewardLimit && { rewardLimit }),
 	};
+	return {
+		content: {
+			after: packsBefore(requirements, required.names),
+			descriptions: law.descriptions,
+			laws,
+		},
+		hub,
+	};
+}
+
+export async function buildHub(
+	userId: Id | string,
+	now = new Date()
+): Promise<Hub> {
+	return (await readHub(userId, now)).hub;
 }

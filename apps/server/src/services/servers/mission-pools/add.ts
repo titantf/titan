@@ -1,8 +1,10 @@
 // One mission into mission pools (titantf/titan#1488): the step that lets an
 // approved Mission Maker mission (titantf/titan#1490) or an uploaded one play.
-// It only ever adds. A target without a pool gets one, and ./resolve lays a
-// template's or a server's pool on top of what is there, so no server is left
-// with only this mission; a new pool for all starts with every installed one.
+// It adds; only an approved version takes the place of the one before it, when
+// the maker gave the mission another name. A target without a pool gets one, and
+// ./resolve lays a template's or a server's pool on top of what is there, so no
+// server is left with only this mission; a new pool for all starts with every
+// installed one.
 import { createHash } from "node:crypto";
 import {
 	MISSION_POOL_DESCRIPTION_MAX,
@@ -50,6 +52,11 @@ export interface AddMissionInput {
 	/** Throws to refuse a change to these servers (staff limited to some). */
 	mayChange?: MayChange;
 	mission: NewServerMission;
+	/**
+	 * It takes the place of the earlier versions of this submission, which
+	 * play under another name.
+	 */
+	replaces?: boolean;
 	targets: readonly MissionTarget[];
 }
 
@@ -58,6 +65,8 @@ export interface AddMissionResult {
 	added: MissionTarget[];
 	/** Targets whose pool had it on before. */
 	alreadyThere: MissionTarget[];
+	/** The mission is new, or its file is another one than before. */
+	newFile: boolean;
 	/** Every server that plays it from its next map change. */
 	serverIds: string[];
 }
@@ -91,16 +100,23 @@ export async function addMissionToPools(
 	const names = await targetNames(targets, session);
 	const newFile = await storeMission(mission, session);
 
+	const old = await earlierNames(input, session);
 	const before = await allMissionPools(session);
+	const current = before.map((pool) => withoutEarlier(pool, old, mission));
 	const added: MissionTarget[] = [];
 	const alreadyThere: MissionTarget[] = [];
-	const changed = new Map<string, MissionPoolDoc>();
+	const changed = new Map(
+		current
+			.filter((pool) => !before.includes(pool))
+			.map((pool) => [String(pool._id), pool])
+	);
+	const replaced = new Map([...changed.keys()].map((id) => [id, old]));
 	const places = new Map<string, string[]>();
-	const pools = [...before];
+	const pools = [...current];
 	const made = new Set<string>();
 	for (const target of targets) {
 		const place = names.get(missionTargetKey(target)) ?? "";
-		const pool = poolOfTarget(before, target);
+		const pool = poolOfTarget(current, target);
 		if (pool && isOn(pool.entries, mission.name)) {
 			alreadyThere.push(target);
 			continue;
@@ -115,11 +131,11 @@ export async function addMissionToPools(
 			continue;
 		}
 		const id = String(pool._id);
-		if (!changed.has(id)) {
+		if (!places.has(id)) {
 			const next = {
 				...pool,
 				entries: withMission(pool.entries, mission),
-				revision: pool.revision + 1,
+				revision: pool.revision + Number(!replaced.has(id)),
 			};
 			changed.set(id, next);
 			pools[pools.indexOf(pool)] = next;
@@ -138,15 +154,9 @@ export async function addMissionToPools(
 	]);
 
 	for (const [id, pool] of changed) {
-		const where = (places.get(id) ?? []).join(", ");
-		const change = `added ${mission.name} for ${where}`;
+		const change = changeText(mission.name, replaced.get(id), places.get(id));
 		// biome-ignore lint/performance/noAwaitInLoops: one session, one operation at a time
-		await savePool(pool, made.has(id), session);
-		await keepMissionPoolVersion(pool, change, session);
-		await log(
-			`${made.has(id) ? "created" : "edited"} mission pool ${pool.name} (${id}), r${pool.revision} at the next map change: ${change}`,
-			session
-		);
+		await saveChange(pool, { change, isNew: made.has(id) }, log, session);
 	}
 	if (changed.size === 0 && newFile) {
 		await log(
@@ -154,11 +164,89 @@ export async function addMissionToPools(
 			session
 		);
 	}
-	return { added, alreadyThere, serverIds };
+	return { added, alreadyThere, newFile, serverIds };
+}
+
+/** What the staff log says about one pool. */
+const changeText = (
+	name: string,
+	old: readonly string[] = [],
+	places: readonly string[] = []
+): string =>
+	[
+		old.length > 0 ? `${name} replaces ${old.join(", ")}` : "",
+		places.length > 0 ? `added ${name} for ${places.join(", ")}` : "",
+	]
+		.filter(Boolean)
+		.join("; ");
+
+/** Save one changed or new pool with its version and a staff log line. */
+async function saveChange(
+	pool: MissionPoolDoc,
+	{ change, isNew }: { change: string; isNew: boolean },
+	log: AddMissionInput["log"],
+	session: Session
+): Promise<void> {
+	await savePool(pool, isNew, session);
+	await keepMissionPoolVersion(pool, change, session);
+	await log(
+		`${isNew ? "created" : "edited"} mission pool ${pool.name} (${pool._id}), r${pool.revision} at the next map change: ${change}`,
+		session
+	);
 }
 
 const isOn = (entries: readonly MissionPoolEntry[], name: string) =>
 	entries.some((e) => e.on && missionKey(e.mission) === missionKey(name));
+
+/** The other names under which earlier versions of the submission play. */
+async function earlierNames(
+	{ mission, replaces }: AddMissionInput,
+	session: Session
+): Promise<string[]> {
+	const { name, source, submissionId } = mission;
+	if (!replaces || submissionId === null) {
+		return [];
+	}
+	const rows = await ServerMissionModel.find({ source, submissionId })
+		.select("name")
+		.session(session)
+		.lean();
+	return rows
+		.map((row) => row.name)
+		.filter((other) => missionKey(other) !== missionKey(name));
+}
+
+/**
+ * The pool with the mission where it had an earlier version, as often and on
+ * or off as that one; the same object when it had none.
+ */
+function withoutEarlier(
+	pool: MissionPoolDoc,
+	old: readonly string[],
+	{ map, name }: NewServerMission
+): MissionPoolDoc {
+	const keys = new Set(old.map(missionKey));
+	const earlier = pool.entries.filter((e) => keys.has(missionKey(e.mission)));
+	const [first] = earlier;
+	if (!first) {
+		return pool;
+	}
+	const key = missionKey(name);
+	const own = pool.entries.find((e) => missionKey(e.mission) === key);
+	const on = (own?.on ?? false) || earlier.some((entry) => entry.on);
+	const kept = { ...(own ?? first), map, mission: name, on };
+	const place = own ?? first;
+	return {
+		...pool,
+		entries: pool.entries.flatMap((entry) => {
+			if (entry === place) {
+				return [kept];
+			}
+			return keys.has(missionKey(entry.mission)) ? [] : [entry];
+		}),
+		revision: pool.revision + 1,
+	};
+}
 
 /** The entries with the mission on; switched on again, it keeps its weight. */
 function withMission(

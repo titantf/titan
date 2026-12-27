@@ -32,6 +32,9 @@ int g_iSeasonNumber[MAXPLAYERS + 1];
 #define SUPER_NOT_LOOKED -2
 int g_iSuperCarried[MAXPLAYERS + 1];
 int g_iSuperTold[MAXPLAYERS + 1] = { SUPER_NOT_LOOKED, ... };
+/** Mission XP the server still pays today (`limits.missionXpLeft`, base milli-XP), good until `resetsAt` (0 = not known, #2943). */
+int g_iMissionXpLeft[MAXPLAYERS + 1];
+int g_iMissionXpReset[MAXPLAYERS + 1];
 int g_iCredits[MAXPLAYERS + 1];
 int g_iGems[MAXPLAYERS + 1];
 int g_iLucky[MAXPLAYERS + 1];
@@ -80,6 +83,8 @@ void Player_Reset(int client)
 	g_iSeasonNumber[client] = 0;
 	g_iSuperCarried[client] = 0;
 	g_iSuperTold[client] = SUPER_NOT_LOOKED;
+	g_iMissionXpLeft[client] = 0;
+	g_iMissionXpReset[client] = 0;
 	g_iCredits[client] = 0;
 	g_iGems[client] = 0;
 	g_iLucky[client] = 0;
@@ -150,6 +155,17 @@ int Economy_LifetimeLevel(int client)
 	return level > g_iLifetimeLevel[client] ? level : g_iLifetimeLevel[client];
 }
 
+/** What is left of the day's mission XP (hot on every mission award). An older API sends none. */
+void Player_CacheLimits(int client)
+{
+	int left, reset;
+	if (TitanAPI_GetInt(client, "limits.missionXpLeft", left) && TitanAPI_GetInt(client, "limits.resetsAt", reset))
+	{
+		g_iMissionXpLeft[client] = left;
+		g_iMissionXpReset[client] = reset;
+	}
+}
+
 void Player_CacheSettings(int client)
 {
 	int value;
@@ -196,6 +212,7 @@ void Player_Cache(int client)
 	g_bLoaded[client] = true;
 	Player_CacheProfile(client);
 	Player_CacheSeason(client, false);
+	Player_CacheLimits(client);
 	Player_CacheSettings(client);
 	Wallet_Snapshot(client);
 }

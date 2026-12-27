@@ -96,6 +96,7 @@ export function makeCtx(input: {
 		session: input.session,
 		sessionId: env.sessionId,
 		steamId: env.steamId,
+		teamReports: b.teamReports,
 		touch(steamId, ...sections) {
 			const set = state.touched.get(steamId) ?? new Set<SectionName>();
 			for (const s of sections) {

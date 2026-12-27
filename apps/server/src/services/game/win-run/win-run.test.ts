@@ -27,6 +27,7 @@ import {
 	B,
 	complete,
 	mvmServer,
+	oneRobot,
 	playWaves,
 	RUN,
 	run as send,
@@ -354,7 +355,11 @@ describe("the runs of a week", () => {
 
 describe("MvM missions", () => {
 	/** The same wave, lost by both. */
-	const loseWave = (sim: SimServer, sessionKey: string) =>
+	const loseWave = (
+		sim: SimServer,
+		sessionKey: string,
+		over: { load?: ReturnType<typeof oneRobot> } = {}
+	) =>
 		send(sim, "mvm.wave", {
 			...RUN,
 			durationSec: 90,
@@ -362,6 +367,7 @@ describe("MvM missions", () => {
 			sessionKey,
 			success: false,
 			wave: 1,
+			...over,
 		});
 
 	test("a finished mission is a win for both, once", async () => {
@@ -394,6 +400,19 @@ describe("MvM missions", () => {
 			"mvm.mission.complete",
 			complete("session-alone", { players: [A] })
 		);
+		expect(await scoreOf(A)).toBe("0-0");
+	});
+
+	test("a mission too short for full rewards counts neither way", async () => {
+		const sim = await mvmServer(app);
+		await begin(A);
+		const load = oneRobot();
+		await playWaves(sim, "session-tiny");
+		await send(sim, "mvm.mission.complete", complete("session-tiny", { load }));
+		expect(await scoreOf(A)).toBe("0-0");
+		await loseWave(sim, "session-lost", { load });
+		await loseWave(sim, "session-lost", { load });
+		await loseWave(sim, "session-lost", { load });
 		expect(await scoreOf(A)).toBe("0-0");
 	});
 

@@ -12,6 +12,7 @@
 import type { StatisticsData, WindowCounts } from "@hype/contracts/stats";
 import { ProfileModel, ServerDisconnectModel } from "@hype/db";
 
+import { inTurn } from "../../lib/in-turn";
 import { WINDOWS } from "./formulas";
 import { since } from "./statistics-series";
 
@@ -94,12 +95,16 @@ export async function playerWindows(): Promise<{
 	loggedIn: WindowCounts;
 	players: Players;
 }> {
-	const [row, fresh, loggedIn] = await Promise.all([
-		playedRow(),
-		perWindow((s) => ProfileModel.countDocuments(since("joinedAt", s)).exec()),
-		perWindow((s) =>
-			ProfileModel.countDocuments(since("lastSeenWebAt", s)).exec()
-		),
+	const [row, fresh, loggedIn] = await inTurn([
+		playedRow,
+		() =>
+			perWindow((s) =>
+				ProfileModel.countDocuments(since("joinedAt", s)).exec()
+			),
+		() =>
+			perWindow((s) =>
+				ProfileModel.countDocuments(since("lastSeenWebAt", s)).exec()
+			),
 	]);
 	const pick = (prefix: "played" | "back") =>
 		Object.fromEntries(

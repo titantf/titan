@@ -1,4 +1,5 @@
-// 30 Waves challenges (#950): one checklist per 30-wave mission plus the
+// 30 Waves challenges (#950): one checklist per Adventure mission (6 waves each,
+// 30 together) and for On Titan, plus the
 // pack-wide milestones (`milestones`, shared by every 30-wave map through
 // game/custom/mvm/challenges/wave30-milestones.cfg). Names here must match
 // the configs. `all_adventures` is awarded by the server (`auto`), once a
@@ -8,15 +9,15 @@ import type { MvmChallengeMission } from "./mvm-challenges";
 const ADVENTURE_EPISODES = ["ep1", "ep2", "ep3", "ep4", "ep5"] as const;
 
 /**
- * Challenges every 30-wave mission has: finish it from wave 1, without a
+ * Challenges each of these missions has: finish it from wave 1, without a
  * failed wave (W), and its giants. A run that starts past wave 1 or jumps a
  * wave never counts for these or for the wave milestones.
  */
 const missionChallenges = {
-	finish: { desc: "Finish all 30 waves, from wave 1.", name: "Thirty Strong" },
+	finish: { desc: "Finish the mission from wave 1.", name: "Thirty Strong" },
 	giant_hunter: { desc: "Kill 40 giants.", name: "Giant Hunter" },
 	iron_wall: {
-		desc: "Finish all 30 waves from wave 1 without a failed wave.",
+		desc: "Finish the mission from wave 1 without a failed wave.",
 		name: "Iron Wall",
 		win: true,
 	},
@@ -57,11 +58,28 @@ export const WAVE30_MISSIONS = {
 			},
 			kill_swat: { desc: "Kill a SWAT robot.", name: "SWAT Down" },
 			kill_wizard: { desc: "Kill a Wizard robot.", name: "Spellbreaker" },
-			wave_10: { desc: "Reach wave 10 from wave 1.", name: "Wave 10" },
-			wave_20: { desc: "Reach wave 20 from wave 1.", name: "Wave 20" },
-			wave_30: { desc: "Reach wave 30 from wave 1.", name: "Wave 30" },
+			wave_10: {
+				desc: "Reach wave 10 from wave 1, on a mission with 30 waves.",
+				name: "Wave 10",
+			},
+			wave_20: {
+				desc: "Reach wave 20 from wave 1, on a mission with 30 waves.",
+				name: "Wave 20",
+			},
+			wave_30: {
+				desc: "Reach wave 30 from wave 1, on a mission with 30 waves.",
+				name: "Wave 30",
+			},
 		},
-		maps: ["mvm_adventure_of_30wave_", "mvm_on_titan"],
+		// The last four have the milestones only (#2444).
+		maps: [
+			"mvm_adventure_of_30wave_",
+			"mvm_on_titan",
+			"mvm_30wave_of_the_dead",
+			"mvm_5gorge_cp",
+			"mvm_coaltownxma",
+			"mvm_decoyxma",
+		],
 		name: "Milestones",
 		popfile: "30wave",
 	},

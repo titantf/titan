@@ -5,7 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { FilterChip } from "@/components/site/filter-chip";
 
 import {
 	type ChipGroup,
@@ -54,24 +54,17 @@ export function CategoryChips({
 	const folded = foldAt(categories, counts, fold);
 	const folds = chipsFold(categories.length, folded);
 	const shown = shownChips(categories, category, open, folded);
-	const chip = (c: string) => {
-		const count = counts?.[c];
-		return (
-			<Button
-				aria-pressed={category === c}
-				className={cn(category !== c && "text-muted-foreground")}
-				key={c}
-				onClick={() => onChange(c)}
-				size="xs"
-				variant={category === c ? "default" : "outline"}
-			>
-				{typeFilterName(c)}
-				{count === undefined ? null : (
-					<span className="tabular-nums">{formatNumber(count)}</span>
-				)}
-			</Button>
-		);
-	};
+	const chip = (c: string) => (
+		<FilterChip
+			count={counts?.[c]}
+			key={c}
+			onClick={() => onChange(c)}
+			pressed={category === c}
+			size="sm"
+		>
+			{typeFilterName(c)}
+		</FilterChip>
+	);
 	const toggle = folds ? (
 		<Button
 			aria-expanded={open}

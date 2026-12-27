@@ -2,19 +2,17 @@
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
-import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
-import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { SearchIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
-import { InlineSkeleton } from "@/components/site/load-more";
 import { RememberedReset } from "@/components/site/remembered-list";
+import { SearchField, useTypedSearch } from "@/components/site/search-field";
 import { SectionCount } from "@/components/site/section-count";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
@@ -66,14 +64,30 @@ function useUrlState(query: string) {
 	const [pending, startTransition] = useTransition();
 	const list = (key: ListKey) =>
 		(params.get(key) ?? "").split(",").filter(Boolean);
-	const push = (mutate: (p: URLSearchParams) => void) => {
+	const go = (mutate: (p: URLSearchParams) => void) => {
 		const next = new URLSearchParams(params.toString());
 		mutate(next);
 		next.delete("page");
-		startTransition(() => {
-			router.push(workshopHref(next));
-		});
+		return workshopHref(next);
 	};
+	const push = (mutate: (p: URLSearchParams) => void) =>
+		startTransition(() => {
+			router.push(go(mutate));
+		});
+	/** The search follows the typing, so it does not fill the history. */
+	const find = (text: string) =>
+		startTransition(() => {
+			router.replace(
+				go((p) => {
+					if (text) {
+						p.set("search", text);
+					} else {
+						p.delete("search");
+					}
+				}),
+				{ scroll: false }
+			);
+		});
 	const toggle = (key: ListKey, value: string) =>
 		push((p) => {
 			const updated = toggled(list(key), value, key === "rafmod");
@@ -83,7 +97,7 @@ function useUrlState(query: string) {
 				p.delete(key);
 			}
 		});
-	return { list, params, pending, push, toggle };
+	return { find, list, params, pending, push, toggle };
 }
 
 /** Leads to your own submissions while one has news (#1869). */
@@ -259,8 +273,8 @@ export function WorkshopToolbar({
 	/** Submissions that match the current query. */
 	total: number;
 }) {
-	const { list, params, pending, push, toggle } = useUrlState(query);
-	const [search, setSearch] = useState(params.get("search") ?? "");
+	const { find, list, params, pending, push, toggle } = useUrlState(query);
+	const typed = useTypedSearch(params.get("search") ?? "", find);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const sheetMounted = useOpenedOnce(sheetOpen);
 	const active = LIST_KEYS.flatMap((key) =>
@@ -269,35 +283,14 @@ export function WorkshopToolbar({
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-wrap gap-2">
-				<form
-					className="flex min-w-48 flex-1 gap-2"
-					onSubmit={(e) => {
-						e.preventDefault();
-						push((p) => {
-							if (search.trim()) {
-								p.set("search", search.trim());
-							} else {
-								p.delete("search");
-							}
-						});
-					}}
-				>
-					<Input
-						aria-label="Search submissions"
-						maxLength={100}
-						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Search submissions…"
-						value={search}
-					/>
-					<Button
-						aria-label="Search"
-						size="icon"
-						type="submit"
-						variant="outline"
-					>
-						<SearchIcon />
-					</Button>
-				</form>
+				<SearchField
+					{...typed}
+					className="min-w-48 flex-1"
+					label="Search submissions"
+					maxLength={100}
+					pending={pending}
+					placeholder="Search submissions"
+				/>
 				<FiltersButton
 					active={active.length}
 					className="flex-1 sm:flex-none lg:hidden"
@@ -318,7 +311,7 @@ export function WorkshopToolbar({
 				/>
 				<RememberedReset />
 			</div>
-			{active.length > 0 || pending ? (
+			{active.length > 0 ? (
 				<div className="flex flex-wrap items-center gap-1">
 					{active.map(({ key, value }) => (
 						<Badge
@@ -333,7 +326,6 @@ export function WorkshopToolbar({
 							<XIcon />
 						</Badge>
 					))}
-					{pending ? <InlineSkeleton label="Updating results" /> : null}
 				</div>
 			) : null}
 			{sheetMounted ? (

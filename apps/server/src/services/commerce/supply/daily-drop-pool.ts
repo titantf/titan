@@ -22,6 +22,7 @@ import { CommerceError } from "../errors";
 import {
 	cleanItemName,
 	isShopItem,
+	isSoldInShop,
 	NO_DEAL_FUNCTION,
 	type StoreItemLean,
 	shopCatalogFilter,
@@ -38,7 +39,7 @@ const DAY_MS = 86_400_000;
 /** Marketplace sales this recent set an item's market value. */
 const MARKET_DAYS = 30;
 export const ITEM_FIELDS =
-	"name quality type image function price sale retiredAt parentId" as const;
+	"name quality type image function price currency currencyPrice sale retiredAt parentId" as const;
 
 const DROP_QUALITIES: ReadonlySet<string> = new Set(SUPPLY_DROP_QUALITIES);
 
@@ -54,7 +55,7 @@ export function dropBlock(item: StoreItemLean | undefined): string | null {
 	if (givesRandomItem(item)) {
 		return "It gives a random item, so it is never sold";
 	}
-	if (isShopItem(item)) {
+	if (isSoldInShop(item)) {
 		return "Players can buy it in the shop";
 	}
 	if (isValueItem(item)) {

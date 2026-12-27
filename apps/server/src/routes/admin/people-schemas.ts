@@ -74,7 +74,7 @@ export const staffListSchema = z.object({
 				.optional()
 				.describe("The role's settings; only for owners"),
 			id: z.string(),
-			image: z.string().nullable().describe("Steam picture"),
+			image: z.string().nullable().describe("The avatar they chose"),
 			level: z.number().int(),
 			name: z.string(),
 			nextLevelXp: z.number().int(),
@@ -117,7 +117,7 @@ export const staffActivitySchema = z.object({
 				.nullable()
 				.describe("On the game servers in the period; null without a SteamID"),
 			id: z.string(),
-			image: z.string().nullable().describe("Steam picture"),
+			image: z.string().nullable().describe("The avatar they chose"),
 			lastActionAt: isoDate.describe("Last action ever; null = never"),
 			name: z.string(),
 			role: z.string(),

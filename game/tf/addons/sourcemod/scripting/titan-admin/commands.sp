@@ -41,7 +41,7 @@ public Action Root_God(int client, int args)
 {
 	if (args != 2)
 	{
-		ReplyToCommand(client, "%sUsage: !god [target] <0 = off | 1 = on>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !god [target] <0 = off | 1 = on>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], value[8];
@@ -57,7 +57,7 @@ public Action Root_God(int client, int args)
 	}
 	if (count > 0)
 	{
-		ReplyToCommand(client, "%sTurned %s godmode for targeted players.", TITAN_CHAT_TAG, on ? "on" : "off");
+		ReplyToCommand(client, "%sTurned %s godmode for targeted players.", TITAN_TAG_PLAIN, on ? "on" : "off");
 	}
 	return Plugin_Handled;
 }
@@ -97,7 +97,7 @@ public Action Root_ServerCommand(int client, int args)
 	GetCmdArgString(command, sizeof(command));
 	if (command[0] == '\0')
 	{
-		ReplyToCommand(client, "%sUsage: sm_sc <command>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: sm_sc <command>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	LogAction(client, -1, "\"%L\" ran server command: %s", client, command);
@@ -122,7 +122,7 @@ public Action Root_Destroy(int client, int args)
 {
 	if (!Admin_IsHuman(client) || !IsPlayerAlive(client))
 	{
-		ReplyToCommand(client, "%sYou must be alive to destroy an entity.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sYou must be alive to destroy an entity.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	int target = Admin_GetAimEntity(client, 30.0);
@@ -133,7 +133,7 @@ public Action Root_Destroy(int client, int args)
 	}
 	else
 	{
-		ReplyToCommand(client, "%sInvalid entity.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sInvalid entity.", TITAN_TAG_PLAIN);
 	}
 	return Plugin_Handled;
 }
@@ -142,18 +142,33 @@ public Action Admin_Respawn(int client, int args)
 {
 	if (args != 1)
 	{
-		ReplyToCommand(client, "%sUsage: !respawn <userid|name>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !respawn <userid|name>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH];
 	GetCmdArg(1, pattern, sizeof(pattern));
 	int targets[MAXPLAYERS];
 	int count = AdminCommands_Targets(client, pattern, COMMAND_FILTER_DEAD, targets, sizeof(targets));
+	int respawned = 0;
 	for (int i = 0; i < count; i++)
 	{
 		TF2_RespawnPlayer(targets[i]);
+		// A spectator, or a player without a class, counts as dead too and does not spawn.
+		if (GetClientTeam(targets[i]) < 2 || !IsPlayerAlive(targets[i]))
+		{
+			continue;
+		}
+		respawned++;
 		PrintToChat(targets[i], "%sAn administrator has respawned you.", TITAN_CHAT_TAG);
 		LogAction(client, targets[i], "\"%L\" respawned \"%L\"", client, targets[i]);
+	}
+	if (count > 0 && respawned == 0)
+	{
+		ReplyToCommand(client, "%sNobody was respawned: a spectator has to join a team and pick a class first.", TITAN_TAG_PLAIN);
+	}
+	else if (count > 0)
+	{
+		ReplyToCommand(client, "%sPlayers respawned: %d.", TITAN_TAG_PLAIN, respawned);
 	}
 	return Plugin_Handled;
 }
@@ -162,22 +177,19 @@ public Action Admin_GoTo(int client, int args)
 {
 	if (args < 1 || !Admin_IsHuman(client))
 	{
-		ReplyToCommand(client, "%sUsage: !goto <name>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !goto <name>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	char search[MAX_NAME_LENGTH], name[MAX_NAME_LENGTH];
+	char search[MAX_NAME_LENGTH];
 	GetCmdArg(1, search, sizeof(search));
-	int player = -1;
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (IsClientInGame(i) && GetClientName(i, name, sizeof(name)) && StrContains(name, search, false) != -1)
-		{
-			player = i;
-		}
-	}
+	int player = FindTarget(client, search, false, false); // answers when nobody or more than one player fits
 	if (player == -1)
 	{
-		ReplyToCommand(client, "%sNo matching client was found.", TITAN_CHAT_TAG);
+		return Plugin_Handled;
+	}
+	if (!IsPlayerAlive(client) || !IsPlayerAlive(player))
+	{
+		ReplyToCommand(client, "%s%s", TITAN_TAG_PLAIN, IsPlayerAlive(client) ? "That player is dead or a spectator." : "You must be alive to go to a player.");
 		return Plugin_Handled;
 	}
 	float origin[3];
@@ -197,7 +209,7 @@ public Action Admin_Bring(int client, int args)
 {
 	if (args != 1 || !Admin_IsHuman(client))
 	{
-		ReplyToCommand(client, "%sUsage: !bring <userid|name>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !bring <userid|name>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH];
@@ -220,6 +232,7 @@ public Action Admin_Bring(int client, int args)
 	delete trace;
 	if (!hit)
 	{
+		ReplyToCommand(client, "%sLook at a floor or a wall: that is where the player goes.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	point[2] += 4.0;
@@ -235,7 +248,7 @@ public Action Admin_SetClass(int client, int args)
 {
 	if (args != 2)
 	{
-		ReplyToCommand(client, "%sUsage: !setclass \"target\" \"class\"", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !setclass \"target\" \"class\"", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], className[16];
@@ -248,7 +261,7 @@ public Action Admin_SetClass(int client, int args)
 	}
 	if (class == TFClass_Unknown)
 	{
-		ReplyToCommand(client, "%sInvalid class \"%s\".", TITAN_CHAT_TAG, className);
+		ReplyToCommand(client, "%sInvalid class \"%s\".", TITAN_TAG_PLAIN, className);
 		return Plugin_Handled;
 	}
 	int targets[MAXPLAYERS];
@@ -276,7 +289,7 @@ public Action Admin_ChangeTeam(int client, int args)
 {
 	if (args != 2)
 	{
-		ReplyToCommand(client, "%sUsage: !move [target] <(spec) 2|(blue) 3|(red) 4>", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sUsage: !move [target] <(spec) 2|(blue) 3|(red) 4>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], arg[8];
@@ -303,8 +316,8 @@ public Action Admin_ChangeTeam(int client, int args)
 		}
 		default:
 		{
-			ReplyToCommand(client, "%sUsage: !move [target] <(spec) 2|(blue) 3|(red) 4>", TITAN_CHAT_TAG);
-			ReplyToCommand(client, "%sPlease provide a valid team to move the player to.", TITAN_CHAT_TAG);
+			ReplyToCommand(client, "%sUsage: !move [target] <(spec) 2|(blue) 3|(red) 4>", TITAN_TAG_PLAIN);
+			ReplyToCommand(client, "%sPlease provide a valid team to move the player to.", TITAN_TAG_PLAIN);
 			return Plugin_Handled;
 		}
 	}
@@ -328,11 +341,12 @@ public Action Admin_Fly(int client, int args)
 	}
 	if (StrContains(type, "Idle") != -1 || StrContains(type, "Sandbox") != -1)
 	{
+		ReplyToCommand(client, "%sFlying is off on this server.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (!Admin_IsHuman(client) || !IsPlayerAlive(client))
 	{
-		ReplyToCommand(client, "%sYou must be alive to fly.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sYou must be alive to fly.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	bool noclip = GetEntityMoveType(client) != MOVETYPE_NOCLIP;

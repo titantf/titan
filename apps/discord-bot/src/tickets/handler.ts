@@ -74,8 +74,8 @@ export interface TicketFormsDeps extends WebhookDeps {
 }
 
 export interface TicketForms {
-	/** Waits (at most 10 s) for tickets still being opened. */
-	drain: () => Promise<void>;
+	/** Waits for tickets still being opened, then points to the site instead. */
+	drain: (settleMs?: number) => Promise<void>;
 	/** The interaction handler, taking the sent forms itself. */
 	wrap: (inner: InteractionHandler) => InteractionHandler;
 }
@@ -110,31 +110,21 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 		);
 	};
 
-	async function open(i: Deferrable, discordId: string, input: TicketInput) {
-		let response: InteractionResponse;
-		try {
-			const answer = await backend.openTicket(discordId, input);
-			log("info", "ticket form", {
-				files: input.files.length - answer.skipped.length,
-				kind: input.kind,
-				status: answer.status,
-			});
-			response = outcome(input.kind, answer);
-		} catch (err) {
-			log("error", "ticket not opened", {
-				error: err instanceof Error ? err.message : "error",
-				kind: input.kind,
-			});
-			response = reply(
-				{
-					components: [linkButton("My tickets", context.site("/tickets"))],
-					content:
-						"Something went wrong. Check your tickets on the site before you send it again.",
-				},
-				true
-			);
-		}
-		const { data } = response;
+	/** For a ticket that may or may not be open: where to look. */
+	const checkTheSite = (what: string): InteractionResponse =>
+		reply(
+			{
+				components: [linkButton("My tickets", context.site("/tickets"))],
+				content: `${what} Check your tickets on the site before you send it again.`,
+			},
+			true
+		);
+
+	async function answer(
+		i: Deferrable,
+		kind: TicketKind,
+		{ data }: InteractionResponse
+	): Promise<void> {
 		try {
 			await editReply(
 				i,
@@ -148,9 +138,29 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 		} catch (err) {
 			log("error", "ticket reply not sent", {
 				error: err instanceof Error ? err.message : "error",
-				kind: input.kind,
+				kind,
 			});
 		}
+	}
+
+	async function open(i: Deferrable, discordId: string, input: TicketInput) {
+		let response: InteractionResponse;
+		try {
+			const result = await backend.openTicket(discordId, input);
+			log("info", "ticket form", {
+				files: input.files.length - result.skipped.length,
+				kind: input.kind,
+				status: result.status,
+			});
+			response = outcome(input.kind, result);
+		} catch (err) {
+			log("error", "ticket not opened", {
+				error: err instanceof Error ? err.message : "error",
+				kind: input.kind,
+			});
+			response = checkTheSite("Something went wrong.");
+		}
+		await answer(i, input.kind, response);
 	}
 
 	function submit(i: Interaction): InteractionResponse {
@@ -166,7 +176,9 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 		if (jobs.size >= (deps.maxPending ?? MAX_PENDING)) {
 			return notice("Too many tickets at once. Try again in a minute.");
 		}
-		jobs.add(open(i, me.id, input));
+		jobs.add(open(i, me.id, input), () =>
+			answer(i, input.kind, checkTheSite("The bot is restarting."))
+		);
 		return {
 			data: reply({}, true).data,
 			type: ResponseType.DeferredChannelMessage,

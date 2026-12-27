@@ -22,7 +22,7 @@ describe("notification switches", () => {
 		expect(switchOf("forum", "forum.reaction")).toBe("activity");
 		expect(switchOf("forum", "forum.award")).toBe("activity");
 		expect(switchOf("activity", "social.award")).toBe("activity");
-		expect(switchOf("activity", "lfg.invite")).toBe("team");
+		expect(switchOf("activity", "party.invite")).toBe("team");
 		expect(switchOf("trading", "trade.received")).toBe("trading");
 		expect(switchOf("nope", "x")).toBe("system");
 	});
@@ -33,7 +33,7 @@ describe("notification switches", () => {
 		expect(allowed("activity", "social.like")).toBe(false);
 		expect(allowed("forum", "forum.reaction")).toBe(false);
 		expect(allowed("activity", "social.follow")).toBe(false);
-		expect(allowed("activity", "lfg.invite")).toBe(true);
+		expect(allowed("activity", "party.invite")).toBe(true);
 		expect(allowed("activity", "achievement.tier")).toBe(true);
 		expect(allowed("activity", "medal.earned")).toBe(true);
 		expect(allowed("activity", "season.reward")).toBe(true);

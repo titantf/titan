@@ -14,7 +14,12 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, cacheFor, rateLimit, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	cacheFor,
+	publicReadLimit,
+	validate,
+} from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { playerBanHistory } from "../../services/core/public-bans";
 
@@ -36,15 +41,7 @@ export const profileBanRoutes = new Hono<AppEnv>()
 				"A player's public ban history: their latest bans, how many they have and whether one is active. type adds the mutes and gags of the old SourceBans (ban, mute, gag or all; bans only without it).",
 			tags: ["social"],
 		}),
-		rateLimit({
-			by: "ip",
-			key: "social.profile-bans",
-			// The website's shared reads carry no visitor address, so all of its
-			// profile pages count as one address here (titantf/titan#1577).
-			max: 1200,
-			store: "memory",
-			windowMs: 60_000,
-		}),
+		publicReadLimit("social.profile-bans"),
 		validate("param", steamIdParam),
 		validate("query", historyQuery),
 		async (c) => {

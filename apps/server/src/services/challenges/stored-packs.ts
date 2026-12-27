@@ -39,6 +39,7 @@ export interface ChallengeDoc extends WithObjectives {
 }
 
 export interface RequirementDoc {
+	_id: Id;
 	requiredSetId: Id;
 	setId: Id;
 }

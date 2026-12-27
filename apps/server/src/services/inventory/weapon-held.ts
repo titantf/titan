@@ -128,6 +128,7 @@ export interface HeldWeapon {
 	robot?: {
 		attrs?: readonly StatValue[] | null;
 		health: number;
+		name?: string | null;
 		scale: number;
 	} | null;
 	tier?: WeaponTier | null;
@@ -135,6 +136,29 @@ export interface HeldWeapon {
 
 const clamp = (value: number, low: number, high: number) =>
 	Math.min(Math.max(value, low), high);
+
+/** `value` is more than nothing within the limits of this stat. */
+const gives = (
+	[, counts, low, high]: (typeof HELD_STATS)[number],
+	value: number | undefined
+): value is number =>
+	value !== undefined &&
+	clamp(value, low, high) !== (counts === "times" ? 1 : 0);
+
+/** A robot with these attributes has a stat to give to who holds its weapon. */
+export const givesStats = (attrs: readonly StatValue[]): boolean =>
+	HELD_STATS.some((row) =>
+		gives(row, attrs.find(({ id }) => id === row[0])?.value)
+	);
+
+/** A robot of this class has more health than the class, or a bigger body, within the limits. */
+export const givesBody = (
+	classType: number,
+	{ health, scale }: { health: number; scale: number }
+): boolean =>
+	Math.min(health, HELD_BODY.healthMax) >
+		(CLASS_HEALTH[classType] ?? HELD_BODY.healthMax) ||
+	Math.min(scale, HELD_BODY.scaleMax) > 1;
 
 /** What `power` adds to a weapon that has this stat at `own` already, within the limits. */
 function added(
@@ -167,10 +191,9 @@ function heldPowers(weapon: HeldWeapon): StatValue[] {
 	let used = onWeapon.size + 1;
 	const powers: StatValue[] = [];
 	for (const row of HELD_STATS) {
-		const [id, counts, low, high] = row;
+		const [id] = row;
 		const value = robot.get(id);
-		const normal = counts === "times" ? 1 : 0;
-		if (value === undefined || clamp(value, low, high) === normal) {
+		if (!gives(row, value)) {
 			continue;
 		}
 		if (!onWeapon.has(id)) {
@@ -196,6 +219,7 @@ export function weaponBody({ robot, tier }: HeldWeapon): WeaponBody | null {
 	return robot && tier === "exotic"
 		? {
 				giant: robot.scale >= HELD_BODY.giant,
+				...(robot.name ? { name: robot.name } : {}),
 				scale: clamp(robot.scale, HELD_BODY.scaleMin, HELD_BODY.scaleMax),
 			}
 		: null;
@@ -233,5 +257,10 @@ export function heldStats(weapon: HeldWeapon): ItemStat[] {
 	if (!weapon.robot || (weapon.tier ?? "base") === "base") {
 		return [];
 	}
-	return [...heldBody(weapon), ...itemStats(heldPowers(weapon))];
+	const lines = [...heldBody(weapon), ...itemStats(heldPowers(weapon))];
+	const { name } = weapon.robot;
+	if (!name) {
+		return lines;
+	}
+	return [{ text: `Robot: ${name}`, tone: "plain" }, ...lines];
 }

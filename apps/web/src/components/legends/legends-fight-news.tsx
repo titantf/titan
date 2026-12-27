@@ -17,6 +17,7 @@ import {
 	legendsNewsFrom,
 } from "./legends-fight-text";
 import { LegendsHuntTime } from "./legends-hunt-time";
+import { LegendsLoadFailed } from "./legends-load-failed";
 
 /** News comes a few times a day; a read a minute is plenty. */
 const REFRESH_MS = 60_000;
@@ -39,7 +40,7 @@ export function FightNews({
 	/** The legend on the stage, for its healing prevented total. */
 	slot?: number;
 }) {
-	const { data, isError, isFetched } = useQuery({
+	const { data, isError, isFetched, refetch } = useQuery({
 		queryFn: async () => legendsNewsFrom(await api.get(LEGENDS_NEWS_PATH)),
 		queryKey: ["legends", "news", LEGENDS_NEWS_PATH],
 		refetchInterval: livePoll(REFRESH_MS),
@@ -66,7 +67,7 @@ export function FightNews({
 		</ul>
 	);
 	if (isError && lines.length === 0) {
-		body = <p className="rotl-board-empty">The news did not load.</p>;
+		body = <LegendsLoadFailed onRetry={refetch} what="news" />;
 	} else if (isFetched && lines.length === 0) {
 		body = (
 			<p className="rotl-board-empty">

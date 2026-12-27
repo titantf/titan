@@ -12,6 +12,7 @@ import {
 	openScreen,
 	pressToOpen,
 	SLOW,
+	SOON,
 	WIDTHS,
 	type Width,
 } from "./kit";
@@ -124,7 +125,8 @@ test("the Contributor badge follows the GitHub link and the title choice (#489)"
 				await page.goto("/settings/connections");
 				const title = page.getByRole("combobox", { name: "Contributor title" });
 				await expect(title).toBeVisible(SLOW);
-				await title.scrollIntoViewIfNeeded();
+				// The list of accounts can draw again while it loads.
+				await expect(() => title.scrollIntoViewIfNeeded(SOON)).toPass(SLOW);
 				await owner.shoot("contributor-settings-shown");
 				await lookAtProfile(browser, {
 					badge: true,

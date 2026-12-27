@@ -1,4 +1,5 @@
 @import "@hype/ui/globals.css";
+@import "@hype/ui/site-themes.css";
 @import "@fontsource-variable/geist-mono";
 @import "./site-feed.css";
 /* The website's nav rail rows, which the sidebar draws too (#1137). */

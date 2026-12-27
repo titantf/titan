@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { Button } from "./button";
+import { Button, buttonVariants } from "./button";
 
 describe("Button busy (#1533)", () => {
 	test("locks the button while the save runs and says so", () => {
@@ -30,5 +30,29 @@ describe("Button busy (#1533)", () => {
 		expect(renderToStaticMarkup(<Button>Close</Button>)).not.toContain(
 			"aria-busy"
 		);
+	});
+});
+
+describe("a button with very large text", () => {
+	const GROWS = ["max-[19rem]:h-auto", "max-[19rem]:whitespace-normal"];
+	const classes = (size: "default" | "icon" | "icon-sm" | "lg" | "sm" | "xs") =>
+		buttonVariants({ size }).split(" ");
+
+	test("wraps its words and grows with them", () => {
+		for (const size of ["default", "lg", "sm", "xs"] as const) {
+			expect(classes(size)).toEqual(expect.arrayContaining(GROWS));
+		}
+	});
+
+	test("an icon button keeps its square", () => {
+		for (const size of ["icon", "icon-sm"] as const) {
+			expect(classes(size).join(" ")).not.toContain("max-[19rem]:");
+		}
+	});
+
+	test("keeps its words when the caller gives a height", () => {
+		const own = buttonVariants({ className: "h-11", size: "sm" }).split(" ");
+		expect(own).toContain("h-11");
+		expect(own).toEqual(expect.arrayContaining(GROWS));
 	});
 });

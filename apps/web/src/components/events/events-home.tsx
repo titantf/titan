@@ -1,13 +1,12 @@
 "use client";
 
 import type { UpdatesPage } from "@hype/contracts/updates";
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { SectionVisit } from "@/components/site/section-visit";
+import { SubNav } from "@/components/site/sub-nav";
 import { EVENTS_PAGES, type EventsView } from "@/config/events-pages";
 import { api } from "@/lib/api-client";
 import { EVENTS_LIVE_KEY } from "@/lib/live/query-keys";
@@ -24,26 +23,15 @@ const VIEWS: readonly EventsView[] = ["upcoming", "past"];
 /** Upcoming or Past, a page each. */
 function ViewTabs({ view }: { view: EventsView }) {
 	return (
-		<nav aria-label="Upcoming or past" className="flex">
-			<div className="inline-flex rounded-full bg-muted p-1">
-				{VIEWS.map((v) => (
-					<Link
-						aria-current={v === view ? "page" : undefined}
-						className={cn(
-							"inline-flex h-9 items-center rounded-full px-5 font-semibold text-sm transition-colors",
-							v === view
-								? "bg-background text-foreground shadow-sm"
-								: "text-muted-foreground hover:text-foreground"
-						)}
-						href={EVENTS_PAGES[v].path}
-						key={v}
-						scroll={false}
-					>
-						{EVENTS_PAGES[v].tab}
-					</Link>
-				))}
-			</div>
-		</nav>
+		<SubNav
+			items={VIEWS.map((v) => ({
+				active: v === view,
+				href: EVENTS_PAGES[v].path,
+				title: EVENTS_PAGES[v].tab,
+			}))}
+			label="Upcoming or past"
+			scroll={false}
+		/>
 	);
 }
 

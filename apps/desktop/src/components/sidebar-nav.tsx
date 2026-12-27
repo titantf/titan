@@ -46,12 +46,15 @@ import {
 	useNavLayout,
 } from "../lib/nav-layout-store";
 import { hideItem, stepItem } from "../lib/nav-places";
+import { wayTo } from "../lib/setting-dates";
 import { activeNav, type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
 import { isSearch, openSearch, SEARCH_KEYS } from "../lib/site-search";
 import { useNavMarks } from "../lib/use-nav-marks";
 import { useNavPlaces } from "../lib/use-nav-places";
+import { useNewSettings } from "../lib/use-new-settings";
 import { menuKeys, useContextMenu } from "./context-menu";
+import { CornerDot, RowNew } from "./new-setting";
 import { SidebarCustomise } from "./sidebar-customise";
 
 const OPEN = { "--rail-open": 1 } as CSSProperties;
@@ -92,6 +95,7 @@ function ChildRow({
 	onGo: () => void;
 	rail: boolean;
 }) {
+	const way = wayTo(item, useNewSettings());
 	return (
 		<li>
 			<button
@@ -115,6 +119,7 @@ function ChildRow({
 				</span>
 				{/* The rail of icons has the sum on the icon above. */}
 				{rail ? null : <RowCount {...mark} className="ml-2" />}
+				<RowNew rail={rail} way={way} />
 			</button>
 		</li>
 	);
@@ -153,6 +158,12 @@ function SearchRow({ lit, rail }: { lit: boolean; rail: boolean }) {
 	);
 }
 
+/** The way to a new setting, beside a counter that says there is something. */
+function useWayBeside(item: NavItem, counter: string | null | undefined) {
+	const way = wayTo(item, useNewSettings());
+	return counter && way === "inside" ? null : way;
+}
+
 /** A row of the list, with the pages under it while they show. */
 function NavRow({
 	child: lit,
@@ -186,6 +197,7 @@ function NavRow({
 	const arrow = nav.children !== undefined && !rail;
 	const mark = markOf(nav);
 	const words = countWords(mark.count, mark.claim);
+	const way = useWayBeside(nav, words);
 	const expanded = arrow && toggled?.at === current ? toggled.open : isOpen;
 	return (
 		<li>
@@ -212,12 +224,18 @@ function NavRow({
 							badge={mark.count}
 							claim={mark.claim}
 							icon={nav.icon}
+							mark={
+								rail && way && !words ? (
+									<CornerDot className="-top-1 -right-1.5" />
+								) : undefined
+							}
 						/>
 					</span>
 					<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
 						{nav.label}
 					</span>
 					{words ? <span className="sr-only">, {words}</span> : null}
+					<RowNew rail={rail} way={way} />
 				</button>
 				{arrow ? (
 					<button

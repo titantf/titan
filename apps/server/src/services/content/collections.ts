@@ -24,7 +24,7 @@ export interface ContentCollection {
 export const CONTENT_COLLECTIONS: readonly ContentCollection[] = [
 	{
 		description:
-			"Everything for Titan's Mann vs Machine servers: the mission models and sounds, and all the maps.",
+			"Everything for Titan's Mann vs Machine servers: the mission models and sounds, and the custom maps they are played on.",
 		key: "mvm",
 		name: "Mann vs Machine",
 		parts: [
@@ -35,7 +35,7 @@ export const CONTENT_COLLECTIONS: readonly ContentCollection[] = [
 	},
 	{
 		description:
-			"Everything for the Slender Fortress servers: the bosses with their models and sounds, and all the maps.",
+			"Everything for the Slender Fortress servers: the bosses with their models and sounds, and the maps they are played on.",
 		key: "slender-fortress",
 		name: "Slender Fortress",
 		parts: [

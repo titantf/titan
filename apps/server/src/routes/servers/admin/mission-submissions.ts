@@ -34,6 +34,7 @@ import {
 	ALREADY_DECIDED,
 	MISSION_NAME_TAKEN,
 	NEEDS_FIXES,
+	PLAYS_ELSEWHERE,
 	SUBMISSION_CHANGED,
 } from "../../../services/servers/mission-submissions/shared";
 import { idParam } from "./shared";
@@ -95,7 +96,7 @@ export const missionSubmissionRoutes = new Hono<AppEnv>()
 	.post(
 		"/mission-submissions/:id/test",
 		describe({
-			errors: POOL_ERRORS,
+			errors: [...POOL_ERRORS, PLAYS_ELSEWHERE],
 			response: missionPoolDecisionSchema,
 			summary: "Save a sent mission to the pool of one server for a test",
 		}),

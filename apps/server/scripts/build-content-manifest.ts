@@ -22,7 +22,8 @@
 //                       repo's game/ name. mode-sf2 needs the source that
 //                       game/scripts/fetch-sf2.sh fetches first. Maps the root
 //                       lacks stay as published, and so do all other files of
-//                       mode-mvm.
+//                       mode-mvm. maps-mvm holds the maps of the servers'
+//                       rotation only (game/server/rotations/mvm.txt).
 //                       Also left out of the folder packs of the same run.
 //   --stock <dir>       a folder with the stock *_dir.vpk files (repeatable; a
 //                       server has them in tf/ and hl2/). Needed for every pack
@@ -113,8 +114,6 @@ const DESCRIPTIONS: Record<string, string> = {
 	[MVM_PACK.key]: MVM_PACK.description,
 	"maps-ma":
 		"Machine Attacks campaign maps (Episodes 1–16b) for Mann vs Machine.",
-	"maps-mvm":
-		"Custom Mann vs Machine maps from Titan's map library (excluding Machine Attacks).",
 };
 const PACK_SPEC_RE = /^([a-z0-9][a-z0-9-]*)(?::([^=]+))?=(.+)$/;
 

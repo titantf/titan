@@ -617,11 +617,12 @@ WaveSchedule
 			Where	spawnbot
 			TFBot
 			{
-				ClassIcon HeavyWeapons
-				Class heavy_steelfist
+				ClassIcon heavy_steelfist
+				Class Heavyweapons
 				Health	400
 				Scale	0.6
 				WeaponRestrictions	MeleeOnly
+				Item "Fists of Steel"
 				Item "War Head"
 				ItemAttributes
 				{

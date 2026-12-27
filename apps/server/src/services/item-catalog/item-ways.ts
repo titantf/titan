@@ -40,9 +40,11 @@ import {
 	isExpPack,
 	isGiftCard,
 	isPlusGift,
-	isShopItem,
+	isSoldInShop,
+	otherCurrencyOf,
 	type StoreItemLean,
 	salePrice,
+	shopPriceOf,
 } from "../commerce/items";
 import { givesRandomItem } from "../commerce/random-items";
 import { isOnSaleNow, saleStateOf } from "../commerce/sale-window";
@@ -76,31 +78,41 @@ export function shopPlace(item: StoreItemLean): string | null {
 	if (!isOnSaleNow(item)) {
 		return null;
 	}
-	if (isShopItem(item)) {
+	if (isSoldInShop(item)) {
 		return `/shop?item=${id}`;
 	}
 	return isGiftCard(item) || isGemItem(item) ? `/gifts?item=${id}` : null;
 }
 
+/** The shop that sells the item now, with its price there. */
+function onSaleWay(doc: CatalogDoc, href: string): CatalogWay {
+	if (isSoldInShop(doc)) {
+		const own = shopPriceOf(doc);
+		return makeWay("shop", "Shop", {
+			href,
+			price: { amount: own.price, currency: own.currency },
+		});
+	}
+	const price = doc.price ?? 0;
+	return makeWay("giftShop", "Gift shop", {
+		href,
+		price: {
+			// A gift card costs what it is worth: a sale does not count.
+			amount: isGiftCard(doc) ? price : salePrice(price, doc.sale),
+			currency: isGemItem(doc) ? "gems" : "credits",
+		},
+	});
+}
+
 function shopWays(doc: CatalogDoc): CatalogWay[] {
 	const href = doc.retiredAt ? null : shopPlace(doc);
-	const price = doc.price ?? 0;
 	if (href) {
-		const gift = isGiftCard(doc);
-		const source = isShopItem(doc) ? "shop" : "giftShop";
-		return [
-			makeWay(source, source === "shop" ? "Shop" : "Gift shop", {
-				href,
-				price: {
-					// A gift card costs what it is worth: a sale does not count.
-					amount: gift ? price : salePrice(price, doc.sale),
-					currency: isGemItem(doc) ? "gems" : "credits",
-				},
-			}),
-		];
+		return [onSaleWay(doc, href)];
 	}
+	const price = doc.price ?? 0;
 	const over = doc.retiredAt || saleStateOf(doc) === "ended";
-	const wasSold = (doc.sold ?? 0) > 0 || (over && price > 0);
+	const priced = price > 0 || otherCurrencyOf(doc) !== null;
+	const wasSold = (doc.sold ?? 0) > 0 || (over && priced);
 	if (!wasSold) {
 		return [];
 	}
@@ -108,7 +120,7 @@ function shopWays(doc: CatalogDoc): CatalogWay[] {
 	// The items no shop sells any more (#1770) were on the item shop's shelf.
 	const inShop =
 		givesRandomItem(doc) ||
-		isShopItem({ ...doc, price: price || 1, retiredAt: null });
+		isSoldInShop({ ...doc, price: price || 1, retiredAt: null });
 	return [
 		makeWay(
 			inShop ? "shop" : "giftShop",
@@ -261,7 +273,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	}
 	if (id === BOUNTY_HEAD_LEGACY_ID) {
 		ways.push(
-			makeWay("contract", "Claimed bounties", { href: "/contracts/bounties" })
+			makeWay("contract", "Claimed bounties", { href: "/contracts/market" })
 		);
 	}
 	return ways;

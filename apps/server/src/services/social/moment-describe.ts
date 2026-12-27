@@ -145,8 +145,8 @@ function coinflipWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 	return {
 		href:
 			many || n("number") === 0
-				? "/casino/coinflips"
-				: `/casino/coinflips/${n("number")}`,
+				? "/arcade/coinflips"
+				: `/arcade/coinflips/${n("number")}`,
 		icon: "donate",
 		subtitle: many
 			? `${pot(n)} won in total.`
@@ -162,8 +162,8 @@ function jackpotWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 	const many = n("wins") > 1;
 	return {
 		href: many
-			? "/casino/jackpot/history"
-			: `/casino/jackpot/history#round-${n("round")}`,
+			? "/arcade/jackpot/history"
+			: `/arcade/jackpot/history#round-${n("round")}`,
 		icon: "donate",
 		subtitle: many
 			? `${pot(n)} won in total.`

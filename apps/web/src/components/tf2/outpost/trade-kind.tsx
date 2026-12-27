@@ -49,7 +49,7 @@ export function KindMark({ kind }: { kind: TradeKind }) {
 		<span
 			aria-hidden
 			className={cn(
-				"pointer-events-none absolute bottom-0.5 left-0.5 rounded-sm bg-background/85 px-1 font-bold text-[9px] uppercase leading-[13px] tracking-wide",
+				"pointer-events-none absolute bottom-0.5 left-0.5 rounded-sm bg-background/85 px-1 font-bold text-[9px] uppercase leading-[0.8125rem] tracking-wide",
 				kind === "tf2" ? "text-warning" : "text-brand-text"
 			)}
 		>

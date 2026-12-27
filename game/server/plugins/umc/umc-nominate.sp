@@ -360,12 +360,14 @@ RemovePreviousMapsFromCycle()
 //sm_nominate
 public Action:Command_Nominate(client, args)
 {
-	if (!GetConVarBool(cvar_nominate))
+	//titan: the server console can't nominate, its flags and its menu are an error.
+	if (client == 0)
 	{
+		ReplyToCommand(client, "[UMC] This command is for players in the game.");
 		return Plugin_Handled;
 	}
 
-	if (vote_completed || !can_nominate)
+	if (!GetConVarBool(cvar_nominate) || vote_completed || !can_nominate)
 	{
 		ReplyToCommand(client, "[UMC] %t", "No Nominate Nextmap");
 	}

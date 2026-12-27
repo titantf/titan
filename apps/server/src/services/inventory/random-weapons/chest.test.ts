@@ -95,6 +95,7 @@ describe("the odds page", () => {
 			6
 		);
 		expect(contents.randomWeapon?.stats.length).toBeGreaterThan(20);
+		expect(contents.randomWeapon?.robots).toContain("Giant Soldier");
 	});
 
 	test("a themed chest is as it was", async () => {

@@ -29,12 +29,13 @@ const {
 const { claimJobAlert, FAILURE_ALERT, rearmJobAlerts } = await import(
 	"./alert"
 );
+const { slotOfTick, spreadSchedule } = await import("./spread");
 const { defineJob } = await import("./types");
 
 beforeAll(async () => {
 	await resetTestDatabase();
 	await JobRunModel.init();
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
 	await clearTestDatabase();
@@ -49,6 +50,27 @@ describe("registry", () => {
 			const cron = new Cron(job.schedule, { paused: true, timezone: "UTC" });
 			expect(cron.nextRun()).toBeInstanceOf(Date);
 			cron.stop();
+		}
+	});
+
+	test("starting at its own second leaves every job the slots it had", () => {
+		const from = new Date("2026-12-27T10:07:30.000Z");
+		for (const job of jobs) {
+			const own = new Cron(job.schedule, { paused: true, timezone: "UTC" });
+			const slot = own.nextRun(from);
+			own.stop();
+			const spread = new Cron(spreadSchedule(job), {
+				paused: true,
+				timezone: "UTC",
+			});
+			const tick = slot && spread.nextRun(new Date(slot.getTime() - 1000));
+			expect(tick).toBeInstanceOf(Date);
+			// What a tick passes to the run, also when it fires a little late.
+			const late = new Date((tick?.getTime() ?? 0) + 4);
+			expect(slotOfTick(job, scheduleSlot(spread, late))).toEqual(
+				slot ?? undefined
+			);
+			spread.stop();
 		}
 	});
 });

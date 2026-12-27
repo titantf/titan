@@ -100,7 +100,9 @@ describe("GET /api/admin/search", () => {
 
 	test("orders are for admins, players for every staff member", async () => {
 		const mod = await search(cast.alice.steamId, cast.mod);
-		expect(group(mod, "players").map((p) => p.id)).toEqual([cast.alice.id]);
+		expect(group(mod, "players")).toMatchObject([
+			{ id: cast.alice.id, steamId: cast.alice.steamId },
+		]);
 		expect(kinds(mod)).not.toContain("orders");
 		const admin = await search(cast.alice.steamId, cast.admin);
 		expect(group(admin, "orders")[0]?.href).toBe(

@@ -35,6 +35,11 @@ const FOLLOW_RE = /^(?:\d{1,2}|[a-z]|[a-z]+fix(?:ed)?\d*)$/;
 /** "vfinal", "navfix": the letters before the word that counts. */
 const LEAD_RE = /^(?:v(?=final)|(?:jug|nav|rs)(?=fix))/;
 const END_DIGITS_RE = /\d+$/;
+/**
+ * Machine Attacks names have the episode, a 3, then the version, and the first
+ * versions are a bare number: "mvm_ma_ep1_3_1" came before "mvm_ma_ep1_3_v4".
+ */
+const EPISODE_VERSION_RE = /_ep\d+[a-z]?\d*_\d+_\d{1,2}$/;
 
 const plainWord = (word: string): string => word.replace(LEAD_RE, "");
 const isVersionWord = (word: string): boolean =>
@@ -52,7 +57,8 @@ export interface MapNameParts {
  * Only the end of a name is a version, and never its first word.
  */
 export function splitMapVersion(name: string): MapNameParts {
-	const words = name.trim().toLowerCase().split("_");
+	const whole = name.trim().toLowerCase();
+	const words = whole.split("_");
 	let start = words.length;
 	for (let at = words.length - 1; at > 0; at -= 1) {
 		const word = words[at] ?? "";
@@ -61,6 +67,9 @@ export function splitMapVersion(name: string): MapNameParts {
 		} else if (!FOLLOW_RE.test(word)) {
 			break;
 		}
+	}
+	if (EPISODE_VERSION_RE.test(whole)) {
+		start = words.length - 1;
 	}
 	return {
 		base: words.slice(0, start).join("_"),
@@ -78,10 +87,18 @@ function stepsOf(version: string): Step[] {
 	return version
 		.split("_")
 		.filter(Boolean)
-		.flatMap((word): Step[] => {
+		.flatMap((word, at): Step[] => {
 			if (!isVersionWord(word)) {
 				const number = Number(END_DIGITS_RE.exec(word)?.[0] ?? 0);
-				return [[FIX, number, 0, word.replace(END_DIGITS_RE, "")]];
+				// A bare number that is the whole version is a release: 1 before v4.
+				return [
+					[
+						at === 0 ? RELEASE : FIX,
+						number,
+						0,
+						word.replace(END_DIGITS_RE, ""),
+					],
+				];
 			}
 			return [...plainWord(word).matchAll(VERSION_PART_RE)].map(
 				([, kind = "", number, sub, letter = ""]): Step => [

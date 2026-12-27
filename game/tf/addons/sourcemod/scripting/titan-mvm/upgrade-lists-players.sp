@@ -6,7 +6,6 @@ static int s_iUpBuyPool = -1;
 static int s_iUpBuySlot;
 static int s_iUpBuyCount;
 static int s_iUpBuyCash;
-static float s_fUpLate[MAXPLAYERS + 1]; // a Scout's list comes at this time
 
 /* ------------------------------ the players ------------------------------- */
 
@@ -32,28 +31,19 @@ void UpLists_Spawned(int client)
 		return;
 	}
 	g_UpPlayer[client].open = false; // a spawn closes the screen
-	bool joined = g_UpPlayer[client].class == 0;
-	if (joined)
+	if (g_UpPlayer[client].class == 0)
 	{
 		bool back = UpLists_Back(client);
 		if (!back)
 		{
 			g_UpPlayer[client].list = UpPure_AfterClass(g_hUpAll, class, g_iUpStart);
 			g_UpPlayer[client].class = class;
-			if (UpLists_Late(client, g_UpPlayer[client].list, joined))
-			{
-				return;
-			}
 			UpLists_Tell(client);
 			UpLists_Log(client, "join");
 			return;
 		}
 		if (g_UpPlayer[client].class == class)
 		{
-			if (UpLists_Late(client, g_UpPlayer[client].list, joined))
-			{
-				return;
-			}
 			UpLists_Tell(client);
 			UpLists_Log(client, "reconnect");
 			return;
@@ -62,56 +52,12 @@ void UpLists_Spawned(int client)
 	if (g_UpPlayer[client].class != class)
 	{
 		g_UpPlayer[client].class = class;
-		int list = UpPure_AfterClass(g_hUpAll, class, g_iUpStart);
-		if (!UpLists_Late(client, list, joined))
-		{
-			UpLists_Give(client, list, "class change");
-		}
+		UpLists_Give(client, UpPure_AfterClass(g_hUpAll, class, g_iUpStart), "class change");
 	}
-	else if (g_UpPlayer[client].next != -1 && GetGameTime() >= s_fUpLate[client])
+	else if (g_UpPlayer[client].next != -1)
 	{
 		UpLists_Give(client, g_UpPlayer[client].next, "screen closed");
 	}
-}
-
-/**
- * A Scout's game can hang for minutes right after the spawn, on the maps with extended upgrades only (#2073). It is
- * not proven that it hangs on reading this list, so the list comes some seconds later: the "[Drop]" line of
- * titan-server shows if the hang moves with it. Until then the player keeps the list their game has: after a join
- * TF2's own, after a class change the one of the class before.
- */
-static bool UpLists_Late(int client, int list, bool joined)
-{
-	s_fUpLate[client] = 0.0;
-	if (!g_bUpExt || TF2_GetPlayerClass(client) != TFClass_Scout)
-	{
-		return false;
-	}
-	if (joined)
-	{
-		g_UpPlayer[client].list = g_iUpStart;
-	}
-	g_UpPlayer[client].next = list;
-	s_fUpLate[client] = GetGameTime() + UPLISTS_LATE;
-	CreateTimer(UPLISTS_LATE, UpLists_LateOver, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-	char steamid[32], name[16];
-	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
-	UpPure_KindName(g_hUpAll.Get(list, UpList::kind), name, sizeof(name));
-	LogMessage("upgrade lists: %s %s gets the %s list in %d s", steamid,
-		g_AutoClassNames[view_as<int>(TFClass_Scout)], name, RoundToFloor(UPLISTS_LATE));
-	return true;
-}
-
-public Action UpLists_LateOver(Handle timer, int userid)
-{
-	int client = GetClientOfUserId(userid);
-	// A second pick of Scout starts a wait of its own, and closing the station can give the list sooner.
-	if (client > 0 && g_bUpExt && g_UpPlayer[client].next != -1 && s_fUpLate[client] != 0.0
-		&& GetGameTime() >= s_fUpLate[client] - 0.5)
-	{
-		UpLists_Give(client, g_UpPlayer[client].next, "10 s after the spawn");
-	}
-	return Plugin_Stop;
 }
 
 /** The list a player had before they left this map. */

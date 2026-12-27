@@ -1,5 +1,7 @@
 // The search over every setting in the Settings header
-// (src/components/settings-search.tsx, src/lib/settings-index.ts).
+// (src/components/settings-search.tsx, src/lib/settings-index.ts), and the
+// "New" marks of settings with the way to them (#2999,
+// src/components/new-setting.tsx).
 import { expect, type Page, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
@@ -122,3 +124,180 @@ test("screenshots of the search and the slider", async ({ page }) => {
 		});
 	}
 });
+
+/** A player who has seen none of the new settings, while they are new. */
+const NEW_MOCKS = ["no-auto-update", "signed-in", "new-settings"];
+const NEW_DAY = new Date("2026-12-28T12:00:00Z");
+
+const accountButton = (page: Page) =>
+	page.getByRole("button", { name: /^Account menu for /u });
+const markOf = (page: Page, key: string) =>
+	page.locator(`#setting-${key} [data-new-badge]`);
+/** The mark beside a section's title. */
+const sectionMark = (page: Page, id: string) => page.locator(`#${id} + span`);
+const downloadsRow = (page: Page) =>
+	page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("button", { name: "Downloads" });
+
+const inStorage = (page: Page, kind: "account" | "window") =>
+	page.evaluate(
+		(one) =>
+			(one === "account"
+				? sessionStorage.getItem("mock:seen-badges")
+				: localStorage.getItem("titan:seen-badges")) ?? "",
+		kind
+	);
+
+test("a new setting is marked on the way, its section and its row until it was seen", async ({
+	page,
+}) => {
+	test.slow();
+	const problems = watch(page);
+	await page.clock.setFixedTime(NEW_DAY);
+	await open(page, "home", NEW_MOCKS);
+	await expect(downloadsRow(page)).toContainText("New inside");
+	await expect(accountButton(page)).toContainText("New inside");
+	await accountButton(page).click();
+	const entry = page.getByRole("menuitem", { name: "Settings" });
+	await expect(entry).toContainText("New");
+	await entry.click();
+
+	await expect(sectionMark(page, "settings-game")).toHaveText("New");
+	await expect(sectionMark(page, "settings-app")).toHaveText("New");
+	await expect(sectionMark(page, "settings-content")).toHaveCount(0);
+	await expect(markOf(page, "launch-options")).toHaveCount(0);
+	await expect(markOf(page, "idle-mode")).toHaveText("New");
+	expect(await seriousViolations(page)).toEqual([]);
+
+	// The search names it too, for a setting that was not read yet.
+	await searchBox(page).fill("seasonal");
+	const found = page
+		.locator("[data-slot='page-body']")
+		.getByRole("button", { name: /^Seasonal effects/u });
+	await expect(found.locator("[data-new-badge]")).toHaveText("New");
+	await searchBox(page).fill("");
+
+	// Read: the mark stays while the page is open, and is gone the next time.
+	await page.locator("#setting-idle-mode").scrollIntoViewIfNeeded();
+	await expect
+		.poll(() => inStorage(page, "window"), { timeout: 15_000 })
+		.toContain("l-idle-mode");
+	await expect(markOf(page, "idle-mode")).toHaveText("New");
+	await expect
+		.poll(() => inStorage(page, "account"), { timeout: 15_000 })
+		.toContain("l-idle-mode");
+	await page.reload();
+	await expect(markOf(page, "seasonal-effects")).toHaveText("New");
+	await expect(markOf(page, "idle-mode")).toHaveCount(0);
+
+	// The account knows it as well: another computer has no mark either.
+	await page.evaluate(() => localStorage.removeItem("titan:seen-badges"));
+	await page.reload();
+	await expect(markOf(page, "seasonal-effects")).toHaveText("New");
+	await expect(markOf(page, "idle-mode")).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test("somebody who opens the launcher for the first time sees no New marks", async ({
+	page,
+}) => {
+	await page.clock.setFixedTime(NEW_DAY);
+	await open(page, "settings", ["no-auto-update"]);
+	await expect
+		.poll(() =>
+			page.evaluate(() => localStorage.getItem("titan:first-visit") ?? "")
+		)
+		.toBe(String(NEW_DAY.getTime()));
+	await expect(
+		page.getByRole("button", { exact: true, name: "Settings" })
+	).toBeVisible();
+	await expect(markOf(page, "idle-mode")).toHaveCount(0);
+});
+
+for (const theme of ["light", "dark"]) {
+	const start = async (page: Page) => {
+		await page.clock.setFixedTime(NEW_DAY);
+		await page.addInitScript(
+			(value) => localStorage.setItem("theme", value),
+			theme
+		);
+	};
+	const shot = async (page: Page, what: string) => {
+		// Menus and drawers slide in.
+		await page.waitForTimeout(400);
+		await page.screenshot({
+			animations: "disabled",
+			path: `${SHOTS}/new-marks-${what}-${theme}.png`,
+		});
+	};
+
+	test(`pictures of the New marks, ${theme}`, async ({ page }) => {
+		test.skip(!SHOTS, "PLAY_SHOTS not set");
+		test.slow();
+		await page.setViewportSize({ height: 800, width: 1280 });
+		await start(page);
+		await open(page, "home", NEW_MOCKS);
+		await expect(accountButton(page)).toContainText("New inside");
+		await shot(page, "sidebar");
+		await accountButton(page).click();
+		await expect(
+			page.getByRole("menuitem", { name: "Settings" })
+		).toContainText("New");
+		await shot(page, "menu");
+		await page.keyboard.press("Escape");
+
+		// Under 768 px the sidebar is a rail of icons.
+		await page.setViewportSize({ height: 700, width: 640 });
+		await shot(page, "rail");
+		await page.setViewportSize({ height: 800, width: 1280 });
+
+		await open(page, "downloads", NEW_MOCKS);
+		await expect(
+			page.getByRole("heading", { level: 3, name: /^Game settings/u })
+		).toContainText("New");
+		await page
+			.getByRole("heading", { level: 3, name: /^Game settings/u })
+			.scrollIntoViewIfNeeded();
+		await shot(page, "downloads");
+
+		await open(page, "settings", NEW_MOCKS);
+		await expect(markOf(page, "idle-mode")).toHaveText("New");
+		await shot(page, "settings");
+		await searchBox(page).fill("season");
+		await expect(
+			page.locator("[data-slot='page-body'] li [data-new-badge]").first()
+		).toBeVisible();
+		await shot(page, "search");
+
+		await open(page, "downloads/game-settings", NEW_MOCKS);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Game settings" })
+		).toBeVisible();
+		await expect(page.locator(".dl-panel [data-new-badge]").first()).toHaveText(
+			"New"
+		);
+		await shot(page, "game-settings");
+	});
+
+	test.describe(`phone, ${theme}`, () => {
+		test.use({ hasTouch: true, viewport: { height: 844, width: 390 } });
+
+		test(`pictures of the New marks in the account drawer, ${theme}`, async ({
+			page,
+		}) => {
+			test.skip(!SHOTS, "PLAY_SHOTS not set");
+			await start(page);
+			// The sidebar fills a window this narrow: `open` can't see the title.
+			await page.goto(`/?mock=${NEW_MOCKS.join(",")}#downloads`);
+			await expect(accountButton(page)).toContainText("New inside");
+			await accountButton(page).tap();
+			await expect(
+				page
+					.getByRole("dialog", { name: "Account" })
+					.getByRole("button", { name: /^Settings/u })
+			).toContainText("New");
+			await shot(page, "phone-drawer");
+		});
+	});
+}

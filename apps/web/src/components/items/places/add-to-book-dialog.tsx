@@ -15,10 +15,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 
 import { withCurrency } from "@/components/core/currency-amount";
-import {
-	toastError,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -35,7 +32,7 @@ export function AddToBookDialog({
 	/** After the copy went in the book. */
 	onDone?: () => void;
 }) {
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const add = useMutation({
 		mutationFn: () =>
 			api.post<{ reward: number }>(`/api/inventory/items/${copy.id}/slot`),
@@ -48,7 +45,7 @@ export function AddToBookDialog({
 			);
 			onClose();
 			onDone?.();
-			invalidate();
+			itemsGone(copy.id);
 		},
 	});
 	return (

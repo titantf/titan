@@ -15,7 +15,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
 import {
 	TableBody,
 	TableHead,
@@ -29,7 +28,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useSearchText } from "@/components/admin/content/use-search-text";
-import { FilterChips } from "@/components/admin/kit/controls";
+import { FilterChips, SearchField } from "@/components/admin/kit/controls";
 import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import {
@@ -216,9 +215,9 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 			</CardHeader>
 			<CardContent className="space-y-3">
 				{isRoot ? <VoucherForm /> : null}
-				<Input
-					aria-label="Search vouchers"
-					onChange={(e) => setSearch(e.target.value)}
+				<SearchField
+					label="Search vouchers"
+					onChange={setSearch}
 					placeholder="Search by name or the start of a code"
 					value={search}
 				/>

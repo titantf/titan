@@ -124,10 +124,16 @@
 	}
 	.cg-trackcard {
 		position: relative;
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
 		padding: 0.875rem 1rem 1rem;
 		background: rgb(255 255 255 / 0.06);
 		border-radius: 1rem;
+	}
+	/* A name on two lines: the counts and meters of the row stay level. */
+	.cg-trackcard > :first-child {
+		margin-bottom: auto;
 	}
 	.cg-trackcard[data-lagging] {
 		outline: 1.5px dashed rgb(255 190 80 / 0.55);
@@ -135,14 +141,12 @@
 	}
 	.cg-track-label {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
 		font-size: 0.75rem;
 		font-weight: 700;
 		color: rgb(255 255 255 / 0.75);
 		text-transform: uppercase;
 		letter-spacing: 0.14em;
-		white-space: nowrap;
+		overflow-wrap: break-word;
 	}
 	.cg-track-pct {
 		font-family: var(--font-display);

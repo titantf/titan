@@ -23,6 +23,7 @@ import {
 
 const {
 	ProfileModel,
+	ServerMissionModel,
 	WorkshopChangelogModel,
 	WorkshopImageModel,
 	WorkshopSubmissionModel,
@@ -203,6 +204,45 @@ describe("a new version", () => {
 			id: first.id,
 			result: "pending",
 			version: 2,
+		});
+	});
+
+	test("a new title keeps the file name that the servers have", async () => {
+		const maker = await makeMaker();
+		const slug = await save(maker);
+		const first = await sent(maker, slug);
+		await staffDecide("accepted", { "mission.approvedVersion": 1 });
+		const onServers = await ServerMissionModel.create({
+			bytes: 1,
+			label: "Night shift",
+			makerId: maker.id,
+			map: "mvm_decoy",
+			name: "mvm_decoy_night_shift",
+			popfile: GOOD,
+			sha256: "a".repeat(64),
+			source: "maker",
+			submissionId: first.id,
+			tier: "expert",
+			waves: 1,
+		});
+		await ok(
+			await call("PATCH", `/${slug}`, maker, {
+				body: { name: "Late shift" },
+				kind,
+			})
+		);
+		expect(await sent(maker, slug)).toMatchObject({
+			missionName: "mvm_decoy_night_shift",
+			name: "Late shift",
+			version: 2,
+		});
+
+		// On another map it is another mission.
+		await ok(await takeBack(maker, slug));
+		await onServers.updateOne({ map: "mvm_bigrock" });
+		expect(await sent(maker, slug)).toMatchObject({
+			missionName: "mvm_decoy_late_shift",
+			version: 3,
 		});
 	});
 

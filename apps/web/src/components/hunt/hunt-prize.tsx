@@ -10,58 +10,52 @@ import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { AwardIcon, TrophyIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { PlayerLink } from "@/components/social/profile-hover";
-import { formatViewerDateTime } from "@/lib/utc";
+import { PlayerCell } from "@/components/stats/player-cell";
 
 import { endWords, heldLine, leavesTogether } from "./hunt-words";
 
 type Prize = Pick<HuntView, "gems" | "prize" | "title">;
 
 /** The Iconic item, the gems and the title. */
-export function HuntPrize({
-	children,
-	prize: { gems, prize, title },
-}: {
-	children?: ReactNode;
-	prize: Prize;
-}) {
+export function HuntPrize({ prize: { gems, prize, title } }: { prize: Prize }) {
 	return (
 		<section
 			aria-labelledby="hunt-prize"
-			className="overflow-hidden rounded-2xl bg-card"
+			className="flex h-full items-center overflow-hidden rounded-2xl bg-card"
 		>
 			{prize ? (
 				<div className="hunt-prize-art">
 					<ItemPicture
 						alt=""
-						className="size-40 object-contain"
+						className="size-24 object-contain"
 						item={prize}
-						size={160}
+						size={96}
 					/>
 				</div>
 			) : null}
-			<div className="space-y-4 p-5">
+			<div className="min-w-0 flex-1 space-y-3 p-4">
 				<div className="space-y-1">
 					<h2 className="text-muted-foreground text-sm" id="hunt-prize">
 						The prize
 					</h2>
 					{prize ? (
 						<>
-							<p className="text-balance font-display font-extrabold text-2xl leading-tight">
+							<p className="text-balance break-words font-display font-extrabold text-xl leading-tight">
 								{prize.name}
 							</p>
 							<QualityTag quality={prize.quality} />
 						</>
 					) : null}
 				</div>
-				<ul className="space-y-2 font-semibold text-sm">
+				<ul className="space-y-1.5 font-semibold text-sm">
 					<li>
 						<CurrencyAmount
 							amount={gems}
@@ -73,12 +67,11 @@ export function HuntPrize({
 					<li className="flex items-center gap-2">
 						<AwardIcon
 							aria-hidden="true"
-							className="size-5 text-muted-foreground"
+							className="size-5 shrink-0 text-muted-foreground"
 						/>
 						The title {title}
 					</li>
 				</ul>
-				{children}
 			</div>
 		</section>
 	);
@@ -113,7 +106,7 @@ export function HuntLeaves({
 	leaves: HuntMine["leaves"];
 }) {
 	return leaves.length === 0 ? null : (
-		<div className="space-y-2 border-t pt-4 text-sm">
+		<div className="space-y-2 border-t px-3 pt-4 pb-2 text-sm">
 			<p className="font-semibold">Play to keep your cards</p>
 			<p className="text-pretty text-muted-foreground text-xs">
 				{HUNT_KEEP_MINUTES} minutes on our servers before this time, or the card
@@ -123,13 +116,11 @@ export function HuntLeaves({
 				{leavesTogether(hunt, leaves).map(({ at, cards }) => (
 					<li key={at}>
 						<span className="block break-words">{cards}</span>
-						<time
+						<ViewerDate
+							at={at}
 							className="block text-muted-foreground text-xs"
-							dateTime={at}
-							suppressHydrationWarning
-						>
-							{formatViewerDateTime(at)}
-						</time>
+							format="time"
+						/>
 					</li>
 				))}
 			</ul>
@@ -148,7 +139,7 @@ export function HuntClaim({
 	return (
 		<section
 			aria-labelledby="hunt-claim"
-			className="hunt-panel space-y-5 p-5 sm:p-6"
+			className="hunt-panel h-full space-y-5 p-5 sm:p-6"
 			data-tone="red"
 		>
 			<h2
@@ -162,7 +153,7 @@ export function HuntClaim({
 			</p>
 			<Button
 				busy={busy}
-				className="h-12 w-full bg-white text-[#611619] text-base hover:bg-white/90"
+				className="h-12 w-full bg-white px-8 text-[#611619] text-base hover:bg-white/90 sm:w-auto"
 				onClick={onClaim}
 				size="lg"
 			>
@@ -223,12 +214,6 @@ export function HuntHand({
 		<div className="space-y-3">
 			<p className="font-semibold text-sm">{line}</p>
 			<Progress aria-label={line} max={total} value={held} />
-			{held === total ? null : (
-				<p className="text-pretty text-muted-foreground text-xs">
-					A card counts while it is in your inventory: found, traded or bought.
-					Not while it is wrapped or for sale.
-				</p>
-			)}
 		</div>
 	);
 }
@@ -243,7 +228,7 @@ export function HuntWon({
 	hunt: HuntView;
 	mine: boolean;
 }) {
-	const { endedAt, winner } = hunt;
+	const { endedAt, winner, winnerCards } = hunt;
 	const { text, title } = endWords(hunt, mine);
 	return (
 		<section
@@ -254,7 +239,7 @@ export function HuntWon({
 			{claimed && !claimed.repeated ? (
 				<ConfettiBurst count={40} spread={220} />
 			) : null}
-			{winner || mine ? (
+			{winner || mine || winnerCards !== null ? (
 				<TrophyIcon aria-hidden="true" className="size-10 text-[#ffd98a]" />
 			) : null}
 			<h2
@@ -264,20 +249,17 @@ export function HuntWon({
 				{title}
 			</h2>
 			<p className="text-pretty text-white/90">{text}</p>
-			<p className="flex flex-wrap items-center gap-x-3 text-sm text-white/85">
-				{winner && !mine ? (
-					<PlayerLink
-						className="py-2 font-semibold text-white underline underline-offset-4"
-						steamId={winner.steamId}
-					>
-						See the winner's profile
-					</PlayerLink>
-				) : null}
-				{endedAt ? (
-					<time dateTime={endedAt} suppressHydrationWarning>
-						{formatViewerDateTime(endedAt)}
-					</time>
-				) : null}
+			{winner ? (
+				// On a card of its own: a name can have any colour.
+				<div className="max-w-sm rounded-xl bg-card p-3 text-foreground">
+					<PlayerCell
+						picture={<PlayerPicture className="size-12" player={winner} />}
+						player={winner}
+					/>
+				</div>
+			) : null}
+			<p className="text-sm text-white/85">
+				<ViewerDate at={endedAt} format="time" />
 			</p>
 		</section>
 	);

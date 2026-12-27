@@ -16,18 +16,25 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
   archive's `sf2bots` and `sf-botslay`) on `slender_` maps; `unload_gamemodes.cfg` unloads them on every
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
-- Bosses: `game/tf/addons/sourcemod/configs/sf2` (236 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
-  Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs at the end of each `slender_` map.
+- Bosses: `game/tf/addons/sourcemod/configs/sf2` (237 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
+  Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs once on each `slender_` map: when a player types `rtv`, else 6 minutes before the map ends.
+  A map with a boss pack of its own keeps that pack, also when another one won the vote; the chat says so when its first round starts (#3035). Dr. Trager is in `core` too, so his ticket works on every map (#2435).
+- Fog: a map keeps its own, whatever theme or weather is on (New Year, Christmas week, a Weather Machine, `sm_theme`,
+  `sm_weather`). The plugin takes how far a boss sees a player, and a player a boss, from the end of the fog that
+  player has. Sky, light, colours and what falls still change (`Fog_MapKeeps` in `titan-seasonal/weather_fog.sp`).
 - The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
   `game/server/slender-files.txt` (313 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
   or attack (#1289); its materials and sounds stay on FastDL only.
-- Extension: CBaseNPC 1.15.4.130 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
+- Extension: CBaseNPC 1.15.4.130 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1` (a new
+  server's file has it). `sf2bots` and `sf-botslay` come from a running server: `game/server/NEW-SERVER.md`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
   boss profiles, about 4,500 that stock TF2 lacks) was on FastDL; profile entries for files that never
   existed were taken out. `scripts/game/sf2-profiles.test.ts` keeps the profile lists readable by the
   plugin (numbered 1..n, materials without extension). It also checks that a pack file is one boss and
-  that a boss's helpers (`companions`) are in its own pack or in `core`. Two materials that never existed
+  that a boss's helpers (`companions`) are in its own pack or in `core`. The profiles must have the layout of
+  plugin 1.8 (`attacks`, `animations` with `name`, sounds with `paths`): of the older 1.6 layout the plugin reads
+  no attack, animation or sound, without an error. `scripts/game/sf2-profile-keys.test.ts` checks the names. Two materials that never existed
   have a stand-in made by titan.tf (release `content-20261226-slender-materials`): Slowerno's hammer and a
   small part of Foxy. Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
@@ -84,12 +91,15 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 
 ### Boss packs
 
+Players see which bosses each pack has on the Game modes page of the docs. That table is made from the profiles by
+`bun run docs:gen` (`scripts/game/docs-gen-slender.ts`), and a test fails when it is old.
+
 | Bosses (`configs/sf2/profiles/packs`) | Made by |
 |---|---|
-| Grunt (`amnesia`, `classic`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Trypophobia | Glubbable |
-| Suitor (`amnesia`, `pack4`) | Glubbable, Trist |
+| Grunt (`amnesia`, `classic`), Simon (`classic`, `cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Trypophobia | Glubbable |
+| Suitor (`amnesia`, `classic`, `pack4`) | Glubbable, Trist |
 | Slendyclaws | Glubbable, Alphonse |
-| Villar (`hitnrun`, `fame`) | Glubbable, Alphonse |
+| Villar (`hitnrun`, `pack5`) | Glubbable, Alphonse |
 | Bunny Man, the Easter Bunny (`pack4`) | Glubbable; model rerigged by Alphonse |
 | Villager (`pack5`) | Lunar Republic Gaming; animated by LuigiMario |
 | Killing Floor 2 bosses (`killingfloor`, `pack1`, `pack10`), the boxing bosses (`boxingring`), Jaraxxus, The Insanity, Snatcher, Queen Vanessa, Chris Walker, Dr. Trager, The Rake, The Neighbor, Blood Golem | Mentrillum |
@@ -97,11 +107,11 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 | SCP-173, SCP-106, SCP-096 (`scp`, `statue`, `pack3`, `pack11`) | Mentrillum, Smokey |
 | Containment Breach SCP-049 and MTF guards (`cb_*`) | JasperLee93, Simply Delicious |
 | Frank Manera (`outlast`), the Mutant (Paranoia 2) | The Gaben |
-| Rage Sniper (`fame`, `pack20`, `boxingring`) | Mentrillum |
-| Tinky Winky, the Smileys (`pack24`), Shrek (`swamp`, `pack7`) | Astolfo Alter |
-| Paranoia (`classic`, `pack9`, `fame`) | Omi-Box, Astolfo Alter |
+| Rage Sniper (`pack20`, `boxingring`) | Mentrillum |
+| Tinky Winky, the Smileys (`pack22`, `pack24`), Shrek (`swamp`, `pack7`) | Astolfo Alter |
+| Paranoia (`classic`, `pack9`) | Omi-Box, Astolfo Alter |
 | Bill Cipher (`pack21`) | Lunar Republic Gaming, Nameless |
-| Cartoon Cat, Flesher, D0g, Horseless Headless Horsemann (`pack21`, `fame`), Bulldozer, Skulldozer, Handsome Jack (`pack17`), Team Killer, Lewis Pepper | Nameless |
+| Cartoon Cat, Flesher, D0g, Horseless Headless Horsemann (`pack21`), Bulldozer, Skulldozer, Handsome Jack (`pack17`), Team Killer, Lewis Pepper | Nameless |
 | Fiddlesticks, Sett, Jhin, Memphis Tennessee (`pack22`, `pack23`, `boxingring`) | Diviously |
 | Armless (`pack20`) | Mentrillum |
 

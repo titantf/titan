@@ -67,7 +67,7 @@ const form = (
 		...over,
 	});
 
-function setup(answer: TicketAnswer | Error) {
+function setup(answer: TicketAnswer | Error | Promise<TicketAnswer>) {
 	const asked: { discordId: string; input: TicketInput }[] = [];
 	const edits: { body: Record<string, unknown>; url: string }[] = [];
 	const logs: string[] = [];
@@ -167,6 +167,21 @@ describe("a sent form", () => {
 			await forms.drain();
 			expect(edits[0]?.body.content).toContain(words);
 		}
+	});
+
+	test("a bot that stops before the ticket is open points to the site, not to an endless wait", async () => {
+		const { edits, forms, handle } = setup(
+			new Promise<TicketAnswer>(() => undefined)
+		);
+		await handle(form("bug", { message: "Broken" }));
+		await forms.drain(10);
+		expect(edits).toHaveLength(1);
+		expect(edits[0]?.body.content).toBe(
+			"The bot is restarting. Check your tickets on the site before you send it again."
+		);
+		expect(JSON.stringify(edits[0]?.body.components)).toContain(
+			`${SITE}/tickets"`
+		);
 	});
 
 	test("an empty, foreign or unreadable form opens nothing", async () => {

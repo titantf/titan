@@ -100,6 +100,8 @@ export interface DownloadItemProps {
 	icon?: ReactNode;
 	/** More lines under `meta`, on the picture card only. */
 	lines?: string[];
+	/** After the name: something in it is new (#2999). */
+	mark?: ReactNode;
 	meta: string;
 	name: string;
 	/** Why the last run failed. */
@@ -152,7 +154,7 @@ function Face({ art, cover, icon }: Looks) {
 
 function Parts(props: DownloadItemProps) {
 	const { action, art, big, cover, description, hint, icon } = props;
-	const { lines = [], meta, name, note, view } = props;
+	const { lines = [], mark, meta, name, note, view } = props;
 	const state = props.state ?? IDLE;
 	const pictures = pictureCount(art);
 	const image = <Image art={art} cover={cover} icon={icon} />;
@@ -160,6 +162,7 @@ function Parts(props: DownloadItemProps) {
 	const title = (
 		<h3 className="dl-name" title={name}>
 			{name}
+			{mark}
 		</h3>
 	);
 	const fit = art?.fit ? "" : undefined;

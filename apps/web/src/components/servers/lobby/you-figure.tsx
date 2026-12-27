@@ -19,6 +19,7 @@ import {
 	lobbyModels,
 	stepClass,
 } from "./lobby-look";
+import "@/servers-list.css";
 
 /** The signed-in player as the lobby shows them. */
 export interface LobbyMe {

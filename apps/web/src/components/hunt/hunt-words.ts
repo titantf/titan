@@ -1,11 +1,15 @@
 // The words and the clock of The Hunt (#387), without any React.
 import type {
+	HuntCardPlace,
 	HuntCardView,
+	HuntClueKind,
 	HuntMine,
 	HuntNow,
 	HuntView,
 } from "@hype/contracts/hunt";
 import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
+
+import { ordinal } from "@/components/casino/format";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -56,6 +60,61 @@ export function nowTitle(hunt: HuntView): string {
 	return phase === "race" ? "All nine are found" : "The hunt is over";
 }
 
+/** The clues in the order they come. */
+const CLUE_ORDER: readonly HuntClueKind[] = ["mode", "map", "area"];
+
+export interface ClueStep {
+	kind: HuntClueKind;
+	state: "known" | "later" | "next";
+	/** The clue; null while it is still to come. */
+	text: string | null;
+}
+
+/**
+ * The clues to the card that is out as steps: the known ones, then what is
+ * still to come. Without a time for the next one there is nothing to come, and
+ * a kind that was not told is left out.
+ */
+export function clueSteps({
+	clues,
+	nextClueAt,
+}: Pick<HuntNow, "clues" | "nextClueAt">): ClueStep[] {
+	const known = new Map(clues.map(({ kind, text }) => [kind, text]));
+	const next = CLUE_ORDER.find((kind) => !known.has(kind));
+	return CLUE_ORDER.flatMap((kind): ClueStep[] => {
+		const text = known.get(kind);
+		if (text !== undefined) {
+			return [{ kind, state: "known", text }];
+		}
+		return nextClueAt
+			? [{ kind, state: kind === next ? "next" : "later", text: null }]
+			: [];
+	});
+}
+
+/** Where a card is while its holder does not have it in the inventory. */
+export const PLACE_WORDS: Record<
+	Exclude<HuntCardPlace, "inventory">,
+	string
+> = {
+	auction: "At auction",
+	bundle: "For sale in a bundle",
+	collection: "In their collection",
+	elsewhere: "In a game or on its way",
+	listing: "For sale",
+	wrapped: "Wrapped as a present",
+};
+
+/** "You are 2nd of 4". */
+export const standingLine = (place: number, players: number): string =>
+	place === 1 ? "You are ahead" : `You are ${ordinal(place)} of ${players}`;
+
+/** Why nobody is in the standings. */
+export const emptyStandings = (found: number): string =>
+	found === 0
+		? "Nobody has a card yet. The first one found leads."
+		: "No card is in an inventory right now, so nobody is ahead.";
+
 /** "You have 3 of 9 cards". */
 export const heldLine = (held: number, total: number): string =>
 	held === total
@@ -95,7 +154,8 @@ export function endWords(
 	mine: boolean
 ): { text: string; title: string } {
 	const { cards, winner, winnerCards } = hunt;
-	if (!(winner || mine)) {
+	// Cards without a player: the winner deleted their account.
+	if (!(winner || mine) && winnerCards === null) {
 		return {
 			text: "The time was up and nobody had a card. The prize waits for a later hunt.",
 			title: "Nobody won",

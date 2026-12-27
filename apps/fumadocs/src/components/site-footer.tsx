@@ -1,5 +1,6 @@
 import { linkTargetProps } from "@hype/contracts/own-site";
 
+import { guideAddress } from "@/lib/guide-address";
 import { siteHref } from "@/lib/shared";
 
 /*
@@ -67,7 +68,7 @@ export function SiteFooter({ className }: { className?: string }) {
 								<li key={link.href}>
 									<a
 										className={LINK}
-										href={link.href}
+										href={guideAddress(link.href)}
 										{...linkTargetProps(link.href)}
 									>
 										{link.title}

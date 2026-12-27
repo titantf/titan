@@ -13,7 +13,11 @@ export default async function OrdersPage({
 }) {
 	const { q = "" } = await searchParams;
 	return (
-		<RequireSignIn callbackURL="/orders" title="Orders">
+		<RequireSignIn
+			callbackURL="/orders"
+			description="Sign in with Steam to see your gem orders and their status."
+			title="Orders"
+		>
 			<OrdersView query={q} />
 		</RequireSignIn>
 	);

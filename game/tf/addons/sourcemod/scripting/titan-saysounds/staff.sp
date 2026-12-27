@@ -57,7 +57,7 @@ static Action Staff_SetBan(int client, int args, bool banned)
 	}
 	if (args < 1)
 	{
-		ReplyToCommand(client, "%sUsage: %s <player>", TITAN_CHAT_TAG, banned ? "sm_sound_ban" : "sm_sound_unban");
+		ReplyToCommand(client, "%sUsage: %s <player>", TITAN_TAG_PLAIN, banned ? "sm_sound_ban" : "sm_sound_unban");
 		return Plugin_Handled;
 	}
 	int targets[MAXPLAYERS];
@@ -75,7 +75,7 @@ static Action Staff_SetBan(int client, int args, bool banned)
 	}
 	if (count > 0)
 	{
-		ReplyToCommand(client, "%sSay sounds are %s for %s.", TITAN_CHAT_TAG, banned ? "off" : "on again", name);
+		ReplyToCommand(client, "%sSay sounds are %s for %s.", TITAN_TAG_PLAIN, banned ? "off" : "on again", name);
 	}
 	return Plugin_Handled;
 }
@@ -90,7 +90,7 @@ public Action Command_SoundReset(int client, int args)
 	{
 		Play_ResetCounts();
 		LogAction(client, -1, "\"%L\" gave everyone new say sounds", client);
-		ReplyToCommand(client, "%sEveryone has new say sounds for this round.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sEveryone has new say sounds for this round.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	int targets[MAXPLAYERS];
@@ -103,7 +103,7 @@ public Action Command_SoundReset(int client, int args)
 	}
 	if (count > 0)
 	{
-		ReplyToCommand(client, "%s%s has new say sounds for this round.", TITAN_CHAT_TAG, name);
+		ReplyToCommand(client, "%s%s has new say sounds for this round.", TITAN_TAG_PLAIN, name);
 	}
 	return Plugin_Handled;
 }

@@ -1,5 +1,6 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
+import { refreshPetBoards } from "../services/inventory/pets/leaderboard";
 import { saveRecentDays } from "../services/player-return/days";
 import { parseRetentionMode } from "../services/retention/switch";
 import { repairBotCounts } from "../services/stats/bot-count-repair";
@@ -10,10 +11,10 @@ import { refreshStatisticsSnapshot } from "../services/stats/statistics";
 import { defineJob, type Job } from "./types";
 
 /**
- * Regenerates the statistics page every night at 00:10 UTC, after the UTC
+ * Regenerates the statistics page every night at 00:14 UTC, after the UTC
  * day its buckets are keyed by has rolled over (legacy api/statistics.php ran at
  * midnight in Singapore). Upserts a single snapshot document, so re-runs
- * are harmless.
+ * are harmless. Heavy, so not in a minute that many other jobs share (#2032).
  */
 const statsSnapshot = defineJob({
 	name: "stats-snapshot",
@@ -23,7 +24,7 @@ const statsSnapshot = defineJob({
 		ctx.log("statistics snapshot refreshed", { durationMs: result.durationMs });
 		return result;
 	},
-	schedule: "10 0 * * *",
+	schedule: "14 0 * * *",
 	timeoutMs: 20 * 60_000,
 });
 
@@ -108,6 +109,24 @@ const richestBoard = defineJob({
 });
 
 /**
+ * The pet boards (#2592): reads every pet and the history of every pet item,
+ * at most once an hour, like the Richest board.
+ */
+const petsBoard = defineJob({
+	name: "pets-board",
+	async run(ctx) {
+		const result = await refreshPetBoards(new Date(), ctx.signal);
+		if (result.refreshed) {
+			ctx.log("pet boards worked out", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/15 * * * *",
+	timeoutMs: 15 * 60_000,
+});
+
+/**
  * How many players connected, got in, stayed and came back (#2091), counted
  * from play time that is deleted after 40 days. Each day is counted again
  * until its 7 days to come back are over; a count replaces the older one.
@@ -130,5 +149,6 @@ export const statsJobs: Job[] = [
 	statsRollup,
 	repairBotCountsJob,
 	richestBoard,
+	petsBoard,
 	playerReturn,
 ];

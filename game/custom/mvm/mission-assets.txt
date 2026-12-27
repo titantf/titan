@@ -160,6 +160,7 @@ materials/hud/leaderboard_class_demo_caber_nuke_giant.vmt	fastdl
 materials/hud/leaderboard_class_demo_caber_nys.vmt	core
 materials/hud/leaderboard_class_demo_caber_nys_bright.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_caber_nys_giant.vmt	mode-mvm
+materials/hud/leaderboard_class_demo_caber_ver3.vmt	core
 materials/hud/leaderboard_class_demo_cannon.vmt	core
 materials/hud/leaderboard_class_demo_cannon_giant.vmt	core
 materials/hud/leaderboard_class_demo_charger.vmt	core
@@ -201,6 +202,7 @@ materials/hud/leaderboard_class_demo_lochload.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_longcharge.vmt	core
 materials/hud/leaderboard_class_demo_loosecannon.vmt	core
 materials/hud/leaderboard_class_demo_loosecannon_giant.vmt	core
+materials/hud/leaderboard_class_demo_major_cluster.vmt	core
 materials/hud/leaderboard_class_demo_mortar.vmt	core
 materials/hud/leaderboard_class_demo_nine.vmt	core
 materials/hud/leaderboard_class_demo_nine_giant.vmt	core
@@ -1683,6 +1685,7 @@ materials/hud/leaderboard_class_soldier_reaper_ow.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_reimu.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_risingsun_nys.vmt	map
 materials/hud/leaderboard_class_soldier_robot.vmt	core
+materials/hud/leaderboard_class_soldier_rocket_lancer.vmt	map
 materials/hud/leaderboard_class_soldier_rocketrain.vmt	core
 materials/hud/leaderboard_class_soldier_rocketrain_explosive.vmt	fastdl
 materials/hud/leaderboard_class_soldier_rocketrain_giant.vmt	core
@@ -2042,6 +2045,7 @@ models/weapons/c_models/c_bat.mdl	stock
 models/weapons/c_models/c_bottle/c_bottle.mdl	stock
 models/weapons/c_models/c_bread/c_bread_baguette.mdl	stock
 models/weapons/c_models/c_bread/c_bread_cornbread.mdl	stock
+models/weapons/c_models/c_caber/c_caber.mdl	stock
 models/weapons/c_models/c_cratesmasher/c_cratesmasher_1.mdl	mode-mvm
 models/weapons/c_models/c_energy_drink/c_energy_drink.mdl	stock
 models/weapons/c_models/c_flaregun_pyro/c_flaregun_pyro.mdl	stock
@@ -2077,6 +2081,7 @@ models/weapons/w_models/w_grenade_potato.mdl	map
 models/weapons/w_models/w_rocket.mdl	stock
 models/weapons/w_models/w_rocket_airstrike/w_rocket_airstrike.mdl	stock
 models/weapons/w_models/w_stickybomb.mdl	stock
+models/weapons/w_models/w_stickybomb3.mdl	stock
 models/weapons/w_models/w_stickybomb_d.mdl	stock
 models/weapons/w_smg1.mdl	stock
 models/workshop/player/items/all_class/canteen_crasher_bronze/canteen_crasher_bronze_scout.mdl	stock

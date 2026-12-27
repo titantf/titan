@@ -46,7 +46,7 @@ are relative to the run):
 | casino | coinflips settled/open/cancelled, a drawn Super Jackpot + live pot, a drawn lottery + current week, Break the Safe attempts, giveaways running/ended |
 | servers | 7 game servers (5 live via plugin heartbeats on `POST /api/game/v1/heartbeat`, 2 offline), Game API trust tiers (4 official, 3 community), connects/disconnects/playtime on the legacy alias (official servers only), seed call, version, in-game news, commands, maps, map requests, favourites |
 | game | Game API v1 on two servers (MvM #1 official, Dodgeball US community): `ping` + `bootstrap` with a stable install id, one `events:batch` each (`session.start` per player in the heartbeat list, their `counters.delta` — playtime/stats —, and a player who already left: `session.start` → `session.end`), the corroborating heartbeat and a `players:revs` poll. `/admin/servers/game-api` shows the installs, open sessions and events |
-| chat | emotes (+favourites), global chat, LFG parties, couples + proposals |
+| chat | emotes (+favourites), global chat, couples + proposals |
 | forum | 6 categories, 18 threads (pinned, locked, 3 polls with votes), comments with replies, likes, emote reactions, subscriptions |
 | social | blog posts (+ hidden draft), patch notes, activity posts with comments/likes, profile wall comments |
 | progression | quests (+ progress), contracts with task templates + rewards (restocked, so the Contracts tab has offers), 3 battle pass campaigns (live/ended/upcoming) with rewards + levels, dailies claimed, challenge sets/challenges (public + event code `TANKS2026`), community challenge weeks |
@@ -121,7 +121,7 @@ Chromium: `/opt/pw-browsers/chromium` when present (or `E2E_CHROMIUM`),
 otherwise Playwright's own (`bunx playwright install chromium` in CI).
 After a run: `rm -rf apps/web/.next apps/server/dist` to reclaim disk.
 
-CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script in five parallel
+CI (`.github/workflows/ci-full.yml`, job `e2e`) runs the same script in five parallel
 parts: `journeys-1` and `journeys-2` (each half of `flows` and `a11y`, the second also
 `webperf`) and one part per crawl (`crawl-signed-out-light-1440`, `crawl-user-dark-390`,
 `crawl-admin-light-1440`: every page for three role/theme/viewport combinations). Each
@@ -192,6 +192,7 @@ Layout (`apps/web/e2e`):
   screenshots. It switches the rule on for the whole site, so it
   runs alone and is no part of a full run.
 - `polar/polar.spec.ts` (CI only, `polar-sandbox.yml`): Titan+ by card on Polar's sandbox. `push-proof.yml` (by hand): real notifications (#1532). `trade-trust/trade-trust.spec.ts` (`e2e-one.yml`, suite `trade-trust`): trade ratings, reports and trade bans as two players and staff, with screenshots. `auto-slot/auto-slot.spec.ts` (`e2e-one.yml`, suite `auto-slot`): the collection book's Auto slot from the choices to the result after a reload, on a desktop and a phone, with screenshots. `social-proof/*.spec.ts` (`e2e-one.yml`, suite `social-proof`): edit history (#908), party invites (#494), nested forum replies (#224), the Contributor badge with GitHub shown and hidden (#489), and reposts and quote posts on the home, guild and profile feeds (#789), the same way. `new-marks/*.spec.ts` (suite `new-marks`): the "!" marks of every section (#1869), the same way. `pets/pets.spec.ts` (suite `pets`): pets (#1608) from buying an egg to a sale as two staff with two-step sign-in, each step clicked twice and sent again, and what a player sees, the same way.
+- `touch/*.spec.ts` (`E2E_TOUCH=1`, suite `touch`): an iPad mini in WebKit (#2888). In a simulator: `ipad.yml`.
 - `in-game/in-game.spec.ts` (project and `e2e-one.yml` suite `in-game`): a player
   signed in from the game opens every menu page, takes an everyday action, and
   gets "Continue with Steam" where it is needed, with screenshots. A new page
@@ -201,7 +202,7 @@ Layout (`apps/web/e2e`):
   link (site and admin shells), labelled balances (account menu at phone
   width), dailies (Claim only on manual tasks), no raw activity type keys on
   Home, the first profile tab reachable at 390 px, inline form validation
-  (ticket, thread, LFG: `aria-invalid`, focus, enabled submit), coinflip lobby
+  (ticket, thread: `aria-invalid`, focus, enabled submit), coinflip lobby
   counts and the server `<h1>`.
 - `a11y/*.spec.ts` (project `a11y`, `bun run test:e2e:a11y`; CI `e2e`
   job) — accessibility regressions: light-theme focus rings ≥ 3:1 (shared
@@ -293,7 +294,7 @@ bun run test:e2e:extension     # apps/extension/e2e: wxt build --mode developmen
   and signed in, the badge poll backing off after a 401 and returning to once
   a minute, and that a service-worker restart keeps the alarm schedule.
 
-CI: `desktop-check.yml` job `ui-e2e` (called by `suites.yml` and `desktop.yml`), `ci.yml` job `extension-e2e`. Outputs
+CI: `desktop-check.yml` job `ui-e2e` (called by `suites.yml` and `desktop.yml`), `ci-full.yml` job `extension-e2e`. Outputs
 (`test-results`, `playwright-report`, `.output`) are gitignored.
 
 ## 5. Game API protocol probe — `bun run test:probe:game`
@@ -321,7 +322,7 @@ The server log goes to `$PROBE_LOG_DIR/game-probe-server-<port>.log`
 (default `/tmp`). The same contract rules are pinned in-process by
 `apps/server/src/services/game/core/contract-hardening.test.ts` and
 `apps/server/src/routes/game/docs-routes.test.ts` (part of `bun run test`).
-CI: `ci.yml` job `game-probe` (short mode; uploads the report and server log
+CI: `ci-full.yml` job `game-probe` (short mode; uploads the report and server log
 on failure).
 
 ## 6. Fault injection — `bun run test:chaos`
@@ -353,7 +354,7 @@ set. Every fail point is scoped to the suite's own `appName`. Under plain
 failure. Unknown commits give up after 0.5 s in the suite
 (`setDefaultCommitBudget`) instead of the production 12 s.
 
-CI: `ci.yml` job `chaos` (a mongo container with test commands, ~1 min).
+CI: `ci-full.yml` job `chaos` (a mongo container with test commands, ~1 min).
 
 ## 7. Ops runtime checks — `test:ops:*`, `smoke:prod`
 
@@ -377,9 +378,6 @@ API/web/docs images and runs them like the compose example (API read-only as
 uid 10001 with the `sync-indexes` one-shot until `/readyz` is 200, web with
 maintenance on and off, docs). `bun run test:e2e` ends with `smoke:prod`
 against its own build, so the production smoke keeps working.
-`packages/migrate/test/freeze.test.ts` replays the cutover freeze (REVOKE +
-KILL CONNECTION) against MariaDB when `FREEZE_TEST_ROOT_SOCKET` (local root
-socket) or `FREEZE_TEST_ROOT_PASSWORD` (migrate.yml) is set.
 
 
 ## 8. Authorization harness — `bun run test:authz`
@@ -461,8 +459,7 @@ and drops it. CI: the `test` job, step "Query plans".
 
 ## 11. Test databases — `@hype/db/testing`, `bun run test:db:sweep`
 
-Every MongoDB-backed suite (`apps/server`, `packages/db`, `packages/auth`,
-`packages/migrate`) names its database with `testDatabaseUrl("<scope>")` →
+Every MongoDB-backed suite (`apps/server`, `packages/db`, `packages/auth`) names its database with `testDatabaseUrl("<scope>")` →
 `hype_test_<scope>_p<pid>`: per process, so two checkouts on one mongod,
 `bun test --parallel` workers (one process each) and turbo's concurrent
 package tasks never drop each other's data.
@@ -472,10 +469,13 @@ package tasks never drop each other's data.
   `hype_test_server_p<pid>`. Under `--isolate` every file of the run reuses
   it: importing the app (`src/services.ts`) or calling `resetTestDatabase()`
   deletes the documents and ensures the indexes of every model whose
-  collection changed since the last reset (the first file builds them all, a
-  few seconds) — awaited, so no write races a background index build. Never `dropDatabase()` it (the hygiene check
+  collection changed since the last reset (the first file builds them all, a few seconds), awaited. Never `dropDatabase()` it (the hygiene check
   refuses): only suites that tamper with indexes or the profiler (query
   plans, critical indexes, text search…) use their own scope and drop it.
+- **CI loads the app once per shard** (`bun run --cwd apps/server test:shared`): database, environment, request limits, spies
+  and clock are put back between files (`src/testing/shared-process.ts`), state inside a module is not, nor are the settings in
+  `src/testing/shared-settings.ts`. A file that fails runs again with `--isolate`, and only that run counts. The slow files are
+  spread over the shards by their seconds (`SLOW` in `src/scripts/test-shared.ts`). A full CI run keeps every file on its own.
 - **No background index builds in tests.** `createDb` under
   `NODE_ENV=test` and the server preload turn mongoose's autoIndex and
   autoCreate off; a build still running after `afterAll` used to recreate

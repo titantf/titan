@@ -67,6 +67,7 @@ export interface AuthorSummary extends PlayerMarkFields {
 	plus: boolean;
 	/** Rebirths so far; no name shows them (#1916). Absent without one. */
 	rebirths?: number;
+	/** As others see it: "user" for undercover staff (#1242). Never for a permission. */
 	role: Role;
 	steamId: string;
 	/** Name tags of the active loadout preset (null when none is worn). */
@@ -102,12 +103,12 @@ export function toAuthorSummary(
 	roleRaw: string | null | undefined,
 	fallback?: { name?: string; image?: string | null }
 ): AuthorSummary {
-	const role = highestRole(roleRaw);
+	const role = highestRole(profile.settings?.undercover ? null : roleRaw);
 	// Author cards: a paid Titan+ only, staff are not Plus (core/badges).
 	const plus = isPlusActive(profile.plusUntil);
 	return {
 		avatar: profile.avatar || fallback?.image || "",
-		badge: badgeFor(profile.settings?.undercover ? null : role, plus),
+		badge: badgeFor(role, plus),
 		birthday: isBirthdayToday(profile),
 		flair: flairRefOf(profile),
 		id: String(profile.userId),
@@ -177,7 +178,7 @@ export async function loadAuthors(
 				nameColor: card.nameColor,
 				plus: card.plus,
 				rebirths: card.rebirths,
-				role: card.role,
+				role: card.undercover ? "user" : card.role,
 				steamId: card.steamId,
 				tags: card.tags,
 				title: card.title,

@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/pets/care";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
+import { sortBy } from "../../commerce/sort";
 import { toItemDefView } from "../catalog";
 import type { ClientSession, Id, StoreItemDoc } from "../items";
 import { NOT_WRAPPED } from "../wrapped";
@@ -59,7 +60,7 @@ export async function foodItems(
 
 /**
  * The eggs "Hatch N" uses next: the oldest `count`, of one kind with `itemId`.
- * Wrapped ones are left out.
+ * Favourites come last (#3007), wrapped ones are left out.
  */
 export async function nextEggIds(
 	userId: Id,
@@ -72,7 +73,7 @@ export async function nextEggIds(
 		{ itemId: { $in: kinds.map((item) => item._id) }, userId, ...NOT_WRAPPED },
 		{ _id: 1 }
 	)
-		.sort({ _id: 1 })
+		.sort(sortBy(["favourite", 1], ["_id", 1]))
 		.limit(count)
 		.lean();
 	return rows.map((row) => String(row._id));

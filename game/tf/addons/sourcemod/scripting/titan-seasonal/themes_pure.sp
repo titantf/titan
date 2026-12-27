@@ -329,6 +329,15 @@ bool Theme_HasFog(ThemeId theme)
 	return look.fogDensity > 0.0;
 }
 
+/**
+ * A Slender map keeps its own fog, whatever the theme or the weather is: Slender Fortress reads how far a boss
+ * sees a player, and a player a boss, from the end of that player's fog. By name, as slender_.cfg starts the mode.
+ */
+bool Theme_KeepsMapFog(const char[] map)
+{
+	return StrContains(map, "slender_", false) == 0;
+}
+
 /** The names of the colour files of a theme. Returns how many. */
 int Theme_ColorFiles(ThemeId theme, char files[THEME_COLOR_MOST][16])
 {

@@ -123,7 +123,13 @@ export function ChannelListPane({
 	const channels = useChatChannels(q);
 	// A phone hides the list behind an open conversation: no stream then.
 	const root = useRef<HTMLDivElement>(null);
-	const live = useLiveLast(useRendered(root));
+	// The stream goes on from where the list was read, so it waits for the first
+	// list: opened before it, the stream would have it read again (#2535).
+	const loaded = !channels.isPending;
+	const live = useLiveLast(
+		useRendered(root) && loaded,
+		channels.data?.live ?? null
+	);
 	const all = useMemo(
 		() => withLasts(channels.data?.channels ?? [], live.lasts),
 		[channels.data, live.lasts]
@@ -135,7 +141,7 @@ export function ChannelListPane({
 	const shown = filterChannels(all, filter);
 	const { players, scroller } = useStartAtPlayers(
 		playersFirst,
-		!channels.isPending,
+		loaded,
 		activePlayer === null && activeChat === null
 	);
 

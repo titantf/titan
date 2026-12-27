@@ -203,9 +203,13 @@ static WeatherType Weather_Wanted()
 	return Weather_SnowWanted() > 0 ? Weather_Snow : Weather_None;
 }
 
-/** The look whose fog this map should have: a theme's comes before the Christmas one (or none, for a theme without fog); rain, and snow at another time of year, have none. */
+/** The look whose fog this map should have, none on a Slender map: a theme's comes before the Christmas one (or none, for a theme without fog); rain, and snow at another time of year, have none. */
 static WeatherType Weather_FogWanted()
 {
+	if (Fog_MapKeeps())
+	{
+		return Weather_None;
+	}
 	bool hand = Weather_ByHand();
 	bool rain = hand && s_eWeatherOverride == Weather_Rain;
 	if (!hand || s_bMapWeather || rain || s_eWeatherOverride == Weather_Snow)
@@ -316,11 +320,11 @@ static WeatherType Weather_ItemLook()
 	return Weather_None;
 }
 
-/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own, none set by an admin, and neither Christmas week nor New Year. */
+/** A Weather Machine may set `look` now: an allowed look (on a Slender map only snow, the others are fog), not on yet, no weather of the map's own, none set by an admin, and neither Christmas week nor New Year. */
 static bool Weather_ItemCan(WeatherType look)
 {
 	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn() && ThemeDate_Now() == ThemeDate_None
-		&& (look != Weather_Snow || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()));
+		&& (look == Weather_Snow ? Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()) : !Fog_MapKeeps());
 }
 
 /** Nobody set the weather of this map, so a Weather Machine's theme shows its fog; `snows`: and its snow can fall. */
@@ -458,6 +462,11 @@ public Action Command_Weather(int client, int args)
 	if (ThemeDate_Text(dates, sizeof(dates), "") == ThemeDate_NewYear)
 	{
 		Seasonal_Reply(client, "%s, with Twilight on every server. Your weather shows after it, if this map still runs.", dates);
+		return Plugin_Handled;
+	}
+	if (Weather_Wanted() >= Weather_Ash && Fog_MapKeeps())
+	{
+		Seasonal_Reply(client, "Ash, fog and storm are fog, and a Slender map keeps its own: the bosses see as far as the fog lets them.");
 		return Plugin_Handled;
 	}
 	if (Weather_Current() != Weather_Wanted())

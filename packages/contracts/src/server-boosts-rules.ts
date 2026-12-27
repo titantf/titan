@@ -94,6 +94,8 @@ export interface ServerBoostList {
 export interface BoostServer {
 	id: string;
 	name: string;
+	/** Nobody can play on it, or get its extra XP, while this is false. */
+	online: boolean;
 	/** A region id, "HK". */
 	region: string;
 }
@@ -114,6 +116,6 @@ export interface MyServerBoosts {
 	boosts: MyServerBoost[];
 	/** Titan+ is active. Without it the boosts sleep. */
 	plus: boolean;
-	/** Servers a boost can go on, by name. */
+	/** Servers a boost can go on: those that are online first, then by name. */
 	servers: BoostServer[];
 }

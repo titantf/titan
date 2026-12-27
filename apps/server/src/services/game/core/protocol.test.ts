@@ -160,6 +160,37 @@ describe("presence", () => {
 		expect(p?.endedAt?.getTime()).toBe(row.occurredAt * 1000);
 	});
 
+	test("a server that went offline takes the player's 'Playing on' with it, a newer join keeps it", async () => {
+		const sim = await createSimServer(app);
+		const sessions = [sim.connect(A, "Alice"), sim.connect(B, "Bob")];
+		await sim.flush();
+		const playing = async (steamId: string) => {
+			const profile = await ProfileModel.findOne({ steamId }).lean();
+			return Boolean(profile?.serverIp && profile.status);
+		};
+		expect([await playing(A), await playing(B)]).toEqual([true, true]);
+		// They joined 20 minutes ago (an event may not predate the new install).
+		await ProfileModel.updateMany(
+			{ steamId: { $in: [A, B] } },
+			{ $set: { lastPlayedAt: new Date(Date.now() - 20 * 60_000) } }
+		);
+		// The server crashes: no session.end, no heartbeat for 11 minutes.
+		const lastSeenAt = new Date(Date.now() - 11 * 60_000);
+		await GamePresenceModel.updateMany(
+			{ sessionId: { $in: sessions } },
+			{ $set: { lastSeenAt } }
+		);
+		// Bob is on a server again since; the sweep read his old session before.
+		await ProfileModel.updateOne(
+			{ steamId: B },
+			{ $set: { lastPlayedAt: new Date() } }
+		);
+		expect(await sweepPresence()).toBe(2);
+		expect([await playing(A), await playing(B)]).toEqual([false, true]);
+		const alice = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(alice?.lastPlayedAt?.getTime()).toBe(lastSeenAt.getTime());
+	});
+
 	test("corroboration: more sessions than heartbeat players + 2 are retried until the heartbeat confirms them", async () => {
 		const sim = await createSimServer(app);
 		for (const id of [A, B]) {

@@ -1187,6 +1187,9 @@ Result:
     "quality": {
       "type": "string"
     },
+    "robot": {
+      "type": "string"
+    },
     "slot": {
       "type": "integer",
       "minimum": 0,
@@ -1384,6 +1387,11 @@ Payload:
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
         },
         "scale": {
           "type": "number",

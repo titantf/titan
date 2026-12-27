@@ -97,7 +97,8 @@ export function EggsResult({
 }) {
 	const { finish, phase } = useHatching({
 		rarity: job.best?.pet?.rarity,
-		seen: job.seen,
+		// One that hatched by itself (#2281) needs no animation any more.
+		seen: job.seen || job.auto,
 		unusual: Boolean(job.best?.unusual),
 	});
 	const markSeen = useMarkSeen();

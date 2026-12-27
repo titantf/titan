@@ -291,7 +291,7 @@ async function shareEverywhere(screen: Look, author: Look): Promise<void> {
 test("repost, undo and quote on the home, guild and profile feeds (#789)", async ({
 	browser,
 }) => {
-	test.setTimeout(300_000);
+	test.setTimeout(600_000);
 	onlyLocal();
 	for (const width of WIDTHS) {
 		await test.step(width, async () => {

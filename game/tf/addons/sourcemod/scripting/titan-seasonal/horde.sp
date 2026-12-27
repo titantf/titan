@@ -99,11 +99,19 @@ public Action Timer_SaveHordePosition(Handle timer)
 
 public Action Command_SpawnHorde(int client, int args)
 {
-	if (client > 0)
+	if (client == 0)
 	{
-		GetClientAbsOrigin(client, g_flHordePos);
-		Horde_Start(true);
+		Seasonal_Reply(client, "This command can only be run by players.");
+		return Plugin_Handled;
 	}
+	if (Seasonal_NoSpawnMode())
+	{
+		Seasonal_Reply(client, "A zombie horde cannot come in this mode.");
+		return Plugin_Handled;
+	}
+	GetClientAbsOrigin(client, g_flHordePos);
+	Horde_Start(true);
+	LogAction(client, -1, "\"%L\" spawned a zombie horde", client);
 	return Plugin_Handled;
 }
 

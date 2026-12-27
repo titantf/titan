@@ -67,7 +67,7 @@ const limitText = (offer: SupplyAdminOffer): string => {
 };
 
 const STATE_TONE: Record<SupplyOfferState, string> = {
-	ended: "bg-tint-strong text-muted-foreground",
+	ended: "bg-tint text-muted-foreground",
 	live: "bg-success/15 text-success",
 	scheduled: "bg-brand/15 text-brand-text",
 	sold_out: "bg-warning/15 text-warning",
@@ -95,7 +95,12 @@ function OfferActions({
 	return (
 		<div className="flex flex-wrap items-center gap-1.5">
 			{mayChange ? (
-				<Button onClick={onEdit} size="sm" variant="outline">
+				<Button
+					aria-label={`Edit ${offer.title}`}
+					onClick={onEdit}
+					size="sm"
+					variant="outline"
+				>
 					Edit
 				</Button>
 			) : (
@@ -103,11 +108,21 @@ function OfferActions({
 					Root edits this offer
 				</span>
 			)}
-			<Button onClick={onBuyers} size="sm" variant="outline">
+			<Button
+				aria-label={`Buyers of ${offer.title}`}
+				onClick={onBuyers}
+				size="sm"
+				variant="outline"
+			>
 				Buyers
 			</Button>
 			{mayChange && offer.stock ? (
-				<Button onClick={onRestock} size="sm" variant="outline">
+				<Button
+					aria-label={`Restock ${offer.title}`}
+					onClick={onRestock}
+					size="sm"
+					variant="outline"
+				>
 					Restock
 				</Button>
 			) : null}
@@ -118,7 +133,14 @@ function OfferActions({
 					destructive
 					onConfirm={onEnd}
 					title={`End ${offer.title} now?`}
-					trigger={<Button busy={busy} size="sm" variant="destructive" />}
+					trigger={
+						<Button
+							aria-label={`End now: ${offer.title}`}
+							busy={busy}
+							size="sm"
+							variant="destructive"
+						/>
+					}
 				>
 					End now
 				</ReasonDialog>

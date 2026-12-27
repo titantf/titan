@@ -10,7 +10,8 @@ export const gifConfigQuery = {
 	staleTime: 300_000,
 } as const;
 
-const GIF_FILE_RE = /\.gif(?:[?#]|$)/i;
+/** `.gif.webp` is the site's own smaller copy of a GIF, which moves too. */
+const GIF_FILE_RE = /\.gif(?:\.webp)?(?:[?#]|$)/i;
 
 /**
  * True for a picture that plays by itself: a .gif file, or anything from the

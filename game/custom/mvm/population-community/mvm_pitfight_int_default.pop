@@ -495,7 +495,7 @@ WaveSchedule
 			{
 				Class Demoman
 				Skill Normal
-				Name "Soldier"
+				Name "Demoman"
 				BehaviorModifiers push			// having these will cause bots to run towards gates
 				Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 			}

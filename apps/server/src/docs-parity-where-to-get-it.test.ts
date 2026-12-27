@@ -31,6 +31,7 @@ import {
 	FRAGMENT_CARD_RARITY,
 	FRAGMENT_CONSUMABLE_ODDS,
 	FRAGMENT_ROLLS,
+	MVM_RECORD_REWARDS,
 	TEAM_CONTRACT_REWARDS,
 	WEEKLY_REWARD_TIERS,
 } from "@hype/game-contract";
@@ -223,6 +224,30 @@ describe("where to get it: chests, sets and seeds", () => {
 		expect(chanceOf("Supply fragment", way)).toBe(
 			`Always ${fragments[0]}, ${fragments[1]} or ${fragments[2]} Supply Drop Fragments`
 		);
+	});
+
+	test("the chests of MvM missions", () => {
+		const { map, stars, weekly, wr } = MVM_RECORD_REWARDS;
+		const given = new Set<string>([
+			...Object.values(stars),
+			map.chest,
+			wr.chest,
+			...weekly.places.map(({ chest }) => chest),
+		]);
+		expect([...given].toSorted()).toEqual([
+			"Common",
+			"Epic",
+			"Legendary",
+			"Rare",
+			"Uncommon",
+		]);
+		const link =
+			"[MvM record rewards](/docs/getting-started/levels#mvm-record-rewards)";
+		expect(chanceOf("Chest", "ranked MvM mission")).toBe(
+			`Always, Common to Legendary. See ${link}`
+		);
+		const chests = doc("economy/chests.mdx").replaceAll(SPACES, " ");
+		expect(chests).toContain(`from Common to Legendary (${link})`);
 	});
 
 	test("what an opened chest gives", () => {

@@ -10,20 +10,20 @@
 			translate: 0 calc(100% + var(--depth));
 		}
 	}
+	/* Not faded in: a figure hangs in its beam until it drops. A picture that
+	   starts unseen counts as the page's main content only when it is painted
+	   again, which was after 11 s on a slow phone. */
 	@keyframes podium-drop {
 		0% {
-			opacity: 0;
 			translate: 0 -3rem;
 		}
 		55% {
-			opacity: 1;
 			translate: 0 0.25rem;
 		}
 		78% {
 			translate: 0 -0.2rem;
 		}
 		100% {
-			opacity: 1;
 			translate: 0 0;
 		}
 	}

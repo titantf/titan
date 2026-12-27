@@ -115,6 +115,12 @@ const ROBOTS: readonly (readonly [TfClass | "tank", number])[] = [
 	["tank", 1],
 ];
 
+/** The light tile the game puts behind each robot: the icons are dark. */
+const TILE: CSSProperties = {
+	background: TAN_LIGHT,
+	borderRadius: "calc(var(--u) * 2.5)",
+};
+
 /**
  * The wave status: the brown panel, "WAVE 1 / 6" (TF_PVE_WaveCount), the
  * progress bar in its tan frame, and the robots to come under it, which the
@@ -145,8 +151,15 @@ function Wave({ ctx }: ArtProps) {
 			</span>
 			{ROBOTS.map(([robot, count], index) => (
 				<span key={robot}>
-					<span style={at(first + index * 25 + 5, 34, 15, 15)}>
-						<Picture name={`leaderboard/${robot}`} />
+					<span
+						style={{
+							...at(first + index * 25 + 4.5, 33, 16, 16),
+							...TILE,
+						}}
+					>
+						<span style={at(1, 1, 14, 14)}>
+							<Picture name={`leaderboard/${robot}`} />
+						</span>
 					</span>
 					<Caption
 						align="center"

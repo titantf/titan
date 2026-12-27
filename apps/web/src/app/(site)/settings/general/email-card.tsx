@@ -19,6 +19,7 @@ import {
 	errorMessage,
 	SETTINGS_QUERY_KEY,
 } from "@/components/core/use-settings";
+import { NewBadge } from "@/components/site/new-badge";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -221,9 +222,10 @@ export function EmailCard() {
 				: null}
 			{data.verified ? (
 				<>
-					<div className="space-y-0.5 pt-4">
+					<div className="scroll-mt-20 space-y-0.5 pt-4" id="email-types">
 						<p className="font-medium text-sm">
 							{t("Email by notification type")}
+							<NewBadge anchor="email-types" className="ml-2 align-middle" />
 						</p>
 						<p className="text-muted-foreground text-sm">
 							{t(

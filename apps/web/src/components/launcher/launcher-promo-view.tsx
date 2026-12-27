@@ -67,6 +67,7 @@ export function LauncherPromoView({
 						<ActionRoom />
 					)
 				}
+				first
 			/>
 			<div
 				className={cn(

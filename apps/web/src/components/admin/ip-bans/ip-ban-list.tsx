@@ -30,6 +30,7 @@ import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -134,7 +135,7 @@ export function IpBanList({
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
-				<ul className="grid gap-3">
+				<ul className="grid grid-cols-1 gap-3">
 					{items.map((row) => (
 						<li key={row.id}>
 							<IpBanCard
@@ -147,18 +148,12 @@ export function IpBanList({
 					))}
 				</ul>
 			</QueryState>
-			{query.hasNextPage ? (
-				<div className="flex justify-center">
-					<Button
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={items.length}
+				noun="IP bans"
+				query={query}
+				skeletonClassName="h-28 rounded-xl"
+			/>
 		</div>
 	);
 }
@@ -252,7 +247,14 @@ function LiftButton({ row }: { row: IpBanRow }) {
 			}
 			onConfirm={(reason) => lift.mutate({ reason })}
 			title="Lift this IP ban?"
-			trigger={<Button busy={lift.isPending} size="sm" variant="secondary" />}
+			trigger={
+				<Button
+					busy={lift.isPending}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					size="sm"
+					variant="secondary"
+				/>
+			}
 		>
 			Lift
 		</ReasonDialog>

@@ -15,6 +15,7 @@ from plugin_github_fake import FAKE_GH, Stub, TitanZip, sha  # noqa: E402
 spec = importlib.util.spec_from_file_location("plugin_pull", os.path.join(HERE, "plugin-pull.py"))
 pull = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pull)
+pull.pause.held = lambda: None  # these tests also run on New Year's Eve (plugin_pause_test.py has the pause)
 REPO, NAME = "Teleport-on-Kill", "teleport-on-kill.smx"
 BUNDLE = "manifest.sigstore.json"
 
@@ -111,16 +112,17 @@ class GithubTest(TitanZip, unittest.TestCase):
         self.assertIn("0 changed, 2 unchanged", self.run_pull("updates on\ntitan stable\n")[1])
 
     def test_disabled_copy_rolls_back_in_place(self):
-        os.makedirs(os.path.join(self.plugins, "disabled", "slender"))
-        names = ("disabled/tf2x10.smx", "disabled/slender/sf2.smx", "disabled/rtd.smx", "rtd.smx")  # rtd: both folders (#1813)
+        for mode in ("slender", "randomizer"):
+            os.makedirs(os.path.join(self.plugins, "disabled", mode))
+        names = ("disabled/tf2x10.smx", "disabled/slender/sf2.smx", "disabled/randomizer/randomizer.smx", "disabled/rtd.smx", "rtd.smx")  # rtd: both folders (#1813)
         for name in names:
             self.write(name, b"old " + name.encode())
-        self.release("titan", "plugins-v3.1.0.2", {n: b"new " + n.encode() for n in ("tf2x10.smx", "sf2.smx", "rtd.smx")})
+        self.release("titan", "plugins-v3.1.0.2", {n: b"new " + n.encode() for n in ("tf2x10.smx", "sf2.smx", "randomizer.smx", "rtd.smx")})
         self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
         self.assertEqual([self.read(n) for n in names], [b"new " + os.path.basename(n).encode() for n in names])
         self.assertFalse(os.path.exists(os.path.join(self.plugins, "tf2x10.smx")))
         self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], [self.read(n) for n in names]), (0, [b"old " + n.encode() for n in names]))
-        self.assertEqual(sorted(os.listdir(os.path.join(self.plugins, "disabled"))), ["rtd.smx", "slender", "tf2x10.smx"])
+        self.assertEqual(sorted(os.listdir(os.path.join(self.plugins, "disabled"))), ["randomizer", "rtd.smx", "slender", "tf2x10.smx"])
 
     def test_off_is_the_default(self):
         self.release(REPO, "v1.0.2", {NAME: b"new"})
@@ -421,6 +423,16 @@ class GithubTest(TitanZip, unittest.TestCase):
         self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
         self.assertEqual((self.read("titan-store.smx"), self.sm(en)), (b"store 2", b"en 2"), "both go back together")
 
+    def test_titan_replaces_the_texts_of_slender_fortress(self):
+        sf2, deep = "translations/sf2.phrases.txt", "translations/de/sf2.phrases.txt"
+        self.write("titan-store.smx", b"old store")
+        self.sm(sf2, b"old texts")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-store.smx": b"store 2"}, {sf2: b"new texts", deep: b"not ours"})
+        code, out = self.run_pull("updates on\ntitan stable\n")
+        self.assertEqual((code, self.sm(sf2), self.sm(deep)), (0, b"new texts", None), out)
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read("titan-store.smx"), self.sm(sf2)), (b"old store", b"old texts"), "both go back together")
+
     def test_a_titan_release_without_its_phrase_files_is_not_taken(self):
         self.write("titan-store.smx", b"old store")
         self.release("titan", "plugins-v3.1.0.2", {"titan-store.smx": b"new store"}, change=lambda m: m["files"].append(
@@ -428,30 +440,6 @@ class GithubTest(TitanZip, unittest.TestCase):
         code, out = self.run_pull("updates on\ntitan stable\n")
         self.assertEqual((code, self.read("titan-store.smx")), (1, b"old store"), out)
         self.assertIn("no zip to take the phrase files", out)
-
-    def test_titan_brings_the_mvm_goal_files_where_the_folder_is(self):
-        one, two, other = "configs/mvm-challenges/mvm_ma_ep1.cfg", "configs/mvm-challenges/mvm_ma_ep2.cfg", "configs/other.cfg"
-        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {one: b"new", two: b"added", other: b"x"})
-        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one)), (0, None), "not an MvM server")
-        self.sm(one, b"old goals")
-        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one), self.sm(two), self.sm(other)),
-                         (0, b"new", b"added", None))
-        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
-        self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(one)), (0, b"old goals"))
-
-    def test_titan_brings_the_lists_its_plugins_read(self):
-        pets, sounds, mode = "configs/pets.cfg", "configs/titan/precache.default.txt", "configs/titan/modes/vsh.ini"
-        key, x1000 = "configs/titan/api.cfg", "configs/x1000.default.txt"
-        for name in (pets, sounds, key, x1000):
-            self.sm(name, b"old")
-        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"},
-                            {n: b"new" for n in (pets, sounds, mode, key, x1000)})
-        self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
-        self.assertEqual([self.sm(n) for n in (pets, sounds, mode, key, x1000)], [b"new", b"new", None, b"old", b"old"],
-                         "a list is replaced, never added; the key and the staff's weapon list stay")
-        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
-        self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(pets), self.sm(sounds)),
-                         (0, b"old", b"old"))
 
     def test_a_changed_zip_stages_nothing(self):
         self.write("titan-server.smx", b"old server")

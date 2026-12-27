@@ -313,6 +313,7 @@ Wave
 				ClassIcon heavy_giant
 				Skill Expert
 				Health 3500
+				Attributes MiniBoss
 				WeaponRestrictions PrimaryOnly
 				MaxVisionRange 1200
 				CharacterAttributes
@@ -601,6 +602,7 @@ Wave
 				ClassIcon heavy_giant
 				Skill Expert
 				Health 3500
+				Attributes MiniBoss
 				WeaponRestrictions PrimaryOnly
 				MaxVisionRange 1200
 				CharacterAttributes
@@ -881,6 +883,7 @@ Wave
 				ClassIcon pyro_giant
 				Skill Expert
 				Health 2500
+				Attributes MiniBoss
 				WeaponRestrictions PrimaryOnly
 				CharacterAttributes
 				{

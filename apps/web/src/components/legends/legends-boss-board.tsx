@@ -18,6 +18,7 @@ import { api } from "@/lib/api-client";
 
 import type { BossState } from "./legends-boss-url";
 import { LegendsHuntTime } from "./legends-hunt-time";
+import { LegendsLoadFailed } from "./legends-load-failed";
 
 /** Players read at a time. */
 const BOSS_BOARD_PAGE = 25;
@@ -124,7 +125,7 @@ export function BossBoard({
 	});
 	const { data } = query;
 	if (query.isError && !data) {
-		return <p className="rotl-board-empty">The leaderboard did not load.</p>;
+		return <LegendsLoadFailed onRetry={query.refetch} what="leaderboard" />;
 	}
 	if (!data) {
 		return <div aria-busy="true" className="rotl-boss-wait" />;

@@ -2,6 +2,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { TAP_LINE } from "@/lib/tap-area";
+
 import { hexColor } from "./author-chip";
 import type { CategoryLite } from "./types";
 
@@ -18,6 +20,7 @@ export function TagPill({
 		<Link
 			className={cn(
 				"inline-flex h-5 items-center gap-1 rounded-full bg-tint px-2 text-[11px] text-muted-foreground lowercase transition-colors hover:bg-tint-strong hover:text-foreground",
+				TAP_LINE,
 				className
 			)}
 			href={categoryHref(tag.id)}

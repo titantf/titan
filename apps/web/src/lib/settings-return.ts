@@ -1,3 +1,20 @@
+/**
+ * The page of a section to come back to after signing in: `requested` (the
+ * `x-request-path` header that `proxy.ts` sets) with its filters, or the
+ * section's home for any other address.
+ */
+export function sectionReturnPath(
+	requested: string | null | undefined,
+	home: string
+): string {
+	const path = requested ?? "";
+	return path === home ||
+		path.startsWith(`${home}/`) ||
+		path.startsWith(`${home}?`)
+		? path
+		: home;
+}
+
 /** Where the settings sign-in redirect returns when the requested page is unknown. */
 export const SETTINGS_HOME = "/settings";
 
@@ -11,10 +28,5 @@ export const SETTINGS_HOME = "/settings";
 export function settingsReturnPath(
 	requested: string | null | undefined
 ): string {
-	const path = requested ?? "";
-	return path === SETTINGS_HOME ||
-		path.startsWith(`${SETTINGS_HOME}/`) ||
-		path.startsWith(`${SETTINGS_HOME}?`)
-		? path
-		: SETTINGS_HOME;
+	return sectionReturnPath(requested, SETTINGS_HOME);
 }

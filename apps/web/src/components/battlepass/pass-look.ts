@@ -71,12 +71,30 @@ export type RewardState =
 	| "empty"
 	/** Not reached yet. */
 	| "upcoming"
+	/** On the tier to reach next. */
+	| "next"
+	/** Not reached, and the pass is over. */
+	| "missed"
 	/** Reached, being paid out. */
 	| "claimable"
 	/** Reached and paid. */
 	| "claimed"
 	/** A premium reward without premium. */
 	| "locked";
+
+/**
+ * The word on a reward card for each state. One short word: a card is about 80
+ * pixels wide on a phone. The card's label for screen readers uses it too.
+ */
+export const REWARD_MARK: Record<RewardState, string> = {
+	claimable: "New",
+	claimed: "Earned",
+	empty: "",
+	locked: "Premium",
+	missed: "Missed",
+	next: "Next",
+	upcoming: "Locked",
+};
 
 export type PassLane = "free" | "premium";
 
@@ -188,6 +206,8 @@ const STATE_WORDS: Record<RewardState, string> = {
 	claimed: "claimed",
 	empty: "",
 	locked: "locked",
+	missed: "missed",
+	next: "",
 	upcoming: "",
 };
 

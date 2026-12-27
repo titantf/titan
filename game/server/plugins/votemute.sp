@@ -18,6 +18,7 @@
 #define KIND_SILENCE 2
 #define KINDS 3
 #define VOTE_SECONDS 20
+#define OWED_SECONDS 3600   // as long as titan-admin keeps a mute without a length
 
 static const char COMMANDS[][] = { "sm_votemute", "sm_votegag", "sm_votesilence" };
 static const char VERBS[][] = { "mute", "gag", "silence" };
@@ -29,7 +30,8 @@ TopMenu g_hTopMenu;
 TopMenuObject g_Items[KINDS];
 int g_iPicking[MAXPLAYERS + 1];   // the kind of vote a staff member picks a player for
 int g_iKind;                      // the running vote
-int g_iTarget;                    // user id
+int g_iTarget;                    // Steam account: the vote still counts after a reconnect
+StringMap g_hOwed;                // Steam account -> { kind, unix time } of a vote that passed while the player was away
 char g_sTarget[MAX_NAME_LENGTH];
 
 public Plugin myinfo =
@@ -44,6 +46,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
+	g_hOwed = new StringMap();
 	g_cvLimit = CreateConVar("sm_votemute_limit", "0.30", "Share of Yes votes needed for a mute, gag or silence vote", _, true, 0.05, true, 1.0);
 	RegAdminCmd("sm_votemute", Command_Vote, ADMFLAG_GENERIC, "sm_votemute <player>");
 	RegAdminCmd("sm_votegag", Command_Vote, ADMFLAG_GENERIC, "sm_votegag <player>");
@@ -191,9 +194,15 @@ public int Menu_Player(Menu menu, MenuAction action, int client, int item)
 		{
 			PrintToChat(client, "%s%t", TITAN_TAG, "Unable to target");
 		}
-		else if (CanStart(client))
+		else
 		{
-			StartVote(client, target, g_iPicking[client]);
+			// A menu pick counts as a console command: the answers have to go to chat.
+			ReplySource old = SetCmdReplySource(SM_REPLY_TO_CHAT);
+			if (CanStart(client))
+			{
+				StartVote(client, target, g_iPicking[client]);
+			}
+			SetCmdReplySource(old);
 		}
 	}
 	return 0;
@@ -201,6 +210,12 @@ public int Menu_Player(Menu menu, MenuAction action, int client, int item)
 
 void StartVote(int client, int target, int kind)
 {
+	int account = GetSteamAccountID(target, false);
+	if (account == 0)
+	{
+		ReplyToCommand(client, "%sSteam does not know that player yet. Try again in a moment.", TITAN_TAG_PLAIN);
+		return;
+	}
 	Menu menu = new Menu(Menu_Vote);
 	GetClientName(target, g_sTarget, sizeof(g_sTarget));
 	menu.SetTitle("%s: %s?", TITLES[kind], g_sTarget);
@@ -208,10 +223,11 @@ void StartVote(int client, int target, int kind)
 	menu.AddItem("no", "No");
 	menu.ExitButton = false;
 	g_iKind = kind;
-	g_iTarget = GetClientUserId(target);
+	g_iTarget = account;
 	if (!menu.DisplayVoteToAll(VOTE_SECONDS))
 	{
 		delete menu;
+		ReplyToCommand(client, "%sThe vote could not start.", TITAN_TAG_PLAIN);
 		return;
 	}
 	LogAction(client, target, "\"%L\" initiated a %s vote against \"%L\"", client, VERBS[kind], target);
@@ -251,20 +267,63 @@ void EndVote(bool passed, int percent, int total)
 		PrintToChatAll("%sThe vote to %s %s failed: %d%% Yes of %d votes.", TITAN_TAG_NAMES, VERBS[g_iKind], g_sTarget, percent, total);
 		return;
 	}
-	int target = GetClientOfUserId(g_iTarget);
-	if (target == 0 || !IsClientInGame(target))
+	int target = FindAccount(g_iTarget);
+	if (target == 0)
 	{
-		PrintToChatAll("%sThe vote passed, but %s left the server.", TITAN_TAG, g_sTarget);
+		char key[16];
+		int owed[2];
+		IntToString(g_iTarget, key, sizeof(key));
+		owed[0] = g_iKind;
+		owed[1] = GetTime() + OWED_SECONDS;
+		g_hOwed.SetArray(key, owed, sizeof(owed));
+		LogAction(-1, -1, "Vote to %s %s passed, but the player left.", VERBS[g_iKind], g_sTarget);
+		PrintToChatAll("%sThe vote passed, but %s left the server. Back within an hour, they are %s.", TITAN_TAG, g_sTarget, DONE[g_iKind]);
 		return;
 	}
-	if (g_iKind != KIND_GAG)
+	Punish(target, g_iKind);
+	PrintToChatAll("%s%N is %s: %d%% Yes of %d votes.", TITAN_TAG_NAMES, target, DONE[g_iKind], percent, total);
+}
+
+/** The vote passed while they were away: leaving during a vote does not get anybody out of it. */
+public void OnClientPostAdminCheck(int client)
+{
+	char key[16];
+	int owed[2];
+	IntToString(GetSteamAccountID(client, false), key, sizeof(key));
+	if (IsFakeClient(client) || !g_hOwed.GetArray(key, owed, sizeof(owed)))
+	{
+		return;
+	}
+	g_hOwed.Remove(key);
+	if (owed[1] > GetTime())
+	{
+		Punish(client, owed[0]);
+		PrintToChatAll("%s%N is %s: the vote passed while they were away.", TITAN_TAG_NAMES, client, DONE[owed[0]]);
+	}
+}
+
+void Punish(int target, int kind)
+{
+	if (kind != KIND_GAG)
 	{
 		BaseComm_SetClientMute(target, true);
 	}
-	if (g_iKind != KIND_MUTE)
+	if (kind != KIND_MUTE)
 	{
 		BaseComm_SetClientGag(target, true);
 	}
-	LogAction(-1, target, "Vote to %s passed, %s \"%L\"", VERBS[g_iKind], DONE[g_iKind], target);
-	PrintToChatAll("%s%N is %s: %d%% Yes of %d votes.", TITAN_TAG_NAMES, target, DONE[g_iKind], percent, total);
+	LogAction(-1, target, "Vote to %s passed, %s \"%L\"", VERBS[kind], DONE[kind], target);
+}
+
+/** The player in game with this Steam account, 0 none. */
+int FindAccount(int account)
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (account != 0 && IsClientInGame(i) && !IsFakeClient(i) && GetSteamAccountID(i, false) == account)
+		{
+			return i;
+		}
+	}
+	return 0;
 }

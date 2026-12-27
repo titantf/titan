@@ -1,5 +1,6 @@
 /** Pure helpers for `LineChart` (unit-tested; no React). */
 
+import { formatNumberFull } from "@/lib/format";
 import { zonedFormat } from "@/lib/zone";
 
 export interface ChartGeometry {
@@ -55,7 +56,7 @@ export function chartGeometry(
 /** "peak 0 players" / "peak 1 player" / "peak 12 players" — the real peak. */
 export function peakLabel(values: number[], unit: string): string {
 	const peak = Math.max(0, ...values);
-	return `peak ${peak} ${pluralUnit(peak, unit)}`;
+	return `peak ${formatNumberFull(peak)} ${pluralUnit(peak, unit)}`;
 }
 
 /** Singular unit for exactly 1 ("players" → "player"). */

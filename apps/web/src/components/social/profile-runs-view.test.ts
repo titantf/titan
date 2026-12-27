@@ -7,7 +7,6 @@ import {
 	profileRunsQuery,
 } from "./profile-runs-view";
 
-const ID = "76561198000000001";
 const VIEW: ProfileRunsView = {
 	best: true,
 	class: "medic",
@@ -18,15 +17,14 @@ const VIEW: ProfileRunsView = {
 };
 
 describe("the runs of a profile", () => {
-	test("ask for exactly this player, never for a search text", () => {
-		expect(profileRunsQuery(ID, PROFILE_RUNS.defaults)).toEqual({ player: ID });
-		expect(profileRunsQuery(ID, VIEW)).toEqual({
+	test("ask for the choices only: the player is in the path", () => {
+		expect(profileRunsQuery(PROFILE_RUNS.defaults)).toEqual({});
+		expect(profileRunsQuery(VIEW)).toEqual({
 			best: "1",
 			class: "medic",
 			invalid: "1",
 			map: "mvm_coaltown",
 			mode: "x1000",
-			player: ID,
 			tier: "expert",
 		});
 	});

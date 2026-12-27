@@ -30,4 +30,7 @@ void PartyItems_OnPluginEnd()
 	Zombies_OnPluginEnd();
 	Conga_OnPluginEnd();
 	Balloon_RemoveAll();
+	Pinata_Remove();
+	Potato_RemoveMarker();
+	Horsemann_Remove();
 }

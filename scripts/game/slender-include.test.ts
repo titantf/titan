@@ -1,4 +1,4 @@
-// Slender Fortress round states and natives in our own plugins (#1731, #1732)
+// Slender Fortress round states and natives in our own plugins (#1731, #1732, #2965)
 // match the mode's include. The rules are in tests/test-titan-slender.sp.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -44,6 +44,18 @@ describe("Slender Fortress in our plugins", () => {
 		const states = members(ours, "TitanSlenderRound", "TitanSlender_");
 		expect(states).toEqual(members(theirs, "SF2RoundState", "SF2RoundState_"));
 		expect(states.Active).toBe(3);
+	});
+
+	test("the Single Player round has the mode's number", () => {
+		const list = theirs.slice(
+			theirs.indexOf("\tSPECIALROUND_DOUBLETROUBLE = 1,")
+		);
+		const names = [...list.matchAll(/^\t(SPECIALROUND_\w+)/gmu)].map(
+			(m) => m[1]
+		);
+		const number = names.indexOf("SPECIALROUND_SINGLEPLAYER") + 1;
+		expect(number).toBeGreaterThan(0);
+		expect(ours).toContain(`#define TITAN_SLENDER_SINGLE_PLAYER ${number}\n`);
 	});
 
 	test("every native is the mode's and optional", () => {

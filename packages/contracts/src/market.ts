@@ -119,9 +119,11 @@ export const marketItemSchema = z.object({
 	image: z.string(),
 	legacyId: z.union([z.number(), z.string()]).nullable(),
 	name: z.string(),
-	/** Shop price in cents (0 = not sold in the shop). */
+	/** Shop price in cents (0 = not sold in the shop for credits). */
 	price: z.number(),
 	quality: z.string(),
+	/** What a shop price in gems is worth in credits, in cents (#233). */
+	shopValue: z.number().optional(),
 	type: z.string(),
 });
 export type MarketItem = z.infer<typeof marketItemSchema>;

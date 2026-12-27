@@ -767,7 +767,7 @@ population
 					}
 					ItemAttributes
 					{
-						ItemName	"gloves of running urgently"
+						ItemName	"Gloves of Running Urgently MvM"
 						"damage bonus"	0.2
 					}
 				}
@@ -949,7 +949,7 @@ population
 			TotalCurrency	400
 			TotalCount	6
 			MaxActive	2
-			SpawnCount	4
+			SpawnCount	2
 			WaitBeforeStarting	30
 			WaitBetweenSpawns	10
 			Support	1

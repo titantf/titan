@@ -17,6 +17,12 @@ describe("MOTD sign-in redirect", () => {
 		expect(safeRedirect("/")).toBe("/");
 	});
 
+	test("a link to a part of a page opens that part (#2926)", () => {
+		for (const path of ["/trading#trade-65a1", "/commands?q=shop+item"]) {
+			expect(safeRedirect(path)).toBe(path);
+		}
+	});
+
 	test("anything else lands on the home page", () => {
 		for (const bad of [
 			undefined,
@@ -35,7 +41,6 @@ describe("MOTD sign-in redirect", () => {
 			"/../admin",
 			"/welcome/../../admin",
 			"/welcome\r\nSet-Cookie: x=1",
-			"/welcome#frag",
 			" /welcome",
 			`/${"a".repeat(250)}`,
 		]) {
@@ -53,6 +58,8 @@ describe("MOTD sign-in redirect", () => {
 			"/.evil.example",
 			"/-/evil.example",
 			"/?next=https://evil.example",
+			"/#//evil.example",
+			"/#@evil.example",
 		]) {
 			const url = new URL(`${ORIGIN}${safeRedirect(input)}`);
 			expect(url.origin).toBe(ORIGIN);

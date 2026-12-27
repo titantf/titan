@@ -147,7 +147,12 @@ export function ChestReel<T extends ReelItem>({
 			<div
 				className="flex w-max will-change-transform"
 				onTransitionEnd={(event) => {
-					if (event.propertyName === "transform") {
+					// Only the strip's own roll: the picture of a tile grows under the
+					// mouse, and the end of that comes up here too.
+					if (
+						event.target === event.currentTarget &&
+						event.propertyName === "transform"
+					) {
 						finish();
 					}
 				}}

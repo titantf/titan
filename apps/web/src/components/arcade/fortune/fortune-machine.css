@@ -27,8 +27,9 @@
 		inset 0 -0.35rem 0 #7c2124,
 		0 0.3rem 0 rgb(14 8 5 / 0.55);
 }
+/* Small words on the red paint: full cream, a fainter one is under 4.5:1. */
 .ff-soft {
-	color: rgb(243 228 192 / 0.72);
+	color: #f3e4c0;
 }
 
 /* -------------------------------- marquee -------------------------------- */
@@ -239,7 +240,7 @@
 .ff-bets-label {
 	margin-right: auto;
 	font-size: 0.8rem;
-	color: rgb(243 228 192 / 0.8);
+	color: #f3e4c0;
 }
 .ff-chip {
 	min-width: 2.9rem;
@@ -339,7 +340,7 @@
 	}
 }
 .ff-link {
-	color: rgb(243 228 192 / 0.85);
+	color: #f3e4c0;
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 	cursor: pointer;

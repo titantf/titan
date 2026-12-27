@@ -229,6 +229,24 @@ describe("filters", () => {
 	});
 });
 
+test("the link of a past event finds a campaign the player missed", () => {
+	const data = sampleHub([
+		sampleCategory("Winter", [
+			sampleSet("New Year 2027", { buckets: [], expired: true }),
+			sampleSet("Smissmas"),
+		]),
+	]);
+	const link = read("show=all&q=New Year 2027");
+	const found = applyFilters(data, link, NOW_MS);
+	expect(found.groups.flatMap(({ sets }) => sets.map((s) => s.id))).toEqual([
+		"New Year 2027",
+	]);
+	expect(found.total).toBe(1);
+	expect(found.shows).toEqual({ all: 1, completed: 0, expired: 0, live: 0 });
+	// Without the search the page lists what it always did.
+	expect(run({ show: "all" }, data).total).toBe(1);
+});
+
 describe("ending soon", () => {
 	test("has the campaign that ends today, not the one that just ended", () => {
 		expect(idsOf({ soon: true })).toEqual(["payload"]);

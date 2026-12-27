@@ -1,3 +1,4 @@
+import { PAGE_RENDER_HEADER } from "@hype/contracts/client";
 import { resolveClientIp } from "@hype/contracts/client-ip";
 import { findPublicRead } from "@hype/contracts/public-reads";
 import {
@@ -76,6 +77,7 @@ async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	const cookie = cookieStore.toString();
 	if (cookie) {
 		forwarded.set("cookie", cookie);
+		forwarded.set(PAGE_RENDER_HEADER, "1");
 	}
 	// Forward only the client IP derived with the same trusted-proxy rule the
 	// API uses, never the raw (client-controlled) X-Forwarded-For chain.

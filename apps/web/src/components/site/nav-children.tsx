@@ -3,13 +3,13 @@
 import { cn } from "@hype/ui/lib/utils";
 import { type CSSProperties, useState } from "react";
 
-import { FOCUS, ICON_BOX, order, RowCount } from "@/components/site/nav-row";
+import { FOCUS, ICON_BOX, order } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 
 import { IntentLink } from "./intent-link";
 import { NavFlyout } from "./nav-flyout";
-import { flyoutMark } from "./nav-mark";
+import { flyoutMark, NavMark } from "./nav-mark";
 import { OutsideMark } from "./outside-mark";
 
 /**
@@ -71,7 +71,7 @@ function TreeItem({
 		>
 			<span className={ICON_BOX} />
 			<span className="rail-label rail-tree-label">{child.title}</span>
-			<RowCount className="rail-label ml-2" {...mark} />
+			<NavMark className="rail-label ml-2" page={child} />
 			<OutsideMark className="rail-label ml-2" href={child.href} />
 			<span aria-hidden="true" className="rail-tree-mark" />
 		</IntentLink>

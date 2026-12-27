@@ -24,10 +24,10 @@ Use the player's number instead of their name:
 | --- | --- |
 | `!kick <player> [reason]` | Kicks a player from the server. |
 | `!strike <player> <reason>` | Gives a player a [strike](/docs/rules/staff/punishments) and tells them the count. The third one is a permanent ban. Also in the admin menu: **Player Commands**, then **Give a strike**. |
-| `!ban <player> <minutes> [reason]` | Bans a player. `0` minutes is permanent. The ban is recorded on the website and covers every Titan server. A ban is not a [strike](/docs/rules/staff/punishments): give that with `!strike`. |
-| `!mute <player>` | Stops a player's voice chat. `!unmute` undoes it. |
-| `!gag <player>` | Stops a player's text chat. `!ungag` undoes it. |
-| `!silence <player>` | Mute and gag together. `!unsilence` undoes it. |
+| `!ban <player> <minutes> [reason]` | Bans a player, for 7 days at most (also with `0` minutes). Longer and permanent bans are given on the website. The ban is recorded on the website and covers every Titan server. A ban is not a [strike](/docs/rules/staff/punishments): give that with `!strike`. |
+| `!mute <player> [minutes]` | Stops a player's voice chat. `!unmute` undoes it. |
+| `!gag <player> [minutes]` | Stops a player's text chat. `!ungag` undoes it. |
+| `!silence <player> [minutes]` | Mute and gag together. `!unsilence` undoes it. |
 | `!slay <player>` | Kills a player. |
 | `!slap <player> [damage]` | Slaps a player. |
 | `!respawn <player>` | Respawns a player. |
@@ -43,6 +43,9 @@ Use the player's number instead of their name:
 | `!blind <player> [amount]` | Blinds a player. |
 | `!drug <player>` | Turns the drug effect on or off on a player. |
 | `!gravity <player> [amount]` | Changes a player's gravity. |
+
+A mute, gag or silence lasts 60 minutes, or the minutes you type after the name (7 days at most).
+It counts on every Titan server, also after a reconnect or a map change, and ends by itself.
 
 ## Chat
 

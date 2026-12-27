@@ -26,10 +26,23 @@ export const LOOK_FIELDS = Object.fromEntries(
 	FIELDS.map((field) => [field, 1])
 );
 
+/**
+ * A field as it counts for the look. A worn pet (#1608) gets one XP and a
+ * little hungrier every minute its owner plays, so its XP and its food are not
+ * changes: Ready would never hold. Its name, litters and rest are changes.
+ */
+function lookPart(field: string, value: unknown): unknown {
+	if (field !== "pet" || !value) {
+		return value ?? null;
+	}
+	const { food: _food, xp: _xp, ...pet } = value as Record<string, unknown>;
+	return pet;
+}
+
 /** The look of a copy read with (at least) `LOOK_FIELDS`. */
 export const lookOf = (copy: Record<string, unknown>): string =>
 	createHash("sha256")
-		.update(JSON.stringify(FIELDS.map((field) => copy[field] ?? null)))
+		.update(JSON.stringify(FIELDS.map((field) => lookPart(field, copy[field]))))
 		.digest("base64url")
 		.slice(0, 22);
 

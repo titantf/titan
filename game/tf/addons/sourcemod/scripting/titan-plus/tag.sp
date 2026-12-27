@@ -9,6 +9,11 @@
 // website's Custom Title (Titan+ settings on /loadout and the /plus page), and
 // a website change reaches the game through the `plus` section refresh.
 
+/** The website keeps this much of a tag (`customTitle` in settings.inc). */
+#define TAG_MAX_CHARS 32
+/** A whole chat line, so a tag that is too long is seen as one. */
+#define TAG_LINE_MAX 128
+
 void Tag_Init()
 {
 	RegConsoleCmd("sm_t", Command_CustomTag, "Set your Titan+ chat tag");
@@ -52,7 +57,7 @@ public Action Command_CustomTag(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	char tag[PLUS_TAG_MAX];
+	char tag[TAG_LINE_MAX];
 	GetCmdArgString(tag, sizeof(tag));
 	StripQuotes(tag);
 	TrimString(tag);
@@ -73,7 +78,7 @@ public void Tag_OnCaptured(int client, const char[] text, any data)
 	}
 	else
 	{
-		char tag[PLUS_TAG_MAX];
+		char tag[TAG_LINE_MAX];
 		strcopy(tag, sizeof(tag), text);
 		TrimString(tag);
 		Tag_Set(client, tag);
@@ -84,8 +89,27 @@ public void Tag_OnCaptured(int client, const char[] text, any data)
 	}
 }
 
+/** Characters as the website counts them: an emoji (4 bytes) is two. */
+static int Tag_Length(const char[] tag)
+{
+	int count = 0;
+	for (int i = 0; tag[i] != '\0'; i++)
+	{
+		if ((tag[i] & 0xC0) != 0x80)
+		{
+			count += (tag[i] & 0xF8) == 0xF0 ? 2 : 1;
+		}
+	}
+	return count;
+}
+
 void Tag_Set(int client, const char[] tag)
 {
+	if (Tag_Length(tag) > TAG_MAX_CHARS || strlen(tag) >= PLUS_TAG_MAX)
+	{
+		Plus_Reply(client, "That tag is too long. It can have %d characters, fewer with emoji or special letters.", TAG_MAX_CHARS);
+		return;
+	}
 	if (!Plus_SetString(client, "tag", tag, "customTitle"))
 	{
 		Plus_Reply(client, "Your custom tag could not be saved right now.");

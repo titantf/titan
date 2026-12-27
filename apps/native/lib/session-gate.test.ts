@@ -6,7 +6,6 @@ import {
 	claimCacheOwner,
 	createSessionGate,
 	type OwnerStorage,
-	releaseCacheOwner,
 	sessionStatus,
 } from "./session-gate";
 
@@ -17,10 +16,6 @@ function memoryStorage(initial: Record<string, string> = {}): OwnerStorage & {
 	return {
 		data,
 		getItem: (key) => Promise.resolve(data[key] ?? null),
-		removeItem: (key) => {
-			delete data[key];
-			return Promise.resolve();
-		},
 		setItem: (key, value) => {
 			data[key] = value;
 			return Promise.resolve();
@@ -54,14 +49,26 @@ describe("cache owner", () => {
 		expect(cleared).toBe(0);
 	});
 
+	test("an answer that lands after a sign-out never reaches the next account", async () => {
+		const storage = memoryStorage();
+		const cache = new Map<string, string>();
+		const clear = () => {
+			cache.clear();
+			return Promise.resolve();
+		};
+		await claimCacheOwner("user-a", storage, clear);
+		await clear(); // the sign-out
+		cache.set("me", "user-a"); // a request of A that was still under way
+		await claimCacheOwner("user-b", storage, clear);
+		expect(cache.size).toBe(0);
+	});
+
 	test("a fresh install (no owner) claims without clearing", async () => {
 		const storage = memoryStorage();
 		expect(
 			await claimCacheOwner("user-a", storage, () => Promise.reject())
 		).toBe(false);
 		expect(storage.data[CACHE_OWNER_KEY]).toBe("user-a");
-		await releaseCacheOwner(storage);
-		expect(storage.data[CACHE_OWNER_KEY]).toBeUndefined();
 	});
 });
 

@@ -17,10 +17,10 @@ import {
 } from "@hype/ui/components/empty";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { useId, useMemo, useState } from "react";
 
+import { FilterChip } from "@/components/site/filter-chip";
 import { PageContainer } from "@/components/site/page-header";
 import { PhoneFilters } from "@/components/site/phone-filters";
 import { SectionTabs } from "@/components/site/section-tabs";
@@ -34,9 +34,6 @@ import { craftableTimes, needsOf } from "./fill";
 import { CATEGORY_LABEL, outputQuality, takesWeapons } from "./labels";
 import { blueprintItemOf, ownedBlueprints, ownedFirst } from "./owned";
 import "@/blueprints.css";
-
-const ON =
-	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";
 
 /** The big number of the header: recipes, and how many are ready. */
 function Stat({ value, label }: { value: number; label: string }) {
@@ -89,29 +86,31 @@ function BlueprintFilters({
 			)}
 		>
 			{categories.length > 1 ? (
-				<ToggleGroup
+				<fieldset
 					aria-label="Category"
-					className="flex-wrap"
-					onValueChange={(value) =>
-						onCategory((value[0] as BlueprintCategory | undefined) ?? "all")
-					}
-					size="sm"
-					value={[category]}
+					className="flex min-w-0 flex-wrap gap-1.5"
 				>
-					<ToggleGroupItem className={ON} value="all">
+					<FilterChip
+						onClick={() => onCategory("all")}
+						pressed={category === "all"}
+					>
 						All
-					</ToggleGroupItem>
+					</FilterChip>
 					{categories.map((c) => (
-						<ToggleGroupItem className={ON} key={c} value={c}>
+						<FilterChip
+							key={c}
+							onClick={() => onCategory(category === c ? "all" : c)}
+							pressed={category === c}
+						>
 							{CATEGORY_LABEL[c]}
-						</ToggleGroupItem>
+						</FilterChip>
 					))}
-				</ToggleGroup>
+				</fieldset>
 			) : null}
 			{qualities.length > 1 ? (
 				<OptionSelect
 					aria-label="Output quality"
-					className={stack ? "w-full" : "h-7 w-auto text-[0.8rem]"}
+					className={stack ? "w-full" : "h-8 w-auto"}
 					onValueChange={onQuality}
 					options={[
 						{

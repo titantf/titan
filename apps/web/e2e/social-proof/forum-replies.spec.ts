@@ -11,8 +11,10 @@ import {
 	onlyLocal,
 	openScreen,
 	pressToOpen,
+	pressUntil,
 	type Screen,
 	SLOW,
+	SOON,
 	WIDTHS,
 	type Width,
 	write,
@@ -295,8 +297,7 @@ test("a long thread with nested replies sorts and loads more (#224)", async ({
 				await expect(more).toHaveText(
 					`Load more replies (${MANY - PAGE} more)`
 				);
-				await screen.press(more);
-				await expect(more).toHaveCount(0, SLOW);
+				await pressUntil(screen, more, () => expect(more).toHaveCount(0, SOON));
 				// Every answer once, and the two nested ones under theirs.
 				await expect(rows).toHaveCount(MANY + 2);
 				const ids = await rows.evaluateAll((all) => all.map(({ id }) => id));

@@ -7,6 +7,7 @@ import { defineJob } from "./types";
 
 export const shopDailySales = defineJob({
 	name: "commerce-shop-daily-sales",
+	onTheMinute: true,
 	async run(ctx) {
 		const result = await ensureDailySales();
 		if (result.changed) {

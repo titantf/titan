@@ -297,7 +297,7 @@ WaveSchedule
 					ClassIcon scout_pistol
 					ItemAttributes
 					{
-						ItemName "TF_WEAPON_PISTOL"
+						ItemName "TF_WEAPON_PISTOL_SCOUT"
 						"fire rate bonus" 1.5
 						"Reload time decreased" 2
 					}

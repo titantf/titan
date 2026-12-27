@@ -101,6 +101,35 @@ void Outbox_SetPayload(int seq, const char[] payload, const char[] sessionId)
 	delete stmt;
 }
 
+/** A held row (TitanAPI_EmitHeld) gets its final payload and may go. False when it was sent already. */
+bool Outbox_Release(int seq, JSONObject payload)
+{
+	if (seq <= 0 || payload == null || !payload.ToString(s_Payload, sizeof(s_Payload), JSON_COMPACT | JSON_SORT_KEYS)
+		|| strlen(s_Payload) > MAX_PAYLOAD_BYTES)
+	{
+		return false;
+	}
+	DBStatement stmt = Store_Prepare("UPDATE outbox SET payload = ? WHERE seq = ? AND attempts = 0");
+	if (stmt == null)
+	{
+		return false;
+	}
+	SQL_BindParamString(stmt, 0, s_Payload, false);
+	SQL_BindParamInt(stmt, 1, seq);
+	bool unsent = Store_Exec(stmt) && SQL_GetAffectedRows(stmt) > 0;
+	delete stmt;
+	// A chain that waits after a failed send (attempts > 0) keeps its own wait.
+	stmt = Store_Prepare("UPDATE player_chain SET next_try_at = 0 WHERE attempts = 0 AND steamid = (SELECT chain FROM outbox WHERE seq = ?)");
+	if (stmt != null)
+	{
+		SQL_BindParamInt(stmt, 0, seq);
+		Store_Exec(stmt);
+		delete stmt;
+	}
+	g_bFlushRequested = true;
+	return unsent;
+}
+
 /** Acked by the server (applied/duplicate/rejected/expired): delete; rejected/expired go to dead_letter first. */
 void Outbox_Ack(int seq, const char[] status, const char[] code)
 {

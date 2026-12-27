@@ -94,6 +94,9 @@ export function OpeningDialog({
 	const results = session.results.flatMap((result): ChestResult[] =>
 		result.bonus ? [result, result.bonus] : [result]
 	);
+	const sets = session.results.flatMap(
+		({ chemistrySet }) => chemistrySet ?? []
+	);
 	const featured = bestPull(results);
 	const [landed, setLanded] = useState(false);
 	const [skipped, setSkipped] = useState(skipRoll);
@@ -162,6 +165,7 @@ export function OpeningDialog({
 				</div>
 
 				{landed && many ? <HaulGrid results={results} /> : null}
+				{landed && sets.length > 0 ? <OnTop sets={sets} /> : null}
 
 				<OpeningFooter label="Skip the roll" settled={landed}>
 					{landed ? (
@@ -256,6 +260,28 @@ function HaulGrid({ results }: { results: ChestResult[] }) {
 				/>
 			))}
 		</ItemGrid>
+	);
+}
+
+/** The Chemistry Sets that dropped on top of what the chests gave (rare). */
+function OnTop({ sets }: { sets: ItemDef[] }) {
+	const t = useT();
+	return (
+		<div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm">
+			<span className="text-muted-foreground">{t("Came on top")}</span>
+			{sets.map((set, index) => (
+				<span
+					className="flex min-w-0 items-center gap-2"
+					// biome-ignore lint/suspicious/noArrayIndexKey: two chests can drop the same set, and the list never changes
+					key={index}
+				>
+					<ItemTile item={set} size="sm" />
+					<span className="min-w-0 break-words font-medium">
+						{plainText(set.name)}
+					</span>
+				</span>
+			))}
+		</div>
 	);
 }
 

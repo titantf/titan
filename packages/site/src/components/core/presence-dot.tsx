@@ -6,8 +6,9 @@ import type { Presence } from "@/components/social/types";
 
 type PresenceKind = "away" | Presence["state"];
 
+// Away is a ring, not a full dot, so it differs from playing without colour too.
 const DOT: Record<PresenceKind, string> = {
-	away: "bg-amber-500",
+	away: "bg-amber-500 [mask-image:radial-gradient(circle_closest-side,transparent_45%,black_55%)]",
 	offline: "bg-muted-foreground/50",
 	online: "bg-sky-500",
 	playing: "bg-emerald-500",

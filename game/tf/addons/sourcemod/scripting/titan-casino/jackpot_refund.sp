@@ -7,7 +7,8 @@
 //   timeout     nobody else entered within titan_jackpot_refund_timeout seconds
 //   disconnect  the only entrant left the server (credited offline)
 //   restart     a fresh server start (not a plugin reload): every open round
-//               of this server from before the start
+//               of this server from before the start (towers and duels:
+//               Casino_CloseLeftOpen, titan-casino.sp)
 // Map end is the answer of `casino.mapEnd` (titan-casino.sp). Every refund in
 // an answer logs one line
 //   [jackpot] refund round=<id> steamid=<steamid64> amount=<cents> coins=<coins> reason=<why>

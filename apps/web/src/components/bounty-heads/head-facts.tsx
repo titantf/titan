@@ -27,17 +27,24 @@ export function HeadFacts({
 	return (
 		<dl className={cn("grid grid-cols-2 gap-x-4 gap-y-2", className)}>
 			<Fact label="Head of">
-				<PlayerLink
-					className="text-brand-text hover:underline"
-					steamId={head.victim.steamId}
-				>
-					{head.victim.name}
-				</PlayerLink>
-				<PlayerRole
-					className="ms-1 align-[-0.125em]"
-					marks
-					steamId={head.victim.steamId}
-				/>
+				{/* No SteamID: the player deleted their account. */}
+				{head.victim.steamId ? (
+					<>
+						<PlayerLink
+							className="text-brand-text hover:underline"
+							steamId={head.victim.steamId}
+						>
+							{head.victim.name}
+						</PlayerLink>
+						<PlayerRole
+							className="ms-1 align-[-0.125em]"
+							marks
+							steamId={head.victim.steamId}
+						/>
+					</>
+				) : (
+					head.victim.name
+				)}
 			</Fact>
 			<Fact label="Bounty">
 				<Credits cents={head.amountCents} />

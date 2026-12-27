@@ -17,6 +17,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { dayStart, utcDayKey } from "../advent/rules";
 import { bannersOf } from "../events/campaign-picture";
 import { PUBLISHED } from "../social/content-common";
 import { hypeMajor } from "./classify";
@@ -125,6 +126,32 @@ const dayLabel = (date: Date) =>
 		timeZone: "UTC",
 	});
 
+/** "1 to 25 December", or "20 November to 14 December" across two months. */
+function dayRange(first: string, last: string): string {
+	const from = dayLabel(dayStart(first));
+	const to = dayLabel(dayStart(last));
+	const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+	return `${sameMonth ? from.split(" ")[0] : from} to ${to}`;
+}
+
+/**
+ * What an Advent row says. The days are the doors' own: a calendar can go live
+ * after its first door. Once the last door's UTC day is over no door can be
+ * opened, so the text stops asking for it.
+ */
+function adventSummary(doors: readonly { date: string }[], now: Date): string {
+	const dates = doors.map((d) => d.date).sort();
+	const [first] = dates;
+	const last = dates.at(-1);
+	if (!(first && last)) {
+		return "A calendar with a reward behind each door.";
+	}
+	const days = dayRange(first, last);
+	return utcDayKey(now) > last
+		? `${doors.length} doors with a reward each, one a day from ${days}.`
+		: `${doors.length} doors, one a day from ${days}: open each for a reward.`;
+}
+
 /** Townhall calendar posts (legacy `calendar`, the /calendar page). */
 async function calendarRows(): Promise<Row[]> {
 	const posts = await CalendarPostModel.find({ visible: true })
@@ -169,7 +196,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 			major: true,
 			ref: { id: String(c._id), kind: "advent", path: "/advent", title },
 			source: { id: `advent-${c.year}`, kind: "hype-pages", url: "/advent" },
-			summary: `${c.doors.length} doors, one a day from ${dayLabel(c.liveAt)}: open each for a reward.`,
+			summary: adventSummary(c.doors, now),
 			title,
 			type: "event",
 		};

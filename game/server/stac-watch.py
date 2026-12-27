@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""StAC watch (titantf/titan#995): tells staff on Discord when the anti-cheat is really off.
+"""StAC watch: tells staff when the anti-cheat is really off (titantf/titan#995) or detects a player (#2911).
 
-    stac-watch.py            follow the titan-tf2 journal (the titan-stac-watch service runs this as root)
+    stac-watch.py            follow the titan-tf2 journal and StAC's own log (the titan-stac-watch service, as root)
 
 StAC prints "StAC version [x] unloaded" whenever it stops: at a server shutdown, when SourceMod reloads it
 at a map change, and when it really goes away (sv_cheats on, sm plugins unload, a crash in the plugin).
@@ -12,8 +12,12 @@ and once more when StAC is back after an "off" alert. A shutdown or restart of t
 time is not an alert. Each alert carries the few log lines before the unload, which name the cause.
 staff-alert.py next to this file sends them, as for tf2-update.sh (titantf/titan#1339). Alerts also go to the
 journal (titan-stac-watch), so they are never lost.
+
+StAC writes what it detects to logs/stac/stac_*.log and does nothing else (cfg/stac.cfg). What one player did is
+put together and sent with staff-alert.py too: DELAY after their first detection, then every REPEAT while there
+is more. The API groups it and keeps it for staff. The journal names no player.
 """
-import os, re, socket, subprocess, sys, time
+import json, os, re, signal, socket, stat, subprocess, sys, time
 from collections import deque, namedtuple
 
 GRACE = 30.0          # a reload at map change loads StAC again within about 1 s; a restart stops the unit within 15 s
@@ -24,6 +28,30 @@ LOAD = re.compile(r"StAC version \[[^\]]*\] loaded")
 RELOADED = "StAC is not running: loading it again"
 STOP = re.compile(r"^(Stopping|Stopped) titan TF2|titan-tf2\.service: (Main process exited|Deactivated|Failed)")
 NOISE = re.compile(r"umc-|DEBUG|^CPU |^map +:|SoundEmitter|breakpad|interfacemap\.cpp|^\s*$")
+
+LOGS = "/srv/tf2/server/tf/addons/sourcemod/logs/stac"
+LOOK = 5.0            # seconds between two looks at StAC's log
+DELAY, REPEAT = 60.0, 1800.0
+RETRY, KEEP, WAITING = 300.0, 86400.0, 200    # a report that could not be sent: again after, dropped after, at most
+READ_MAX = 1 << 20
+COUNT_MAX = 100000    # the kinds and limits: packages/game-contract server-anticheat-detections.ts
+HEADS = [(re.compile(p), kind) for p, kind in (
+    (r"Cmdnum SPIKE of -?\d+ on ", "cmdnumSpike"),
+    (r"SilentAim detection of ", "silentAim"),
+    (r"Aimsnap detection of ", "aimSnap"),
+    (r"Possible triggerbot detection on ", "triggerbot"),
+    (r"Player .* bhopped!$", "bhop"),
+    (r"Player .* has invalid eye angles!$", "fakeAngles"),
+    (r"Player .* sent an invalid usercmd!$", "invalidCommand"),
+    (r"Player .* sent the playerperf command ", "playerperf"),
+    (r"Player .* is cheating - OOB cvar/netvar value ", "cvar"),
+    (r"Player .* is cheating - detected known cheat var/concommand ", "cheatCommand"),
+    (r"Blocked newline print from player ", "newlinePrint"),
+    (r"Player .* has illegal chars in their name!$", "badName"),
+    (r"User .* earned BOGUS achievement ID ", "fakeAchievement"))]
+HEAD = re.compile(r"\[StAC\] +(?:\[Detection\] +)?(.*)")
+PLAYER = re.compile(r" ?Player: (.*)<\d+><([^<>]*)><[^<>]*>$")
+CACHED = re.compile(r" ?StAC cached SteamID: (\S+)$")
 
 Alert = namedtuple("Alert", "kind text log")    # kind: STAFF_ALERT_KINDS in packages/game-contract; plain text
 
@@ -58,7 +86,8 @@ class Watch:
         elif STOP.search(line):
             self.unload_at = None        # shutdown or restart: StAC loads with the next start
         elif RELOADED in line:
-            self.unload_at = None
+            # Still off after GRACE when loading it again did not work.
+            self.unload_at, self.unload_ctx = now, list(self.recent)
             out += self._send("stacReloaded", "StAC anti-cheat was OFF while the server ran; titan-lock loaded it "
                               "again. Find out who or what stopped it.", list(self.recent), now)
         if not NOISE.search(line):
@@ -73,6 +102,180 @@ class Watch:
                           "running WITHOUT anti-cheat. Load it: sm plugins load stac", self.unload_ctx, now)
 
 
+def steam64(text):
+    m = re.fullmatch(r"STEAM_\d:([01]):(\d{1,10})", text)
+    account = int(m[2]) * 2 + int(m[1]) if m else 0
+    m = re.fullmatch(r"\[U:1:(\d{1,10})\]", text)
+    account = int(m[1]) if m else account
+    return str(76561197960265728 + account) if 0 < account < 1 << 32 else None
+
+
+class Parser:
+    """One StAC log: feed() each line, returns (kind, SteamID64, name, lagging) for each detection.
+
+    A detection is a "----------" line, the headline, the player and, for most kinds, the state of the
+    connection. For a fake achievement the player comes first.
+    """
+
+    def __init__(self):
+        self.head = False      # the next text is a headline
+        self.kind = None       # a headline without its player yet
+        self.name = ""
+        self.player = None     # the last player named
+        self.open = None       # a detection that may still get its connection line
+
+    def feed(self, line):
+        line = re.sub(r"^<\d\d:\d\d:\d\d> ?", "", line.rstrip("\r\n"))
+        if not line.strip():
+            return []
+        if line.strip() == "----------":
+            self.head, self.kind = True, None
+            return self.close()
+        if self.head:
+            self.head = False
+            m = HEAD.match(line)
+            if m:
+                self.kind = next((kind for p, kind in HEADS if p.match(m[1])), "other")
+                if self.kind == "fakeAchievement":
+                    return self.found(self.player)
+            return []
+        m = PLAYER.match(line)
+        if m:
+            self.name = m[1]
+            return self.found((steam64(m[2]), m[1]))
+        m = CACHED.match(line)
+        if m:
+            return self.found((steam64(m[1]), self.name))
+        if self.open and line.strip() == "Failing lag check? yes":
+            self.open = (*self.open[:3], True)
+            return self.close()
+        return []
+
+    def found(self, player):
+        if not (player and player[0]):
+            return []
+        self.player = player
+        if not self.kind:
+            return []
+        out, self.open, self.kind = self.close(), (self.kind, *player, False), None
+        return out
+
+    def close(self):
+        out, self.open = [self.open] if self.open else [], None
+        return out
+
+
+class StacLogs:
+    """Follows every StAC log. What is there at the start is old news; a later file is read from its start."""
+
+    def __init__(self, folder):
+        self.folder, self.files = folder, None
+
+    def read(self):
+        """Lines are only taken when they are complete. Returns the detections since the last call."""
+        sizes = {}
+        try:
+            with os.scandir(self.folder) as entries:
+                for e in entries:
+                    if e.name.startswith("stac_") and e.name.endswith(".log"):
+                        st = e.stat(follow_symlinks=False)
+                        if stat.S_ISREG(st.st_mode):
+                            sizes[e.name] = st.st_size
+        except OSError:
+            if self.files is None:
+                self.files = {}
+            return []
+        first, old = self.files is None, self.files or {}
+        self.files = {n: old.get(n) or [size if first else 0, b"", Parser()] for n, size in sizes.items()}
+        out = []
+        for name in sorted(sizes):
+            f = self.files[name]
+            if sizes[name] < f[0]:
+                f[:] = [0, b"", Parser()]
+            if sizes[name] == f[0]:
+                out += f[2].close()    # quiet since the last look: no connection line comes any more
+                continue
+            data = self.part(name, f[0])
+            f[0] += len(data)
+            *lines, f[1] = (f[1] + data).split(b"\n")
+            f[1] = f[1][-4096:]
+            for line in lines:
+                out += f[2].feed(line.decode("utf-8", "replace"))
+        return out
+
+    def part(self, name, start):
+        try:
+            # The game server's account owns the folder: never follow a link or wait on a pipe there.
+            fd = os.open(os.path.join(self.folder, name),
+                         os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+        except OSError:
+            return b""
+        with os.fdopen(fd, "rb") as f:
+            f.seek(start)
+            return f.read(READ_MAX)
+
+
+class Detections:
+    """Puts one player's detections together: add() each, due() returns the reports to send now."""
+
+    def __init__(self):
+        self.players = {}
+
+    def add(self, found, now, clock):
+        kind, steam_id, name, lagging = found
+        p = self.players.setdefault(steam_id, {"due": now + DELAY, "kinds": {}})
+        count = p["kinds"].setdefault(kind, [0, 0])
+        if count[0] < COUNT_MAX:
+            count[0] += 1
+            count[1] += lagging
+        p["name"], p["at"] = name, int(clock)
+
+    def due(self, now):
+        out = []
+        for steam_id, p in list(self.players.items()):
+            if now < p["due"]:
+                continue
+            if not p["kinds"]:
+                del self.players[steam_id]    # quiet for REPEAT: the next one is sent after DELAY again
+                continue
+            out.append({"at": p["at"], "kinds": [{"count": n, "kind": k, "lagging": lag}
+                                                 for k, (n, lag) in sorted(p["kinds"].items())],
+                        "name": p["name"][:64], "steamId": steam_id})
+            p["due"], p["kinds"] = now + REPEAT, {}
+        return out
+
+
+class Outbox:
+    """Reports in order. send() returns True (sent), False (never will be) or None (try again later)."""
+
+    def __init__(self, send):
+        self.send, self.waiting, self.next = send, deque(maxlen=WAITING), 0.0
+
+    def add(self, report, now):
+        self.waiting.append((now, report))
+
+    def run(self, now):
+        while self.waiting and now >= self.next:
+            since, report = self.waiting[0]
+            if now - since < KEEP and self.send(report) is None:
+                self.next = now + RETRY
+                return
+            self.waiting.popleft()
+
+
+def send_report(report):
+    what = ", ".join(f"{k['kind']} {k['count']}" for k in report["kinds"])
+    try:
+        code = subprocess.run([sys.executable, "-I", SENDER, "detections"], input=json.dumps(report), text=True,
+                              timeout=60).returncode
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"detections not sent: {type(e).__name__}", flush=True)
+        return None
+    print(f"DETECTIONS of one player: {what}: " + {0: "sent", 2: "refused"}.get(code, "not sent, again later"),
+          flush=True)
+    return {0: True, 2: False}.get(code)
+
+
 def alert(a):
     print("ALERT: " + " | ".join([a.text, *a.log]), flush=True)
     try:
@@ -81,22 +284,52 @@ def alert(a):
         print(f"staff alert failed: {type(e).__name__}", flush=True)
 
 
+def stop(*_):
+    raise SystemExit(0)
+
+
 def main():
     import selectors
-    w = Watch(socket.gethostname())
-    p = subprocess.Popen(["journalctl", "-u", "titan-tf2", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE,
-                         text=True, errors="replace", bufsize=1)
+    w, logs, found, outbox = Watch(socket.gethostname()), StacLogs(LOGS), Detections(), Outbox(send_report)
+    signal.signal(signal.SIGTERM, stop)
+    p = subprocess.Popen(["journalctl", "-u", "titan-tf2", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE)
     sel = selectors.DefaultSelector()
     sel.register(p.stdout, selectors.EVENT_READ)
-    while True:
-        for _ in sel.select(timeout=1.0):
-            line = p.stdout.readline()
-            if not line:
-                sys.exit("journalctl ended")   # systemd restarts the service
-            for t in w.feed(line, time.monotonic()):
+    rest, look = b"", 0.0
+
+    def reports(now):
+        for d in logs.read():
+            found.add(d, now, time.time())
+        for report in found.due(now):
+            outbox.add(report, now)
+
+    try:
+        while True:
+            for _ in sel.select(timeout=1.0):
+                data = os.read(p.stdout.fileno(), 65536)    # not readline(): it keeps lines that select() cannot see
+                if not data:
+                    sys.exit("journalctl ended")   # systemd restarts the service
+                *lines, rest = (rest + data).split(b"\n")
+                rest = rest[-65536:]
+                for line in lines:
+                    for t in w.feed(line.decode("utf-8", "replace"), time.monotonic()):
+                        alert(t)
+            now = time.monotonic()
+            for t in w.tick(now):
                 alert(t)
-        for t in w.tick(time.monotonic()):
-            alert(t)
+            if now >= look:
+                look = now + LOOK
+                reports(now)
+                outbox.run(now)
+    finally:
+        # The service stops (a setup run): what is not sent yet goes now.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        p.terminate()
+        for d in logs.read():
+            found.add(d, 0.0, time.time())
+        for report in found.due(float("inf")):
+            outbox.add(report, time.monotonic())
+        outbox.run(time.monotonic())
 
 
 if __name__ == "__main__":

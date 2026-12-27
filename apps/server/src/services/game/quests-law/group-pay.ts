@@ -11,7 +11,7 @@ import {
 	GameGroupQuestRunModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { groupDay, type QuestReward } from "@hype/game-contract";
+import type { QuestReward } from "@hype/game-contract";
 
 import { addGuildXp } from "../../guilds/xp";
 import { skipsOf } from "../../progression/seasons/rewards";
@@ -70,13 +70,17 @@ const rewardList = ({ battlepassXp, gems, xp }: QuestReward): Reward[] => {
 	return out;
 };
 
-/** Grants the reward unless this quest already paid the player that day. */
+/**
+ * Grants the reward unless this quest already paid the player that day: the
+ * day of the run, however late its last points were added up (#2967).
+ */
 async function grant(
 	run: Run,
 	{ steamId, userId }: Part,
 	now: Date,
 	session: ClientSession
 ): Promise<Outcome> {
+	const { day, scope } = readRunKey(run.key);
 	const ctx = await siteCtxIn(
 		{
 			ledgerRef: { id: run._id, type: "GameGroupQuestRun" },
@@ -90,11 +94,7 @@ async function grant(
 		return "deleted";
 	}
 	const { upsertedCount } = await GameGroupQuestPayoutModel.updateOne(
-		{
-			day: groupDay(run.completedAt ?? now),
-			questId: run.questId,
-			steamId,
-		},
+		{ day, questId: run.questId, steamId },
 		{ $setOnInsert: { paidAt: now, runKey: run.key } },
 		{ session, upsert: true }
 	);
@@ -126,7 +126,7 @@ async function grant(
 					description: run.description,
 					gems: reward.gems,
 					questId: String(run.questId),
-					scope: readRunKey(run.key).scope,
+					scope,
 					xp: summary.xp,
 				},
 				kind: "groupquests.completed",

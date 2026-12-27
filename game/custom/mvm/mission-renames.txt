@@ -146,6 +146,7 @@ mvm_bigrock_gear_annihilation	mvm_bigrock_nor_gear_annihilation	// judged
 mvm_bigrock_herp_bots	mvm_bigrock_int_herp_bots	// judged
 mvm_bigrock_IG_benevolent_battle	mvm_bigrock_adv_ig_benevolent_battle	// judged
 mvm_bigrock_IG_benevolent_battle10	mvm_bigrock_adv_ig_benevolent_battle10	// judged
+mvm_bigrock_invasion	mvm_bigrock_exp_invasion	// judged
 mvm_bigrock_luademo	mvm_bigrock_adv_luademo	// judged
 mvm_bigrock_March_of_the_Giant_Robots	mvm_bigrock_nor_march_of_the_giant_robots	// judged
 mvm_bigrock_normal_smolrock	mvm_bigrock_nor_smolrock	// name
@@ -163,6 +164,7 @@ mvm_bigrock_Semi_madness	mvm_bigrock_nor_semi_madness	// judged
 mvm_bigrock_sigdemo	mvm_bigrock_nor_sigdemo	// judged
 mvm_bigrock_skull_scraper	mvm_bigrock_adv_skull_scraper	// judged
 mvm_bigrock_survival_v3	mvm_bigrock_exp_survival_v3	// judged
+mvm_bigrock_the_fall_of_mann_co	mvm_bigrock_adv_the_fall_of_mann_co	// author
 mvm_bigrock_train_of_pain	mvm_bigrock_adv_train_of_pain	// judged
 mvm_bigrock_true_marathon	mvm_bigrock_nor_true_marathon	// judged
 mvm_bigrock_unknownboss	mvm_bigrock_int_unknownboss	// judged
@@ -484,6 +486,7 @@ mvm_legerdemain_a6e_666_ruinous	mvm_legerdemain_a6e_adv_666_ruinous	// judged
 mvm_limburgh_final	mvm_limburgh_final_nor_default	// judged
 mvm_logvalley_b9	mvm_logvalley_b9_adv_default	// judged
 mvm_logvalley_b9_normal	mvm_logvalley_b9_nor_normal	// name
+mvm_lotofdamage_advanced	mvm_lotofdamage_adv_advanced	// name
 mvm_lotofdamage_expert	mvm_lotofdamage_exp_expert	// name
 mvm_lotofdamage_ses	mvm_lotofdamage_nor_ses	// judged
 mvm_lotus_b6_watershed_waylay	mvm_lotus_b6_adv_watershed_waylay	// judged
@@ -533,6 +536,7 @@ mvm_mannhattan_click_advanced3	mvm_mannhattan_adv_click_advanced3	// name
 mvm_mannhattan_click_expert1	mvm_mannhattan_exp_click_expert1	// name
 mvm_mannhattan_Deity_Dance	mvm_mannhattan_adv_deity_dance	// judged
 mvm_mannhattan_easy_v1	mvm_mannhattan_nor_easy_v1	// name
+mvm_mannhattan_exp1_steel_salutation	mvm_mannhattan_exp_steel_salutation	// name
 mvm_mannhattan_exp2_heavyweight_heist	mvm_mannhattan_exp_heavyweight_heist	// name
 mvm_mannhattan_gate_invaders	mvm_mannhattan_int_gate_invaders	// author
 mvm_mannhattan_gate_openers	mvm_mannhattan_int_gate_openers	// judged
@@ -652,6 +656,7 @@ mvm_open_v2	mvm_open_v2_nor_default	// judged
 mvm_origins_expert	mvm_origins_exp_expert	// name
 mvm_origins_normal	mvm_origins_nor_normal	// name
 mvm_outlands_rc2_norm_outlying_ordeal	mvm_outlands_rc2_nor_outlying_ordeal	// name
+mvm_overflow_b6_advanced	mvm_overflow_b6_adv_advanced	// name
 mvm_overflow_b6_expert	mvm_overflow_b6_exp_expert	// name
 mvm_overgreen	mvm_overgreen_nor_default	// judged
 mvm_overgreen_advanced1	mvm_overgreen_adv_advanced1	// name
@@ -950,6 +955,7 @@ mvm_waterfront_rc3_dihydrogen_monoxide	mvm_waterfront_rc3_int_dihydrogen_monoxid
 mvm_waterfront_rc3_easy_hydro_homies	mvm_waterfront_rc3_nor_hydro_homies	// name
 mvm_waterfront_rc3_H2O2	mvm_waterfront_rc3_int_h2o2	// judged
 mvm_waterfront_rc3_intermediate1	mvm_waterfront_rc3_int_intermediate1	// name
+mvm_waterfront_rc3_intermediate2	mvm_waterfront_rc3_int_intermediate2	// name
 mvm_waterfront_rc3_short_circuit	mvm_waterfront_rc3_adv_short_circuit	// judged
 mvm_waterfront_rc3_watershed_waylay	mvm_waterfront_rc3_adv_watershed_waylay	// copy
 mvm_waterlogged_rc4g_advanced_cold_shoulder	mvm_waterlogged_rc4g_adv_cold_shoulder	// copy

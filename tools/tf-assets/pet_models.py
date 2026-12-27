@@ -8,8 +8,9 @@ Writes <out>/pets/<number of the species>.glb: the pet as it stands in the
 game, in the first frame of its idle animation, at its `modelscale`, facing
 the viewer, with the body, the skins and the parts (a tank's tracks) that
 pets.cfg gives it. So the site needs nothing but the number. Run it again for
-a species whose "model", "modelscale", "turn", "skins", "body", "anim_idle" or
-"part_1" to "part_6" changes, and for a new one (PETS_WITH_A_MODEL in
+a species whose "model", "modelscale", "turn", "skins", "skin_1_number",
+"skin_1_groups", "body", "anim_idle" or "part_1" to "part_6" changes (of any
+skin), and for a new one (PETS_WITH_A_MODEL in
 apps/web/src/components/pets/pet-model.ts counts them).
 
 Reads the game's own VPKs, and the maps that bring a pet's model along.
@@ -88,15 +89,23 @@ def look_of(pet):
         words = pet.get(f"part_{number}", "").split()
         if words:
             parts.append((words[0].lower(), words[1]))
+    skins, skin_groups = [], []
+    for place in range(int(pet.get("skins", 1))):
+        skins.append(int(pet.get(f"skin_{place + 1}_number", place)))
+        names = pet.get(f"skin_{place + 1}_groups", "").lower().split()
+        if names:
+            skin_groups.append((skins[-1], tuple(names)))
     return mdl_glb.Look(
-        body=int(pet.get("body", 0)),
+        # The viewer needs every choice when the skin says which one it shows.
+        body=None if skin_groups else int(pet.get("body", 0)),
         light=True,
         masks=True,
         parts=tuple(parts),
         rotation=facing(float(pet.get("turn", 0))),
         scale=float(pet.get("modelscale", 1)),
         sequence=pet["anim_idle"],
-        skins=int(pet.get("skins", 1)),
+        skin_groups=tuple(skin_groups),
+        skins=tuple(skins),
         without=BEAMS,
     )
 

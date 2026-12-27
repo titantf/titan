@@ -80,6 +80,10 @@ describe("GET /owned", () => {
 		await give(me, surprise, 1, { wrap: { at, by: giver } });
 		await give(me, own, 1, { wrap: { at, by: me.id } });
 		expect(await countsOf(me)).toEqual({ [own]: 1 });
+
+		// With a copy of their own, only that one counts.
+		await give(me, surprise, 2);
+		expect(await countsOf(me)).toEqual({ [own]: 1, [surprise]: 2 });
 	});
 
 	test("goes up right after buying", async () => {

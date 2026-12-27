@@ -77,6 +77,41 @@ test("the plus button opens the composer, with everything in one row", async ({
 	).toBeLessThan(24);
 });
 
+// The box is a plain one until the editor has loaded (#2532): what is written
+// in between is all there afterwards, and the writer goes on typing.
+test("writing starts at once, also while the editor is on its way", async ({
+	browser,
+}) => {
+	const { page } = await openSession(browser, "user");
+	// Holds back all code that is asked for once `holding` is on.
+	const held: (() => void)[] = [];
+	let holding = false;
+	await page.route("**/_next/static/**/*.js*", async (route) => {
+		if (holding) {
+			await new Promise<void>((resolve) => {
+				held.push(resolve);
+			});
+		}
+		await route.continue();
+	});
+	await page.goto("/activity");
+	const box = page.locator("#compose [data-slot=rich-editor]");
+	await expect(box).toHaveJSProperty("tagName", "TEXTAREA");
+	holding = true;
+	await box.click();
+	await page.keyboard.type("Pushing with ");
+	await expect(box).toHaveJSProperty("tagName", "TEXTAREA");
+	await expect(box).toHaveValue("Pushing with ");
+	holding = false;
+	for (const go of held) {
+		go();
+	}
+	await expect(box).toHaveJSProperty("tagName", "DIV");
+	await expect(box).toBeFocused();
+	await page.keyboard.type("the cart");
+	await expect(box).toHaveText("Pushing with the cart");
+});
+
 test("a closed post is a draft: go on with it, post it, and it is gone", async ({
 	browser,
 }) => {
@@ -180,7 +215,7 @@ test("on a phone a hat on the picture shows whole, and long text hides under the
 			};
 			const picture = rect('[data-slot="avatar"]');
 			const header = rect('[data-slot="dialog-header"]');
-			const text = rect('[role="textbox"]');
+			const text = rect('[data-slot="rich-editor"]');
 			return {
 				header: header.bottom,
 				picture: picture.height,

@@ -62,6 +62,54 @@ export function readBugFilters(f: Record<BugFilterKey, string>) {
 }
 export type BugFilters = ReturnType<typeof readBugFilters>;
 
+/** Filters that are on, for "Filters (2)" (the search box is apart). */
+export const activeFilters = (f: BugFilters): number => {
+	const on = [f.area, f.issue, f.reporter, f.severity, f.status !== "open"];
+	return on.filter(Boolean).length;
+};
+
+/**
+ * An empty list's words and the way on, as the reports' list has them: it
+ * starts on open ones, so a search that found nothing goes on in the rest.
+ */
+export function emptyBugReports(f: BugFilters): {
+	action?: { label: string; patch: Partial<Record<BugFilterKey, string>> };
+	hint: string;
+	title: string;
+} {
+	const usual = !f.q && activeFilters(f) === 0;
+	if (f.status !== "all" && f.q) {
+		return {
+			action: { label: "Search every status", patch: { status: "all" } },
+			hint: "It may be closed or have another status.",
+			title: "No bug report matches",
+		};
+	}
+	if (f.status === "all" && !f.q && activeFilters(f) === 1) {
+		return {
+			hint: "Bugs from the Bug Report form, the in-game !report menu and staff show up here.",
+			title: "No bug reports yet",
+		};
+	}
+	return {
+		action: {
+			label: "Show all bug reports",
+			patch: {
+				area: "",
+				issue: "",
+				q: "",
+				reporter: "",
+				severity: "",
+				status: "all",
+			},
+		},
+		hint: usual
+			? "New bug reports show up here."
+			: "Try another word, number, status or area.",
+		title: usual ? "No open bug reports" : "No bug report matches",
+	};
+}
+
 export const STATUS_CHIPS = BUG_REPORT_STATUSES.map((value) => ({
 	label: BUG_REPORT_STATUS_LABELS[value],
 	value,

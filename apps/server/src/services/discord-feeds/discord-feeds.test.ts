@@ -19,6 +19,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { warnedBy } from "../../testing/warned";
 import { cardMessage } from "./card";
 import { postToFeed, retryPosts } from "./post";
 import {
@@ -133,8 +134,14 @@ describe("posting", () => {
 				deps
 			)
 		).toBe("queued");
-		const late = await retryPosts({ ...deps, now: after(6 * MINUTE) });
+		const { events, result: late } = await warnedBy(
+			"discord-feed.dropped",
+			() => retryPosts({ ...deps, now: after(6 * MINUTE) })
+		);
 		expect(late.failed).toBe(1);
+		expect(events).toMatchObject([
+			{ feed: { name: "events", reason: "too-late" } },
+		]);
 		expect((await rowOf("a"))?.state).toBe("failed");
 		expect(bodies).toHaveLength(1);
 	});

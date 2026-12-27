@@ -7,6 +7,8 @@
 // Refused counters are ignored and listed in the event's audit, refused events
 // are `rejected IDLE_SERVER`. Time played, strange weapon levels and what a
 // player does on the website still pay.
+import { PET_TASK_CODES } from "@hype/contracts/pets/tasks";
+
 import type { CounterEntryInput, EventCtx } from "./registry";
 import type { GameServerCtx } from "./types";
 
@@ -20,7 +22,9 @@ export const playPaysNothing = (server: Pick<GameServerCtx, "tags">): boolean =>
  * Law modules that still count there: time played, opening the inventory (the
  * First steps of a new player, #2089), being there at the New Year
  * show (#1684) and what a player hands in.
- * A trailing `*` is any ending. The same list as TitanNoPay_CodeCounts.
+ * A trailing `*` is any ending. The same list as TitanNoPay_CodeCounts, with
+ * the pet tasks (#2592): time not AFK with a pet, meals and hatches, which the
+ * server counts by itself and no plugin sends.
  */
 export const IDLE_LAW_CODES = [
 	"play_time",
@@ -31,6 +35,7 @@ export const IDLE_LAW_CODES = [
 	"complete_quest",
 	"place_bounty",
 	"newyear_show",
+	...PET_TASK_CODES,
 ] as const;
 
 /** Does progress of this law module still count on an idle server? */

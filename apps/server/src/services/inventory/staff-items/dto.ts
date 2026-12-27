@@ -21,6 +21,7 @@ import type {
 import { cleanItemName, type mongoose } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { otherCurrencyOf } from "../../commerce/items";
 import { givesRandomItem } from "../../commerce/random-items";
 import { LOOKALIKE_FUNCTION } from "../../commerce/unsold-looks";
 
@@ -61,7 +62,9 @@ export function shopStateOf(doc: StaffItemDoc): StaffItemShopState {
 	if (doc.retiredAt) {
 		return "retired";
 	}
-	const priced = typeof doc.price === "number" && doc.price > 0;
+	const priced =
+		(typeof doc.price === "number" && doc.price > 0) ||
+		otherCurrencyOf(valuesOf(doc)) !== null;
 	const fn = typeof doc.function === "string" ? doc.function : "";
 	return priced &&
 		!givesRandomItem({ function: fn }) &&
@@ -98,6 +101,8 @@ export function toStaffItemRow(
 	const values = valuesOf(doc);
 	return {
 		createdAt: isoOrNull(doc.createdAt),
+		currency: values.currency,
+		currencyPrice: values.currencyPrice,
 		featured: values.featured,
 		function: values.function,
 		group: itemKindGroupOf(values.type, values.function),

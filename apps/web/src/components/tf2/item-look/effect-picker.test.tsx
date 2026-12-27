@@ -8,6 +8,7 @@ import { LOST_EFFECTS } from "@/components/commerce/plus-lost-effects";
 import { RESPAWN_EFFECTS } from "@/components/commerce/plus-respawn-effects";
 import { unusualStill } from "@/components/flair/unusual-art";
 import { EffectPicker } from "./effect-picker";
+import { matches } from "./look-select";
 
 const PUBLIC = join(import.meta.dir, "../../../../public");
 
@@ -52,5 +53,14 @@ describe("the dropdown of Unusual effects (#2008)", () => {
 			(id) => !existsSync(join(PUBLIC, unusualStill(id)))
 		);
 		expect(without).toEqual([]);
+	});
+
+	test("a name with an accent is found without it, and reads right", () => {
+		const names = LOST_EFFECTS.map(([, name]) => name);
+		const found = (typed: string) =>
+			names.filter((name) => matches("", typed, [name]) === 1);
+		expect(found("uber")).toEqual(["Über Blaze (BLU)", "Über Blaze (RED)"]);
+		expect(found("ÜBER red")).toEqual(["Über Blaze (RED)"]);
+		expect(names.filter((name) => name.includes("Ã"))).toEqual([]);
 	});
 });

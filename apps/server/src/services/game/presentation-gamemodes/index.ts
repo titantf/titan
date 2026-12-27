@@ -105,7 +105,7 @@ export function register(): void {
 	onPlaytime((ctx) => giveArmageddonNukes(ctx));
 
 	registerSnapshotSection("cosmetics", {
-		load: ({ steamId }) => loadCosmetics(steamId),
+		load: ({ steamId, profile }) => loadCosmetics(steamId, profile?.plusUntil),
 		schema: CosmeticsSectionSchema,
 	});
 	registerSnapshotSection("plus", {
@@ -137,6 +137,14 @@ export function register(): void {
 		collection: "game_cosmetics",
 		keyOf: steamIdOf,
 		sections: ["cosmetics", "plus"],
+	});
+	// Titan+ skins and respawn effects show with Titan+ only. An end by the clock
+	// writes nothing: ../core/plus-end-revs.ts.
+	registerRevWatch({
+		collection: "profiles",
+		fields: ["plusUntil"],
+		keyOf: steamIdOf,
+		sections: ["cosmetics"],
 	});
 	// The look of the pet is on the Pet slot (#366); a pick on the website too.
 	registerRevWatch({

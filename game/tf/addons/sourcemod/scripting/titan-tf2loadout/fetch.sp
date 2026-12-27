@@ -3,12 +3,12 @@
 // account loads and when the loadout changes on titan.tf. The site can switch
 // the feature off for everyone (`enabled`). POST /tf2-loadout picks another
 // loadout for a class (menu.sp) and answers the same body. When the site does
-// not answer, the last answer stays and it is asked again a few times. Random
-// slots (#2285): fetch_random.sp.
+// not answer, the last answer stays and it is asked again until it does
+// (titan/ask-again, #2652). A player without an answer gets the one titan-api
+// saved, a day old at most (#2654). Random slots (#2285): fetch_random.sp.
 
-/* Asked again after 5, 10, 20 and 40 s: right after a join the site may not know yet that the player is here (HTTP 403). */
-#define FETCH_TRIES 4
-#define FETCH_WAIT 5.0
+/** Seconds titan-api keeps an answer for when the site is away. */
+#define FETCH_SAVED 86400
 
 /* The items of each player, every class (Tf2Item), and the loadouts they are of (Tf2Loadout). */
 static ArrayList s_hItems[MAXPLAYERS + 1];
@@ -21,6 +21,8 @@ static bool s_bLoaded[MAXPLAYERS + 1];
 static bool s_bSiteOn[MAXPLAYERS + 1];
 static bool s_bFetching[MAXPLAYERS + 1];
 static bool s_bAgain[MAXPLAYERS + 1];
+/* A timer waits to ask again (Fetch_AskLater). */
+static bool s_bWaits[MAXPLAYERS + 1];
 /* A pick from the menu is on its way: its answer tells the player, not the reload the site asks for. */
 static bool s_bPicking[MAXPLAYERS + 1];
 static int s_iSignature[MAXPLAYERS + 1];
@@ -56,9 +58,21 @@ void Fetch_Forget(int client)
 	s_bSiteOn[client] = false;
 	s_bFetching[client] = false;
 	s_bAgain[client] = false;
+	s_bWaits[client] = false;
 	s_bPicking[client] = false;
 	s_iSignature[client] = 0;
 	s_iTries[client] = 0;
+}
+
+/** titan-api went away: the answers that were on their way never come (#2655). */
+void Fetch_OnApiGone()
+{
+	for (int client = 0; client <= MaxClients; client++)
+	{
+		s_bFetching[client] = false;
+		s_bAgain[client] = false;
+		s_bPicking[client] = false;
+	}
 }
 
 void Fetch_Reset()
@@ -86,12 +100,10 @@ void Fetch_LoadAll()
 	}
 }
 
+/** Also from the saved copy: with the site away that is all there is (#2654). */
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
-	if (!fromCache)
-	{
-		Fetch_Ask(client);
-	}
+	Fetch_Ask(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -121,7 +133,7 @@ void Fetch_Ask(int client)
 	}
 	Format(path, sizeof(path), "/players/%s/tf2-loadouts", steamId);
 	s_bFetching[client] = true;
-	TitanAPI_Get(path, null, Fetch_OnAnswer, GetClientUserId(client));
+	TitanAPI_Get(path, null, Fetch_OnAnswer, GetClientUserId(client), FETCH_SAVED);
 }
 
 public void Fetch_OnAnswer(int httpStatus, JSON body, const char[] error, any userId)
@@ -140,27 +152,40 @@ public void Fetch_OnAnswer(int httpStatus, JSON body, const char[] error, any us
 	}
 	int before = s_iSignature[client];
 	bool loaded = s_bLoaded[client];
-	if (!Fetch_Take(client, httpStatus, body, error))
+	// The site did not answer and titan-api gave its saved copy, which never replaces an answer that is here.
+	bool saved = httpStatus == 200 && (error[0] != '\0' || !TitanAPI_IsOnline());
+	if ((saved && loaded) || !Fetch_Take(client, httpStatus, body, error))
 	{
 		Fetch_AskLater(client);
 		return;
 	}
-	s_iTries[client] = 0;
-	if (loaded && !s_bPicking[client] && before != s_iSignature[client] && IsPlayerAlive(client))
+	if (saved)
+	{
+		Fetch_AskLater(client);
+	}
+	else
+	{
+		s_iTries[client] = 0;
+	}
+	if (!loaded)
+	{
+		Late_Give(client);
+	}
+	else if (!s_bPicking[client] && before != s_iSignature[client] && IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "\x05Your TF2 loadout changed:\x01 taunts work now, the rest at your next resupply.");
 	}
 }
 
-/** No answer: ask again a little later, and give up after a few times until the next change or map. */
+/** No answer of the site: ask again a little later, for as long as the player is here. One timer at a time. */
 static void Fetch_AskLater(int client)
 {
-	if (s_iTries[client] >= FETCH_TRIES)
+	if (s_bWaits[client])
 	{
-		s_iTries[client] = 0;
 		return;
 	}
-	CreateTimer(FETCH_WAIT * float(1 << s_iTries[client]), Fetch_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	s_bWaits[client] = true;
+	CreateTimer(Titan_AskWait(s_iTries[client]), Fetch_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	s_iTries[client]++;
 }
 
@@ -169,7 +194,11 @@ public Action Fetch_RetryTimer(Handle timer, any userId)
 	int client = GetClientOfUserId(userId);
 	if (client != 0)
 	{
-		Fetch_Ask(client);
+		s_bWaits[client] = false;
+		if (s_iTries[client] > 0) // else the site answered meanwhile
+		{
+			Fetch_Ask(client);
+		}
 	}
 	return Plugin_Stop;
 }
@@ -402,6 +431,12 @@ int Fetch_AddCount(int client, int defindex, int type, int add)
 }
 
 /* ---------------------------------- reads --------------------------------- */
+
+/** The player's loadouts are here: of the site, or the saved copy. */
+bool Fetch_HasAnswer(int client)
+{
+	return s_bLoaded[client];
+}
 
 /** The site has loadouts switched on, or did not answer for this player yet. */
 bool Fetch_IsOn(int client)

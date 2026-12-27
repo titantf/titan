@@ -4,7 +4,7 @@
 // these types. Hidden genes are never sent: no field here holds one.
 //
 // Pure types and data, no zod: web and native import this file.
-import type { ItemDef } from "../inventory";
+import type { InventoryOwner, ItemDef } from "../inventory";
 import type { UnusualEffectView } from "../unusual-effects";
 import type { PetFoodKey, PetHunger } from "./care";
 import type { PetEarnedTitleKey } from "./earned-titles";
@@ -259,4 +259,20 @@ export interface PetOddsResponse {
 	species: { chancePct: number; id: number; name: string }[];
 	/** Unusual pets (#1949), of every rarity; each effect is as likely as the others. */
 	unusual: { chancePct: number; effects: number };
+}
+
+/**
+ * `GET /api/pets/book/:user` (#2592): every kind of pet there is, and which of
+ * them the player has had. A pet that was sold or traded away still counts.
+ */
+export interface PetBookResponse {
+	/** Every tint a pet can have, as "RRGGBB". */
+	colours: { colour: string; found: boolean }[];
+	owner: InventoryOwner;
+	/** Rarest last. */
+	rarities: { found: boolean; rarity: PetRarity }[];
+	/** Every species; `now` is how many of it the player has. */
+	species: { found: boolean; id: number; name: string; now: number }[];
+	/** The Unusual effects they have had, of `total` a pet can hatch with. */
+	unusual: { found: UnusualEffectView[]; total: number };
 }

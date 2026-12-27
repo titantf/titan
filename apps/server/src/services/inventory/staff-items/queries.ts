@@ -7,6 +7,7 @@ import {
 } from "@hype/contracts/consumable-kinds";
 import { filterBaseType, kindOfFilter } from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { OTHER_SHOP_CURRENCIES } from "@hype/contracts/shop-currency";
 import {
 	ITEM_EXP_MAX,
 	ITEM_GIFT_MAX_DOLLARS,
@@ -62,9 +63,17 @@ const NEVER_SOLD = [
 	{ function: RANDOM_ITEM_FUNCTION },
 	{ function: LOOKALIKE_FUNCTION },
 ];
+/** Priced in credits or in gems (#233). */
+const PRICED = [
+	{ price: { $gt: 0 } },
+	{
+		currency: { $in: [...OTHER_SHOP_CURRENCIES] },
+		currencyPrice: { $gt: 0 },
+	},
+];
 const SOLD = {
 	$nor: NEVER_SOLD,
-	price: { $gt: 0 },
+	$or: PRICED,
 	...NOT_RETIRED,
 };
 
@@ -83,7 +92,7 @@ export function stateFilter(
 		case "hidden":
 			return {
 				...NOT_RETIRED,
-				$or: [{ price: { $not: { $gt: 0 } } }, ...NEVER_SOLD],
+				$or: [{ $nor: PRICED }, ...NEVER_SOLD],
 			};
 		case "retired":
 			return { retiredAt: { $ne: null } };

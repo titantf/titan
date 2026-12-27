@@ -18,7 +18,7 @@ import { isSoundItemType } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
 import { hasChatPreview, ItemChatPreview } from "./chat-previews";
-import { cleanItemName, cleanItemText, isGemPriced } from "./items-format";
+import { askedPrice, cleanItemName, cleanItemText } from "./items-format";
 
 /** The sale rules being typed, as the shop card gets them. */
 function typedRules(values: StaffItemValues): SaleRules | undefined {
@@ -52,8 +52,9 @@ export function ItemPreviewPanel({
 	const name = cleanItemName(values.name) || "Unnamed item";
 	const description = cleanItemText(values.description);
 	const image = itemImageUrl(values.image);
-	const salePrice = staffItemSalePrice(values.price, values.sale);
-	const inShop = values.price > 0 && !retired;
+	const { amount: price, currency } = askedPrice(values);
+	const salePrice = staffItemSalePrice(price, values.sale);
+	const inShop = price > 0 && !retired;
 	const sound = isSoundItemType(values.type);
 	return (
 		<Panel aria-label="Live preview">
@@ -74,10 +75,7 @@ export function ItemPreviewPanel({
 									)}
 								>
 									<ShoppingCartIcon aria-hidden />
-									<CurrencyAmount
-										amount={salePrice}
-										currency={isGemPriced(values.function) ? "gems" : "credits"}
-									/>
+									<CurrencyAmount amount={salePrice} currency={currency} />
 								</div>
 							) : (
 								<p className="px-0.5 text-muted-foreground text-xs">
@@ -97,7 +95,7 @@ export function ItemPreviewPanel({
 							legacyId: null,
 							name,
 							previewable: false,
-							price: values.price,
+							price,
 							quality: values.quality,
 							sale: inShop ? values.sale : 0,
 							salePrice,

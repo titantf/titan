@@ -206,20 +206,25 @@ export interface FinalResult {
 	returned: number;
 }
 
-/** Slot `lone` between a random giver A and their recipient B. */
+/**
+ * Slot `lone` between a random giver A and their recipient B. Not where B
+ * deleted their account: that entry is gone, so the link cannot be moved.
+ */
 async function insertIntoCycle(
 	event: EventDoc,
 	lone: Waiting,
 	now: Date,
 	session: Session
 ): Promise<boolean> {
-	const matched = await SecretSantaEntryModel.find(
+	const entries = await SecretSantaEntryModel.find(
 		{ eventId: event._id, recipientId: { $ne: null }, state: "matched" },
 		{ recipientId: 1, rev: 1, userId: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
 		.lean<(Waiting & Pick<EntryDoc, "recipientId">)[]>();
+	const here = new Set(entries.map(({ userId }) => String(userId)));
+	const matched = entries.filter((e) => here.has(String(e.recipientId)));
 	if (matched.length === 0) {
 		return false;
 	}

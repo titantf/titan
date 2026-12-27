@@ -164,7 +164,9 @@ function Spark({ card, range }: { card: Card; range: AdminOverviewRange }) {
 			aria-label={`${card.sparkLabel} per day over ${rangeText(range)}, ${total.toLocaleString("en")} in all.`}
 		>
 			<ChartContainer className="aspect-auto h-10 w-full" config={config}>
+				{/* The number and the name say it all: no Tab stop for the line. */}
 				<AreaChart
+					accessibilityLayer={false}
 					data={card.spark}
 					margin={{ bottom: 2, left: 0, right: 0, top: 2 }}
 				>

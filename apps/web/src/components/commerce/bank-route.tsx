@@ -27,6 +27,7 @@ export async function BankRoute({
 					need: paramOf(params, "need"),
 					pay: paramOf(params, "pay"),
 				})}
+				description={BANK_PAGES[tab].description}
 				preview={<CurrencyWallet className="mb-6 max-w-md" />}
 				title={BANK_PAGES[tab].title}
 			>

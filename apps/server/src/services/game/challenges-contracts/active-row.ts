@@ -10,6 +10,7 @@ type Id = mongoose.Types.ObjectId;
 /** The fields of a row, a challenge and a set below, as projections. */
 export const ROW_FIELDS = {
 	challengeId: 1,
+	fixedRewards: 1,
 	objectiveProgress: 1,
 	pinned: 1,
 	progress: 1,
@@ -38,6 +39,7 @@ export const SET_FIELDS = {
 	expiresAt: 1,
 	name: 1,
 	newPlayersOnly: 1,
+	rewardsFrom: 1,
 	serverId: 1,
 	tournamentId: 1,
 	unlockAt: 1,
@@ -69,6 +71,8 @@ export interface ActiveRow {
 	};
 	row: {
 		_id: Id;
+		/** Unlocked with gems: it pays no random item (#1770). */
+		fixedRewards?: boolean | null;
 		/** Points per objective of a challenge with several (#248). */
 		objectiveProgress?: number[] | null;
 		pinned: boolean;
@@ -86,6 +90,8 @@ export interface ActiveRow {
 		name: string;
 		/** For new players only (#2089, ./first-steps.ts). */
 		newPlayersOnly?: boolean | null;
+		/** The host who gives their own items as the rewards (#1496). */
+		rewardsFrom?: Id | null;
 		tournamentId?: Id | null;
 		unlockAt?: Date | null;
 	};

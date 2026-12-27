@@ -88,7 +88,7 @@ export function BoardPane({
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the screen row has to scroll */}
 			<div
 				aria-label="Screens"
-				className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+				className="-mx-1 -mt-1 flex gap-1.5 overflow-x-auto p-1"
 				role="group"
 			>
 				{HUD_SCREENS.map((entry) => (

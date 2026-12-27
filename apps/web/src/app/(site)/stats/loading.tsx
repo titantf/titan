@@ -14,7 +14,7 @@ export default function Loading() {
 		<PageContainer className="max-w-7xl">
 			<LoadingPart id="statistics" label="Loading the statistics" loading>
 				<PageHeader
-					description="Updated 1 Jan 2026, 00:10 · regenerated daily at 00:10 UTC. Days and hours are grouped in UTC."
+					description="Updated 1 Jan 2026, 00:14 · regenerated daily at 00:14 UTC. Days and hours are grouped in UTC."
 					title="Statistics"
 				/>
 				{/* The live item counter's two tiles (item-counter.tsx), without its polling. */}

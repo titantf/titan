@@ -8,13 +8,16 @@ import {
 	themeSetIds,
 } from "@hype/contracts/flair-catalog";
 import {
+	BirthdayGiftModel,
 	InventoryItemModel,
 	mongoose,
 	NotificationModel,
 	ProfileModel,
+	SecretSantaParcelModel,
 	StoreItemModel,
 	ThemePieceGrantModel,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import {
 	makeUser,
@@ -26,6 +29,7 @@ import { getMyFlair } from "../flair/flair";
 import { buyListing, createListing } from "../market/listings";
 import { getOrCreateSecret } from "../market/trade-partner";
 import { acceptOffer, sendOffer } from "../market/trades";
+import { unwrapFromParcel, wrapInParcel } from "./item-gateway-parcel";
 import { grantItems, sellItem } from "./items";
 import { ensureSiteItems, siteStoreItems } from "./site-items";
 import { giveThemePieces, THEME_PIECES_ID } from "./theme-pieces";
@@ -77,16 +81,71 @@ const copiesOf = ({ userId }: Player) =>
 
 const FULL = SET.toSorted();
 
+const markers = () =>
+	mongoose.connection.collection<{ _id: string; parcels?: Date }>(
+		"data_migrations"
+	);
+
+/** A copy goes into a gift for `to`; the call that opens the gift. */
+async function putInGift(
+	giver: Player,
+	to: Player,
+	copy: string,
+	kind: "birthday" | "santa" = "santa"
+): Promise<() => Promise<void>> {
+	const id = new mongoose.Types.ObjectId();
+	const ref = {
+		id,
+		type: kind === "santa" ? "SecretSantaParcel" : "BirthdayGift",
+	};
+	const items = await withTransaction(async (session) => {
+		const copies = await wrapInParcel(giver.userId, [copy], ref, session);
+		if (!copies) {
+			throw new Error("the copy is not theirs");
+		}
+		return copies;
+	});
+	if (kind === "santa") {
+		await SecretSantaParcelModel.create({
+			_id: id,
+			eventId: new mongoose.Types.ObjectId(),
+			items,
+			live: true,
+			recipientId: to.userId,
+			santaId: giver.userId,
+			santaSteamId: giver.steamId,
+		});
+	} else {
+		await BirthdayGiftModel.create({
+			_id: id,
+			birthdayYear: 2026,
+			items,
+			receiverId: to.userId,
+			receiverSteamId: to.steamId,
+			senderId: giver.userId,
+			senderSteamId: giver.steamId,
+		});
+	}
+	return async () => {
+		await withTransaction((session) =>
+			unwrapFromParcel(items, giver.userId, to, ref, session)
+		);
+		const opened = { $set: { openedAt: new Date(), state: "opened" as const } };
+		await SecretSantaParcelModel.updateOne({ _id: id }, opened);
+		await BirthdayGiftModel.updateOne({ _id: id }, opened);
+	};
+}
+
 /** The site as it was before the step: a theme costs what the set does. */
 beforeEach(async () => {
 	await ensureSiteItems();
 	await Promise.all([
+		BirthdayGiftModel.deleteMany({}),
 		InventoryItemModel.deleteMany({}),
+		SecretSantaParcelModel.deleteMany({}),
 		ThemePieceGrantModel.deleteMany({}),
 		StoreItemModel.updateOne({ _id: await themeItem() }, { price: WHOLE }),
-		mongoose.connection
-			.collection<{ _id: string }>("data_migrations")
-			.deleteOne({ _id: THEME_PIECES_ID }),
+		markers().deleteOne({ _id: THEME_PIECES_ID }),
 	]);
 });
 
@@ -243,5 +302,59 @@ describe("a copy that is on its way", () => {
 		expect(await giveThemePieces()).toEqual({ given: 0, waiting: 1 });
 		await InventoryItemModel.updateOne({ _id }, { $unset: { wrap: 1 } });
 		expect(await giveThemePieces()).toEqual({ given: 1, waiting: 0 });
+	});
+});
+
+describe("a copy in a gift parcel", () => {
+	for (const kind of ["santa", "birthday"] as const) {
+		test(`${kind}: whoever opens it gets the pieces, not the giver`, async () => {
+			const [giver, friend] = [await player(), await player()];
+			const copy = await buyOldTheme(giver);
+			const open = await putInGift(giver, friend, copy, kind);
+			expect(await giveThemePieces()).toEqual({ given: 0, waiting: 1 });
+			await open();
+			expect(await giveThemePieces()).toEqual({ given: 1, waiting: 0 });
+			expect(await giveThemePieces()).toEqual({ given: 0, waiting: 0 });
+			expect(await owned(friend)).toEqual(FULL);
+			expect(await owned(giver)).toEqual([]);
+		});
+	}
+
+	test("left out by the first version and opened since: still gets them", async () => {
+		const [giver, friend] = [await player(), await player()];
+		const open = await putInGift(giver, friend, await buyOldTheme(giver));
+		await giveThemePieces();
+		// The marker and the list as the first version left them.
+		await ThemePieceGrantModel.deleteMany({});
+		await markers().updateOne(
+			{ _id: THEME_PIECES_ID },
+			{ $unset: { parcels: 1 } }
+		);
+		await open();
+		const later = new Date(Date.now() + 2 * DAY_MS);
+		expect(await giveThemePieces(later)).toEqual({ given: 1, waiting: 0 });
+		expect(await giveThemePieces(later)).toEqual({ given: 0, waiting: 0 });
+		expect(await owned(friend)).toEqual(FULL);
+	});
+
+	test("a theme bought alone after the step gives nothing", async () => {
+		const [giver, friend] = [await player(), await player()];
+		// The step ran two days ago, in its first version.
+		await giveThemePieces(new Date(Date.now() - 2 * DAY_MS));
+		await markers().updateOne(
+			{ _id: THEME_PIECES_ID },
+			{ $unset: { parcels: 1 } }
+		);
+		const [copy] = await grantItems(
+			giver,
+			String(await themeItem()),
+			1,
+			undefined,
+			{ cause: { origin: "shop" }, paidPrice: ALONE }
+		);
+		const open = await putInGift(giver, friend, String(copy));
+		await open();
+		expect(await giveThemePieces()).toEqual({ given: 0, waiting: 0 });
+		expect(await owned(friend)).toEqual([THEME]);
 	});
 });

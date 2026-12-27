@@ -15,7 +15,7 @@ import {
 import { TradebotError } from "./errors";
 
 /** Admin page with the withdrawals and what the bot did for them. */
-export const PAYOUTS_PATH = "/admin/commerce/key-payments/payouts";
+export const PAYOUTS_PATH = "/admin/trade-bot/withdrawals";
 
 const ALERT_COLOR = 0xff_9d_00;
 /** Posted later than this, it is old news: the job looks again by then. */

@@ -20,8 +20,8 @@ import { TicketThreadView } from "@/components/support/ticket-thread";
 export const metadata: Metadata = { title: "Report" };
 
 /**
- * The conversation with the reporter: review, "show it again" for a comment
- * that is still up, replies.
+ * The conversation with the reporter, in the order of the card in the list:
+ * the report, "show it again" for a comment that is still up, review, reply.
  */
 function Conversation({
 	report,
@@ -33,7 +33,7 @@ function Conversation({
 	const { ticket } = thread;
 	return (
 		<>
-			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
+			<TicketThreadView name="Report" staff thread={thread} />
 			{report.content?.item?.state === "visible" ? (
 				<ReportedCommentPanel
 					number={ticket.number}
@@ -41,9 +41,10 @@ function Conversation({
 					status={ticket.status}
 				/>
 			) : null}
-			<TicketThreadView thread={thread} />
+			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
 			<TicketReplyBox
 				mode="staff"
+				name="report"
 				number={ticket.number}
 				status={ticket.status}
 			/>

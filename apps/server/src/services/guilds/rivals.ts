@@ -4,7 +4,9 @@
 //   gets a rival each Monday once last week is final (or 6 hours in at the
 //   latest); an odd guild faces the closest paired guild one way.
 // - Settling (`settleGuildRivals`): once a rival week is final, each row gets
-//   both scores (0 without a score row) and `won` (a draw wins nothing).
+//   both scores (0 without a score row) and `won` (a draw wins nothing). A
+//   week that stays open holds everybody back for 6 hours at most; after that
+//   only the rows with that guild on one side wait for it.
 // - The HQ card reads this week's row and both guilds' running scores; last
 //   week's results read the settled row.
 // - Trophies come from what is stored: a placed week in the top three, a
@@ -31,6 +33,7 @@ import {
 	type Look,
 	matchGuildRivals,
 	pairingOpen,
+	RIVAL_WAIT_MS,
 	weekFinal,
 } from "./rival-pairing";
 import { memberPointsOf } from "./week-scores";
@@ -86,13 +89,40 @@ async function scoresOf(
 	return new Map(rows.map((r) => [String(r.guildId), r.score]));
 }
 
-/** Settle the rows of one rival week once it is final; returns rows written. */
-async function settleWeek(
+/**
+ * The rows of an ended rival week that can be settled: all of them once the
+ * week is final. RIVAL_WAIT_MS after its end, a week that is still open keeps
+ * back only the rows its guild is part of.
+ */
+async function readyRows(
 	startMs: number,
 	rows: RivalLean[],
 	nowMs: number
+): Promise<RivalLean[]> {
+	if (await weekFinal(startMs, nowMs)) {
+		return rows;
+	}
+	if (nowMs < startMs + WEEK_MS + RIVAL_WAIT_MS) {
+		return [];
+	}
+	const open = await GuildContractWeekModel.distinct("guildId", {
+		closedAt: null,
+		weekStart: new Date(startMs),
+	});
+	const stuck = new Set(open.map(String));
+	return rows.filter(
+		(r) => !(stuck.has(String(r.guildId)) || stuck.has(String(r.rivalId)))
+	);
+}
+
+/** Settle the rows of one ended rival week that are ready; returns rows written. */
+async function settleWeek(
+	startMs: number,
+	open: RivalLean[],
+	nowMs: number
 ): Promise<number> {
-	if (!(await weekFinal(startMs, nowMs))) {
+	const rows = await readyRows(startMs, open, nowMs);
+	if (rows.length === 0) {
 		return 0;
 	}
 	const scores = await scoresOf(
@@ -122,7 +152,7 @@ async function settleWeek(
 	return rows.length;
 }
 
-/** Write both scores and the winner of every rival week that is final. */
+/** Write both scores and the winner of every ended rivalry that is ready. */
 export async function settleGuildRivals(nowMs = Date.now()): Promise<number> {
 	const open = await GuildRivalModel.find(
 		{ settledAt: null, weekStart: { $lt: new Date(weekStart(nowMs)) } },

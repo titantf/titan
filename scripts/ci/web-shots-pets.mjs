@@ -18,7 +18,7 @@ const SLOT = /^\/api\/inventory\/loadout\/\d\/84$/;
 const TITLE = /^\/api\/pets\/([\w-]+)\/title$/;
 
 /** An inventory row; `itemId` is the made-up catalog item. */
-const row = (id, serial, item) => ({
+export const row = (id, serial, item) => ({
 	count: 1,
 	description: "",
 	favourite: false,
@@ -37,7 +37,7 @@ const row = (id, serial, item) => ({
 	...item,
 });
 
-const LOOK = {
+export const LOOK = {
 	colour: "",
 	effect: "",
 	generation: 1,
@@ -164,7 +164,7 @@ const titleRow = (id, index) => {
 };
 
 /** The item of a row as the pets and a trade name it: `id` is the item's. */
-const itemOf = ({ count, favourite, id, itemId, ...item }) => ({
+export const itemOf = ({ count, favourite, id, itemId, ...item }) => ({
 	...item,
 	id: itemId,
 });
@@ -192,7 +192,7 @@ const ownPet = (state, id) => {
 	};
 };
 
-const SANDVICH = {
+export const SANDVICH = {
 	count: 3,
 	fill: 50,
 	item: {

@@ -14,7 +14,8 @@ export async function RequireSignIn({
 }: {
 	callbackURL: string;
 	children: ReactNode;
-	description?: string;
+	/** What the page is for: a visitor reads it before they sign in. */
+	description: string;
 }) {
 	const me = await getMe();
 	if (!me) {

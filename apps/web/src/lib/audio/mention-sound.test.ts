@@ -3,12 +3,15 @@
 /** One sound per mention for all tabs, and not more often than the limit (#2013). */
 import { beforeEach, expect, test } from "bun:test";
 import { MENTION_SOUND_EVERY_MS } from "@hype/contracts/mention-sounds";
+import { sleep } from "bun";
 
 import {
 	checkMention,
+	listenForMentions,
 	type MentionAnswer,
 	type MentionState,
 	type MentionTools,
+	WAKE_AFTER_MS,
 } from "./mention-sound";
 
 const SOUND = { file: "free_titan", volume: 70 };
@@ -100,4 +103,40 @@ test("the unread count asks only when the live hint did not", async () => {
 	clock += 5000;
 	await checkMention(tools, 5000);
 	expect(asked).toBe(2);
+});
+
+test("the first press starts the audio output a moment later, and once", async () => {
+	const page = new EventTarget();
+	let outputs = 0;
+	class Output {
+		constructor() {
+			outputs += 1;
+		}
+		resume = () => Promise.resolve();
+		suspend = () => Promise.resolve();
+	}
+	const scope = globalThis as { AudioContext?: unknown; window?: unknown };
+	const before = { AudioContext: scope.AudioContext, window: scope.window };
+	Object.assign(scope, { AudioContext: Output, window: page });
+	try {
+		const wait = () => sleep(WAKE_AFTER_MS + 50);
+		// Gone before the moment has passed: nothing starts.
+		const leave = listenForMentions();
+		page.dispatchEvent(new Event("click"));
+		leave();
+		await wait();
+		expect(outputs).toBe(0);
+
+		const stop = listenForMentions();
+		page.dispatchEvent(new Event("click"));
+		expect(outputs).toBe(0);
+		await wait();
+		expect(outputs).toBe(1);
+		page.dispatchEvent(new Event("keydown"));
+		await wait();
+		expect(outputs).toBe(1);
+		stop();
+	} finally {
+		Object.assign(scope, before);
+	}
 });

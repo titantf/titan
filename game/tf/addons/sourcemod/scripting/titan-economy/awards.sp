@@ -51,6 +51,7 @@ void Awards_RefuseKill()
  * include/titan/events/economy.inc). `client2` names the other player for the
  * hint (victim/assisted), `label` is the hint text ("Kill", "Wave Completed").
  * `afkVictim`: the kill or assist was on an AFK human (the server grants 0).
+ * A finished mission shows only the part the day's limit still pays (#2943).
  * Returns the display estimate of the boosted amount (milli-XP).
  */
 int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason, const char[] label, bool afkVictim = false)
@@ -79,12 +80,20 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 		g_iAwardsAfkVictim++;
 	}
 
+	char note[48];
+	if (StrEqual(reason, "missionCompleted"))
+	{
+		int paid = Economy_MissionXpPaid(baseMilli, g_iMissionXpLeft[client], g_iMissionXpReset[client], GetTime());
+		Economy_MissionXpNote(baseMilli, paid, note, sizeof(note));
+		g_iMissionXpLeft[client] -= paid; // until the server sends the new value
+		baseMilli = paid;
+	}
+
 	char boosts[512];
-	int bonus = Boosts_DescribeAward(client, baseMilli, boosts, sizeof(boosts), g_iDropXp[client] == 1);
+	int bonus = baseMilli > 0 ? Boosts_DescribeAward(client, baseMilli, boosts, sizeof(boosts), g_iDropXp[client] == 1) : 0;
 	int estimate = afkVictim ? 0 : baseMilli + bonus;
 	int rebirth = Economy_RebirthEstimate(estimate, g_iRebirthPct[client]);
 	estimate += rebirth;
-	char note[48];
 	if (afkVictim)
 	{
 		strcopy(note, sizeof(note), " (AFK player: no XP)");
@@ -109,7 +118,7 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 
 /**
  * Legacy center panel (setting dropXp: 0 off, 1 detailed, 2 summary). `note`
- * follows the total ("" or an AFK note). `rebirth` is the rebirth boost part of
+ * follows the total ("", an AFK note or the day's mission limit). `rebirth` is the rebirth boost part of
  * `estimate` (milli-XP), shown on its own line in both modes.
  */
 void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebirth, int estimate, const char[] note, const char[] label, const char[] boosts)

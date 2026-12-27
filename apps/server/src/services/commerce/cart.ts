@@ -1,16 +1,21 @@
 // Shopping cart (cart.php, load_user_cart.php, add/increment/decrement/
 // remove_cart.php, checkout_cart.php). One CartItem document per unit.
+import {
+	type OtherTotal,
+	shopAmountsText,
+} from "@hype/contracts/shop-currency";
 import { CartItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { isCreditLine, priceMixedCart, type ShownCart } from "./cart-currency";
 import { MAX_CART_UNITS } from "./constants";
 import { assertShownPrice, CommerceError } from "./errors";
 import {
 	getStoreItem,
-	isShopItem,
+	isSoldInShop,
 	itemDisplayName,
 	type StoreItemLean,
-	salePrice,
 	serializeItem,
+	shopPriceOf,
 } from "./items";
 import {
 	executePurchase,
@@ -21,6 +26,7 @@ import {
 	purchaseFingerprint,
 	purchaseOnce,
 } from "./purchase";
+import { otherTotalsOf } from "./purchase-amounts";
 import { assertOnSale, endedInCart, isInShopNow } from "./sale-window";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
@@ -29,12 +35,13 @@ import {
 	getProfileByUserId,
 	getRecipient,
 } from "./users";
-import { priceCart, spendVoucher, type TakenVoucher } from "./voucher-checkout";
+import { spendVoucher, type TakenVoucher } from "./voucher-checkout";
 import { cartVoucher } from "./vouchers";
 
 const toObjectId = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
 
+/** Its prices are in `item.currency`, or in credits without one (#233). */
 export interface CartLine {
 	item: ReturnType<typeof serializeItem>;
 	lineTotal: number;
@@ -44,7 +51,8 @@ export interface CartLine {
 
 /**
  * load_user_cart.php + update_cart.php: grouped cart, totals and count. The
- * total has the discount of the cart's voucher (#202) taken off.
+ * total is in credits and has the discount of the cart's voucher (#202) taken
+ * off. What costs gems is in `otherTotals`, at its full price.
  */
 export async function getCart(userId: Id) {
 	const rows = await CartItemModel.aggregate<{
@@ -72,7 +80,7 @@ export async function getCart(userId: Id) {
 		if (!(item && isInShopNow(item))) {
 			continue; // free / removed / no longer sold items are skipped (legacy JOIN … price > 0)
 		}
-		const unitPrice = salePrice(item.price ?? 0, item.sale);
+		const { price: unitPrice } = shopPriceOf(item);
 		lines.push({
 			item: serializeItem(item),
 			lineTotal: unitPrice * row.quantity,
@@ -80,9 +88,16 @@ export async function getCart(userId: Id) {
 			unitPrice,
 		});
 	}
+	const inCredits = lines.filter(({ item }) => isCreditLine(item));
+	const others = otherTotalsOf(
+		lines.map(({ item, lineTotal }) => ({
+			currency: item.currency,
+			price: lineTotal,
+		}))
+	);
 	const voucher = await cartVoucher(
 		userId,
-		lines.map((l) => ({
+		inCredits.map((l) => ({
 			itemId: l.item.id,
 			price: l.unitPrice,
 			quantity: l.quantity,
@@ -92,8 +107,9 @@ export async function getCart(userId: Id) {
 		...endedInCart(rows, items),
 		count: lines.reduce((n, l) => n + l.quantity, 0),
 		lines,
+		...(others.length > 0 ? { otherTotals: others } : {}),
 		total:
-			lines.reduce((n, l) => n + l.lineTotal, 0) - (voucher?.discount ?? 0),
+			inCredits.reduce((n, l) => n + l.lineTotal, 0) - (voucher?.discount ?? 0),
 		...(voucher ? { voucher } : {}),
 	};
 }
@@ -119,7 +135,7 @@ const notInCart = () =>
 export async function addToCart(userId: Id, itemRef: string, amount = 1) {
 	const profile = await getProfileByUserId(userId);
 	const item = await getStoreItem(itemRef);
-	if (!isShopItem(item)) {
+	if (!isSoldInShop(item)) {
 		throw notPurchasable();
 	}
 	assertOnSale([item]);
@@ -163,7 +179,7 @@ export async function setCartQuantity(
 		}
 		const more = quantity - rows.length;
 		if (more > 0) {
-			if (!isShopItem(item)) {
+			if (!isSoldInShop(item)) {
 				throw notPurchasable();
 			}
 			assertOnSale([item]);
@@ -231,7 +247,7 @@ export async function clearCart(userId: Id): Promise<number> {
 	return deletedCount;
 }
 
-/** Cart rows that can still be bought, with their sale prices. */
+/** Cart rows that can still be bought, with their prices. */
 async function loadCartLines(
 	userId: Id,
 	session: ClientSession | null
@@ -249,8 +265,8 @@ async function loadCartLines(
 	const cartIds: ObjectId[] = [];
 	for (const row of rows) {
 		const item = byId.get(String(row.itemId));
-		if (item && isShopItem(item)) {
-			lines.push({ item, price: salePrice(item.price ?? 0, item.sale) });
+		if (item && isSoldInShop(item)) {
+			lines.push({ item, ...shopPriceOf(item) });
 			cartIds.push(row._id);
 		}
 	}
@@ -260,9 +276,8 @@ async function loadCartLines(
 const cartEmpty = () =>
 	new CommerceError(400, "CART_EMPTY", "Your shopping cart is empty");
 
-interface CartSpecOptions {
-	/** The total the player saw; a higher one is refused (409 PRICE_CHANGED). */
-	expectedTotal?: number;
+/** What the player saw; a higher total is refused (409 PRICE_CHANGED). */
+interface CartSpecOptions extends ShownCart {
 	offFeed?: boolean;
 	/** Someone else gets the items; null = the buyer keeps them. */
 	recipient?: CommerceProfile | null;
@@ -273,7 +288,7 @@ interface CartSpecOptions {
 /** Pay everything in the buyer's cart, as it is inside the transaction. */
 function cartSpec(
 	buyer: CommerceProfile,
-	{ expectedTotal, offFeed, recipient, run }: CartSpecOptions
+	{ expectedOther, expectedTotal, offFeed, recipient, run }: CartSpecOptions
 ): PurchaseSpec {
 	const { userId } = buyer;
 	let taken: TakenVoucher | null = null;
@@ -282,8 +297,8 @@ function cartSpec(
 		kind: "cart",
 		lines: [],
 		offFeed: Boolean(recipient && offFeed),
-		giftNotice: (total) => ({
-			message: `${buyer.name ?? "Someone"} has gifted you their shopping cart worth $${(total / 100).toFixed(2)}!`,
+		giftNotice: (_total, paid) => ({
+			message: `${buyer.name ?? "Someone"} has gifted you their shopping cart worth ${shopAmountsText(paid)}!`,
 			payload: { from: String(userId) },
 			title: "New Gift",
 			type: "shop.gift.cart",
@@ -294,10 +309,10 @@ function cartSpec(
 			}
 		},
 		prepare: async (session) => {
-			const priced = await priceCart(
+			const priced = await priceMixedCart(
 				userId,
 				await loadCartLines(userId, session),
-				expectedTotal,
+				{ expectedOther, expectedTotal },
 				session
 			);
 			const { cartIds, lines } = priced;
@@ -305,7 +320,7 @@ function cartSpec(
 				throw cartEmpty();
 			}
 			assertShownPrice(
-				lines.reduce((sum, line) => sum + line.price, 0),
+				lines.filter(isCreditLine).reduce((sum, line) => sum + line.price, 0),
 				expectedTotal
 			);
 			spec.lines = lines;
@@ -330,17 +345,19 @@ function cartSpec(
 }
 
 /**
- * checkout_cart.php: pay the whole cart with credits, for self or as a gift.
- * `offFeed` keeps a gift off the drops feed (#1061). Refused (409
- * PRICE_CHANGED) when the cart costs more than `expectedTotal`. The cart's
- * voucher (#202) is taken off and used up by the same transaction.
+ * checkout_cart.php: pay the whole cart, for self or as a gift: each item in
+ * its own currency (#233), all of them or none. `offFeed` keeps a gift off the
+ * drops feed (#1061). Refused (409 PRICE_CHANGED) when the cart costs more than
+ * `expectedTotal`, or more gems than `expectedOther`. The cart's voucher (#202)
+ * is taken off and used up by the same transaction.
  */
 export function checkoutCart(
 	userId: Id,
 	requestId: string,
 	recipientId?: string | null,
 	offFeed = false,
-	expectedTotal?: number
+	expectedTotal?: number,
+	expectedOther?: readonly OtherTotal[]
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ kind: "cart", recipientId }),
@@ -360,6 +377,7 @@ export function checkoutCart(
 			buyer,
 			req,
 			cartSpec(buyer, {
+				expectedOther,
 				expectedTotal,
 				offFeed,
 				recipient: gift ? recipient : null,
@@ -375,18 +393,19 @@ export function checkoutCart(
 export async function payCartInGame(
 	userId: Id,
 	{
+		expectedOther,
 		expectedTotal,
 		requestId,
 		...run
-	}: { expectedTotal: number; requestId: string } & Required<
-		Pick<PurchaseSpec, "afterCommit" | "session">
-	>
+	}: Required<ShownCart> & { requestId: string } & Required<
+			Pick<PurchaseSpec, "afterCommit" | "session">
+		>
 ): Promise<PurchaseResult> {
 	const buyer = await getProfileByUserId(userId, run.session);
 	const fingerprint = purchaseFingerprint({ kind: "cart", recipientId: null });
 	return executePurchase(
 		buyer,
 		{ fingerprint, requestId },
-		cartSpec(buyer, { expectedTotal, run })
+		cartSpec(buyer, { expectedOther, expectedTotal, run })
 	);
 }

@@ -6,7 +6,11 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { parseNameDye } from "@hype/contracts/name-tags";
 import { ProfileModel } from "@hype/db";
-import { type LoadoutSection, PLUS_TAG_MAX } from "@hype/game-contract";
+import {
+	cutText,
+	type LoadoutSection,
+	PLUS_TAG_MAX,
+} from "@hype/game-contract";
 
 import { logEvent } from "../../lib/request-log";
 import { hasPlus } from "../core/badges";
@@ -14,6 +18,7 @@ import { isPlusActive, loadUserCards, type UserCard } from "../core/user-cards";
 import { contributorLevelOf, gameRoleBadges } from "../game/core/chat-icons";
 import type { GameProfile } from "../game/core/types";
 import { loadLoadoutSection } from "../game/items/loadout-section";
+import { messageLine } from "../game/players-chat/private-messages/text";
 import { stripGameMarkup } from "../game/players-chat/util";
 import { NO_GAME_ADMIN_BADGE } from "../titles/game-tag";
 import { drawMentions, type MentionLook } from "./mention-draw";
@@ -56,9 +61,9 @@ function titleOf(
 		: null;
 }
 
-/** A name as chat may print it: no idle tag, colour tags or control bytes. */
+/** A name as chat may print it: no idle tag or control bytes, "{TF}" as "(TF)". */
 export const chatName = (name: string | null | undefined): string =>
-	withoutAfkTag(stripGameMarkup(plainPlayerName(name), 64));
+	withoutAfkTag(cutText(messageLine(plainPlayerName(name)), 64));
 
 /** A player's look, with what it was read from. */
 export interface PlayerLook {

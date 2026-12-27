@@ -13,6 +13,7 @@ import {
 	NEVER_DROPPED_QUALITIES,
 } from "@hype/contracts/items";
 import { PET_ITEM_TYPES } from "@hype/contracts/pets";
+import { OTHER_SHOP_CURRENCIES } from "@hype/contracts/shop-currency";
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -36,6 +37,9 @@ export const VARIANT_COPY_FIELDS = [
 ] as const;
 
 interface VariantLike {
+	/** The other currency the shop sells it for (#233), with its price. */
+	currency?: string | null;
+	currencyPrice?: number | null;
 	/** Made by enchanting (#298). */
 	enchanted?: boolean | null;
 	parentId?: unknown;
@@ -54,6 +58,13 @@ interface VariantLike {
 export const isCraftedVariant = (def: VariantLike): boolean =>
 	Boolean(def.parentId) && isCraftedQuality(def.quality);
 
+/** Sold for gems (#233), whatever its type. */
+export const isPricedInGems = (
+	def: Pick<VariantLike, "currency" | "currencyPrice">
+): boolean =>
+	(def.currencyPrice ?? 0) > 0 &&
+	(OTHER_SHOP_CURRENCIES as readonly string[]).includes(def.currency ?? "");
+
 /**
  * Definitions no drop pool or reward pool may hold: staff,
  * Iconic and crafted-only qualities, crafted variants (a Sacred variant included;
@@ -63,7 +74,7 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * and their food (#1608), items staff retired (owned copies keep working;
  * nothing new is handed out), variants enchanting made (#298) and items the shop sells to Titan+ players only,
  * between two dates or in a limited number (#1811, #312: a chest would hand
- * out more).
+ * out more), and items sold for gems (#233).
  */
 export const isNeverDropped = (def: VariantLike): boolean =>
 	(NEVER_DROPPED_QUALITIES as readonly string[]).includes(def.quality ?? "") ||
@@ -78,7 +89,8 @@ export const isNeverDropped = (def: VariantLike): boolean =>
 	Boolean(def.plusOnly) ||
 	(def.saleEndsAt ?? 0) > 0 ||
 	(def.saleStartsAt ?? 0) > 0 ||
-	(def.shopLimit ?? 0) > 0;
+	(def.shopLimit ?? 0) > 0 ||
+	isPricedInGems(def);
 
 /** Mongo clause matching what `isNeverDropped` matches. */
 export const neverDroppedClauses = (): Record<string, unknown>[] => [
@@ -98,6 +110,10 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 	{ saleEndsAt: { $gt: 0 } },
 	{ saleStartsAt: { $gt: 0 } },
 	{ shopLimit: { $gt: 0 } },
+	{
+		currency: { $in: [...OTHER_SHOP_CURRENCIES] },
+		currencyPrice: { $gt: 0 },
+	},
 ];
 
 /** Filter to AND into a drop pool: excludes everything `isNeverDropped` matches. */

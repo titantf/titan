@@ -67,6 +67,7 @@ import {
 	type LiveRoute,
 } from "./mapper";
 import {
+	EVENT_LISTING_FIELDS,
 	SERVER_LISTING_FIELDS,
 	SERVER_STAFF_FIELDS,
 	VIEWER_PROFILE_FIELDS,
@@ -230,14 +231,19 @@ const publicRoutes: LiveRoute[] = [
 		name: "forum",
 		operations: ANY_CHANGE,
 	},
-	...[EventModel, EventRegistrationModel].map(
-		(model): LiveRoute => ({
-			collection: nameOf(model),
-			hints: () => [{ topic: "events" }],
-			name: model === EventModel ? "events" : `events:${nameOf(model)}`,
-			operations: ANY_CHANGE,
-		})
-	),
+	{
+		collection: nameOf(EventModel),
+		fields: EVENT_LISTING_FIELDS,
+		hints: () => [{ topic: "events" }],
+		name: "events",
+		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(EventRegistrationModel),
+		hints: () => [{ topic: "events" }],
+		name: "events:answers",
+		operations: ANY_CHANGE,
+	},
 ];
 
 /** Board hints of one challenge row: its challenge's board and its set's board. */

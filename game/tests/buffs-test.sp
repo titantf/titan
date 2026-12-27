@@ -2,6 +2,7 @@
 // next to the real titan-mvm built with TITAN_BOTS_BUY. Never on a live server.
 //
 //   bufftest       the cash first: buy, refund, class change, rejoin, lost wave. Then what each buff does.
+//   bufftest team  a full team, one of each class: buffs-test-team.sp
 //   bufftest off   titan_mvm_buffs 0: nothing can be bought
 //
 // TF2 keeps what a player spent by Steam id and gives a bot that comes back a new one, so its cash starts over. A
@@ -38,6 +39,7 @@ bool g_bMortal;       // the Engineer can die
 Handle g_hTimer;
 
 #include "buffs-test-help.sp"
+#include "buffs-test-team.sp"
 
 public Plugin myinfo =
 {
@@ -74,7 +76,7 @@ Action Command_Test(int args)
 	{
 		GetCmdArg(1, g_sMode, sizeof(g_sMode));
 	}
-	g_iStep = StrEqual(g_sMode, "off") ? 90 : 0;
+	g_iStep = StrEqual(g_sMode, "off") ? 90 : StrEqual(g_sMode, "team") ? 60 : 0;
 	g_iWait = 0;
 	g_iFails = 0;
 	g_iTries = 0;
@@ -94,6 +96,10 @@ Action Tick(Handle timer)
 {
 	Player(g_iScout, false);
 	Player(g_iEngineer, g_bMortal);
+	for (int i = 1; i < TEAM - 1; i++)
+	{
+		Player(g_iTeam[i], false);
+	}
 	if (g_iWait > 0)
 	{
 		g_iWait--;
@@ -104,6 +110,10 @@ Action Tick(Handle timer)
 	{
 		Off();
 		return End();
+	}
+	if (step >= 60)
+	{
+		return TeamSteps(step);
 	}
 	return step < 40 ? CashSteps(step) : EffectSteps(step);
 }

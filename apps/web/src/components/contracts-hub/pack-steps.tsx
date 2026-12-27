@@ -112,7 +112,8 @@ function StepMark({ state, n }: { state: StepState; n: number }) {
 			className={cn(
 				"mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full font-semibold text-[11px] tabular-nums",
 				state === "done" && "bg-success text-background",
-				state === "current" && "border-(--kind) border-2 text-(--kind)",
+				state === "current" &&
+					"border-(--kind-text) border-2 text-(--kind-text)",
 				state === "locked" && "bg-tint-strong text-muted-foreground"
 			)}
 		>

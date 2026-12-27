@@ -71,8 +71,12 @@ beforeEach(async () => {
 	sim = await createSimServer(app);
 });
 
-async function join(steamId: string, balance = 0): Promise<Id> {
-	sim.connect(steamId, undefined, sim.now() - 15);
+async function join(
+	steamId: string,
+	balance = 0,
+	secondsAgo = 15
+): Promise<Id> {
+	sim.connect(steamId, undefined, sim.now() - secondsAgo);
 	await sim.drain();
 	const profile = await ProfileModel.findOneAndUpdate(
 		{ steamId },
@@ -220,6 +224,70 @@ describe("overdue sweep", () => {
 		expect(await status(finished?._id)).toBe("complete");
 		const after = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(after?.credits).toBe(100_000 - contractOverdueFeeCents(3));
+	});
+});
+
+describe("a side contract that expired before its last points arrived", () => {
+	const HOUR = 3600;
+
+	/** A run at 4 of 5 whose time ran out 30 seconds ago; the sweep expired it. */
+	async function expiredRun(fields: Record<string, unknown> = {}) {
+		const userId = await join(A, 0, 120);
+		const { contractId } = await seed({ category: "side" });
+		const template = await ContractTaskModel.findOne({ contractId }).lean();
+		const run = await ContractRunModel.create({
+			acceptedAt: new Date(Date.now() - (HOUR + 30) * 1000),
+			category: "side",
+			contractId,
+			status: "active",
+			userId,
+			...fields,
+		});
+		const task = await ContractTaskModel.create({
+			contractId,
+			description: "Kills",
+			goal: 5,
+			lawModuleId: template?.lawModuleId,
+			progress: 4,
+			runId: run._id,
+		});
+		expect(await sweepOverdueContracts()).toMatchObject({ expired: 1 });
+		return { key: `contract:${run._id}:${task._id}`, runId: run._id };
+	}
+
+	/** One point, made `ago` seconds before now. */
+	async function sendPoint(key: string, ago: number) {
+		const to = sim.now() - ago;
+		sim.emit(
+			"counters.delta",
+			A,
+			{ counters: [{ delta: 1, key }], from: to - 15, to },
+			{ occurredAt: to }
+		);
+		await sim.flush();
+	}
+
+	const statusOf = async (id: unknown) =>
+		(await ContractRunModel.findById(id).lean())?.status;
+
+	test("points made in time finish it", async () => {
+		const { key, runId } = await expiredRun();
+		await sendPoint(key, 60);
+		expect(await statusOf(runId)).toBe("complete");
+	});
+
+	test("points made after its time do not", async () => {
+		const { key, runId } = await expiredRun();
+		await sendPoint(key, 0);
+		expect(await statusOf(runId)).toBe("expired");
+	});
+
+	test("one whose entry fee went back stays closed", async () => {
+		const { key, runId } = await expiredRun({
+			entryFee: { amount: 5, currency: "gems" },
+		});
+		await sendPoint(key, 60);
+		expect(await statusOf(runId)).toBe("expired");
 	});
 });
 

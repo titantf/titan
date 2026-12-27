@@ -10,6 +10,7 @@ import { useRef } from "react";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { SnowCap } from "@/components/seasonal/snow-cap";
+import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
 import { joinPages, nextPageOf } from "@/components/updates/hub-feed";
 import { MajorBadge } from "@/components/updates/update-card";
@@ -78,7 +79,7 @@ export function PastEventCard({ item }: { item: UpdateCard }) {
 					className="font-medium text-muted-foreground text-xs"
 				/>
 				<Link
-					className="font-semibold text-base leading-snug hover:underline"
+					className="font-semibold text-base leading-snug hover:underline pointer-coarse:-my-[1px] pointer-coarse:py-[1px]"
 					href={href}
 					prefetch={false}
 				>
@@ -193,16 +194,19 @@ export function EventHistory({
 						title="Couldn't load older events"
 					/>
 				) : null}
-				{hasNextPage && !isFetchNextPageError ? (
-					<Button
-						aria-busy={isFetchingNextPage || undefined}
-						className="w-full"
-						disabled={isFetchingNextPage}
-						onClick={() => fetchNextPage()}
-						variant="secondary"
-					>
-						{isFetchingNextPage ? "Loading older events…" : "Load older events"}
-					</Button>
+				{isFetchingNextPage ? (
+					<MoreSkeleton
+						className="h-60 rounded-2xl"
+						count={1}
+						label="Loading older events"
+					/>
+				) : null}
+				{hasNextPage && !isFetchNextPageError && !isFetchingNextPage ? (
+					<div className="flex justify-center">
+						<Button onClick={() => fetchNextPage()} variant="outline">
+							Load older events
+						</Button>
+					</div>
 				) : null}
 			</div>
 		</section>

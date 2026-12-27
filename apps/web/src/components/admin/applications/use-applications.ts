@@ -25,7 +25,10 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	type FilterMemory,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
@@ -58,12 +61,13 @@ export type SetApplicationFilters = (
 const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
 
-/** The list's filters from the address bar, and their setter. */
+/** The list's filters, their setter, and what this browser remembers. */
 export function useApplicationFilters(): [
 	ApplicationFilters,
 	SetApplicationFilters,
+	FilterMemory,
 ] {
-	const [raw, setFilters] = useUrlFilters(DEFAULTS);
+	const [raw, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const filters: ApplicationFilters = {
 		applicant: raw.applicant.trim(),
 		date: pick(raw.date, APPLICATION_DATE_FILTERS, "all"),
@@ -71,7 +75,7 @@ export function useApplicationFilters(): [
 		role: pick(raw.role, APPLICATION_ROLE_FILTERS, "all"),
 		status: pick(raw.status, APPLICATION_STATUS_FILTERS, "all"),
 	};
-	return [filters, setFilters];
+	return [filters, setFilters, memory];
 }
 
 /** Filters that are on, for "Filters (2)" (the applicant search is apart). */

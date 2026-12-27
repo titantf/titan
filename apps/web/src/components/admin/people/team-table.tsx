@@ -186,13 +186,15 @@ function Cards({
 	return (
 		<ul
 			aria-label="Team"
-			className="grid gap-2 p-2 @xl:grid-cols-2 @4xl:grid-cols-3"
+			className="grid @2xl:grid-cols-2 grid-cols-1 gap-2 p-2"
 		>
 			{members.map((m) => (
-				<li className="space-y-3 rounded-lg bg-tint p-3" key={m.id}>
+				<li className="min-w-0 space-y-3 rounded-lg bg-tint p-3" key={m.id}>
 					<div className="flex items-start justify-between gap-2">
 						<Person
 							avatar={m.image}
+							className="max-w-none"
+							fullName
 							id={m.id}
 							name={m.name}
 							steamId={m.steamId}

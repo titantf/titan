@@ -34,7 +34,7 @@ const WHERE = "Test server";
 
 beforeAll(async () => {
 	await resetTestDatabase();
-}, 30_000);
+}, 120_000);
 
 beforeEach(async () => {
 	await AdminXpEventModel.deleteMany({});

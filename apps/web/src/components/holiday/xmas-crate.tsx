@@ -5,6 +5,8 @@ import { type ReactNode, useId } from "react";
 
 import { useHolidayThemeOn } from "@/components/seasons/xmas-motif";
 import { crateArt } from "./crate-art";
+import "@/seasons.css";
+import "@/xmas-season.css";
 import "@/unbox.css";
 import "@/brand-cards.css";
 

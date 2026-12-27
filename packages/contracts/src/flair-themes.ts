@@ -227,6 +227,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"A wet roof over an old town with warm windows. A Spy smokes at a chimney, cloaks away and comes back at another one. Lightning shows that he is not alone.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-lantern-creek",
+		"Lantern Creek Camp",
+		"A cook keeps a fire high up in the jungle. Two eyes light up in the bushes, a pan clangs, and the fruit thief runs for the trees.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**

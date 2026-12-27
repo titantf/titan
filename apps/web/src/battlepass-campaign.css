@@ -49,6 +49,13 @@
 		);
 		overflow-wrap: break-word;
 	}
+	/* On a phone the slab's stripe leans in beside the name: a short name on
+	   one line ("Season 1") stops before it. */
+	@media (max-width: 39.99rem) {
+		.bp-title.bpc-title {
+			font-size: min(7.8vw, calc(100cqi / (var(--bpc-longest, 8) * 0.8)));
+		}
+	}
 	.bpc-signin {
 		font-weight: 800;
 		color: #fff;
@@ -291,13 +298,14 @@
 	}
 	.bpc-state[data-state="earned"] {
 		color: #fff;
-		background: oklch(0.56 0.14 152);
+		background: oklch(0.48 0.12 152);
 	}
 	.bpc-state[data-state="next"] {
 		color: var(--bp-on-accent);
 		background: var(--bp-accent);
 	}
-	.bpc-state[data-state="ahead"] {
+	.bpc-state:is([data-state="ahead"], [data-state="missed"]),
+	.bpc-state[data-state="waiting"] {
 		color: var(--muted-foreground);
 		background: var(--muted);
 	}

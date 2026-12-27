@@ -65,7 +65,7 @@ WaveSchedule
 			ClassIcon heavy_shotgun		
 			ItemAttributes
 			{
-				Item "The Reserve Shooter"
+				ItemName "The Reserve Shooter"
 				"mod mini-crit airborne" 1
 			}
 		}

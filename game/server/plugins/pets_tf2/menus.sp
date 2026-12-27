@@ -5,7 +5,10 @@
 public Action Command_Menu(int client, int args)
 {
 	if (client < 1 || !IsClientInGame(client))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "This command is for players in the game.");
 		return Plugin_Handled;
+	}
 	char word[8];
 	GetCmdArg(1, word, sizeof word);
 	if (StrEqual(word, "feed", false))
@@ -28,7 +31,10 @@ public Action Command_Reload(int client, int args)
 public Action Command_Name(int client, int args)
 {
 	if (client < 1 || !IsClientInGame(client))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "This command is for players in the game.");
 		return Plugin_Handled;
+	}
 	char name[256];
 	GetCmdArgString(name, sizeof name);
 	StripQuotes(name);
@@ -118,7 +124,10 @@ public int Main_Handler(Menu menu, MenuAction action, int client, int item)
 public Action Command_Status(int client, int args)
 {
 	if (client < 1 || !IsClientInGame(client))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "This command is for players in the game.");
 		return Plugin_Handled;
+	}
 	Access_Check(client);
 	int type = OwnPet(client);
 	if (Loan_Type(client) > 0)

@@ -1,6 +1,6 @@
 // titan-chat: `!wts`, the replacement for typing "selling X" in chat. It
 // prints the player's top open trade post of the website board
-// (titan.tf/market/posts) to the server as ONE chat line:
+// (titan.tf/outpost?kind=titan) to the server as ONE chat line:
 //
 //   <name> is selling: <items>. Wants: <wants>. titan.tf/market/posts/<code>
 //
@@ -83,7 +83,7 @@ public void Posts_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	JSONObject root = view_as<JSONObject>(body);
 	if (!root.HasKey("post") || root.IsNull("post"))
 	{
-		Chat_Reply(client, "You have no open trade post. Make one at titan.tf/market/posts.");
+		Chat_Reply(client, "You have no open trade post. Make one at titan.tf/market/posts/new.");
 		return;
 	}
 	char selling[64], wants[44], link[48];

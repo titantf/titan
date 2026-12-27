@@ -163,7 +163,9 @@ describe("closing a week", () => {
 			runId: half._id,
 		});
 
-		expect(await closeEndedGuildContractWeeks(now)).toBeGreaterThanOrEqual(1);
+		expect(
+			(await closeEndedGuildContractWeeks(now)).closed
+		).toBeGreaterThanOrEqual(1);
 		const goal = pickedGoal(3);
 		const memberPoints = countedPart(100, goal);
 		const officerPoints = countedPart(50, goal);
@@ -263,7 +265,9 @@ describe("the job", () => {
 		const early = await readGuildWeekScore(a.guild.id, last);
 		expect(early).toMatchObject({ final: false, of: 1, place: 1 });
 
-		expect(await closeEndedGuildContractWeeks(now)).toBeGreaterThanOrEqual(1);
+		expect(
+			(await closeEndedGuildContractWeeks(now)).closed
+		).toBeGreaterThanOrEqual(1);
 		expect(await scoreGuildWeeks(now)).toEqual({ placed: 3, scored: 0 });
 		expect(await scoreGuildWeeks(now)).toEqual({ placed: 0, scored: 0 });
 

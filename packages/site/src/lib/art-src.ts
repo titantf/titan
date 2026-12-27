@@ -68,6 +68,19 @@ const SITE_ART =
 /** Are these the parts of a picture from apps/web/public (SITE_ART)? */
 export const isSiteArt = (path: readonly string[]): boolean =>
 	SITE_ART.test(`/${path.join("/")}`);
+/**
+ * A picture a player uploaded to a post, comment or ticket (#1459): up to
+ * 2560px wide, in a column of 340 to 650px. Not a GIF, which moves.
+ */
+const UPLOAD =
+	/^https:\/\/media\.titan\.tf\/(uploads\/[0-9a-f]{32}\.(?:png|jpe?g|webp))$/;
+/** The one copy /img makes of an upload: anybody can add uploads. */
+const UPLOAD_WIDTH = 1024 satisfies ArtWidth;
+/** The pictures behind the title of a picture wall (#2617), 3200px wide. */
+const WALL_TITLE =
+	/^https:\/\/media\.titan\.tf\/(gallery\/(?:history|weare)\/montage\.webp)$/;
+/** The one copy of them, for phones: 62 KB instead of 273. */
+const WALL_TITLE_WIDTH = 1024 satisfies ArtWidth;
 const QUERY_OR_HASH = /[?#]/;
 /** Empty parts, dot parts (`.`, `..`, hidden files) and parts with a slash or NUL. */
 const BAD_PART = /^$|^\.|[/\\\0]/;
@@ -101,6 +114,22 @@ export function artSrc(
 ): string | null {
 	const path = artPath(url);
 	return path ? `/img/${ART_VERSION}/${width}/${path}.webp` : null;
+}
+
+/** The copy of an uploaded picture that a post shows, or null for any other. */
+export function uploadSrc(url: string | null | undefined): string | null {
+	const path = url ? UPLOAD.exec(url)?.[1] : undefined;
+	return path
+		? siteArt(`/img/${ART_VERSION}/${UPLOAD_WIDTH}/media/${path}.webp`)
+		: null;
+}
+
+/** A phone's copy of the pictures behind a wall's title, or null for any other. */
+export function wallTitleSrc(url: string | null | undefined): string | null {
+	const path = url ? WALL_TITLE.exec(url)?.[1] : undefined;
+	return path
+		? siteArt(`/img/${ART_VERSION}/${WALL_TITLE_WIDTH}/media/${path}.webp`)
+		: null;
 }
 
 /** A map's picture `width` wide; pictures from other places as they are. */
@@ -328,10 +357,19 @@ export interface ArtRequest {
 	width: ArtWidth;
 }
 
+/** The width of an upload's or a wall title's one copy, or null for any other. */
+function onlyWidth(source: readonly string[]): ArtWidth | null {
+	const url = originalUrl(source);
+	if (UPLOAD.test(url)) {
+		return UPLOAD_WIDTH;
+	}
+	return WALL_TITLE.test(url) ? WALL_TITLE_WIDTH : null;
+}
+
 /**
  * The art an /img path names (`v1/<width>/images/.../<file>.png.webp`,
- * `v1/<width>/media/legacy/...`, `v1/<width>/media/maps/...` or a picture of
- * the site's own), or null when it is not one: other versions and widths,
+ * `v1/<width>/media/legacy/...`, `v1/<width>/media/maps/...`, a player's
+ * upload or a picture of the site's own), or null when it is not one: other versions and widths,
  * other folders, other types, and empty, dot or slash parts all refuse.
  */
 export function parseArtPath(parts: readonly string[]): ArtRequest | null {
@@ -356,6 +394,9 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	}
 	if (isSiteArt(source)) {
 		return { path: source, width };
+	}
+	if (path[1] === "uploads" || path[1] === "gallery") {
+		return width === onlyWidth(source) ? { path: source, width } : null;
 	}
 	if (!(path[0] === "images" || legacy || maps)) {
 		return null;

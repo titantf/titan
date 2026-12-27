@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { announceJoin } from "@/components/servers/announce-join";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDateTime } from "@/lib/format";
@@ -73,6 +74,10 @@ export function RandomJoin() {
 			}
 			const address = list[Math.floor(Math.random() * list.length)];
 			if (!address) {
+				return;
+			}
+			if (!announceJoin()) {
+				setRunning(false);
 				return;
 			}
 			setLog((prev) => [

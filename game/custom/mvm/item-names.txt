@@ -255,6 +255,7 @@ tournament medal - ugchldiv1 winners	TournamentMedal - UGCHLDiv1 Winners
 trail-blazer	The Trail-Blazer
 triclops	The Triclops
 troublemaker's tossle cap	Scout Beanie
+ttf max pistol	TTG Max Pistol
 u-clank-a	The U-clank-a
 upgradeable tf_weapon_shotgun_hwg	TF_WEAPON_SHOTGUN_HWG
 war pig	The War Pig

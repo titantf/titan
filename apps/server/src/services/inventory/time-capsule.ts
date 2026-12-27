@@ -3,12 +3,12 @@
 // both items are kept (./chests.ts). The time is on the copy (`opensAt`) and goes
 // with it when it changes hands, so a trade neither starts it again nor skips it.
 // Nothing is rolled before it opens: a waiting capsule has no contents to look up.
+import { TIME_CAPSULE_FUNCTION } from "@hype/contracts/time-capsule";
 import type { mongoose } from "@hype/db";
 
 import { InventoryError } from "./errors";
 
-/** The name begins with "Chest", so no shop sells it (commerce/random-items.ts, #1770). */
-export const TIME_CAPSULE_FUNCTION = "Chest_TimeCapsule";
+export { TIME_CAPSULE_FUNCTION } from "@hype/contracts/time-capsule";
 export const TIME_CAPSULE_ID = 5067;
 
 const DAY_MS = 86_400_000;

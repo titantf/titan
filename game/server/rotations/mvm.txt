@@ -8,7 +8,7 @@
 // Maps with several open control points (AttackonTeufort/AOT#68, #70): cp_steel, cp_degrootkeep and
 // cp_yukon_final use meshes made for AOT (18 Dec host check: robots walked on all three) that sit as
 // <map>.nav next to the stock BSP in tf/maps. The map fetcher keeps a nav it did not download, so a rebuilt
-// server needs those three copied again (or <map>.nav.bz2 on FastDL). 2koth_abbey (two control points,
+// server needs those three copied again (game/server/NEW-SERVER.md). 2koth_abbey (two control points,
 // from FastDL) carries its mesh inside the BSP.
 // Newer versions of community maps (titantf/titan#703) have the missions of their old version. FastDL has each one's
 // .bsp.bz2 and the 22 separate .nav.bz2 files (the other 8 load the mesh packed in the map). 20 old versions left on

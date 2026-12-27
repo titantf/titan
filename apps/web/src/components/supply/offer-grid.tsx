@@ -31,7 +31,7 @@ export function OfferGrid({
 		<div
 			className={
 				compact
-					? "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
+					? "grid grid-cols-2 gap-3 max-[19rem]:grid-cols-1 md:grid-cols-3 lg:grid-cols-4"
 					: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
 			}
 		>

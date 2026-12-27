@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { itemFrame } from "@/components/items/item-image";
 import { CardArt } from "@/components/site/card-art";
+import { FilterChip } from "@/components/site/filter-chip";
 import { useMe } from "@/hooks/use-me";
 import { ITEM_TILES } from "./item-tiles";
 
@@ -52,26 +53,21 @@ export function SiteKindChips({
 				"relative flex min-w-0 gap-1.5",
 				wrap
 					? "flex-wrap"
-					: "max-sm:page-bleed overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+					: "max-sm:page-bleed -mt-1 overflow-x-auto py-1 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:pt-0"
 			)}
 			ref={row}
 		>
-			{chips.map((chip) => {
-				const on = group === chip.id;
-				return (
-					<Button
-						aria-pressed={on}
-						className={cn("shrink-0", !on && "text-muted-foreground")}
-						data-kind={chip.id ?? "all"}
-						key={chip.id ?? "all"}
-						onClick={() => onGroup(chip.id)}
-						size="xs"
-						variant={on ? "default" : "outline"}
-					>
-						{withCurrency(chip.label)}
-					</Button>
-				);
-			})}
+			{chips.map((chip) => (
+				<FilterChip
+					data-kind={chip.id ?? "all"}
+					key={chip.id ?? "all"}
+					onClick={() => onGroup(chip.id)}
+					pressed={group === chip.id}
+					size="sm"
+				>
+					{withCurrency(chip.label)}
+				</FilterChip>
+			))}
 		</fieldset>
 	);
 }

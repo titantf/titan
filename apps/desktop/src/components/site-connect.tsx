@@ -1,8 +1,10 @@
 /**
  * "Connect" on a titan.tf page inside the launcher (pages/site.tsx). A link
  * on a page can name any address, so only a server in the live list is joined
- * at once; for another one the player is asked first. Mounted at the app root,
- * so it also shows what Rust finds out after a click (`launcher://problem`).
+ * at once; for another one the player is asked first. A server the party bar
+ * or the list on Home leads to (#2202) comes from titan.tf itself: no question.
+ * Mounted at the app root, so it also shows what Rust finds out after a click
+ * (`launcher://problem`).
  */
 import {
 	AlertDialog,
@@ -15,11 +17,12 @@ import {
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { keys, useCommand, useEvent } from "../lib/queries";
 import { isListedAddress } from "../lib/servers";
+import { onSiteJoin } from "../lib/site-join";
 import { call } from "../lib/tauri";
 import { within } from "../lib/time-limit";
 import type { Server } from "../lib/types";
@@ -59,6 +62,7 @@ export function SiteConnect() {
 		[client, connect]
 	);
 	useEvent("site://connect", onConnect);
+	useEffect(() => onSiteJoin((to) => connect({ address: to })), [connect]);
 	useEvent("launcher://problem", showProblem);
 
 	return (

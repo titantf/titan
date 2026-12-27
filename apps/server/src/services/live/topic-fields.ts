@@ -18,6 +18,28 @@ export const SERVER_LISTING_FIELDS = [
 	"tags",
 ] as const;
 
+/**
+ * Fields of an event its cards show. Not `views`: it is counted on every
+ * visit, and each hint makes every open events page and home page ask again.
+ */
+export const EVENT_LISTING_FIELDS = [
+	"banner",
+	"canRegister",
+	"deleted",
+	"description",
+	"endAt",
+	"hostId",
+	"link",
+	"parentId",
+	"pending",
+	"repeatInterval",
+	"rsvpCounts",
+	"serverIp",
+	"startAt",
+	"tags",
+	"title",
+] as const;
+
 /** Fields of a game server only the staff sync page shows. */
 export const SERVER_STAFF_FIELDS = [
 	"budgets",

@@ -5,7 +5,6 @@ import {
 	BUY_ORDER_MAX_QUANTITY,
 	BUY_ORDER_TTL_DAYS,
 } from "@hype/contracts/market-exchange-limits";
-import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -23,6 +22,10 @@ import { AmountControl } from "@/components/core/amount-control";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
+import {
+	creditPrice,
+	listingCap,
+} from "@/components/market/browse/price-words";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -74,7 +77,7 @@ export function BuyOrderDialog({
 	const form = useFormErrors();
 	const cents = dollarInputToCents(price) ?? 0;
 	const total = cents * quantity;
-	const cap = item.price > 0 ? item.price * LISTING_PRICE_MULTIPLIER : null;
+	const cap = listingCap(creditPrice(item));
 	const crossing =
 		cheapest && cents > 0 && cents >= cheapest.price ? cheapest : undefined;
 	const body = (allowAboveListing: boolean): PlaceBuyOrderBody => ({

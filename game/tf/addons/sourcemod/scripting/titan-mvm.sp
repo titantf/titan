@@ -5,45 +5,41 @@
 // and fewer robots alive at once (#1073). With TF2x1000 the mission's difficulty counts too (scale-x1000.sp, #1464).
 // !mission changes the mission between waves (#683). Escort, Raid and the like are team contracts of titan-missions (#1290).
 // Modules (titan-mvm/*.sp): globals, mission, mission-pool, mission-pool-list, mission-pool-files, catalog, menu, vote,
-// wave, entities, novus, upgrade-files, mission-files, -assets, -offer, scale, -pure, -x1000, -wave and -support,
-// ma-intel. scale-big: less of the x1000 factor for robots with very high health. scale-result: one log line for
-// every wave that ends, on every map (#1855). tank-line and tank-line-pure: the health of a new tank in chat and in
-// the HUD (#1694). mission-files: custom files of the map's missions, downloaded and precached (#890, #1690).
-// mission-pool, -list and -files: the missions staff switched on for this server, and files that do not ship with it
-// (#1488). ma-intel lets RED humans take the buff intel of the Machine Attacks maps (#987); ma-bonus, -pure: one on
-// other maps (#1792). chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645), voted on with
-// !chaos, with an effect vote every minute (#693). chaos-mission: where Chaos may run, judged on the mission running
-// now (#1291). ma-vanilla: which Machine Attacks features run on the map (#307, #1345), with a log line per map.
-// ready: AFK defenders are readied up between waves (#1154). fast: 30,000 starting cash and waves that ready up on
-// their own (!fastmode, #1150). stall: staff alert for a wave that is stuck (#411). cash: MvM cash past TF2's 30,000
-// cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given by Set Cash or a Cash Pack stays after a lost
-// wave (TitanMvm_GiveCash, #1327). cash-carry and cash-carry-pure: a Cash Pack used in setup carries over when the
-// mission changes first (#1539). bullets and bullet-limit: a gun fires at most 3 times its bullets, with the same
-// damage. On Machine Attacks maps: ma-weapon-bans (#1453). upgrade-net: a big upgrade buy no longer overflows the
-// player's connection (#900). upgrade-refund: a full refund gives the kit once, not once for each upgrade step
-// (#1675). inspect-cash: the real cash of the player you inspect, in chat (#1327). sentry-refill, -pure: a dispenser
-// slowly refills the shells and rockets of a sentry next to it (#1929). upgrade-lists, -pure, -read and -players:
-// each player their own upgrade list on Machine Attacks (#1675). upgrade-extended, -pure and -read: more upgrades at
-// the station of the other MvM maps, off by default (#1640). autoupgrade-carry: a slot's upgrades work on a robot,
-// Legend or loadout weapon in it too (#1647). Renown's robot features (#883), each with its own titan_mvm_* switch:
-// charge, charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
-// Australium and purple Cursed robots, the Overcharge Storm; charge-network, -pure: the Storms all servers have at
-// the same moment, #1973; charge-guest: such a robot joins a normal server now and then, #1589; charge-gold: the
-// gold body of an Australium one, #1711; special, special-raise, -command and -menu: staff bring such robots in on
-// MvM maps or turn living ones, for no reward, #1639), boss, boss-pure and boss-spawn (Halloween bosses join a
-// wave), last and last-pure (outlines on the last robots, !spot), walls (robots stuck in a wall), stuck and
-// stuck-pure (robots that get nowhere, #1543), tank-stuck and tank-stuck-pure (tanks that are stuck or off their
-// path, #1853), navfix (spots of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run
-// modifiers, !mvmmod), heads and heads-pure (robots leave their head, an item to keep), spells, spells-pure and
-// spells-cast (spell books robots drop, H or !spell), perks, -pure, -effects and -menu (a perk after every won wave,
-// !perk), extras (what these share). times, -answer, -cheats and -pure: the time of each wave and mission, records
-// in chat, !times, and what makes a run unranked (#1443) or invalid (#1831, titan/cheat-commands.inc); times-ask: a
-// command that ends a ranked run asks first, and !validrun (#1982). wave-afk, -pure: AFK time per player (#1985).
-// versions, -pure: what it was played with (#1845). timer, -pure: clock, best times and stars on screen (#1653).
-// guide, -file, -show, -pure: help when stuck on Machine Attacks, !hint (#1603). rating, -pure: stars, credit grade,
-// bonus XP (#1483); rating-rewards: paid records (#1980); rating-load, -pure, -times: star times in the mission
-// file. records, -pure, -read, -menu, -waves and -run: !records, star times, best runs (#1913). buffs, -pure,
-// -station, -effects, -buy and -menu: !buffs, leftover cash for buffs (#2006).
+// wave, entities, novus, upgrade-files, mission-files, -*, scale, -pure, -x1000, -wave and -support, ma-intel.
+// scale-big: less of the x1000 factor for robots with very high health. scale-result: one log line for every wave that
+// ends, on every map (#1855). tank-line and tank-line-pure: the health of a new tank in chat and in the HUD (#1694).
+// mission-files: custom files of the map's missions, downloaded and precached (#890, #1690). mission-pool, -list and
+// -files: the missions staff switched on for this server, and files that do not ship with it (#1488). ma-intel lets RED
+// humans take the buff intel of the Machine Attacks maps (#987); ma-bonus, -pure: one on other maps (#1792). chaos, -*:
+// Chaos mode in every MvM game (#1645), voted on with !chaos, with an effect vote every minute (#693). chaos-mission:
+// where Chaos may run, judged on the mission running now (#1291). ma-vanilla: which Machine Attacks features run on the
+// map (#307, #1345), with a log line per map. ready: AFK defenders are readied up between waves (#1154). fast: 30,000
+// starting cash and waves that ready up on their own (!fastmode, #1150). stall: staff alert for a wave that is stuck
+// (#411). cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given by Set
+// Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry, -pure: a Cash Pack used in setup
+// carries over when the mission changes first (#1539). cash-reach: every class collects money from as far as a Scout
+// (#2903). bullets and bullet-limit: a gun fires at most 3 times its bullets, with the same damage. On Machine Attacks
+// maps: ma-weapon-bans (#1453). upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
+// upgrade-refund: a full refund gives the kit once, not once for each upgrade step (#1675). inspect-cash: the real cash
+// of the player you inspect, in chat (#1327). sentry-refill, -pure: a dispenser slowly refills the shells and rockets
+// of a sentry next to it (#1929). upgrade-lists, -*: each player their own upgrade list on Machine Attacks (#1675).
+// upgrade-extended, -*: more upgrades at the station of the other MvM maps, off by default (#1640). autoupgrade-carry:
+// a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647). Renown's robot features (#883), each
+// with its own titan_mvm_* switch: charge, charge-* (Overclocked, gold Australium and purple Cursed robots, the
+// Overcharge Storm; charge-network, -pure: the Storms all servers have at the same moment, #1973; charge-guest: such a
+// robot joins a normal server now and then, #1589; charge-gold: the gold body of an Australium one, #1711; special, -*:
+// staff bring such robots in on MvM maps or turn living ones, for no reward, #1639), boss, -* (Halloween bosses join a
+// wave), last, -pure (outlines on the last robots, !spot), walls (robots stuck in a wall), stuck, -pure (robots that
+// get nowhere, #1543), tank-stuck, -pure (tanks that are stuck or off their path, #1853), navfix (spots of a map robots
+// get stuck in, #1543), mods, -* (run modifiers, !mvmmod), heads (robots leave their head, an item to keep), spells, -*
+// (spell books robots drop, H or !spell), perks, -* (a perk after every won wave, !perk), extras (what these share).
+// times, -*: the time of each wave and mission, records in chat, !times, and what makes a run unranked (#1443) or
+// invalid (#1831, titan/cheat-commands.inc); times-ask: a command that ends a ranked run asks first, and !validrun
+// (#1982). wave-afk, -pure: AFK time per player (#1985). versions, -pure: what it was played with (#1845). timer,
+// -pure: clock, best times and stars on screen (#1653). guide, -file, -show, -pure: help when stuck on Machine Attacks,
+// !hint (#1603). rating, -pure: stars, credit grade, bonus XP (#1483); rating-rewards: paid records (#1980);
+// rating-load, -pure, -times: star times in the mission file. records, -*: !records, star times, best runs (#1913).
+// buffs, -*: !buffs, leftover cash for buffs (#2006).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -125,6 +121,7 @@
 #include "titan-mvm/cash-keep.sp"
 #include "titan-mvm/cash-carry-pure.sp"
 #include "titan-mvm/cash-carry.sp"
+#include "titan-mvm/cash-reach.sp"
 #include "titan-mvm/bullets.sp"
 #include "titan-mvm/bullet-limit.sp"
 #include "titan-mvm/upgrade-net.sp"
@@ -241,6 +238,7 @@ public void OnPluginStart()
 	Cash_Init();
 	CashKeep_Init();
 	CashCarry_Init();
+	CashReach_Init();
 	UpgradeNet_Init();
 	UpRefund_Init();
 	UpLists_Init();
@@ -311,6 +309,7 @@ public void OnMapStart()
 	Scale_Update();
 	MaIntel_OnMapStart();
 	MaBonus_OnMapStart();
+	Wave_OnMapStart();
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
 	Stall_OnMapStart();

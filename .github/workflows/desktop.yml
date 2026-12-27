@@ -4,7 +4,7 @@ name: Desktop release
 # macOS (Apple Silicon: DMG + updater tarball), built on GitHub-hosted runners,
 # which are free for this public repository.
 #
-#   git tag desktop-v0.1.3 && git push origin desktop-v0.1.3     (admins only)
+#   bun scripts/release/tag-launcher.ts     (admins only; never tag by hand, #3076)
 #
 # A `desktop-v*` tag runs the checks, then two chains of the same steps:
 #

@@ -56,6 +56,7 @@ export function ServerTimeChart({ days }: { days: StaffServerHoursDay[] }) {
 						config={CONFIG}
 					>
 						<BarChart
+							aria-label="Time on servers. The left and right arrow keys show each day."
 							data={days}
 							margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
 						>

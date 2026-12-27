@@ -10,7 +10,10 @@ export interface SiteCall {
 
 export interface SiteAnswer {
 	body: string;
+	cacheControl: string | null;
 	contentType: string | null;
+	/** When titan.tf answered, by its own clock (the site's server-clock.ts). */
+	date: string | null;
 	requestId: string | null;
 	retryAfter: string | null;
 	status: number;
@@ -71,6 +74,12 @@ export function toResponse(answer: SiteAnswer): Response {
 	const headers = new Headers();
 	if (answer.contentType) {
 		headers.set("content-type", answer.contentType);
+	}
+	if (answer.cacheControl) {
+		headers.set("cache-control", answer.cacheControl);
+	}
+	if (answer.date) {
+		headers.set("date", answer.date);
 	}
 	if (answer.requestId) {
 		headers.set("x-request-id", answer.requestId);

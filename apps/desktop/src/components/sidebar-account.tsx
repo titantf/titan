@@ -14,7 +14,10 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 
 import { useAccount } from "../lib/queries";
+import { SETTING_MARKS } from "../lib/setting-dates";
+import { useNewSettings } from "../lib/use-new-settings";
 import { AccountMenu } from "./account-menu";
+import { CornerDot } from "./new-setting";
 import { NotificationsBell } from "./notifications-bell";
 
 const OPEN = { "--rail-open": 1 } as CSSProperties;
@@ -68,12 +71,14 @@ function WithSettings({
 	onOpenSettings: () => void;
 	rail: boolean;
 }) {
+	const all = useNewSettings();
+	const fresh = SETTING_MARKS.some(({ id }) => all.has(id));
 	return (
 		<div className={cn("flex items-center gap-1", rail && "flex-col")}>
 			<div className="min-w-0 flex-1">{children}</div>
 			<Button
-				aria-label="Settings"
-				className="size-9 shrink-0 rounded-full"
+				aria-label={fresh ? "Settings, New" : "Settings"}
+				className="relative size-9 shrink-0 rounded-full"
 				data-tip-side={rail ? "right" : undefined}
 				onClick={onOpenSettings}
 				size="icon"
@@ -81,6 +86,7 @@ function WithSettings({
 				variant="ghost"
 			>
 				<SettingsIcon />
+				{fresh ? <CornerDot className="top-0.5 right-0.5" /> : null}
 			</Button>
 		</div>
 	);

@@ -1,6 +1,13 @@
 // The cart's amounts (#1533, #1823): the numbers move on the page at once and
 // the save follows (./use-change-cart).
 import { MAX_CART_ITEMS } from "@hype/contracts/commerce";
+import type { Balances } from "@hype/contracts/core";
+import {
+	OTHER_SHOP_CURRENCIES,
+	type OtherTotal,
+	SHOP_CURRENCIES,
+	type ShopCurrency,
+} from "@hype/contracts/shop-currency";
 import { voucherDiscount } from "@hype/contracts/voucher-discount";
 import type { CartVoucher } from "@hype/contracts/vouchers";
 
@@ -34,6 +41,38 @@ function changedVoucher(
 	return { ...voucher, discount, problem: discount > 0 ? null : "no-match" };
 }
 
+const sumOf = (lines: readonly CartLine[]) =>
+	lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+/** What the lines cost in gems (#233). */
+const otherTotalsOf = (lines: readonly CartLine[]): OtherTotal[] =>
+	OTHER_SHOP_CURRENCIES.map((currency) => ({
+		amount: sumOf(lines.filter(({ item }) => item.currency === currency)),
+		currency,
+	})).filter(({ amount }) => amount > 0);
+
+/** What the cart costs in one currency. */
+const costIn = (cart: Cart, currency: ShopCurrency): number =>
+	currency === "credits"
+		? cart.total
+		: (cart.otherTotals?.find((one) => one.currency === currency)?.amount ?? 0);
+
+/** What a player still has to get: credits in cents, or whole gems. */
+export interface MissingAmount {
+	amount: number;
+	currency: ShopCurrency;
+}
+
+/** What the player has too little of for the cart, credits first, or null. */
+export const missingFor = (
+	cart: Cart,
+	balances: Pick<Balances, ShopCurrency> | undefined
+): MissingAmount | null =>
+	SHOP_CURRENCIES.map((currency) => ({
+		amount: costIn(cart, currency) - (balances?.[currency] ?? 0),
+		currency,
+	})).find(({ amount }) => amount > 0) ?? null;
+
 /** The cart with one line's new amount, before the server has answered. */
 export function changedCart(
 	cart: Cart,
@@ -46,14 +85,18 @@ export function changedCart(
 				: line
 		)
 		.filter((line) => line.quantity > 0);
-	const voucher = cart.voucher && changedVoucher(cart.voucher, lines);
-	const full = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+	// A voucher takes something off credits only.
+	const inCredits = lines.filter(({ item }) => !item.currency);
+	const voucher = cart.voucher && changedVoucher(cart.voucher, inCredits);
+	const full = sumOf(inCredits);
+	const otherTotals = otherTotalsOf(lines);
 	return {
 		count: lines.reduce((sum, line) => sum + line.quantity, 0),
 		// One whose sale ended can only be taken out (#312).
 		ended: cart.ended?.filter(({ item }) => quantity > 0 || item.id !== itemId),
 		lines,
 		total: voucher ? full - voucher.discount : full,
+		...(otherTotals.length > 0 ? { otherTotals } : {}),
 		...(voucher ? { voucher } : {}),
 	};
 }
@@ -71,20 +114,24 @@ export function cartWithDrafts(
 }
 
 /**
- * The most of an item, up to `limit`, that `credits` pay for next to the rest
- * of the cart, with the voucher taken off.
+ * The most of an item, up to `limit`, that `balance` pays for next to the rest
+ * of the cart, with the voucher taken off. `balance` is in the item's currency.
  */
 export function mostInCart(
 	cart: Cart,
 	itemId: string,
-	credits: number,
+	balance: number,
 	limit: number
 ): number {
+	const currency =
+		cart.lines.find(({ item }) => item.id === itemId)?.item.currency ??
+		"credits";
 	let most = 0;
 	let over = limit + 1;
 	while (over - most > 1) {
 		const quantity = Math.floor((most + over) / 2);
-		if (changedCart(cart, { itemId, quantity }).total <= credits) {
+		const cost = costIn(changedCart(cart, { itemId, quantity }), currency);
+		if (cost <= balance) {
 			most = quantity;
 		} else {
 			over = quantity;

@@ -29,8 +29,8 @@ export function MapListSkeleton() {
 			role="status"
 		>
 			<div className="space-y-3">
-				<Skeleton className="h-9 w-full sm:max-w-md" />
-				<div className="flex gap-2 overflow-hidden">
+				<Skeleton className="h-8 w-full sm:max-w-md" />
+				<div className="flex gap-1.5 overflow-hidden">
 					{keys("chip", 6).map((key) => (
 						<Skeleton className="h-8 w-28 shrink-0 rounded-full" key={key} />
 					))}

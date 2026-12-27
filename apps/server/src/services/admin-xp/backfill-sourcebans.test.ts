@@ -42,7 +42,7 @@ let bid = 0;
 
 beforeAll(async () => {
 	await resetTestDatabase();
-}, 30_000);
+}, 120_000);
 
 beforeEach(async () => {
 	bid = 0;

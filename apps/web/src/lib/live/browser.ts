@@ -21,6 +21,10 @@ function streamOpener(): ((url: string) => EventSourceLike) | null {
 	return (url) => new EventSource(url, { withCredentials: true });
 }
 
+/** By both clocks: the first one may stand still while the device sleeps. */
+const pageAge = () =>
+	Math.max(performance.now(), Date.now() - performance.timeOrigin);
+
 export function browserLiveOptions(sink: LiveStreamSink): LiveClientOptions {
 	return {
 		channel:
@@ -37,6 +41,7 @@ export function browserLiveOptions(sink: LiveStreamSink): LiveClientOptions {
 				? navigator.locks
 				: null,
 		openStream: streamOpener(),
+		pageAge,
 		sink,
 	};
 }

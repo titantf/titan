@@ -92,8 +92,11 @@ export function PostRow({
 			</TableCell>
 			<TableCell className="w-full max-w-0 whitespace-normal py-2.5">
 				{/* Phone: the author and the time have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
-					{name}, {formatViewerDateTime(row.createdAt)}
+				<span className="flex gap-2 text-muted-foreground text-xs tabular-nums md:hidden">
+					<span className="min-w-0 truncate">{name}</span>
+					<span className="shrink-0">
+						{formatViewerDateTime(row.createdAt)}
+					</span>
 				</span>
 				<button
 					className="block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

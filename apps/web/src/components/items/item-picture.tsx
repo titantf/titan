@@ -24,6 +24,7 @@ export function ItemPicture({
 	drawn,
 	extra,
 	item,
+	nameBeside = false,
 	preview = true,
 	priority,
 	size,
@@ -42,6 +43,11 @@ export function ItemPicture({
 	/** Something the place adds under the item in the card (a price). */
 	extra?: ReactNode;
 	item: SiteItem;
+	/**
+	 * The words next to the picture say the item's name: a screen reader skips
+	 * the picture, so a card or a row is not read twice.
+	 */
+	nameBeside?: boolean;
 	/** Off where the item is already shown in full next to the picture. */
 	preview?: boolean;
 	/** Above the fold: eager, high-priority image (see ItemImg). */
@@ -52,7 +58,7 @@ export function ItemPicture({
 	turning?: boolean;
 }) {
 	const shown = shownItem(item);
-	return (
+	const picture = (
 		<ItemImg
 			alt={
 				alt ?? styledName(plainText(shown.name), shown.styles, shown.customName)
@@ -77,5 +83,13 @@ export function ItemPicture({
 			sizes={sizes}
 			turning={turning}
 		/>
+	);
+	// `alt` also picks which art is drawn, so it is never emptied here.
+	return nameBeside ? (
+		<span aria-hidden="true" className="contents">
+			{picture}
+		</span>
+	) : (
+		picture
 	);
 }

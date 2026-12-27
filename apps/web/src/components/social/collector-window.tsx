@@ -196,7 +196,7 @@ function Standing({
 function EarnedTick() {
 	return (
 		<span
-			className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-emerald-500 text-white"
+			className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-success text-background"
 			title="Earned"
 		>
 			<CheckIcon aria-hidden className="size-3" strokeWidth={3} />

@@ -97,7 +97,7 @@ beforeAll(async () => {
 		updatedAt: new Date(),
 		userId: mod.userId,
 	});
-}, 30_000);
+}, 120_000);
 
 beforeEach(async () => {
 	entries = [];

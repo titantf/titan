@@ -3,11 +3,11 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { type MouseEvent, Suspense } from "react";
 
 import { useInGame } from "@/hooks/use-in-game";
 import { FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
+import { signInUrlHere, steamSignInUrl } from "@/lib/steam-sign-in";
 
 export function SteamIcon({ className }: { className?: string }) {
 	return (
@@ -49,11 +49,16 @@ function SignInAnchor({
 }: SignInProps & { callbackURL: string }) {
 	const inGame = useInGame();
 	const href = steamSignInUrl(callbackURL);
+	// The address may have gained filters or a #part since the link was drawn.
+	const aim = (event: MouseEvent<HTMLAnchorElement>) => {
+		event.currentTarget.href = signInUrlHere(callbackURL);
+	};
 	if (limited || inGame) {
 		return (
 			<a
 				className={cn(buttonVariants({ size }), "gap-2", className)}
 				href={href}
+				onClick={aim}
 			>
 				<SteamIcon className="size-4" />
 				<span className={labelClassName}>{FULL_SIGN_IN_LABEL}</span>
@@ -61,7 +66,11 @@ function SignInAnchor({
 		);
 	}
 	return (
-		<a className={cn(buttonVariants({ size }), "gap-2", className)} href={href}>
+		<a
+			className={cn(buttonVariants({ size }), "gap-2", className)}
+			href={href}
+			onClick={aim}
+		>
 			<SteamIcon className="size-4" />
 			{shortLabel ? (
 				<>

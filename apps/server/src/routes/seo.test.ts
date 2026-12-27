@@ -245,6 +245,23 @@ async function seedOthers() {
 		{ publishedAt: at("2025-08-01"), visible: true, ...stamp },
 		{ publishedAt: at("2025-08-01"), visible: false, ...stamp },
 	]);
+	const run = (popfile: string, day: string, unranked = "") => ({
+		completedAt: at(day),
+		map: "mvm_coaltown",
+		popfile,
+		sessionId: new ObjectId(),
+		steamId: steamId(PROFILES.bio),
+		teamSize: 1,
+		time: 600,
+		unranked,
+		x1000: false,
+	});
+	await db.NovusMissionCompletionModel.collection.insertMany([
+		run("mvm_coaltown_advanced", "2026-08-01"),
+		run("mvm_coaltown_advanced", "2026-08-03"),
+		run("MVM_Coaltown_Advanced", "2026-08-02"),
+		run("mvm_coaltown_expert1", "2026-08-04", "cheats"),
+	]);
 }
 
 beforeAll(async () => {
@@ -284,6 +301,7 @@ describe("GET /api/seo/sitemap", () => {
 			"events",
 			"calendar",
 			"support-topics",
+			"mvm-missions",
 		]) {
 			expect(pages(type)).toEqual([1]);
 		}
@@ -395,6 +413,15 @@ describe("GET /api/seo/sitemap/:type", () => {
 		const calendar = await page("calendar");
 		expect(calendar).toHaveLength(1);
 		expect(calendar[0]?.lastModified).toBe("2025-08-01T12:00:00.000Z");
+	});
+
+	test("MvM missions: ranked ones once, dated by their newest run", async () => {
+		expect(await page("mvm-missions")).toEqual([
+			{
+				id: "mvm_coaltown_advanced",
+				lastModified: "2026-08-03T12:00:00.000Z",
+			},
+		]);
 	});
 
 	test("an unknown collection or page is refused", async () => {

@@ -40,6 +40,8 @@ const SHADOWS: Record<string, string> = {
 	"/workshop/my": "legacy 'my submissions'; workshop/[id] would 404 on it",
 	"/servers/random":
 		"Random server is a card on the Play page; servers/[slug] would 404 on it",
+	"/servers/parties":
+		"parties are on the Play page (#2202); servers/[slug] would 404 on it",
 	"/market/posts/mine":
 		"Yours is a list of the Outpost; market/posts/[id] would 404 on it",
 	"/events/advent": "Advent is its own page; events/[id] would 404 on it",

@@ -113,7 +113,6 @@ void Cosmetics_Load(int client)
 		{
 			g_sSkins[client][i][0] = '\0';
 		}
-		SkinOffered_Note(g_sSkins[client][i], i);
 	}
 	if (!g_Cos[client].loaded)
 	{
@@ -202,7 +201,6 @@ void Globals_MarkOptional()
 	// The weapons a player found in the fight (skin_bow.sp).
 	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
 	MarkNativeAsOptional("TitanLegends_HeldSlots");
-	MarkNativeAsOptional("TitanAPI_ReadSavedSkins"); // skin_offered.sp
 	Medal_MarkOptional();
 }
 

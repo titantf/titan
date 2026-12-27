@@ -160,7 +160,7 @@ function Rows({
 						<TableCell className="pl-4">
 							<Person
 								avatar={m.image}
-								className="@5xl:max-w-56 max-w-44"
+								className="@5xl:max-w-64 max-w-44"
 								id={m.id}
 								name={m.name}
 								steamId={m.steamId}

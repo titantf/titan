@@ -9,6 +9,8 @@
 //! window. Opening it again (tray, a second launch, a deep link) builds it
 //! anew from tauri.conf.json at the same size and place, and the page starts
 //! on the screen it showed, scrolled where it was (`window.__TITAN_VIEW__`).
+//! A page with a party or a place in a queue on titan.tf keeps its window,
+//! hidden: the place ends when the page goes silent (`keep_window`, #2202).
 //! Installs never stop: the queue runs in Rust (`content::queue`) and its
 //! results wait for the next page.
 //!
@@ -152,6 +154,8 @@ pub struct Unload {
     generation: AtomicU64,
     /// The window was destroyed on purpose: the app stays in the tray.
     gone: AtomicBool,
+    /// The page keeps a place on titan.tf that ends when it goes silent.
+    kept: AtomicBool,
     /// A new window is being built.
     building: AtomicBool,
     view: Mutex<View>,
@@ -180,6 +184,11 @@ impl Unload {
     fn current(&self, ticket: u64) -> bool {
         self.generation.load(Ordering::SeqCst) == ticket
     }
+
+    /// Nothing happened since this hide, and nothing hangs on the page.
+    fn may_go(&self, ticket: u64) -> bool {
+        self.current(ticket) && !self.kept.load(Ordering::SeqCst)
+    }
 }
 
 /// The page tells where it is when it is hidden.
@@ -187,6 +196,19 @@ impl Unload {
 pub fn save_view(unload: State<'_, Unload>, hash: String, scroll: f64) {
     if let Some(view) = View::checked(&hash, scroll) {
         *locked(&unload.view) = view;
+    }
+}
+
+/// The page has a party or a place in a queue on titan.tf, or no longer: the
+/// window that hides meanwhile stays, and goes once they are over.
+#[tauri::command]
+pub fn keep_window(app: AppHandle, unload: State<'_, Unload>, keep: bool) {
+    unload.kept.store(keep, Ordering::SeqCst);
+    if keep || !ENABLED {
+        return;
+    }
+    if main_window(&app).is_some_and(|window| !window.is_visible().unwrap_or(true)) {
+        schedule(&app);
     }
 }
 
@@ -229,7 +251,7 @@ pub fn schedule<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(LET_GO_AFTER).await;
-        if !app.state::<Unload>().current(ticket) {
+        if !app.state::<Unload>().may_go(ticket) {
             return;
         }
         if let Some(window) = main_window(&app) {
@@ -349,7 +371,7 @@ pub fn spawn_watch(app: &AppHandle) {
             let seen = window.as_ref().map(|w| Seen {
                 visible: w.is_visible().unwrap_or(true),
                 minimized: w.is_minimized().unwrap_or(false),
-                focused: w.is_focused().unwrap_or(true),
+                focused: crate::front::is_in_front(w),
             });
             if let (Some(window), Some(Seen { visible: true, .. })) = (&window, seen) {
                 note_frame(&app.state::<Unload>(), window);
@@ -388,105 +410,4 @@ mod platform {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SHOWN: Seen = Seen { visible: true, minimized: false, focused: true };
-
-    #[test]
-    fn only_routes_are_kept() {
-        assert_eq!(View::checked("#/content", 120.5).map(|v| v.scroll), Some(120.5));
-        assert_eq!(View::checked("#/x", f64::NAN).map(|v| v.scroll), Some(0.0));
-        assert_eq!(View::checked("#/x", -4.0).map(|v| v.scroll), Some(0.0));
-        assert!(View::checked("/content", 0.0).is_none());
-        assert!(View::checked(&format!("#{}", "a".repeat(600)), 0.0).is_none());
-        assert!(View::checked("#/a\nb", 0.0).is_none());
-    }
-
-    #[test]
-    fn the_route_shown_wins_over_an_old_save() {
-        let saved = View::checked("#/content", 300.0).unwrap_or_default();
-        assert_eq!(saved.clone().settled(Some("/content")), saved);
-        assert_eq!(saved.clone().settled(None), saved);
-        let moved = saved.settled(Some("/servers"));
-        assert_eq!((moved.hash.as_str(), moved.scroll), ("#/servers", 0.0));
-    }
-
-    #[test]
-    fn the_script_hands_the_view_to_the_page() {
-        let view = View::checked("#/a\"b", 2.0).unwrap_or_default();
-        assert_eq!(view.script(), r##"window.__TITAN_VIEW__ = {"hash":"#/a\"b","scroll":2.0};"##);
-    }
-
-    #[test]
-    fn a_maximized_or_minimized_window_keeps_its_restore_frame() {
-        let rect = Some((PhysicalSize::new(1180, 760), PhysicalPosition::new(10, 20)));
-        let other = Some((PhysicalSize::new(900, 600), PhysicalPosition::new(0, 0)));
-        let frame = Frame::default().seen(rect, false, false);
-        assert_eq!(frame, Frame { rect, maximized: false });
-        assert_eq!(frame.seen(other, true, false), Frame { rect, maximized: true });
-        assert_eq!(frame.seen(other, false, true), frame);
-        assert_eq!(frame.seen(other, false, false).rect, other);
-    }
-
-    #[test]
-    fn the_stub_of_a_minimized_window_is_never_its_size() {
-        let rect = Some((PhysicalSize::new(1180, 760), PhysicalPosition::new(10, 20)));
-        let frame = Frame::default().seen(rect, false, false);
-        // At 100% and at 500% display scale, with Windows saying "not minimized".
-        for (width, height) in [(144, 19), (800, 140)] {
-            let stub = Some((PhysicalSize::new(width, height), PhysicalPosition::new(-32000, -32000)));
-            assert_eq!(frame.seen(stub, false, false), frame);
-            assert_eq!(Frame::default().seen(stub, false, false).rect, None, "the size of tauri.conf.json");
-        }
-    }
-
-    #[test]
-    fn the_window_goes_once_the_game_has_the_focus() {
-        let mut game = Game::default();
-        assert!(!game.tick(Some(true), false, Some(SHOWN)), "the player just pressed Play");
-        let behind = Seen { focused: false, ..SHOWN };
-        assert!(game.tick(Some(true), false, Some(behind)));
-        assert!(!game.tick(Some(true), false, Some(behind)), "opened again during the match: it stays");
-        assert!(game.tick(Some(true), false, Some(Seen { minimized: true, ..SHOWN })), "minimized while playing");
-        assert!(!game.tick(Some(false), false, Some(behind)));
-        assert!(!game.playing);
-    }
-
-    #[test]
-    fn the_game_watch_leaves_a_hidden_or_gone_window_and_unknown_states() {
-        let mut game = Game::default();
-        assert!(!game.tick(Some(true), false, None));
-        assert!(!game.tick(Some(true), false, Some(Seen { focused: false, ..SHOWN })), "the start was seen without a window");
-        let mut game = Game::default();
-        assert!(!game.tick(None, false, Some(Seen { focused: false, ..SHOWN })));
-        assert!(!game.playing);
-        assert!(!game.tick(Some(true), false, Some(Seen { visible: false, minimized: true, focused: false })));
-    }
-
-    #[test]
-    fn the_window_stays_open_in_idle_mode() {
-        let mut game = Game::default();
-        let behind = Seen { focused: false, ..SHOWN };
-        for window in [SHOWN, behind, Seen { minimized: true, ..behind }] {
-            assert!(!game.tick(Some(true), true, Some(window)));
-        }
-        assert!(!game.playing, "minimizing it keeps it in the taskbar");
-        // Closed, then PLAY: as always.
-        assert!(!game.tick(Some(false), false, Some(behind)));
-        assert!(game.tick(Some(true), false, Some(behind)));
-    }
-
-    #[test]
-    fn only_the_latest_hide_lets_go() {
-        let unload = Unload::default();
-        let first = unload.bump();
-        assert!(unload.current(first));
-        let second = unload.bump();
-        assert!(!unload.current(first));
-        assert!(unload.current(second));
-        assert!(!unload.keeps_running());
-        unload.building.store(true, Ordering::SeqCst);
-        assert!(unload.keeps_running());
-    }
-}
+mod tests;

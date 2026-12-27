@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { platform } from "@/lib/platform";
+import { TAP_LINE } from "@/lib/tap-area";
 
 /**
  * Rows whose own press must win: a picker picks the player, and nothing
@@ -83,6 +84,7 @@ export function GuildTagPress({
 			aria-label={label}
 			className={cn(
 				"cursor-pointer outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+				TAP_LINE,
 				className
 			)}
 			onClick={open}

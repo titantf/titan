@@ -19,7 +19,9 @@ const PRIZES_MAX = 200;
 /** A hunt in one of these states keeps its prize for itself. */
 const KEEPS_PRIZE = ["draft", "running", "won"] as const;
 
+/** An item is sold for gems or given as a prize, never both (#233). */
 const PRIZE_FILTER = {
+	currencyPrice: { $not: { $gt: 0 } },
 	quality: "Iconic",
 	retiredAt: null,
 	type: { $nin: [...NOT_A_PRIZE] },
@@ -55,7 +57,9 @@ export async function checkPrize(
 		{ session }
 	).lean();
 	if (!item) {
-		throw badRequest("The prize must be an Iconic item from the item catalog.");
+		throw badRequest(
+			"The prize must be an Iconic item from the item catalog that is not sold for gems."
+		);
 	}
 	if (await wasHandedOut(itemId, session)) {
 		throw conflict(

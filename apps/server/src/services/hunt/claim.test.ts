@@ -230,6 +230,19 @@ describe("what staff do", () => {
 		expect((await staffHunts()).prizes).toEqual([]);
 	});
 
+	test("an item sold for gems is no prize (#233)", async () => {
+		await write(null);
+		const prize = String(await makePrize());
+		await StoreItemModel.updateOne(
+			{ _id: prize },
+			{ $set: { currency: "gems", currencyPrice: 200 } }
+		);
+		expect(await codeOf(editHunt(STAFF, 1, { prizeItemId: prize }))).toBe(
+			"BAD_REQUEST"
+		);
+		expect((await staffHunts()).prizes).toEqual([]);
+	});
+
 	test("a start is logged, and only one hunt runs", async () => {
 		await runHunt();
 		const second = String(await makePrize("Second Trail"));

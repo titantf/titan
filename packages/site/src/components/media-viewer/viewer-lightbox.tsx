@@ -108,7 +108,7 @@ function Thumbnails({
 	return (
 		<Lightbox.ThumbnailGroup
 			aria-label="Pictures"
-			className="pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+			className="pointer-events-auto -mt-1 flex max-w-full gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
 			ref={ref}
 		>
 			{items.map((item, index) => (

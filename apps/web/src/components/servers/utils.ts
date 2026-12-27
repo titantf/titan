@@ -20,7 +20,7 @@ export function flagEmoji(code: string | null | undefined): string {
 export const REGIONS = [
 	{ flag: "🌐", id: "ALL", label: "All", name: "All regions", slug: "" },
 	{
-		flag: "🇸🇬",
+		flag: "🇲🇾",
 		id: "SEA",
 		label: "SEA",
 		name: "Southeast Asia",

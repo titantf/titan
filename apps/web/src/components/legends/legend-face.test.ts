@@ -10,6 +10,9 @@ const PUBLIC = join(import.meta.dir, "../../../public");
 describe("legendFace", () => {
 	it("gives each of the seven their own picture, which exists", () => {
 		const faces = SEVEN.map((legend) => legendFace(legend.name));
+		expect(faces).toEqual(
+			SEVEN.map((legend) => `/legends/seven/face/${legend.id}.webp`)
+		);
 		expect(new Set(faces).size).toBe(SEVEN.length);
 		for (const face of faces) {
 			expect(existsSync(join(PUBLIC, face ?? "missing"))).toBe(true);
@@ -22,5 +25,6 @@ describe("legendFace", () => {
 			`/legends/seven/face/${first?.id}.webp`
 		);
 		expect(legendFace("Somebody else")).toBeNull();
+		expect(legendFace("constructor")).toBeNull();
 	});
 });

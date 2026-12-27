@@ -36,7 +36,9 @@ export const signedIn = () => mocked("signed-in");
 
 export const json = (status: number, body: unknown): SiteAnswer => ({
 	body: JSON.stringify(body),
+	cacheControl: null,
 	contentType: "application/json",
+	date: null,
 	requestId: "mock",
 	retryAfter: null,
 	status,

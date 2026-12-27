@@ -23,7 +23,6 @@ import {
 	MessagesSquareIcon,
 	MonitorSmartphoneIcon,
 	PaletteIcon,
-	PartyPopperIcon,
 	ReceiptTextIcon,
 	ScrollTextIcon,
 	ServerIcon,
@@ -89,7 +88,6 @@ export const siteNavGroups: NavGroup[] = [
 					"taunt",
 					"tf2",
 				],
-				newBadge: "studio",
 				title: "Studio",
 			},
 		],
@@ -100,12 +98,6 @@ export const siteNavGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/servers/parties",
-						icon: PartyPopperIcon,
-						keywords: ["lfg", "looking for group", "party", "group"],
-						title: "Parties",
-					},
-					{
 						href: "/servers/boosts",
 						icon: ChevronsUpIcon,
 						keywords: ["server boost", "xp boost", "titan+"],
@@ -114,11 +106,27 @@ export const siteNavGroups: NavGroup[] = [
 				],
 				href: "/servers",
 				icon: ServerIcon,
-				keywords: ["servers", "random server", "join", "quick join"],
+				keywords: [
+					"servers",
+					"server list",
+					"random server",
+					"join",
+					"quick join",
+					"lfg",
+					"looking for group",
+					"party",
+					"parties",
+					"group",
+				],
 				title: "Play",
 			},
 			{ href: "/commands", icon: TerminalIcon, title: "Commands" },
-			{ href: "/maps", icon: MapIcon, title: "Maps" },
+			{
+				href: "/maps",
+				icon: MapIcon,
+				keywords: ["map list"],
+				title: "Maps",
+			},
 			{
 				href: "/stats",
 				icon: ChartColumnIcon,
@@ -148,7 +156,7 @@ export const siteNavGroups: NavGroup[] = [
 					{
 						href: "/support/report",
 						icon: FlagIcon,
-						keywords: ["abuse", "report a player", "hacker"],
+						keywords: ["abuse", "report a player", "hacker", "cheater"],
 						title: "Report",
 					},
 					{
@@ -160,7 +168,13 @@ export const siteNavGroups: NavGroup[] = [
 					{
 						href: "/apply",
 						icon: UserPlusIcon,
-						keywords: ["staff"],
+						keywords: [
+							"staff",
+							"apply for staff",
+							"become staff",
+							"become a moderator",
+							"become moderator",
+						],
 						title: "Apply",
 					},
 					{
@@ -179,6 +193,8 @@ export const siteNavGroups: NavGroup[] = [
 					"contact",
 					"refund",
 					"lost item",
+					"bug",
+					"report a bug",
 				],
 				title: "Support",
 			},
@@ -276,6 +292,7 @@ export const siteNavGroups: NavGroup[] = [
 						auth: true,
 						href: "/settings/connections",
 						icon: LinkIcon,
+						keywords: ["link discord", "connect discord", "link steam"],
 						title: "Connections",
 					},
 					{

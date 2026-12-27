@@ -118,9 +118,13 @@ public int PerksMenu_OnPick(Menu menu, MenuAction action, int client, int item)
 		char info[16], parts[2][12];
 		menu.GetItem(item, info, sizeof(info));
 		if (ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[])) == 2 && StringToInt(parts[0]) == g_iPerksRound
-			&& Mods_IsDefender(client))
+			&& g_iPerkOffers[client] > 0 && Mods_IsDefender(client))
 		{
 			PerksMenu_Pick(client, StringToInt(parts[1]));
+		}
+		else
+		{
+			Titan_PrintToChat(client, "That perk offer is over. Type !perks to see yours.");
 		}
 	}
 	return 0;
@@ -146,6 +150,7 @@ public Action Command_Perk(int client, int args)
 {
 	if (!Mvm_IsHuman(client))
 	{
+		ReplyToCommand(client, "[titan-mvm] Players pick their perk in game.");
 		return Plugin_Handled;
 	}
 	if (!Perks_Active())
@@ -158,8 +163,10 @@ public Action Command_Perk(int client, int args)
 		Titan_PrintToChat(client, "You have no perk to pick. Defenders get to pick one after each won wave.");
 		return Plugin_Handled;
 	}
-	int slot = args >= 1 ? GetCmdArgInt(1) : 0;
-	if (slot >= 1 && slot <= g_iPerkOffers[client])
+	char number[8];
+	int slot;
+	GetCmdArg(1, number, sizeof(number));
+	if (StringToIntEx(number, slot) == strlen(number) && slot >= 1 && slot <= g_iPerkOffers[client])
 	{
 		PerksMenu_Pick(client, slot - 1);
 	}
@@ -174,9 +181,10 @@ public Action Command_Perks(int client, int args)
 {
 	if (!Mvm_IsHuman(client))
 	{
+		ReplyToCommand(client, "[titan-mvm] Players see their perks in game.");
 		return Plugin_Handled;
 	}
-	char list[200], title[32];
+	char list[512], title[32];
 	for (int perk = 0; perk < PERKS_COUNT; perk++)
 	{
 		if (Perks_Level(client, perk) == 0)

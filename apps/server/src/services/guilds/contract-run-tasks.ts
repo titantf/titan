@@ -4,14 +4,10 @@
 // without a run, the contract's own tasks at 0. Only the viewer's own runs
 // are read, and nothing here changes a bar (./contract-bars counts those).
 
-import type {
-	GuildContractRun,
-	GuildPickedContract,
-} from "@hype/contracts/guild-contracts";
+import type { GuildContractRun } from "@hype/contracts/guild-contracts";
 import { ContractRunModel } from "@hype/db";
 
 import {
-	contractInfos,
 	type TaskRow,
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
@@ -20,7 +16,12 @@ import {
 	type TaskRules,
 	taskRules,
 } from "../progression/hub/hub-tasks";
-import { COUNTED_STATUSES, openAtPick, type WeekLean } from "./contract-bars";
+import {
+	COUNTED_STATUSES,
+	openAtPick,
+	type PickContent,
+	type WeekLean,
+} from "./contract-bars";
 import { type ObjectId, oid } from "./guards";
 
 interface MyRun {
@@ -82,48 +83,50 @@ function templateTasks(
 	});
 }
 
-/** The week's picks with the viewer's tasks and progress on each (`run`). */
-export async function withMyRuns(
-	contracts: GuildPickedContract[],
+/** The viewer's tasks and progress on each pick (`run`), by contract id. */
+export async function viewerRuns(
 	week: WeekLean,
-	viewerId: string
-): Promise<GuildPickedContract[]> {
-	if (week.picks.length === 0) {
-		return contracts;
-	}
-	const ids = week.picks.map((p) => p.contractId);
-	const [infos, runs, templates] = await Promise.all([
-		contractInfos(ids),
-		myRuns(week, viewerId),
-		tasksByOwner({ contractId: { $in: ids }, runId: null }),
+	viewerId: string,
+	content: Promise<PickContent>
+): Promise<Map<string, GuildContractRun>> {
+	const mineOf = async () => {
+		const runs = await myRuns(week, viewerId);
+		const runIds = [...runs.values()].map((r) => r._id);
+		const mine =
+			runIds.length > 0
+				? await tasksByOwner({ runId: { $in: runIds } })
+				: new Map<string, TaskRow[]>();
+		return { mine, runs };
+	};
+	const [{ infos, tasks: templates }, { mine, runs }] = await Promise.all([
+		content,
+		mineOf(),
 	]);
-	const runIds = [...runs.values()].map((r) => r._id);
-	const mine =
-		runIds.length > 0
-			? await tasksByOwner({ runId: { $in: runIds } })
-			: new Map<string, TaskRow[]>();
 	const rules = await taskRules([
 		...[...templates.values()].flat(),
 		...[...mine.values()].flat(),
 	]);
-	return contracts.map((contract) => {
-		const run = runs.get(contract.contractId);
-		const rows = run ? (mine.get(String(run._id)) ?? []) : [];
-		return {
-			...contract,
-			run: {
-				score: Math.max(0, Math.floor(run?.score ?? 0)),
-				scoreGoal: infos.get(contract.contractId)?.scoreGoal ?? 0,
-				status: run?.status ?? null,
-				tasks:
-					rows.length > 0
-						? rows.map((row) => hubTaskOf(row, rules))
-						: templateTasks(
-								templates.get(contract.contractId) ?? [],
-								rules,
-								run !== undefined && run.status !== "active"
-							),
-			},
-		};
-	});
+	return new Map(
+		week.picks.map((pick): [string, GuildContractRun] => {
+			const id = String(pick.contractId);
+			const run = runs.get(id);
+			const rows = run ? (mine.get(String(run._id)) ?? []) : [];
+			return [
+				id,
+				{
+					score: Math.max(0, Math.floor(run?.score ?? 0)),
+					scoreGoal: infos.get(id)?.scoreGoal ?? 0,
+					status: run?.status ?? null,
+					tasks:
+						rows.length > 0
+							? rows.map((row) => hubTaskOf(row, rules))
+							: templateTasks(
+									templates.get(id) ?? [],
+									rules,
+									run !== undefined && run.status !== "active"
+								),
+				},
+			];
+		})
+	);
 }

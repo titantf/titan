@@ -2,7 +2,7 @@
 // Breeding (#2017): why a pet can't breed, what a litter can be, the egg that
 // waits, and the family a pet's page shows.
 import { describe, expect, test } from "bun:test";
-import type { OwnPet } from "@hype/contracts/pets/api";
+import type { OwnPet, PetFoodStock } from "@hype/contracts/pets/api";
 import type {
 	BredEgg,
 	FamilyPet,
@@ -17,9 +17,12 @@ import {
 
 import { FamilyTreeView } from "../family-tree";
 import { BredEggCard } from "./bred-egg-card";
-import { BreedingOdds } from "./breeding-odds";
+import { BreedingOdds, BreedingTerms } from "./breeding-odds";
 import { blockedBy, ownReason, whyNot } from "./breeding-words";
+import { mealFor } from "./meal-for";
+import { PairSum } from "./pair-sum";
 import { ParentSlot } from "./parent-slot";
+import { YoungPlace } from "./young-place";
 
 const NOW = "2026-12-26T12:00:00.000Z";
 const LATER = "2026-12-30T12:00:00.000Z";
@@ -86,6 +89,30 @@ const relative = (over: Partial<FamilyPet> = {}): FamilyPet => ({
 	...over,
 });
 
+const food = (key: string, fill: number): PetFoodStock =>
+	({
+		count: 1,
+		fill,
+		key,
+		name: `${key[0]?.toUpperCase()}${key.slice(1)}`,
+	}) as PetFoodStock;
+
+const ODDS: PetBreedingOddsResponse = {
+	hours: 72,
+	mutationPct: 2,
+	price: 35_000,
+	rarities: [
+		{ chancePct: 60, rarity: "Common" },
+		{ chancePct: 40, rarity: "Rare" },
+	],
+	restDays: [4, null],
+	species: [
+		{ chancePct: 70, id: 1, name: "Seal" },
+		{ chancePct: 30, id: 2, name: "Duck" },
+	],
+	unusualPct: 5,
+};
+
 const html = (node: ReactNode) => renderWithSwitches(node, allSwitches(true));
 
 /** A shared `Button` that is off keeps focus, so it is never natively disabled. */
@@ -114,48 +141,97 @@ describe("why a pet can't breed", () => {
 	});
 
 	test("stands under the pet, with its food when it is hungry", () => {
-		const slot = (reason: "NOT_FED" | null) =>
+		const slot = (reason: "NOT_FED" | null, foods = [food("sandvich", 40)]) =>
 			html(
 				<ParentSlot
-					foods={[]}
+					foods={foods}
+					loading={false}
 					onPick={() => undefined}
 					own={pet({ food: 40 })}
+					place="first"
 					reason={reason}
-					title="First pet"
-				>
-					Nobody
-				</ParentSlot>
+				/>
 			);
 		expect(slot("NOT_FED")).toContain("Hungry, feed it first");
-		expect(slot("NOT_FED")).toContain("40%");
+		expect(slot("NOT_FED")).toContain("Feed Sandvich");
+		expect(slot("NOT_FED", [])).toContain("Get pet food");
 		expect(slot(null)).not.toContain("feed it first");
-		expect(slot(null)).not.toContain("Nobody");
-		expect(slot(null)).toContain("♀ Female, Rare Seal");
+		expect(slot(null)).not.toContain("Feed Sandvich");
+		for (const part of ["Rex", "Female", "Level 4", "Rare"]) {
+			expect(slot(null)).toContain(part);
+		}
 	});
 });
 
-test("the odds of a litter name every chance and how long each parent rests", () => {
-	const odds: PetBreedingOddsResponse = {
-		hours: 72,
-		mutationPct: 2,
-		price: 35_000,
-		rarities: [
-			{ chancePct: 60, rarity: "Common" },
-			{ chancePct: 40, rarity: "Rare" },
-		],
-		restDays: [4, null],
-		species: [
-			{ chancePct: 50, id: 1, name: "Seal" },
-			{ chancePct: 50, id: 2, name: "Duck" },
-		],
-		unusualPct: 5,
-	};
-	const text = html(<BreedingOdds names={["Rex", "Bob"]} odds={odds} />);
-	for (const part of ["60%", "40%", "Seal", "Duck", "5%", "2%"]) {
+describe("the meal for a hungry pet", () => {
+	const hungry = { favouriteFood: "banana", food: 40 } as const;
+	const small = food("sandvich", 15);
+	const big = food("steak", 60);
+
+	test("is the smallest that is enough", () => {
+		expect(mealFor([big, small], hungry)?.key).toBe("sandvich");
+	});
+
+	test("is the biggest there is when none is enough", () => {
+		expect(mealFor([small, big], { ...hungry, food: -40 })?.key).toBe("steak");
+	});
+
+	test("is nothing without food", () => {
+		expect(mealFor([], hungry)).toBeNull();
+		expect(mealFor([{ ...big, count: 0 }], hungry)).toBeNull();
+	});
+});
+
+describe("pet + partner = ?", () => {
+	const empty = (place: "first" | "partner") => (
+		<ParentSlot
+			foods={[]}
+			loading={false}
+			onPick={() => undefined}
+			own={null}
+			place={place}
+			reason={null}
+		/>
+	);
+
+	test("has both places and the egg from the start, read in words", () => {
+		const text = html(
+			<PairSum
+				first={empty("first")}
+				partner={empty("partner")}
+				young={<YoungPlace species={undefined} />}
+			/>
+		);
+		const order = [
+			"Pick a pet",
+			"plus",
+			"Pick a partner",
+			"equals",
+			"Their young",
+		].map((part) => text.indexOf(`>${part}<`));
+		expect(order).not.toContain(-1);
+		expect(order).toEqual(order.toSorted((a, b) => a - b));
+	});
+
+	test("shows every species the young can be with its chance", () => {
+		const text = html(<YoungPlace species={ODDS.species} />);
+		for (const part of ["Seal", "Duck", "70%", "30%"]) {
+			expect(text).toContain(part);
+		}
+	});
+});
+
+test("the odds of a litter name every chance and all the player agrees to", () => {
+	const text = html(
+		<>
+			<BreedingOdds odds={ODDS} />
+			<BreedingTerms names={["Rex", "Bob"]} odds={ODDS} />
+		</>
+	);
+	for (const part of ["60%", "40%", "5%", "2%", "$350.00", "After 3 days"]) {
 		expect(text).toContain(part);
 	}
-	expect(text).toContain("Rex rests for 4 days after it.");
-	expect(text).toContain("It is the last litter of Bob.");
+	expect(text).toContain("Rex 4 days, Bob has its last litter");
 });
 
 describe("the egg of two pets", () => {
@@ -180,7 +256,7 @@ describe("the egg of two pets", () => {
 
 	test("shows its parents and waits", () => {
 		const text = card(LATER);
-		expect(text).toContain("Your egg hatches in");
+		expect(text).toContain("Your pets have an egg");
 		expect(text).toContain('href="/item/7"');
 		expect(text).toContain('href="/item/8"');
 		expect(text).toContain(OFF);

@@ -3,7 +3,12 @@
 import { describe, expect, test } from "bun:test";
 import type { CartVoucher } from "@hype/contracts/vouchers";
 
-import { cartWithDrafts, changedCart, mostInCart } from "./cart-change";
+import {
+	cartWithDrafts,
+	changedCart,
+	missingFor,
+	mostInCart,
+} from "./cart-change";
 import type { Cart, CartLine } from "./types";
 
 const line = (id: string, quantity: number, unitPrice: number) =>
@@ -130,5 +135,47 @@ describe("a voucher in the cart (#202)", () => {
 		expect(mostInCart(CART, "b", 300, 50)).toBe(2);
 		expect(mostInCart(CART, "b", 10, 50)).toBe(0);
 		expect(mostInCart(CART, "b", 1_000_000, 50)).toBe(50);
+	});
+});
+
+describe("a cart with an item priced in gems (#233)", () => {
+	const bare = line("g", 2, 30);
+	const gems: CartLine = { ...bare, item: { ...bare.item, currency: "gems" } };
+	const cart: Cart = {
+		...CART,
+		count: 5,
+		lines: [...CART.lines, gems],
+		otherTotals: [{ amount: 60, currency: "gems" }],
+	};
+
+	test("gems have their own total, without the voucher", () => {
+		const voucher = {
+			discount: 25,
+			kind: "percent",
+			value: 10,
+		} as CartVoucher;
+		const more = changedCart(
+			{ ...cart, total: 225, voucher },
+			{ itemId: "g", quantity: 3 }
+		);
+		expect(more.otherTotals).toEqual([{ amount: 90, currency: "gems" }]);
+		expect(more.total).toBe(225);
+		const none = changedCart(cart, { itemId: "g", quantity: 0 });
+		expect(none.otherTotals).toBeUndefined();
+	});
+
+	test("Max counts the gems of the player, not the credits", () => {
+		expect(mostInCart(cart, "g", 100, 50)).toBe(3);
+		expect(mostInCart(cart, "b", 300, 50)).toBe(2);
+	});
+
+	test("what is missing is named with its currency, credits first", () => {
+		const missing = (credits: number, gemsOwned: number) =>
+			missingFor(cart, { credits, gems: gemsOwned });
+		expect(missing(250, 60)).toBeNull();
+		expect(missing(249, 60)).toEqual({ amount: 1, currency: "credits" });
+		expect(missing(250, 50)).toEqual({ amount: 10, currency: "gems" });
+		expect(missing(0, 0)).toEqual({ amount: 250, currency: "credits" });
+		expect(missingFor(cart, undefined)?.currency).toBe("credits");
 	});
 });

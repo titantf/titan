@@ -75,6 +75,15 @@ public Action Command_Buffs(int client, int args)
 	}
 	char key[16];
 	GetCmdArg(1, key, sizeof(key));
+#if defined TITAN_BOTS_BUY
+	if (StrEqual(key, "pick")) // a bot has no screen: picks this line of a menu that was open
+	{
+		char info[32];
+		GetCmdArg(2, info, sizeof(info));
+		BuffsMenu_Picked(client, info);
+		return Plugin_Handled;
+	}
+#endif
 	int item = Buffs_Find(key);
 	if (item == -1)
 	{
@@ -82,7 +91,15 @@ public Action Command_Buffs(int client, int args)
 	}
 	else if (args >= 2 && Buffs_IsTeam(item))
 	{
-		BuffsMenu_Put(client, item, GetCmdArgInt(2));
+		char typed[16];
+		int amount;
+		GetCmdArg(2, typed, sizeof(typed));
+		if (StringToIntEx(typed, amount) != strlen(typed) || amount <= 0) // "2k" and "2,000" are not 2
+		{
+			Titan_PrintToChat(client, "Type how much to put in as a whole number, such as !buffs crits 2000.");
+			return Plugin_Handled;
+		}
+		BuffsMenu_Put(client, item, amount);
 	}
 	else
 	{
@@ -185,7 +202,7 @@ static void BuffsMenu_Settle(int item, int cost)
 		return;
 	}
 	int buyer = 0;
-	char names[128], who[MAX_NAME_LENGTH], name[48];
+	char names[512], who[MAX_NAME_LENGTH], name[48];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		int amount = s_iPotPut[client];
@@ -261,7 +278,7 @@ static void BuffsMenu_Show(int client)
 		Buffs_Name(s_iPotItem, name, sizeof(name));
 		Titan_FormatNumber(BuffsMenu_PotTotal(), total, sizeof(total));
 		Titan_FormatNumber(Buffs_PriceNow(client, s_iPotItem), price, sizeof(price));
-		FormatEx(text, sizeof(text), FIT_FILLER ... FIT_NAME ... " ($%s of $%s)", "Chip in: ", name, total, price);
+		FormatEx(text, sizeof(text), FIT_FILLER ... FIT_NAME ... "\n$%s of $%s", "Chip in: ", name, total, price);
 		menu.AddItem("pot", text);
 	}
 	menu.AddItem("me", "For me, until the wave ends");
@@ -292,7 +309,7 @@ static void BuffsMenu_ShowList(int client, bool team)
 	BuffsMenu_Display(menu, client, true);
 }
 
-/** "Damage +15% ($6,000), 1 of 3 bought". Greyed out when it cannot be bought now. */
+/** "Damage +15% $6,000 (1/3)": within TITAN_MENU_WIDTH (#2853). Greyed out when it cannot be bought now. */
 static void BuffsMenu_AddItem(Menu menu, int client, int item)
 {
 	char why[BUFFS_WHY_LEN], name[48], price[16], text[96], info[24];
@@ -306,7 +323,7 @@ static void BuffsMenu_AddItem(Menu menu, int client, int item)
 	else
 	{
 		Titan_FormatNumber(cost, price, sizeof(price));
-		FormatEx(text, sizeof(text), FIT_NAME ... " ($%s), %d of %d" ... FIT_FILLER, name, price, Buffs_Bought(client, item), Buffs_Limit(item), " bought");
+		FormatEx(text, sizeof(text), FIT_NAME ... " $%s (%d/%d)", name, price, Buffs_Bought(client, item), Buffs_Limit(item));
 	}
 	// A team buff can be paid together: its own page says what the player can do.
 	FormatEx(info, sizeof(info), "%s:%d:%d", Buffs_IsTeam(item) ? "pay" : "buy", item, cost);

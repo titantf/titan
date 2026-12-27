@@ -292,12 +292,11 @@ export async function createItemFromSubmission(
 	input: StaffItemSaveInput,
 	submissionId: string
 ): Promise<StaffItemSaveResult> {
-	// Only the owner role sets a price: another's is not held back but
-	// refused with the item, as it always is.
-	const hold = await holdForFiles(
-		submissionId,
-		actor.isRoot ? (input.price ?? 0) : 0
-	);
+	// Checked with its price, before that is held back: one the item cannot have,
+	// or that is not the actor's to set, is refused now and not when it is
+	// published.
+	const { after } = checkNewStaffItem(actor, input);
+	const hold = await holdForFiles(submissionId, after);
 	const link = async (session: Session) => {
 		const doc = assertUsable(
 			await WorkshopSubmissionModel.findById(submissionId)
@@ -316,7 +315,7 @@ export async function createItemFromSubmission(
 	};
 	const saved = await createStaffItem(
 		actor,
-		hold.heldPrice === null ? input : { ...input, price: hold.price },
+		{ ...input, ...hold.prices },
 		{ inTransaction: link, submissionId }
 	);
 	return { ...saved, submission: { id: submissionId } };

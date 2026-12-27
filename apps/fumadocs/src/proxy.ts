@@ -1,3 +1,4 @@
+import { readablePath } from "@hype/contracts/readable-path";
 import { isMarkdownPreferred, rewritePath } from "fumadocs-core/negotiation";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -13,6 +14,12 @@ const { rewrite: rewriteSuffix } = rewritePath(
 );
 
 export default function proxy(request: NextRequest) {
+	// Next cannot open an address with a percent code that is no text (#2996).
+	const readable = readablePath(request.nextUrl.pathname);
+	if (readable) {
+		return NextResponse.rewrite(new URL(readable, request.nextUrl));
+	}
+
 	const result = rewriteSuffix(request.nextUrl.pathname);
 	if (result) {
 		return NextResponse.rewrite(new URL(result, request.nextUrl));

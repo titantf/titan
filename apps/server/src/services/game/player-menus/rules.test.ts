@@ -181,7 +181,11 @@ describe("!rules", () => {
 		expect(everywhere?.[0]?.rows).toMatchObject([
 			{ id: "everywhere:2", kind: "page", text: "Next" },
 		]);
-		expect((await open("changes")).title).toBe("Rules -> Changes to the rules");
+		expect(await open("changes")).toMatchObject({
+			site: "/rules#changes",
+			title: "Rules -> Changes to the rules",
+		});
+		expect((await open(GAME_MODES)).site).toBe("/rules#game-servers");
 	});
 
 	test("the banned weapons are the live list, each with its reason", async () => {

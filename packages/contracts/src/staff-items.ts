@@ -76,6 +76,9 @@ export type StaffItemChangeAction = (typeof STAFF_ITEM_CHANGE_ACTIONS)[number];
 
 export interface StaffItemRow {
 	createdAt: string | null;
+	currency: string;
+	/** In gems, while `price` is 0 (#233). */
+	currencyPrice: number;
 	featured: boolean;
 	function: string;
 	group: ItemKindGroup;

@@ -167,6 +167,60 @@ describe("the finished runs", () => {
 		expect((await list()).maps).toEqual(["mvm_coaltown", "mvm_decoy"]);
 	});
 
+	test("the difficulty is the one the pages write", async () => {
+		const popfile = "mvm_coaltown_adv_unlisted";
+		const id = await saveRun({ popfile });
+		const { items } = await list({ tier: "advanced" });
+		expect(items.map((run) => run.id)).toEqual([String(id)]);
+		expect(items[0]?.mission).toMatchObject({ id: popfile, tier: "other" });
+		expect(await idsOf({ tier: "intermediate" })).toEqual([]);
+		expect(await idsOf({ tier: "other" })).toEqual([]);
+	});
+
+	test("a search finds the names as the pages write them", async () => {
+		const id = await saveRun({ popfile: "mvm_coaltown_adv_mann-euvers" });
+		await saveRun({ map: "mvm_decoy", popfile: "mvm_decoy_adv_drill" });
+		const searches = [
+			"coal town",
+			"coaltown",
+			"mvm_coaltown",
+			"Mann-euvers",
+			"manneuvers",
+			"manneuvers coal",
+		];
+		const found = await Promise.all(searches.map((q) => idsOf({ q })));
+		expect(found).toEqual(searches.map(() => [String(id)]));
+		// Every word has to be there, and a mark alone is no word.
+		expect(await idsOf({ q: "coal drill" })).toEqual([]);
+		expect(await idsOf({ q: "-" })).toEqual([]);
+	});
+
+	test("maps and servers with only invalid runs wait for those", async () => {
+		const [fair, cheated] = await Promise.all([
+			server({ address: "127.0.0.1:27015", alias: "Fair" }),
+			server({ address: "127.0.0.1:27016", alias: "Cheated" }),
+		]);
+		await saveRun({ serverId: fair._id });
+		await saveRun({
+			invalid: "cheats",
+			map: "mvm_decoy",
+			serverId: cheated._id,
+			unranked: "cheats",
+		});
+		const choices = async (wanted: RunsWanted) => {
+			const { maps, servers } = await list(wanted);
+			return { maps, servers: servers.map((choice) => choice.name) };
+		};
+		expect(await choices({})).toEqual({
+			maps: ["mvm_coaltown"],
+			servers: ["[HK] Fair"],
+		});
+		expect(await choices({ invalid: true })).toEqual({
+			maps: ["mvm_coaltown", "mvm_decoy"],
+			servers: ["[HK] Cheated", "[HK] Fair"],
+		});
+	});
+
 	test("a server by its name, a number on the second of one name", async () => {
 		const first = await server({ address: "127.0.0.1:27015" });
 		const second = await server({ address: "127.0.0.1:27016" });

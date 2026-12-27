@@ -135,7 +135,7 @@ mode-ff2
   logo.webp: TF2 Wiki, File:FF2_GROUP_PHOTO.png (wiki.teamfortress.com/wiki/File:FF2_GROUP_PHOTO.png)
 
 mode-sf2, maps-slender
-  cover.webp: Titan site art, cover-slender.webp
+  cover.webp: titan.tf's own picture of slender_decay_b5c, servers/covers/slender.webp (apps/web/public/servers/covers/CREDITS.txt)
   logo.webp: Titan site art, slender-disc.webp
 
 extras/mvm-hud/logo.webp: Machine Attacks site art, logo.webp

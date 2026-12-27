@@ -63,6 +63,7 @@ const ERROR_SCHEMA: JsonSchema = {
 				code: { type: "string" },
 				details: {},
 				message: { type: "string" },
+				requestId: { description: "Quote it to support", type: "string" },
 			},
 			required: ["code", "message"],
 			type: "object",

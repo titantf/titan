@@ -6,6 +6,7 @@ import {
 	becameGranted,
 	createPendingReads,
 	keysForPush,
+	reminderChange,
 	reminderFailureCopy,
 	shouldRegisterPush,
 	shouldSoftAsk,
@@ -95,6 +96,45 @@ describe("foreground pushes (native-push-foreground-stale)", () => {
 		expect(badgeCount(2.7)).toBe(2);
 		expect(badgeCount(undefined)).toBe(0);
 		expect(badgeCount(null)).toBe(0);
+	});
+});
+
+describe("an event reminder follows its event (#2471)", () => {
+	const now = Date.parse("2026-12-26T12:00:00Z");
+	const after = (minutes: number) =>
+		new Date(now + minutes * 60_000).toISOString();
+	const entry = { at: after(45), startAt: after(60) };
+	const event = (startAt: string, deleted = false) => ({
+		deleted,
+		startAt,
+		title: "Raid",
+	});
+
+	test("stays when the start did not move", () => {
+		expect(reminderChange(entry, event(after(60)), now)).toBe("keep");
+		// Set by an older version: only the time it rings is known.
+		expect(reminderChange({ at: after(45) }, event(after(60)), now)).toBe(
+			"keep"
+		);
+		// It rang; the event starts in 5 minutes. Do not ring again.
+		const rang = { at: after(-10), startAt: after(5) };
+		expect(reminderChange(rang, event(after(5)), now)).toBe("keep");
+	});
+
+	test("moves with the start, closer when little time is left", () => {
+		expect(reminderChange(entry, event(after(120)), now)).toEqual({
+			minutes: 15,
+		});
+		expect(reminderChange(entry, event(after(8)), now)).toEqual({
+			minutes: 7,
+		});
+	});
+
+	test("goes with an event that is gone, removed or started", () => {
+		expect(reminderChange(entry, null, now)).toBe("remove");
+		expect(reminderChange(entry, event(after(60), true), now)).toBe("remove");
+		expect(reminderChange(entry, event(after(-1)), now)).toBe("remove");
+		expect(reminderChange(entry, event(after(0.5)), now)).toBe("remove");
 	});
 });
 

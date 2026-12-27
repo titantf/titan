@@ -1,13 +1,13 @@
 "use client";
 
-import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { SearchIcon, StarIcon, XIcon } from "lucide-react";
+import { StarIcon } from "lucide-react";
 
+import { FilterChip } from "@/components/site/filter-chip";
 import { PhoneFilters } from "@/components/site/phone-filters";
+import { SearchField } from "@/components/site/search-field";
 
 import { type Filters, type Kind, SORTS } from "./browser-model";
-import { Chip } from "./chip";
 
 const SORT_OPTIONS = SORTS.map((s) => ({ label: s.label, value: s.key }));
 
@@ -23,18 +23,18 @@ function Switches({
 }) {
 	return (
 		<>
-			<Chip
-				onPress={() => onChange({ hasPlayers: !filters.hasPlayers })}
+			<FilterChip
+				onClick={() => onChange({ hasPlayers: !filters.hasPlayers })}
 				pressed={filters.hasPlayers}
 			>
 				Has players
-			</Chip>
-			<Chip
-				onPress={() => onChange({ hasRoom: !filters.hasRoom })}
+			</FilterChip>
+			<FilterChip
+				onClick={() => onChange({ hasRoom: !filters.hasRoom })}
 				pressed={filters.hasRoom}
 			>
 				Has room
-			</Chip>
+			</FilterChip>
 		</>
 	);
 }
@@ -60,38 +60,38 @@ function WhichServers({
 		>
 			{favorites === null ? null : (
 				<>
-					<Chip
-						onPress={() => onChange({ favorites: !filters.favorites })}
+					<FilterChip
+						count={favorites}
+						onClick={() => onChange({ favorites: !filters.favorites })}
 						pressed={filters.favorites}
 					>
 						<StarIcon aria-hidden="true" className="size-3.5" />
 						Favourites
-						<span className="text-xs tabular-nums opacity-60">{favorites}</span>
-					</Chip>
+					</FilterChip>
 					<span
 						aria-hidden="true"
 						className="mx-0.5 my-1.5 w-px shrink-0 bg-border"
 					/>
 				</>
 			)}
-			<Chip
-				onPress={() => onChange({ favorites: false, kind: "" })}
+			<FilterChip
+				count={total}
+				onClick={() => onChange({ favorites: false, kind: "" })}
 				pressed={filters.kind === "" && !filters.favorites}
 			>
 				All
-				<span className="text-xs tabular-nums opacity-60">{total}</span>
-			</Chip>
+			</FilterChip>
 			{kinds.map((k) => (
-				<Chip
+				<FilterChip
+					count={k.count}
 					key={k.key}
-					onPress={() =>
+					onClick={() =>
 						onChange({ kind: filters.kind === k.key ? "" : k.key })
 					}
 					pressed={filters.kind === k.key}
 				>
 					{k.label}
-					<span className="text-xs tabular-nums opacity-60">{k.count}</span>
-				</Chip>
+				</FilterChip>
 			))}
 		</fieldset>
 	);
@@ -129,31 +129,17 @@ export function BrowserToolbar({
 	return (
 		<div className="space-y-2.5">
 			<div className="flex flex-wrap items-center gap-2">
-				<div className="relative min-w-52 flex-1 md:max-w-sm">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						aria-label="Search servers"
-						className="pr-8 pl-8"
-						onChange={(e) => onChange({ query: e.target.value })}
-						placeholder="Search a gamemode, map or place"
-						type="search"
-						value={filters.query}
-					/>
-					{filters.query ? (
-						<button
-							aria-label="Clear search"
-							className="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-tint-strong hover:text-foreground"
-							onClick={() => onChange({ query: "" })}
-							type="button"
-						>
-							<XIcon className="size-3.5" />
-						</button>
-					) : null}
-				</div>
+				<SearchField
+					className="min-w-52 flex-1 md:max-w-sm"
+					label="Search servers"
+					onChange={(query) => onChange({ query })}
+					placeholder="Search a gamemode, map or place"
+					value={filters.query}
+				/>
 				<div className="flex items-center gap-2 md:ml-auto">
 					<PhoneFilters
 						active={active}
-						className="rounded-full md:hidden"
+						className="md:hidden"
 						onClear={() =>
 							onChange({
 								favorites: false,
@@ -174,7 +160,6 @@ export function BrowserToolbar({
 					</div>
 					<OptionSelect
 						aria-label="Order"
-						className="rounded-full pl-3"
 						onValueChange={(v) => onChange({ sort: v })}
 						options={SORT_OPTIONS}
 						value={filters.sort}

@@ -33,6 +33,7 @@ const hat: BulkDrop = {
 };
 
 const job = (over: Partial<BulkJob>): BulkJob => ({
+	auto: false,
 	best: null,
 	createdAt: "2026-10-07T12:00:00.000Z",
 	done: 0,
@@ -78,6 +79,27 @@ describe("the words of a bulk job (#1721)", () => {
 		expect(
 			bulkTitle(job({ done: 1, kind: "contracts", status: "done", total: 1 }))
 		).toBe("Claimed 1 contract");
+	});
+
+	test("one that ran by itself (#2281) says so", () => {
+		const auto = { auto: true, status: "done", total: 12 } as const;
+		expect(bulkTitle(job({ ...auto, done: 12 }))).toBe(
+			"Opened 12 chests for you"
+		);
+		expect(bulkTitle(job({ ...auto, done: 1, kind: "eggs", total: 1 }))).toBe(
+			"Hatched 1 egg for you"
+		);
+		expect(bulkTitle(job({ ...auto, done: 4, status: "running" }))).toBe(
+			"Opening chests, 4 of 12"
+		);
+		// The setting was turned off halfway.
+		const off = { ...auto, status: "stopped" } as const;
+		expect(missedLines(job({ ...off, done: 10 }))).toEqual([
+			"2 chests were not opened. They are still in your inventory.",
+		]);
+		expect(missedLines(job({ ...off, done: 11 }))).toEqual([
+			"1 chest was not opened. It is still in your inventory.",
+		]);
 	});
 
 	test("the second line tells trouble first, then the best item", () => {

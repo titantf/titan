@@ -1,52 +1,9 @@
 "use client";
 
 import { SEARCH_QUERY_MAX } from "@hype/contracts/search-words";
-import { Input } from "@hype/ui/components/input";
-import { Spinner } from "@hype/ui/components/spinner";
-import { SearchIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 import { useListUrl } from "@/components/site/list-url";
-
-/** Wait after the last key before the list reloads. */
-const TYPING_PAUSE_MS = 300;
-
-/**
- * Right end of the box: a spinner while the list reloads, else × to clear.
- * The spinner is the braille one (#101): it sits in a line of text.
- */
-function SearchStatus({
-	pending,
-	value,
-	onClear,
-}: {
-	pending: boolean;
-	value: string;
-	onClear: () => void;
-}) {
-	if (pending) {
-		return (
-			<Spinner
-				aria-label="Searching"
-				className="size-6 text-muted-foreground"
-				variant="braille"
-			/>
-		);
-	}
-	if (!value) {
-		return null;
-	}
-	return (
-		<button
-			aria-label="Clear search"
-			className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-			onClick={onClear}
-			type="button"
-		>
-			<XIcon className="size-4" />
-		</button>
-	);
-}
+import { SearchField, useTypedSearch } from "@/components/site/search-field";
 
 /**
  * Search box for a list page. Results follow the typing (after a short
@@ -74,40 +31,9 @@ export function ListSearch({
 }) {
 	const { params, pathname, pending, update } = useListUrl();
 	const current = params.get(param) ?? "";
-	const [value, setValue] = useState(current);
-	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	// Back/forward or a link to another search: show what the URL says.
-	useEffect(() => {
-		setValue(current);
-	}, [current]);
-
-	useEffect(
-		() => () => {
-			if (timer.current) {
-				clearTimeout(timer.current);
-			}
-		},
-		[]
+	const typed = useTypedSearch(current, (text) =>
+		update({ [param]: text || null })
 	);
-
-	const go = (next: string) => update({ [param]: next.trim() || null });
-
-	const change = (next: string) => {
-		setValue(next);
-		if (timer.current) {
-			clearTimeout(timer.current);
-		}
-		timer.current = setTimeout(() => go(next), TYPING_PAUSE_MS);
-	};
-
-	const clear = () => {
-		if (timer.current) {
-			clearTimeout(timer.current);
-		}
-		setValue("");
-		go("");
-	};
 
 	return (
 		<form
@@ -116,39 +42,20 @@ export function ListSearch({
 			method="get"
 			onSubmit={(e) => {
 				e.preventDefault();
-				if (timer.current) {
-					clearTimeout(timer.current);
-				}
-				go(value);
+				typed.onEnter();
 			}}
 		>
 			{Object.entries(hidden ?? {}).map(([name, v]) => (
 				<input key={name} name={name} type="hidden" value={v} />
 			))}
-			<div className="relative">
-				<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					aria-label={label}
-					autoComplete="off"
-					className="pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
-					enterKeyHint="search"
-					maxLength={SEARCH_QUERY_MAX}
-					name={param}
-					onChange={(e) => change(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Escape" && value) {
-							e.preventDefault();
-							clear();
-						}
-					}}
-					placeholder={placeholder}
-					type="search"
-					value={value}
-				/>
-				<span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center">
-					<SearchStatus onClear={clear} pending={pending} value={value} />
-				</span>
-			</div>
+			<SearchField
+				{...typed}
+				label={label}
+				maxLength={SEARCH_QUERY_MAX}
+				name={param}
+				pending={pending}
+				placeholder={placeholder}
+			/>
 		</form>
 	);
 }

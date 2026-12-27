@@ -3,8 +3,6 @@ import type { FeatureFlagKey } from "@hype/contracts/flag-keys";
 import type { LucideIcon } from "lucide-react";
 import type { Route } from "next";
 
-import type { NewBadgeId } from "@/lib/new-badges/registry";
-
 export interface NavVisibility {
 	/**
 	 * Hidden for a player who said they are under 18 (the arcade's 18+ rule,
@@ -70,11 +68,6 @@ export interface NavItem extends NavPlaced {
 	external?: false;
 	href: Route;
 	keywords?: string[];
-	/**
-	 * Marks the section as new: a "New" badge on its row until the viewer
-	 * opens it (an id of lib/new-badges/registry.ts, whose section is `href`).
-	 */
-	newBadge?: NewBadgeId;
 	title: string;
 }
 

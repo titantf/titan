@@ -83,7 +83,7 @@ void VotesMenu_AskList(int client)
 	char steamId[24], path[64];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		Motd_OpenSite(client, "/votes");
+		Motd_OpenSite(client, "/forum/votes");
 		return;
 	}
 	Format(path, sizeof(path), "/players/%s/votes", steamId);
@@ -107,7 +107,7 @@ public void VotesMenu_OnList(int status, JSON body, const char[] error, any user
 	if (status == 403 || status == 404)
 	{
 		// This server may not ask for a player, or titan.tf does not know the menu yet.
-		Motd_OpenSite(client, "/votes");
+		Motd_OpenSite(client, "/forum/votes");
 		return;
 	}
 	JSONArray items = status == 200 && body != null
@@ -211,7 +211,7 @@ public int Menu_VotesList(Menu menu, MenuAction action, int client, int item)
 			g_iVotesFirst[client] = menu.Selection;
 			if (StrEqual(info, VOTE_INFO_PAGE))
 			{
-				Motd_OpenSite(client, "/votes");
+				Motd_OpenSite(client, "/forum/votes");
 				VotesMenu_AskList(client);
 				return 0;
 			}
@@ -421,7 +421,7 @@ public int Menu_Vote(Menu menu, MenuAction action, int client, int item)
 			g_iVoteFirst[client] = menu.Selection;
 			if (StrEqual(info, VOTE_INFO_PAGE))
 			{
-				Format(path, sizeof(path), "/votes/%s", g_Vote[client].id);
+				Format(path, sizeof(path), "/forum/votes/%s", g_Vote[client].id);
 				Motd_OpenSite(client, path);
 				VotesMenu_ShowVote(client);
 				return 0;

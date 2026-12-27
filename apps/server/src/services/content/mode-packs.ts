@@ -45,6 +45,12 @@ export interface ModePack {
 	/** Plugins under `addons/sourcemod/` that no map config loads. */
 	plugins: readonly string[];
 	/**
+	 * The map list under `game/` that the servers run. The pack then holds the
+	 * maps of that list and no other, so a map that comes or goes there does
+	 * the same here with the next build.
+	 */
+	rotation?: string;
+	/**
 	 * The mode's plugin sources in this repo, under `game/server/plugins/`
 	 * (`.sp` and `.inc`; a path that ends in `/` takes the folder and below).
 	 * They name the mode's own models, materials and sounds, which the pack
@@ -87,6 +93,31 @@ const SHARED_PACKS = ["core", MVM_PACK.key] as const;
 export const MODE_PACKS: readonly ModePack[] = [
 	// First: the other modes leave out what it holds.
 	MVM_PACK,
+	{
+		// Each map the MvM servers run, so a player never downloads one on the
+		// way in, and none that no server runs (titantf/titan#3114). Machine
+		// Attacks is a pack of its own.
+		configs: [],
+		description:
+			"Custom Mann vs Machine maps from Titan's map library (excluding Machine Attacks).",
+		excludePacks: [...SHARED_PACKS, "maps-ma"],
+		key: "maps-mvm",
+		// TF2's own maps.
+		leaveOutMaps: [
+			"mvm_bigrock",
+			"mvm_coaltown",
+			"mvm_decoy",
+			"mvm_ghost_town",
+			"mvm_mannhattan",
+			"mvm_mannworks",
+			"mvm_rottenburg",
+		],
+		mapConfigs: [],
+		mapPrefixes: ["mvm_"],
+		name: "Mann vs Machine Maps",
+		plugins: [],
+		rotation: "server/rotations/mvm.txt",
+	},
 	{
 		// The bosses' own files are the Freak Fortress pack (ff2-pack.ts).
 		configs: [],

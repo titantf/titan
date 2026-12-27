@@ -1,8 +1,6 @@
-// The item gateway for held copies (see ./item-gateway.ts). A copy that a
-// game, a giveaway, the lottery, a mystery box or a collection book
-// (./item-gateway-book.ts) holds is in nobody's inventory: it is a BankItem
-// row, locked for its holder, until it goes to an inventory. Every function
-// writes the ItemHistory entry in the same transaction (the ratchet test).
+// The item gateway for held copies (see ./item-gateway.ts). What a game,
+// a mystery box or a book (./item-gateway-book.ts) holds is a locked BankItem
+// row in nobody's inventory. Every move writes its history in its transaction.
 //
 // The players' bank was retired on 3 Dec 2026. The collection keeps the name
 // `bank`: finished rounds and the legacy import point at its rows.
@@ -20,6 +18,7 @@ import {
 
 import { assertCopiesMayLeave } from "../market/item-hold";
 import { holdMove } from "../market/tradable";
+import { queueArrivals } from "./auto-open";
 import { isBroken, NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
@@ -378,6 +377,8 @@ export async function leaveHold(
 		};
 	});
 	await InventoryItemModel.insertMany(docs, { session });
+	const received = docs.filter((doc) => "unseen" in doc);
+	await queueArrivals(received, session);
 	// A giveaway prize shows in the drops feed as a gift (#1061).
 	await recordGiftDrops(
 		docs.flatMap((doc, i) => {

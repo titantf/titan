@@ -7,7 +7,8 @@
 // skin_apply.sp puts it on and takes it off with the other skins: off on death, while disguised or cloaked and
 // with the class; not drawn in the wearer's own first person view, as any `tf_wearable`. A Spy disguised as a player
 // with the tail has it too, for their enemies (from disguise.sp). Who does not have the files is not sent it: they see
-// the player without a tail, not an error sign (skin_viewers.sp).
+// the player without a tail, not an error sign (skin_viewers.sp). A first join downloads it only when somebody
+// had it on here lately (skin_offered.sp, #1690).
 //
 // game/server/setup-fox-tail.sh puts the files on the server. Without them the menu does not offer the tail and
 // a saved one shows nothing.
@@ -18,10 +19,13 @@
  */
 #define SKIN_TAIL_ITEM 30728
 
-static const char s_sModel[] = "models/titan/fox_tail/fox_tail.mdl";
+#define SKIN_TAIL_MODEL "models/titan/fox_tail/fox_tail.mdl"
+static const char s_sModel[] = SKIN_TAIL_MODEL;
 static const char s_sMaterials[] = "materials/models/titan/fox_tail";
-/** The model's index while it is on this server, precached and in the downloads table (this map); 0 for not. */
+/** The model's index while it is on this server and precached (this map); 0 for not. */
 static int s_iModel;
+/** This map does not offer its files: only Titan Launcher's players see it. */
+static bool s_bTailLeftOut;
 /** The disguise copied a tail; kept until it ends, also when the target dies or leaves. */
 static bool s_bCopied[MAXPLAYERS + 1];
 static int s_iCopy[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -35,18 +39,25 @@ void SkinTail_OnMapStart()
 	{
 		s_iModel = PrecacheModel(s_sModel, true);
 	}
-	if (SkinTail_Ready())
+	s_bTailLeftOut = SkinTail_Ready() && !SkinOffered_Model(s_sModel, SKIN_FOX_TAIL, 0);
+	if (SkinTail_Ready() && !s_bTailLeftOut)
 	{
-		Titan_AddModelDownloads(s_sModel);
 		Titan_AddFolderDownloads(s_sMaterials);
 	}
 	LogMessage("Fox Tail skin: %s.", SkinTail_Ready() ? "ready" : "off, its files are not on this server");
+	SkinOffered_Log(); // the last of our skins
 }
 
 /** The server has the tail, so the menu offers it. */
 bool SkinTail_Ready()
 {
 	return s_iModel > 0;
+}
+
+/** Its files come only from Titan Launcher on this map (Hook_SkinFiles). */
+bool SkinTail_LeftOut()
+{
+	return s_bTailLeftOut;
 }
 
 /** The menu value of the tail. */

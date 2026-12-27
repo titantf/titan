@@ -147,11 +147,20 @@ async function fromOrigin(path: readonly string[]): Promise<Buffer | null> {
 	}
 }
 
-function encode(source: Buffer, width: ArtWidth, gif: boolean) {
-	return sharp(source, {
+async function encode(source: Buffer, width: ArtWidth, gif: boolean) {
+	const picture = sharp(source, {
 		animated: gif,
 		limitInputPixels: MAX_INPUT_PIXELS,
-	})
+	});
+	if (!gif) {
+		// One frame of a moving WebP would stand still: its original is sent.
+		if (((await picture.metadata()).pages ?? 1) > 1) {
+			throw new Error("it moves");
+		}
+		// A phone's photo can say "turn me" beside its pixels; the copy cannot.
+		picture.rotate();
+	}
+	return await picture
 		.resize({ width, withoutEnlargement: true })
 		.webp({ effort: 4, quality: 80 })
 		.toBuffer();

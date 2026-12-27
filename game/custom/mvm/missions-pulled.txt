@@ -28,7 +28,7 @@ mvm_underworld_rc2_rev_adv_bones_and_blood // reverse
 
 // The server crashed or hung.
 mvm_affinity_b3_intermediate // hung in wave 2; waves 2-6 stuck at 4x speed
-mvm_bigrock_Big_Battle // crashed in TF2's victory code after wave 20; wave 9 stuck at 4x speed
+mvm_bigrock_Big_Battle // crashed in TF2's victory code after wave 20
 mvm_bigrock_giant // hung in wave 1; 8 of 9 waves stuck at 4x speed
 mvm_bigrock_history // hung in wave 1 (its only wave); the map has no boss relays
 mvm_bigrock_ironmann // hung in wave 3; popfile the game cannot read (unknown attributes and templates)
@@ -36,23 +36,17 @@ mvm_coaltown_worldwarbots // hung in wave 2; wave 2 stuck at 4x speed
 mvm_kelly_rc1b_adv_mobocracy // hung while loading: no nav area for its bomb; 0 of 6 waves in 45 minutes at 4x speed
 mvm_sanctum_fortress_a5_adv_tftd // hung in wave 1; waves 1-3 stuck at 4x speed
 mvm_shadows_b3_adv_bauernhof // no nav mesh: hung in wave 1, no robot spawned
-mvm_waterfront_rc3_intermediate2 // hung in wave 3; waves 3 and 6 stuck at 4x speed
 
 // A wave never ends (the same wave in both tries), or its robots never leave their spawn.
 mvm_affinity_b3 // waves 1, 3 and 6 stuck; the map has no boss relays
-mvm_bigrock_invasion // wave 6 stuck; unknown templates
 mvm_bigrock_survival_x10 // its only wave ends after 26 seconds; 7 robots, none left their spawn
-mvm_bigrock_the_fall_of_mann_co // waves 2 and 3 stuck (a tank and a bomber left)
 mvm_coaltown_catastrophe // waves 2 and 4 stuck; unknown attributes Where, WaveDoneWhen, TFBot in WaveSpawn
 mvm_coaltown_survival_objective // its only wave stuck; the map has no bombpath_arrows_clear_relay
 mvm_coaltown_survival_objectiveless // its only wave stuck; the map has no bombpath_arrows_clear_relay
 mvm_decoy_click_expert1 // wave 8 stuck (a tank left); unknown templates
 mvm_goldpit_rc3_expert // wave 5 stuck
-mvm_lotofdamage_advanced // wave 3 stuck (30 robots left); unknown attribute Where
-mvm_mannhattan_exp1_steel_salutation // wave 5 stuck (20 giant scouts never came)
 mvm_mannworks_boss // its only wave stuck; the map has no boss relays
 mvm_on_titan_30wave // wave 6 stuck (290 robots never came); the other 29 waves pass
-mvm_overflow_b6_advanced // wave 6 stuck (a tank and 80 or more robots never came)
 mvm_silentsky_rc4_exp_the_beasts_return // the boss never leaves its spawn; each wave ends within 26 seconds
 mvm_totalwar_adv_its_war // missing braces: 9 of its 10 waves are never read, so it is won after wave 1 (titantf/titan#1790)
 

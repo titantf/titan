@@ -16,6 +16,7 @@ export default async function BillingPage() {
 	return (
 		<RequireSignIn
 			callbackURL="/billing"
+			description="Sign in with Steam to see your payments and receipts."
 			nav={<PurchasesNav />}
 			title="Billing"
 		>

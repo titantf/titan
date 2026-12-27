@@ -48,11 +48,15 @@ beforeEach(async () => {
 	clearCache(MENTION_PEOPLE_CACHE);
 });
 
-/** A player on the server, in its own player list too. */
+/**
+ * A player on the server, in its own player list too. `drain`, as the plugin
+ * does: on a slow machine the server answers "retry" after 5 s
+ * (BATCH_TIME_BUDGET_MS), and one flush would leave the join unsent.
+ */
 async function join(sim: SimServer, steamId: string, name: string) {
 	sim.connect(steamId, name);
 	sim.emit("server.player", null, { action: "join", name, steamId });
-	await sim.flush();
+	await sim.drain();
 	clearCache(MENTION_PEOPLE_CACHE);
 }
 
@@ -63,7 +67,7 @@ async function say(
 	extra: Record<string, unknown> = {}
 ) {
 	sim.emit("chat.message", steamId, { crossChat: true, message, ...extra });
-	await sim.flush();
+	await sim.drain();
 }
 
 /** The stored mentions of a line. */

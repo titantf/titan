@@ -77,6 +77,7 @@ export type KeptWeaponAttr = z.infer<typeof KeptWeaponAttr>;
 /**
  * The robot, giant or Legend that dropped the weapon, as it was when it died
  * (#1656). Sent for every tier; the tier decides what the holder gets from it.
+ * A Mythic or Exotic weapon with random stats has one the site drew (#2929).
  */
 export const KeptWeaponRobot = z.object({
 	/** Its own player attributes (the mission's and its template's), not the weapon's. */
@@ -85,6 +86,8 @@ export const KeptWeaponRobot = z.object({
 	health: z.number().int().min(1).max(10_000_000),
 	/** Its player model ("models/bots/heavy_boss/bot_heavy_boss.mdl"). */
 	model: z.string().min(1).max(160),
+	/** Its name ("Giant Soldier"); only when the site drew it. */
+	name: z.string().min(1).max(KEPT_WEAPON_TITLE_MAX).optional(),
 	/** Its size: 1 is a normal player, most giants are 1.75. */
 	scale: z.number().min(0.1).max(10),
 });
@@ -229,6 +232,8 @@ export const itemsWeaponFind = defineEvent({
 		outcome: z.enum(WEAPON_FIND_OUTCOMES),
 		/** Rarity (`ITEM_RARITY_ORDER`); empty without a find. */
 		quality: z.string(),
+		/** The robot that comes with a Mythic or Exotic weapon ("Giant Soldier", #2929). */
+		robot: z.string().optional(),
 		/** The weapon's slot. */
 		slot: z.number().int().min(0).max(2),
 		/** The rolled stats as the website words them. */

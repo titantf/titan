@@ -1,5 +1,7 @@
 "use client";
 
+import { GUILD_NAME_MAX, GUILD_TAG_MAX } from "@hype/contracts/guilds-limits";
+import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
 import { PlainInput } from "@hype/ui/components/plain-input";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { COIN_METALS } from "@/components/achievements/catalog";
@@ -173,7 +175,7 @@ export function TagMaker() {
 					<PlainInput
 						aria-label="Tag"
 						id={`${id}-tag`}
-						maxLength={4}
+						maxLength={GUILD_TAG_MAX}
 						onChange={(e) =>
 							setTag(e.target.value.toUpperCase().replace(TAG_RE, ""))
 						}
@@ -185,7 +187,7 @@ export function TagMaker() {
 					<PlainInput
 						aria-label="Faction"
 						id={`${id}-faction`}
-						maxLength={24}
+						maxLength={GUILD_NAME_MAX}
 						onChange={(e) => setName(e.target.value)}
 						value={name}
 					/>
@@ -205,7 +207,7 @@ export function TagMaker() {
 					<b className="t2-chat__tag">[{shown}]</b>{" "}
 					<b className="t2-chat__blu">sentry_mom</b> : the sentry stays
 				</p>
-				<p className="t2-chat__sys">2 of 25 members online</p>
+				<p className="t2-chat__sys">2 of {GUILD_BASE_SEATS} members online</p>
 			</div>
 		</div>
 	);

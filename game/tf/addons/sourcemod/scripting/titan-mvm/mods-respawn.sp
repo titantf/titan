@@ -2,7 +2,8 @@
 // playlist_effects.inc and playlist_no_respawn.inc, AGPL-3.0). The rest is in mods.sp.
 //
 //   Hardcore: no grave revives (their markers are removed), and a defender who goes down during a
-//     wave stays down until it ends.
+//     wave stays down until it ends. The Medic of the revive the Medic team contract is no
+//     defender: its marker stays.
 //   No Respawns: a defender who goes down never respawns on their own, not when a wave ends either.
 //     Only a grave revive brings them back. When every defender is down during a wave, the robots
 //     take the wave and it starts again, with everyone back (TF2 respawns them).
@@ -18,6 +19,7 @@
 
 #define MODS_WIPE_DELAY 1.0      // after a death: a revive on the same tick and TF2's death handling are done
 #define MODS_RESPAWN_DELAY 0.5   // after the hold ends, before the downed respawn
+#define MODS_REVIVE_MARKER "titan_revive_marker" // targetname of titan-revives' markers; TF2's own have none
 #define MODS_REVIVE_TRIES 40     // looks at a player who is being revived, MODS_RESPAWN_DELAY apart (20 s)
 
 static bool g_bModsHeld;            // RED's respawn time is held
@@ -199,8 +201,20 @@ void Mods_KillMarkers()
 	int marker = -1;
 	while ((marker = FindEntityByClassname(marker, "entity_revive_marker")) != -1)
 	{
-		RemoveEntity(marker);
+		if (!Mods_IsContractMarker(marker))
+		{
+			RemoveEntity(marker);
+		}
 	}
+}
+
+/** The downed Medic of a team contract (titan-missions, TitanRevives_AddMarker): a marker made by titan-revives for a bot. */
+static bool Mods_IsContractMarker(int marker)
+{
+	char name[32];
+	GetEntPropString(marker, Prop_Data, "m_iName", name, sizeof(name));
+	int owner = GetEntPropEnt(marker, Prop_Send, "m_hOwner");
+	return StrEqual(name, MODS_REVIVE_MARKER) && owner > 0 && owner <= MaxClients && IsClientInGame(owner) && IsFakeClient(owner);
 }
 
 /** A revive marker was made: Hardcore removes it once it is set up. */
@@ -215,7 +229,8 @@ void Mods_MarkerCreated(int entity)
 public void Frame_ModsKillMarker(any reference)
 {
 	int marker = EntRefToEntIndex(reference);
-	if (marker != INVALID_ENT_REFERENCE && IsValidEntity(marker) && Mods_Has(MODS_HARDCORE))
+	if (marker != INVALID_ENT_REFERENCE && IsValidEntity(marker) && Mods_Has(MODS_HARDCORE)
+		&& !Mods_IsContractMarker(marker))
 	{
 		RemoveEntity(marker);
 	}

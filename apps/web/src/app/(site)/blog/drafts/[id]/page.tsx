@@ -4,13 +4,11 @@ import {
 	blogDraftHref,
 } from "@hype/contracts/blog-drafts";
 import type { BlogDraftResponse } from "@hype/contracts/blog-drafts-schemas";
-import { Button } from "@hype/ui/components/button";
-import { ChevronLeftIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 
 import { DraftStatus } from "@/components/blog-drafts/draft-status";
 import { canEditDraft, DraftView } from "@/components/blog-drafts/draft-view";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
@@ -31,17 +29,8 @@ export default async function BlogDraftPage({
 	);
 	return (
 		<PageContainer>
+			<BackLink href={BLOG_DRAFTS_HREF as Route}>My posts</BackLink>
 			<PageHeader
-				actions={
-					<Button
-						className="pointer-coarse:h-11 max-sm:h-11"
-						nativeButton={false}
-						render={<Link href={BLOG_DRAFTS_HREF as Route} />}
-						variant="ghost"
-					>
-						<ChevronLeftIcon aria-hidden /> My posts
-					</Button>
-				}
 				badge={<DraftStatus status={draft.status} />}
 				title={canEditDraft(draft, writer) ? "Edit your post" : draft.title}
 			/>

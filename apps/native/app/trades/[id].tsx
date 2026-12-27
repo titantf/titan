@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { useTradeAction } from "@/hooks/use-trade-action";
 import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
@@ -58,11 +59,11 @@ function SideList({
 					>
 						<ItemThumb item={item} size={40} />
 						<View className="flex-1">
-							<Text className="text-foreground text-sm" numberOfLines={1}>
+							<Text className="text-foreground text-sm">
 								{item?.name ?? "Unknown item"}
 							</Text>
 							{item ? (
-								<Text className="text-muted text-xs" numberOfLines={1}>
+								<Text className="text-muted text-xs">
 									{item.quality} · {itemTypeName(item.type)}
 								</Text>
 							) : null}
@@ -117,6 +118,7 @@ export default function TradeScreen() {
 	const userId = useUserId();
 	const offer = useApi<TradeOffer>(userId && id ? paths.trade(id) : null);
 	const action = useTradeAction();
+	const now = useNow();
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to see this trade offer." />;
@@ -169,10 +171,7 @@ export default function TradeScreen() {
 			<View className="flex-row items-center gap-3 px-4 pt-5">
 				<Avatar size={44} uri={theirs.user.avatar} />
 				<View className="flex-1">
-					<Text
-						className="font-semibold text-foreground text-lg"
-						numberOfLines={1}
-					>
+					<Text className="font-semibold text-foreground text-lg">
 						{theirs.user.name}
 					</Text>
 					<Text className="text-muted text-xs">
@@ -186,7 +185,7 @@ export default function TradeScreen() {
 			</View>
 			{data.status === "pending" ? (
 				<Text className="px-4 pt-2 text-muted text-xs">
-					Expires in {formatCountdown(data.expiresAt)}
+					Expires in {formatCountdown(data.expiresAt, now)}
 				</Text>
 			) : null}
 			{data.message ? (

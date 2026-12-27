@@ -1,7 +1,10 @@
 // The words of taking a contract off the board: the button, the sign-in link
 // for visitors and what the confirm says before anything happens.
 import type { EntryFee } from "@hype/contracts/contract-entry-fee";
-import { formatSpan } from "@hype/contracts/contract-time";
+import {
+	CONTRACT_GRACE_SECONDS,
+	formatSpan,
+} from "@hype/contracts/contract-time";
 import {
 	formatCredits,
 	formatCreditsFull,
@@ -68,7 +71,7 @@ export function takeWords(c: HubContract): TakeWords {
 		const drop = c.dropFees
 			? `Dropping it costs ${formatCredits(c.dropFees.startCents, { unit: true })} at the start, less as the timer runs down, and ${formatCredits(c.dropFees.overdueCents, { unit: true })} once the time is up.`
 			: "Dropping it costs credits, less as the timer runs down.";
-		fees = `${drop} Finishing after the time limit costs a late fee of ${formatCredits(c.lateFeeCents, { unit: true })}.`;
+		fees = `${drop} If it is still not finished ${formatSpan(CONTRACT_GRACE_SECONDS * 1000)} after the time limit, it ends and a late fee of ${formatCredits(c.lateFeeCents, { unit: true })} is charged.`;
 	} else {
 		fees = freeDrop;
 	}
@@ -80,6 +83,9 @@ export function takeWords(c: HubContract): TakeWords {
 				? `The entry fee of ${price} is taken now. You do not get it back if you drop the contract.`
 				: null,
 			limit,
+			c.lateUnpaid
+				? "Finish it in time: a Workshop contract finished late pays nothing."
+				: null,
 			"Its tasks count while you play on a Titan server. It takes one of your contract places until it is done.",
 			fees,
 		]

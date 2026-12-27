@@ -3,7 +3,12 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, ChevronsRightIcon, LockIcon } from "lucide-react";
+import {
+	CalendarXIcon,
+	CheckIcon,
+	ChevronsRightIcon,
+	LockIcon,
+} from "lucide-react";
 import type { CSSProperties } from "react";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
@@ -132,6 +137,22 @@ function StateLine({
 			<p className="bpc-state" data-state="next">
 				<ChevronsRightIcon aria-hidden="true" />
 				Your next tier.
+			</p>
+		);
+	}
+	if (state === "missed") {
+		return (
+			<p className="bpc-state" data-state="missed">
+				<CalendarXIcon aria-hidden="true" />
+				Not reached. This pass has ended.
+			</p>
+		);
+	}
+	if (state === "waiting") {
+		return (
+			<p className="bpc-state" data-state="waiting">
+				<LockIcon aria-hidden="true" />
+				Locked until the pass starts.
 			</p>
 		);
 	}

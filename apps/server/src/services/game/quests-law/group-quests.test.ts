@@ -11,9 +11,8 @@ import {
 	GameGroupQuestPayoutModel,
 	GameGroupQuestRunModel,
 	LedgerEntryModel,
-	LfgPartyModel,
 	mongoose,
-	NotificationModel,
+	PartyModel,
 	PlayerQuestModel,
 	QuestModel,
 	UserModel,
@@ -21,6 +20,8 @@ import {
 import {
 	GroupQuestsSectionSchema,
 	type GroupScope,
+	groupDay,
+	groupDayEnd,
 	groupMinPart,
 } from "@hype/game-contract";
 
@@ -28,7 +29,7 @@ import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { partyRun, serverRun, teamRun } from "./group-defs";
-import { sweepGroupQuests } from "./group-fold";
+import { foldRun, sweepGroupQuests } from "./group-fold";
 import { payRun } from "./group-pay";
 import { loadGroupQuestsServerSection } from "./group-section";
 import { GROUP_SEED, seedGroupQuestsOnce } from "./group-seed";
@@ -59,8 +60,8 @@ beforeAll(async () => {
 		"GameGroupQuestPayout",
 		"GameGroupQuestRun",
 		"LawModule",
-		"LfgParty",
 		"Notification",
+		"Party",
 		"PlayerQuest",
 		"Quest",
 	]);
@@ -192,6 +193,46 @@ describe("server contracts", () => {
 		expect((await gemsOf(A)) - before).toBe(GEMS);
 	});
 
+	test("points added up after midnight are paid for the day they were made", async () => {
+		const id = await groupQuest("server", 10);
+		const [first, second] = [await serverWith(A), await serverWith(B)];
+		const now = new Date();
+		const yesterday = new Date(now.getTime() - DAY);
+		const user = await profileOf(A);
+		/** A fills the server's run of yesterday, but it is added up today. */
+		const fillLate = async (sim: SimServer) => {
+			const run = serverRun(id, sim.serverId, yesterday);
+			await GameGroupQuestDeltaModel.create({
+				delta: 10,
+				endsAt: run.endsAt,
+				runKey: run.key,
+			});
+			await GameGroupQuestPartModel.create({
+				endsAt: run.endsAt,
+				outcome: null,
+				points: 10,
+				questId: id,
+				runKey: run.key,
+				settledAt: null,
+				steamId: A,
+				userId: user?.userId,
+			});
+			await foldRun(run.key, now);
+			await payRun(run.key, now);
+			return (await partOf(A, run.key))?.outcome;
+		};
+		const before = await gemsOf(A);
+		expect(await fillLate(first)).toBe("paid");
+		// Another server's run of the same day pays the same player nothing.
+		expect(await fillLate(second)).toBe("already");
+		expect((await gemsOf(A)) - before).toBe(GEMS);
+
+		// Today's contract is still open for them.
+		expect((await sectionOf(first, A)).items[0]?.paid).toBe(false);
+		await add(first, A, String(id), 10);
+		expect((await gemsOf(A)) - before).toBe(2 * GEMS);
+	});
+
 	test("a part under the minimum, or of a banned player, is not paid", async () => {
 		const id = await groupQuest("server", 100);
 		expect(groupMinPart("server", 100)).toBe(2);
@@ -269,28 +310,41 @@ describe("team contracts", () => {
 });
 
 describe("party contracts", () => {
-	test("leader and invited friend fill one, also from two servers", async () => {
+	test("two members fill one, also from two servers", async () => {
 		const id = await groupQuest("party", 10);
 		const first = await serverWith(A);
 		const second = await serverWith(B);
 		const [leader, friend] = [await profileOf(A), await profileOf(B)];
-		const party = await LfgPartyModel.create({
-			leaderId: leader?.userId,
-			players: 6,
-			steamId: A,
-			title: "Friends",
+		const now = new Date();
+		const member = (steamId: string, userId: unknown) => ({
+			joinedAt: now,
+			seenAt: now,
+			steamId,
+			userId,
 		});
-		const { key } = partyRun(id, { endsAt: new Date(), id: party._id });
+		const party = await PartyModel.create({
+			code: "ABCDEFGH",
+			createdAt: now,
+			expiresAt: new Date(now.getTime() + DAY),
+			leaderId: leader?.userId,
+			leaderSteamId: A,
+			members: [member(A, leader?.userId)],
+		});
+		const day = groupDay(now);
+		const { key } = partyRun(id, {
+			day,
+			endsAt: groupDayEnd(day),
+			id: party._id,
+		});
 
 		// B is not in the party yet.
 		await add(second, B, String(id), 5);
 		expect(await GameGroupQuestPartModel.countDocuments()).toBe(0);
 
-		await NotificationModel.create({
-			payload: { partyId: String(party._id) },
-			recipientId: friend?.userId,
-			type: "lfg.invite",
-		});
+		await PartyModel.updateOne(
+			{ _id: party._id },
+			{ $push: { members: member(B, friend?.userId) } }
+		);
 		const before = { a: await gemsOf(A), b: await gemsOf(B) };
 		await add(first, A, String(id), 5);
 		await add(second, B, String(id), 5);

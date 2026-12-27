@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Humans on a titan TF2 server, from the public server query (A2S_INFO). Usage: players.py [host|local] [port]
+"players.py map [host|local] [port]" prints the map it runs instead (tf2-update.sh: an MvM run gets more time).
 "players.py address" prints the address it asks instead (setup.sh keeps that one free of RCON bans).
 Prints the number of human players (players minus bots), or nothing with exit 1 when the server
 does not answer. Needs no password: titan-server blanks rcon_password every minute, so the
@@ -26,8 +27,8 @@ def local_ip():
         s.close()
 
 
-def humans(host=None, port=27015, timeout=3):
-    """Human players on the server, or None when it does not answer. Also used by plugin-pull.py (#1170)."""
+def info(host=None, port=27015, timeout=3):
+    """(human players, map) of the server, or None when it does not answer."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.settimeout(timeout)
     try:
@@ -39,8 +40,10 @@ def humans(host=None, port=27015, timeout=3):
             data, _ = s.recvfrom(1400)
         if data[4:5] != b"I":
             return None
-        i = 6  # header + protocol byte
-        for _ in range(4):  # name, map, folder, game
+        start = cstr(data, 6)  # header + protocol byte, then the name
+        i = cstr(data, start)
+        level = data[start:i - 1].decode("utf-8", "replace")
+        for _ in range(2):  # folder, game
             i = cstr(data, i)
         i += 2  # app id
         players, _max, bots = struct.unpack("<BBB", data[i:i + 3])
@@ -48,19 +51,29 @@ def humans(host=None, port=27015, timeout=3):
         return None
     finally:
         s.close()
-    return max(players - bots, 0)
+    return max(players - bots, 0), level
+
+
+def humans(host=None, port=27015, timeout=3):
+    """Human players on the server, or None when it does not answer. Also used by plugin-pull.py (#1170)."""
+    got = info(host, port, timeout)
+    return None if got is None else got[0]
 
 
 def main():
     if sys.argv[1:] == ["address"]:
         print(local_ip())
         return 0
-    host = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "local" else None
-    port = int(sys.argv[2]) if len(sys.argv) > 2 else 27015
-    n = humans(host, port)
-    if n is None:
+    args = sys.argv[1:]
+    want_map = args[:1] == ["map"]
+    if want_map:
+        args = args[1:]
+    host = args[0] if args and args[0] != "local" else None
+    port = int(args[1]) if len(args) > 1 else 27015
+    got = info(host, port)
+    if got is None:
         return 1
-    print(n)
+    print(got[1] if want_map else got[0])
     return 0
 
 

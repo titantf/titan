@@ -72,6 +72,7 @@ const STEPS: [string, (ctx: JobContext) => Promise<unknown>][] = [
 
 export const huntJob = defineJob({
 	name: "hunt",
+	onTheMinute: true,
 	async run(ctx) {
 		const result: Record<string, unknown> = {};
 		const errors: unknown[] = [];

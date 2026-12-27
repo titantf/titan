@@ -2,9 +2,11 @@
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@hype/ui/components/button";
+import { DrawerGrip } from "@hype/ui/components/drawer-grip";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
+import { useRef } from "react";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -44,7 +46,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * A bottom sheet is at most half the screen (Jia Wei, 12 Dec 2026: no
  * drawer is ever page-tall) and scrolls inside. For a pinned header and
  * footer, put the content between them in a `min-h-0 flex-1 overflow-y-auto`
- * part; otherwise the whole sheet scrolls.
+ * part; otherwise the whole sheet scrolls. On a phone it has the handle of
+ * every other drawer, and is pulled shut by it or by its header (#2887).
  */
 function SheetContent({
 	className,
@@ -59,6 +62,7 @@ function SheetContent({
 	/** Keep the popup in the DOM while closed (cheap re-opens). */
 	keepMounted?: boolean;
 }) {
+	const swipeClose = useRef<HTMLButtonElement>(null);
 	return (
 		<SheetPortal keepMounted={keepMounted}>
 			<SheetOverlay />
@@ -71,6 +75,20 @@ function SheetContent({
 				data-slot="sheet-content"
 				{...props}
 			>
+				{side === "bottom" ? (
+					<>
+						<DrawerGrip
+							className="mt-0 -mb-4 shrink-0 self-center"
+							onDismiss={() => swipeClose.current?.click()}
+						/>
+						<SheetPrimitive.Close
+							aria-hidden="true"
+							className="hidden"
+							ref={swipeClose}
+							tabIndex={-1}
+						/>
+					</>
+				) : null}
 				{children}
 				{showCloseButton && (
 					<SheetPrimitive.Close

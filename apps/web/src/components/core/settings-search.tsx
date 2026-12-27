@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { NewBadge } from "@/components/site/new-badge";
 import { reveal } from "@/lib/reveal-anchor";
 import {
 	entryHref,
@@ -145,6 +146,11 @@ export function SettingsSearch({ children }: { children: ReactNode }) {
 											<span className="min-w-0 flex-1">
 												<span className="block font-medium text-sm">
 													<Marked ranges={label} text={entry.label} />
+													<NewBadge
+														anchor={entry.anchor ?? entry.card}
+														className="ml-2 align-middle"
+														still
+													/>
 												</span>
 												{entry.description ? (
 													<span className="line-clamp-2 block text-muted-foreground text-xs">

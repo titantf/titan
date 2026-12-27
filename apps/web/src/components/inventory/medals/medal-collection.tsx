@@ -275,7 +275,7 @@ function MedalTile({ medal, onOpen }: { medal: Medal; onOpen: () => void }) {
 				className={cn(
 					"absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full",
 					medal.earned
-						? "bg-emerald-600 text-white dark:bg-emerald-500"
+						? "bg-success text-background"
 						: "bg-muted text-muted-foreground"
 				)}
 			>

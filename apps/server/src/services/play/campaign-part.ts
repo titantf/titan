@@ -4,8 +4,7 @@
 import type { PlayLiveCampaign } from "@hype/contracts/play-live";
 import { ChallengeSetModel } from "@hype/db";
 
-import { SEASON_PACKS } from "../challenges/season-pack";
-import { PREVIEW_MS } from "../challenges/season-preview";
+import { PREVIEW_MS, SEASON_KEYS } from "../challenges/season-preview";
 
 export interface CampaignRow {
 	expiresAt?: Date | null;
@@ -14,7 +13,11 @@ export interface CampaignRow {
 	unlockAt?: Date | null;
 }
 
-/** The newest campaign that runs now or opens within a week; else null. */
+/**
+ * Of the campaigns that run now or open within a week, the one that ends
+ * first; else null. So a short one goes before the long season around it, and
+ * the next one never hides one that still runs.
+ */
 export function campaignPart(
 	rows: readonly CampaignRow[],
 	now: Date
@@ -30,7 +33,7 @@ export function campaignPart(
 			? [{ ends, row, starts }]
 			: [];
 	});
-	const [first] = shown.sort((a, b) => b.starts - a.starts);
+	const [first] = shown.sort((a, b) => a.ends - b.ends);
 	if (!first) {
 		return null;
 	}
@@ -49,7 +52,7 @@ export async function readCampaign(
 		{
 			enabled: true,
 			expiresAt: { $gt: now },
-			seasonKey: { $in: SEASON_PACKS.map((pack) => pack.key) },
+			seasonKey: { $in: SEASON_KEYS },
 		},
 		{ expiresAt: 1, image: 1, name: 1, unlockAt: 1 }
 	).lean<CampaignRow[]>();

@@ -1,0 +1,41 @@
+# A new game server, from zero
+
+`setup.sh` brings TF2, SourceMod, our own plugins, the repo's missions and everything with a pinned download.
+A few files exist only on the running servers: third-party plugins without a source or a public download, old
+missions, and three navigation meshes. This page says how a new server gets them too.
+
+To move a server to another machine, use `region-move.sh` instead: it copies the whole server.
+
+1. Run `setup.sh` ([README.md](README.md)). It writes `/etc/titan/server.env` and stops nowhere for the missing files:
+   its log names them (`... only a running server has: ...`).
+2. Edit `/etc/titan/server.env`: the x1000 server ([Game modes](README.md#game-modes-old-hub)), the MvM server
+   ([MvM x1000 server](README.md#mvm-x1000-server)) or Machine Attacks only ([MA-SERVER.md](MA-SERVER.md)).
+   Copy the rotation it names to `/etc/titan/mapcycle.txt`.
+3. On a running server **of the same kind**, pack its files. This only reads, and players can stay on. For an MvM server
+   take one where `server-archive.sh check mvm` prints nothing: not every server has all old missions.
+
+   ```bash
+   sudo nice -n 19 bash /srv/titan/src/game/server/server-archive.sh pack > ~/server-files.tgz
+   ```
+
+   It lists the plugin configs that the repo does not have. Copy those the new server needs by hand. They are not in
+   the archive because some hold keys.
+4. Copy the archive to the new server, never into this public repo, and unpack it there. No file the server already has
+   is replaced:
+
+   ```bash
+   sudo bash /srv/titan/src/game/server/server-archive.sh unpack < ~/server-files.tgz
+   sudo /srv/titan/src/game/server/setup.sh --restart
+   ```
+
+5. `bash /srv/titan/src/game/server/server-archive.sh check` prints nothing when all is there.
+
+## Settings that are easy to miss
+
+- `TITAN_CBASENPC=1`: the CBaseNPC extension. Without it Slender Fortress does not load, `slender_` maps play as plain
+  maps, and pets fly. A settings file that `setup.sh` writes has it. An older file without the line keeps it off
+  (titantf/titan#1289).
+- MvM: `titan-mvm-challenges titan-revives titan-robotweapons titan-legends` in `TITAN_PLUGINS`, next to the default
+  set. Without them there are no challenge rules, revive markers, weapons from robots or Legends.
+- `/srv/titan/secrets/staff-webhook` (root, mode 600): the staff channel's webhook address, one line. The
+  [health check](HEALTH-CHECK.md) uses it when the website cannot pass a message on.

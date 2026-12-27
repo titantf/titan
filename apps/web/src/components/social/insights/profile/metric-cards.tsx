@@ -276,6 +276,7 @@ export function MetricChart({
 						config={config}
 					>
 						<AreaChart
+							aria-label={`${metric.label}. The left and right arrow keys show each ${step}.`}
 							data={rows}
 							margin={{ bottom: 0, left: 0, right: 8, top: 8 }}
 						>

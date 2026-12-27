@@ -1,11 +1,12 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
+import "@/birthday-cake.css";
 
 /**
  * The birthday gift box: night blue, with a ribbon and bow that wear the 2026
  * gradient, drawn four times wider than the ribbon and drifting slowly so only
  * a couple of colours show at once. It bobs and its lid lifts on hover.
- * Styles: `.bday-box` in birthday.css.
+ * Styles: `.bday-box` in birthday-cake.css.
  */
 export function BirthdayBox({
 	size = 96,

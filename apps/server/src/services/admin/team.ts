@@ -7,7 +7,6 @@ import type { TeamGrant, TeamMember } from "@hype/contracts/staff-people";
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { summariesOf } from "../admin-xp/summary";
-import { type AvatarFields, steamPictureOf } from "../core/avatar-choice";
 import { withTwoStep } from "../two-step/store";
 import { staffGrantsBySteamId } from "./staff";
 
@@ -21,7 +20,12 @@ interface StaffUser {
 	steamId?: string | null;
 }
 
-type StaffProfile = AvatarFields & { name?: string | null; userId: ObjectId };
+interface StaffProfile {
+	/** The picture they show: their Steam picture or their Titan 3D avatar. */
+	avatar?: string | null;
+	name?: string | null;
+	userId: ObjectId;
+}
 
 type Grants = Awaited<ReturnType<typeof staffGrantsBySteamId>>;
 
@@ -55,7 +59,7 @@ export async function listTeam(
 	const [profiles, summaries, grants, secured] = await Promise.all([
 		ProfileModel.find(
 			{ userId: { $in: users.map((u) => u._id) } },
-			{ avatar: 1, avatarChoice: 1, name: 1, steamAvatar: 1, userId: 1 }
+			{ avatar: 1, name: 1, userId: 1 }
 		).lean<StaffProfile[]>(),
 		summariesOf(users, now),
 		manage ? staffGrantsBySteamId(users.flatMap((u) => u.steamId || [])) : null,
@@ -77,7 +81,7 @@ export async function listTeam(
 					}
 				: {}),
 			id,
-			image: (profile && steamPictureOf(profile)) || user.image || null,
+			image: profile?.avatar || user.image || null,
 			level,
 			name:
 				plainPlayerName(profile?.name || user.name) || user.steamId || "Staff",

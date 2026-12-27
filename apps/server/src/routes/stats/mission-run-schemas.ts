@@ -63,13 +63,15 @@ export const missionRunsQuery = z.object({
 		.max(100)
 		.optional()
 		.describe(
-			"The start of a player's name, a SteamID64, or a part of a map's or mission's name"
+			"The start of a player's name, a SteamID64, or words that are all in the names of a mission and its map"
 		),
 	server: objectId.optional().describe("A server's id, as in `servers`"),
 	tier: z
 		.enum(MISSION_TIERS)
 		.optional()
-		.describe("Difficulty of the mission; `other`: on none of our lists"),
+		.describe(
+			"Difficulty of the mission, as its file says it when it is on none of our lists; `other`: nobody knows it"
+		),
 });
 
 const runServer = z

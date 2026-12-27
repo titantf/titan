@@ -1,5 +1,5 @@
 // titan-consumables: effects on the consuming player (legacy consumable/
-// {saxxy,glowingdust,inflatable,designer,spacewarp}.sp, titan/stock/
+// {saxxy,glowingdust,inflatable,spacewarp}.sp, titan/stock/
 // {light,zoom}.sp and the spawn/frame glue of titan/event.sp). The Deflator
 // (deflator.sp) writes its tiny heads through Player_OnGameFrame.
 
@@ -25,13 +25,11 @@ bool g_bDeflating;     // a Deflator runs (deflator.sp): every living head is DE
 bool g_bTeleporting[MAXPLAYERS + 1];
 int g_iFOV[MAXPLAYERS + 1];
 int g_iDefaultFOV[MAXPLAYERS + 1];
-bool g_bDesignerWaiting[MAXPLAYERS + 1];
-Handle g_hDesignerHud;
 
 void Player_Init()
 {
 	RegConsoleCmd("sm_light", Command_RemoveLight, "Remove your glowing dust");
-	g_hDesignerHud = CreateHudSynchronizer();
+	Designer_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_flHeadScale[client] = 1.0;
@@ -57,18 +55,24 @@ void Player_ResetClient(int client)
 	g_bTeleporting[client] = false;
 	g_iFOV[client] = 0;
 	g_iDefaultFOV[client] = 0;
-	if (g_bDesignerWaiting[client] && g_bChat)
+}
+
+/** Plugin unload: no light and no Space Warp stun stays on a player. */
+void Player_OnPluginEnd(int client)
+{
+	Player_RemoveLight(client);
+	if (g_bTeleporting[client])
 	{
-		TitanChat_CancelCapture(client);
+		g_bTeleporting[client] = false;
+		TF2_RemoveCondition(client, TFCond_Dazed);
 	}
-	g_bDesignerWaiting[client] = false;
 }
 
 /* --------------------------------- saxxy ---------------------------------- */
 
 bool Player_Saxxy(int client)
 {
-	if (!g_bAttrib)
+	if (!g_bAttrib || g_bSaxxy[client])
 	{
 		return false;
 	}
@@ -85,23 +89,27 @@ bool Player_Saxxy(int client)
 /** The colour of a player's dust, an index in s_LightColors; read while g_bGlowingDust is set (disguise.sp). */
 int g_iLightColor[MAXPLAYERS + 1];
 
-static void Player_GiveLight(int client)
+/** False when no light could be made; an older one stays then. */
+static bool Player_GiveLight(int client)
 {
-	g_iLightColor[client] = GetRandomInt(0, sizeof(s_LightColors) - 1);
 	if (!Cons_CanSpawnEntity(client))
 	{
-		return;
+		return false;
 	}
-	int light = Player_CreateLight(client, g_iLightColor[client]);
+	int color = GetRandomInt(0, sizeof(s_LightColors) - 1);
+	int light = Player_CreateLight(client, color);
 	if (light == -1)
 	{
-		return;
+		return false;
 	}
+	Player_RemoveLight(client);
+	g_iLightColor[client] = color;
 	g_iLight[client] = EntIndexToEntRef(light);
 	if (Titan_IsHidden(client))
 	{
 		AcceptEntityInput(light, "TurnOff");
 	}
+	return true;
 }
 
 /** A dust light on `client`, -1 when it fails. The caller asked for room. */
@@ -170,17 +178,11 @@ void Player_RemoveLight(int client)
 
 bool Player_GlowingDust(int client)
 {
-	g_bGlowingDust[client] = true;
-	if (IsPlayerAlive(client))
+	if (!IsPlayerAlive(client) || !Player_GiveLight(client))
 	{
-		int light = EntRefToEntIndex(g_iLight[client]);
-		if (light != INVALID_ENT_REFERENCE && light > MaxClients)
-		{
-			RemoveEntity(light);
-		}
-		g_iLight[client] = INVALID_ENT_REFERENCE;
-		Player_GiveLight(client);
+		return false;
 	}
+	g_bGlowingDust[client] = true;
 	return true;
 }
 
@@ -218,7 +220,7 @@ void Player_OnEntityDestroyed(int entity)
 	}
 }
 
-/** player_spawn: glowing dust wears off on respawn (legacy pre-hook); Saxxy stays gold. */
+/** player_spawn: glowing dust wears off on respawn, also without a death (class change); Saxxy stays gold. */
 void Player_OnSpawn(int client)
 {
 	if (g_bGlowingDust[client])
@@ -233,8 +235,20 @@ void Player_OnSpawn(int client)
 
 /* ------------------------------- inflatables ------------------------------ */
 
+/** This part of the player is inflated already; it stays so until they leave the server. */
+bool Player_IsInflated(int client, const char[] fn)
+{
+	return (StrEqual(fn, "Item_InflatableHead") && g_flHeadScale[client] > 1.0)
+		|| (StrEqual(fn, "Item_InflatableHands") && g_flHandsScale[client] > 1.0)
+		|| (StrEqual(fn, "Item_InflatableTorso") && g_flTorsoScale[client] > 1.0);
+}
+
 bool Player_Inflatable(int client, const char[] fn)
 {
+	if (Player_IsInflated(client, fn))
+	{
+		return false;
+	}
 	if (StrEqual(fn, "Item_InflatableHead"))
 	{
 		g_flHeadScale[client] = 2.0;
@@ -287,48 +301,6 @@ void Player_OnGameFrame()
 	}
 }
 
-/* ------------------------------ The Designer ------------------------------ */
-
-/** The next chat line of the player is shown on everyone's HUD (via titan-chat). */
-bool Player_Designer(int client)
-{
-	if (!g_bChat || !TitanChat_CaptureInput(client, Player_OnDesignerInput, GetClientUserId(client), 60.0))
-	{
-		return false;
-	}
-	g_bDesignerWaiting[client] = true;
-	Panel panel = new Panel();
-	panel.DrawItem("The next message you send to the server\nwill be printed on everyone's hud.", ITEMDRAW_RAWLINE);
-	panel.Send(client, Titan_MenuHandler_Close, 5);
-	delete panel;
-	Titan_PrintPlain(client, "The next message you send to the server will be printed on everyone's hud.");
-	return true;
-}
-
-public void Player_OnDesignerInput(int client, const char[] text, any userid)
-{
-	if (client == 0 || GetClientUserId(client) != userid)
-	{
-		return;
-	}
-	g_bDesignerWaiting[client] = false;
-	if (text[0] == '\0')
-	{
-		return;
-	}
-	char line[192];
-	strcopy(line, sizeof(line), text);
-	TitanAPI_SanitizeRemoteText(line, sizeof(line));
-	SetHudTextParams(0.1, 0.8, 5.0, 255, 255, 255, 255);
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (Cons_IsHuman(i))
-		{
-			ShowSyncHudText(i, g_hDesignerHud, "%N: %s", client, line);
-		}
-	}
-}
-
 /* ------------------------------- Space Warp ------------------------------- */
 
 bool Player_IsTeleporting(int client)
@@ -339,10 +311,16 @@ bool Player_IsTeleporting(int client)
 void Player_OnDeath(int client)
 {
 	g_bTeleporting[client] = false;
+	if (g_bGlowingDust[client])
+	{
+		Player_RemoveLight(client); // it would light up the place where they spectate
+	}
 }
 
+static char s_sWarpEvent[MAXPLAYERS + 1][80]; // the consume of the warp that is on, for its refund
+
 /** Charge 3.4 s, vanish, respawn with a zoom-in (legacy spacewarp.sp). */
-bool Player_SpaceWarp(int client)
+bool Player_SpaceWarp(int client, const char[] eventId)
 {
 	if (!IsPlayerAlive(client) || GetClientTeam(client) < 2 || g_bTeleporting[client]
 		|| GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") == -1)
@@ -350,6 +328,7 @@ bool Player_SpaceWarp(int client)
 		return false;
 	}
 	g_bTeleporting[client] = true;
+	strcopy(s_sWarpEvent[client], sizeof(s_sWarpEvent[]), eventId);
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
 	pos[2] += 45.0;
@@ -378,10 +357,23 @@ static void Player_Fade(int client, int duration, int hold, int flags, int alpha
 	EndMessage();
 }
 
+/** Slender Fortress (#2744): a proxy would lose the role, who escaped would stay where they are. The item goes back. */
+static bool Player_WarpStopped(int client)
+{
+	if (!Slender_StopsWarp(client))
+	{
+		return false;
+	}
+	g_bTeleporting[client] = false;
+	TF2_RemoveCondition(client, TFCond_Dazed);
+	Results_Undelivered(client, s_sWarpEvent[client], "Item_SpaceWarp");
+	return true;
+}
+
 public Action Timer_WarpVanish(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !g_bTeleporting[client])
+	if (client == 0 || !g_bTeleporting[client] || Player_WarpStopped(client))
 	{
 		return Plugin_Stop;
 	}
@@ -399,7 +391,7 @@ public Action Timer_WarpVanish(Handle timer, int userid)
 public Action Timer_WarpComplete(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !g_bTeleporting[client])
+	if (client == 0 || !g_bTeleporting[client] || Player_WarpStopped(client))
 	{
 		return Plugin_Stop;
 	}

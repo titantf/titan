@@ -23,7 +23,9 @@
  * name argument of each `sysreq.n <native>`, followed through wrapper
  * functions, see scripts/game/smx-regs.ts; plugins compiled by an old spcomp
  * fall back to a string-table scan and are marked "approx"; without the
- * binary, its game/vendor/plugins-bytecode.json record).
+ * binary, its game/vendor/plugins-bytecode.json record), and the plugins that
+ * run beside them: the Hub plugins setup.sh builds and the snapshot of the
+ * live server (scripts/game/hub-regs.ts).
  *
  *   bun scripts/game/collisions.ts           # report, exit 1 on any collision
  *   bun scripts/game/collisions.ts --json    # machine-readable
@@ -35,8 +37,8 @@
  *       # extensions/libraries of the vendored binaries
  *
  * Intentional overlaps: game/collisions.allow.json (`<kind>:<name>`).
- * Wired as `bun run game:collisions` (check:hygiene runs it through
- * scripts/hygiene/game-collisions.test.ts; CI game / plugins adds --stock).
+ * Wired as `bun run game:collisions` (CI game / plugins adds --stock) and
+ * through scripts/game/collisions.test.ts (`bun run game:test`).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,6 +50,7 @@ import {
 	pluginSources,
 	readArgs,
 } from "./docs-gen";
+import { hubPlugins, hubRegs, liveRegs } from "./hub-regs";
 import {
 	listedPlugins,
 	providedExtensions,
@@ -300,15 +303,25 @@ export interface Report {
 	unmet: string[];
 }
 
-/** Every registration of the titan, enabled vendored and (optionally) kept stock plugins. */
+/** Every registration of the titan, Hub, enabled vendored and (optionally) kept stock plugins. */
 export function registrations(opts: { all?: boolean; stock?: string } = {}) {
 	const regs: Reg[] = [];
 	for (const p of listedPlugins()) {
 		regs.push(...titanRegs(p));
 	}
+	const titan = new Set(
+		regs.filter((r) => r.kind === "command").map((r) => r.name.toLowerCase())
+	);
+	regs.push(...hubRegs(), ...liveRegs(titan));
+	const built = new Set(hubPlugins());
 	const vend = vendored(opts.all ?? false);
 	for (const v of vend) {
-		regs.push(...vendoredRegs(v, `vendor:${v.name}`, smxRegs));
+		// setup.sh builds its own copy of some (pets_tf2): the same commands.
+		regs.push(
+			...vendoredRegs(v, `vendor:${v.name}`, smxRegs).filter(
+				(r) => !(r.kind === "command" && built.has(v.name))
+			)
+		);
 	}
 	if (opts.stock) {
 		regs.push(...stockRegs(opts.stock, new Set(vend.map((v) => v.name))));

@@ -224,6 +224,7 @@ WaveSchedule
 				"full charge turn control" 50
 				"charge time increased" 1.0
 			}
+			Item "The Splendid Screen"
 			Item "The Ullapool Caber"
 			Item "Humanitarian's Hachimaki"
 		}

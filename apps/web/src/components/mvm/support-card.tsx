@@ -374,7 +374,9 @@ export function SupportCard({
 	return (
 		<Card className="overflow-clip">
 			<CardHeader>
-				<CardTitle>Support missions</CardTitle>
+				<CardTitle aria-level={2} role="heading">
+					Support missions
+				</CardTitle>
 				<CardDescription>
 					Robots sent on their own timer over a run of waves, such as snipers or
 					a sentry buster.

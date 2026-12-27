@@ -3,8 +3,8 @@
 
 import { JobRunModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
-import { Cron } from "croner";
 
+import { scheduleIntervalMs } from "./interval";
 import { deadCounts, queueSummaries } from "./queue/store";
 import { jobs } from "./registry";
 
@@ -12,20 +12,6 @@ import { jobs } from "./registry";
 export const OVERDUE_FACTOR = 3;
 /** ...and at least this old (minute jobs, clock skew, a slow run). */
 export const OVERDUE_MIN_MS = 5 * 60_000;
-
-/** Time between two consecutive runs of a cron schedule (UTC), from `from`. */
-export function scheduleIntervalMs(
-	schedule: string,
-	from = new Date()
-): number | null {
-	const cron = new Cron(schedule, { paused: true, timezone: "UTC" });
-	try {
-		const [a, b] = cron.nextRuns(2, from);
-		return a && b ? b.getTime() - a.getTime() : null;
-	} finally {
-		cron.stop();
-	}
-}
 
 /** GET /api/jobs entry: explicit DTO (no `_id`, lock owner, lease or queue keys). */
 export interface JobStatus {

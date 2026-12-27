@@ -1,6 +1,5 @@
 //! Moves entries between `tf/custom` and `tf/custom_disabled`.
 
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use super::{entry_files, scan_dir};
@@ -60,6 +59,12 @@ pub fn enabled_entries(tf2: &Tf2Install) -> Vec<Enabled> {
 /// Moves `name` (and its VPK chunks) from one folder to the other: all of it,
 /// or nothing. A name that is taken there is an error.
 pub fn move_entry(from: &Path, to: &Path, name: &str) -> AppResult<()> {
+    move_files(from, to, name, fsutil::rename_retry)
+}
+
+type Move = fn(&Path, &Path) -> AppResult<()>;
+
+fn move_files(from: &Path, to: &Path, name: &str, rename: Move) -> AppResult<()> {
     let moves: Vec<(PathBuf, PathBuf)> = entry_files(from, name)?
         .into_iter()
         .filter_map(|file| {
@@ -67,15 +72,15 @@ pub fn move_entry(from: &Path, to: &Path, name: &str) -> AppResult<()> {
             Some((file, target))
         })
         .collect();
-    std::fs::create_dir_all(to)?;
+    std::fs::create_dir_all(to).map_err(|e| fsutil::wrap("cannot create", to, e))?;
     if let Some((_, taken)) = moves.iter().find(|(_, target)| target.exists()) {
         let name = taken.file_name().unwrap_or_default().to_string_lossy();
         return Err(AppError::AlreadyExists(name.into_owned()));
     }
     for (done, (file, target)) in moves.iter().enumerate() {
-        if let Err(e) = fsutil::rename_retry(file, target) {
+        if let Err(e) = rename(file, target) {
             for (file, target) in moves[..done].iter().rev() {
-                if let Err(e) = fsutil::rename_retry(target, file) {
+                if let Err(e) = rename(target, file) {
                     log::error!("could not move {} back: {e}", target.display());
                 }
             }
@@ -92,7 +97,7 @@ pub fn delete_entry(tf2: &Tf2Install, dir: &Path, name: &str) -> AppResult<()> {
     let files = entry_files(dir, name)?;
     let bin = tf2.staging_dir().join("deleted").join(name);
     fsutil::remove_dir_if_exists(&bin)?;
-    match move_entry(dir, &bin, name) {
+    match move_files(dir, &bin, name, fsutil::rename_only) {
         Ok(()) => {
             if let Err(e) = fsutil::remove_dir_if_exists(&bin) {
                 log::warn!("custom: {name} is gone, but not all of it from the disk: {e}");
@@ -100,7 +105,7 @@ pub fn delete_entry(tf2: &Tf2Install, dir: &Path, name: &str) -> AppResult<()> {
             Ok(())
         }
         // `tf/custom` is a link to another drive: one file at a time.
-        Err(AppError::Fs { source, .. }) if source.kind() == ErrorKind::CrossesDevices => {
+        Err(e) if fsutil::is_other_drive(&e) => {
             files.iter().try_for_each(|file| {
                 // A linked folder is removed as a link, never followed.
                 if std::fs::symlink_metadata(file).is_ok_and(|m| m.is_dir()) {

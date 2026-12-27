@@ -338,6 +338,7 @@ describe("CI workflows", () => {
 			.map((job) => job.uses)
 			.filter(Boolean);
 		expect(called.sort()).toEqual([
+			"./.github/workflows/ci-full.yml",
 			"./.github/workflows/desktop-check.yml",
 			"./.github/workflows/game.yml",
 			"./.github/workflows/release-images.yml",

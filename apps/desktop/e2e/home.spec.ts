@@ -17,7 +17,9 @@ test.describe("home", () => {
 			"aria-current",
 			"page"
 		);
-		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
+		await expect(
+			page.getByRole("region", { exact: true, name: "Play" })
+		).toBeVisible();
 	});
 
 	test("a row with rows under it ends in the site's arrow, which opens them in place (#1545)", async ({
@@ -158,7 +160,7 @@ test.describe("home", () => {
 	}) => {
 		const problems = watch(page);
 		await open(page, "home", ["no-auto-update"]);
-		const play = page.getByRole("region", { name: "Play" });
+		const play = page.getByRole("region", { exact: true, name: "Play" });
 		await expect(
 			play.getByText("Team Fortress 2 · found on this PC")
 		).toBeVisible();
@@ -196,7 +198,7 @@ test.describe("home", () => {
 
 	test("without TF2: Choose TF2 folder and Look again", async ({ page }) => {
 		await open(page, "home", ["no-auto-update", "no-tf2"]);
-		const play = page.getByRole("region", { name: "Play" });
+		const play = page.getByRole("region", { exact: true, name: "Play" });
 		await expect(
 			play.getByText("Team Fortress 2 · not found on this PC")
 		).toBeVisible();

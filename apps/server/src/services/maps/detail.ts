@@ -10,6 +10,7 @@ import type { Types } from "mongoose";
 
 import { loadRotations } from "../servers/rotations";
 import { BRIEF_STALE_MS, cached, STALE_MS } from "../stats/cache";
+import { missionRecords, missionsOfMap } from "../stats/mission-records";
 import { loadPeople } from "./detail-people";
 import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
 import { loadRecordParts, type RecordParts } from "./detail-record";
@@ -109,10 +110,15 @@ export async function findMap(name: string): Promise<FoundMap | null> {
 	};
 }
 
-/** The page from its parts; the card's 30 days are the page's own. */
+/**
+ * The page from its parts; the card's 30 days are the page's own. A version
+ * without a picture shows the one of its map's card (#2192).
+ */
 export function toDetail(
 	found: FoundMap,
 	parts: {
+		familyCover: MapDetail["cover"];
+		hasMissions: boolean;
 		heat: MapDetail["heat"];
 		live: LiveCounts | undefined;
 		people: Pick<MapDetail, "records" | "topPlayers">;
@@ -132,21 +138,29 @@ export function toDetail(
 		},
 		parts.live
 	);
+	const cover = summary.cover ?? parts.familyCover;
+	const { shots } = parts.record;
 	return {
 		...summary,
 		...parts.record,
+		cover,
+		shots: shots.length === 0 && cover ? [cover] : shots,
 		...parts.play,
 		...parts.people,
+		hasMissions: parts.hasMissions,
 		heat: parts.heat,
 		versions: parts.versions,
 	};
 }
 
-/** The map's versions with their play time; empty when it has only one. */
-async function loadVersions(
+/**
+ * The map's versions with their play time (empty when it has only one), and
+ * the picture of its card.
+ */
+async function loadFamily(
 	key: string,
 	now: Date
-): Promise<MapDetail["versions"]> {
+): Promise<Pick<MapDetail, "cover" | "versions">> {
 	const [groups, { seconds }] = await Promise.all([
 		mapCardGroups(now),
 		allTimePlay(),
@@ -154,8 +168,14 @@ async function loadVersions(
 	const group = groups.find(({ family }) =>
 		family.some(({ map }) => mapKey(map.name) === key)
 	);
-	return group ? versionRows(group.family, seconds) : [];
+	return group
+		? { cover: group.item.cover, versions: versionRows(group.family, seconds) }
+		: { cover: null, versions: [] };
 }
+
+/** Whether the MvM records list missions on the map, whatever its mode. */
+const loadHasMissions = async (key: string): Promise<boolean> =>
+	missionsOfMap(await missionRecords(), key).length > 0;
 
 /** The page of the map named `name`, or null for an unknown map. */
 export async function getMapDetail(
@@ -168,40 +188,49 @@ export async function getMapDetail(
 	}
 	const key = mapKey(found.map.name);
 	const at = (part: string) => `${MAP_DETAIL_CACHE}${part}:${key}`;
-	const [record, play, people, heat, live, versions] = await Promise.all([
-		cached(
-			at("record"),
-			RECORD_TTL_MS,
-			() => loadRecordParts(found.map, found.library),
-			BRIEF_STALE_MS
-		),
-		cached(
-			at("play"),
-			PLAY_TTL_MS,
-			() => loadPlayNumbers(found.map.name, now),
-			STALE_MS
-		),
-		cached(
-			at("people"),
-			PLAY_TTL_MS,
-			() => loadPeople(found.map.name, now),
-			BRIEF_STALE_MS
-		),
-		cached(at("heat"), PLAY_TTL_MS, () => readHeat(key, now), STALE_MS),
-		liveMapCounts(now),
-		cached(
-			at("versions"),
-			RECORD_TTL_MS,
-			() => loadVersions(key, now),
-			BRIEF_STALE_MS
-		),
-	]);
+	const [record, play, people, heat, live, family, hasMissions] =
+		await Promise.all([
+			cached(
+				at("record"),
+				RECORD_TTL_MS,
+				() => loadRecordParts(found.map, found.library),
+				BRIEF_STALE_MS
+			),
+			cached(
+				at("play"),
+				PLAY_TTL_MS,
+				() => loadPlayNumbers(found.map.name, now),
+				STALE_MS
+			),
+			cached(
+				at("people"),
+				PLAY_TTL_MS,
+				() => loadPeople(found.map.name, now),
+				BRIEF_STALE_MS
+			),
+			cached(at("heat"), PLAY_TTL_MS, () => readHeat(key, now), STALE_MS),
+			liveMapCounts(now),
+			cached(
+				at("family"),
+				RECORD_TTL_MS,
+				() => loadFamily(key, now),
+				BRIEF_STALE_MS
+			),
+			cached(
+				at("missions"),
+				RECORD_TTL_MS,
+				() => loadHasMissions(key),
+				BRIEF_STALE_MS
+			),
+		]);
 	return toDetail(found, {
+		familyCover: family.cover,
+		hasMissions,
 		heat,
 		live: live.get(key),
 		people,
 		play,
 		record,
-		versions,
+		versions: family.versions,
 	});
 }

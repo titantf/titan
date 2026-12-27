@@ -12,6 +12,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { NewBadge } from "@/components/site/new-badge";
+
 import type { Option } from "./options";
 
 /** Takes all the room beside the control, which only grows on its own line. */
@@ -19,7 +21,8 @@ const TEXT_SIDE = "sm:grow-999 sm:basis-56";
 
 /**
  * One settings line: label + description on the left, control on the right.
- * `id` lets the settings search jump to it; `preview` is the small drawing of
+ * `id` lets the settings search jump to it, and gives a new setting its "New"
+ * badge (lib/new-badges/setting-rows.ts); `preview` is the small drawing of
  * what the setting does (setting-preview/setting-preview.tsx).
  *
  * The text keeps at least 14rem beside the control. Where both do not fit (a
@@ -51,6 +54,7 @@ export function SettingRow({
 			<div className="flex items-center gap-2 font-medium text-sm">
 				{label}
 				{badge}
+				<NewBadge anchor={id} />
 			</div>
 			{description ? (
 				<p className="text-muted-foreground text-xs">{description}</p>
@@ -139,7 +143,12 @@ export function SettingsCard({
 			<CardHeader>
 				<div className="flex items-start justify-between gap-3">
 					<div className="space-y-1">
-						<CardTitle>{title}</CardTitle>
+						<CardTitle>
+							<h2>
+								{title}
+								<NewBadge anchor={id} className="ml-2 align-middle" />
+							</h2>
+						</CardTitle>
 						{description ? (
 							<CardDescription>{description}</CardDescription>
 						) : null}

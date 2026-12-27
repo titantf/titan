@@ -18,7 +18,7 @@ import {
 } from "@hype/game-contract";
 
 import { addToCart, getCartCount } from "../../commerce/cart";
-import { isShopItem, salePrice } from "../../commerce/items";
+import { isSoldInShop, shopPriceOf } from "../../commerce/items";
 import {
 	executePurchase,
 	type PurchaseLine,
@@ -52,18 +52,23 @@ export async function applyPurchase(
 ): Promise<StorePurchaseResult> {
 	const owner = ownerOf(ctx);
 	const item = await loadItem(ctx, payload.itemRef);
-	if (!isShopItem(item)) {
+	if (!isSoldInShop(item)) {
 		ctx.reject("NOT_PURCHASABLE", "This item is not purchasable");
 	}
-	const unit = salePrice(item.price ?? 0, item.sale);
+	const { currency, price: unit } = shopPriceOf(item);
+	const inCredits = currency === "credits";
+	const shown = payload.expectedUnitPriceCents;
 	if (
-		payload.expectedUnitPriceCents !== undefined &&
-		payload.expectedUnitPriceCents !== unit
+		(payload.currency ?? "credits") !== currency ||
+		(shown === undefined ? !inCredits : shown !== unit)
 	) {
 		ctx.reject("PRICE_CHANGED", "The price of this item changed");
 	}
-	const total = bulkTotalCents(unit, payload.quantity);
-	ctx.budget("storeSpentCents", total);
+	// The bulk discount is about credits (#233).
+	const total = inCredits
+		? bulkTotalCents(unit, payload.quantity)
+		: unit * payload.quantity;
+	ctx.budget(inCredits ? "storeSpentCents" : "gemsSpent", total);
 	const buyer = await getProfileByUserId(owner.userId, ctx.session);
 	let inventoryIds: mongoose.Types.ObjectId[] = [];
 	await executePurchase(
@@ -76,9 +81,12 @@ export async function applyPurchase(
 			requestId: `game:${ctx.eventId}`,
 		},
 		{
-			currency: "credits",
+			currency,
 			kind: "item",
-			lines: unitLines(item, total, payload.quantity),
+			lines: unitLines(item, total, payload.quantity).map((line) => ({
+				...line,
+				currency,
+			})),
 			onDone: (_session, _total, ids) => {
 				inventoryIds = ids;
 				return Promise.resolve();
@@ -89,12 +97,17 @@ export async function applyPurchase(
 			session: ctx.session,
 		}
 	);
-	const balance = (await getBalances(owner.userId, ctx.session))?.credits ?? 0;
-	ctx.hot(owner.steamId, "wallet.credits", balance);
+	const balances = await getBalances(owner.userId, ctx.session);
+	const balance = balances?.[currency] ?? 0;
+	ctx.hot(owner.steamId, `wallet.${currency}`, balance);
 	ctx.touch(owner.steamId, "inventory");
-	ctx.audit({ itemId: String(item._id), totalCents: total });
+	ctx.audit({
+		itemId: String(item._id),
+		...(inCredits ? { totalCents: total } : { currency, total }),
+	});
 	return {
 		balanceCents: balance,
+		...(currency === "credits" ? {} : { currency }),
 		equippable: slotsForItem(item).length > 0,
 		inventoryIds: inventoryIds.map(String),
 		item: toItemRef(item),

@@ -5,11 +5,14 @@
 // How it stays exact:
 // - One step, once (a marker in `data_migrations`), gives the theme items
 //   their new single price and writes down the serial of every copy there is:
-//   in an inventory, on the Marketplace or held by a game.
+//   in an inventory, on the Marketplace, held by a game or in a gift parcel
+//   (Secret Santa, birthday gifts). The first version left the parcels out, so
+//   they have a flag of their own on the marker and are added once.
 // - Each written down copy is given its pieces in a transaction of its own that
 //   claims its row first, so a second run or a second replica gives nothing.
-// - A copy that is listed, offered in a trade, wrapped or held waits. Whoever
-//   gets it then gets the pieces too: a buyer never gets less than they saw.
+// - A copy that is listed, offered in a trade, wrapped, in a parcel or held
+//   waits. Whoever gets it then gets the pieces too: a buyer never gets less
+//   than they saw.
 // - What was paid for the copy is shared over the six items, so the shop buys
 //   the set back for what it bought the theme back for, and no more.
 import {
@@ -25,10 +28,12 @@ import {
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import {
 	BankItemModel,
+	BirthdayGiftModel,
 	InventoryItemModel,
 	MarketListingModel,
 	mongoose,
 	ProfileModel,
+	SecretSantaParcelModel,
 	StoreItemModel,
 	ThemePieceGrantModel,
 	TradeItemModel,
@@ -65,6 +70,8 @@ interface Marker {
 	at: Date;
 	/** Theme copies there were. */
 	copies: number;
+	/** When the copies in gift parcels were written down. */
+	parcels?: Date;
 	/** Players who had one in their inventory. */
 	players: number;
 }
@@ -124,7 +131,12 @@ interface CopyRow {
 	userId?: ObjectId;
 }
 
-/** Every theme copy there is, wherever it lies. */
+interface ParcelCopy extends CopyRow {
+	/** `_id` of the inventory row, before and after the parcel. */
+	inventoryItemId: ObjectId;
+}
+
+/** Every theme copy there is outside a gift parcel (see addParcelCopies). */
 async function themeCopies(
 	themes: Map<string, string>,
 	session: ClientSession
@@ -178,6 +190,51 @@ async function writeDown(
 		{ session }
 	);
 	return upsertedCount;
+}
+
+/**
+ * Writes down the theme copies that lay in a gift parcel when the step ran,
+ * once. A parcel keeps its list after it was opened or returned, so a gift that
+ * came out before this ran counts too. The row id of a copy says when it was
+ * made: one made after the step was bought alone.
+ */
+async function addParcelCopies(
+	marker: Marker,
+	now: Date,
+	session: ClientSession
+): Promise<void> {
+	if (marker.parcels) {
+		return;
+	}
+	const { modifiedCount } = await markers().updateOne(
+		{ _id: THEME_PIECES_ID, parcels: { $exists: false } },
+		{ $set: { parcels: now } },
+		{ session }
+	);
+	if (modifiedCount === 0) {
+		return;
+	}
+	const themes = await themeItems(session);
+	const filter = { "items.itemId": { $in: [...themes.keys()] } };
+	const santa = await SecretSantaParcelModel.find(
+		filter,
+		{ items: 1 },
+		{ session }
+	).lean<{ items: ParcelCopy[] }[]>();
+	const birthday = await BirthdayGiftModel.find(
+		filter,
+		{ items: 1 },
+		{ session }
+	).lean<{ items: ParcelCopy[] }[]>();
+	await writeDown(
+		[...santa, ...birthday]
+			.flatMap(({ items }) => items)
+			.filter(
+				({ inventoryItemId }) => inventoryItemId.getTimestamp() <= marker.at
+			),
+		themes,
+		session
+	);
 }
 
 /** Runs the step when it never ran; the marker either way. */
@@ -364,7 +421,7 @@ async function giveOne(
 export interface ThemePiecesReport {
 	/** Theme copies whose holder got the pieces in this run. */
 	given: number;
-	/** Theme copies that wait: listed, offered, wrapped or held by a game. */
+	/** Theme copies that wait: listed, offered, wrapped, in a parcel or held. */
 	waiting: number;
 }
 
@@ -379,7 +436,11 @@ export async function giveThemePieces(
 	}
 	let marker: Marker | null;
 	try {
-		marker = await withTransaction((session) => step(now, session));
+		marker = await withTransaction(async (session) => {
+			const done = await step(now, session);
+			await addParcelCopies(done, now, session);
+			return done;
+		});
 	} catch (error) {
 		// Another replica runs the step now: the next run goes on from there.
 		if (isDuplicateKeyError(error)) {

@@ -20,6 +20,7 @@ import {
 	readFileSync,
 	rmSync,
 	statSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,6 +30,8 @@ import { spawnSync } from "bun";
 const SERVER = resolve(import.meta.dir, "../../game/server");
 const SCRIPT = join(SERVER, "tf2-update.sh");
 const text = readFileSync(SCRIPT, "utf8");
+
+const JULY = Date.UTC(2026, 6, 1, 12) / 1000;
 
 describe("tf2-update.sh, every 5 min", () => {
 	let root: string;
@@ -61,6 +64,15 @@ ${timer}`;
 			`echo "3900000 other.service srcds_linux"; echo "$MEM titan-tf2.service srcds_linux"`
 		);
 		stub("journalctl", 'printf "%s\\n" "$JOURNAL"');
+		// The real plugin_pause.py, with the clock and the urgent file of the test
+		mkdirSync(join(root, "pause"));
+		writeFileSync(
+			join(root, "pause/plugin_pause.py"),
+			`${readFileSync(join(SERVER, "plugin_pause.py"), "utf8")}
+URGENT = os.environ["URGENT"]
+time.time = lambda: float(os.environ["AT"])
+`
+		);
 	});
 	afterAll(() => rmSync(root, { recursive: true, force: true }));
 	beforeEach(() => {
@@ -71,11 +83,17 @@ ${timer}`;
 
 	interface Round {
 		active?: boolean;
+		/** The time that the New Year pause sees, in unix seconds. */
+		at?: number;
 		journal?: string;
 		/** What the game process holds, in MB. */
 		mem?: number;
+		/** The folder with plugin_pause.py. */
+		pause?: string;
 		players?: string;
 		up?: string;
+		/** The file that lets an urgent update through a show. */
+		urgent?: string;
 	}
 	/** One timer run. True = the server was restarted. */
 	function round({
@@ -84,6 +102,9 @@ ${timer}`;
 		active = true,
 		journal = "",
 		mem = 900,
+		at = JULY,
+		pause = "pause",
+		urgent = "none",
 	}: Round): boolean {
 		writeFileSync(
 			join(root, "bin/players.py"),
@@ -93,10 +114,13 @@ ${timer}`;
 		const result = spawnSync(["bash", "-c", script], {
 			env: {
 				ACTIVE: active ? "0" : "3",
+				AT: String(at),
 				INV: "abc123",
 				JOURNAL: journal,
 				MEM: String(mem * 1024),
+				TITAN_PAUSE: join(root, pause),
 				UP: up,
+				URGENT: join(root, urgent),
 				PATH: `${join(root, "bin")}:${process.env.PATH}`,
 			},
 		});
@@ -155,6 +179,28 @@ ${timer}`;
 		expect(round({ players: "4" })).toBe(true);
 		expect(existsSync(pending())).toBe(false);
 		expect(log()).toContain("update deadline passed");
+	});
+
+	test("a New Year show (#2770) is not cut: the restart waits until 13 min after midnight somewhere", () => {
+		const show = Date.UTC(2026, 11, 31, 16) / 1000;
+		const late = (settings: Round) => {
+			writeFileSync(pending(), `${now() - 121}\n`);
+			return round({ players: "4", ...settings });
+		};
+		for (const minute of [-10, -1, 0, 9, 12]) {
+			expect(late({ at: show + minute * 60 })).toBe(false);
+			expect(existsSync(pending())).toBe(true);
+		}
+		expect(log()).toContain("4 players on: the restart waits for the New Year");
+		expect(late({ at: show - 11 * 60 })).toBe(true);
+		expect(late({ at: show + 13 * 60 })).toBe(true);
+		// nobody on: the show has nobody to see it
+		expect(late({ at: show, players: "0" })).toBe(true);
+		// root asked for updates now, or the server has no plugin_pause.py
+		writeFileSync(join(root, "urgent"), "");
+		utimesSync(join(root, "urgent"), show - 60, show - 60);
+		expect(late({ at: show, urgent: "urgent" })).toBe(true);
+		expect(late({ at: show, pause: "nowhere" })).toBe(true);
 	});
 
 	test("an unknown count gets the warned window; a stopped server restarts at once", () => {

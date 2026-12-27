@@ -38,6 +38,8 @@ export interface CatalogDoc extends StoreItemLean {
 /** The StoreItem fields the catalog reads (a projection). */
 export const CATALOG_FIELDS = {
 	createdAt: 1,
+	currency: 1,
+	currencyPrice: 1,
 	description: 1,
 	featured: 1,
 	function: 1,
@@ -93,7 +95,7 @@ export function toCatalogItem(
 	}
 	return {
 		...base,
-		currency: isGemItem(doc) ? "gems" : "credits",
+		currency: isGemItem(doc) ? "gems" : (base.currency ?? "credits"),
 		// The rules of the moves themselves, not only the staff switches (#2019).
 		giftable: giftBlockReason(doc) === null,
 		marketable: marketBlockReason(doc) === null,

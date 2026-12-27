@@ -56,7 +56,7 @@ public void OnPluginStart()
 {
 	g_cvEnabled = CreateConVar("titan_merchants", "1",
 		"Merchants on the map: Supply Store, Marketplace and Contracts (0 off, 1 on)", _, true, 0.0, true, 1.0);
-	g_cvModes = CreateConVar("titan_merchants_modes", "normal x1000 winter halloween player-destruction class-wars randomizer uberupgrades mann-vs-mann",
+	g_cvModes = CreateConVar("titan_merchants_modes", "normal x1000 winter halloween player-destruction class-wars randomizer mann-vs-mann",
 		"Modes with merchants: ids of titan-modes, with a space between them; normal is a map without a mode. Never in Mann vs. Machine");
 	g_cvDrop = CreateConVar("titan_merchants_drop_chance", "0.01",
 		"Chance that a merchant calls in a supply drop when a player uses one, once per player and map, at most one drop per map (0 never)", _, true, 0.0, true, 1.0);

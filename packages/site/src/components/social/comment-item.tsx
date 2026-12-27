@@ -11,6 +11,7 @@ import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { useReportedFold } from "@/components/support/reported-fold";
+import { TAP_LINE_DOWN } from "@/lib/tap-area";
 import { AuthorAvatar, AuthorLine } from "./author";
 import type { ShowLevel } from "./author-level";
 import { AnswerBadge, AuthorLiked, CommentAuthorTag } from "./author-marks";
@@ -198,7 +199,7 @@ function CommentWhen({
 				time
 			) : (
 				<Link
-					className="hover:underline"
+					className={cn("hover:underline", TAP_LINE_DOWN)}
 					href={source.href(comment.id)}
 					onClick={onOpen}
 				>

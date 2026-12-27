@@ -15,6 +15,7 @@ export function actorOf(c: AppContext): ChatActor {
 	const user = currentUser(c);
 	const profile = currentProfile(c);
 	return {
+		name: profile.name || user.name,
 		plusUntil: profile.plusUntil ?? null,
 		role: user.role ?? "user",
 		steamId: profile.steamId,

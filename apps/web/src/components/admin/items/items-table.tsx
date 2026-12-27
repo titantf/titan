@@ -119,13 +119,7 @@ export function ItemsTable({
 											<span className="@2xl:hidden">
 												{itemTypeName(item.type)}
 											</span>
-											<ItemPrice
-												className="@lg:hidden"
-												fn={item.function}
-												price={item.price}
-												sale={item.sale}
-												salePrice={item.salePrice}
-											/>
+											<ItemPrice className="@lg:hidden" item={item} />
 											<span className="tabular-nums">
 												<Num value={item.owned} /> owned,{" "}
 												<Num value={item.listed} /> listed,{" "}
@@ -142,12 +136,7 @@ export function ItemsTable({
 								<QualityTag quality={item.quality} />
 							</TableCell>
 							<TableCell className="hidden text-right @lg:table-cell">
-								<ItemPrice
-									fn={item.function}
-									price={item.price}
-									sale={item.sale}
-									salePrice={item.salePrice}
-								/>
+								<ItemPrice item={item} />
 							</TableCell>
 							<TableCell className="hidden text-right tabular-nums @4xl:table-cell">
 								<Num value={item.owned} />

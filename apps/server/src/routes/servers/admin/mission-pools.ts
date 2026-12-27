@@ -42,6 +42,7 @@ import {
 	MISSION_POOL_CHANGED,
 	MISSION_POOL_IN_USE,
 	MISSION_POOL_NAME_TAKEN,
+	MISSION_POOL_PLACES_CHANGED,
 } from "../../../services/servers/mission-pools/shared";
 import {
 	missionTargets,
@@ -316,13 +317,21 @@ export const missionPoolRoutes = new Hono<AppEnv>()
 	.put(
 		"/mission-pools/:id/targets",
 		describe({
+			errors: [MISSION_POOL_PLACES_CHANGED],
 			response: poolResponse,
 			summary: "Set where a mission pool plays",
 		}),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", z.object(placesShape)),
+		validate(
+			"json",
+			z.object({
+				...placesShape,
+				/** The places this change started from. */
+				was: z.object(placesShape).optional(),
+			})
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			await setMissionPoolTargets(

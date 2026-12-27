@@ -98,8 +98,8 @@ const TABLE_RULE = /^[\s|:-]*-[\s|:-]*$/;
 
 /**
  * The index keeps a whole table as one hit, pipes and all. Show one row of
- * it as a sentence ("Jackpot, !jackpot, $0.10 to $5,000"): the first row
- * with a word of the query, else the first row. Other text passes through.
+ * it as a sentence ("Jackpot, !jackpot, $0.10 to $5,000"): the row with the
+ * most words of the query, else the first row. Other text passes through.
  */
 function tableRow(content: string, query: string): string {
 	const lines = content.split("\n");
@@ -118,13 +118,17 @@ function tableRow(content: string, query: string): string {
 				.join(", ")
 		);
 	const words = query.toLowerCase().split(" ").filter(Boolean);
-	return (
-		rows.find((row) =>
-			words.some((word) => row.toLowerCase().includes(word))
-		) ??
-		rows[0] ??
-		""
-	);
+	let best = rows[0] ?? "";
+	let most = 0;
+	for (const row of rows) {
+		const text = row.toLowerCase();
+		const held = words.filter((word) => text.includes(word)).length;
+		if (held > most) {
+			best = row;
+			most = held;
+		}
+	}
+	return best;
 }
 
 /**

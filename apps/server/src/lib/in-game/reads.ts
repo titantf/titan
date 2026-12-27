@@ -6,6 +6,7 @@
 import { CASINO_READS } from "./reads-casino";
 import { FARM_READS } from "./reads-farm";
 import { PETS_READS } from "./reads-pets";
+import { SERVER_READS } from "./reads-servers";
 
 /** Loads in game, with the player's own data. */
 export const READS_ALLOWED: readonly string[] = [
@@ -38,8 +39,6 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/chat/couples/:steamId",
 	"GET /api/chat/emotes",
 	"GET /api/chat/emotes/resolve",
-	"GET /api/chat/lfg",
-	"GET /api/chat/lfg/tags",
 	"GET /api/chat/messages",
 	"GET /api/chat/sponsor",
 	"GET /api/chat/stream",
@@ -311,31 +310,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/progression/tracking",
 	"GET /api/secret-santa/giftable",
 	"GET /api/secret-santa/state",
-	"GET /api/servers/:id",
-	"GET /api/servers/:id/connect",
-	"GET /api/servers/boosts",
-	"GET /api/servers/boosts/me",
-	"GET /api/servers/challenge",
-	"GET /api/servers/challenge/targets",
-	"GET /api/servers/commands",
-	"GET /api/servers/disconnects",
-	"GET /api/servers/favorites",
-	"GET /api/servers/interested",
-	"GET /api/servers/interested/join",
-	"GET /api/servers/join",
-	"GET /api/servers/maps",
-	"GET /api/servers/maps/info/:map",
-	"GET /api/servers/maps/requests/mine",
-	"GET /api/servers/news",
-	"GET /api/servers/now",
-	"GET /api/servers/playercount",
-	"GET /api/servers/queue",
-	"GET /api/servers/random",
-	"GET /api/servers/rotations",
-	"GET /api/servers/sponsored-by/:steamId",
-	"GET /api/servers/stats",
-	"GET /api/servers/top",
-	"GET /api/servers/version",
+	...SERVER_READS,
 	"GET /api/sleigh/leaderboard",
 	"GET /api/social/blocks",
 	"GET /api/social/blocks/:steamId",
@@ -391,6 +366,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/social/profiles/:steamId/featured-stats",
 	"GET /api/social/profiles/:steamId/levels",
 	"GET /api/social/profiles/:steamId/missions",
+	"GET /api/social/profiles/:steamId/missions/runs",
 	"GET /api/social/profiles/:steamId/replies",
 	"GET /api/social/profiles/:steamId/sessions",
 	"GET /api/social/profiles/:steamId/threads",

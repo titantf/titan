@@ -1,5 +1,6 @@
 "use client";
 
+import { losesPrice } from "@hype/contracts/shop-currency";
 import {
 	composeItemFunction,
 	ITEM_KIND_BY_ID,
@@ -185,8 +186,9 @@ export function useItemForm(
 	const changed = (key: keyof StaffItemValues) =>
 		changes.some((change) => change.field === key);
 	const { price, sale } = state.values;
-	const priceTouched = creating || changed("price") || changed("sale");
-	const zeroed = !creating && base.price > 0 && price === 0;
+	const priceTouched =
+		creating || changed("currencyPrice") || changed("price") || changed("sale");
+	const zeroed = !creating && losesPrice(base, state.values);
 	const free = price > 0 && staffItemSalePrice(price, sale) <= 0;
 
 	const saveBody = useCallback((): StaffItemSaveInput => {

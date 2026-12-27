@@ -20,6 +20,15 @@ export interface ChestOpening {
 	reelChestId?: string;
 }
 
+/**
+ * The chests an opening names: the picked ones, and the one its window shows
+ * when it opens "the next N" of a kind.
+ */
+export const openedIds = ({ pick, reelChestId }: ChestOpening): string[] => [
+	...("ids" in pick ? pick.ids : []),
+	...(reelChestId ? [reelChestId] : []),
+];
+
 /** How many chests a pick asks for. */
 export const pickSize = (pick: ChestPick): number =>
 	"ids" in pick ? pick.ids.length : pick.count;

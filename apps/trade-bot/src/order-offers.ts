@@ -268,7 +268,7 @@ export class OrderOfferSender {
 					"second offer not settled"
 				);
 			}
-			this.ledger.alarm("order_offer.extra_payment", {
+			this.ledger.extraPayment({
 				orderId: order.orderId,
 				tradeOfferId: other.id,
 			});
@@ -455,7 +455,7 @@ export class OrderOfferSender {
 		keep: boolean
 	): Promise<void> {
 		if (!keep) {
-			await this.steam.cancelSentOffer(offerId);
+			await this.ledger.drop(order, offerId);
 			return;
 		}
 		try {
@@ -470,7 +470,8 @@ export class OrderOfferSender {
 	}
 
 	private async recordWaiting(): Promise<void> {
-		for (const [tradeOfferId, order] of this.ledger.unrecorded) {
+		// A copy: an offer that is still not closed goes back in for the next look.
+		for (const [tradeOfferId, order] of [...this.ledger.unrecorded]) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time
 				await this.check(

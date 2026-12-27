@@ -2,10 +2,9 @@
 
 import { isAgentTagsTag } from "@hype/contracts/agent-tags";
 import { eventEffectOf } from "@hype/contracts/event-effects";
-import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
+import { FilterChip } from "@/components/site/filter-chip";
 import { RememberedReset } from "@/components/site/remembered-list";
 
 import type { EventItem } from "./types";
@@ -68,32 +67,6 @@ export function applyFilters(
 	);
 }
 
-function Chip({
-	active,
-	children,
-	onClick,
-}: {
-	active: boolean;
-	children: React.ReactNode;
-	onClick: () => void;
-}) {
-	return (
-		<button
-			aria-pressed={active}
-			className={cn(
-				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
-				active
-					? "bg-foreground text-background"
-					: "bg-muted text-muted-foreground hover:text-foreground"
-			)}
-			onClick={onClick}
-			type="button"
-		>
-			{children}
-		</button>
-	);
-}
-
 /** "Going" (signed in), then All and one chip per event type. Scrolls sideways on a phone. */
 export function EventFilters({
 	types,
@@ -111,28 +84,30 @@ export function EventFilters({
 	return (
 		<div
 			aria-label="Filter events"
-			className="page-bleed flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+			className="page-bleed -mt-1 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] sm:mx-0 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:p-0"
 			role="toolbar"
 		>
 			{signedIn ? (
-				<Chip active={going} onClick={() => set("going", going ? null : "1")}>
-					{going ? <CheckIcon className="size-3.5" /> : null}
+				<FilterChip
+					onClick={() => set("going", going ? null : "1")}
+					pressed={going}
+				>
 					Going
-				</Chip>
+				</FilterChip>
 			) : null}
 			{shown.length > 0 ? (
 				<>
-					<Chip active={!type} onClick={() => set("type", null)}>
+					<FilterChip onClick={() => set("type", null)} pressed={!type}>
 						All types
-					</Chip>
+					</FilterChip>
 					{shown.map((t) => (
-						<Chip
-							active={type === t}
+						<FilterChip
 							key={t}
 							onClick={() => set("type", type === t ? null : t)}
+							pressed={type === t}
 						>
 							{t}
-						</Chip>
+						</FilterChip>
 					))}
 				</>
 			) : null}

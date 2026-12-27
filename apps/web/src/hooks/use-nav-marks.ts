@@ -2,7 +2,7 @@
 
 import { pruneTree } from "@/components/site/nav-flyout-model";
 import { placeOfMark } from "@/config/mark-places";
-import { isNavVisible } from "@/config/nav";
+import { isNavVisible, type NavFlags } from "@/config/nav-rules";
 import type { NavChild } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
@@ -17,6 +17,20 @@ interface MarkedRow {
 	href: string;
 	pages?: NavChild[];
 }
+
+/**
+ * The pages of a menu this viewer may open, at every depth. A palette-only
+ * page (#1334) has no row.
+ */
+export const visiblePages = (
+	pages: readonly NavChild[],
+	viewer: { role?: string | null } | null,
+	flags: NavFlags
+): NavChild[] =>
+	pruneTree(
+		pages,
+		(page) => !page.paletteOnly && isNavVisible(page, viewer, flags)
+	);
 
 /** The row of each mark now: in season Advent has a row of its own (#1334). */
 function placeNow(): (href: string) => string {
@@ -37,11 +51,7 @@ export function useNavMarks(): (rows: readonly MarkedRow[]) => Mark {
 	const news = useNews();
 	const viewer = viewerOf(me);
 	const marks = marksByHref(news, me?.newItems ?? 0, placeNow());
-	const pages = (list: NavChild[] | undefined) =>
-		pruneTree(
-			list ?? [],
-			(page) => !page.paletteOnly && isNavVisible(page, viewer, flags)
-		);
+	const pages = (list: NavChild[] = []) => visiblePages(list, viewer, flags);
 	return (rows) =>
 		sumMarks(
 			rows.map((row) => ({

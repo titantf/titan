@@ -92,14 +92,6 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	// The launcher asks these; in game the server does it with its own routes (#1691).
 	"POST /api/servers/auto-seed/next",
 	"POST /api/servers/auto-seed/stop",
-	// Somebody in game is on a server, and that page cannot open Steam's
-	// connect link; !servers moves them there (#510).
-	"POST /api/servers/challenge",
-	"POST /api/servers/challenge/check",
-	"POST /api/servers/challenge/leave",
-	"POST /api/servers/queue",
-	"POST /api/servers/queue/check",
-	"POST /api/servers/queue/leave",
 	"PUT /api/servers/sponsor/servers/:id/template",
 	"PUT /api/servers/sponsored/:id/co-admins",
 	"POST /api/servers/sponsored/:id/maps",

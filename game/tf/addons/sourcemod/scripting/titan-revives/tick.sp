@@ -2,8 +2,11 @@
 // (TF2's AddMarkerHealth, else the plugin's own), and the reward when the
 // player is back up.
 
+static bool s_bTickHeals; // the heal that runs now is Tick_Native's, not a Medic's beam
+
 public Action Timer_ReviveTick(Handle timer)
 {
+	s_bTickHeals = false;
 	Hud_Begin();
 	Hold_TickBegin();
 	if (g_bActive)
@@ -97,6 +100,80 @@ static int Tick_Helpers(int owner, int marker, int helpers[MAXPLAYERS])
 	return count;
 }
 
+/**
+ * Everybody who gets the reward: `first` (0 = nobody), the helpers at the marker, and each Medic whose beam heals it
+ * from further away.
+ */
+static int Tick_Paid(int owner, int marker, const int[] helpers, int helperCount, int paid[MAXPLAYERS], int first = 0)
+{
+	int count = 0;
+	if (Revives_IsHuman(first))
+	{
+		paid[count++] = first;
+	}
+	for (int index = 0; index < helperCount && count < MAXPLAYERS; index++)
+	{
+		if (helpers[index] != first)
+		{
+			paid[count++] = helpers[index];
+		}
+	}
+	int atMarker = count;
+	int team = GetClientTeam(owner);
+	for (int client = 1; client <= MaxClients && count < MAXPLAYERS; client++)
+	{
+		if (client == owner || !Revives_IsHuman(client) || !IsPlayerAlive(client) || GetClientTeam(client) != team
+			|| !Box_ShownByTF2(client, marker))
+		{
+			continue;
+		}
+		bool there = false;
+		for (int index = 0; index < atMarker && !there; index++)
+		{
+			there = paid[index] == client;
+		}
+		if (!there)
+		{
+			paid[count++] = client;
+		}
+	}
+	return count;
+}
+
+/**
+ * player_spawn, while the marker still stands: a full one that Tick_Native did not fill was finished by a Medic's beam.
+ * TF2 sends revive_player_complete for that Medic only, so the others get theirs here, and all get the reward.
+ */
+void Tick_MedicRevive(int owner)
+{
+	int marker = g_bActive && !s_bTickHeals ? Markers_FindForOwner(owner) : -1;
+	if (marker == -1 || Markers_GetHealth(marker) < Markers_GetMaxHealth(marker))
+	{
+		return;
+	}
+	int medic = Native_Reviver(marker);
+	if (medic < 1 || medic > MaxClients)
+	{
+		return;
+	}
+	int helpers[MAXPLAYERS];
+	int paid[MAXPLAYERS];
+	int helperCount = Tick_Helpers(owner, marker, helpers);
+	int paidCount = Tick_Paid(owner, marker, helpers, helperCount, paid, medic);
+	if (paidCount == 0)
+	{
+		return; // a bot did it alone
+	}
+	for (int index = 0; index < paidCount; index++)
+	{
+		if (paid[index] != medic)
+		{
+			Tick_CompleteEvent(paid[index]);
+		}
+	}
+	Tick_Reward(owner, paid, paidCount);
+}
+
 /** The share of a whole revive one helper adds in one tick: titan_revive_seconds alone. */
 static float Tick_Share()
 {
@@ -118,12 +195,17 @@ static bool Tick_Native(int record, int markerRef, int marker, int owner, const 
 	}
 	float heal = float(markerMax) * Tick_Share();
 	int healthBefore = Markers_GetHealth(marker);
+	int paid[MAXPLAYERS];
+	int paidCount = Tick_Paid(owner, marker, helpers, helperCount, paid);
 	int finisher = -1;
 	for (int index = 0; index < helperCount; index++)
 	{
 		int helper = helpers[index];
 		Tick_ObserveHelper(owner, helper);
-		if (!Native_AddHealth(marker, helper, heal))
+		s_bTickHeals = true;
+		bool healed = Native_AddHealth(marker, helper, heal);
+		s_bTickHeals = false;
+		if (!healed)
 		{
 			Native_Disable("could not set the CTFReviveMarker reviver handle");
 			return false;
@@ -137,17 +219,17 @@ static bool Tick_Native(int record, int markerRef, int marker, int owner, const 
 	if (finisher != -1)
 	{
 		// TF2 sent revive_player_complete for the finisher only: the others get one too.
-		for (int index = 0; index < helperCount; index++)
+		for (int index = 0; index < paidCount; index++)
 		{
-			if (helpers[index] != finisher)
+			if (paid[index] != finisher)
 			{
-				Tick_CompleteEvent(helpers[index]);
+				Tick_CompleteEvent(paid[index]);
 			}
 		}
 		// TF2 removes the marker itself; OnEntityDestroyed may already have dropped the row.
 		Markers_ForgetRef(markerRef);
 		g_bPrompted[owner] = false;
-		Tick_Reward(owner, helpers, helperCount);
+		Tick_Reward(owner, paid, paidCount);
 		return true;
 	}
 	// No handle to a helper who may leave stays behind.
@@ -191,6 +273,8 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 		return;
 	}
 
+	int paid[MAXPLAYERS];
+	int paidCount = Tick_Paid(owner, marker, helpers, helperCount, paid);
 	float origin[3];
 	GetEntPropVector(marker, Prop_Send, "m_vecOrigin", origin);
 	// The row and marker go first: the respawn fires player_spawn.
@@ -205,6 +289,7 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 	{
 		return;
 	}
+	Tick_FitPlace(owner, helpers[0], origin);
 	TeleportEntity(owner, origin, NULL_VECTOR, NULL_VECTOR);
 	int maxHealth = GetEntProp(owner, Prop_Data, "m_iMaxHealth");
 	if (maxHealth > 0)
@@ -212,11 +297,46 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 		SetEntityHealth(owner, maxHealth);
 	}
 	EmitGameSoundToAll("MVM.PlayerRevived", owner);
-	for (int index = 0; index < helperCount; index++)
+	for (int index = 0; index < paidCount; index++)
 	{
-		Tick_CompleteEvent(helpers[index]);
+		Tick_CompleteEvent(paid[index]);
 	}
-	Tick_Reward(owner, helpers, helperCount);
+	Tick_Reward(owner, paid, paidCount);
+}
+
+/** As TF2 does it: no room for a standing player at the marker (they died ducked) puts them where the helper stands. */
+static void Tick_FitPlace(int owner, int helper, float place[3])
+{
+	float mins[3], maxs[3];
+	GetClientMins(owner, mins);
+	GetClientMaxs(owner, maxs);
+	TR_TraceHullFilter(place, place, mins, maxs, MASK_PLAYERSOLID, Tick_IsInTheWay, GetClientTeam(owner));
+	if (TR_DidHit())
+	{
+		GetClientAbsOrigin(helper, place);
+	}
+}
+
+/** Teammates walk through each other, and everybody through what the fallen dropped. */
+public bool Tick_IsInTheWay(int entity, int contentsMask, any team)
+{
+	if (entity > 0 && entity <= MaxClients)
+	{
+		return GetClientTeam(entity) != team;
+	}
+	if (entity < 1)
+	{
+		return true;
+	}
+	switch (GetEntProp(entity, Prop_Data, "m_CollisionGroup"))
+	{
+		// debris such as ammo packs (1-3), weapons (11), projectiles (13, 20, 24, 27) and shields (23)
+		case 1, 2, 3, 11, 13, 20, 23, 24, 27:
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 /** A dead player who spectates watches the helper reviving them (as for a Medic). */

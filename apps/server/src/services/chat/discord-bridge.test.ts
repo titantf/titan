@@ -96,6 +96,7 @@ describe("plainLine", () => {
 			"red and x"
 		);
 		expect(plainLine("  \u0003 ", 50)).toBe("");
+		expect(plainLine("{TF} Bob {hi}", 50)).toBe("(TF) Bob (hi)");
 	});
 });
 

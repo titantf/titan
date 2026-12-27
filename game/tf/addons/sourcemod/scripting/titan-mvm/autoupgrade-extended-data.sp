@@ -148,7 +148,6 @@ stock const char s_AutoMore[][] =
 	"heavy primary heal on hit for rapidfire",
 	"heavy primary minicritboost on kill",
 	"heavy extra player ubercharge rate bonus for healer",
-	"heavy extra player spunup_push_force_immunity",
 	"heavy extra player aiming movespeed increased",
 	"heavy extra player ammo regen",
 	"heavy extra player health from healers increased",

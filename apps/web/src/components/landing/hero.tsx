@@ -103,6 +103,12 @@ export function Hero({
 						<TextLink href="/servers">Browse servers</TextLink>
 					) : null}
 				</div>
+				{viewer ? null : (
+					<p className="mt-4 max-w-md text-balance font-semibold text-sm leading-snug">
+						Free community servers for Team Fortress 2. The game is free on
+						Steam and runs on a computer.
+					</p>
+				)}
 				{figures.length > 0 ? (
 					// Each figure is as wide as its own number and label, and the row
 					// wraps: three equal columns could not hold "295,910".

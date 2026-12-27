@@ -238,17 +238,26 @@ public Action Timer_SpawnBoss(Handle timer)
 
 public Action Command_SpawnBoss(int client, int args)
 {
-	if (client > 0)
+	if (client == 0)
 	{
-		float pos[3];
-		GetClientAbsOrigin(client, pos);
-		Boss_Spawn(pos, g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)], false);
+		Seasonal_Reply(client, "This command can only be run by players.");
+		return Plugin_Handled;
 	}
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	int boss = GetRandomInt(0, sizeof(g_sBosses) - 1);
+	if (!Boss_Spawn(pos, g_sBosses[boss], false))
+	{
+		Seasonal_Reply(client, "The game could not make a boss right now.");
+		return Plugin_Handled;
+	}
+	LogAction(client, -1, "\"%L\" spawned the boss %s", client, g_sBosses[boss]);
 	return Plugin_Handled;
 }
 
 public Action Command_DeleteBosses(int client, int args)
 {
+	LogAction(client, -1, "\"%L\" removed all bosses from the map", client);
 	Seasonal_Reply(client, "All bosses on the map have been wiped.");
 	for (int i = 0; i < sizeof(g_sBosses); i++)
 	{

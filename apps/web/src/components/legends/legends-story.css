@@ -193,7 +193,7 @@
 		margin-top: 1.25rem;
 	}
 	/* Status reads like an item quality: Genuine green when live, Strange
-	 * orange while it rolls out. */
+	 * orange while it rolls out, both dark enough to read the cream on. */
 	.rotl-status-chip {
 		padding: 0.3rem 0.6rem 0.2rem;
 		font-family: var(--font-display);
@@ -205,10 +205,10 @@
 		rotate: -2deg;
 	}
 	.rotl-status[data-status="live"] .rotl-status-chip {
-		background: var(--tf2-genuine);
+		background: color-mix(in srgb, var(--tf2-genuine) 88%, black);
 	}
 	.rotl-status[data-status="rolling"] .rotl-status-chip {
-		background: var(--tf2-strange);
+		background: color-mix(in srgb, var(--tf2-strange) 70%, black);
 	}
 	.rotl-status-note {
 		font-size: 0.875rem;
@@ -407,29 +407,30 @@
 			),
 			linear-gradient(180deg, var(--rotl-night), #2a1d1a);
 	}
-	/* All seven, shoulder to shoulder, standing on the title. */
+	/* All seven, shoulder to shoulder, standing on the title. They share a
+	   height, not a width, as at the gate (legends.css). */
 	.rotl-finale-lineup {
 		display: flex;
 		align-items: flex-end;
 		justify-content: center;
 		max-width: 60rem;
-		height: clamp(11rem, 24vw, 19rem);
 		margin-inline: auto;
+		container-type: inline-size;
 	}
 	.rotl-finale-lineup > li {
-		flex: 1 1 0;
-		min-width: 0;
-		height: 100%;
-		margin-inline: -1.2%;
+		flex: none;
+		height: 28cqi;
+	}
+	.rotl-finale-lineup > li + li {
+		margin-left: -4.7cqi;
 	}
 	.rotl-finale-lineup > li:nth-child(odd) {
-		height: 92%;
+		height: 25.76cqi;
 	}
 	.rotl-finale-lineup img {
-		width: 100%;
+		width: auto;
+		max-width: none;
 		height: 100%;
-		object-fit: contain;
-		object-position: 50% 100%;
 		filter: drop-shadow(0 0.75rem 1rem rgb(0 0 0 / 0.6));
 	}
 	.rotl-finale-mystery {

@@ -7,6 +7,7 @@ import { PostCard } from "@/components/social/post-card";
 import { useMe } from "@/hooks/use-me";
 import { BotProfileView } from "./bot-profile-view";
 import { SAMPLE_BOT_PROFILE } from "./bot-samples";
+import "@/announce.css";
 
 /** A bot's profile page body: loads the profile, wires Mute. */
 export function BotProfilePage({

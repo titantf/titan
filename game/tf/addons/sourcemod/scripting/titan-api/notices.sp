@@ -100,13 +100,29 @@ bool Notices_First(const char[] eventId, const char[] kind, const char[] steamid
 	return s_Seen.SetValue(key, true, false);
 }
 
-/** The challenge or run a notice is about, "" for other kinds. */
+/**
+ * What a notice is about: the challenge, daily contract or run it names, or the
+ * level it reaches. One batch of counters can finish two daily contracts, each
+ * with its own notice. "" for other kinds.
+ */
 static void Notices_About(JSONObject data, char[] out, int maxlen)
 {
+	static const char ids[][] = { "userChallengeId", "playerQuestId", "runId" };
 	out[0] = '\0';
-	if (data != null && !Notices_Text(data, "userChallengeId", out, maxlen))
+	if (data == null)
 	{
-		Notices_Text(data, "runId", out, maxlen);
+		return;
+	}
+	for (int i = 0; i < sizeof(ids); i++)
+	{
+		if (Notices_Text(data, ids[i], out, maxlen))
+		{
+			return;
+		}
+	}
+	if (data.HasKey("level") && !data.IsNull("level"))
+	{
+		IntToString(data.GetInt("level"), out, maxlen);
 	}
 }
 

@@ -93,6 +93,23 @@ describe("the old Universe guide (#1508)", () => {
 		}
 	});
 
+	test("a game mode with a heading of its own is led there", () => {
+		const page = "/docs/servers/game-modes";
+		const headings = docsPages().get(page);
+		const modes = UNIVERSE_REDIRECTS.map(([source, destination]) => ({
+			destination,
+			name: source.split("/").at(-1) ?? "",
+			source,
+		})).filter(
+			({ name, source }) =>
+				source.startsWith("/universe/gamemodes/") && headings?.has(name)
+		);
+		expect(modes.length).toBeGreaterThan(5);
+		for (const { destination, name, source } of modes) {
+			expect(destination, source).toBe(`${page}#${name}`);
+		}
+	});
+
 	test("the catch-all comes last and takes what is left", () => {
 		expect(UNIVERSE_REDIRECTS.at(-1)).toEqual(["/universe/:path*", "/docs"]);
 		const rest = sourcePattern("/universe/:path*");

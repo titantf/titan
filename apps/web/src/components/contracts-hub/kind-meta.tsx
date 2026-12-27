@@ -21,7 +21,9 @@ const LIGHT_INK = "oklch(0.99 0.004 245)";
 /**
  * One colour per kind, the same everywhere on the page: the tab of a card,
  * its bars, its filter chip. The colour never stands alone, the kind is
- * always written next to it.
+ * always written next to it. `color` is a fill that takes `ink`; `text` is the
+ * same colour as words and stars on a card, 4.5:1 in light and in dark (the
+ * `--brand-text` pair of that accent in globals.css).
  */
 export const KIND: Record<
 	ContractKind,
@@ -31,6 +33,7 @@ export const KIND: Record<
 		ink: string;
 		label: string;
 		plural: string;
+		text: string;
 	}
 > = {
 	challenge: {
@@ -39,6 +42,7 @@ export const KIND: Record<
 		ink: LIGHT_INK,
 		label: "Campaign",
 		plural: "Campaigns",
+		text: "light-dark(oklch(0.548 0.176 305), oklch(0.66 0.19 305))",
 	},
 	class: {
 		color: "var(--accent-red)",
@@ -46,6 +50,7 @@ export const KIND: Record<
 		ink: LIGHT_INK,
 		label: "Class",
 		plural: "Class",
+		text: "light-dark(oklch(0.502 0.161 23.5), oklch(0.745 0.127 24.7))",
 	},
 	job: {
 		color: "var(--accent-orange)",
@@ -53,6 +58,7 @@ export const KIND: Record<
 		ink: DARK_INK,
 		label: "Market",
 		plural: "Market contracts",
+		text: "light-dark(oklch(0.54 0.135 52), oklch(0.74 0.165 52))",
 	},
 	quest: {
 		color: "var(--accent-blue)",
@@ -60,6 +66,7 @@ export const KIND: Record<
 		ink: DARK_INK,
 		label: "Daily",
 		plural: "Daily",
+		text: "light-dark(oklch(0.528 0.131 256), oklch(0.64 0.161 256))",
 	},
 	side: {
 		color: "var(--accent-green)",
@@ -67,6 +74,7 @@ export const KIND: Record<
 		ink: DARK_INK,
 		label: "Side",
 		plural: "Side",
+		text: "light-dark(oklch(0.508 0.12 131.9), oklch(0.781 0.129 129.5))",
 	},
 };
 
@@ -79,11 +87,12 @@ export const TIERS: Record<ClassTier, { name: string; stamp: string }> = {
 	year100: { name: "100 Year Contract", stamp: "100Y" },
 };
 
-/** `--kind` and `--kind-ink` for everything inside a card or chip. */
+/** `--kind`, `--kind-ink` and `--kind-text` for all inside a card or chip. */
 export const kindVars = (kind: ContractKind): CSSProperties =>
 	({
 		"--kind": KIND[kind].color,
 		"--kind-ink": KIND[kind].ink,
+		"--kind-text": KIND[kind].text,
 	}) as CSSProperties;
 
 /**
@@ -115,7 +124,7 @@ export function KindTab({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 font-display font-extrabold text-(--kind-ink) text-[13px] uppercase leading-none tracking-wide",
+				"inline-flex h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 font-display font-extrabold text-(--kind-ink) text-[13px] uppercase leading-none tracking-wide max-[19rem]:h-auto max-[19rem]:py-1",
 				className
 			)}
 		>
@@ -142,7 +151,7 @@ export function Stars({ level }: { level: number }) {
 	}
 	return (
 		<StarRow
-			className="text-(--kind) [--star-gap:1px] [--star:0.75rem]"
+			className="text-(--kind-text) [--star-gap:1px] [--star:0.75rem]"
 			label={`Difficulty ${level} of 5`}
 			on={level}
 		/>

@@ -34,6 +34,7 @@ int g_iPBossTeam;     // the player's real team: it never changes
 int g_iPBossRow;
 int g_iPBossSlot;     // legend slot 1 to 7, 0 = not a legend
 int g_iPBossMax;
+int g_iPBossOwnMax;   // the player's own max health, as TF2 last asked for it
 int g_iPBossHealth;   // the lowest health so far: nothing heals a boss
 int g_iPBossDress;    // only the newest dress timer applies
 TFClassType g_PBossClass;

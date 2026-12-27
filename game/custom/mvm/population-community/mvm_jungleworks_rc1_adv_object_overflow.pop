@@ -183,7 +183,7 @@ WaveSchedule
 			Scale 1.4
 			ItemAttributes
 			{
-				ItemName "TF_WEAPON_PISTOL"
+				ItemName "TF_WEAPON_PISTOL_SCOUT"
 				"damage bonus" 4
 				"fire rate bonus" 3
 				"weapon spread bonus" 0

@@ -152,6 +152,13 @@ pub struct Kept<T> {
     pub stale: Option<AppError>,
 }
 
+/// The public answer [`get_kept`] saved last, without asking titan.tf.
+pub async fn saved<T: DeserializeOwned>(state: &AppState, path: &str) -> Option<T> {
+    let (_, origin) = target(state, path).await;
+    let body = tokio::fs::read(state.offline.file(&origin, path, None)?).await.ok()?;
+    serde_json::from_slice(&body).ok()
+}
+
 /// Like [`get_json_limited`], and saves the answer (#1380): while titan.tf
 /// can't be reached the last one is answered again.
 pub async fn get_kept<T: DeserializeOwned>(state: &AppState, path: &str, max_bytes: u64, keep: Keep) -> AppResult<Kept<T>> {

@@ -4,7 +4,7 @@
 // Server-side consumables still run from TitanAPI_OnEventResult (`applied`, or
 // a `duplicate` this plugin was still waiting for). When an effect cannot be
 // delivered the plugin emits `store.consume.undelivered` after the consume
-// (refunded once by the server, within 120 s).
+// (refunded once by the server, within 24 h).
 
 /** Run the in-game effect of consume `eventId`. False = not delivered (refund). */
 static bool Results_ApplyEffect(int client, const ConsumePending pending, const char[] eventId)
@@ -30,7 +30,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_Reanimate"))
 	{
-		return Reanimate_Apply(client, pending.target, pending.quality);
+		return Reanimate_Apply(client, pending.target, pending.quality, eventId);
 	}
 	if (Aoe_IndexOf(fn) != -1)
 	{
@@ -50,11 +50,11 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_TheDesigner"))
 	{
-		return Player_Designer(client);
+		return Designer_Apply(client, eventId); // refunded later when no line comes
 	}
 	if (StrEqual(fn, "Item_SpaceWarp"))
 	{
-		return Player_SpaceWarp(client);
+		return Player_SpaceWarp(client, eventId); // refunded later when a Slender round stops it
 	}
 	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, ARMAGEDDON_FUNCTION))
 	{
@@ -70,7 +70,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_MonoculusEgg"))
 	{
-		return World_MonoculusEgg(client);
+		return World_MonoculusEgg(client, eventId); // refunded later when he cannot come
 	}
 	if (StrEqual(fn, "Item_SkeletonHordeEgg"))
 	{
@@ -303,6 +303,10 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 			{
 				LogMessage("store.consume of %s by %L refused after its effect ran: %s", pending.func, client, code);
 				Results_ShowFailure(client, status, code, pending.name, pending.func);
+			}
+			else if (result != null)
+			{
+				FailChance_Fizzled(client, result, pending); // asked back on a map change, but it failed: they are told
 			}
 			return;
 		}

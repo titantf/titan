@@ -28,6 +28,12 @@ export const display = (size: number, lineHeight: number) =>
 		lineHeight,
 	}) as const;
 
+/**
+ * Room under the last line, in font sizes. The box cuts what leaves it, and
+ * with these tight lines a "g" hangs up to 0.05 out of it, a "Ç" 0.13.
+ */
+const HANGS = 0.15;
+
 /** A name or title in Mona Sans at its size step, clamped to its lines. */
 export function Heading({
 	color = COLORS.foreground,
@@ -42,6 +48,7 @@ export function Heading({
 	text: string;
 	width: number;
 }) {
+	const room = Math.ceil(step.size * HANGS);
 	return (
 		<div
 			style={{
@@ -49,7 +56,10 @@ export function Heading({
 				color,
 				display: "block",
 				lineClamp: step.lines,
+				// Taken back below, so nothing under the title moves.
+				marginBottom: -room,
 				overflow: "hidden",
+				paddingBottom: room,
 				width,
 				wordBreak: "break-word",
 			}}

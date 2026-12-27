@@ -127,7 +127,7 @@ export const emailMonthlyRecap = defineJob({
 /**
  * News: an update staff ticked email for, once its date comes, for every
  * player who turned news mail on. A run that stops halfway goes on in the next
- * one; nobody gets it twice.
+ * one (`untilLimit`); nobody gets it twice.
  */
 export const emailNews = defineJob({
 	name: "email-news",
@@ -140,6 +140,7 @@ export const emailNews = defineJob({
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 10 * 60_000,
+	untilLimit: true,
 });
 
 export const emailJobs: Job[] = [

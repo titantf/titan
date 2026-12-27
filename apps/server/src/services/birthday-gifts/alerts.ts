@@ -11,6 +11,7 @@ import { isSettledFriendship } from "@hype/contracts/friends";
 import { BirthdayAlertModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import {
 	BIRTHDAY_PROJECTION,
 	birthdayCandidates,
@@ -132,9 +133,14 @@ async function celebrate(
 				{ now }
 			);
 		}
-	} catch {
+	} catch (error) {
 		// Nothing of this birthday is lost: the next run tries again.
 		result.failed += 1;
+		logEvent(
+			"warn",
+			{ action: "birthday.alert_failed", userId: String(profile.userId) },
+			error
+		);
 	}
 }
 

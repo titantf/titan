@@ -410,7 +410,7 @@ static void NewYear_StartTest(int client, int zone, int lead, const char[] kind)
 	NY_ZoneLabel(zone, label, sizeof(label));
 	NY_Places(zone, places, sizeof(places));
 	Sky_Describe(where, sizeof(where));
-	LogMessage("New Year: %s countdown started by %L: %s (%s), midnight in %d s; %s", kind, client, label, places, lead, where);
+	LogAction(client, -1, "\"%L\" started the New Year %s: %s (%s), midnight in %d s; %s", client, kind, label, places, lead, where);
 	Seasonal_Reply(client, "New Year %s for %s: midnight in %d s, then the fireworks (sm_newyear stop ends it).", kind, label, lead);
 }
 
@@ -459,7 +459,7 @@ public Action Command_NewYear(int client, int args)
 		{
 			s_iEndedAt = test ? s_iEndedAt : s_iStageAt; // a real one does not come back
 			NewYear_Halt("stopped by an admin");
-			LogMessage("New Year: %s stopped by %L", test ? "test countdown" : "countdown", client);
+			LogAction(client, -1, "\"%L\" stopped the New Year %s", client, test ? "test" : "countdown and show");
 		}
 		Seasonal_Reply(client, running ? "New Year countdown and show stopped." : "No New Year countdown or show is running.");
 		return Plugin_Handled;

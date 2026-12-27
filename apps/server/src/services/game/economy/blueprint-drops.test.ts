@@ -7,6 +7,7 @@ import type { LootResult } from "@hype/game-contract";
 
 import { ensureWeaponKitItems } from "../../inventory/weapon-kit-items";
 import type { EventCtx } from "../core/registry";
+import type { Reward } from "../core/rewards";
 import { dropMissionBlueprints, rollBlueprint } from "./blueprint-drops";
 import {
 	A,
@@ -23,15 +24,29 @@ setupEconomyTests();
 
 const session = undefined as unknown as EventCtx["session"];
 
-/** A context that only notes what was granted. */
-function noting() {
+/** A context that only notes what was granted, for an event that took `lateMs` to arrive. */
+function noting(lateMs = 0) {
 	const grants: { reason: string; userId: string }[] = [];
-	const grant = (userId: unknown, _: unknown, opts: { reason: string }) => {
+	const found: unknown[] = [];
+	const grant = (
+		userId: unknown,
+		rewards: Reward[],
+		opts: { reason: string }
+	) => {
 		grants.push({ reason: opts.reason, userId: String(userId) });
+		found.push(
+			...rewards.map((reward) => (reward.kind === "item" ? reward.found : null))
+		);
 		return Promise.resolve({});
 	};
-	const ctx = { rewards: { grant }, session } as unknown as EventCtx;
-	return { ctx, grants };
+	const receivedAt = new Date();
+	const ctx = {
+		occurredAt: new Date(receivedAt.getTime() - lateMs),
+		receivedAt,
+		rewards: { grant },
+		session,
+	} as unknown as EventCtx;
+	return { ctx, found, grants };
 }
 
 describe("blueprint drops", () => {
@@ -66,6 +81,21 @@ describe("blueprint drops", () => {
 			{ reason: "loot:mission", userId: String((await profileOf(B))?.userId) },
 		]);
 		expect(await dropMissionBlueprints(ctx, [], 1)).toEqual([]);
+	});
+
+	test("the website tells of one the game is too late to tell of", async () => {
+		await ensureWeaponKitItems();
+		const sim = await simServer();
+		await joined(sim, A);
+		for (const [lateMs, untold] of [
+			[5000, false],
+			[5 * 60_000, true],
+		] as const) {
+			const { ctx, found } = noting(lateMs);
+			// biome-ignore lint/performance/noAwaitInLoops: one case after the other
+			await dropMissionBlueprints(ctx, [A], 1);
+			expect(found).toEqual([{ method: "drop", untold }]);
+		}
 	});
 
 	test("the play timer tells the plugin of every item it gave", async () => {

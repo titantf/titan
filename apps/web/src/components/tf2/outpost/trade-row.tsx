@@ -237,6 +237,7 @@ export function TradeRow({
 						"inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
 						talking && "text-foreground"
 					)}
+					data-tap=""
 					onClick={() => setTalking(!talking)}
 					type="button"
 				>

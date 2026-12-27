@@ -18,6 +18,7 @@ import {
 	mongoose,
 	PlayerQuestModel,
 	QuestModel,
+	UserChallengeModel,
 } from "@hype/db";
 import { type LawFilter, LawFilterSchema } from "@hype/game-contract";
 
@@ -27,8 +28,15 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { isPausedRule } from "../game/challenges-contracts/game-fit";
-import { CONTRACT_FIT_MIGRATION_ID, fitContractsOnce } from "./contract-fit";
-import { CONTRACT_FITS } from "./contract-fit-data";
+import {
+	CONTRACT_FIT_MIGRATION_ID,
+	fitContractsOnce,
+	RETIRED_MODES_MIGRATION_ID,
+} from "./contract-fit";
+import {
+	CONTRACT_FITS,
+	CONTRACT_FITS_RETIRED_MODES,
+} from "./contract-fit-data";
 
 setDefaultTimeout(60_000);
 
@@ -36,6 +44,7 @@ const NOW = new Date("2026-12-24T00:00:00Z");
 const ALPHAS = "6b17f60bc0fdef37b6a6e81a";
 const PINS = "6b17f60bc0fdef37b6a6e7be";
 const KILL = "6b17c131c0fdef37b62bb079";
+const DEFLECT = "6b17f60bc0fdef37b6a6e855";
 const TRANSPORT = "6b17f60bc0fdef37b6a6e81c";
 const REVIVES = "6b2bb3a14b723e50d38859ca";
 const CREDITS_MISSION = "6b183145c0fdef37b6008bff";
@@ -74,7 +83,9 @@ const challenge = (
 
 describe("contracts whose rule did not fit", () => {
 	test("each is in the list once", () => {
-		const ids = CONTRACT_FITS.map((fit) => fit.id);
+		const ids = [...CONTRACT_FITS, ...CONTRACT_FITS_RETIRED_MODES].map(
+			(fit) => fit.id
+		);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
@@ -123,6 +134,45 @@ describe("contracts whose rule did not fit", () => {
 			new mongoose.Types.ObjectId(COLLECT_ITEM)
 		);
 		expect(step?.filter.maps.any[0].pattern).toBe("cp_orange_transport");
+	});
+
+	test("a step of a mode no server runs moves to one, also after the first list (#2910)", async () => {
+		await fitContractsOnce(NOW);
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: RETIRED_MODES_MIGRATION_ID });
+		const user = id();
+		await ChallengeModel.create({
+			_id: DEFLECT,
+			filter: {
+				gamemodes: { any: ["*uberupgrades"] },
+				self: { teams: ["red"] },
+				v: 1,
+			},
+			lawModuleId: id(),
+			name: "Deflect Projectiles in MvM Uberupgrades",
+			points: 30,
+			setId: id(),
+		});
+		await UserChallengeModel.create({
+			challengeId: DEFLECT,
+			progress: 12,
+			setId: id(),
+			steamId: "1",
+			userId: user,
+		});
+		const result = await fitContractsOnce(NOW);
+		expect(result?.changed.map((row) => row.id)).toEqual([DEFLECT]);
+		expect(await ChallengeModel.findById(DEFLECT).lean()).toMatchObject({
+			filter: { gamemodes: { any: ["*mvm*"] }, self: { teams: ["red"] } },
+			name: "Deflect Projectiles in MvM",
+			points: 30,
+		});
+		expect(await UserChallengeModel.findOne().lean()).toMatchObject({
+			progress: 12,
+			userId: user,
+		});
+		expect(await fitContractsOnce(NOW)).toBeNull();
 	});
 
 	test("a contract on the way changes too, and keeps its progress", async () => {

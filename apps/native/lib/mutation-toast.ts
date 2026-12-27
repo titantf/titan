@@ -1,5 +1,6 @@
 // Copy of the toast shown when a mutation fails. Platform-free (bun-tested).
 import { isTransient } from "./cache";
+import { isAlreadyDone } from "./mutations";
 import { ApiError, RequestTimeoutError } from "./request";
 
 export interface MutationErrorCopy {
@@ -30,6 +31,11 @@ function transientCopy(label: string, description: string): MutationErrorCopy {
  * when no answer came back.
  */
 export function mutationErrorCopy(error: unknown): MutationErrorCopy {
+	if (isAlreadyDone(error)) {
+		const label = "This already went through";
+		const description = "It counted once. Pull down to see the result.";
+		return { announcement: `${label}. ${description}`, description, label };
+	}
 	if (error instanceof ApiError) {
 		if (error.code === "OUTCOME_UNKNOWN" || error.code === "IN_PROGRESS") {
 			return transientCopy(

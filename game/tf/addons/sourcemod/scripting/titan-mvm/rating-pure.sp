@@ -135,3 +135,14 @@ bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] o
 	}
 	return out[0] != '\0';
 }
+
+/** `percent` of the mission XP for `won` of `total` waves, at least 1. */
+int Rating_JumpShare(int percent, int won, int total)
+{
+	if (won >= total)
+	{
+		return percent;
+	}
+	int share = percent * won / total;
+	return share < 1 ? 1 : share;
+}

@@ -88,12 +88,15 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"gallery_submit_bans",
 	"trade_bans",
 	"shadow_bans",
+	// What the anti-cheat saw; goes by itself after a year.
+	"anticheat_detections",
 	// Append-only item histories; their hooks refuse deletes.
 	"item_changes",
 	"item_history",
 	// Staff logs.
 	"rcon_commands",
 	"server_logs",
+	"server_messages",
 	// Kept under the support retention rules (services/retention).
 	"application_messages",
 	"application_threads",
@@ -146,6 +149,9 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	// Both sides of a paid job keep their record of it (#1758).
 	"hire_jobs",
 	"jackpot_items",
+	// The whole server fought a Legend: its health bar, top 10 and final blow stay
+	// when the player it was made after leaves.
+	"legends_bosses",
 	// The other player keeps the table they traded at (90 days, #535).
 	"live_trades",
 	// The other side of a sale keeps who bid what, without the name.
@@ -188,6 +194,8 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_moves",
 	// Staff only (#261): it stops working when the player reads it.
 	"shadow_bans",
+	// Staff only (#2911): it tells a cheater what gave them away.
+	"anticheat_detections",
 	// Live updates of chats, gone after a minute (#1964).
 	"group_chat_signals",
 	"idempotency_records",

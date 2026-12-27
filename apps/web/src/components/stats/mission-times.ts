@@ -27,10 +27,6 @@ const LEADING_ZERO = /^0/;
 /** The MvM records page (#1443). */
 export const MISSION_TIMES_PATH = MISSIONS_PATH;
 
-/** The missions of a map with their records; `!times` in the game opens it. */
-export const missionMapHref = (map: string): Route =>
-	listHref(MISSION_TIMES_PATH, { map: map.toLowerCase() }) as Route;
-
 /** What a mission's records are narrowed to. */
 export interface MissionChoice {
 	/** Runs with the extended upgrades. */

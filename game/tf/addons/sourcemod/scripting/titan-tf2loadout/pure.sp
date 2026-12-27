@@ -408,6 +408,30 @@ bool Tf2L_GivesIn(Tf2Slot slot, PvpOff off)
 	return off == PvpOff_None || slot == Tf2Slot_Cosmetic || slot == Tf2Slot_Taunt;
 }
 
+/** A weapon of the loadout that stays off for this reason (#2656). */
+bool Tf2L_IsRefused(Tf2Slot slot, PvpOff off)
+{
+	return slot != Tf2Slot_None && Tf2L_IsWeapon(slot) && !Tf2L_GivesIn(slot, off);
+}
+
+/** What the chat says about it, "" when nothing is off. */
+void Tf2L_RefusedText(PvpOff off, char[] text, int maxlen)
+{
+	text[0] = '\0';
+	if (off == PvpOff_None)
+	{
+		return;
+	}
+	char reason[64];
+	Pvp_Reason(off, reason, sizeof(reason));
+	if (Tf2L_GivesIn(Tf2Slot_Melee, off))
+	{
+		FormatEx(text, maxlen, "A TF2 loadout gives no primary or secondary weapon here: %s.", reason);
+		return;
+	}
+	FormatEx(text, maxlen, "You get the hats and taunts of a TF2 loadout here, not its weapons: %s.", reason);
+}
+
 /** The particle system of the unusual taunt effect `id`. False: not a taunt effect we know. */
 bool Tf2L_TauntEffect(int id, char[] effect, int maxlen)
 {

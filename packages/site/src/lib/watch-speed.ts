@@ -1,5 +1,6 @@
 // The "Auto" of low performance mode, in the browser: what this device is and
 // how fast its page draws. What counts as slow is in slow-device.ts.
+import { rendererName } from "./renderer-name";
 import { type Device, isWeakDevice, verdictOf } from "./slow-device";
 import { deviceJudged } from "./when-judged";
 import { whenUsable } from "./when-usable";
@@ -14,19 +15,6 @@ const ASLEEP_MS = 1000;
 interface DeviceHints extends Navigator {
 	connection?: { saveData?: boolean };
 	deviceMemory?: number;
-}
-
-/** What draws 3D here: null without any 3D, "" when the browser won't say. */
-function rendererName(): string | null {
-	const canvas = document.createElement("canvas");
-	const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-	if (!gl) {
-		return null;
-	}
-	const info = gl.getExtension("WEBGL_debug_renderer_info");
-	const name = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
-	gl.getExtension("WEBGL_lose_context")?.loseContext();
-	return String(name ?? "");
 }
 
 let fast: boolean | null = null;
@@ -47,12 +35,12 @@ export function drawsFast(): boolean {
 	return fast;
 }
 
-function readDevice(): Device {
+function readDevice(renderer: Device["renderer"]): Device {
 	const hints: DeviceHints = navigator;
 	return {
 		cores: hints.hardwareConcurrency,
 		memory: hints.deviceMemory,
-		renderer: rendererName(),
+		renderer,
 		saveData: hints.connection?.saveData === true,
 	};
 }
@@ -110,16 +98,21 @@ export function watchSpeed(onSlow: () => void): () => void {
 	timer = window.setTimeout(() => {
 		look().catch(() => undefined);
 	}, FIRST_LOOK_MS);
-	const forget = whenUsable(() => {
+	const judge = (weak: boolean) => {
 		if (stopped) {
 			return;
 		}
-		if (isWeakDevice(readDevice())) {
+		if (weak) {
 			stopped = true;
 			window.clearTimeout(timer);
 			onSlow();
 		}
 		deviceJudged();
+	};
+	const forget = whenUsable(async () => {
+		// What the browser says at once is enough for most weak devices.
+		const weak = isWeakDevice(readDevice(""));
+		judge(weak || isWeakDevice(readDevice(await rendererName())));
 	});
 
 	return () => {

@@ -1,7 +1,8 @@
 // Titan+ only, dated and limited shop items (#1811). Every sale runs through
 // executePurchase (./purchase), which calls takeSaleRules inside the money
 // transaction, so no way to buy goes past the rules: single buys, the cart,
-// gifts, bundles, gem items, the in-game shop and the Supply Store.
+// gifts, bundles, gem items, the in-game shop and the Supply Store. The looks
+// bought in the Loadout come here through ./look-sale-rules.
 import { StoreItemModel } from "@hype/db";
 
 import { isPlusActive } from "../core/badges";
@@ -9,7 +10,7 @@ import { CommerceError } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
 import { assertOnSale } from "./sale-window";
 import type { ClientSession, ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId } from "./users";
+import { getProfileByUserId } from "./users";
 
 type Lines = readonly { item: { _id: ObjectId } }[];
 
@@ -62,7 +63,7 @@ async function takeCopies(
  * copies. The buyer needs Titan+, not the player who gets a gift.
  */
 export async function takeSaleRules(
-	buyer: Pick<CommerceProfile, "userId">,
+	buyer: { userId: ObjectId | string },
 	lines: Lines,
 	session: ClientSession
 ): Promise<void> {

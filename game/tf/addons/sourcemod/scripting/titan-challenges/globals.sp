@@ -81,7 +81,7 @@ StringMap g_hCatalogDesc;
 
 void Globals_Init()
 {
-	g_cvWebUrl = CreateConVar("titan_challenges_web_url", "https://titan.tf/challenges", "Website challenges page opened by the [Web UI] menu item.");
+	g_cvWebUrl = CreateConVar("titan_challenges_web_url", "https://titan.tf/contracts/campaign", "Website challenges page opened by the [Web UI] menu item.");
 	AutoExecConfig(true, "titan-challenges");
 	g_hCatalogName = new StringMap();
 	g_hCatalogDesc = new StringMap();
@@ -192,7 +192,10 @@ int Challenges_Current(int client, ChallengeSlot slot)
 	return current > slot.goal ? slot.goal : current;
 }
 
-/** "\nOpens in 9h" or "\nEnds in 2d", empty for a contract that is always open. */
+/**
+ * "\nOpens in 9h", "\nEnds in 2d" or "\nEnded" (the list stays until the next
+ * read), empty for a contract that is always open.
+ */
 void Challenges_TimeLine(const ChallengeSlot slot, char[] out, int maxlen)
 {
 	char time[32];
@@ -203,10 +206,14 @@ void Challenges_TimeLine(const ChallengeSlot slot, char[] out, int maxlen)
 		Objective_TimeToString(slot.opensAt - now, time, sizeof(time));
 		FormatEx(out, maxlen, "\nOpens in %s", time);
 	}
-	else if (slot.expiresAt > 0)
+	else if (slot.expiresAt > now)
 	{
 		Objective_TimeToString(slot.expiresAt - now, time, sizeof(time));
 		FormatEx(out, maxlen, "\nEnds in %s", time);
+	}
+	else if (slot.expiresAt > 0)
+	{
+		strcopy(out, maxlen, "\nEnded");
 	}
 }
 

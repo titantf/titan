@@ -23,6 +23,19 @@ const PATH = "/api/core/player-settings";
 export const PLAYER_SETTINGS_KEY = ["core", "player-settings"] as const;
 const SAVE_KEY = [...PLAYER_SETTINGS_KEY, "save"] as const;
 
+/**
+ * Chests and eggs that open by themselves (#2281) ask the 18+ question first.
+ * Its code loads only then: every page of the site has this file in it.
+ */
+async function savePatch(patch: PlayerSettingsPatch) {
+	const save = () => api.patch<PlayerSettingsResponse>(PATH, patch);
+	if (!(patch.autoOpenChests || patch.autoHatchEggs)) {
+		return save();
+	}
+	const { withAdultCheck } = await import("@/components/age/adult-check");
+	return withAdultCheck(save, "arcade");
+}
+
 /** The account's settings with the changes still being saved on top. */
 export function withPending(
 	data: PlayerSettingsResponse,
@@ -66,11 +79,13 @@ export function usePlayerSettings({ enabled = true, onFocus = false } = {}) {
 export function useSavePlayerSettings() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (patch: PlayerSettingsPatch) =>
-			api.patch<PlayerSettingsResponse>(PATH, patch),
+		mutationFn: savePatch,
 		mutationKey: SAVE_KEY,
 		onError: (error) => {
-			toast.error(errorMessage(error));
+			// The player closed the 18+ question: that needs no message.
+			if (error.name !== "AdultGateClosed") {
+				toast.error(errorMessage(error));
+			}
 			// Perhaps Titan+ or a role ended: show what is locked now.
 			queryClient.invalidateQueries({ queryKey: PLAYER_SETTINGS_KEY });
 		},

@@ -47,11 +47,12 @@
 	}
 
 	/* -------------------------------- cards ------------------------------- */
-	/* A card in a card stays as it is. */
+	/* A card in a card stays as it is. The outer one is asked for by its class
+	 * alone: a part of the class there costs on every page (#2814). */
 	&[data-theme-parts~="cards"]
 		.theme-sheet
 		:is([data-slot="card"], .bg-card[class*="rounded"]):not(
-			:is([data-slot="card"], .bg-card[class*="rounded"]) *
+			:is([data-slot="card"], .bg-card) *
 		) {
 		background:
 			var(--cards-art, none),
@@ -327,7 +328,7 @@
 		&[data-theme-parts*="card-"]
 			.theme-sheet
 			:is([data-slot="card"], .bg-card[class*="rounded"]):not(
-				:is([data-slot="card"], .bg-card[class*="rounded"]) *
+				:is([data-slot="card"], .bg-card) *
 			) {
 			transition:
 				transform 0.25s,
@@ -359,7 +360,7 @@
 		&[data-theme-parts~="card-shine"]
 			.theme-sheet
 			:is([data-slot="card"], .bg-card[class*="rounded"]):not(
-				:is([data-slot="card"], .bg-card[class*="rounded"]) *
+				:is([data-slot="card"], .bg-card) *
 			):hover {
 			background-image: var(--sheen), var(--cards-art, none);
 			animation: theme-shine 0.9s ease-out;

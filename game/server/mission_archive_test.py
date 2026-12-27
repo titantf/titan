@@ -39,6 +39,18 @@ class ArchiveTest(unittest.TestCase):
                 self.assertEqual(lines[2], "old_icon_giant")
                 self.assertEqual(lines[3], "M models/a/b.mdl // c\\d.mdl")
 
+    def test_a_row_for_one_line(self):
+        with tempfile.TemporaryDirectory() as top:
+            table = os.path.join(top, "fixes.txt")
+            with open(table, "w", encoding="utf-8") as f:
+                f.write("mvm_a:2\tWaitForAllDead w2\t-\n")
+            fixes = mission_archive.load(table)["mvm_a"]
+        wait = "\tWaitForAllDead\tw2\r"
+        fixed = mission_archive.fix("\n".join([wait] * 3), fixes).split("\n")
+        self.assertEqual([fixed[0], fixed[2]], [wait, wait])
+        self.assertTrue(fixed[1].startswith("//") and fixed[1].endswith("\r"))
+        self.assertEqual(mission_archive.fix("\n".join(fixed), fixes), "\n".join(fixed))
+
     def test_item_names(self):
         items = {"milkman": "The Milkman", "minigun": "TF_WEAPON_MINIGUN"}
         text = '\tItem "MilkMan" // Item "Milkman"\r\n\t"ItemName"\tMinigun\r\nName "Milkman"\r\nItem "The Milkman"\r\n'

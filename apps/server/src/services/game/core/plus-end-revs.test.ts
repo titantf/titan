@@ -1,5 +1,5 @@
 // A Titan+ that ends by the clock (#366, plus-end-revs.ts): players in game get
-// a `loadout` rev bump when it ends, nobody else does.
+// a `loadout` and a `cosmetics` rev bump when it ends, nobody else does.
 //
 // Run: bun test src/services/game/core/plus-end-revs.test.ts
 import { beforeAll, expect, test } from "bun:test";
@@ -40,18 +40,18 @@ async function player(plusUntil: Date | undefined, inGame = true) {
 	return steamId;
 }
 
-const loadoutRev = async (steamId: string) =>
+const revsOf = async (steamId: string) =>
 	(
 		await GamePlayerRevModel.findOne({ steamId }).lean<{
 			revs?: Record<string, string>;
 		}>()
-	)?.revs?.loadout;
+	)?.revs;
 
 beforeAll(async () => {
 	await setupGameTests(["GamePresence", "GamePlayerRev", "Profile"]);
 }, 120_000);
 
-test("bumps the loadout of players in game whose Titan+ just ended, only theirs", async () => {
+test("bumps the loadout and looks of players in game whose Titan+ just ended, only theirs", async () => {
 	const ended = await player(minutes(-3));
 	const others = [
 		await player(minutes(-3), false),
@@ -60,9 +60,11 @@ test("bumps the loadout of players in game whose Titan+ just ended, only theirs"
 		await player(undefined),
 	];
 	expect(await bumpPlusEnds(NOW)).toBe(1);
-	expect(await loadoutRev(ended)).toBe(revFromDate(NOW));
-	for (const rev of await Promise.all(others.map(loadoutRev))) {
-		expect(rev).toBeUndefined();
+	const rev = revFromDate(NOW);
+	expect(await revsOf(ended)).toMatchObject({ cosmetics: rev, loadout: rev });
+	for (const revs of await Promise.all(others.map(revsOf))) {
+		expect(revs?.cosmetics).toBeUndefined();
+		expect(revs?.loadout).toBeUndefined();
 	}
 	// One missed run loses nobody, and after that it is over.
 	const later = (periods: number) =>

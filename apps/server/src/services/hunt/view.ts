@@ -7,13 +7,17 @@ import {
 	HUNT_TITLE_TEXT,
 	type HuntAnswer,
 	type HuntCardView,
+	type HuntHolder,
 	type HuntMine,
 	type HuntNow,
 	type HuntView,
 } from "@hype/contracts/hunt";
+import type { PlayerRef } from "@hype/contracts/stats";
 import { HuntModel } from "@hype/db";
 
 import { cluesOf } from "./clues";
+import { type CardCopy, findCopies } from "./copy";
+import { rankedHands } from "./hands";
 import {
 	cardsOf,
 	type HuntCardDoc,
@@ -25,21 +29,42 @@ import {
 	nextCard,
 	runningHunt,
 	winnerCardsOf,
-	winnerOf,
 } from "./hunts";
+import { huntPeople } from "./players";
 import { huntSettings, nextHunt, returnDaysOf } from "./settings";
 import { leavesOf } from "./watch";
 
-function cardView(card: HuntCardDoc): HuntCardView {
+type People = Map<string, PlayerRef>;
+
+const personOf = (
+	people: People,
+	userId: Id | null | undefined
+): PlayerRef | null => people.get(String(userId)) ?? null;
+
+function holderView(copy: CardCopy | null, people: People): HuntHolder | null {
+	const player = personOf(people, copy?.userId);
+	return copy && player
+		? {
+				auctionId:
+					copy.place === "auction" && copy.refId ? String(copy.refId) : null,
+				place: copy.place,
+				player,
+			}
+		: null;
+}
+
+function cardView(
+	card: HuntCardDoc,
+	copy: CardCopy | null,
+	people: People
+): HuntCardView {
 	const look = HUNT_CARDS[card.card - 1];
 	return {
 		card: card.card,
 		foundAt: iso(card.foundAt),
-		foundBy:
-			card.foundBy && card.foundSteamId
-				? { name: card.foundName ?? "", steamId: card.foundSteamId }
-				: null,
+		foundBy: personOf(people, card.foundBy),
 		foundMap: card.foundMap ?? null,
+		holder: holderView(copy, people),
 		image: look?.image ?? "",
 		itemId: String(card.itemId),
 		name: look?.name ?? "Card",
@@ -100,8 +125,22 @@ async function huntView(hunt: HuntDoc, now: Date): Promise<HuntView> {
 		cardsOf(hunt._id),
 		itemsById([hunt.prizeItemId]),
 	]);
+	const running = hunt.state === "running";
+	const copies = await findCopies(cards);
+	const hands = running ? await rankedHands(cards, copies, now) : [];
+	const people = await huntPeople([
+		...cards.flatMap(({ foundBy, foundName, foundSteamId }) =>
+			foundBy
+				? [{ name: foundName, steamId: foundSteamId, userId: foundBy }]
+				: []
+		),
+		...copies.filter((copy) => copy !== null),
+		...(hunt.winner ? [hunt.winner] : []),
+	]);
 	return {
-		cards: cards.map(cardView),
+		cards: cards.map((card, index) =>
+			cardView(card, copies[index] ?? null, people)
+		),
 		endedAt: iso(hunt.endedAt),
 		endsAt: iso(hunt.endsAt),
 		found: cards.filter((card) => card.foundBy).length,
@@ -110,12 +149,16 @@ async function huntView(hunt: HuntDoc, now: Date): Promise<HuntView> {
 		now: huntNow(hunt, cards, now),
 		number: hunt.number,
 		prize: prizes.get(String(hunt.prizeItemId)) ?? null,
+		standings: hands.flatMap(({ cards: held, userId }) => {
+			const player = personOf(people, userId);
+			return player ? [{ cards: held, player }] : [];
+		}),
 		startedAt: iso(hunt.startedAt),
 		state:
 			hunt.state === "won" || hunt.state === "over" ? hunt.state : "running",
 		theme: hunt.theme,
 		title: HUNT_TITLE_TEXT,
-		winner: winnerOf(hunt),
+		winner: personOf(people, hunt.winner?.userId),
 		winnerCards: winnerCardsOf(hunt),
 	};
 }

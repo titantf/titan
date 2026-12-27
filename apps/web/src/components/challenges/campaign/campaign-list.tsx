@@ -159,7 +159,7 @@ interface EntryProps extends Omit<ListProps, "flat" | "groups"> {
 	set: HubSet;
 }
 
-/** One campaign of the wide list: a 64 px row. */
+/** One campaign of the wide list: a 64 px row, higher when its name is long. */
 function CampaignRow({
 	category,
 	newIds,
@@ -180,7 +180,7 @@ function CampaignRow({
 			<button
 				aria-current={active ? "true" : undefined}
 				className={cn(
-					"relative flex h-16 w-full items-center gap-3 rounded-lg px-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+					"relative flex min-h-16 w-full items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
 					active
 						? "bg-tint-strong before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
 						: "hover:bg-tint"
@@ -199,7 +199,7 @@ function CampaignRow({
 					<span className="flex items-baseline gap-2">
 						<span
 							className={cn(
-								"min-w-0 flex-1 truncate font-semibold text-sm",
+								"wrap-anywhere min-w-0 flex-1 font-semibold text-sm",
 								locked && "text-muted-foreground"
 							)}
 						>
@@ -258,9 +258,9 @@ export function CampaignList({ flat, groups, ...entry }: ListProps) {
 			) : (
 				groups.map((group) => (
 					<section className="space-y-1" key={group.category.id}>
-						<h3 className="px-2 font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+						<h2 className="px-2 font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
 							<Highlight text={group.category.name} words={entry.words} />
-						</h3>
+						</h2>
 						<ul className="space-y-0.5">{rows(group)}</ul>
 					</section>
 				))
@@ -269,7 +269,7 @@ export function CampaignList({ flat, groups, ...entry }: ListProps) {
 	);
 }
 
-/** One campaign of the phone strip: a 160 px card. */
+/** One campaign of the phone strip: a 160 px card, all as high as the highest. */
 function CampaignCard({
 	category,
 	newIds,
@@ -290,7 +290,7 @@ function CampaignCard({
 			<button
 				aria-current={active ? "true" : undefined}
 				className={cn(
-					"relative flex w-40 flex-col gap-1.5 rounded-lg p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+					"relative flex h-full w-40 flex-col gap-1.5 rounded-lg p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
 					active
 						? "bg-tint-strong before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
 						: "bg-tint"
@@ -312,7 +312,7 @@ function CampaignCard({
 					) : null}
 				</span>
 				<span className="flex items-baseline gap-2 px-0.5">
-					<span className="min-w-0 flex-1 truncate font-semibold text-sm">
+					<span className="wrap-anywhere min-w-0 flex-1 font-semibold text-sm">
 						<Highlight text={set.name} words={words} />
 					</span>
 					{newIds.has(set.id) ? <NewMark className="self-center" /> : null}
@@ -320,7 +320,7 @@ function CampaignCard({
 						{count(category, set, lane)}
 					</span>
 				</span>
-				<span className="block px-0.5 pb-0.5">
+				<span className="mt-auto block px-0.5 pb-0.5">
 					<RowLine
 						category={category}
 						mixed={mixed}
@@ -361,7 +361,7 @@ export function CampaignStrip({ flat, groups, ...entry }: ListProps) {
 	return (
 		<nav
 			aria-label="Campaigns"
-			className="page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-4 overflow-x-auto pb-2"
+			className="page-bleed relative -mt-1 flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-4 overflow-x-auto pt-1 pb-2"
 			ref={strip}
 		>
 			{flat ? (
@@ -372,9 +372,9 @@ export function CampaignStrip({ flat, groups, ...entry }: ListProps) {
 						className="flex shrink-0 flex-col gap-1.5"
 						key={group.category.id}
 					>
-						<h3 className="font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+						<h2 className="font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
 							{group.category.name}
-						</h3>
+						</h2>
 						<ul className="flex gap-2">{cards(group)}</ul>
 					</section>
 				))

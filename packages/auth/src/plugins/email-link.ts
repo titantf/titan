@@ -95,7 +95,7 @@ function noStore(ctx: GenericEndpointContext) {
 	ctx.setHeader("referrer-policy", "no-referrer");
 }
 
-const isBanned = (user: LinkUser) =>
+export const isBanned = (user: LinkUser) =>
 	user.banned === true &&
 	!(user.banExpires && new Date(user.banExpires).getTime() < Date.now());
 

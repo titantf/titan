@@ -32,6 +32,7 @@ function PresetActions({ preset }: { preset: ServerThemePreset }) {
 		<div className="flex flex-wrap gap-2">
 			<ConfirmButton
 				busy={everywhere.isPending}
+				className="pointer-coarse:h-11 max-sm:h-11"
 				confirmLabel="Use everywhere"
 				description="Every map of every game server gets it from now on. A map with its own saved theme keeps that one."
 				label={`Use ${title} on every server`}
@@ -42,6 +43,7 @@ function PresetActions({ preset }: { preset: ServerThemePreset }) {
 			</ConfirmButton>
 			<Button
 				aria-label={`Edit ${title}`}
+				className="pointer-coarse:h-11 max-sm:h-11"
 				nativeButton={false}
 				render={<Link href={presetHref(name)} />}
 				size="sm"
@@ -51,6 +53,7 @@ function PresetActions({ preset }: { preset: ServerThemePreset }) {
 			</Button>
 			<Button
 				aria-label={`Copy ${title}`}
+				className="pointer-coarse:h-11 max-sm:h-11"
 				nativeButton={false}
 				render={<Link href={copyPresetHref(name)} />}
 				size="sm"
@@ -60,6 +63,7 @@ function PresetActions({ preset }: { preset: ServerThemePreset }) {
 			</Button>
 			<ConfirmButton
 				busy={remove.isPending}
+				className="pointer-coarse:h-11 max-sm:h-11"
 				confirmLabel="Delete"
 				description="It goes away on every server. Maps that have it saved get their usual look back."
 				destructive

@@ -10,6 +10,8 @@ import {
 	formatShortDay,
 	joinLine,
 	onDay,
+	quarterRange,
+	weekStrip,
 	whenLines,
 } from "./utils";
 
@@ -82,5 +84,50 @@ describe("an event without sign-up", () => {
 		expect(joinLine(allDay, start + 3_600_000)).toBe(
 			"No sign-up needed. Join now."
 		);
+	});
+});
+
+describe("weekStrip", () => {
+	const text = (days: ReturnType<typeof weekStrip>) =>
+		days.map((d) => `${d.weekday} ${d.day}`);
+	const week = [
+		"Sat 26",
+		"Sun 27",
+		"Mon 28",
+		"Tue 29",
+		"Wed 30",
+		"Thu 31",
+		"Fri 1",
+	];
+
+	test("the first render shows the server's UTC days in every time zone", () => {
+		const early = new Date("2026-12-26T00:00:00.000Z");
+		const late = new Date("2026-12-26T23:59:59.000Z");
+		expect(text(weekStrip(early, true))).toEqual(week);
+		expect(text(weekStrip(late, true))).toEqual(week);
+	});
+
+	test("after that it shows the viewer's own days", () => {
+		expect(text(weekStrip(midnight(26)))).toEqual(week);
+		expect(text(weekStrip(new Date(2026, 11, 26, 23, 59)))).toEqual(week);
+	});
+});
+
+describe("quarterRange", () => {
+	const december = new Date(2026, 11, 26, 16);
+
+	test("a quarter that is over is the one of next year", () => {
+		expect(quarterRange("Q1", december)).toEqual({
+			from: new Date(2027, 0, 1),
+			to: new Date(2027, 2, 31, 23, 59, 59),
+		});
+		expect(quarterRange("Q3", december).from).toEqual(new Date(2027, 6, 1));
+	});
+
+	test("the running quarter and the ones to come are this year's", () => {
+		expect(quarterRange("Q4", december).from).toEqual(new Date(2026, 9, 1));
+		const newYear = new Date(2027, 0, 1);
+		expect(quarterRange("Q1", newYear).from).toEqual(newYear);
+		expect(quarterRange("Q4", newYear).from).toEqual(new Date(2027, 9, 1));
 	});
 });

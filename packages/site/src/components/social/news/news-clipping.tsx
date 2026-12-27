@@ -1,22 +1,15 @@
+import { opensNewTab } from "@hype/contracts/own-site";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import {
 	displayHost,
 	externalHref,
+	newsLinkProps,
 	storedPicture,
 	trimExcerpt,
 } from "./news-logic";
 import type { NewsItem } from "./types";
-
-/**
- * Every link to an outside item: a new tab that cannot reach back into the
- * site, no referrer, and no search credit for a link nobody on staff picked.
- */
-export const OUTSIDE_LINK = {
-	rel: "noopener noreferrer nofollow",
-	target: "_blank",
-} as const;
 
 /**
  * The item a bot brought in, as a clipping: headline, a short excerpt, the
@@ -37,6 +30,8 @@ export function NewsClipping({
 }) {
 	const host = displayHost(item.link);
 	const href = externalHref(item.link);
+	const LinkIcon =
+		href && !opensNewTab(href) ? ArrowRightIcon : ArrowUpRightIcon;
 	const picture = storedPicture(item.picture);
 	const excerpt = trimExcerpt(item.excerpt);
 	const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -76,11 +71,13 @@ export function NewsClipping({
 						aria-describedby={titleId}
 						className="news-clip-link inline-flex min-w-0 items-center gap-1 hover:underline"
 						href={href}
-						{...OUTSIDE_LINK}
+						{...newsLinkProps(href)}
 					>
-						<ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
+						<LinkIcon aria-hidden="true" className="size-4 shrink-0" />
 						<span className="truncate">Read on {host}</span>
-						<span className="sr-only"> (opens in a new tab)</span>
+						{opensNewTab(href) ? (
+							<span className="sr-only"> (opens in a new tab)</span>
+						) : null}
 					</a>
 				) : (
 					<span className="font-normal text-(--news-soft)">

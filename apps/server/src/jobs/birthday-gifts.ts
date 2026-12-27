@@ -13,6 +13,8 @@ import { defineJob, type Job } from "./types";
  */
 const birthdayAlerts = defineJob({
 	name: "birthday-alerts",
+	partFailed:
+		"Some friends of a player were not told about their birthday. It tries again every 15 minutes, until the birthday is over.",
 	async run(ctx) {
 		const result = await runBirthdayAlerts(ctx.startedAt, ctx.signal);
 		if (result.told > 0 || result.failed > 0) {
@@ -49,6 +51,8 @@ const returnOrphans = defineJob({
  */
 const titanGift = defineJob({
 	name: "birthday-titan-gift",
+	partFailed:
+		"Some players did not get their birthday voucher. It tries again every 15 minutes, until the birthday is over.",
 	async run(ctx) {
 		const result = await runTitanGifts(ctx.startedAt, ctx.signal);
 		if (result.given > 0 || result.failed > 0) {

@@ -15,10 +15,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
-import {
-	toastError,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -138,7 +135,7 @@ export function WeaponKitPicker<T extends KitAnswer>({
 }) {
 	const [search, setSearch] = useState("");
 	const [target, setTarget] = useState<WearingWeapon | null>(null);
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const attempt = useAttemptKey();
 	const weapons = useKitWeapons(kind, search);
 
@@ -163,7 +160,7 @@ export function WeaponKitPicker<T extends KitAnswer>({
 		onClose();
 		if (answer) {
 			onDone();
-			invalidate();
+			itemsGone(kit.id);
 		}
 	};
 

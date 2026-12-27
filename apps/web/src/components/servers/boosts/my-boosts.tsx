@@ -25,6 +25,7 @@ import { regionName } from "../utils";
 import {
 	BOOST_SERVER_PARAM,
 	BOOSTS_HREF,
+	boostServerLabel,
 	boostSlotState,
 	MY_BOOSTS_KEY,
 	PLACE_TEXT,
@@ -94,10 +95,9 @@ function PlaceButton({
 					aria-label="Server"
 					className="pointer-coarse:min-h-11 w-full"
 					onValueChange={setServerId}
-					options={servers.map(({ id, name, region }) => ({
-						// The place too: two servers can share a name.
-						label: `${name}, ${regionName(region)}`,
-						value: id,
+					options={servers.map((server) => ({
+						label: boostServerLabel(server, regionName(server.region)),
+						value: server.id,
 					}))}
 					placeholder="Pick a server"
 					value={serverId}

@@ -61,6 +61,8 @@ describe("rules", () => {
 		expect(idleLawCounts("play_time")).toBe(true);
 		expect(idleLawCounts("finish_job_guild")).toBe(true);
 		expect(idleLawCounts("newyear_show")).toBe(true);
+		expect(idleLawCounts("pet_play")).toBe(true);
+		expect(idleLawCounts("pet_feed")).toBe(true);
 		for (const code of ["kill", "win_round", "play_round", "xp", "damage"]) {
 			expect(idleLawCounts(code)).toBe(false);
 		}

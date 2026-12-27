@@ -459,7 +459,9 @@ describe("week rollover", () => {
 		const pool = await call("GET", `/${guild.tag}/contracts/pool`, officer);
 		expect(((await pool.json()) as { picksLeft: number }).picksLeft).toBe(3);
 
-		expect(await closeEndedGuildContractWeeks(now)).toBeGreaterThanOrEqual(1);
+		expect(
+			(await closeEndedGuildContractWeeks(now)).closed
+		).toBeGreaterThanOrEqual(1);
 		const members = (await GuildModel.findById(guild.id).lean())?.memberCount;
 		const goal = pickedGoal(members ?? 3);
 		const expected = countedPart(100, goal) + countedPart(50, goal);
@@ -484,7 +486,7 @@ describe("week rollover", () => {
 			await call("GET", `/${guild.tag}/contracts/last-week`, owner)
 		).json()) as WeekBody;
 		expect(again.contracts[0]?.progress).toBe(expected);
-		expect(await closeEndedGuildContractWeeks(now)).toBe(0);
+		expect((await closeEndedGuildContractWeeks(now)).closed).toBe(0);
 	});
 
 	test("last week with no picks is empty", async () => {

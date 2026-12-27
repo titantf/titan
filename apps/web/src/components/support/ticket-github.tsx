@@ -27,7 +27,7 @@ function statusText(g: TicketGithub, open: boolean): string {
 		return "GitHub filing is off on this server.";
 	}
 	if (!open) {
-		return "Not filed: the ticket is closed.";
+		return "Not filed: this case is closed.";
 	}
 	return g.error
 		? `Filing failed, tried again for about a day: ${g.error}`
@@ -90,6 +90,7 @@ export function TicketGithubPanel({
 					{state.skip ? null : (
 						<Button
 							busy={set.isPending}
+							className="pointer-coarse:h-11 max-sm:h-11"
 							onClick={() => set.mutate(false)}
 							size="sm"
 							variant="outline"
@@ -100,6 +101,7 @@ export function TicketGithubPanel({
 					{state.enabled ? (
 						<Button
 							busy={set.isPending}
+							className="pointer-coarse:h-11 max-sm:h-11"
 							onClick={() => set.mutate(true)}
 							size="sm"
 						>

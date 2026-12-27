@@ -161,7 +161,12 @@ export function AddApplicationButton() {
 	});
 	return (
 		<>
-			<Button onClick={() => setOpen(true)}>Add application</Button>
+			<Button
+				className="pointer-coarse:h-11 max-sm:h-11"
+				onClick={() => setOpen(true)}
+			>
+				Add application
+			</Button>
 			<EditorDialog
 				busy={create.isPending}
 				description="For a player who applied outside the website. Logged in the staff log."

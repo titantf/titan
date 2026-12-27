@@ -12,6 +12,7 @@
 // a rejoin. A buff is paid with TF2's own CTFPlayer::RemoveCurrency, which takes the cash and adds to that count:
 //   a full refund      gives back upgrades only, the buff stays paid
 //   a lost wave        puts the count back to the last won wave, so the buff's cash is back, and the buff is gone
+//   a jump to a wave   takes the count as it is, so the buff stays paid, and stays (#2711)
 //   a class change or a rejoin leaves the count alone
 //
 // Buffs end when the wave is won or lost, on a class change, when the mission starts over, and at the map's end.
@@ -151,6 +152,10 @@ public void Buffs_OnWaveWon(Event event, const char[] name, bool dontBroadcast)
 /** TF2 gives the cash back by itself: its count goes back to the last won wave. */
 public void Buffs_OnWaveLost(Event event, const char[] name, bool dontBroadcast)
 {
+	if (CashCarry_Jumping())
+	{
+		return;
+	}
 	Buffs_EndAll();
 	if (Mvm_CurrentWave() <= 1)
 	{
@@ -160,7 +165,10 @@ public void Buffs_OnWaveLost(Event event, const char[] name, bool dontBroadcast)
 
 public void Buffs_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
-	Buffs_NewRun();
+	if (!CashCarry_Jumping())
+	{
+		Buffs_NewRun();
+	}
 }
 
 /** From novus.sp, after the run was sent. */

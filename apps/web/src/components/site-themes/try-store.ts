@@ -6,6 +6,8 @@ import type { SiteThemeId } from "@hype/contracts/site-themes";
 import { useSyncExternalStore } from "react";
 
 import { showSiteTheme } from "@/hooks/use-look";
+import { loadSiteThemes } from "@/lib/load-site-themes";
+import { toast } from "@/lib/toast";
 
 export const TRY_MS = 60_000;
 
@@ -17,6 +19,8 @@ interface Trial {
 
 let trial: Trial | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The last press of a "Try it" button: an older one that loads late is over. */
+let lastAsked = 0;
 const listeners = new Set<() => void>();
 
 function set(next: Trial | null) {
@@ -32,9 +36,19 @@ function set(next: Trial | null) {
 export const stopTry = () => set(null);
 
 /** The page in `theme` for a minute; another one starts its own minute. */
-export function startTry(theme: SiteThemeId) {
-	set({ theme, until: Date.now() + TRY_MS });
-	timer = setTimeout(stopTry, TRY_MS);
+export async function startTry(theme: SiteThemeId) {
+	lastAsked += 1;
+	const asked = lastAsked;
+	try {
+		await loadSiteThemes();
+	} catch {
+		toast.error("The theme did not load. Try again.");
+		return;
+	}
+	if (asked === lastAsked) {
+		set({ theme, until: Date.now() + TRY_MS });
+		timer = setTimeout(stopTry, TRY_MS);
+	}
 }
 
 function subscribe(listener: () => void) {

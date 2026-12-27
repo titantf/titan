@@ -1,20 +1,19 @@
 // The time of a hunt is up (#2027): the player with the most cards wins, and
 // of two with as many the one who had that many first. A card counts the way
-// it does for the nine (./hunts.ts): in the inventory, not wrapped. When
+// it does for the nine (./hands.ts): in the inventory, not wrapped. When
 // nobody holds one, nobody wins and the prize is the first of the queue again.
 import {
 	HUNT_SETTINGS_KEY,
 	HuntModel,
 	HuntSettingsModel,
-	InventoryItemModel,
 	type mongoose,
 	ProfileModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
-import { bannedAmong } from "../core/bans";
-import { NOT_WRAPPED } from "../inventory/wrapped";
+import { findCopies } from "./copy";
+import { rankedHands } from "./hands";
 import {
 	cardsOf,
 	HUNT_ACTOR,
@@ -26,70 +25,19 @@ import { clearPlacements, type HuntWinner, winHunt } from "./win";
 
 type Session = mongoose.ClientSession;
 
-interface Hand extends HuntWinner {
-	/** When they got the last of these cards. */
-	since: number;
-}
-
-/** Who holds how many cards, the best hand first. */
-async function hands(
-	cards: readonly HuntCardDoc[],
-	session: Session
-): Promise<Hand[]> {
-	const found = cards.flatMap(({ serial, ...card }) =>
-		typeof serial === "number" ? [{ ...card, serial }] : []
-	);
-	const rows = await InventoryItemModel.find(
-		{
-			itemId: { $in: found.map((card) => card.itemId) },
-			serial: { $in: found.map((card) => card.serial) },
-			...NOT_WRAPPED,
-		},
-		{ itemId: 1, serial: 1, steamId: 1, userId: 1 },
-		{ session }
-	).lean<{ itemId: Id; serial: number; steamId?: string; userId: Id }[]>();
-	const byUser = new Map<string, Hand>();
-	for (const card of found) {
-		const row = rows.find(
-			(one) => one.serial === card.serial && one.itemId.equals(card.itemId)
-		);
-		if (!row) {
-			continue;
-		}
-		const { watch } = card;
-		const got = watch?.holder.equals(row.userId) ? watch.gotAt : card.foundAt;
-		const key = String(row.userId);
-		const hand = byUser.get(key) ?? {
-			cards: 0,
-			since: 0,
-			steamId: row.steamId ?? "",
-			userId: row.userId,
-		};
-		hand.cards += 1;
-		hand.since = Math.max(hand.since, got?.getTime() ?? 0);
-		byUser.set(key, hand);
-	}
-	return [...byUser.values()].sort(
-		(a, b) =>
-			b.cards - a.cards ||
-			a.since - b.since ||
-			String(a.userId).localeCompare(String(b.userId))
-	);
-}
-
 /** The best hand of somebody who is not banned. */
 async function bestHand(
 	cards: readonly HuntCardDoc[],
 	now: Date,
 	session: Session
 ): Promise<HuntWinner | null> {
-	const all = await hands(cards, session);
-	const banned = await bannedAmong(all, now, session);
-	const best = all.find((_, index) => !banned[index]);
+	const copies = await findCopies(cards, session);
+	const [best] = await rankedHands(cards, copies, now, session);
 	if (!best) {
 		return null;
 	}
-	const { cards: count, userId } = best;
+	const { cards: held, userId } = best;
+	const count = held.length;
 	if (best.steamId) {
 		return { cards: count, steamId: best.steamId, userId };
 	}

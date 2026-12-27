@@ -67,7 +67,7 @@ export const THEN_NOW: readonly ThenNowPair[] = [
 		href: "/stats",
 		id: "stats",
 		label: "Statistics",
-		note: "Community, server and player stats, refreshed every day at 00:10 UTC.",
+		note: "Community, server and player stats, refreshed every day at 00:14 UTC.",
 	},
 	{
 		href: "/plus",

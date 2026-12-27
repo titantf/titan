@@ -8,10 +8,11 @@
 //   website's global channel and the server's own channel both show them.
 // - `GET /chat/messages` is the server's listen call: global lines of OTHER
 //   servers and website lines posted into THIS server's channel (legacy
-//   filter `(global && ip != me) || (web && ip == me)`), with `{color}`
-//   markup and control bytes stripped (§9.6). A global game line also
-//   carries `styled`, the line as its server's chat drew it (colour codes
-//   only), so other servers print it like local chat (titantf/titan#813).
+//   filter `(global && ip != me) || (web && ip == me)`), on one line and
+//   without `{color}` markup and control bytes (§9.6, `writtenText`). A
+//   global game line also carries `styled`, the line as its server's chat
+//   drew it (colour codes only), so other servers print it like local chat
+//   (titantf/titan#813).
 //   It is answered from the live chat hub (services/chat/live) the moment a
 //   line commits; nothing polls the database while it waits.
 // - A public line offered with `crossChat`, like a `!gc` line, is stored as a
@@ -19,7 +20,8 @@
 //   cap), else as a local one. Relayed lines name their server
 //   "DE - Machine Attacks".
 // - The phrase of a chat bubble (`bubble`, titantf/titan#1776) is stored for
-//   moderation only: never global, no mentions, and no chat reads it.
+//   moderation only: never global, no mentions, and no chat reads it. So is
+//   team chat (titantf/titan#2805): the other team could read it on the website.
 // - The other servers also hear "is changing to" / "is now on" of a server that
 //   changes map (titantf/titan#1513, chat/map-lines.ts). Those are not chat
 //   messages: nothing is stored here and a server that was not listening
@@ -86,6 +88,7 @@ import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
 import { relaysEverywhere } from "./cross-chat";
 import { stripGameMarkup } from "./util";
+import { writtenText } from "./written-text";
 
 export function registerChat(): void {
 	registerEvent(chatMessage, async (ctx, payload, session) => {
@@ -130,6 +133,7 @@ export function registerChat(): void {
 					serverName,
 					steamId,
 					styled: global && payload.styled ? payload.styled : undefined,
+					teamOnly: (payload.teamOnly && !global) || undefined,
 					userId: ctx.userId ?? undefined,
 					web: false,
 				},
@@ -295,9 +299,9 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	return await Promise.all(
 		rows.map(async (r, i) => {
 			const line = shown[i] ?? r;
-			const message = stripGameMarkup(line.message ?? "");
 			const name =
 				chatName(cards.get(r.steamId)?.name || r.discordName) || "Unknown";
+			const message = writtenText(line.message ?? "", name);
 			const serverName = stripGameMarkup(
 				r.web && !r.global ? "Web" : gameServerTag(globalLineServer(names, r)),
 				64

@@ -54,6 +54,18 @@ bool BuffsEffects_Useful(int client, int item, char[] why, int maxlen)
 			strcopy(why, maxlen, "None of your standing buildings needs a repair or a refill.");
 		}
 	}
+	else if (Buffs_IsTeam(item))
+	{
+		if (!BuffsEffects_AnyoneUp())
+		{
+			strcopy(why, maxlen, "Nobody on the team is alive, so it would help no one.");
+		}
+	}
+	else if (!IsPlayerAlive(client) && GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass") != view_as<int>(TF2_GetPlayerClass(client)))
+	{
+		// They come back as another class, and that ends the buffs of this one.
+		strcopy(why, maxlen, "You are changing class. Buy this when you are back.");
+	}
 	return why[0] == '\0';
 }
 
@@ -278,6 +290,18 @@ static void BuffsEffects_Refill(int client)
 	{
 		GivePlayerAmmo(client, 9999, type, true);
 	}
+}
+
+static bool BuffsEffects_AnyoneUp()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Who waits to respawn on RED, not those lying at a grave a teammate can revive. */

@@ -298,6 +298,7 @@ export const MARKET_MESSAGES: readonly string[] = [
 	"The item leaves your inventory while listed. Remove the listing any time to get it back. {fee}.",
 	"The list got shorter since this link was made.",
 	"The most you can ask is {price}: twice the shop price of {shopPrice}.",
+	"The most you can ask is {price}: twice what its shop price in gems is worth.",
 	"The newest listings, whatever they sell for.",
 	"The trade offer was accepted.",
 	"The trade offer was cancelled.",

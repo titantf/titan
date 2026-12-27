@@ -7,6 +7,8 @@
 //     balls 600 to 1,200 units over them: a burst with a ring of small ones
 //     round it that widens and falls, a flash and a shock ring;
 //   - a short light on the ground and walls around, NEAR_LIGHT_GAP apart.
+// On a Slender map the sparks and balls go to their own player only, and no
+// fountain starts: they would show the others where somebody hides.
 // Every particle is booked in the players' budgets (newyear_fx.sp). Nothing
 // here is an entity: they are all temp entities that end by themselves.
 
@@ -24,6 +26,7 @@
 static int s_iNearGlow;
 static int s_iNearRing;
 static int s_iNearTick;
+static bool s_bNearOwn;                         // a Slender map: what is near a player is for them alone
 static int s_iNearViewer;                       // whose turn it is to get a fountain
 static int s_iNearAims[MAXPLAYERS + 1];
 static int s_iBallAims[MAXPLAYERS + 1];
@@ -36,11 +39,13 @@ static float s_flFountainTop[NEAR_FOUNTAINS];   // how high its rocket climbs
 
 static int s_iBallWait[NEAR_BALLS];             // ticks left; 0 = none
 static float s_flBall[NEAR_BALLS][3];
+static int s_iBallOnly[NEAR_BALLS];             // the one player who sees it; 0 = everyone near
 
 void Near_OnMapStart()
 {
 	s_iNearGlow = PrecacheModel(NEAR_GLOW);
 	s_iNearRing = PrecacheModel(NEAR_RING);
+	s_bNearOwn = Fog_MapKeeps();
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
 		s_flNextLight[client] = 0.0;
@@ -78,7 +83,7 @@ static float Near_Free(const float eye[3], const float dir[3], float reach)
 	return GetVectorDistance(eye, end) - VOLLEY_WALL;
 }
 
-/** A small burst near `client`, which everyone else with a view of it sees too, unless it is for `only` one player. */
+/** A small burst near `client`, which everyone else with a view of it sees too, unless it is for `only` one player or on a Slender map. */
 void Near_Aim(int client, int only = 0)
 {
 	float eye[3], look[3], best[3], pos[3];
@@ -105,6 +110,13 @@ void Near_Aim(int client, int only = 0)
 		return;
 	}
 	Volley_Along(eye, best, most, pos);
+	if (s_bNearOwn && only == 0)
+	{
+		int clients[MAXPLAYERS + 1];
+		int count = NYFx_Seeing(pos, VOLLEY_SEE_BURST, client, true, clients);
+		NYFx_BurstSounds(pos, false, clients, NYFx_Give(pos, NY_KIND_SPARK, clients, count, true));
+		return;
+	}
 	NYFx_Burst(pos, NY_KIND_SPARK, VOLLEY_SEE_BURST, only);
 }
 
@@ -130,7 +142,8 @@ bool Near_Ball(int client, int kind)
 	}
 	Volley_Along(eye, dir, reach, pos);
 	int clients[MAXPLAYERS + 1];
-	int near = NYFx_Seeing(pos, VOLLEY_SEE_BURST, 0, false, clients);
+	int only = s_bNearOwn ? client : 0;
+	int near = NYFx_Seeing(pos, VOLLEY_SEE_BURST, only, false, clients);
 	int count = 0;
 	for (int i = 0; i < near; i++)
 	{
@@ -163,6 +176,7 @@ bool Near_Ball(int client, int kind)
 		{
 			s_iBallWait[i] = NEAR_BALL_WAIT;
 			s_flBall[i] = pos;
+			s_iBallOnly[i] = only;
 			break;
 		}
 	}
@@ -184,7 +198,7 @@ static void Near_BallRing(const float pos[3], float radius, const int[] clients,
 /** An eighth of a second of the fountains and the balls; `more` false in the light part, when no new fountain starts. */
 void Near_Tick(bool more)
 {
-	if (s_iNearTick++ % NEAR_EVERY == 0 && more)
+	if (s_iNearTick++ % NEAR_EVERY == 0 && more && !s_bNearOwn)
 	{
 		Near_StartFountain();
 	}
@@ -195,7 +209,7 @@ void Near_Tick(bool more)
 			int clients[MAXPLAYERS + 1];
 			float pos[3];
 			pos = s_flBall[i];
-			int count = NYFx_Seeing(pos, VOLLEY_SEE_BURST, 0, false, clients);
+			int count = NYFx_Seeing(pos, VOLLEY_SEE_BURST, s_iBallOnly[i], false, clients);
 			pos[2] -= 60.0;
 			Near_BallRing(pos, NY_BALL_RADIUS * 1.6, clients, count);
 		}

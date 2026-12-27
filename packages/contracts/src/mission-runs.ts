@@ -148,7 +148,10 @@ export interface MissionRunItem extends MissionPlayedOn {
 	waves?: number;
 }
 
-/** GET /api/stats/leaderboards/missions/runs. */
+/**
+ * GET /api/stats/leaderboards/missions/runs, and of one player
+ * GET /api/social/profiles/:steamId/missions/runs.
+ */
 export interface MissionRunList {
 	items: MissionRunItem[];
 	/** Every map with a finished run, or of the player asked for, to pick. */

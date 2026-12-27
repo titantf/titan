@@ -1,4 +1,4 @@
-// List search over rows that point at players (LFG leader, couple partners,
+// List search over rows that point at players (couple partners,
 // trade partner, ticket author, …). A row stores a SteamID or user id, the
 // name lives on the profile, and a regex over every profile would scan the
 // whole collection. So the caller hands over the players of the rows it may

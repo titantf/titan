@@ -47,14 +47,20 @@ void Test_Words()
 	{
 		AssertEq(answer[i], Titan_PrivateWord(answer[i]), 2);
 	}
+	AssertEq("pc", Titan_PrivateWord("pc"), 3);
+	AssertEq("sm_pc", Titan_PrivateWord("sm_pc"), 3);
 	AssertEq("rtv", Titan_PrivateWord("rtv"), 0);
+	AssertEq("pcolor", Titan_PrivateWord("pcolor"), 0);
+	AssertTrue("!pcc", Titan_IsPartySlip("pcc"));
+	AssertTrue("!ppc", Titan_IsPartySlip("ppc"));
+	AssertFalse("!dmm", Titan_IsPartySlip("dmm"));
 	AssertEq("report", Titan_PrivateWord("report"), 0);
 	AssertEq("no word", Titan_PrivateWord(""), 0);
 }
 
 void Test_Commands()
 {
-	static const char lines[][] = { "!dm Bob hi", "/dm Bob hi", "!dm", "/r hi", "!DM Bob hi", "!pm Bob hi", "!msg Bob hi", "\"!dm Bob hi\"", "  !w Bob hi" };
+	static const char lines[][] = { "!dm Bob hi", "/dm Bob hi", "!dm", "/r hi", "!DM Bob hi", "!pm Bob hi", "!msg Bob hi", "\"!dm Bob hi\"", "  !w Bob hi", "!pc hi", "/pc hi", "!pc", "!PC hi" };
 	char word[PRIVATE_WORD_LEN];
 	int rest;
 	for (int i = 0; i < sizeof(lines); i++)
@@ -71,7 +77,7 @@ void Test_Slips()
 	static const char lines[][] =
 	{
 		"! dm Bob hi", "!!dm Bob hi", "!/dm Bob hi", "! r hi", "!.dm Bob hi", ".dm Bob hi", ",dm Bob hi", "1dm Bob hi", "\\dm Bob hi",
-		"!dmm Bob hi", "!ddm Bob hi", "!md Bob hi", "!dmBob hi", "/pmBob hi", "!dm, Bob hi", "!rr hi", "!rply hi", "\xEF\xBC\x81dm Bob hi", ".r hi"
+		"!dmm Bob hi", "!ddm Bob hi", "!md Bob hi", "!dmBob hi", "/pmBob hi", "!dm, Bob hi", "!rr hi", "!rply hi", "! pc hi", ".pc hi", "!pchi", "!pcc hi", "!ppc hi", "!pc, hi", "\xEF\xBC\x81dm Bob hi", ".r hi"
 	};
 	char word[PRIVATE_WORD_LEN];
 	int rest;
@@ -87,7 +93,8 @@ void Test_Ordinary()
 	static const char lines[][] =
 	{
 		"", "hi", "!", "!rtv", "/report the map is broken", "!shop", "dm me", "msg me later", "1pm works", "1w to go", "...", "?!", "gg !dm",
-		"r u there", "!roll", "!trail", "!motd", "!mvmc", "!weather"
+		"r u there", "!roll", "!trail", "!motd", "!mvmc", "!weather",
+		"!pcolor FF69B4", "!pcolour", "pc is broken", "1pc left"
 	};
 	for (int i = 0; i < sizeof(lines); i++)
 	{

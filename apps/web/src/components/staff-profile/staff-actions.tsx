@@ -6,18 +6,21 @@ import {
 	type StaffActionFilter,
 	type StaffActionRow,
 } from "@hype/contracts/staff-profile";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import {
+	PlayerLevel,
+	PlayerPicture,
+	ReadFlairName,
+} from "@/components/admin/kit/player-parts";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { FilterChip } from "@/components/site/filter-chip";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
-import { smallAvatar } from "@/lib/avatar";
 import { useStaffActions } from "./queries";
 import { chartTint, chartVar, SOURCE_STYLE } from "./source-style";
 
@@ -40,44 +43,35 @@ function FilterChips({
 	return (
 		<ul
 			aria-label="Show actions of one kind"
-			className="page-bleed mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+			className="page-bleed mt-2 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] md:mx-0 md:mt-3 md:pt-0 md:flex-wrap md:overflow-visible md:px-0"
 		>
-			{STAFF_ACTION_FILTERS.map((f) => {
-				const on = f === value;
-				return (
-					<li className="shrink-0" key={f}>
-						<button
-							aria-pressed={on}
-							className={cn(
-								"inline-flex h-8 items-center rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-								on
-									? "bg-foreground text-background"
-									: "bg-tint text-muted-foreground hover:text-foreground"
-							)}
-							onClick={() => onPick(f)}
-							type="button"
-						>
-							{STAFF_ACTION_FILTER_LABELS[f]}
-						</button>
-					</li>
-				);
-			})}
+			{STAFF_ACTION_FILTERS.map((f) => (
+				<li className="shrink-0" key={f}>
+					<FilterChip onClick={() => onPick(f)} pressed={f === value}>
+						{STAFF_ACTION_FILTER_LABELS[f]}
+					</FilterChip>
+				</li>
+			))}
 		</ul>
 	);
 }
 
-/** Who the action was on: their face and name. */
+/** Who the action was on: their face, name and level. */
 function Target({ row }: { row: StaffActionRow }) {
 	if (!row.target) {
 		return null;
 	}
+	const { avatar, name, steamId } = row.target;
 	return (
 		<span className="flex min-w-0 items-center gap-1.5">
-			<Avatar className="size-5 shrink-0">
-				<AvatarImage alt="" src={smallAvatar(row.target.avatar)} />
-				<ClassAvatarFallback seed={row.target.name} />
-			</Avatar>
-			<span className="truncate">{row.target.name}</span>
+			<PlayerPicture
+				className="size-5 shrink-0"
+				player={{ avatar, name, steamId }}
+			/>
+			<ReadFlairName className="min-w-0 truncate" steamId={steamId}>
+				{name}
+			</ReadFlairName>
+			<PlayerLevel brief steamId={steamId} />
 		</span>
 	);
 }
@@ -203,17 +197,7 @@ export function RecentActions({ userId }: { userId: string }) {
 						))}
 					</ul>
 				) : null}
-				{query.hasNextPage ? (
-					<div className="mt-3 flex justify-center">
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={() => query.fetchNextPage()}
-							variant="secondary"
-						>
-							{query.isFetchingNextPage ? "Loading…" : "Show more"}
-						</Button>
-					</div>
-				) : null}
+				<InfiniteEnd inPanel noun="actions" query={query} />
 			</div>
 		</Panel>
 	);

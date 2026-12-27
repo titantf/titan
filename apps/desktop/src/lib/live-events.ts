@@ -183,9 +183,10 @@ function isLegendServer(server: Server): boolean {
  */
 export function legendJoinServer(
 	servers: readonly Server[],
-	favorites: readonly FavoriteServer[]
+	favorites: readonly FavoriteServer[],
+	plus: boolean
 ): Server | null {
-	return bestServer(servers.filter(isLegendServer), favorites);
+	return bestServer(servers.filter(isLegendServer), favorites, plus);
 }
 
 /** The servers that are up and running today's daily raid. */

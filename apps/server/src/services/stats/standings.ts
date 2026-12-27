@@ -16,11 +16,13 @@ import { ProfileModel } from "@hype/db";
 import { cached, STALE_MS } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
 import { countryRef, regionRef, type Scope } from "./scope";
+import { heldOrCounted } from "./standings-store";
 
 /**
  * Country and region standings are recomputed at most this often. Each count
  * reads every profile (1.3 GB), which pushes the rows the game needs out of the
- * database's memory, so not every 5 minutes (#1467).
+ * database's memory, so not every 5 minutes (#1467). A release starts from the
+ * stored count (./standings-store), so a board is up to twice this old then.
  */
 export const STANDINGS_TTL_MS = 60 * 60_000;
 
@@ -29,7 +31,7 @@ export function countryStandings(): Promise<CountryRow[]> {
 	return cached(
 		"lb:countries",
 		STANDINGS_TTL_MS,
-		() => countryLeaderboard(),
+		() => heldOrCounted(STANDINGS_TTL_MS, countryLeaderboard),
 		STALE_MS
 	);
 }

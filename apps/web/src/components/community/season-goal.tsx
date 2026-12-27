@@ -24,6 +24,7 @@ import { useMilestoneToast } from "./milestone-toast";
 import { TopContributors } from "./top-contributors";
 import type { CommunityTrack, SeasonGoalData } from "./types";
 import { useNow } from "./use-now";
+import "@/seasons.css";
 import "@/community.css";
 
 function TrackGauge({
@@ -141,7 +142,7 @@ export function SeasonGoal({
 				<header className="flex flex-wrap items-start justify-between gap-3">
 					<div className="min-w-0 space-y-1.5">
 						<p className="cg-kicker">
-							<span className="cg-kicker-chip season-paint">
+							<span className="cg-kicker-chip cg-kicker-season season-paint">
 								Season {goal.season.number}
 							</span>
 							Community goal

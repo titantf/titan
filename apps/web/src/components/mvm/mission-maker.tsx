@@ -36,12 +36,13 @@ import {
 } from "./mission-account";
 import {
 	type Draft,
+	type DraftStore,
 	hasUnsavedChanges,
 	loadActiveId,
-	loadDrafts,
 	newDraft,
+	onDraftsStored,
+	openDraftStore,
 	saveActiveId,
-	saveDrafts,
 } from "./mission-drafts";
 import { TOUCH_ROW } from "./touch";
 import { useMissionCopy } from "./use-mission-copy";
@@ -154,14 +155,29 @@ export function MissionMaker() {
 	// The latest list and pick, for answers that arrive after a fetch.
 	const latest = useRef({ activeId: "", drafts: [] as Draft[] });
 
-	const commit = useCallback((next: Draft[], nextActive: string) => {
-		latest.current = { activeId: nextActive, drafts: next };
-		setDrafts(next);
-		setActiveId(nextActive);
-		setSaved(saveDrafts(next));
-		saveActiveId(nextActive);
-		writeSlug(next.find((d) => d.id === nextActive));
+	const store = useRef<DraftStore | null>(null);
+
+	/** Draws a list; the pick may be gone when another tab deleted it. */
+	const show = useCallback((next: Draft[], nextActive: string): string => {
+		const list = next.length > 0 ? next : [newDraft()];
+		const pick = list.find((d) => d.id === nextActive) ?? list[0];
+		const pickId = pick?.id ?? "";
+		latest.current = { activeId: pickId, drafts: list };
+		setDrafts(list);
+		setActiveId(pickId);
+		writeSlug(pick);
+		return pickId;
 	}, []);
+
+	const commit = useCallback(
+		(next: Draft[], nextActive: string) => {
+			store.current ??= openDraftStore();
+			const { drafts: list, kept } = store.current.save(next);
+			setSaved(kept);
+			saveActiveId(show(list, nextActive));
+		},
+		[show]
+	);
 
 	/** A new draft in front of the others. */
 	const add = useCallback(
@@ -202,7 +218,8 @@ export function MissionMaker() {
 	);
 
 	useEffect(() => {
-		const stored = loadDrafts();
+		store.current = openDraftStore();
+		const { stored } = store.current;
 		const list = stored.length > 0 ? stored : [newDraft()];
 		const slug = linkedSlug();
 		const linked = list.find((d) => slug && d.remote?.slug === slug);
@@ -233,6 +250,17 @@ export function MissionMaker() {
 			live = false;
 		};
 	}, [openSaved]);
+	// Another tab saved a draft: show it here too, so neither writes over it.
+	useEffect(
+		() =>
+			onDraftsStored(() => {
+				const { activeId: current, drafts: mine } = latest.current;
+				if (store.current) {
+					show(store.current.read(mine), current);
+				}
+			}),
+		[show]
+	);
 	// After the effect above, which loads the drafts the copy joins.
 	useMissionCopy(add);
 
@@ -255,10 +283,11 @@ export function MissionMaker() {
 			active.id
 		);
 	const remove = () => {
-		const rest = drafts.filter((d) => d.id !== active.id);
-		const list = rest.length > 0 ? rest : [newDraft()];
-		// biome-ignore lint/suspicious/noUnnecessaryConditions: list is never empty, but its index type allows undefined
-		commit(list, list[0]?.id ?? "");
+		// The first of the others opens, or a new draft when none is left.
+		commit(
+			drafts.filter((d) => d.id !== active.id),
+			""
+		);
 	};
 	const onSaved = (draftId: string, detail: MissionDetail, at: number) => {
 		const { activeId: current, drafts: list } = latest.current;

@@ -2,6 +2,7 @@ import type { WorldMapData } from "@hype/contracts/stats";
 import { Button } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { JoinLink } from "@/components/servers/join-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { parseWorldMapView, WorldMap } from "@/components/stats/world-map";
 import { apiGetPublicForPage } from "@/lib/api";
@@ -38,7 +39,11 @@ export default async function WorldMapPage({
 					target ? (
 						<Button
 							nativeButton={false}
-							render={<a href={steamConnectUrl(target)}>Connect to {target}</a>}
+							render={
+								<JoinLink href={steamConnectUrl(target)}>
+									Connect to {target}
+								</JoinLink>
+							}
 							size="sm"
 						/>
 					) : null

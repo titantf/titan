@@ -154,13 +154,22 @@ function ItemActions({
 	return (
 		<>
 			{item.can.remove ? (
-				<Button busy={busy} onClick={() => ask("remove")} variant="destructive">
+				<Button
+					busy={busy}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					onClick={() => ask("remove")}
+					variant="destructive"
+				>
 					<Trash2Icon data-icon="inline-start" />
 					Remove {noun}
 				</Button>
 			) : null}
 			{item.can.restore ? (
-				<Button busy={busy} onClick={() => ask("restore")}>
+				<Button
+					busy={busy}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					onClick={() => ask("restore")}
+				>
 					<RotateCcwIcon data-icon="inline-start" />
 					Restore {noun}
 				</Button>

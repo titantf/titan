@@ -88,6 +88,7 @@ const playerHits = (players: UserRow[]): AdminSearchHit[] =>
 		href: playerHref(p.id),
 		id: p.id,
 		...(p.avatar ? { image: p.avatar } : {}),
+		steamId: p.steamId,
 		sub: p.banned ? `${p.steamId} · banned` : p.steamId,
 		title: p.name || p.steamId,
 	}));
@@ -97,6 +98,7 @@ const orderHits = (players: UserRow[]): AdminSearchHit[] =>
 		href: `/admin/commerce/orders/${p.id}`,
 		id: `orders-${p.id}`,
 		...(p.avatar ? { image: p.avatar } : {}),
+		steamId: p.steamId,
 		sub: "Store orders, deliveries and refunds",
 		title: `Orders of ${p.name || p.steamId}`,
 	}));

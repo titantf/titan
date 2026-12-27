@@ -6,10 +6,10 @@
 #endif
 #define _titan_common_used_lately_included
 
-/** A use counts for this many days. */
-#define USED_LATELY_DAYS 14
+/** The file forgets a name after this many hours. */
+#define USED_LATELY_KEEP 336
 /** Seconds until another use of the same name is written again. */
-#define USED_LATELY_AGAIN 86400
+#define USED_LATELY_AGAIN 1800
 
 static StringMap s_UsedLately;
 static char s_sUsedLatelyFile[PLATFORM_MAX_PATH];
@@ -34,11 +34,11 @@ stock void UsedLately_Load(const char[] list)
 	delete file;
 }
 
-/** It was used here in the last USED_LATELY_DAYS days. */
-stock bool UsedLately(const char[] name)
+/** It was used here in the last `hours` hours, at most USED_LATELY_KEEP. */
+stock bool UsedLately(const char[] name, int hours)
 {
 	int at;
-	return s_UsedLately != null && s_UsedLately.GetValue(name, at) && GetTime() - at < USED_LATELY_DAYS * 86400;
+	return s_UsedLately != null && s_UsedLately.GetValue(name, at) && GetTime() - at < hours * 3600;
 }
 
 /** Somebody uses it, or wants to. */
@@ -62,7 +62,7 @@ stock void UsedLately_Mark(const char[] name)
 	for (int i = 0; i < names.Length; i++)
 	{
 		names.GetKey(i, key, sizeof(key));
-		if (UsedLately(key) && s_UsedLately.GetValue(key, at))
+		if (UsedLately(key, USED_LATELY_KEEP) && s_UsedLately.GetValue(key, at))
 		{
 			file.WriteLine("%d %s", at, key);
 		}

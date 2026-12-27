@@ -69,4 +69,13 @@ export function indexProfileSchema(schema: Schema): void {
 		{ "avatarChoice.upload": 1 },
 		{ partialFilterExpression: { "avatarChoice.kind": "loadout" } }
 	);
+	// An item's owners (services/item-catalog/owners.ts): which of its holders,
+	// 5,000 at a time, hide their profile or inventory. The unique userId index
+	// finds them but opens each profile to see the two switches (281 slow reads
+	// in 10 hours, 4,899 profiles each, titan#1459); this one answers alone.
+	schema.index({
+		userId: 1,
+		"settings.privateInventory": 1,
+		"settings.privateProfile": 1,
+	});
 }

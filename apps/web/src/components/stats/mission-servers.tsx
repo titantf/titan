@@ -5,7 +5,7 @@ import {
 	serversOnMap,
 	serversRotating,
 } from "@/components/map-db/detail/view-model";
-import { ServerTable } from "@/components/servers/server-browser";
+import { ServerTableLazy } from "@/components/servers/server-table-lazy";
 import type { BrowserResponse } from "@/components/servers/types";
 import { apiGet } from "@/lib/api";
 
@@ -33,9 +33,7 @@ export async function MissionServers({ map }: { map: string }) {
 	return (
 		<section aria-labelledby="mission-servers">
 			<MissionHeading id="mission-servers">Play it on</MissionHeading>
-			<div className="overflow-x-auto rounded-lg bg-card">
-				<ServerTable servers={servers} />
-			</div>
+			<ServerTableLazy servers={servers} />
 		</section>
 	);
 }

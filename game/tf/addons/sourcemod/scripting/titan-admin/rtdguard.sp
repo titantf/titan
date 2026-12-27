@@ -176,7 +176,7 @@ public Action RtdGuard_OnForce(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	ReplyToCommand(client, "%sThe RTD perk \"%s\" is turned off on this server.", TITAN_CHAT_TAG, query);
+	ReplyToCommand(client, "%sThe RTD perk \"%s\" is turned off on this server.", TITAN_TAG_PLAIN, query);
 	LogMessage("Refused sm_forcertd %s from %L: the perk is off on this server", query, client);
 	return Plugin_Handled;
 }

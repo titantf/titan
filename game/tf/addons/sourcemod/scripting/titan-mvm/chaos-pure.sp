@@ -33,13 +33,13 @@
 char g_sChaosRedNames[CHAOS_RED_COUNT][] = { "Haste", "Regeneration", "Thick Skin", "Vampire", "Crit Bursts", "Uber Pulse", "Mini-Crits", "Marked Robots", "Low Gravity" };
 char g_sChaosRedInfo[CHAOS_RED_COUNT][] = {
 	"you move faster",
-	"you heal 3% of your health a second",
+	"you heal 3% health a second",
 	"you take 25% less damage",
-	"each hit on a robot heals 3% of your health",
+	"each robot hit heals 3% health",
 	"5 s of crits every 20 s",
 	"3 s of Uber every 30 s",
 	"your shots always mini-crit",
-	"robots you hit are Marked for Death for 5 s",
+	"your hits mark robots for 5 s",
 	"you fall at half gravity"
 };
 char g_sChaosBotNames[CHAOS_BOT_COUNT][] = { "Haste", "Regenerating", "Ironclad", "Vampiric", "Kritz Bursts", "Uber Pulse", "Hexed" };

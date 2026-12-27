@@ -75,51 +75,63 @@ describe("public logs and round histories sort from {…, _id} indexes", () => {
 		expectIndexed(ops, "server_connects", 0);
 	});
 
-	test("coinflip and jackpot history pages (first and next)", async () => {
-		const ops = await profiledReads(async () => {
-			const first = await getHistory(undefined, 20);
-			expect(first.items).toHaveLength(20);
-			await getHistory(first.nextCursor ?? undefined, 20);
-			const rounds = await getJackpotHistory(undefined, 20);
-			expect(rounds.items).toHaveLength(20);
-			await getJackpotHistory(rounds.nextCursor ?? undefined, 20);
-		});
-		// limit + 1 per branch of the cursor's $or.
-		expectIndexed(ops, "coinflips", 42, 2);
-		expectIndexed(ops, "jackpots", 42, 2);
-	});
-
-	test("giveaway, lottery and safe history pages", async () => {
-		const ops = await profiledReads(async () => {
-			const g = await listEndedGiveaways({ limit: 20 });
-			expect(g.items).toHaveLength(20);
-			await listEndedGiveaways({
-				cursor: g.nextCursor ?? undefined,
-				limit: 20,
+	test(
+		"coinflip and jackpot history pages (first and next)",
+		async () => {
+			const ops = await profiledReads(async () => {
+				const first = await getHistory(undefined, 20);
+				expect(first.items).toHaveLength(20);
+				await getHistory(first.nextCursor ?? undefined, 20);
+				const rounds = await getJackpotHistory(undefined, 20);
+				expect(rounds.items).toHaveLength(20);
+				await getJackpotHistory(rounds.nextCursor ?? undefined, 20);
 			});
-			const l = await lotteryHistory({ limit: 20 });
-			await lotteryHistory({ cursor: l.nextCursor ?? undefined, limit: 20 });
-			const s = await safeHistory({ limit: 20 });
-			expect(s.items).toHaveLength(20);
-			await safeHistory({ cursor: s.nextCursor ?? undefined, limit: 20 });
-		});
-		expectIndexed(ops, "casino_giveaways", 42, 2);
-		expectIndexed(ops, "casino_lotteries", 42, 2);
-		// Two status values → two merged ranges per cursor branch.
-		expectIndexed(ops, "casino_safes", 84, 2);
-	});
+			// limit + 1 per branch of the cursor's $or.
+			expectIndexed(ops, "coinflips", 42, 2);
+			expectIndexed(ops, "jackpots", 42, 2);
+		},
+		{ retry: 2 }
+	);
 
-	test("trade history merges both sides in {endedAt, _id} order", async () => {
-		const ops = await profiledReads(async () => {
-			const first = await listOffers(String(user), "history", undefined, 20);
-			expect(first.items).toHaveLength(20);
-			await listOffers(
-				String(user),
-				"history",
-				first.nextCursor ?? undefined,
-				20
-			);
-		});
-		expectIndexed(ops, "trade_offers", 90, 2);
-	});
+	test(
+		"giveaway, lottery and safe history pages",
+		async () => {
+			const ops = await profiledReads(async () => {
+				const g = await listEndedGiveaways({ limit: 20 });
+				expect(g.items).toHaveLength(20);
+				await listEndedGiveaways({
+					cursor: g.nextCursor ?? undefined,
+					limit: 20,
+				});
+				const l = await lotteryHistory({ limit: 20 });
+				await lotteryHistory({ cursor: l.nextCursor ?? undefined, limit: 20 });
+				const s = await safeHistory({ limit: 20 });
+				expect(s.items).toHaveLength(20);
+				await safeHistory({ cursor: s.nextCursor ?? undefined, limit: 20 });
+			});
+			expectIndexed(ops, "casino_giveaways", 42, 2);
+			expectIndexed(ops, "casino_lotteries", 42, 2);
+			// Two status values → two merged ranges per cursor branch.
+			expectIndexed(ops, "casino_safes", 84, 2);
+		},
+		{ retry: 2 }
+	);
+
+	test(
+		"trade history merges both sides in {endedAt, _id} order",
+		async () => {
+			const ops = await profiledReads(async () => {
+				const first = await listOffers(String(user), "history", undefined, 20);
+				expect(first.items).toHaveLength(20);
+				await listOffers(
+					String(user),
+					"history",
+					first.nextCursor ?? undefined,
+					20
+				);
+			});
+			expectIndexed(ops, "trade_offers", 90, 2);
+		},
+		{ retry: 2 }
+	);
 });

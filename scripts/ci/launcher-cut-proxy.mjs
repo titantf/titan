@@ -1,6 +1,6 @@
 // A proxy that loses the connection in the middle of the update's download
 // (#854): everything passes, only downloads.titan.tf stops after half a
-// megabyte. The feed (latest.json) is far smaller, the installer far bigger.
+// megabyte, once: the launcher's next try gets through. The feed (latest.json) is far smaller, the installer far bigger.
 // launcher-shots.yml starts it before the launcher and points HTTPS_PROXY at it.
 import { createServer } from "node:http";
 import { connect } from "node:net";
@@ -8,6 +8,8 @@ import { connect } from "node:net";
 const PORT = 8899;
 const CUT_HOST = "downloads.titan.tf";
 const CUT_AFTER = 512 * 1024;
+
+let cut = false;
 
 const server = createServer((_request, response) => {
 	response.writeHead(501).end();
@@ -28,7 +30,8 @@ server.on("connect", (request, client, head) => {
 	let received = 0;
 	upstream.on("data", (chunk) => {
 		received += chunk.length;
-		if (host === CUT_HOST && received > CUT_AFTER) {
+		if (!cut && host === CUT_HOST && received > CUT_AFTER) {
+			cut = true;
 			console.log(`cut ${host} after ${received} bytes`);
 			close();
 		}

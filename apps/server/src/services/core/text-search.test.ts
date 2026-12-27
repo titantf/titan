@@ -8,7 +8,7 @@ import { ForumThreadModel, mongoose, PostModel, ProfileModel } from "@hype/db";
 import { commonPrefixMatches, globalSearch, searchUsers } from "./search";
 import "./search-providers";
 import { testDatabaseUrl } from "../../testing/db";
-import { profileOps } from "../../testing/profiler";
+import { profileReads } from "../../testing/profiler";
 import {
 	caseInsensitivePrefix,
 	orWhenSlow,
@@ -97,7 +97,7 @@ afterAll(async () => {
 }, 60_000);
 
 /** The queries `fn` runs, with its result. */
-const profiled = <T>(fn: () => Promise<T>) => profileOps(fn, { op: "query" });
+const profiled = <T>(fn: () => Promise<T>) => profileReads(fn, { op: "query" });
 
 describe("caseInsensitivePrefix", () => {
 	test("expands the first letters into tight ranges", () => {

@@ -46,6 +46,9 @@ bool g_bApi;
 float g_fLastChatFlush;
 Handle g_hChatFlush;
 bool g_bBaseComm;
+// Anti-spam gag (say.sp): its length, and the engine time it ends (Chat_IsGagged).
+#define CHAT_SPAM_GAG_SECONDS 20.0
+float g_fSpamGagUntil[MAXPLAYERS + 1];
 
 /** Per-player values the chat needs, cached from the snapshot on load/update (never read on a hot path). */
 enum struct ChatCache

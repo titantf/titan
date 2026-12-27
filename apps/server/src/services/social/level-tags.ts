@@ -29,7 +29,11 @@ import {
 } from "../flair/ref";
 import { cached } from "../stats/cache";
 
-const CACHE_MS = 2 * 60_000;
+/**
+ * Short: every page asks for its own set of players, so a long-kept answer
+ * showed one player with another level on each page (#2581).
+ */
+const CACHE_MS = 15_000;
 
 /** The level tags of `steamIds`, by SteamID64, uncached. */
 export async function readLevelTags(
@@ -95,7 +99,7 @@ export async function readLevelTags(
 }
 
 /**
- * GET /api/social/levels: the same answer for everybody, at most 2 minutes
+ * GET /api/social/levels: the same answer for everybody, at most 15 seconds
  * old. The order of the ids and repeats do not matter.
  */
 export function levelTags(steamIds: readonly string[]): Promise<LevelTags> {

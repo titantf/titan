@@ -1505,7 +1505,7 @@
 			"plugin": "titan-modes"
 		},
 		{
-			"default": "https://titan.tf/challenges",
+			"default": "https://titan.tf/contracts/campaign",
 			"description": "Website challenges page opened by the [Web UI] menu item.",
 			"max": null,
 			"min": null,
@@ -1914,7 +1914,7 @@
 		},
 		{
 			"default": "60",
-			"description": "Seconds without a new mission vote after one that failed",
+			"description": "Seconds without a new mission vote after one that failed or that nobody answered",
 			"max": null,
 			"min": "0",
 			"name": "titan_mvm_mission_vote_cooldown",
@@ -2954,7 +2954,7 @@
 		},
 		{
 			"default": "1",
-			"description": "On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off)",
+			"description": "On Orange servers, capturing control points does not win the round (0 = off)",
 			"max": "1",
 			"min": "0",
 			"name": "titan_orange_no_cap_win",
@@ -3209,7 +3209,7 @@
 			"plugin": "titan-revives"
 		},
 		{
-			"default": "mvm machine-attacks mann-vs-mann stop-that-tank attack-on-teufort x1000 class-wars randomizer halloween winter uberupgrades player-destruction huntsman-hell",
+			"default": "mvm machine-attacks mann-vs-mann stop-that-tank attack-on-teufort x1000 class-wars randomizer halloween winter player-destruction huntsman-hell",
 			"description": "titan-modes ids (space separated) where revive markers run with titan_revive_enabled 1; with no mode they always run",
 			"max": null,
 			"min": null,
@@ -3658,14 +3658,6 @@
 		},
 		{
 			"default": "0",
-			"description": "AFK autoplay in Uberupgrades, with the bot of normal maps (0 off, 1 on)",
-			"max": "1",
-			"min": "0",
-			"name": "titan_autoplay_mode_uberupgrades",
-			"plugin": "titan-autoplay"
-		},
-		{
-			"default": "0",
 			"description": "AFK autoplay in Winter, with the bot of normal maps (0 off, 1 on)",
 			"max": "1",
 			"min": "0",
@@ -3801,7 +3793,7 @@
 			"plugin": "titan-merchants"
 		},
 		{
-			"default": "normal x1000 winter halloween player-destruction class-wars randomizer uberupgrades mann-vs-mann",
+			"default": "normal x1000 winter halloween player-destruction class-wars randomizer mann-vs-mann",
 			"description": "Modes with merchants: ids of titan-modes, with a space between them; normal is a map without a mode. Never in Mann vs. Machine",
 			"max": null,
 			"min": null,

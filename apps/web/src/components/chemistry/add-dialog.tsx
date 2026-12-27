@@ -16,6 +16,7 @@ import {
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 
+import { ShopPrice } from "@/components/commerce/shop-price";
 import {
 	GetCurrencyButton,
 	MissingNote,
@@ -25,7 +26,6 @@ import {
 	useItemPurchase,
 } from "@/components/commerce/use-item-purchase";
 import { AmountControl } from "@/components/core/amount-control";
-import { Credits } from "@/components/core/num";
 import { clampAmount } from "@/lib/amount";
 
 import { useAddCopies } from "./hooks";
@@ -183,8 +183,9 @@ function BuyMissing({
 	if (missing <= 0 || !buying.item?.purchasable) {
 		return null;
 	}
-	const total = buying.item.salePrice * amount;
-	const credits = total - buying.credits;
+	const { currency = "credits", salePrice } = buying.item;
+	const total = salePrice * amount;
+	const short = total - buying.balance;
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
 			<div className="space-y-1">
@@ -192,14 +193,14 @@ function BuyMissing({
 					You are {copies(missing)} short.
 					{missing > amount ? ` The shop sells ${amount} at a time.` : ""}
 				</p>
-				{credits > 0 ? (
-					<MissingNote amount={credits} currency="credits" price={total} />
+				{short > 0 ? (
+					<MissingNote amount={short} currency={currency} price={total} />
 				) : null}
 			</div>
-			{credits > 0 ? (
+			{short > 0 ? (
 				<GetCurrencyButton
-					amount={credits}
-					currency="credits"
+					amount={short}
+					currency={currency}
 					keep={{ choices, place: CHEMISTRY_PLACE }}
 					variant="secondary"
 				/>
@@ -210,7 +211,7 @@ function BuyMissing({
 					variant="secondary"
 				>
 					Buy {missing > amount ? amount : `the ${amount} missing`} ·
-					<Credits cents={total} />
+					<ShopPrice amount={total} currency={currency} />
 				</Button>
 			)}
 		</div>

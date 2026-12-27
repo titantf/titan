@@ -1,5 +1,6 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
 import {
 	ArrowUpRightIcon,
@@ -13,11 +14,11 @@ import { countLabel } from "@/lib/format";
 
 import { TimeAgo } from "../time-ago";
 import { BotAvatar } from "./bot-mark";
-import { OUTSIDE_LINK } from "./news-clipping";
 import {
 	displayHost,
 	externalHref,
 	GROUP_ROWS,
+	newsLinkProps,
 	sourceCount,
 } from "./news-logic";
 import type { NewsPost } from "./types";
@@ -46,14 +47,18 @@ function GroupRow({ post }: { post: NewsPost }) {
 				<a
 					className={`${row} outline-none hover:bg-(--news-rule) focus-visible:ring-2 focus-visible:ring-ring`}
 					href={href}
-					{...OUTSIDE_LINK}
+					{...newsLinkProps(href)}
 				>
 					{body}
-					<ArrowUpRightIcon
-						aria-hidden="true"
-						className="mt-0.5 size-3.5 shrink-0 text-(--news-soft) sm:mt-0"
-					/>
-					<span className="sr-only">(opens in a new tab)</span>
+					{opensNewTab(href) ? (
+						<>
+							<ArrowUpRightIcon
+								aria-hidden="true"
+								className="mt-0.5 size-3.5 shrink-0 text-(--news-soft) sm:mt-0"
+							/>
+							<span className="sr-only">(opens in a new tab)</span>
+						</>
+					) : null}
 				</a>
 			) : (
 				<span className={row}>{body}</span>

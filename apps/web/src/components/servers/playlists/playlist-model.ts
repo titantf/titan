@@ -12,8 +12,8 @@ import {
 	type Mode,
 	type ModeKey,
 } from "@/components/servers/modes";
+import { prettyMap } from "@/components/servers/rotation-model";
 import { bestRow, type Row } from "../browser-model";
-import { prettyMap } from "../rotation-model";
 import { isOnline } from "../server-status";
 
 export { playlistKey } from "@hype/contracts/playlists";

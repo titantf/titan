@@ -29,7 +29,7 @@ import {
 	type AppEnv,
 	cacheFor,
 	notFound,
-	rateLimit,
+	publicReadLimit,
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
@@ -52,13 +52,7 @@ export const UPDATES_CACHE_SECONDS = 60;
 const MEDIA_CACHE_SECONDS = 31_536_000;
 
 /** Abuse guard per address; the shared caches answer most reads. */
-const updatesReadLimit = rateLimit({
-	by: "ip",
-	key: "updates.read",
-	max: 240,
-	store: "memory",
-	windowMs: 60_000,
-});
+const updatesReadLimit = publicReadLimit("updates.read");
 
 const slugParamSchema = z.object({
 	slug: z.string().max(UPDATE_SLUG_MAX).regex(UPDATE_SLUG_RE),

@@ -6,7 +6,7 @@
 //   `economy.rebirth` (the in-game rebirth confirm, services/rebirth);
 // - the XP boost provider and the level-up rewards hook of the reward kernel;
 // - snapshot sections `wallet`, `stats` (+ rev watches on Profile), `season`
-//   (+ rev watch on season_players) and the server section `boosts`.
+//   (+ rev watch on season_players), `limits` and the server section `boosts`.
 //
 // Time-based rewards (§6.1): subscribes to the players-chat `onPlaytime`
 // listener (that domain owns the `playtime` prefix) and converts the
@@ -15,6 +15,7 @@
 // #1608), so what they pay out already knows whether the player is AFK.
 import {
 	BoostsSectionSchema,
+	DayLimitsSectionSchema,
 	economyBreakthrough,
 	economyLoot,
 	economyRebirth,
@@ -26,6 +27,7 @@ import {
 import { rebirthInGame } from "../../rebirth/rebirth";
 import { regionOwnerXpBoost } from "../../titles/xp-boost";
 import { countWelcomePlay } from "../../welcome-boost/start";
+import { loadDayLimits } from "../core/day-limits";
 import {
 	registerCounterPrefix,
 	registerEvent,
@@ -153,6 +155,10 @@ export function register(): void {
 		// description says); the plain schema rejected null, so the section was
 		// UNAVAILABLE and the whole snapshot lost its ETag.
 		schema: SeasonSectionSchema.nullable(),
+	});
+	registerSnapshotSection("limits", {
+		load: ({ steamId }) => loadDayLimits(steamId),
+		schema: DayLimitsSectionSchema,
 	});
 	registerServerSection("boosts", {
 		load: ({ server }) => buildBoostsSection(server),

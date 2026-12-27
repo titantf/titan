@@ -18,7 +18,10 @@ export default function MyEventsPage() {
 				description="Events you host or co-host, including pending ones."
 				title="My events"
 			/>
-			<RequireSignIn callbackURL="/events/my">
+			<RequireSignIn
+				callbackURL="/events/my"
+				description="Sign in with Steam to see your events."
+			>
 				<EventTable
 					editable
 					empty={{

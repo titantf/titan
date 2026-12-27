@@ -2,9 +2,12 @@
 
 import { describe, expect, test } from "bun:test";
 
+import { plainEnglish } from "@/i18n/translate";
+
 import {
 	capWords,
 	comparePrice,
+	creditPrice,
 	dollarField,
 	listingCap,
 	overCap,
@@ -46,6 +49,14 @@ describe("listingCap and the cap in words", () => {
 	test("twice the shop price; none without a shop price", () => {
 		expect(listingCap(1000)).toBe(2000);
 		expect(listingCap(0)).toBeNull();
+	});
+
+	test("a price in gems counts for what it is worth (#233)", () => {
+		expect(creditPrice({ price: 1000 })).toBe(1000);
+		expect(creditPrice({ price: 0, shopValue: 600 })).toBe(600);
+		expect(capWords(600, "Rare", plainEnglish, true)).toBe(
+			"The most you can ask is $12.00 credits: twice what its shop price in gems is worth."
+		);
 	});
 
 	test("overCap only when both are known", () => {

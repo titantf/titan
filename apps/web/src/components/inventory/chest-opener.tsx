@@ -14,6 +14,7 @@ import { PackageOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FormEvent, useState } from "react";
 import { Num } from "@/components/core/num";
+import { SettingChoice } from "@/components/core/setting-choice";
 import {
 	ItemGrid,
 	ItemGridSkeleton,
@@ -125,6 +126,10 @@ export function ChestOpener({
 					})
 				}
 			/>
+
+			<div className="rounded-xl bg-card px-4">
+				<SettingChoice name="autoOpenChests" />
+			</div>
 
 			<EggKinds />
 

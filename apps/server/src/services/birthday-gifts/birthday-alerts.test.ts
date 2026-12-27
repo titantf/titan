@@ -3,9 +3,10 @@
 // runs), and a wrapped gift goes back to its sender when the receiver's
 // account is gone or staff return it. The year's hat is the birthday email
 // job's (../email/birthdays.ts), never given twice from here.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import {
+	BirthdayAlertModel,
 	BirthdayGiftModel,
 	FlairUnlockModel,
 	FollowModel,
@@ -16,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
+import { warnedBy } from "../../testing/warned";
 import { runBirthdayAlerts } from "./alerts";
 import { openGift } from "./open";
 import { returnOrphanedGifts, staffReturnGift } from "./returns";
@@ -83,6 +85,26 @@ describe("birthday alerts", () => {
 		expect(
 			await FlairUnlockModel.countDocuments({ steamId: kid.steamId })
 		).toBe(0);
+	});
+
+	test("a birthday that fails is counted, logged with its reason, and tried again", async () => {
+		const now = utc(2026, 6, 15, 1);
+		const kid = await makePlayer({ birthday: { day: 15, month: 6 } });
+		const friend = await makePlayer();
+		await befriend(kid, friend, 10, now);
+		const spy = spyOn(BirthdayAlertModel, "insertMany").mockImplementationOnce(
+			(() => Promise.reject(new Error("no primary"))) as never
+		);
+		const { events, result } = await warnedBy("birthday.alert_failed", () =>
+			runBirthdayAlerts(now)
+		);
+		spy.mockRestore();
+		expect(result).toMatchObject({ failed: 1, told: 0 });
+		expect(events).toMatchObject([
+			{ error: { message: "no primary" }, userId: kid.userId },
+		]);
+		expect(await alertsFor(friend)).toHaveLength(0);
+		expect(await runBirthdayAlerts(now)).toMatchObject({ failed: 0, told: 1 });
 	});
 
 	test("29 February is celebrated on 28 February in common years", async () => {

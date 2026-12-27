@@ -22,6 +22,7 @@
 import type * as Three from "three";
 
 import type { StageKit } from "./kit";
+import { surfaceLight } from "./materials";
 
 export const LIGHT_IDS = ["studio", "noon", "dusk", "spot", "map"] as const;
 
@@ -131,6 +132,10 @@ const MERC_FLOOR = 0.15;
 /** The most the mercs' light is lifted to reach it. */
 const MAX_LIFT = 2.5;
 const ROOM_REFLECTION = 0.45;
+/** How much of the rig's light the mercs and their items show, so that paint
+ * and cloth keep the colour they have in the game (surfaceLight). TF2's own
+ * light on a map is the game's already, and is shown in full. */
+export const RIG_SHARE = 0.62;
 
 /** Where each lamp of the rig stands, looking at the merc. */
 const RIG: Readonly<
@@ -267,6 +272,7 @@ export function createLighting(
 	// set() stands each lamp at its place in the rig.
 	scene.add(sky, probe, ...Object.values(lamps));
 
+	const share = surfaceLight(renderer);
 	let current = light;
 	let mapLight: MapLight | null = null;
 
@@ -292,17 +298,19 @@ export function createLighting(
 		const level = lightHere(here);
 		const lift = mercLift(level);
 		probe.intensity = lift;
-		const share = Math.min(1, Math.max(MIN_ROOM, (level * lift) / FULL_ROOM));
-		lamps.rim.intensity = preset.rim[1] * share;
-		lamps.rimCool.intensity = preset.rimCool[1] * share;
-		scene.environmentIntensity = ROOM_REFLECTION * share;
+		const full = Math.min(1, Math.max(MIN_ROOM, (level * lift) / FULL_ROOM));
+		lamps.rim.intensity = preset.rim[1] * full;
+		lamps.rimCool.intensity = preset.rimCool[1] * full;
+		scene.environmentIntensity = ROOM_REFLECTION * full;
 		renderer.toneMappingExposure = mapExposure(level);
+		share.value = 1;
 	}
 
 	function set(id: LightId) {
 		current = id;
 		const preset = LIGHTS[id];
 		renderer.toneMappingExposure = preset.exposure;
+		share.value = RIG_SHARE;
 		scene.environmentIntensity = ROOM_REFLECTION;
 		probe.intensity = 0;
 		sky.color.setHex(preset.sky[0]);

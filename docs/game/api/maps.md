@@ -66,7 +66,7 @@ Result:
 
 ### `maps.kills`
 
-Kills on this map since the last flush, up to `MAP_KILLS_PER_EVENT` rows, each with the killer's and the victim's class, team and position (x, y in world units) and the assister. The plugin flushes at 32 rows, every 30 seconds, at round end and before any listed player's `session.end`; it leaves out every kill in which a bot killed or died and Dead Ringer feign deaths. Counts kills, deaths and assists per map, class and player; positions go into the map's heatmap sample (`MAP_HEAT_POINTS_PER_MONTH` per map and month, reservoir-sampled).
+Kills on this map since the last flush, up to `MAP_KILLS_PER_EVENT` rows, each with the killer's and the victim's class, team and position (x, y in world units) and the assister. The plugin flushes at 32 rows, every 10 seconds, at round end and before any listed player's `session.end`; it leaves out every kill in which a bot killed or died and Dead Ringer feign deaths. Counts kills, deaths and assists per map, class and player; positions go into the map's heatmap sample (`MAP_HEAT_POINTS_PER_MONTH` per map and month, reservoir-sampled).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -373,7 +373,7 @@ Result:
 
 ### `maps.playtime`
 
-Seconds one player spent alive or waiting to respawn on RED or BLU on this map, split by class and team (spectating is not sent). The plugin flushes every 5 minutes, at round end, at map end and before the player's `session.end`. The server credits at most the wall-clock time since this session's previous credited flush (or its start) and clamps the rest (`clamped`); the credited seconds feed the map's hours, the class table, the player's own numbers and the rating rule (`MAP_RATING_MIN_MINUTES`).
+Seconds one player spent alive or waiting to respawn on RED or BLU on this map, split by class and team (spectating is not sent). The plugin flushes every minute, at round end, at map end and before the player's `session.end`. The server credits at most the wall-clock time since this session's previous credited flush (or its start) and clamps the rest (`clamped`); the credited seconds feed the map's hours, the class table, the player's own numbers and the rating rule (`MAP_RATING_MIN_MINUTES`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

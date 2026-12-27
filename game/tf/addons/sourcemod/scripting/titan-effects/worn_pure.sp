@@ -10,9 +10,9 @@
  * fills the downloads table up to WORN_LIST_GOAL files only, with at most WORN_OFFER_FILES of its own. On a
  * map that needs many files itself it still offers WORN_OFFER_LEAST.
  */
-#define WORN_LIST_GOAL 150
-#define WORN_OFFER_FILES 40
-#define WORN_OFFER_LEAST 24
+#define WORN_LIST_GOAL 60
+#define WORN_OFFER_FILES 24
+#define WORN_OFFER_LEAST 10
 /** What the next step of WornPure_Key is worth: more than any file here is old. */
 #define WORN_KEY_STEP 604800
 

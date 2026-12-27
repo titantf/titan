@@ -146,6 +146,12 @@ static bool MoonBoots_IsOurs(int client)
 	return FloatAbs(GetEntityGravity(client) - MOONBOOTS_GRAVITY) < 0.001;
 }
 
+/** The gravity Moon Boots hold this player at, 0.0 for none. */
+float MoonBoots_HeldGravity(int client)
+{
+	return s_bMoonLow[client] ? MOONBOOTS_GRAVITY : 0.0;
+}
+
 /** The player is inside. Somebody who is lighter already keeps that. */
 static void MoonBoots_Take(int client)
 {

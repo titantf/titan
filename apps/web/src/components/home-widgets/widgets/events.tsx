@@ -13,6 +13,7 @@ import {
 	startOfDay,
 	steamConnectUrl,
 } from "@/components/events/utils";
+import { announceJoin } from "@/components/servers/announce-join";
 import { durationLabel } from "@/components/supply/format";
 import { useMe } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
@@ -204,7 +205,11 @@ export function EventsWidget() {
 					e={e}
 					end={
 						e.serverIp ? (
-							<WidgetButton external href={steamConnectUrl(e.serverIp)}>
+							<WidgetButton
+								external
+								href={steamConnectUrl(e.serverIp)}
+								onClick={announceJoin}
+							>
 								{t("Join")}
 							</WidgetButton>
 						) : (

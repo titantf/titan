@@ -17,8 +17,8 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../testing/db";
+import { GITHUB_TEST_SECRET as SECRET } from "../testing/shared-settings";
 
-const SECRET = "github-webhook-test-secret-0123456789abcdef";
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.GITHUB_WEBHOOK_SECRET = SECRET;

@@ -17,6 +17,7 @@ import { type ShownLevelSource, shownXp } from "../core/shown-level";
 import { hours } from "../guilds/dto";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
+import { isUndercover } from "../social/badge-choices";
 import { playtimeOf } from "../social/profile-analysis";
 import { findPlayer, linkedPlayer } from "./data";
 import type { ProfileLookup } from "./game-schemas";
@@ -71,8 +72,14 @@ export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 			.select("role")
 			.lean<{ _id: unknown; role?: string | null } | null>(),
 		ProfileModel.findOne({ steamId })
-			.select("plusUntil rebirth score")
-			.lean<(ShownLevelSource & { plusUntil?: Date | null }) | null>(),
+			.select("plusUntil rebirth score settings.undercover")
+			.lean<
+				| (ShownLevelSource & {
+						plusUntil?: Date | null;
+						settings?: { undercover?: boolean | null } | null;
+				  })
+				| null
+			>(),
 	]);
 	const userId = user ? String(user._id) : null;
 	const [badges, guild, playtime] = await Promise.all([
@@ -82,7 +89,12 @@ export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 	]);
 	// The bar belongs to the level shown, which starts over at a rebirth.
 	const { into, span } = levelXp(shownXp(owner));
-	const label = userBadge(user?.role, owner?.plusUntil);
+	// Undercover staff (#1242) have no staff title, whoever asks: the answer may
+	// be posted where others read it.
+	const label = userBadge(
+		isUndercover(owner) ? null : user?.role,
+		owner?.plusUntil
+	);
 	return {
 		player,
 		profile: {

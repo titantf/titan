@@ -81,3 +81,35 @@
 		display: none;
 	}
 }
+
+/*
+ * The bars of a party and of a server that is ready (#2202). The website lets
+ * them float over the page (site/corner.css); here they stand under it, in the
+ * room of their own, so nothing on a page is ever behind them.
+ */
+.site-bars {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.site-bars .party-bar {
+	position: relative;
+	inset: auto;
+	display: var(--party-bar, flex);
+	align-self: flex-end;
+	width: calc(100% - 2rem);
+	max-width: 25rem;
+	height: 3.5rem;
+	margin: 0.5rem 1rem 0.75rem;
+	border-radius: 1.25rem;
+}
+.site-bars [data-notice-bar] {
+	position: relative;
+	inset: auto;
+	width: calc(100% - 2rem);
+	margin: 0.5rem auto 0.75rem;
+}
+/* A server is ready: that bar alone, as on the website. */
+.site-bars:has([data-notice-bar]) {
+	--party-bar: none;
+}

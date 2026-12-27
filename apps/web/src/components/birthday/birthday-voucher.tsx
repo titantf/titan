@@ -15,6 +15,7 @@ import { formatCreditsFull, formatDate } from "@/lib/format";
 
 import { BirthdayBox } from "./birthday-package";
 import { newestGift } from "./birthday-voucher-gift";
+import "@/birthday-cake.css";
 
 /**
  * The birthday banner's line about this year's shop voucher (#2047). One press

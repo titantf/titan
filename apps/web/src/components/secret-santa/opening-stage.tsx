@@ -238,7 +238,7 @@ export function OpeningStage({
 	return (
 		<section aria-label={label} className="space-y-4">
 			<div
-				className="sd-desk sd-stage overflow-hidden rounded-2xl"
+				className="sd-desk sd-stage dark overflow-hidden rounded-2xl"
 				data-lite-plays={playing ? "" : undefined}
 			>
 				{done ? (

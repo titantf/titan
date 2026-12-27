@@ -92,6 +92,19 @@ describe("describeSystemPost on legacy posts", () => {
 		expect(out.subtitle).toBe("Jun's Cult Party");
 	});
 
+	test("a party with something to play links to it", () => {
+		const out = describeSystemPost(
+			"lfg",
+			{ partyName: "Badwater", playersNeeded: 1, target: "map:pl_badwater" },
+			{ ...ctx, actorName: "Jun" }
+		);
+		expect(out).toMatchObject({
+			href: "/servers?join=map%3Apl_badwater",
+			subtitle: "Badwater",
+			title: "Jun is looking for 1 player to join their party",
+		});
+	});
+
 	test("type 2 daily_raid", () => {
 		expect(card("daily_raid", "MvM x1000").subtitle).toBe(
 			"Play on MvM x1000 servers for a boost in gems and experience points!"

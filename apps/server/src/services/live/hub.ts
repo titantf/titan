@@ -37,7 +37,10 @@ export type LiveHubEvent =
 	/** The feed lost its place: every client refetches what it shows live. */
 	| { kind: "reset" };
 
-export type LiveHubEntry = RingEntry<LiveHubEvent>;
+export interface LiveHubEntry extends RingEntry<LiveHubEvent> {
+	/** When it was published, on the hub's own clock. */
+	at: number;
+}
 
 /** What a mapper route asks the hub to publish. */
 export type LiveHintSpec =
@@ -106,11 +109,41 @@ export function hintEventOf(spec: LiveHintSpec): LiveHubEvent | null {
 	};
 }
 
-export class LiveHub extends EventRing<LiveHubEvent> {
+export class LiveHub extends EventRing<LiveHubEvent, LiveHubEntry> {
+	/** Since when the hub hears every change (`now`), null before the feed ran. */
+	private heardSince: number | null = null;
+	private readonly now: () => number;
 	private readonly seal = new CursorSeal();
 
-	constructor(size = LIVE_RING_SIZE) {
+	constructor(size = LIVE_RING_SIZE, now = () => performance.now()) {
 		super(size);
+		this.now = now;
+	}
+
+	protected override entryOf(event: LiveHubEvent, seq: number): LiveHubEntry {
+		return { at: this.now(), event, seq };
+	}
+
+	/** The feed delivers. A gap in it later on is published as a `reset`. */
+	heard(): void {
+		this.heardSince ??= this.now();
+	}
+
+	/**
+	 * The position the hub was at `ageMs` ago, for a client that has no cursor
+	 * yet but knows since when it has been reading (#2535). Null when the hub
+	 * cannot tell: it did not listen yet, or the ring starts later.
+	 */
+	positionAt(ageMs: number): number | null {
+		const from = this.now() - ageMs;
+		if (this.heardSince === null || this.heardSince > from) {
+			return null;
+		}
+		const next = this.ring.find((entry) => entry.at >= from);
+		if (!next) {
+			return this.head();
+		}
+		return next === this.ring[0] && next.seq > 1 ? null : next.seq - 1;
 	}
 
 	/** Cursor of position `seq` (default: now), sealed (./cursor.ts). */

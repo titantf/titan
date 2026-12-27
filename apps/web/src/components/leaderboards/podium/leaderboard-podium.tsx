@@ -9,6 +9,7 @@ import { flagEmoji } from "@/components/stats/format";
 import { PodiumConfetti } from "./podium-confetti";
 import { PODIUM_METAL, type PodiumEntry, podiumOrdinal } from "./podium-model";
 import { PodiumStandee } from "./podium-standee";
+import "@/podium.css";
 
 export {
 	type PodiumEntry,

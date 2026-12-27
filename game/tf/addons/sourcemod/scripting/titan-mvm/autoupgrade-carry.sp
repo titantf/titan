@@ -53,6 +53,8 @@ static bool s_bCarryOn;
 static GlobalForward s_hCarryRefunded;
 static ArrayList s_hCarryUsed;     // CarryUsed
 static int s_iCarryBefore = -1;    // entries, or cash, before the command that runs now
+static int s_iCarryCash;               // cash before the purchase or sale that runs now
+static int s_iCarryHad;            // entries before the station's refund that runs now
 
 /** From AutoRefund_CreateNative (AskPluginLoad2). */
 void AutoCarry_CreateNative()
@@ -136,41 +138,64 @@ void AutoCarry_Refunded(int client)
 
 /* ------------------------------ the buy command --------------------------- */
 
+/** How many upgrades TF2 has noted for the player, -1 when the list cannot be read. */
+static int AutoCarry_Count(int client)
+{
+	int populator;
+	Address list = s_bCarryOn ? AutoLost_List(client, populator) : Address_Null;
+	return list == Address_Null ? -1 : LoadFromAddress(list + view_as<Address>(LOST_AT_SIZE), NumberType_Int32);
+}
+
 /** From OnClientCommandKeyValues, before TF2 runs the command. */
 void AutoCarry_BeforeCommand(int client, const char[] command)
 {
 	AutoKnown_BeforeCommand(client);
 	s_iCarryBefore = -1;
+	s_iCarryCash = -1;
 	if (!AutoCarry_CanPlay(client))
 	{
 		return;
 	}
 	if (StrEqual(command, "MVM_Upgrade", false))
 	{
-		int populator;
-		Address list = s_bCarryOn ? AutoLost_List(client, populator) : Address_Null;
-		s_iCarryBefore = list == Address_Null ? -1 : LoadFromAddress(list + view_as<Address>(LOST_AT_SIZE), NumberType_Int32);
+		s_iCarryBefore = AutoCarry_Count(client);
+		s_iCarryCash = AutoUpgrade_Cash(client);
 	}
 	else if (StrEqual(command, "MVM_Respec", false))
 	{
 		s_iCarryBefore = AutoUpgrade_Cash(client);
+		s_iCarryHad = AutoCarry_Count(client);
 	}
 }
 
-/** After it: marks what was bought, and tells about the station's refund when it gave money back. */
+/** After it: marks what was bought. After the station's refund: Fast mode's cash is back, and tells about it when it gave money back. */
 void AutoCarry_AfterCommand(int client, const char[] command)
 {
 	AutoKnown_AfterCommand(client);
 	int before = s_iCarryBefore;
 	s_iCarryBefore = -1;
+	if (s_iCarryCash != -1)
+	{
+		ScaleSpend_OnRefund(client, s_iCarryCash, AutoUpgrade_Cash(client)); // sold more than bought
+	}
 	if (before < 0 || !AutoCarry_CanPlay(client))
 	{
 		return;
 	}
 	if (StrEqual(command, "MVM_Respec", false))
 	{
-		if (AutoUpgrade_Cash(client) > before)
+		int given = AutoUpgrade_Cash(client);
+		int after = AutoCarry_RespecCash(before, given, Cash_Sum(given, Fast_BonusIn(client)),
+			s_iCarryHad > 0 && AutoCarry_Count(client) == 0);
+		if (after != given)
 		{
+			SetEntProp(client, Prop_Send, "m_nCurrency", after);
+			LogMessage("autoupgrade: station refund of %L, Fast mode's cash is back: cash=%d given=%d after=%d (#2602)",
+				client, before, given, after);
+		}
+		if (after > before)
+		{
+			ScaleSpend_OnRefund(client, before, after);
 			AutoCarry_Refunded(client);
 		}
 		return;

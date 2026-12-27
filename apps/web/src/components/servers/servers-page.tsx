@@ -1,11 +1,12 @@
 import { PLAY_LIVE_PATH, type PlayLive } from "@hype/contracts/play-live";
+import type { ComponentProps, ComponentType } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
 import { ENV } from "@/env";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 
-import { ServerLobby } from "./server-lobby";
+import type { ServerLobby } from "./server-lobby";
 import type { BrowserResponse } from "./types";
 
 /** A class for the figure of a first visit, new on every page load. */
@@ -26,9 +27,12 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
  * (play/play-view.tsx). It has no tabs.
  */
 export async function ServersPage({
+	lobby: Lobby,
 	region,
 	connect,
 }: {
+	/** `ServerLobby`, or `ServerLobbyLater` on a route that has other pages too. */
+	lobby: ComponentType<ComponentProps<typeof ServerLobby>>;
 	region: string;
 	connect?: string;
 }) {
@@ -42,7 +46,7 @@ export async function ServersPage({
 	]);
 	return (
 		<PageContainer className="max-w-7xl">
-			<ServerLobby
+			<Lobby
 				connect={connect}
 				initial={initial}
 				live={live}

@@ -1,9 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { onlineManager } from "@tanstack/react-query";
 import { useThemeColor } from "heroui-native/hooks";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { announceOnIos } from "@/lib/announce";
+
+const BANNER_TEXT =
+	"You're offline. Showing saved data; changes send when you reconnect.";
 
 const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange);
 const isOnline = () => onlineManager.isOnline();
@@ -20,6 +25,11 @@ export function OfflineBanner() {
 	const online = useOnline();
 	const background = useThemeColor("background");
 	const insets = useSafeAreaInsets();
+	useEffect(() => {
+		if (!online) {
+			announceOnIos(BANNER_TEXT);
+		}
+	}, [online]);
 	if (online) {
 		return null;
 	}
@@ -32,8 +42,8 @@ export function OfflineBanner() {
 			testID="offline-banner"
 		>
 			<Ionicons color={background} name="cloud-offline-outline" size={16} />
-			<Text className="font-medium text-background text-xs">
-				You're offline. Showing saved data; changes send when you reconnect.
+			<Text className="shrink font-medium text-background text-xs">
+				{BANNER_TEXT}
 			</Text>
 		</View>
 	);

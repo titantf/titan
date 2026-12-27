@@ -2,6 +2,12 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import {
+	KEYBOARD_MIN,
+	readViewport,
+	type Viewport,
+	watchViewport,
+} from "@hype/ui/lib/screen-keyboard";
+import {
 	placeSheet,
 	type SheetHeights,
 	type SheetStop,
@@ -23,49 +29,22 @@ import {
 /*
  * A sheet from the bottom of a phone screen, like Instagram's comments: it
  * opens at half the screen over the page and never grows past that (12 Dec
- * 2026 rule: no page-tall drawers), its list scrolls inside, the handle (or
- * the list, from its top) pulls it down to close, a flick does the same, the
- * backdrop or Esc closes it, and its footer (a composer) stays pinned on top
- * of the keyboard. The page under it keeps its scroll position. Styles:
- * `.bottom-sheet` in sheet-motion.css; stops: lib/sheet-snap.ts.
+ * 2026 rule: no page-tall drawers), its list scrolls inside, the handle pulls
+ * it down to close, a flick does the same, the backdrop or Esc closes it, and
+ * its footer (a composer) stays pinned on top of the keyboard. The page under
+ * it keeps its scroll position. Styles: `.bottom-sheet` in sheet-motion.css;
+ * stops: lib/sheet-snap.ts.
  *
  * Put a `SheetBody` (scrolls) and optionally a `SheetFooter` inside
  * (sheet-parts.tsx: plain markup, so a list can use them without this file).
- * A control in the list that is dragged itself (a row's grip) carries
- * `data-sheet-nodrag`, so the finger on it does not move the sheet.
  */
 
 export { SheetBody, SheetFooter } from "./sheet-parts";
 
-/** A keyboard is up when it covers more than this (px). */
-const KEYBOARD_MIN = 80;
-/** A move shorter than this (px) is still a tap. */
-const SLOP = 6;
 /** A finger that stopped this long (ms) before letting go was not flicking. */
 const STILL_MS = 90;
 const INTERACTIVE =
 	"a,button,input,textarea,select,label,[role=button],[contenteditable=true]";
-
-interface Viewport {
-	/** Height of the part of the page that shows (px). */
-	height: number;
-	/** How much of the window the on-screen keyboard covers (px). */
-	keyboard: number;
-}
-
-function readViewport(): Viewport {
-	const vv = window.visualViewport;
-	if (!vv) {
-		return { height: window.innerHeight, keyboard: 0 };
-	}
-	return {
-		height: Math.round(vv.height),
-		keyboard: Math.max(
-			0,
-			Math.round(window.innerHeight - vv.height - vv.offsetTop)
-		),
-	};
-}
 
 /** The visible screen and the keyboard over it, kept current while active. */
 function useViewport(active: boolean): Viewport | null {
@@ -82,15 +61,7 @@ function useViewport(active: boolean): Viewport | null {
 					: next;
 			});
 		update();
-		const vv = window.visualViewport;
-		vv?.addEventListener("resize", update);
-		vv?.addEventListener("scroll", update);
-		window.addEventListener("resize", update);
-		return () => {
-			vv?.removeEventListener("resize", update);
-			vv?.removeEventListener("scroll", update);
-			window.removeEventListener("resize", update);
-		};
+		return watchViewport(update);
 	}, [active]);
 	return viewport;
 }
@@ -105,17 +76,22 @@ interface Live {
 
 const px = (n: number) => `${Math.round(n)}px`;
 
-/** Finger drags on the handle, and on the list when it is at its top. */
+/**
+ * A finger (or the mouse) on the handle moves the sheet. With pointer events
+ * and the handle's own `touch-none`, never with a `touchmove` that can call
+ * preventDefault: on a busy page iPadOS 26.0 to 26.3 loses such a touch, and
+ * then no page of the tab scrolls until the player changes apps (#2888,
+ * WebKit bug 306598).
+ */
 function attachGestures(
 	popup: HTMLElement,
 	live: () => Live,
 	settle: (to: SheetStop | "closed") => void
 ): () => void {
 	let drag: {
-		body: HTMLElement | null;
 		lastT: number;
 		lastY: number;
-		mode: "pending" | "sheet" | "native";
+		pointer: number;
 		speed: number;
 		startH: number;
 		startY: number;
@@ -127,75 +103,45 @@ function attachGestures(
 		popup.style.transform = shift > 0 ? `translateY(${px(shift)})` : "";
 	};
 
-	const onStart = (e: TouchEvent) => {
-		const touch = e.touches[0];
+	const onDown = (e: PointerEvent) => {
 		const target = e.target as Element | null;
 		if (
-			e.touches.length !== 1 ||
-			!touch ||
-			!target ||
-			target.closest("[data-sheet-nodrag]")
+			drag ||
+			e.button > 0 ||
+			!target?.closest("[data-sheet-drag]") ||
+			target.closest(INTERACTIVE)
 		) {
-			drag = null;
-			return;
-		}
-		const handle = target.closest("[data-sheet-drag]");
-		const body = target.closest<HTMLElement>("[data-sheet-body]");
-		if (!(handle || body) || (handle && target.closest(INTERACTIVE))) {
-			drag = null;
 			return;
 		}
 		drag = {
-			body,
 			lastT: e.timeStamp,
-			lastY: touch.clientY,
-			mode: handle ? "sheet" : "pending",
+			lastY: e.clientY,
+			pointer: e.pointerId,
 			speed: 0,
 			startH: live().rest,
-			startY: touch.clientY,
+			startY: e.clientY,
 		};
-		if (handle) {
-			popup.style.transition = "none";
-		}
+		popup.setPointerCapture(e.pointerId);
+		popup.style.transition = "none";
 	};
 
-	const onMove = (e: TouchEvent) => {
-		const touch = e.touches[0];
-		if (!(drag && touch) || drag.mode === "native") {
+	const onMove = (e: PointerEvent) => {
+		if (e.pointerId !== drag?.pointer) {
 			return;
 		}
-		if (drag.mode === "pending") {
-			const dy = touch.clientY - drag.startY;
-			if (Math.abs(dy) < SLOP) {
-				return;
-			}
-			const atTop = (drag.body?.scrollTop ?? 0) <= 0;
-			const { heights, stop, typing } = live();
-			// Down from the list's top moves the sheet; so does up at half,
-			// when there is a taller stop to go to. Otherwise the list scrolls.
-			const canGrow = stop === "half" && !typing && heights.full > heights.half;
-			if (!((dy > 0 && atTop) || (dy < 0 && canGrow))) {
-				drag.mode = "native";
-				return;
-			}
-			drag.mode = "sheet";
-			drag.startY = touch.clientY;
-			popup.style.transition = "none";
-		}
-		e.preventDefault();
 		const dt = Math.max(1, e.timeStamp - drag.lastT);
-		drag.speed = (touch.clientY - drag.lastY) / dt;
-		drag.lastY = touch.clientY;
+		drag.speed = (e.clientY - drag.lastY) / dt;
+		drag.lastY = e.clientY;
 		drag.lastT = e.timeStamp;
-		place(drag.startH - (touch.clientY - drag.startY));
+		place(drag.startH - (e.clientY - drag.startY));
 	};
 
-	const onEnd = (e: TouchEvent) => {
+	const onEnd = (e: PointerEvent) => {
+		if (e.pointerId !== drag?.pointer) {
+			return;
+		}
 		const done = drag;
 		drag = null;
-		if (done?.mode !== "sheet") {
-			return;
-		}
 		const speed = e.timeStamp - done.lastT > STILL_MS ? 0 : done.speed;
 		const to = settleSheet(
 			done.startH - (done.lastY - done.startY),
@@ -213,15 +159,15 @@ function attachGestures(
 		settle(to);
 	};
 
-	popup.addEventListener("touchstart", onStart, { passive: true });
-	popup.addEventListener("touchmove", onMove, { passive: false });
-	popup.addEventListener("touchend", onEnd);
-	popup.addEventListener("touchcancel", onEnd);
+	popup.addEventListener("pointerdown", onDown);
+	popup.addEventListener("pointermove", onMove);
+	popup.addEventListener("pointerup", onEnd);
+	popup.addEventListener("pointercancel", onEnd);
 	return () => {
-		popup.removeEventListener("touchstart", onStart);
-		popup.removeEventListener("touchmove", onMove);
-		popup.removeEventListener("touchend", onEnd);
-		popup.removeEventListener("touchcancel", onEnd);
+		popup.removeEventListener("pointerdown", onDown);
+		popup.removeEventListener("pointermove", onMove);
+		popup.removeEventListener("pointerup", onEnd);
+		popup.removeEventListener("pointercancel", onEnd);
 	};
 }
 
@@ -317,7 +263,7 @@ export function BottomSheet({
 				/>
 				<DialogPrimitive.Popup
 					className={cn(
-						"fixed inset-x-0 bottom-sheet z-50 mx-auto flex w-[calc(100%-2*var(--sheet-gap))] max-w-xl flex-col overflow-hidden rounded-(--sheet-radius) bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] outline-none",
+						"fixed inset-x-0 bottom-sheet z-50 mx-auto flex w-[calc(100%-2*var(--sheet-gap))] md:max-w-xl flex-col overflow-hidden rounded-(--sheet-radius) bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] outline-none",
 						className
 					)}
 					data-keyboard={typing ? "" : undefined}

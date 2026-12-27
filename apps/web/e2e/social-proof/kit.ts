@@ -25,7 +25,13 @@ const SIZES = {
 export type Width = keyof typeof SIZES;
 export const WIDTHS = ["desktop", "phone"] as const;
 export const SLOW = { timeout: 30_000 };
-const PRESS = { timeout: 10_000 };
+/** For the check of `pressUntil`: after it, the button is pressed again. */
+export const SOON = { timeout: 5000 };
+/**
+ * Long: a test machine has no graphics card, so the first 3D badge of a profile
+ * keeps the page busy for up to ten seconds, and a press waits for that.
+ */
+const PRESS = SLOW;
 
 export interface Screen extends Session {
 	/** A click on desktop, a tap on the phone. */
@@ -77,6 +83,21 @@ export async function pressToOpen(
 			await press(button);
 		}
 		await expect(opens).toBeVisible({ timeout: 5000 });
+	}).toPass({ timeout: 45_000 });
+}
+
+/**
+ * Presses `button` until `done` passes: a press before the page listens does
+ * nothing. `done` has to see the press itself, not only the server's answer.
+ */
+export async function pressUntil(
+	{ press }: Screen,
+	button: Locator,
+	done: () => Promise<void>
+): Promise<void> {
+	await expect(async () => {
+		await press(button);
+		await done();
 	}).toPass({ timeout: 45_000 });
 }
 

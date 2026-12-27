@@ -49,6 +49,8 @@ void Give_Forget(int client)
 	Worn_Forget(client);
 	Weapons_Forget(client);
 	Hats_Forget(client);
+	Late_Set(client, false);
+	Refused_Forget(client);
 }
 
 public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
@@ -105,6 +107,7 @@ static void Give_Schedule(int client, bool own)
 	}
 	// A refund right after a resupply: the hats of that resupply still have to come.
 	s_bOwn[client] = own || (s_hTimer[client] != null && s_bOwn[client]);
+	Late_Set(client, false);
 	Weapons_Remember(client, s_bOwn[client]);
 	delete s_hTimer[client];
 	s_hTimer[client] = CreateTimer(TF2L_GIVE_DELAY, Timer_Give, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
@@ -126,6 +129,7 @@ public Action Timer_Give(Handle timer, any userId)
 	{
 		return Plugin_Stop;
 	}
+	Late_Set(client, !Fetch_HasAnswer(client));
 	Random_CheckClock();
 	if (Random_Runs())
 	{
@@ -144,6 +148,13 @@ public Action Timer_Give(Handle timer, any userId)
 		Give_TellMissing();
 		return Plugin_Stop;
 	}
+	Give_Loadout(client, loadout, off);
+	return Plugin_Stop;
+}
+
+/** The loadout of the class they play, over what TF2 gave them (Weapons_Remember). Also from late.sp. */
+void Give_Loadout(int client, const Tf2Loadout loadout, PvpOff off)
+{
 	char list[GIVE_LOG];
 	TFClassType cls = TF2_GetPlayerClass(client);
 	Weapons_Give(client, cls, off, list, sizeof(list));
@@ -152,9 +163,10 @@ public Action Timer_Give(Handle timer, any userId)
 		Hats_Give(client, cls, list, sizeof(list));
 	}
 	Worn_Tell(client, loadout);
+	Refused_Tell(client, view_as<int>(cls), off);
 	if (list[0] == '\0')
 	{
-		return Plugin_Stop;
+		return;
 	}
 	Give_Tell(client);
 	if (s_bOwn[client] && !StrEqual(list, s_sLogged[client]))
@@ -164,7 +176,6 @@ public Action Timer_Give(Handle timer, any userId)
 		Titan_ClassName(cls, className, sizeof(className));
 		LogMessage("TF2 loadout %s given (%s): %s", loadout.slug, className, list); // no name or SteamID
 	}
-	return Plugin_Stop;
 }
 
 /** The random loadout event (#212): its weapons, with the hats of the player's own TF2 loadout. */

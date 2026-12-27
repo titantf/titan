@@ -1,6 +1,10 @@
 // Small pure helpers of the staff Items pages: how names, prices and states
 // read. No React here, so the list and the editor share one wording.
 import { plainText } from "@hype/contracts/colour-codes";
+import {
+	OTHER_SHOP_CURRENCIES,
+	type ShopCurrency,
+} from "@hype/contracts/shop-currency";
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
@@ -34,6 +38,22 @@ export const editableItemValues = (
 
 /** EXP packs and Titan Plus gifts are sold for gems, everything else for credits. */
 export const isGemPriced = (fn: string): boolean => GEM_PRICED.test(fn);
+
+/** What the shop asks before a sale, in the item's own currency (#233). */
+export function askedPrice({
+	currency,
+	currencyPrice,
+	function: fn,
+	price,
+}: Pick<
+	StaffItemValues,
+	"currency" | "currencyPrice" | "function" | "price"
+>): { amount: number; currency: ShopCurrency } {
+	const other = OTHER_SHOP_CURRENCIES.find((one) => one === currency);
+	return other
+		? { amount: currencyPrice, currency: other }
+		: { amount: price, currency: isGemPriced(fn) ? "gems" : "credits" };
+}
 
 /** "$12.34 credits", or "250 gems" for gem-priced items. */
 export const priceLabel = (price: number, fn: string): string =>

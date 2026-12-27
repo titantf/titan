@@ -31,7 +31,7 @@ import {
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
-import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useNavMarks, visiblePages } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
 import { useNavTitles } from "@/i18n/nav-titles";
 import { useI18n, useT } from "@/i18n/provider";
@@ -44,7 +44,7 @@ import { IntentLink } from "./intent-link";
 import { Children, useGroup } from "./nav-children";
 import { DrillButton, type DrillLevel, DrillRow, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
-import { openTrail, pruneTree } from "./nav-flyout-model";
+import { openTrail } from "./nav-flyout-model";
 import { flyoutMark } from "./nav-mark";
 import {
 	linkClassFor,
@@ -109,10 +109,7 @@ function Row({
 		);
 	}
 	// Palette-only pages (#1334) stay out of the rail and the drawer.
-	const children = pruneTree(
-		item.children ?? [],
-		(child) => !child.paletteOnly && isNavVisible(child, viewer, flags)
-	);
+	const children = visiblePages(item.children ?? [], viewer, flags);
 	const inSection = !onFestiveRow && isInSection(item, pathname, viewer, flags);
 	const exact = head && pathname === item.href;
 	// A row with pages under it (#893): in the rail a tree under it, open on
@@ -135,7 +132,7 @@ function Row({
 			<span className={label(mode)}>{item.title}</span>
 			<QuietCount rail={rail} {...mark} />
 			<SpokenCount {...mark} />
-			{newWord(item, rail)}
+			{newWord(item, mark, rail, head)}
 		</IntentLink>
 	);
 	if (!head && onDrill) {
@@ -155,6 +152,7 @@ function Row({
 				>
 					{icon(inSection)}
 					<span className={label(mode)}>{item.title}</span>
+					{newWord(item, mark, rail, head)}
 				</DrillRow>
 			</li>
 		);

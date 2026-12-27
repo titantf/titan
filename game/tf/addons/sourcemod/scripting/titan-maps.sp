@@ -34,6 +34,7 @@
 #include <titan/common/tf2>
 #include <titan/events/maps>
 #include <titan/nopay>
+#include <titan/slender>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
 #include <titan/autoplay>
@@ -60,6 +61,12 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	TitanSlender_MarkOptional();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {

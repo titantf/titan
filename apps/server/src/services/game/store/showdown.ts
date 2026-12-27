@@ -82,6 +82,25 @@ async function claimWin(
 	}
 }
 
+/**
+ * A Showdown that is refunded: its one win is closed. One that was won stays
+ * spent. Written on the row that a win claims, so a win and a refund at the
+ * same moment never both go through.
+ */
+export async function closeShowdown(
+	ctx: EventCtx,
+	{ installId, seq }: { installId: string; seq: number }
+): Promise<void> {
+	const closed = await GameEventModel.updateOne(
+		{ "extra.showdownWonBy": { $exists: false }, installId, seq },
+		{ $set: { "extra.showdownRefunded": true } },
+		{ session: ctx.session }
+	);
+	if (closed.matchedCount === 0) {
+		ctx.reject("NOT_REFUNDABLE", "This Showdown was already won");
+	}
+}
+
 /** Why this win pays nothing (a line for the winner), null when it pays. */
 async function unpaidReason(
 	ctx: EventCtx,

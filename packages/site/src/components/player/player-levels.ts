@@ -15,7 +15,8 @@ import { api } from "@/lib/api-client";
 
 export type LevelTag = LevelTags["levels"][string];
 
-const FRESH_MS = 10 * 60_000;
+/** Short: the next page a visitor opens must not show an older level (#2581). */
+const FRESH_MS = 60_000;
 /** After a failed read: no level until a row mounts after this. */
 const RETRY_MS = 60_000;
 /** Rows of one page mount together; wait this long for the last of them. */

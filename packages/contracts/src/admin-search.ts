@@ -57,6 +57,8 @@ export interface AdminSearchHit {
 	id: string;
 	/** An avatar or item picture. */
 	image?: string;
+	/** The player a result is about: their flair and level are read by it. */
+	steamId?: string;
 	/** A second line: a SteamID, a status, an address. */
 	sub?: string;
 	title: string;

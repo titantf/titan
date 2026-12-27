@@ -11,7 +11,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
@@ -30,7 +29,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchText } from "@/components/admin/content/use-search-text";
-import { SortSelect } from "@/components/admin/kit/controls";
+import { SearchField, SortSelect } from "@/components/admin/kit/controls";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import {
 	IN_PLACE,
@@ -228,10 +227,9 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 			</CardHeader>
 			<CardContent className="space-y-3">
 				<div className="flex flex-wrap gap-2">
-					<Input
-						aria-label="Search codes"
-						className="min-w-0 flex-1 basis-48"
-						onChange={(e) => setSearch(e.target.value)}
+					<SearchField
+						label="Search codes"
+						onChange={setSearch}
 						placeholder="Search by the start of a code"
 						value={search}
 					/>

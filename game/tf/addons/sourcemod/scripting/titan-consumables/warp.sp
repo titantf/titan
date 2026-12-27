@@ -3,11 +3,13 @@
 // room (inside a func_respawnroom, or a robot under its MvM spawn shield).
 // The landing spot is a free player-sized space beside the target, in its
 // line of sight and over ground, so nobody ends up stuck in a wall or in
-// another player. Refused (not spent) while dead, off RED/BLU or during a
-// Space Warp; refunded when no player has a free spot next to them.
+// another player. Refused (not spent) while dead, off RED/BLU, during a
+// Space Warp or in setup time, when a spawn may be locked (#2459); refunded when
+// no player has a free spot next to them. Giants land further away (#2630).
 // Normal servers and MvM only (Slots_ModeAllows).
 
-#define WARP_RADIUS 64.0
+#define WARP_RADIUS 64.0 // between two players of normal size, who are WARP_WIDTH wide
+#define WARP_WIDTH 48.0
 #define WARP_TRIES 8
 
 /** Inside the box of any func_respawnroom (a room that is off for now still counts). */
@@ -51,19 +53,25 @@ public bool Warp_TraceWorld(int entity, int contentsMask, any data)
 /** A free spot beside `target` for `client`'s hull, seen from the target and over ground. */
 static bool Warp_FindSpot(int client, int target, float spot[3])
 {
-	float base[3], eye[3], mins[3], maxs[3], start[3], below[3];
+	float base[3], eye[3], mins[3], maxs[3], other[3], start[3], below[3];
 	GetClientAbsOrigin(target, base);
 	GetClientMins(client, mins);
 	GetClientMaxs(client, maxs);
+	GetClientMaxs(target, other);
+	float size = (maxs[0] + other[0]) / WARP_WIDTH; // 1.0 = both of normal size
+	if (size < 1.0)
+	{
+		size = 1.0;
+	}
 	eye = base;
 	eye[2] += 40.0;
 	float first = GetRandomFloat(0.0, 360.0);
 	for (int i = 0; i < WARP_TRIES; i++)
 	{
 		float yaw = DegToRad(first + 360.0 / WARP_TRIES * i);
-		spot[0] = base[0] + Cosine(yaw) * WARP_RADIUS;
-		spot[1] = base[1] + Sine(yaw) * WARP_RADIUS;
-		spot[2] = base[2] + 8.0;
+		spot[0] = base[0] + Cosine(yaw) * WARP_RADIUS * size;
+		spot[1] = base[1] + Sine(yaw) * WARP_RADIUS * size;
+		spot[2] = base[2] + 8.0 * size;
 		start = spot;
 		start[2] += 32.0;
 		TR_TraceRayFilter(eye, start, MASK_PLAYERSOLID, RayType_EndPoint, Warp_TraceWorld, 0);
@@ -101,6 +109,10 @@ bool Warp_CheckUsable(int client)
 	else if (Player_IsTeleporting(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You are already phasing away. The item was not consumed.");
+	}
+	else if (!Gamemode_IsMvM() && GameRules_GetProp("m_bInSetup") != 0)
+	{
+		Titan_PrintPlain(client, "\x07FF4040Wait until the setup time is over. The item was not consumed.");
 	}
 	else
 	{

@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { TfClass } from "@/lib/class-avatar";
 
 import type { LobbyTeam } from "./lobby-look";
+import "@/servers-list.css";
 
 /**
  * A class's portrait: a still of its stock 3D model in the team's colours

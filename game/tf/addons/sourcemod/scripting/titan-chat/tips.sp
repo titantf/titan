@@ -47,6 +47,7 @@ void Tips_OnPlayerLoaded(int client, bool fromCache)
 public Action Command_NextTip(int client, int args)
 {
 	Tips_ShowNext();
+	LogAction(client, -1, "\"%L\" showed the next chat tip", client);
 	return Plugin_Handled;
 }
 

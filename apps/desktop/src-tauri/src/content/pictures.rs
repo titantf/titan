@@ -20,7 +20,7 @@ use super::manifest::{
     PackTarget, STATE_FILE,
 };
 use super::{
-    available_space, download, emit, fetch, job_key, local_info, local_state, not_staged, read_local,
+    available_space, download, drop_staging, emit, fetch, job_key, local_info, local_state, not_staged, read_local,
     remove_dir_if_exists, write_state, InstallReport, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
 };
 use crate::error::{AppError, AppResult};
@@ -278,12 +278,16 @@ pub async fn install<R: Runtime>(
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
     if !pending.is_empty() {
         tokio::fs::create_dir_all(&staging).await?;
-        let needed = bytes_total.saturating_add(DISK_MARGIN);
+        let needed = download::bytes_left(&pending, &staging).await?.saturating_add(DISK_MARGIN);
         let available = available_space(&staging)?;
         if available < needed {
             return Err(AppError::DiskSpace { needed, available });
         }
-        fetch::download_pending(app, state, key, &pending, &staging, cancel).await?;
+        let fetched = fetch::download_pending(app, state, key, &pending, &staging, cancel).await;
+        if fetched.as_ref().is_err_and(AppError::is_drive_full) {
+            drop_staging(&staging).await;
+        }
+        fetched?;
     }
     if cancel.is_cancelled() {
         return Err(AppError::Cancelled);

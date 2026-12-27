@@ -238,7 +238,7 @@ export function ProfileHeader({
 	);
 	return (
 		// Edge to edge on phones, like X; a rounded banner from md up.
-		<header className="-mx-[calc(1rem+var(--page-side,0rem))] md:mx-0">
+		<header className="-mx-[calc(var(--spacing)*4+var(--page-side,0rem))] md:mx-0">
 			{view?.isOwner ? null : <ProfileViewCounter steamId={user.steamId} />}
 			<ProfileBanner
 				background={view?.background}
@@ -250,7 +250,7 @@ export function ProfileHeader({
 			{/* From md up the banner has round corners: the header's content sits
 			    further in, so the avatar's ring cuts the banner's straight bottom
 			    edge and not its corner. */}
-			<div className="px-[calc(1rem+var(--page-side,0rem))] md:px-8">
+			<div className="px-[calc(var(--spacing)*4+var(--page-side,0rem))] md:px-8">
 				<div
 					className="flex items-start justify-between gap-3"
 					data-slot="profile-top"

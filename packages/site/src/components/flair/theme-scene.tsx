@@ -105,6 +105,7 @@ export const THEME_LAYERS: Readonly<
 		"snow-0",
 		"snow-1"
 	),
+	"lantern-creek": same("sky", "far", "hill", "lamp-a", "lamp-b", "near"),
 	"mann-co-warehouse": {
 		banner: ["hill", "lamp-a", "lamp-b", "gold-a", "gold-b", "gold-c"],
 		page: ["hill", "lamp-a", "lamp-b", "gold-a", "gold-b"],

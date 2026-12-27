@@ -1,13 +1,18 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
-import { accountSeen, showsNewBadge } from "@/lib/new-badges/account";
-import { badgesOpenedBy, type NewBadgeId } from "@/lib/new-badges/registry";
+import {
+	accountSeen,
+	hereSince,
+	showsNewBadge,
+} from "@/lib/new-badges/account";
+import { newBadgesAt } from "@/lib/new-badges/registry";
 import {
 	createSeenStore,
+	firstVisit,
 	SEEN_BADGES_KEY,
 	type SeenStore,
 } from "@/lib/new-badges/store";
@@ -37,25 +42,67 @@ export function seenStore(): SeenStore {
 	return store;
 }
 
-const subscribe = (listener: () => void) => seenStore().subscribe(listener);
-/** The server cannot know what this browser has seen (lib/new-badges/prepaint.ts). */
-const notSeenOnServer = () => false;
+let read: string[] = [];
 
 /**
- * Whether the "New" badge `id` shows for this viewer: until they open its
- * section (lib/new-badges/registry.ts), then never again, in this browser
- * and, signed in, on every device.
+ * Marks a setting's badge as seen, together with the others that were read in
+ * this moment: a page of new settings redraws the menus once.
  */
-export function useNewBadge(id: NewBadgeId): boolean {
-	const pathname = usePathname();
+export function markSeenSoon(id: string) {
+	if (read.length === 0) {
+		window.setTimeout(() => {
+			const ids = read;
+			read = [];
+			seenStore().mark(ids);
+		}, 300);
+	}
+	read.push(id);
+}
+
+const subscribe = (listener: () => void) => seenStore().subscribe(listener);
+const NOTHING: readonly string[] = [];
+const NONE: ReadonlySet<string> = new Set();
+
+/** The last answer: every row of the menus asks the same question. */
+let last: {
+	ids: ReadonlySet<string>;
+	me: unknown;
+	seen: readonly string[];
+} | null = null;
+
+function newFor(me: unknown, seen: readonly string[]): ReadonlySet<string> {
+	const before = last;
+	if (before !== null && before.me === me && before.seen === seen) {
+		return before.ids;
+	}
+	const now = Date.now();
+	const start = me === null ? firstVisit(browserStorage(), now) : hereSince(me);
+	const account = accountSeen(me);
+	const ids =
+		start === null
+			? NONE
+			: new Set(
+					newBadgesAt(start, now)
+						.map(({ id }) => id)
+						.filter((id) => showsNewBadge(id, seen.includes(id), account))
+				);
+	last = { ids, me, seen };
+	return ids;
+}
+
+/**
+ * The "New" badges that show for this viewer (lib/new-badges/registry.ts):
+ * what went live in the last 30 days, after they joined, and what they have
+ * not seen in this browser or, signed in, on any device. None in the server's
+ * HTML, which cannot know what this browser has seen.
+ */
+export function useNewBadges(): ReadonlySet<string> {
 	const { data: me } = useMe();
-	const seenHere = useSyncExternalStore(
+	const hydrated = useHydrated();
+	const seen = useSyncExternalStore(
 		subscribe,
-		() => seenStore().has(id),
-		notSeenOnServer
+		() => seenStore().list(),
+		() => NOTHING
 	);
-	// A page of the badge's own section has opened it: the server's HTML for
-	// that page has no badge either, so it does not show and then go.
-	const openNow = badgesOpenedBy(pathname).includes(id);
-	return showsNewBadge(id, seenHere || openNow, accountSeen(me));
+	return hydrated && me !== undefined ? newFor(me, seen) : NONE;
 }

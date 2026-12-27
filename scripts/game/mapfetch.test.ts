@@ -119,6 +119,52 @@ afterAll(() => {
 	}
 });
 
+// Runs the helper's start with a pretended user and owner of maps/, and prints what it switched to.
+const AS_USER = `
+import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("mapfetch", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+me, owner = int(sys.argv[2]), int(sys.argv[3])
+real, calls = os.stat, []
+class Owner:
+    st_uid, st_gid = owner, owner + 1
+os.geteuid = lambda: me
+os.stat = lambda p, *a, **k: Owner if p == m.MAPS else real(p, *a, **k)
+os.path.isdir = lambda p: True
+for n in ("setgroups", "setgid", "setuid"):
+    setattr(os, n, lambda v, n=n: calls.append(f"{n} {v}"))
+m.status = lambda: {"calls": list(calls)}
+m.main(["mapfetch.py", "status"])
+`;
+
+describe("mapfetch started as root (#2941)", () => {
+	const start = async (me: number, owner: number) => {
+		const p = spawn(
+			["python3", "-I", "-c", AS_USER, HELPER, String(me), String(owner)],
+			{ env: helperEnv(), stdout: "pipe", stderr: "pipe" }
+		);
+		const out = await new Response(p.stdout).text();
+		const err = await new Response(p.stderr).text();
+		expect(err).toBe("");
+		expect(await p.exited).toBe(0);
+		return JSON.parse(out).calls;
+	};
+
+	test("goes on as the owner of the maps folder, before it does anything", async () => {
+		expect(await start(0, 1001)).toEqual([
+			"setgroups []",
+			"setgid 1002",
+			"setuid 1001",
+		]);
+	});
+
+	test("changes nothing for the game's own user, or when root owns the folder", async () => {
+		expect(await start(1001, 1001)).toEqual([]);
+		expect(await start(0, 0)).toEqual([]);
+	});
+});
+
 describe("mapfetch nav meshes", () => {
 	test("a fetched map comes with its nav", async () => {
 		const r = await helper(["ensure", "mvm_withnav"]);

@@ -6,6 +6,7 @@ import type {
 
 import {
 	boostedBy,
+	boostServerLabel,
 	boostSlotState,
 	boostTip,
 	boostXpText,
@@ -36,6 +37,7 @@ const slot = (over: Partial<MyServerBoost> = {}): MyServerBoost => ({
 const server = {
 	id: "64b7f0c2a1b2c3d4e5f60718",
 	name: "Dustbowl",
+	online: true,
 	region: "HK",
 };
 
@@ -99,6 +101,13 @@ describe("a member's boost", () => {
 		const state = boostSlotState(slot({ server }), { now: NOW, plus: false });
 		expect(state.canPlace).toBe(false);
 		expect(state.line).toBe("Sleeping until you have Titan+ again.");
+	});
+
+	test("the list to pick from says where a server is, and that it is off", () => {
+		expect(boostServerLabel(server, "Hong Kong")).toBe("Dustbowl, Hong Kong");
+		expect(boostServerLabel({ ...server, online: false }, "Hong Kong")).toBe(
+			"Dustbowl, Hong Kong, offline"
+		);
 	});
 
 	test("the confirm steps say the numbers", () => {

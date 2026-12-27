@@ -121,31 +121,52 @@ const searchFilter = (q: string | undefined): Record<string, unknown> => {
 	return { $or: [{ title: text }, { summary: text }, { "body.text": text }] };
 };
 
-async function creatorNames(
+interface Creator {
+	avatar: string;
+	name: string;
+	steamId: string;
+}
+
+async function creatorsOf(
 	docs: readonly StaffUpdateDoc[]
-): Promise<Map<string, string>> {
+): Promise<Map<string, Creator>> {
 	const ids = [...new Set(docs.flatMap((d) => d.createdBy ?? []).map(String))];
 	if (ids.length === 0) {
 		return new Map();
 	}
 	const profiles = await ProfileModel.find({ userId: { $in: ids } })
-		.select("userId name")
-		.lean<{ name?: string; userId: unknown }[]>();
-	return new Map(profiles.map((p) => [String(p.userId), p.name ?? ""]));
+		.select("userId avatar name steamId")
+		.lean<(Partial<Creator> & { userId: unknown })[]>();
+	return new Map(
+		profiles.map((p) => [
+			String(p.userId),
+			{
+				avatar: p.avatar ?? "",
+				name: p.name ?? "",
+				steamId: p.steamId ?? "",
+			},
+		])
+	);
 }
 
 function toRow(
 	doc: StaffUpdateDoc,
-	names: Map<string, string>,
+	creators: Map<string, Creator>,
 	now: Date
 ): StaffUpdateRow {
 	const creator = doc.createdBy ? String(doc.createdBy) : null;
+	const made = creator ? creators.get(creator) : undefined;
 	const until = doc.game?.endsAt;
 	return {
 		body: doc.body?.text ?? "",
 		cover: doc.cover?.url ?? "",
 		createdBy: creator
-			? { id: creator, name: names.get(creator) || "Staff" }
+			? {
+					avatar: made?.avatar ?? "",
+					id: creator,
+					name: made?.name || "Staff",
+					steamId: made?.steamId ?? "",
+				}
 			: null,
 		date: doc.date.toISOString(),
 		discord: Boolean(doc.shows?.discord),
@@ -170,7 +191,7 @@ export async function staffUpdateRow(
 	doc: StaffUpdateDoc,
 	now = new Date()
 ): Promise<StaffUpdateRow> {
-	return toRow(doc, await creatorNames([doc]), now);
+	return toRow(doc, await creatorsOf([doc]), now);
 }
 
 /** One page: newest first; what is scheduled by what goes out first. */
@@ -196,9 +217,9 @@ export async function staffUpdates(
 		countOf("hidden"),
 	]);
 	const counts: StaffUpdateCounts = { all, game, hidden, scheduled };
-	const names = await creatorNames(docs);
+	const creators = await creatorsOf(docs);
 	const items: PageResult<StaffUpdateRow> = pageResult(
-		docs.map((doc) => toRow(doc, names, now)),
+		docs.map((doc) => toRow(doc, creators, now)),
 		counts[status],
 		page
 	);

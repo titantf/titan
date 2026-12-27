@@ -164,4 +164,9 @@ void Prompt_Stop(int owner)
 		stopped.SetInt("entindex", owner);
 		stopped.Fire();
 	}
+	// TF2's client closes its prompt at this event whoever it names: who is still being revived gets theirs again.
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_bPrompted[client] = false;
+	}
 }

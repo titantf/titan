@@ -10,6 +10,8 @@
  * pictures next to text stay in the HTML. Works on the server too (no DOM).
  */
 
+import { uploadSrc } from "@/lib/art-src";
+
 import type { StackPhoto } from "./stack-geometry";
 
 export type PostPart =
@@ -91,6 +93,7 @@ function picturesOf(inner: string, at: number): StackPhoto[] | null {
 			alt: STOCK_TEXT.test(alt) || FILE_NAME.test(alt) ? "" : alt,
 			height,
 			id: `${at}-${photos.length}-${a.src}`,
+			thumb: uploadSrc(a.src) ?? undefined,
 			url: a.src,
 			width,
 		});

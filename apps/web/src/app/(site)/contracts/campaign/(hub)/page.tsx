@@ -15,7 +15,12 @@ import { TAB_HREF, TAB_LINE } from "@/components/contracts-hub/hub-tabs";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
-import { listHref, type PageSearchParams, paramOf } from "@/lib/search-query";
+import {
+	listHref,
+	type PageSearchParams,
+	paramOf,
+	searchQueryOf,
+} from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -32,9 +37,15 @@ export default async function CampaignPage({
 }) {
 	const params = await searchParams;
 	const code = typeof params.code === "string" ? params.code : undefined;
-	const back = code
-		? `${TAB_HREF.campaign}?code=${encodeURIComponent(code)}`
-		: TAB_HREF.campaign;
+	const set = paramOf(params, "set");
+	const show = paramOf(params, "show");
+	// The link they came with, so signing in opens the campaign it names.
+	const back = listHref(TAB_HREF.campaign, {
+		code,
+		q: searchQueryOf(params),
+		set,
+		show,
+	});
 	const me = await getMe();
 	const hub = me
 		? await apiGetForPage<Hub>("/api/challenges/hub", undefined, {
@@ -42,8 +53,7 @@ export default async function CampaignPage({
 			})
 		: null;
 	// A link to a campaign opens the filter that lists it (#1860).
-	const set = paramOf(params, "set");
-	if (hub && !code && hidesLinked(hub, set, showOf(paramOf(params, "show")))) {
+	if (hub && !code && hidesLinked(hub, set, showOf(show))) {
 		redirect(listHref(TAB_HREF.campaign, { set, show: "all" }) as Route);
 	}
 

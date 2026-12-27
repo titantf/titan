@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import {
@@ -15,6 +16,7 @@ import { RememberedList } from "@/components/site/remembered-list";
 import { apiGet } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
+import { sectionReturnPath } from "@/lib/settings-return";
 import type { CursorPage } from "@/lib/types";
 
 export const metadata: Metadata = { ...NOINDEX, title: "Notifications" };
@@ -59,7 +61,11 @@ export default async function NotificationsPage({
 }) {
 	const me = await getMe();
 	if (!me) {
-		redirect("/login?callbackURL=/notifications");
+		const back = sectionReturnPath(
+			(await headers()).get("x-request-path"),
+			"/notifications"
+		);
+		redirect(`/login?callbackURL=${encodeURIComponent(back)}`);
 	}
 	const view = parseView(await searchParams);
 	// First page + counts in the first HTML; the client queries take them as

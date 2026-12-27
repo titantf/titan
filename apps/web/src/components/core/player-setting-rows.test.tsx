@@ -56,8 +56,11 @@ describe("one setting", () => {
 	});
 
 	test("a seasonal setting says so", () => {
-		expect(row("snow")).toContain("Seasonal");
-		expect(row("tips")).not.toContain("Seasonal");
+		const badge = ">Seasonal</span>";
+		expect(row("seasonalMusic")).toContain(badge);
+		// Rain, leaves and fog come all year.
+		expect(row("snow")).not.toContain(badge);
+		expect(row("tips")).not.toContain(badge);
 	});
 
 	test("a setting with a look has its drawing, in the switch's position", () => {

@@ -150,7 +150,7 @@ export interface MissionInvalidRun extends Omit<MissionTimeRow, "rank"> {
  */
 export type MissionOlderRun = Pick<
 	MissionTimeRow,
-	"completedAt" | "players" | "seconds" | "teamSize"
+	"completedAt" | "id" | "players" | "seconds" | "teamSize"
 >;
 
 /** The best ranked time of one wave of a mission. */

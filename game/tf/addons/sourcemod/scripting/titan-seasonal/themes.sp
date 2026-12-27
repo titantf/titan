@@ -21,7 +21,7 @@
 //     the colour of the fog in the far scenery. Only for players with `snow` on
 //     (!snow, the settings menu, the website): the others keep the map's;
 //   - the colours: one or two colour files over the whole picture
-//     (themes_color.sp, titantf/titan#1857), a small download from our server;
+//     (themes_color.sp, titantf/titan#1857), sent like the sky when the map starts with it;
 //   - leaves, rain or snow around each player (weather.sp), for those with `snow` on;
 //   - the glow of the sun goes out.
 // The map gives all of it back when the theme ends; the next map starts fresh.
@@ -75,6 +75,7 @@ void Theme_OnMapStart()
 	ThemePresets_OnMapStart(); // a saved choice can be a preset
 	ThemeChoose_OnMapStart(sky);
 	Theme_OfferSky();
+	ThemeColor_Offer(s_eTheme);
 	if (s_eTheme == Theme_None && !StrEqual(sky, s_sMapSky, false) && Theme_IsOurSky(sky))
 	{
 		s_cvSky.SetString(s_sMapSky); // left behind by the plugin before this one, and nobody wants it now
@@ -370,14 +371,14 @@ static void Theme_SkyFogAll()
 /**
  * The colour of the fog in the far scenery (the 3D skybox) for this player: the
  * theme's with `snow` on, else the map's. Whether there is any, and how far off,
- * stays the map's. The game copies the map's colours to a player once, when they
- * join, so this is done again at every spawn (Fog_Apply).
+ * stays the map's; on a Slender map the colour too (Fog_MapKeeps). The game copies the map's colours
+ * to a player once, when they join, so this is done again at every spawn (Fog_Apply).
  */
 void Theme_SkyFog(int client)
 {
 	static const char props[][] = { "m_skybox3d.fog.colorPrimary", "m_skybox3d.fog.colorSecondary" };
 	ThemeId theme = Fog_ThemeSeen(client);
-	if (theme != Theme_None && Theme_HasFog(theme) && g_bSnowSetting[client])
+	if (theme != Theme_None && Theme_HasFog(theme) && g_bSnowSetting[client] && !Fog_MapKeeps())
 	{
 		ThemeLook look;
 		Look_Of(theme, look);

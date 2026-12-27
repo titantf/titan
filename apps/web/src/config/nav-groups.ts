@@ -207,7 +207,13 @@ export const navGroups: NavGroup[] = [
 					{
 						href: "/workshop/designer",
 						icon: PaintbrushIcon,
-						keywords: ["name tag", "paint", "dye", "sound", "make an item"],
+						keywords: [
+							"make a name tag",
+							"paint",
+							"dye",
+							"sound",
+							"make an item",
+						],
 						title: "Item Designer",
 					},
 					{
@@ -237,7 +243,6 @@ export const navGroups: NavGroup[] = [
 					"hq",
 					"factions",
 				],
-				newBadge: "guilds",
 				title: "Guilds",
 			},
 			{ href: "/emotes", icon: SmileIcon, title: "Emotes" },

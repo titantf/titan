@@ -40,8 +40,8 @@ use tauri::{AppHandle, Manager, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 use self::disk::{
-    available_space, check_replace, hard_links_supported, prune, read_local, remove_dir_if_exists, scan_disk,
-    swap_into_place, write_state, PackPaths,
+    available_space, check_replace, drop_staging, hard_links_supported, other_drive_has_room, prune, read_local,
+    remove_dir_if_exists, scan_disk, swap_into_place, write_state, PackPaths,
 };
 pub use self::files::PackFile;
 pub use self::listing::{ContentOverview, PackView};
@@ -51,6 +51,7 @@ use self::staged::{not_staged, stage_reused, until_cancelled};
 use self::manifest::{is_valid_key, join_safe, InstallMode, LocalFile, LocalPack, Manifest, PackTarget};
 use crate::api;
 use crate::error::{AppError, AppResult};
+use crate::fsutil;
 use crate::offline::Keep;
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
@@ -140,10 +141,13 @@ pub struct InstallReport {
     pub turned_off: Vec<String>,
 }
 
+fn manifest_path(key: &str) -> String {
+    format!("/content/packs/{key}/manifest")
+}
+
 /// A pack's file list; the last known one while titan.tf can't be reached.
 async fn fetch_manifest(state: &AppState, key: &str) -> AppResult<api::Kept<Manifest>> {
-    let path = format!("/content/packs/{key}/manifest");
-    let kept: api::Kept<Manifest> = api::get_kept(state, &path, manifest::MAX_MANIFEST_BYTES, Keep::Public).await?;
+    let kept: api::Kept<Manifest> = api::get_kept(state, &manifest_path(key), manifest::MAX_MANIFEST_BYTES, Keep::Public).await?;
     manifest::validate_manifest(&kept.value)?;
     if kept.value.summary.key != key {
         return Err(AppError::invalid("manifest key mismatch"));
@@ -162,7 +166,25 @@ fn local_state(manifest: &Manifest, files: Vec<LocalFile>) -> LocalPack {
     }
 }
 
+/// [`install_files`], and what is left when it fills the drive.
 async fn run_install<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    key: &str,
+    mode: InstallMode,
+    cancel: &CancellationToken,
+    donor: Option<&moved::Donor>,
+) -> AppResult<InstallReport> {
+    let result = install_files(app, state, key, mode, cancel, donor).await;
+    if result.as_ref().is_err_and(AppError::is_drive_full) {
+        if let Ok(tf2) = state.tf2().await {
+            drop_staging(&PackPaths::new(&tf2, key).staging).await;
+        }
+    }
+    result
+}
+
+async fn install_files<R: Runtime>(
     app: &AppHandle<R>,
     state: &AppState,
     key: &str,
@@ -244,7 +266,10 @@ async fn run_install<R: Runtime>(
     }
 
     // Files already fully staged by an interrupted run are reused.
-    tokio::fs::create_dir_all(&paths.staging).await?;
+    fsutil::create_dir_all(&paths.staging).await?;
+    if let Some(parent) = target.parent() {
+        fsutil::check_access(parent).await?;
+    }
     let mut pending = not_staged(app, key, &plan.download, &paths.staging, cancel).await?;
 
     // Files that only got another name, or that another installed pack has,
@@ -262,13 +287,14 @@ async fn run_install<R: Runtime>(
     let twins = shared::twins(&manifest.files, &mut pending);
     copied = twins.iter().map(|(f, _)| f.size).fold(copied, u64::saturating_add);
 
-    // Disk space: pending downloads, plus the reused files when they have
-    // to be copied (no hard links on exFAT / FAT32), plus a margin.
-    let links = hard_links_supported(paths.staging.clone()).await;
-    let needed = pending
-        .iter()
-        .map(|f| f.size)
-        .fold(0u64, u64::saturating_add)
+    // Disk space: what is left to download, plus the reused files when they have
+    // to be copied (no hard links on exFAT / FAT32 or from another drive), plus
+    // a margin. A `tf/custom` on another drive needs room for the whole pack.
+    let whole = manifest.files.iter().map(|f| f.size).fold(DISK_MARGIN, u64::saturating_add);
+    let across = other_drive_has_room(&paths.staging, &target, whole).await?;
+    let links = !across && hard_links_supported(paths.staging.clone()).await;
+    let needed = download::bytes_left(&pending, &paths.staging)
+        .await?
         .saturating_add(if links { 0 } else { copied })
         .saturating_add(DISK_MARGIN);
     let available = available_space(&paths.staging)?;
@@ -454,10 +480,8 @@ pub async fn uninstall_content_pack(state: State<'_, AppState>, key: String) -> 
         return pictures::uninstall(&state, &key).await;
     }
     let tf2 = crate::custom::huds::to_uninstall(&state, &key).await?;
-    let paths = PackPaths::new(&tf2, &key);
-    for dir in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
-        remove_dir_if_exists(dir).await?;
-    }
+    let pack = key.clone();
+    tokio::task::spawn_blocking(move || disk::take_off(&tf2, &pack)).await??;
     moved::set_uninstalled(&state, &key, true).await?;
     log::info!("content {key}: uninstalled");
     Ok(())

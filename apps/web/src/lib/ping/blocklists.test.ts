@@ -19,8 +19,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { withNonce } from "./probe";
-import { REGION_PING_POINTS } from "./regions";
+import { withNonce } from "@/lib/ping/probe";
+import { REGION_PING_POINTS } from "@/lib/ping/regions";
 
 const LISTS = {
 	easylist: [

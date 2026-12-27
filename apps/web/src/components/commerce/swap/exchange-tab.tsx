@@ -164,7 +164,7 @@ export function ExchangeTab({
 	return (
 		<div
 			className={cn(
-				"grid gap-4 lg:items-start",
+				"grid grid-cols-1 gap-4 lg:items-start",
 				gifts ? "lg:grid-cols-[minmax(0,36rem)_20rem]" : "max-w-xl"
 			)}
 		>

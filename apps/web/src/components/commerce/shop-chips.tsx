@@ -6,11 +6,11 @@ import {
 	SHOWN_SHOP_ITEM_CATEGORIES,
 } from "@hype/contracts/shop-categories";
 import { isSiteLookType } from "@hype/contracts/site-items";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
+import { FilterChip } from "@/components/site/filter-chip";
 import { countLabel } from "@/lib/format";
 
 import { SITE_LOOK_CATEGORY } from "./shop-filters";
@@ -46,21 +46,18 @@ export function ShopChips({
 	wrap?: boolean;
 }) {
 	const favourites = signedIn ? (
-		<Button
-			aria-pressed={favouritesOnly}
-			className={cn(
-				favouritesOnly
-					? "border-rose-500 bg-rose-500 text-white hover:bg-rose-500/90"
-					: "text-muted-foreground"
-			)}
+		<FilterChip
+			count={favouriteCount ?? undefined}
 			onClick={onFavourites}
-			size="xs"
-			variant={favouritesOnly ? "default" : "outline"}
+			pressed={favouritesOnly}
+			size="sm"
 		>
-			<HeartIcon className={cn("size-3", favouritesOnly && "fill-current")} />
+			<HeartIcon
+				aria-hidden="true"
+				className={cn("size-3", favouritesOnly && "fill-current")}
+			/>
 			Favourites
-			{favouriteCount === null ? null : ` (${favouriteCount})`}
-		</Button>
+		</FilterChip>
 	) : null;
 	return (
 		<CategoryChips

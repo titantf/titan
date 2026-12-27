@@ -212,9 +212,9 @@ export function ReviewDialog({
 								form.clear("review-free");
 							}}
 						>
-							The item ends up at a price of 0. At price 0 it leaves the shop
-							and the plain chests and cannot be sold back; a sale that takes
-							the price to 0 gives it away.
+							The item ends up at a price of 0 credits. It then leaves the plain
+							chests and cannot be sold back, and leaves the shop unless it
+							costs gems; a sale that takes the price to 0 gives it away.
 						</ConfirmRow>
 					) : null}
 					{needsReason ? (

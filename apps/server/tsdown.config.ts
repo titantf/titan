@@ -35,9 +35,13 @@ export default defineConfig({
 	// settle-full-quests completes and pays daily contracts stuck at their goal
 	// (#1434, rerunnable, dry run by default);
 	// backfill-weapon-rarity gives the custom weapons kept before #1656 the
-	// rarity of their stats (rerunnable, dry run by default);
+	// rarity of their stats, and backfill-weapon-robots the Mythic and Exotic ones
+	// with random stats from before #2929 a robot (both rerunnable, dry run by default);
 	// backfill-mission-runs gives MvM runs saved before #1893 their server and
 	// classes, from their waves (rerunnable, dry run by default);
+	// repair-old-run-ids fills in the missing last digit of the SteamIDs of the
+	// 2018 MvM runs (#2878), where one known player fits (rerunnable, dry run by
+	// default);
 	// backfill-player-return counts the days since 13 Dec 2026 for the admin page
 	// Retention (#2091, rerunnable, dry run by default);
 	// backfill-kept-trade-flags opens trading, gifts and the market for the robot
@@ -45,6 +49,8 @@ export default defineConfig({
 	// gives those heads their own picture (both rerunnable, dry run by default);
 	// redraw-painted-avatars gives the Titan 3D avatars saved before #1833 a
 	// see-through picture (rerunnable, dry run by default);
+	// rename-mission-runs gives MvM runs saved under a title the name of their
+	// mission file (#2944, rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default);
 	// pay-missed-levels pays the level-up rewards missed when several levels came
@@ -93,6 +99,7 @@ export default defineConfig({
 		"backfill-title-history": "./src/scripts/backfill-title-history.ts",
 		"backfill-mission-runs": "./src/scripts/backfill-mission-runs.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
+		"backfill-weapon-robots": "./src/scripts/backfill-weapon-robots.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"correct-exp-packs": "./src/scripts/correct-exp-packs.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
@@ -109,6 +116,8 @@ export default defineConfig({
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
 		"pay-refused-contracts": "./src/scripts/pay-refused-contracts.ts",
 		"redraw-painted-avatars": "./src/scripts/redraw-painted-avatars.ts",
+		"rename-mission-runs": "./src/scripts/rename-mission-runs.ts",
+		"repair-old-run-ids": "./src/scripts/repair-old-run-ids.ts",
 		"restore-broken-weapons": "./src/scripts/restore-broken-weapons.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",

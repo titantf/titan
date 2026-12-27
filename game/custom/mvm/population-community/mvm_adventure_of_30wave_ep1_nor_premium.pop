@@ -1644,7 +1644,7 @@ Wave
 
 		StartWaveOutput
 		{
-			Targe rl_start_p
+			Target rl_start_p
 			Action Trigger
 		}
 	DoneOutput					

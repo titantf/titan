@@ -10,6 +10,7 @@ import {
 	feedPetResponseSchema,
 	hatchPetRequestSchema,
 	hatchPetResponseSchema,
+	petBookResponseSchema,
 	petLooksResponseSchema,
 	petOddsQuerySchema,
 	petOddsResponseSchema,
@@ -39,6 +40,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { startEggsJob } from "../services/bulk-jobs/start";
+import { petBook } from "../services/inventory/pets/book";
 import { renamePet } from "../services/inventory/pets/care";
 import { hatchEgg } from "../services/inventory/pets/hatch";
 import { myPets, publicPet } from "../services/inventory/pets/list";
@@ -51,6 +53,7 @@ import {
 	itemActionLimit,
 	me,
 	privateInventory,
+	visibleInventoryOwner,
 } from "./inventory/shared";
 
 const ITEM_NOT_FOUND = { code: "ITEM_NOT_FOUND", status: 404 };
@@ -185,6 +188,29 @@ export const petsRoutes = new Hono<AppEnv>()
 					c.req.valid("json").look
 				)
 			)
+	)
+	.get(
+		"/book/:user",
+		describe({
+			description:
+				"The pet book of a player (`me` or a SteamID): every species, rarity and colour, and which of them the player has had, with the Unusual effects they have had. A pet that was sold or traded away still counts; one inside a present they never opened does not.",
+			errors: [
+				{ code: "NOT_FOUND", status: 404 },
+				{ code: "PRIVATE_INVENTORY", status: 403 },
+			],
+			response: petBookResponseSchema,
+			summary: "A player's pet book",
+			tags: ["inventory"],
+		}),
+		readLimit,
+		validate("param", z.object({ user: z.string().min(1).max(64) })),
+		async (c) => {
+			const { owner, profile } = await visibleInventoryOwner(
+				c,
+				c.req.valid("param").user
+			);
+			return c.json({ ...(await petBook(profile.userId)), owner });
+		}
 	)
 	.get(
 		"/:id",

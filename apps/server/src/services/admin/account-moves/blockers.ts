@@ -30,8 +30,11 @@ type Row = AccountMoveBlockerRow;
 
 /** Stop a deletion, not a move: they stay with the player's user id. */
 const FINE_TO_MOVE = new Set<Code>([
+	"event-rewards",
 	"faction-owner",
 	"guild-owner",
+	"lottery",
+	"player-contracts",
 	"titan-plus",
 ]);
 

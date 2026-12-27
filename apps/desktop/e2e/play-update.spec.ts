@@ -17,7 +17,8 @@ const shot = async (page: Page, name: string) => {
 const sidebar = (page: Page) =>
 	page.getByRole("complementary", { name: "Sidebar" });
 const state = (page: Page) => sidebar(page).getByRole("status");
-const hero = (page: Page) => page.getByRole("region", { name: "Play" });
+const hero = (page: Page) =>
+	page.getByRole("region", { exact: true, name: "Play" });
 
 for (const theme of ["light", "dark"] as const) {
 	test(`${theme}: PLAY shows the update, Play now skips it`, async ({

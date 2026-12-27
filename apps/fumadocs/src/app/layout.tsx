@@ -3,6 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import type { Metadata, Viewport } from "next";
 
 import "./global.css";
+import { GuideLink } from "@/components/guide-link";
 import { appName, docsUrl } from "@/lib/shared";
 import { Hanken, MonaSans } from "./fonts";
 
@@ -43,7 +44,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
 				/>
 			</head>
 			<body className="flex min-h-screen flex-col">
-				<RootProvider>{children}</RootProvider>
+				<RootProvider components={{ Link: GuideLink }}>{children}</RootProvider>
 			</body>
 		</html>
 	);

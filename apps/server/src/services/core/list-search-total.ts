@@ -1,4 +1,4 @@
-// Searched cursor lists (LFG parties, mystery boxes, trade offers, casino
+// Searched cursor lists (mystery boxes, trade offers, casino
 // histories): the first page of a search also says how many rows match in
 // all, so the site can say "12 mystery boxes match" while only the first page
 // is loaded. Later pages and plain lists skip the count.

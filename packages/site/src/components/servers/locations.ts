@@ -33,6 +33,7 @@ const LOCATIONS: Readonly<Record<string, ServerLocation>> = {
 	JP: at("Tokyo", 35.68, 139.69),
 	KR: at("Seoul", 37.57, 126.98, "left"),
 	LA: at("Los Angeles", 34.05, -118.24, "left"),
+	MY: at("Kuala Lumpur", 3.14, 101.69, "left"),
 	NL: at("Amsterdam", 52.37, 4.9),
 	NY: at("New York", 40.71, -74.01),
 	PL: at("Warsaw", 52.23, 21.01),

@@ -55,6 +55,7 @@ export function touchesLists(paths: string[]): boolean {
 				path.includes(".generated.") ||
 				path === "docs/ops/staff-commands.md" ||
 				path === "apps/fumadocs/content/docs/commands.mdx" ||
+				path === "apps/fumadocs/content/docs/servers/game-modes.mdx" ||
 				path.startsWith("apps/fumadocs/content/docs/developer/")) &&
 			!path.endsWith(MISSIONS)
 	);

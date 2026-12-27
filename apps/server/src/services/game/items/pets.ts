@@ -18,6 +18,7 @@ export function registerPetEvents(): void {
 	registerEvent(itemsPetFeed, async (ctx, { copy, food }, session) => {
 		const owner = ownerOf(ctx);
 		const { favourite, hunger, left, pet } = await feedPet(owner, copy, food, {
+			event: ctx,
 			session,
 			via: "in-game",
 		});

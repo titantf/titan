@@ -179,7 +179,7 @@ describe("titan-tf2loadout", () => {
 	});
 
 	test("a row opens the builder", () => {
-		expect(menu).toContain('#define TF2L_MENU_PAGE "/loadout/builder"');
+		expect(menu).toContain('#define TF2L_MENU_PAGE "/loadout"');
 		expect(menu).toContain('Titan_ShowSite(client, "TF2 Loadouts", url);');
 	});
 });

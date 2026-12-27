@@ -468,8 +468,6 @@ WaveSchedule
 			Name "Giant Enforcer Spy"
 			ClassIcon spy_enforcer_giant
 			Health 3000
-			MaxVisionRange 2000
-			Attributes MiniBoss
 			Scale 1.75
 			Item "The Enforcer"			
 			EventChangeAttributes
@@ -482,6 +480,8 @@ WaveSchedule
 					Tag bot_gatebot 				// having these will cause bots to run towards gates
 
 					Item "MvM GateBot Light Spy"
+					MaxVisionRange 2000
+					Attributes MiniBoss
 					Skill Expert
 					Item "The Enforcer"
 					ItemAttributes
@@ -502,6 +502,8 @@ WaveSchedule
 				RevertGateBotsBehavior
 				{
 					Item "MvM GateBot Light Spy"
+					MaxVisionRange 2000
+					Attributes MiniBoss
 					ItemAttributes               // turn off light hat
 					{
 						ItemName "MvM GateBot Light Spy"

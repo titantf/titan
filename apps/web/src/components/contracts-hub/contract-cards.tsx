@@ -62,7 +62,7 @@ export function ContractCards({
 	}
 	if (layout === "list") {
 		return (
-			<ul aria-label={label} className="grid gap-2">
+			<ul aria-label={label} className="grid grid-cols-1 gap-2">
 				{list.map((contract) => (
 					<li className="flex" key={contract.id}>
 						<ContractRow
@@ -80,7 +80,7 @@ export function ContractCards({
 		);
 	}
 	return (
-		<ul aria-label={label} className={cn("grid gap-4", className)}>
+		<ul aria-label={label} className={cn("grid grid-cols-1 gap-4", className)}>
 			{list.map((contract) => (
 				<li className="flex [&>article]:w-full" key={contract.id}>
 					{card(contract)}

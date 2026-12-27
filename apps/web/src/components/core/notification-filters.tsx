@@ -1,22 +1,18 @@
 "use client";
 
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "@hype/ui/components/input-group";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import { InboxIcon, SearchIcon, XIcon } from "lucide-react";
+import { InboxIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
 // The notifications page's filters: the toolbar (unread, search, year,
 // sort), the result count, and the category rail (desktop) and chips (phone).
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import type { NotificationSummary } from "@/components/core/types";
+import { FilterChip } from "@/components/site/filter-chip";
 import { FiltersButton } from "@/components/site/filters-button";
+import { SearchField } from "@/components/site/search-field";
 import {
 	categoryOf,
 	formatCount,
@@ -37,8 +33,8 @@ const FilterSheet = dynamic(
 
 type SetView = (patch: Partial<NotificationView>) => void;
 
-/** All or unread only, as a two-way segment. */
-function ShowSegment({
+/** All or unread only. */
+function ShowChips({
 	view,
 	setView,
 	unread,
@@ -48,25 +44,21 @@ function ShowSegment({
 	unread: number;
 }) {
 	return (
-		<fieldset className="flex w-fit shrink-0 gap-0.5 rounded-full border-0 bg-muted p-0.5">
+		<fieldset className="flex w-fit shrink-0 gap-1.5">
 			<legend className="sr-only">Show</legend>
-			<Segment
-				active={!view.unread}
+			<FilterChip
 				onClick={() => setView({ unread: undefined })}
+				pressed={!view.unread}
 			>
 				All
-			</Segment>
-			<Segment
-				active={Boolean(view.unread)}
+			</FilterChip>
+			<FilterChip
+				count={unread > 0 ? unread : undefined}
 				onClick={() => setView({ unread: true })}
+				pressed={Boolean(view.unread)}
 			>
 				Unread
-				{unread > 0 ? (
-					<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
-						{formatCount(unread)}
-					</span>
-				) : null}
-			</Segment>
+			</FilterChip>
 		</fieldset>
 	);
 }
@@ -88,7 +80,7 @@ function YearSelect({
 	return (
 		<OptionSelect
 			aria-label={id ? undefined : "Year"}
-			className={cn("h-9 rounded-full pl-3.5", className)}
+			className={className}
 			id={id}
 			onValueChange={(next) =>
 				setView({
@@ -130,7 +122,7 @@ function PhoneFilters({
 		<>
 			<FiltersButton
 				active={active}
-				className="rounded-full sm:hidden"
+				className="sm:hidden"
 				onClick={() => setSheetOpen(true)}
 			/>
 			{sheetMounted ? (
@@ -142,7 +134,7 @@ function PhoneFilters({
 					showLabel="Show notifications"
 				>
 					<div className="flex flex-col gap-4 pb-2 text-sm">
-						<ShowSegment setView={setView} unread={unread} view={view} />
+						<ShowChips setView={setView} unread={unread} view={view} />
 						<div className="flex flex-col gap-2">
 							<label className="text-muted-foreground" htmlFor={yearId}>
 								Year
@@ -184,7 +176,7 @@ export function NotificationToolbar({
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<div className="hidden sm:contents">
-				<ShowSegment setView={setView} unread={unread} view={view} />
+				<ShowChips setView={setView} unread={unread} view={view} />
 			</div>
 			<PhoneFilters
 				setView={setView}
@@ -192,44 +184,19 @@ export function NotificationToolbar({
 				view={view}
 				years={years}
 			/>
-			<InputGroup className="order-first h-9 w-full rounded-full sm:order-none sm:w-auto sm:min-w-52 sm:flex-1">
-				<InputGroupAddon>
-					<SearchIcon />
-				</InputGroupAddon>
-				<InputGroupInput
-					aria-label="Search notifications"
-					// One clear button (ours), not the browser's as well.
-					className="[&::-webkit-search-cancel-button]:appearance-none"
-					onChange={(e) => onSearch(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Escape" && search) {
-							e.preventDefault();
-							onSearch("");
-						}
-					}}
-					placeholder="Search notifications"
-					type="search"
-					value={search}
-				/>
-				{search ? (
-					<InputGroupAddon align="inline-end">
-						<InputGroupButton
-							aria-label="Clear search"
-							onClick={() => onSearch("")}
-							size="icon-xs"
-						>
-							<XIcon />
-						</InputGroupButton>
-					</InputGroupAddon>
-				) : null}
-			</InputGroup>
+			<SearchField
+				className="order-first w-full sm:order-none sm:w-auto sm:min-w-52 sm:flex-1"
+				label="Search notifications"
+				onChange={onSearch}
+				placeholder="Search notifications"
+				value={search}
+			/>
 			<div className="ml-auto flex gap-2 sm:ml-0">
 				<div className="hidden sm:contents">
 					<YearSelect setView={setView} view={view} years={years} />
 				</div>
 				<OptionSelect
 					aria-label="Sort"
-					className="h-9 rounded-full pl-3.5"
 					onValueChange={(next) =>
 						setView({
 							sort: next === "oldest" ? "oldest" : undefined,
@@ -369,33 +336,6 @@ export function Chip({
 					{formatCount(count)}
 				</span>
 			) : null}
-		</button>
-	);
-}
-
-function Segment({
-	active,
-	children,
-	onClick,
-}: {
-	active: boolean;
-	children: ReactNode;
-	onClick: () => void;
-}) {
-	return (
-		<button
-			aria-pressed={active}
-			className={cn(
-				"flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium text-sm outline-none transition-colors",
-				"focus-visible:ring-2 focus-visible:ring-ring",
-				active
-					? "bg-background text-foreground shadow-sm"
-					: "text-muted-foreground hover:text-foreground"
-			)}
-			onClick={onClick}
-			type="button"
-		>
-			{children}
 		</button>
 	);
 }

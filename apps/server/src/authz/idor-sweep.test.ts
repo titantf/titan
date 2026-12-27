@@ -25,7 +25,11 @@ const DB_URL = testDatabaseUrl("authz_idor", REUSE);
 if (!/\/hype_test[^/?]*/.test(DB_URL)) {
 	throw new Error("AUTHZ_IDOR_DATABASE_URL must name a hype_test_* database");
 }
-process.env.DATABASE_URL = DB_URL;
+// Skipped, it keeps the shared test database: the app connects to the one of the
+// first file that loads it, for every file of a shard (testing/shared-process.ts).
+if (enabled) {
+	process.env.DATABASE_URL = DB_URL;
+}
 process.env.JOBS_ENABLED = "false";
 process.env.PUSH_ENABLED = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
@@ -209,15 +213,14 @@ beforeAll(async () => {
 }, 300_000);
 
 afterAll(async () => {
-	// Importing the app builds indexes even when the sweep is skipped: always
-	// drop the (own, hype_test_*) database unless it was passed in to reuse.
+	// The sweep's own (hype_test_*) database goes, one passed in to reuse stays.
 	if (enabled && process.env.AUTHZ_IDOR_REPORT) {
 		await write(
 			process.env.AUTHZ_IDOR_REPORT,
 			JSON.stringify({ attackerId, codes, details, hits }, null, 1)
 		);
 	}
-	if (!REUSE) {
+	if (enabled && !REUSE) {
 		// Let the background index builds finish first, or they recreate it.
 		await Promise.all(
 			Object.values(mongoose.models).map((m) => m.init().catch(() => null))

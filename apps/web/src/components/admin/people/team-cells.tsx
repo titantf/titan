@@ -8,7 +8,9 @@ import {
 	PopoverTitle,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
+import type { ReactNode } from "react";
 
+import { NameAndId } from "@/components/admin/kit/name-and-id";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { LevelBar } from "@/components/admin-xp/level-bar";
@@ -147,12 +149,14 @@ export function TwoStep({ on }: { on: boolean }) {
 }
 
 /** The line under the name: "You", or the nickname in the game and the SteamID. */
-export function memberSub(member: TeamMember, viewerId: string): string {
+export function memberSub(member: TeamMember, viewerId: string): ReactNode {
 	if (member.id === viewerId) {
-		return `You · ${member.steamId}`;
+		return <NameAndId name="You" steamId={member.steamId} />;
 	}
 	const nickname = member.grant?.nickname.trim();
-	return nickname && nickname !== member.name
-		? `Known as ${nickname} · ${member.steamId}`
-		: member.steamId;
+	return nickname && nickname !== member.name ? (
+		<NameAndId name={`Known as ${nickname}`} steamId={member.steamId} />
+	) : (
+		member.steamId
+	);
 }

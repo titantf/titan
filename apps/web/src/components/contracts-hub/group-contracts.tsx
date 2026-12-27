@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
+
+import { ContractWant } from "@/components/servers/interested/want-later";
 
 import { LocalTime } from "./hub-clock";
 import { ZoneHeading } from "./hub-states";
@@ -59,6 +62,7 @@ function GroupCard({
 	signedIn: boolean;
 }) {
 	const words = describeRule(group.rule, group.goal);
+	const contract = useMemo(() => ({ mode: "all", tasks: [group] }), [group]);
 	const noParty = signedIn && group.scope === "party" && !group.endsAt;
 	return (
 		<article
@@ -95,15 +99,23 @@ function GroupCard({
 			{noParty ? (
 				<p className="text-sm">
 					You are in no party.{" "}
-					<Link className="font-semibold underline" href="/servers/parties">
+					<Link
+						className="font-semibold underline"
+						href="/servers?want=contract#parties"
+					>
 						Find or open one
 					</Link>
 				</p>
 			) : null}
+			<ContractWant
+				contract={contract}
+				id={group.id}
+				title={group.description}
+			/>
 			<RewardRow className="mt-auto pt-1" rewards={group.rewards} />
 			{group.endsAt ? (
 				<p className="text-muted-foreground text-xs">
-					{group.scope === "party" ? "Your party ends " : "Starts again "}
+					{"Starts again "}
 					<LocalTime date={group.endsAt} nowMs={nowMs} />
 				</p>
 			) : null}
@@ -131,7 +143,7 @@ export function GroupContracts({
 				note="Filled together. Everyone who adds enough is paid."
 				title="Group contracts"
 			/>
-			<div className="grid gap-4 md:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				{groups.map((group) => (
 					<GroupCard
 						group={group}

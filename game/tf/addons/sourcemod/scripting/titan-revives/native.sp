@@ -119,6 +119,12 @@ bool Native_SetReviver(int marker, int helper)
 	return GetEntDataEnt2(marker, g_iReviverOffset) == helper;
 }
 
+/** Who TF2 credits with the heal of the marker: a Medic's beam or Native_AddHealth. -1 for nobody. */
+int Native_Reviver(int marker)
+{
+	return g_iReviverOffset > 0 ? GetEntDataEnt2(marker, g_iReviverOffset) : -1;
+}
+
 /** TF2 keeps CTFPlayer::m_hReviveMarker four bytes after m_nForcedSkin. */
 bool Native_BindOwner(int owner, int marker)
 {

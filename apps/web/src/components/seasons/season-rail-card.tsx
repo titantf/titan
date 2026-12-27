@@ -29,6 +29,8 @@ import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
 import { type SeasonHeroStanding, useTimeLeft } from "./season-hero";
 import { XmasSnow } from "./xmas-motif";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /** The Seasons page: the whole board, the hero and past seasons. */
 export const SEASONS_HREF = "/leaderboards/seasons" as Route;

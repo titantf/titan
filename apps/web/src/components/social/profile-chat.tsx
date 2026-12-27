@@ -22,6 +22,8 @@ interface ChatRow {
 	map: string;
 	message: string;
 	server: string;
+	/** Team chat: only staff see it on the website. */
+	teamOnly: boolean;
 }
 
 const SAMPLE_LINES = [
@@ -42,6 +44,7 @@ const SAMPLE_CHAT: { items: ChatRow[] } = {
 		map: "pl_upward",
 		message,
 		server: "Titan Payload #1",
+		teamOnly: false,
 	})),
 };
 
@@ -95,6 +98,12 @@ export function ProfileChat({ steamId }: { steamId: string }) {
 											<span className="text-muted-foreground">
 												{" "}
 												(chat bubble)
+											</span>
+										) : null}
+										{r.teamOnly ? (
+											<span className="text-muted-foreground">
+												{" "}
+												(team chat)
 											</span>
 										) : null}
 										{/* A narrow list has no room for these as columns of their own. */}

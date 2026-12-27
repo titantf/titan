@@ -9,7 +9,8 @@
 // - `economy.loot` (floor loot, supply drops/chests/faucets, item drops): the
 //   server rolls and grants, the plugin only says what was picked up
 //   (./economy/loot.ts);
-// - snapshot sections `wallet`, `stats` and `season`, server section `boosts`.
+// - snapshot sections `wallet`, `stats`, `season` and `limits`, server section
+//   `boosts`.
 //
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
@@ -26,6 +27,7 @@ import { BreakthroughSchema } from "./economy/breakthroughs";
 
 export * from "./economy/amounts";
 export * from "./economy/breakthroughs";
+export * from "./economy/day-limits";
 export * from "./economy/loot";
 export * from "./economy/reads";
 export * from "./economy/season";

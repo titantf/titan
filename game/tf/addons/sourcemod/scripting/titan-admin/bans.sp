@@ -19,10 +19,11 @@
 // SBPP is retired at cutover) and, without SBPP, basebans bans/unbans
 // (`OnBanClient`, `OnBanIdentity`, `OnRemoveBan`) become `admin.ban` /
 // `admin.unban` of the acting admin. A basebans ban that the website accepts
-// is not stored locally (so a website unban lifts it); when the website
-// cannot be reached the local ban is written as a fallback (Bans_Fallback);
-// a refusal bans nothing here. Bans by address go through ipbans.sp, StAC's
-// own bans through anticheat.sp.
+// is not stored locally (so a website unban lifts it): until the website
+// accepts it the account is held in memory (IpBans_Hold), then the local ban
+// of `sm_addban` is taken away. When the website cannot be reached the local
+// ban is written as a fallback (Bans_Fallback); a refusal writes none. Bans by
+// address go through ipbans.sp, StAC's own bans through anticheat.sp.
 
 #define BAN_FALLBACK_COMMAND "titan-admin-fallback"
 /** A local fallback ban of an address ends: 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES). */
@@ -241,8 +242,9 @@ static void Bans_Announce(int target)
  * Queue `admin.ban` for `target` by `actor`. `fallbackAuth` (Steam2) is
  * banned locally when the website cannot be reached ("" = no fallback). `withIp` bans
  * the target's address too (sm_banip); the fallback is then that address.
+ * `local`: basebans writes the ban of `fallbackAuth` itself (sm_addban).
  */
-bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] targetName, int minutes, const char[] reason, const char[] source, const char[] fallbackAuth, bool withIp = false)
+bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] targetName, int minutes, const char[] reason, const char[] source, const char[] fallbackAuth, bool withIp = false, bool local = false)
 {
 	if (!Admin_IsHuman(actor) || !Admin_CanEmit())
 	{
@@ -262,7 +264,7 @@ bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] targetName
 	{
 		payload.SetBool("withIp", true);
 	}
-	DataPack pack = Bans_Pack(actor, minutes, fallbackAuth, text);
+	DataPack pack = Bans_Pack(actor, minutes, fallbackAuth, text, local);
 	bool queued = TitanAPI_EmitWithCallback(actor, TITAN_EV_ADMIN_BAN, payload, TITAN_EV_ADMIN_BAN_FLAGS, Bans_OnBanResult, pack);
 	delete payload;
 	if (!queued)
@@ -285,13 +287,14 @@ void Bans_Reason(const char[] reason, char[] text, int maxlen)
 }
 
 /** What Bans_OnBanResult reads. `fallback`: Steam2 id or address to ban locally while the website is offline. */
-DataPack Bans_Pack(int actor, int minutes, const char[] fallback, const char[] reason)
+DataPack Bans_Pack(int actor, int minutes, const char[] fallback, const char[] reason, bool local = false)
 {
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(actor));
 	pack.WriteCell(minutes);
 	pack.WriteString(fallback);
 	pack.WriteString(reason);
+	pack.WriteCell(local);
 	return pack;
 }
 
@@ -304,10 +307,21 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	char fallback[64], reason[256];
 	pack.ReadString(fallback, sizeof(fallback));
 	pack.ReadString(reason, sizeof(reason));
+	bool local = view_as<bool>(pack.ReadCell());
 	delete pack;
 	IpBans_Settle(fallback, status);
+	char steamId[32];
+	if (SteamId_To64(fallback, steamId, sizeof(steamId)))
+	{
+		IpBans_Forget(steamId); // the `bans` section or the local ban decides now
+	}
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
+		if (local)
+		{
+			// Else a website unban would not lift the ban on this server.
+			RemoveBan(fallback, BANFLAG_AUTHID, BAN_FALLBACK_COMMAND, actor);
+		}
 		if (actor > 0)
 		{
 			if (result != null && result.HasKey("capped") && result.GetBool("capped"))
@@ -330,7 +344,10 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	{
 		PrintToChat(actor, "%sThe website did not record the ban (%s).", TITAN_CHAT_TAG, code[0] != '\0' ? code : "offline");
 	}
-	Bans_Fallback(status, fallback, minutes, reason, actor);
+	if (!local)
+	{
+		Bans_Fallback(status, fallback, minutes, reason, actor);
+	}
 }
 
 /**
@@ -411,8 +428,14 @@ public Action OnBanClient(int client, int time, int flags, const char[] reason, 
 		return Plugin_Continue;
 	}
 	GetClientName(client, targetName, sizeof(targetName));
-	// Website ban queued: skip the local banned_user.cfg entry (the kick still happens).
-	return Bans_EmitBan(view_as<int>(source), steamId, targetName, time, reason, "titan", steam2) ? Plugin_Handled : Plugin_Continue;
+	if (!Bans_EmitBan(view_as<int>(source), steamId, targetName, time, reason, "titan", steam2))
+	{
+		return Plugin_Continue;
+	}
+	// Website ban queued: skip the local banned_user.cfg entry (the kick still happens),
+	// and keep the player out until the website has answered.
+	IpBans_Hold(steamId, time <= 0 || time > BAN_FALLBACK_IP_MAX_MINUTES ? BAN_FALLBACK_IP_MAX_MINUTES : time);
+	return Plugin_Handled;
 }
 
 public Action OnBanIdentity(const char[] identity, int time, int flags, const char[] reason, const char[] command, any source)
@@ -433,20 +456,21 @@ public Action OnBanIdentity(const char[] identity, int time, int flags, const ch
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
 	{
 		// Offline ban: the website accepts it only for players who left this server < 1 h ago.
-		Bans_EmitBan(view_as<int>(source), steamId, "", time, reason, "titan", "");
+		Bans_EmitBan(view_as<int>(source), steamId, "", time, reason, "titan", identity, false, true);
 	}
 	return Plugin_Continue;
 }
 
 public Action OnRemoveBan(const char[] identity, int flags, const char[] command, any source)
 {
-	if (g_bSbpp)
+	if (g_bSbpp || StrEqual(command, BAN_FALLBACK_COMMAND))
 	{
 		return Plugin_Continue;
 	}
 	char steamId[32];
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
 	{
+		IpBans_Forget(steamId);
 		Bans_EmitUnban(view_as<int>(source), steamId);
 	}
 	else if (flags & BANFLAG_IP)

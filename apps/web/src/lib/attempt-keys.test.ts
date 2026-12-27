@@ -5,7 +5,7 @@ import { cartAttempt } from "@/components/commerce/hooks";
 import type { Cart } from "@/components/commerce/types";
 
 import { ApiError } from "@/lib/api-client";
-import { createAttemptKeys } from "@/lib/attempt-keys";
+import { createAttemptKeys, sendAttempt } from "@/lib/attempt-keys";
 
 let n = 0;
 const keys = () =>
@@ -70,5 +70,54 @@ describe("attempt keys", () => {
 			)
 		).toBe(true);
 		expect(a.keyFor("buy:1")).not.toBe(first);
+	});
+});
+
+describe("one press, one purchase", () => {
+	const seeds = { cropId: "carrot", quantity: 5 };
+	/** A shop that charges once per key; `lost` answers never arrive. */
+	const shop = (lost: number) => {
+		const paid = new Set<string>();
+		let left = lost;
+		const buy = ({ idempotencyKey }: { idempotencyKey: string }) => {
+			paid.add(idempotencyKey);
+			if (left > 0) {
+				left -= 1;
+				return Promise.reject(new TypeError("Failed to fetch"));
+			}
+			return Promise.resolve(idempotencyKey);
+		};
+		return { buy, paid };
+	};
+
+	test("pressing again after a lost answer does not pay twice", async () => {
+		const a = keys();
+		const { buy, paid } = shop(2);
+		await expect(sendAttempt(a, seeds, buy)).rejects.toThrow();
+		await expect(sendAttempt(a, seeds, buy)).rejects.toThrow();
+		await sendAttempt(a, seeds, buy);
+		expect(paid.size).toBe(1);
+		// Answered: buying the same again is a new purchase.
+		await sendAttempt(a, seeds, buy);
+		expect(paid.size).toBe(2);
+	});
+
+	test("another choice, or a refusal, starts a new purchase", async () => {
+		const a = keys();
+		const { buy, paid } = shop(1);
+		await expect(sendAttempt(a, seeds, buy)).rejects.toThrow();
+		const other = await sendAttempt(a, { ...seeds, quantity: 1 }, buy);
+		expect(paid.size).toBe(2);
+		const refused: string[] = [];
+		for (let i = 0; i < 2; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one press after the other
+			await sendAttempt(a, seeds, ({ idempotencyKey }) => {
+				refused.push(idempotencyKey);
+				return Promise.reject(
+					new ApiError(400, "INSUFFICIENT_FUNDS", "Not enough credits")
+				);
+			}).catch(() => undefined);
+		}
+		expect(new Set([other, ...refused]).size).toBe(3);
 	});
 });

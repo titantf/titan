@@ -2005,6 +2005,7 @@ TFBot
                                 Health 100
                                 ClassIcon soldier_libertylauncher
 			Attributes HoldFireUntilFullReload
+			Item "The Liberty Launcher"
 			ItemAttributes
 			{
 				ItemName "The Liberty Launcher"

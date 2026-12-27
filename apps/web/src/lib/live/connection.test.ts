@@ -5,20 +5,25 @@ import type { LiveState } from "@/lib/live/status-store";
 import { openLiveConnection } from "./connection";
 import { fakeClock, fakeStreams } from "./test-fakes";
 
-function setup(cursor: string | null = null) {
+function setup(cursor: string | null = null, pageAge?: () => number) {
 	const streams = fakeStreams();
 	const time = fakeClock();
 	const states: LiveState[] = [];
 	const hints: LiveHint[][] = [];
 	let resyncs = 0;
+	let starts = 0;
 	const connection = openLiveConnection({
 		clock: time.clock,
 		cursor,
 		open: streams.open,
+		pageAge,
 		sink: {
 			hints: (h) => hints.push(h),
 			resync: () => {
 				resyncs += 1;
+			},
+			started: () => {
+				starts += 1;
 			},
 			state: (s) => states.push(s),
 		},
@@ -27,6 +32,7 @@ function setup(cursor: string | null = null) {
 		connection,
 		hints,
 		resyncs: () => resyncs,
+		starts: () => starts,
 		status: () => states.at(-1)?.status,
 		streams,
 		time,
@@ -49,6 +55,45 @@ describe("live connection", () => {
 		expect(t.connection.current().scopes).toEqual(["public"]);
 		expect(t.resyncs()).toBe(1);
 		expect(t.connection.cursor()).toBe("c1");
+	});
+
+	test("a page's first stream tells its age and does not refetch everything", () => {
+		let age = 840;
+		const t = setup(null, () => age);
+		expect(t.streams.latest().url).toBe("/api/live?presence=1&age=840");
+		age = 1000;
+		t.streams.latest().emit("ready", ready(true), "c1");
+		expect([t.starts(), t.resyncs()]).toEqual([1, 0]);
+		// Later on the cursor says where to continue.
+		t.streams.latest().fail(true);
+		t.time.advance(750);
+		expect(t.streams.latest().url).toBe("/api/live?presence=1&live=c1");
+		t.streams.latest().emit("ready", ready(true), "c2");
+		expect([t.starts(), t.resyncs()]).toEqual([1, 0]);
+	});
+
+	test("the age counts only when it is right: else everything is refetched", () => {
+		// The server cannot look back that far.
+		const unknown = setup(null, () => 840);
+		unknown.streams.latest().emit("ready", ready(false));
+		expect([unknown.starts(), unknown.resyncs()]).toEqual([0, 1]);
+
+		// The connect took so long that the age was no longer true.
+		let age = 840;
+		const slow = setup(null, () => age);
+		age = 1700;
+		slow.streams.latest().emit("ready", ready(true));
+		expect([slow.starts(), slow.resyncs()]).toEqual([0, 1]);
+
+		// The browser tried again by itself, with the age of the first try.
+		const again = setup(null, () => 840);
+		again.streams.latest().fail();
+		again.streams.latest().emit("ready", ready(true));
+		expect([again.starts(), again.resyncs()]).toEqual([0, 1]);
+
+		// A page that has been open for longer does not tell it.
+		const old = setup(null, () => 61_000);
+		expect(old.streams.latest().url).toBe("/api/live?presence=1");
 	});
 
 	test("a resumed stream refetches nothing; reset refetches everything", () => {

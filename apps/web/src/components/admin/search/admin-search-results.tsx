@@ -9,13 +9,11 @@ import {
 	recordNumberOf,
 } from "@hype/contracts/admin-search";
 import type { SavedStaffAccess } from "@hype/contracts/staff-access";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import {
 	CommandEmpty,
 	CommandGroup,
 	CommandItem,
 } from "@hype/ui/components/command";
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	BugIcon,
@@ -37,8 +35,13 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo } from "react";
 
+import {
+	PlayerLevel,
+	PlayerPicture,
+	ReadFlairName,
+} from "@/components/admin/kit/player-parts";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
@@ -117,18 +120,52 @@ function HitIcon({
 	kind: AdminSearchKind;
 }) {
 	const Icon = KIND_ICONS[kind];
+	if (hit.steamId) {
+		return (
+			<PlayerPicture
+				className="size-6 shrink-0"
+				player={{ avatar: hit.image, name: hit.title, steamId: hit.steamId }}
+			/>
+		);
+	}
 	if (!hit.image) {
 		return <Icon />;
 	}
 	return (
-		<Avatar className={cn("size-6 shrink-0", kind === "items" && "rounded-md")}>
-			<AvatarImage alt="" src={hit.image} />
-		</Avatar>
+		// biome-ignore lint/performance/noImgElement: a small item picture; next/image adds nothing here.
+		<img
+			alt=""
+			className="size-6 shrink-0 rounded-md object-cover"
+			height={24}
+			src={hit.image}
+			width={24}
+		/>
+	);
+}
+
+/** A player's name with their flair and level; any other title as it is. */
+function HitTitle({
+	hit,
+	kind,
+}: {
+	hit: AdminSearchHit;
+	kind: AdminSearchKind;
+}) {
+	if (kind !== "players") {
+		return hit.title;
+	}
+	return (
+		<span className="flex min-w-0 items-center gap-1.5">
+			<ReadFlairName className="min-w-0 truncate" steamId={hit.steamId}>
+				{hit.title}
+			</ReadFlairName>
+			<PlayerLevel brief steamId={hit.steamId} />
+		</span>
 	);
 }
 
 /** The name and where it is: under each other on a phone, else side by side. */
-function Line({ sub, title }: { sub?: string; title: string }) {
+function Line({ sub, title }: { sub?: string; title: ReactNode }) {
 	return (
 		<span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
 			<span className="min-w-0 truncate md:flex-1">{title}</span>
@@ -166,7 +203,10 @@ export function AdminHitGroups({
 					value={hitValue(group.kind, hit)}
 				>
 					<HitIcon hit={hit} kind={group.kind} />
-					<Line sub={hit.sub} title={hit.title} />
+					<Line
+						sub={hit.sub}
+						title={<HitTitle hit={hit} kind={group.kind} />}
+					/>
 				</CommandItem>
 			))}
 		</CommandGroup>

@@ -266,7 +266,9 @@ export function SettingsCard(props: SettingsProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Mission</CardTitle>
+				<CardTitle aria-level={2} role="heading">
+					Mission
+				</CardTitle>
 				<CardDescription>
 					The server loads it as a .pop file named after the map.
 				</CardDescription>

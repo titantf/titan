@@ -19,7 +19,7 @@ import type { PetGenes } from "@hype/contracts/pets/genes";
 import { checkPetName } from "@hype/contracts/pets/names";
 import {
 	type PetSpecies,
-	petSkins,
+	petBreeds,
 	petSpecies,
 } from "@hype/contracts/pets/species";
 import { isStaffPet, STAFF_PET_SPECIES } from "@hype/contracts/pets/staff";
@@ -173,7 +173,7 @@ function keptName(raw: string): string {
 
 /** Only the breed they had: every other gene stays at "nothing", so Common and without perks. */
 function keptGenes(species: PetSpecies, skin: number): PetGenes {
-	const place = skin > 0 ? petSkins(species).indexOf(skin) : 0;
+	const place = skin > 0 ? petBreeds(species).indexOf(skin) : 0;
 	return { skin: { hidden: [0, 0], shown: Math.max(0, place) } };
 }
 

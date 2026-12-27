@@ -9,7 +9,7 @@ void ThemeCustom_Fog(int client)
 	int percent = RoundToNearest(g_ThemeDraft[client].fogDensity * 100.0);
 	int style = percent > 0 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED;
 	Menu menu = new Menu(Menu_OnCustomFog);
-	Titan_MenuTitle(menu, "Customize -> Fog");
+	Titan_MenuTitle(menu, Fog_MapKeeps() ? "Customize -> Fog\nThis map keeps its own fog: Slender bosses see as far as it lets them" : "Customize -> Fog");
 	strcopy(line, sizeof(line), "Strength: off");
 	if (percent > 0)
 	{

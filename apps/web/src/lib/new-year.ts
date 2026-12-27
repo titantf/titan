@@ -16,7 +16,10 @@ import { wallToInstant } from "@/lib/zone";
 export const FIRST_ZONE = 14;
 export const LAST_ZONE = -12;
 
-/** Who is at midnight, by whole hours ahead of UTC (14 down to -12). */
+/**
+ * Who is at midnight, by whole hours ahead of UTC (14 down to -12). Since 2026
+ * Calgary stays at UTC-6 and Vancouver at UTC-7 all year.
+ */
 export const PLACES: readonly (readonly string[])[] = [
 	["Kiritimati"],
 	["Auckland", "Samoa"],
@@ -38,9 +41,9 @@ export const PLACES: readonly (readonly string[])[] = [
 	["São Paulo", "Buenos Aires"],
 	["Halifax", "Caracas"],
 	["New York", "Toronto", "Lima"],
-	["Chicago", "Mexico City"],
-	["Denver", "Calgary"],
-	["Los Angeles", "Vancouver"],
+	["Chicago", "Mexico City", "Calgary"],
+	["Denver", "Vancouver"],
+	["Los Angeles"],
 	["Anchorage"],
 	["Honolulu", "Tahiti"],
 	["Pago Pago"],

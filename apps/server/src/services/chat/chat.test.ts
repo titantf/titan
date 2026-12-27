@@ -9,12 +9,10 @@ import {
 } from "bun:test";
 
 import {
-	ActivityModel,
 	ChatMessageModel,
 	ChatQuotaLockModel,
 	EmoteFavouriteModel,
 	EmoteModel,
-	LfgPartyModel,
 	MarriageModel,
 	mongoose,
 	ProfileModel,
@@ -44,12 +42,10 @@ import {
 	EMOTE_DELETE_WINDOW_MS,
 	emoteLimitFor,
 	extractEmoteNames,
-	LFG_VISIBLE_MS,
 	levelBucket,
 	levelFromScore,
 	MASTER_STEAM_ID,
 } from "./format";
-import { createParty, listParties } from "./lfg";
 import { CHANNEL_MEMBERS_CACHE } from "./members";
 import { listMessages, openChannel, postMessage } from "./messages";
 import { registerChatServerDirectory } from "./servers";
@@ -95,11 +91,9 @@ beforeAll(async () => {
 			ChatQuotaLockModel,
 			EmoteModel,
 			EmoteFavouriteModel,
-			LfgPartyModel,
 			MarriageModel,
 			ProfileModel,
 			UserModel,
-			ActivityModel,
 		].map((m) => m.createCollection().then(() => m.syncIndexes()))
 	);
 }, 60_000);
@@ -114,7 +108,6 @@ beforeEach(async () => {
 		ChatMessageModel.deleteMany({}),
 		EmoteModel.deleteMany({}),
 		EmoteFavouriteModel.deleteMany({}),
-		LfgPartyModel.deleteMany({}),
 		MarriageModel.deleteMany({}),
 	]);
 });
@@ -394,62 +387,6 @@ describe("chat messages", () => {
 		expect(ids(polled.players ?? [])).toEqual(expected);
 		const older = await listMessages("global", { limit: 1 }, me);
 		expect(older.players).toBeUndefined();
-	});
-});
-
-describe("lfg", () => {
-	test("create validates tags/players and expires after 6h", async () => {
-		const me = await makeUser();
-		const { id } = await createParty(me, {
-			description: "",
-			players: 99,
-			tags: ["Payload", "Not A Tag", "Payload"],
-			title: "Tryhard Tuesdays",
-			voice: true,
-		});
-		const party = await LfgPartyModel.findById(id).lean();
-		expect(party?.players).toBe(32);
-		expect(party?.tags).toEqual(["Payload"]);
-		expect(await ActivityModel.countDocuments({ refId: id })).toBe(1);
-		const page = await listParties({ limit: 20 });
-		expect(page.items.map((p) => p.id)).toEqual([id]);
-		expect(page.nextCursor).toBeNull();
-		expect(
-			await listParties(
-				{ limit: 20 },
-				new Date(Date.now() + LFG_VISIBLE_MS + 1000)
-			)
-		).toEqual({ items: [], nextCursor: null });
-	});
-
-	test("list pages with a cursor, newest first", async () => {
-		const me = await makeUser();
-		const created = await Promise.all(
-			[1, 2, 3].map((n) =>
-				createParty(me, {
-					description: "",
-					players: 5,
-					tags: [],
-					title: `Party ${n}`,
-					voice: false,
-				})
-			)
-		);
-		const ids = created.map((p) => p.id);
-		await LfgPartyModel.updateMany({}, { $set: { createdAt: new Date() } });
-		const first = await listParties({ limit: 2 });
-		expect(first.items).toHaveLength(2);
-		expect(first.nextCursor).not.toBeNull();
-		const second = await listParties({
-			cursor: first.nextCursor ?? undefined,
-			limit: 2,
-		});
-		const seen = [...first.items, ...second.items].map((p) => p.id);
-		expect(new Set(seen).size).toBe(seen.length);
-		expect(seen.filter((id) => ids.includes(id)).sort()).toEqual(
-			[...ids].sort()
-		);
-		expect(second.nextCursor).toBeNull();
 	});
 });
 

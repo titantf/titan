@@ -53,7 +53,13 @@ const modelOf = (kind: StaffPostKind) =>
 		? BlogPostModel
 		: PatchModel) as unknown as typeof BlogPostModel;
 
-async function authorNames(docs: PostDoc[]): Promise<Map<string, string>> {
+interface Author {
+	avatar: string;
+	name: string;
+	steamId: string;
+}
+
+async function authorsOf(docs: PostDoc[]): Promise<Map<string, Author>> {
 	const ids = [
 		...new Set(docs.filter((d) => d.authorId).map((d) => String(d.authorId))),
 	];
@@ -61,23 +67,32 @@ async function authorNames(docs: PostDoc[]): Promise<Map<string, string>> {
 		return new Map();
 	}
 	const profiles = await ProfileModel.find({ userId: { $in: ids } })
-		.select("userId name")
-		.lean<{ name?: string; userId: unknown }[]>();
-	return new Map(profiles.map((p) => [String(p.userId), p.name ?? ""]));
+		.select("userId avatar name steamId")
+		.lean<(Partial<Author> & { userId: unknown })[]>();
+	return new Map(
+		profiles.map((p) => [
+			String(p.userId),
+			{
+				avatar: p.avatar ?? "",
+				name: p.name ?? "",
+				steamId: p.steamId ?? "",
+			},
+		])
+	);
 }
 
 function toRow(
 	kind: StaffPostKind,
 	doc: PostDoc,
-	names: Map<string, string>
+	authors: Map<string, Author>
 ): StaffPostRow {
 	const id = String(doc._id);
 	const authorId = doc.authorId ? String(doc.authorId) : null;
-	const name = authorId ? names.get(authorId) : undefined;
+	const author = authorId ? authors.get(authorId) : undefined;
 	return {
 		announced: Boolean(doc.announcedAt),
 		// An author whose profile is gone is left out instead of shown as an id.
-		author: authorId && name ? { id: authorId, name } : null,
+		author: authorId && author?.name ? { ...author, id: authorId } : null,
 		href:
 			kind === "blog"
 				? `/blog/${id}`
@@ -189,10 +204,10 @@ export async function listStaffPosts(
 		count("published"),
 	]);
 	const counts: StaffPostCounts = { all, draft, published };
-	const names = await authorNames(docs);
+	const authors = await authorsOf(docs);
 	return {
 		...pageResult(
-			docs.map((d) => toRow(kind, d, names)),
+			docs.map((d) => toRow(kind, d, authors)),
 			counts[state],
 			page
 		),
@@ -228,7 +243,7 @@ async function finish(
 	);
 	return {
 		firstPublish,
-		item: toRow("blog", after, await authorNames([after])),
+		item: toRow("blog", after, await authorsOf([after])),
 	};
 }
 

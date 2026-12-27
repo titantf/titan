@@ -11,10 +11,11 @@
 //   --stock <dir>       a folder with the stock *_dir.vpk files (repeatable)
 //   --published <file>  the live manifest of a pack it leaves out (repeatable)
 //
-// Maps come from the hub's map cycle. Assets come in rounds: what the plugins
-// and configs name, then what those models, materials and particles name, until
-// a round finds nothing new. FastDL has no file listing, so a name with a
-// wildcard in the middle can't be fetched; those are printed.
+// Maps come from the hub's map cycle, or from the pack's own `rotation`. Assets
+// come in rounds: what the plugins and configs name, then what those models,
+// materials and particles name, until a round finds nothing new. FastDL has no
+// file listing, so a name with a wildcard in the middle can't be fetched; those
+// are printed.
 import { execFile } from "node:child_process";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -31,6 +32,7 @@ import {
 	type ModePack,
 	selectModePacks,
 } from "../src/services/content/mode-packs";
+import { readRotationMaps } from "../src/services/content/mode-rotation";
 import { createContentLookup } from "../src/services/content/scan";
 import { readStockPaths } from "../src/services/content/stock-files";
 
@@ -164,10 +166,8 @@ function stemNames(ref: string): string[] {
 	);
 }
 
-async function fetchMaps(pack: ModePack, fetcher: Fetcher): Promise<void> {
-	if (pack.mapPrefixes.length === 0) {
-		return;
-	}
+/** The pack's maps in the hub's map cycle. */
+async function cycleMaps(pack: ModePack): Promise<string[]> {
 	const cycle = await readFile(join(HUB_DIR, "umc_mapcycle.txt"), "utf8");
 	const names = cycle
 		.split("\n")
@@ -177,7 +177,20 @@ async function fetchMaps(pack: ModePack, fetcher: Fetcher): Promise<void> {
 				pack.mapPrefixes.some((prefix) => name.startsWith(prefix)) &&
 				!pack.leaveOutMaps?.includes(name)
 		);
-	const maps = [...new Set(names)];
+	return [...new Set(names)];
+}
+
+async function fetchMaps(
+	pack: ModePack,
+	fetcher: Fetcher,
+	excluded: ReadonlySet<string>
+): Promise<void> {
+	if (pack.mapPrefixes.length === 0) {
+		return;
+	}
+	const maps =
+		(await readRotationMaps(pack, GAME_DIR, excluded)) ??
+		(await cycleMaps(pack));
 	const lost: string[] = [];
 	await each(maps, async (name) => {
 		if (!(await fetcher.get(`maps/${name}.bsp`))) {
@@ -277,10 +290,11 @@ async function main(): Promise<void> {
 	const fetcher = new Fetcher(root);
 	for (const pack of values.pack.flatMap((key) => [...selectModePacks(key)])) {
 		const files = pack.excludePacks.flatMap((key) => published.get(key) ?? []);
+		const excluded = new Set(files.map((file) => file.path.toLowerCase()));
 		// biome-ignore lint/performance/noAwaitInLoops: packs share their files
-		await fetchMaps(pack, fetcher);
+		await fetchMaps(pack, fetcher, excluded);
 		await fetchAssets(pack, fetcher, {
-			excluded: new Set(files.map((file) => file.path.toLowerCase())),
+			excluded,
 			root,
 			sourcemod: join(GAME_DIR, "tf/addons/sourcemod"),
 			stock,

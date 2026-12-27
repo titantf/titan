@@ -7,6 +7,11 @@
 // counts no career stats, so idle players can not be farmed.
 // A player who was AFK for more than half of an MvM wave gets no XP for it, and
 // none for the mission after more than half of that (#1985); titan-mvm counts.
+// In Slender Fortress only RED wins, also with nobody on BLU: the boss is the
+// other side (#2601). Everybody else gets the XP of a finished round.
+// In all other modes spectators and players without a team get no round XP, also
+// not after a stalemate, whose winner is team 0, and in MvM none for a wave or a
+// mission (#2747).
 // Log lines (grep "afk xp:"):
 //   afk xp: <reason>: none for <SteamID64>, AFK for <n> of <n> s
 //   afk xp: <reason>: paid to <n> players, none to <n> who were AFK
@@ -19,6 +24,9 @@ native int TitanMvm_MissionXpPercent();
 /** titan-mvm: AFK for more than half of the wave that ends, or of the mission (#1985). */
 native bool TitanMvm_NoXpFor(int client, bool mission, int &afk, int &alive);
 
+/** titan-mvm: Fast mode is on, or its extra cash is still in play in this mission (#2729). */
+native bool TitanMvm_FastMission();
+
 bool g_bInSpawn[MAXPLAYERS + 1];
 
 /** From AskPluginLoad2. */
@@ -26,6 +34,7 @@ void Progression_MarkOptional()
 {
 	MarkNativeAsOptional("TitanMvm_MissionXpPercent");
 	MarkNativeAsOptional("TitanMvm_NoXpFor");
+	MarkNativeAsOptional("TitanMvm_FastMission");
 }
 
 void Progression_Init()
@@ -231,16 +240,22 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 	bool emptyLoser = (winner == view_as<int>(TFTeam_Red) || winner == view_as<int>(TFTeam_Blue))
 		&& GetTeamClientCount(loser) == 0;
 	bool arena = FindEntityByClassname(-1, "tf_logic_arena") != -1;
-	int paid, afk;
+	bool slender = TitanSlender_IsRunning();
+	int paid, afk, winners, others;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Economy_IsHuman(client))
 		{
 			continue;
 		}
-		if (GetClientTeam(client) == winner)
+		if (!slender && !mvm && GetClientTeam(client) < view_as<int>(TFTeam_Red))
 		{
-			if (emptyLoser || mvm)
+			continue; // not in the round
+		}
+		bool won = slender ? TitanSlender_Won(winner, TitanSlender_InRound(client)) : GetClientTeam(client) == winner;
+		if (won)
+		{
+			if (mvm || (emptyLoser && !slender))
 			{
 				continue;
 			}
@@ -254,6 +269,7 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 			}
 			// The server grants the round's lucky coin (+1 on Mondays) per round won.
 			Progression_Stat(client, "roundsWon");
+			winners++;
 		}
 		else if (mvm)
 		{
@@ -262,7 +278,13 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 		else
 		{
 			Economy_AwardXP(client, 0, Awards_Milli(300.0), "roundComplete", "Round Complete");
+			others++;
 		}
+	}
+	if (slender)
+	{
+		LogMessage("Slender round XP: %s, %d players won, %d others finished the round.",
+			winner == view_as<int>(TFTeam_Red) ? "RED got out" : "the boss won", winners, others);
 	}
 	Progression_LogAfk("waveFinished", paid, afk);
 }
@@ -270,6 +292,10 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 /** The plain XP of an MvM wave or mission, for a player who was there for it. Counts who got it. */
 static void Progression_PayMvm(int client, float xp, const char[] reason, const char[] label, bool mission, int &paid, int &afk)
 {
+	if (GetClientTeam(client) < view_as<int>(TFTeam_Red))
+	{
+		return; // watches only (#2747)
+	}
 	int away, alive;
 	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_NoXpFor") == FeatureStatus_Available
 		&& TitanMvm_NoXpFor(client, mission, away, alive))
@@ -299,10 +325,15 @@ static void Progression_LogAfk(const char[] reason, int paid, int afk)
 
 /**
  * MvM Fast mode (titan-mvm, titan_mvm_fast, #1150): 30,000 starting cash and waves
- * that ready up on their own make missions quick, so wave and mission XP is halved.
+ * that ready up on their own make missions quick, so wave and mission XP is halved. Also
+ * after it was voted off, for the rest of a mission somebody got the extra cash in (#2729).
  */
 static float Progression_FastShare()
 {
+	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_FastMission") == FeatureStatus_Available)
+	{
+		return TitanMvm_FastMission() ? 0.5 : 1.0;
+	}
 	ConVar fast = FindConVar("titan_mvm_fast");
 	return fast != null && fast.BoolValue ? 0.5 : 1.0;
 }

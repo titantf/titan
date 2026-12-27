@@ -184,9 +184,9 @@ export default function ServerScreen() {
 					<InfoRow
 						label="Address"
 						value={
-							<View className="flex-row items-center gap-2">
+							<View className="shrink flex-row items-center gap-2">
 								<Text
-									className="text-foreground text-sm tabular-nums"
+									className="shrink text-foreground text-sm tabular-nums"
 									selectable
 								>
 									{server.address}

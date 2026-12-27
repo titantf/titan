@@ -1,4 +1,7 @@
-import type { BattleStreak } from "@hype/contracts/progression";
+import {
+	type BattleStreak,
+	ROBOTS_PER_KILL,
+} from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
 import { Progress } from "@hype/ui/components/progress";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -21,7 +24,7 @@ export function BattleStreakCard({ streak }: { streak: BattleStreak }) {
 					{days > 0 ? `Day ${days}` : "No streak yet"}
 				</span>
 			}
-			description={`Play ${minMinutes} minutes and get ${minKills} kills on titan.tf servers on days in a row. Miss a day and it starts again at day 1. Days change at 00:00 UTC. AFK time, bots and idle servers do not count.`}
+			description={`Play ${minMinutes} minutes and get ${minKills} kills on titan.tf servers on days in a row. In MvM, ${ROBOTS_PER_KILL} robots count as one kill. Miss a day and it starts again at day 1. Days change at 00:00 UTC. AFK time, other bots and idle servers do not count.`}
 			title="Battle streak"
 		>
 			<ul className="divide-y">

@@ -67,6 +67,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		description: describe(
 			`A ${listItem(suggestion.list)} change for Titan's ${BALANCE_LISTS[suggestion.list].where}, suggested by ${suggestion.author.name}: ${changesText(suggestion)}. ${suggestion.reason}`
 		),
+		// The share picture is the segment's opengraph-image.tsx.
+		image: null,
 		noindex: suggestion.status !== "open",
 		path: `/workshop/balance/${suggestion.id}`,
 		title: `${suggestion.weapon.name} · ${votesTitle(suggestion.list)}`,

@@ -13,6 +13,8 @@ export * from "./admin-xp";
 // The pets players had adopted before pets were items (#2012).
 export * from "./adopted-pets";
 export * from "./advent";
+// What the anti-cheat saw a player do (#2911).
+export * from "./anticheat-detections";
 // Art contests (#404): contests, entries and votes.
 export * from "./art-contests";
 // Finished art piece jigsaws (#301).
@@ -169,6 +171,9 @@ export * from "./news";
 // Login with Titan (#539).
 export * from "./oauth-apps";
 export * from "./partner-servers";
+// Players who go to a server together (#2202).
+export * from "./party";
+export * from "./party-message";
 // The eggs two pets of a player have, and the family of every bred pet (#2017).
 export * from "./pet-breedings";
 export * from "./platform";
@@ -219,6 +224,8 @@ export * from "./servers/plugin-uploads";
 export * from "./servers/server-boosts";
 export * from "./servers/server-console";
 export * from "./servers/server-files";
+// One staff message to many servers, and who got it (titantf/titan#2906).
+export * from "./servers/server-messages";
 export * from "./servers/server-plugins";
 // Server templates: pool, plugin pack and settings for many servers (#690).
 export * from "./servers/server-templates";

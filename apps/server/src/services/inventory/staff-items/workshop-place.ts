@@ -24,6 +24,7 @@ import {
 	type ResolvedDestination,
 	resolveDestination,
 } from "../../workshop/destinations";
+import { isPricedInGems } from "../variants";
 import { StaffItemError } from "./rules";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -58,6 +59,14 @@ export async function planPlacement(
 		);
 	}
 	const { kind } = resolved.destination;
+	if (kind === "battlepass" && isPricedInGems(values)) {
+		throw new StaffItemError(
+			409,
+			"ITEM_GEMS_REWARD",
+			"This item goes to the battle pass, so it cannot cost gems. Set its price in gems to 0, or change its destination.",
+			{ fields: ["currency", "currencyPrice"] }
+		);
+	}
 	const sold = kind === "shop" || kind === "chest";
 	const price = placement.price > 0 ? placement.price : WORKSHOP_DEFAULT_PRICE;
 	return {

@@ -17,7 +17,7 @@ import { itemSearchFilter, StoreItemModel } from "@hype/db";
 import { CommerceError } from "../errors";
 import {
 	cleanItemName,
-	isShopItem,
+	isSoldInShop,
 	type StoreItemLean,
 	VALUE_FUNCTION,
 } from "../items";
@@ -39,12 +39,12 @@ export const rootOnly = (message: string) =>
 	new CommerceError(403, "ROOT_ONLY", message);
 
 /** Fields of an item its delivery time reads (bundleOf). */
-const BUNDLE_FIELDS = "quality function price retiredAt";
+const BUNDLE_FIELDS = "quality function price currency currencyPrice retiredAt";
 
 /** The items of an offer as its delivery time sees them. */
 export const bundleOf = (items: readonly StoreItemLean[]): BundleItem[] =>
 	items.map((item) => ({
-		buyable: isShopItem(item) || isValueItem(item),
+		buyable: isSoldInShop(item) || isValueItem(item),
 		quality: item.quality ?? "Common",
 	}));
 

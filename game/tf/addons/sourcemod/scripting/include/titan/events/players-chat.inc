@@ -15,6 +15,11 @@
 #define TITAN_EV_CHAT_MESSAGE_CLASS "social"
 #define TITAN_EV_CHAT_MESSAGE_FLAGS TitanEmit_Default
 
+// player.settings.seen [settings], v1
+#define TITAN_EV_PLAYER_SETTINGS_SEEN "player.settings.seen"
+#define TITAN_EV_PLAYER_SETTINGS_SEEN_CLASS "settings"
+#define TITAN_EV_PLAYER_SETTINGS_SEEN_FLAGS TitanEmit_Default
+
 // players.contentInstalled [social], v1
 #define TITAN_EV_PLAYERS_CONTENT_INSTALLED "players.contentInstalled"
 #define TITAN_EV_PLAYERS_CONTENT_INSTALLED_CLASS "social"

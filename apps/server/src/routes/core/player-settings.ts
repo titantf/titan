@@ -2,6 +2,7 @@
 // #668). The list with types, limits and who may use each one is
 // `@hype/contracts/player-settings`; the request and answer schemas here are
 // built from it, so a new setting needs no change in this file.
+import { isAdult } from "@hype/contracts/age";
 import {
 	PLAYER_SETTINGS,
 	type PlayerSetting,
@@ -11,6 +12,8 @@ import {
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
+import { ageChecksOn } from "../../lib/age-checks";
+import { adultRequired, ageBracketOf } from "../../lib/age-gate";
 import {
 	type AppEnv,
 	currentProfile,
@@ -106,6 +109,20 @@ const patchSchema = z
 	.partial()
 	.refine((patch) => Object.keys(patch).length > 0, "Nothing to change");
 
+/**
+ * Chests are for players of 18 and over: who turns on that they open by
+ * themselves (#2281) answers the same question as before opening one.
+ */
+function assertAdultFor(
+	patch: { autoHatchEggs?: boolean; autoOpenChests?: boolean },
+	user: unknown
+) {
+	const opens = patch.autoOpenChests || patch.autoHatchEggs;
+	if (opens && ageChecksOn() && !isAdult(ageBracketOf(user))) {
+		throw adultRequired();
+	}
+}
+
 /** A key of `values`; not spelled out again, the docs would list them six times. */
 const keySchema = z.string();
 
@@ -166,13 +183,19 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Change one or more settings; send only the keys that change. An unknown key or a value outside its limits is 400 VALIDATION_ERROR, a setting or option the player may not use is 403 SETTING_LOCKED with the `keys`, and a join message chat may not show is 400 INVALID_TEXT, and in every case nothing is saved. Answers the full settings after the write.",
+				"Change one or more settings; send only the keys that change. An unknown key or a value outside its limits is 400 VALIDATION_ERROR, a setting or option the player may not use is 403 SETTING_LOCKED with the `keys`, turning on chests or Pet Eggs that open by themselves before the 18+ answer is 403 ADULT_CONFIRMATION_REQUIRED, and a join message chat may not show is 400 INVALID_TEXT, and in every case nothing is saved. Answers the full settings after the write.",
 			errors: [
 				{
 					code: "INVALID_TEXT",
 					description:
 						"The join message has no {name}, a blocked word or colour codes; `message` says which",
 					status: 400,
+				},
+				{
+					code: "ADULT_CONFIRMATION_REQUIRED",
+					description:
+						"Chests and Pet Eggs that open by themselves need the 18+ answer",
+					status: 403,
 				},
 				{
 					code: "SETTING_LOCKED",
@@ -193,6 +216,7 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 			const patch = c.req.valid("json");
 			const viewer = await viewerOf(c);
 			assertMayChange(patch, viewer);
+			assertAdultFor(patch, currentUser(c));
 			const profile = await savePlayerSettings(currentProfile(c)._id, patch);
 			if (!profile) {
 				throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");

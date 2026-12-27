@@ -5,6 +5,7 @@
 //   !dm                      conversations, the players here, a search (dm_menu.sp, dm_talk.sp)
 //   !r <message>             answer the last player who wrote (also !reply); with nobody
 //                            to answer, !r is the bug report it always was (report.sp)
+//   !pc <message>            write to the player's party (dm_party.sp)
 //
 // They are the conversations of titan.tf/messages. The API keeps every message and
 // every rule (who may write, blocks, limits, bans); nothing is stored here.
@@ -16,6 +17,8 @@
 
 #define C_DM "\x07C9A0FF"
 #define DM_STEAMID_LEN 24
+/** Dm_Send: to the player's party, not to one player. */
+#define DM_TO_PARTY ""
 /** Seconds the next chat line stays private after a conversation was opened. */
 #define DM_WRITE_SECONDS 120.0
 /** Seconds after that in which one more line is held back: it was most likely meant for them. */
@@ -61,6 +64,7 @@ void Dm_Init()
 	RegConsoleCmd("sm_tell", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
 	RegConsoleCmd("sm_r", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r <message>");
 	RegConsoleCmd("sm_reply", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r <message>");
+	RegConsoleCmd("sm_pc", Command_DmParty, "Write to your party, or read its chat: sm_pc [message]");
 }
 
 /** Forgets what the player before in this slot did. First in everything that reads g_Dm. */
@@ -160,15 +164,25 @@ bool Dm_TakeLine(int client, const char[] message)
 	if (kind == PrivateLine_Command)
 	{
 		// "!DM Bob hi": SourceMod knows the command in small letters only.
+		if (which == 3)
+		{
+			DmParty_Run(client, message[Dm_SkipSpaces(message, rest)]);
+			return true;
+		}
 		Dm_Run(client, which == 2, message[Dm_SkipSpaces(message, rest)]);
 		return true;
 	}
-	Dm_Hint(client);
+	Dm_Hint(client, Titan_IsPartySlip(word));
 	return true;
 }
 
-static void Dm_Hint(int client)
+static void Dm_Hint(int client, bool party)
 {
+	if (party)
+	{
+		Chat_Reply(client, "Nobody saw that line and nothing was sent. Write to your party with %s!pc <message>%s.", C_BLUE, C_WHITE);
+		return;
+	}
 	Chat_Reply(client, "Nobody saw that line and nothing was sent. Write in private with %s!dm <player> <message>%s, answer with %s!r <message>%s.",
 		C_BLUE, C_WHITE, C_BLUE, C_WHITE);
 }

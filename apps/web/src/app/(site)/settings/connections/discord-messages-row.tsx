@@ -52,6 +52,7 @@ export function DiscordMessagesRow({
 			description={t(
 				"The bot sends you a guild invite with Accept and Decline buttons. It can only reach you if you are on the community Discord server or added the bot to your account."
 			)}
+			id="setting-discord-messages"
 			inline
 			label={
 				<label htmlFor={switchId}>{t("Titan may message me on Discord")}</label>

@@ -28,54 +28,65 @@ public void OnPluginStart()
 
 public Action Command_VoteWave(int iClient, int iArgs)
 {
-	// Check cooldown
-	if (!NativeVotes_IsNewVoteAllowed())
+	if (iClient == 0)
 	{
-		int seconds = NativeVotes_CheckVoteDelay();
-		PrintCenterText(iClient, "Vote is not allowed for %d more seconds.", seconds);
+		ReplyToCommand(iClient, "This command is for players in the game.");
 		return Plugin_Handled;
 	}
 
-	// Check if a vote is in progress
+	if (GetClientTeam(iClient) != 2) // RED: the defenders
+	{
+		PrintCenterText(iClient, "Only defenders can call this vote.");
+		return Plugin_Handled;
+	}
+
+	// Check if a vote is in progress (first: a running vote is no new vote allowed either)
 	if (NativeVotes_IsVoteInProgress())
 	{
 		PrintCenterText(iClient, "A vote is already in progress.");
 		return Plugin_Handled;
 	}
 
-	if (iArgs != 1)
+	// Check cooldown
+	if (!NativeVotes_IsNewVoteAllowed())
 	{
-		PrintCenterText(iClient, "Usage: sm_wave <wave number>");
+		int seconds = NativeVotes_CheckVoteDelay();
+		PrintCenterText(iClient, "Next vote in %d s.", seconds);
 		return Plugin_Handled;
 	}
 
 	char sArg[20];
 	GetCmdArg(1, sArg, sizeof(sArg));
 
-	g_iJumpWave = StringToInt(sArg);
+	// "3abc" is no wave number
+	if (iArgs != 1 || StringToIntEx(sArg, g_iJumpWave) != strlen(sArg))
+	{
+		PrintCenterText(iClient, "Usage: /wave <number>");
+		return Plugin_Handled;
+	}
 
 	// Check if wave number exists
 	if (g_iJumpWave > MvM_GetTotalWaves() || g_iJumpWave < 1)
 	{
-		PrintCenterText(iClient, "The wave indicated does not exist in this mission.");
+		PrintCenterText(iClient, "This mission has no such wave.");
 		return Plugin_Handled;
 	}
 
 	// Check if it is the same wave
 	if (g_iJumpWave == MvM_GetCurrentWave())
 	{
-		PrintCenterText(iClient, "The wave indicated is the current wave.");
+		PrintCenterText(iClient, "You are already on that wave.");
 		return Plugin_Handled;
 	}
 
 	Handle hVote = NativeVotes_Create(NativeVotes_JumpWave, NativeVotesType_Custom_YesNo);
 
 	char sFormat[64];
-	Format(sFormat, sizeof(sFormat), "Skip to Wave %i?", StringToInt(sArg));
+	Format(sFormat, sizeof(sFormat), "Jump to Wave %i?", StringToInt(sArg));
 
 	NativeVotes_SetInitiator(hVote, iClient);
 	NativeVotes_SetDetails(hVote, sFormat);
-	PrintCenterTextAll("%N called a vote to skip to Wave %i.", iClient, StringToInt(sArg));
+	PrintCenterTextAll("%N called a vote to jump to Wave %i.", iClient, StringToInt(sArg));
 
 	NativeVotes_DisplayToAll(hVote, 20);
 	return Plugin_Handled;
@@ -105,7 +116,7 @@ public int NativeVotes_JumpWave(Handle hVote, MenuAction action, int param1, int
 			if (param1 == NATIVEVOTES_VOTE_YES)
 			{
 				char sFormat[64];
-				Format(sFormat, sizeof(sFormat), "Skipping to Wave %i..", g_iJumpWave);
+				Format(sFormat, sizeof(sFormat), "Jumping to Wave %i..", g_iJumpWave);
 
 				NativeVotes_DisplayPass(hVote, sFormat);
 				MvM_JumpToWave(g_iJumpWave);

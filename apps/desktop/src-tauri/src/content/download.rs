@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 use tokio_util::sync::CancellationToken;
 
-use super::manifest::ManifestFile;
+use super::manifest::{join_safe, ManifestFile};
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
@@ -222,6 +222,18 @@ fn part_path(dest: &Path) -> PathBuf {
     let mut name = dest.file_name().map(|n| n.to_os_string()).unwrap_or_default();
     name.push(".part");
     dest.with_file_name(name)
+}
+
+/// Bytes of `files` that `staging` doesn't hold yet: a file that was stopped
+/// halfway goes on where it was.
+pub async fn bytes_left(files: &[ManifestFile], staging: &Path) -> AppResult<u64> {
+    let mut left = 0u64;
+    for file in files {
+        let have = size_of(&part_path(&join_safe(staging, &file.path)?)).await;
+        // A longer one starts over.
+        left = left.saturating_add(if have <= file.size { file.size - have } else { file.size });
+    }
+    Ok(left)
 }
 
 /// Downloads `file` to `dest` (via `dest.part`), resuming partial data,

@@ -72,6 +72,8 @@ const HEADING_ROUTES: RouteCase[] = [
 	{ name: "/calendar", path: () => "/calendar", role: "signed-out" },
 	{ name: "/blog", path: () => "/blog", role: "signed-out" },
 	{ name: "/workshop", path: () => "/workshop", role: "signed-out" },
+	{ name: "/contracts/market", path: () => "/contracts/market", role: "user" },
+	{ name: "/settings/privacy", path: () => "/settings/privacy", role: "user" },
 ];
 
 for (const r of HEADING_ROUTES) {

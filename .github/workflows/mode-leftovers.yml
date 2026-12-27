@@ -1,0 +1,40 @@
+# A mode of the Multi-Mod server leaves no setting, plugin or changed player behind on the next map (#2781), on a real TF2
+# server. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it
+# runs only when that code changes, or by hand. Steps: game/tests/mode-leftovers/mode-leftovers.sh.
+name: Modes leave nothing behind on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/mode-leftovers/**
+      - game/custom/hub/map-cfg/unload_gamemodes.cfg
+      - game/server/plugins/titan-mapconfigs.sp
+      - .github/workflows/mode-leftovers.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mode-leftovers
+
+jobs:
+  mode-leftovers:
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-4, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Each mode and back
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/mode-leftovers/mode-leftovers.sh "$RUNNER_TEMP/mode-leftovers"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mode-leftovers
+          path: ${{ runner.temp }}/mode-leftovers
+          retention-days: 14

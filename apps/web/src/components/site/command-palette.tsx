@@ -23,6 +23,7 @@ import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openNavHref } from "@/lib/open-nav-href";
+import { searchHint } from "@/lib/search-hint";
 import { revealSetting } from "@/lib/settings-reveal";
 import type { FoundItem } from "@/lib/site-results";
 import { viewerOf } from "@/lib/staff-role";
@@ -154,7 +155,10 @@ export function CommandPalette({
 			{/* Before the row under the pointer lights up by itself. */}
 			<CommandList onPointerMoveCapture={hold} ref={list}>
 				{nothing && !staffRole ? (
-					<CommandEmpty>Nothing matches.</CommandEmpty>
+					<CommandEmpty className="space-y-1 px-4 py-6 text-center text-sm">
+						<p>Nothing matches.</p>
+						<p className="text-muted-foreground">{searchHint(trimmed)}</p>
+					</CommandEmpty>
 				) : null}
 				<CommandResults groups={groups} onPick={openFound} />
 				{staffRole && trimmed ? (

@@ -6,6 +6,8 @@
 
 #define SOUND_TICKET "Titan2.1/Content/Items/1/4.mp3"
 #define QUEUE_POINTS 25
+/** The boss profile of Slender Fortress that Item_DrTrager brings in the next round. */
+#define TRAGER_PROFILE "drtrager"
 
 static const char s_sBridges[][][] = {
 	{ "Item_PocketRTD", "sm_forcertd" },
@@ -51,6 +53,35 @@ bool Bridge_Available(const char[] fn)
 	return Bridge_Command(fn, command, sizeof(command)) && (CommandExists(command) || FindConVar(command) != null);
 }
 
+/**
+ * Special Round and Dr. Trager set the next Slender round, and the mode reads that once when the round starts.
+ * Set already, by anyone: a second item would be spent for nothing, so it is refused (#2603).
+ */
+bool Bridge_CheckNextRound(int client, const char[] fn)
+{
+	bool special = StrEqual(fn, "Item_Slender_SpecialRound");
+	if (!special && !StrEqual(fn, "Item_DrTrager"))
+	{
+		return true;
+	}
+	char command[64], value[64];
+	Bridge_Command(fn, command, sizeof(command));
+	ConVar setting = FindConVar(command);
+	if (setting == null)
+	{
+		return true;
+	}
+	setting.GetString(value, sizeof(value));
+	if (special ? setting.IntValue != 1 : !StrEqual(value, TRAGER_PROFILE, false))
+	{
+		return true;
+	}
+	Cons_Refuse(client, fn, false, "slender_next_round_set", special
+		? "The next round is already a special round. The item was not consumed."
+		: "Dr. Trager already comes in the next round. The item was not consumed.");
+	return false;
+}
+
 /** Run the bridge command of `fn`. False when the item has no bridge here. */
 bool Bridge_Apply(int client, const char[] fn)
 {
@@ -73,7 +104,7 @@ bool Bridge_Apply(int client, const char[] fn)
 	}
 	else if (StrEqual(fn, "Item_DrTrager"))
 	{
-		ServerCommand("%s drtrager", command);
+		ServerCommand("%s %s", command, TRAGER_PROFILE);
 	}
 	else if (StrEqual(fn, "Item_Slender_SpecialRound"))
 	{

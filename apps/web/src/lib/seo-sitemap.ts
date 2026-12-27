@@ -9,6 +9,7 @@ import {
 	SITEMAP_PAGE_MAX,
 	type SitemapCollection,
 } from "@hype/contracts/seo-sitemap";
+import { SHOP_SEASONAL_PATH } from "@hype/contracts/shop-paths";
 
 import { ARCADE_BOARD_PATHS } from "@/config/arcade-boards";
 import { EVENTS_PAGES } from "@/config/events-pages";
@@ -70,6 +71,10 @@ export const COLLECTION_PAGES: Readonly<
 	guilds: { path: (id) => `/guilds/${segment(id)}`, section: "/guilds" },
 	items: { path: (id) => `/market/${id}`, section: "/market" },
 	maps: { path: (id) => `/maps/${segment(id)}`, section: "/maps" },
+	"mvm-missions": {
+		path: (id) => `/leaderboards/missions/${segment(id)}`,
+		section: "/leaderboards/missions",
+	},
 	profiles: { path: (id) => `/u/${id}`, section: "/profiles" },
 	servers: { path: (id) => `/servers/${id}`, section: "/servers" },
 	"support-topics": {
@@ -108,8 +113,10 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/events": [EVENTS_PAGES.past.path],
 	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards/arcade": ARCADE_BOARD_PATHS,
+	"/leaderboards/missions": ["/leaderboards/missions/runs"],
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
+	"/shop": [SHOP_SEASONAL_PATH],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
 	"/updates": ["/blog"],
 };
@@ -164,6 +171,8 @@ const SECTION_COLLECTIONS: Readonly<
 	"/forum/votes": ["votes"],
 	"/guilds": ["guilds"],
 	"/items": ["catalog-items"],
+	"/leaderboards/missions": ["mvm-missions"],
+	"/leaderboards/missions/runs": ["mvm-missions"],
 	"/maps": ["maps"],
 	"/market": ["items"],
 	"/profiles": ["profiles"],

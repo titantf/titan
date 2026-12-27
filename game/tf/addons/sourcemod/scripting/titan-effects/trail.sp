@@ -42,7 +42,7 @@ public Action Timer_Trail(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
 	if (Effects_IsHuman(client) && IsPlayerAlive(client) && g_sTrail[client][0] != '\0'
-		&& g_iTrail[client] == INVALID_ENT_REFERENCE)
+		&& EntRefToEntIndex(g_iTrail[client]) <= MaxClients) // also when the map's cleanup took it
 	{
 		Trail_Equip(client);
 	}

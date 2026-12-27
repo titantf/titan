@@ -60,12 +60,11 @@ export const eventsCommand =
 			],
 			buttons: [
 				["Events", "/events"],
-				...events
-					.slice(0, 2)
-					.map((e): [string, string] => [
-						cleanText(e.title, 40),
-						`/events/${encodeURIComponent(e.id)}`,
-					]),
+				...events.slice(0, 2).map((e): [string, string] => [
+					// Discord refuses the whole reply over a button without a label.
+					cleanText(e.title, 40) || "Event",
+					`/events/${encodeURIComponent(e.id)}`,
+				]),
 			],
 			content: localTimes(events),
 			name: "events",

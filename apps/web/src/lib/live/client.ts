@@ -28,6 +28,8 @@ export interface LiveClientOptions {
 	locks: LockManagerLike | null;
 	/** Opens the stream; null when this browser has no EventSource. */
 	openStream: ((url: string) => EventSourceLike) | null;
+	/** How long ago this page began to load (ms). */
+	pageAge?: () => number;
 	sink: LiveStreamSink;
 }
 
@@ -46,6 +48,7 @@ export function startLiveClient({
 	clock,
 	locks,
 	openStream,
+	pageAge,
 	sink,
 }: LiveClientOptions): LiveClient {
 	if (!openStream) {
@@ -73,6 +76,11 @@ export function startLiveClient({
 			sink.resync();
 			post({ cursor: cursorNow(), kind: "resync" });
 		},
+		started() {
+			sink.started();
+			// The other tabs are older than this page.
+			post({ cursor: cursorNow(), kind: "resync" });
+		},
 		state(state) {
 			sink.state(state);
 			post({ cursor: cursorNow(), kind: "state", state });
@@ -96,7 +104,13 @@ export function startLiveClient({
 
 	const lead = () => {
 		streamViewer = viewer;
-		connection = openLiveConnection({ clock, cursor, open, sink: leaderSink });
+		connection = openLiveConnection({
+			clock,
+			cursor,
+			open,
+			pageAge,
+			sink: leaderSink,
+		});
 		return () => {
 			cursor = cursorNow();
 			connection?.close();

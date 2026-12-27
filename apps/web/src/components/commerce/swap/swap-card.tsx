@@ -92,10 +92,10 @@ function SwapSide({
 			className="rounded-xl bg-tint p-4 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring"
 			data-swap-side={side}
 		>
-			<div className="flex min-h-6 items-center justify-between gap-3 text-muted-foreground text-sm">
+			<div className="flex min-h-6 items-center justify-between gap-3 text-muted-foreground text-sm max-[19rem]:flex-wrap">
 				<span>{title}</span>
 				{wallet && typeof balance === "number" ? (
-					<span className="flex items-center gap-1.5">
+					<span className="flex items-center gap-1.5 max-[19rem]:flex-wrap">
 						Balance <CurrencyAmount amount={balance} currency={wallet} />
 						{onMax ? (
 							<Button onClick={onMax} size="xs" variant="outline">
@@ -105,7 +105,7 @@ function SwapSide({
 					</span>
 				) : null}
 			</div>
-			<div className="flex items-center gap-3 py-1">
+			<div className="flex items-center gap-3 py-1 max-[19rem]:flex-wrap">
 				{typedSide(pair) === side ? (
 					<Input
 						aria-describedby={quote.reason ? reasonId : undefined}
@@ -113,7 +113,7 @@ function SwapSide({
 						aria-label={`${title}: ${asset === "plus" ? "months of Titan+" : ASSET_NAMES[asset]}`}
 						autoComplete="off"
 						className={cn(
-							"h-12 flex-1 border-0 bg-transparent px-0 focus-visible:ring-0 aria-invalid:text-destructive aria-invalid:ring-0",
+							"h-12 flex-1 border-0 bg-transparent px-0 focus-visible:ring-0 aria-invalid:text-destructive aria-invalid:ring-0 max-[19rem]:basis-full",
 							AMOUNT,
 							sizeOf(raw)
 						)}
@@ -126,7 +126,7 @@ function SwapSide({
 					<output
 						aria-label={`${title}: ${assetText(asset, amount)}`}
 						className={cn(
-							"flex h-12 min-w-0 flex-1 items-center",
+							"flex h-12 min-w-0 flex-1 items-center max-[19rem]:basis-full",
 							AMOUNT,
 							sizeOf(amountText(asset, amount)),
 							amount === 0 && "text-muted-foreground"

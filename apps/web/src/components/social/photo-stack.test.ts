@@ -28,6 +28,17 @@ describe("splitPictures", () => {
 		).toEqual([1, 2, 3].map((n) => `https://media.titan.tf/p${n}.webp`));
 	});
 
+	test("an upload shows its smaller copy, the viewer the original (#1459)", () => {
+		const file = "uploads/ff5ec824cd71dc0e7a57a08d1a334bec.webp";
+		const [stack] = splitPictures(
+			`<p><img src="https://media.titan.tf/${file}" alt=""></p>`
+		);
+		expect(stack?.kind === "pictures" && stack.photos[0]).toMatchObject({
+			thumb: `/img/v1/1024/media/${file}.webp`,
+			url: `https://media.titan.tf/${file}`,
+		});
+	});
+
 	test("text without pictures stays one part", () => {
 		const html = "<p>Hello <strong>there</strong></p>";
 		expect(splitPictures(html)).toEqual([{ html, kind: "html" }]);

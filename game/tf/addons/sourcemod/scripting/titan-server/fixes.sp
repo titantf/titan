@@ -116,7 +116,7 @@ public Action Command_FixStats(int client, int args)
 	}
 	if (GameRules_GetRoundState() != RoundState_Preround)
 	{
-		ReplyToCommand(client, "%sYou cannot use this command while the round is running.", TITAN_CHAT_TAG);
+		ReplyToCommand(client, "%sYou cannot use this command while the round is running.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	g_FixClass[client] = TF2_GetPlayerClass(client);

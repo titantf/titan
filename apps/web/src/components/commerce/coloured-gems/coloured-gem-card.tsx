@@ -7,7 +7,6 @@ import {
 } from "@hype/contracts/coloured-gem-rules";
 import type { Route } from "next";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { BANK_PAGES } from "@/config/bank-pages";
 import { countLabel } from "@/lib/format";
@@ -15,6 +14,7 @@ import type { Me } from "@/lib/types";
 
 import type { PocketCard } from "../wallet/pocket-wallet";
 import { CardFace } from "../wallet/wallet-card-body";
+import { GemCounts } from "./gem-counts";
 import { gemsOf } from "./gem-math";
 import { useColouredGems } from "./use-coloured-gems";
 import "@/pocket-wallet.css";
@@ -50,21 +50,7 @@ export function useColouredGemCard(
 				actions={[
 					{ href: BANK_PAGES.colouredGems.path as Route, label: "Spend" },
 				]}
-				amount={
-					known ? (
-						<span className="flex items-center gap-[0.6em] text-[0.6em]">
-							{rows.map((row) => (
-								<CurrencyAmount
-									amount={row.balance}
-									currency={row.currency}
-									key={row.colour}
-								/>
-							))}
-						</span>
-					) : (
-						NONE
-					)
-				}
+				amount={known ? <GemCounts rows={rows} /> : NONE}
 				amountFull={full}
 				meter={{
 					label: "Earned today of the daily limits",

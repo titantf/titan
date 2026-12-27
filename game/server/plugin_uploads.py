@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import plugin_github as github  # noqa: E402
 import plugin_load as load  # noqa: E402
+import plugin_pause as pause  # noqa: E402
 
 ROOTS = {"plugins": (".smx",), "gamedata": (".txt",), "translations": (".txt",),
          "configs": (".cfg", ".ini", ".txt", ".json", ".kv"), "data": (".cfg", ".ini", ".txt", ".json", ".kv")}
@@ -382,6 +383,10 @@ def main():
     p = argparse.ArgumentParser(description="Install the plugins uploaded in the staff portal.")
     p.add_argument("--plugins-dir", required=True)
     sm = os.path.dirname(os.path.abspath(p.parse_args().plugins_dir))
+    wait = pause.held()
+    if wait:
+        log(wait)
+        return 0
     folder = os.path.join(sm, "plugin-uploads")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, ".lock"), "w") as lock:

@@ -120,8 +120,8 @@ the match.
   merc (`models/player/civilian/civilian_engineer.mdl`, made by `scripts/game/fitted_models.py`, on the
   server from `setup-golden.sh`; his materials are in `materials/models/player/civilian_vip`, #1591).
   The mesh in the content pack has no animations: a model like that is refused with an error.
-  Players with the pack have it already; the others download it from FastDL when they join
-  (21 files, about 12 MB compressed, once). Escort is skipped while
+  Others than players with the pack download it when they join (21 files, 12 MB), so he comes on
+  1 map in 4 with 4 times the weight (#1690). Escort is skipped on the other maps, and while
   `titan_sidequests_civilian_model` does not exist on the server: stock TF2 ships no Civilian
   player model, and an Engineer stand-in is not allowed.
 

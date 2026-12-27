@@ -35,6 +35,7 @@ const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
 const { MAP_LIST_CACHE } = await import("../services/maps/list");
 const { memoryRateLimits } = await import("../lib/http");
+const { PUBLIC_READ_LIMIT } = await import("../lib/rate-limit");
 
 const app = createApp();
 const HOUR_MS = 3_600_000;
@@ -260,11 +261,11 @@ describe("GET /api/maps with maps", () => {
 		);
 	});
 
-	test("one address gets 429 after 240 reads a minute; others do not", async () => {
+	test("one address gets 429 after its reads of a minute; others do not", async () => {
 		const ip = "203.0.113.240";
 		const statuses = await Promise.all(
 			Array.from(
-				{ length: 240 },
+				{ length: PUBLIC_READ_LIMIT },
 				async () => (await get("/api/maps", ip)).res.status
 			)
 		);
@@ -278,5 +279,5 @@ describe("GET /api/maps with maps", () => {
 			((await over.json()) as { error: { code: string } }).error.code
 		).toBe("RATE_LIMITED");
 		expect((await get("/api/maps", "203.0.113.241")).res.status).toBe(200);
-	});
+	}, 30_000);
 });

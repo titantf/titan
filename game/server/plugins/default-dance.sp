@@ -10,7 +10,7 @@
 //   - the player's look is saved and put back (dance/look.sp): with an !mm skin the dancer was invisible, and a
 //     custom model (an !mm skin, an MvM robot) was lost when the dance ended;
 //   - bots dance after a kill by calling the dance, not by typing "/defaultdance" in chat;
-//   - a first join downloads only the models of the classes that danced here in the last days (titantf/titan#1690). A
+//   - a first join downloads only the models of the classes that danced here in the last 6 hours (titantf/titan#1690). A
 //     player of another class is told that the dance works from the next map on.
 // Built by setup.sh when TITAN_HUB_PLUGINS names default-dance; setup-addons.sh installs the models and music
 // (game/server/dances.sha256), the same files as the Titan Core pack and the FastDL.
@@ -82,7 +82,7 @@ public void OnMapStart()
 	bool music;
 	for (int c = 1; c < sizeof(g_ClassName); c++)
 	{
-		g_bOffered[c] = UsedLately(g_ClassName[c]);
+		g_bOffered[c] = UsedLately(g_ClassName[c], 6);
 		if (!g_bOffered[c])
 		{
 			continue;
@@ -117,17 +117,21 @@ public Action Command_Dance(int client, int args)
 		ReplyToCommand(client, "This command is for players in the game.");
 		return Plugin_Handled;
 	}
-	Dance_Start(client);
+	if (!Dance_Start(client))
+	{
+		ReplyToCommand(client, "You can only dance when you are alive, on the ground and not taunting.");
+	}
 	return Plugin_Handled;
 }
 
-void Dance_Start(int client)
+/** False when the player can't dance now. */
+bool Dance_Start(int client)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	if (g_bDancing[client] || !IsPlayerAlive(client) || cls < 1 || cls >= sizeof(g_ClassName)
 		|| TF2_IsPlayerInCondition(client, TFCond_Taunting) || !(GetEntityFlags(client) & FL_ONGROUND))
 	{
-		return;
+		return false;
 	}
 	if (!IsFakeClient(client))
 	{
@@ -139,7 +143,7 @@ void Dance_Start(int client)
 		{
 			PrintToChat(client, "Nobody danced the Default Dance with this class here lately, so the others don't have it yet. You can dance it from the next map on.");
 		}
-		return;
+		return true;
 	}
 	char model[PLATFORM_MAX_PATH];
 	FormatEx(model, sizeof(model), "models/tf2_fdd/%s.mdl", g_ClassName[cls]);
@@ -149,13 +153,14 @@ void Dance_Start(int client)
 	{
 		Dance_GestureSpeed(client, 1.0);
 		Dance_Restore(client);
-		return;
+		return false;
 	}
 	g_bDancing[client] = true;
 	float origin[3];
 	GetClientAbsOrigin(client, origin);
 	EmitSoundToAll(DANCE_MUSIC, client, _, _, _, _, _, client, origin);
 	g_hStop[client] = CreateTimer(DANCE_TIME, Timer_Stop, GetClientUserId(client));
+	return true;
 }
 
 /** The slower gesture speed for the dance (1.0: back to normal). VScript, so 64-bit servers need no tf2attributes. */

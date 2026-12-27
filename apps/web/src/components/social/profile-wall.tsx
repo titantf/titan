@@ -24,6 +24,7 @@ import {
 	useReportedFold,
 } from "@/components/support/reported-fold";
 import { api } from "@/lib/api-client";
+import "@/announce.css";
 
 interface WallPage {
 	items: FeedPost[];

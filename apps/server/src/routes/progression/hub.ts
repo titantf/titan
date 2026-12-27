@@ -65,6 +65,14 @@ import {
 const TAGS = ["progression"];
 const idParam = z.object({ id: objectId });
 
+/**
+ * Every action answers with the whole hub, which passes the usual 512 KB of a
+ * stored answer when many challenge packs are live. Without this a player whose
+ * answer was lost gets an error on the retry, although the action worked.
+ */
+const HUB_MAX_STORED = 2 * 1024 * 1024;
+const once = idempotent({ maxStoredBytes: HUB_MAX_STORED });
+
 /** Most runs one "Claim all" takes; no player holds that many. */
 const CLAIM_ALL_MAX = 200;
 
@@ -130,7 +138,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.take", max: 10, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		validate("json", HubTakeBodySchema),
 		async (c) => {
@@ -161,7 +169,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.claim", max: 20, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		async (c) => {
 			const user = currentUser(c);
@@ -204,7 +212,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.drop", max: 10, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		async (c) => {
 			const user = currentUser(c);
@@ -224,7 +232,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.pin", max: 30, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		validate("json", questPinBodySchema),
 		async (c) => {
@@ -251,7 +259,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.pin", max: 30, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		validate("json", questPinBodySchema),
 		async (c) => {
@@ -277,7 +285,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "progression.hub.report", max: 3, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		validate("json", questReportBodySchema),
 		async (c) => {
@@ -310,7 +318,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		async (c) => {
 			const user = currentUser(c);
@@ -336,7 +344,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
-		idempotent(),
+		once,
 		validate("param", idParam),
 		async (c) => {
 			const user = currentUser(c);

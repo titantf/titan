@@ -3,7 +3,7 @@
 // withdrawn elsewhere, for players with the `unreadNotifications` setting.
 // `!invites` lists the open ones and answers them: nothing opens by itself, so
 // nothing covers a fight. Party invites (party.sp) are a row of the same menu:
-// it opens the inbox (inbox.sp), and they are joined on the website.
+// it opens `!party` (party_menu.sp), which joins and declines them.
 //
 // `social.guildInvites` (kept fresh by a change-stream rev watch) says when to
 // read GET /players/:id/guild-invites again; there is no polling.
@@ -15,7 +15,7 @@
 /** Invites named in one go; the rest is a number. */
 #define INVITES_LINES 3
 /** Menu row of the party invites (guild tags have no "#"). */
-#define INVITES_INBOX "#inbox"
+#define INVITES_PARTY "#party"
 
 enum struct GuildInvite
 {
@@ -317,7 +317,7 @@ static void Invites_Show(int client)
 	{
 		menu.AddItem("", "No open guild invites", ITEMDRAW_DISABLED);
 	}
-	menu.AddItem(INVITES_INBOX, "Party invites: your inbox");
+	menu.AddItem(INVITES_PARTY, "Party invites: your party");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -331,9 +331,9 @@ public int Menu_Invites(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[INVITE_TAG_LEN];
 		menu.GetItem(item, info, sizeof(info));
-		if (StrEqual(info, INVITES_INBOX))
+		if (StrEqual(info, INVITES_PARTY))
 		{
-			Inbox_Show(client);
+			PartyMenu_Open(client);
 		}
 		else
 		{

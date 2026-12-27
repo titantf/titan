@@ -14,11 +14,13 @@ import {
 	valueText,
 	WORDS,
 } from "../lib/game-settings";
+import { gameLabelId, markOfGameSetting } from "../lib/setting-dates";
 import {
 	useSetGameSetting,
 	useUndoGameSettings,
 } from "../lib/use-game-settings";
 import { DlButton } from "./download-item";
+import { NewSetting } from "./new-setting";
 
 type Save = (value: string, settled?: () => void) => void;
 
@@ -132,12 +134,15 @@ export function GameSettingRow({ setting }: { setting: GameSetting }) {
 			ref={row}
 		>
 			<div className="min-w-48 flex-1">
-				<Label
-					htmlFor={setting.control.type === "slider" ? undefined : id}
-					id={`${id}-label`}
-				>
-					{label}
-				</Label>
+				<div className="flex items-center gap-2">
+					<Label
+						htmlFor={setting.control.type === "slider" ? undefined : id}
+						id={gameLabelId(setting.id)}
+					>
+						{label}
+					</Label>
+					<NewSetting id={markOfGameSetting(setting.id)} />
+				</div>
 				<p className="mt-1">
 					{WORDS[setting.id]?.description}
 					{setting.playOnly ? " Only counts when PLAY starts TF2." : null}

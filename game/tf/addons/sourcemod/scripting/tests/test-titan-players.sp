@@ -1,10 +1,8 @@
-// Tests of titan-players' look report logic (titan-players/look_pure.sp): class
-// names, model paths, attribute ranges, order and fingerprint of a look; and the
-// x10 / x1000 mod credit and the command pages of !help (titan-players/help_pure.sp);
-// the screens of !help in every mode and their size (titan-players/help_text.sp, #1562);
-// and the AFK name tag (name_pure.sp, #1451), who the spawn room protects (idle_pure.sp, #171);
-// and the words of the guild invites (titan-players/invites_pure.sp, #718);
-// and who hears of a found pet egg (eggs_pure.sp, #2001). Run: `bun run game:test:sm`.
+// Tests of titan-players' pure files: the look report (look_pure.sp: class names, model
+// paths, attribute ranges, order and fingerprint of a look); the mod credit, command pages
+// and screens of !help (help_pure.sp, help_text.sp, #1562); the party menus (party_pure.sp, #2202);
+// the AFK name tag (name_pure.sp, #1451), who the spawn room protects (idle_pure.sp, #171);
+// guild invites (invites_pure.sp, #718), pet eggs (eggs_pure.sp, #2001). Run: `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -18,6 +16,7 @@
 #include "players-pages.sp"
 #include "players-invites.sp"
 #include "players-eggs.sp"
+#include "players-party.sp"
 #include "players-lists.sp"
 #include "players-playtime.sp"
 #include "../titan-players/name_pure.sp"
@@ -47,6 +46,7 @@ public void OnPluginStart()
 	Pages_RunTests();
 	Invites_RunTests();
 	Eggs_RunTests();
+	Party_RunTests();
 	Lists_RunTests();
 	Playtime_RunTests();
 	Tests_Run("AFK tag, 31 byte name", Test_AfkLongName);

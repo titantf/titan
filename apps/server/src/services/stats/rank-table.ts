@@ -56,14 +56,8 @@ function ladderOf(counts: Map<number, number>): Ladder {
 	return { atLeast, scores, total };
 }
 
-/** Players of `ladder` with `score` XP or more (level players share a place). */
-export function playersAtLeast(
-	ladder: Ladder | undefined,
-	score: number
-): number {
-	if (!ladder) {
-		return 0;
-	}
+/** How many of the different XP totals of `ladder` are `score` or more. */
+function totalsAtLeast(ladder: Ladder, score: number): number {
 	let low = 0;
 	let high = ladder.scores.length;
 	while (low < high) {
@@ -74,18 +68,37 @@ export function playersAtLeast(
 			high = mid;
 		}
 	}
-	return low === 0 ? 0 : (ladder.atLeast[low - 1] ?? 0);
+	return low;
+}
+
+/** Players of `ladder` with `score` XP or more (level players share a place). */
+export function playersAtLeast(
+	ladder: Ladder | undefined,
+	score: number
+): number {
+	const totals = ladder ? totalsAtLeast(ladder, score) : 0;
+	return totals === 0 ? 0 : (ladder?.atLeast[totals - 1] ?? 0);
 }
 
 /**
- * Place and size of a group for a player with `score` XP. The table is a few
- * minutes old, so a player who just passed everyone is first, not zeroth.
+ * 1 for a player `ladder` does not have at `score`, else 0. The table is a few
+ * minutes old: a player who won XP since then is still in it at the old total,
+ * so the players at or above them do not include them yet (#2915).
  */
+export function notCountedYet(
+	ladder: Ladder | undefined,
+	score: number
+): number {
+	const totals = ladder ? totalsAtLeast(ladder, score) : 0;
+	return totals > 0 && ladder?.scores[totals - 1] === score ? 0 : 1;
+}
+
+/** Place and size of a group for a player of that group with `score` XP. */
 export function placeIn(
 	ladder: Ladder | undefined,
 	score: number
 ): { rank: number; total: number } {
-	const rank = Math.max(1, playersAtLeast(ladder, score));
+	const rank = playersAtLeast(ladder, score) + notCountedYet(ladder, score);
 	return { rank, total: Math.max(rank, ladder?.total ?? 0) };
 }
 

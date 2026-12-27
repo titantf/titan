@@ -89,6 +89,7 @@ export const MISSION_SUBMISSION_ERROR_CODES = {
 	nameTaken: "MISSION_NAME_TAKEN",
 	needsFixes: "MISSION_NEEDS_FIXES",
 	ownMission: "OWN_SUBMISSION",
+	playsElsewhere: "MISSION_PLAYS_ELSEWHERE",
 	tooManyOpen: "TOO_MANY_OPEN",
 } as const;
 

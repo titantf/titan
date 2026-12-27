@@ -171,7 +171,7 @@ describe("buildHopList", () => {
 			["SEA", 5, 67],
 			["EU", 1, 20],
 		]);
-		expect(list.regions[0]?.name).toBe("Southeast Asia (Singapore)");
+		expect(list.regions[0]?.name).toBe("Southeast Asia (Malaysia)");
 		expect(list.modes.map((m) => m.key)).toEqual([
 			"Payload",
 			"Mann vs. Machine",

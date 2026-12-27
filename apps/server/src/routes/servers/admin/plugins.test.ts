@@ -25,6 +25,9 @@ import {
 } from "./maps-commands.testing";
 
 const { GameServerModel } = db;
+const { seedLive } = await import(
+	"../../../services/servers/live-state/testing"
+);
 const { recordPluginReport, wantedPlugins } = await import(
 	"../../../services/servers/plugins"
 );
@@ -90,6 +93,18 @@ describe("reading", () => {
 		});
 		const one = await mod.request(`${BASE}/${quiet._id}`);
 		expect(((await one.json()) as ServerPluginList).plugins).toEqual([]);
+	});
+
+	test("a server has the same name in the list and on its own page", async () => {
+		const server = await reportedServer();
+		const id = String(server._id);
+		await seedLive(server._id, { hostname: "HK 1 | MvM", map: "mvm_decoy" });
+		const list = (await (await mod.request(BASE)).json()) as PluginServerList;
+		const one = (await (
+			await mod.request(`${BASE}/${id}`)
+		).json()) as ServerPluginList;
+		expect(list.items.find((item) => item.id === id)?.name).toBe("HK 1 | MvM");
+		expect(one.server.name).toBe("HK 1 | MvM");
 	});
 
 	test("an unknown server is a 404", async () => {

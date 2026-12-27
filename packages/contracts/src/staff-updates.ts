@@ -36,7 +36,12 @@ export interface StaffUpdateRow {
 	body: string;
 	/** Picture address, or empty. */
 	cover: string;
-	createdBy: { id: string; name: string } | null;
+	createdBy: {
+		avatar: string;
+		id: string;
+		name: string;
+		steamId: string;
+	} | null;
 	date: string;
 	/** Post it on Discord, and when that happened. */
 	discord: boolean;

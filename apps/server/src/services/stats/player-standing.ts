@@ -21,6 +21,7 @@ import {
 } from "./countries";
 import {
 	countryKey,
+	notCountedYet,
 	placeIn,
 	playersAtLeast,
 	type RankTable,
@@ -66,20 +67,20 @@ export function ranksFromTable(
 	const key = countryKey(profile.country);
 	const code = countryCode(profile.country);
 	const region = regionOfCountry(code);
-	let regionRank = 0;
+	const own = key ? table.countries.get(key) : undefined;
+	let regionRank = notCountedYet(own, score);
 	let regionPlayers = 0;
 	for (const member of region ? countriesOfRegion(region) : []) {
 		const ladder = table.countries.get(member);
 		regionRank += playersAtLeast(ladder, score);
 		regionPlayers += ladder?.total ?? 0;
 	}
-	regionRank = Math.max(1, regionRank);
 	return {
 		country: key
 			? {
 					code,
 					name: countryName(profile.country),
-					...placeIn(table.countries.get(key), score),
+					...placeIn(own, score),
 				}
 			: null,
 		overall: placeIn(table.everyone, score),

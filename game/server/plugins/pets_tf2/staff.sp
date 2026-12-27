@@ -166,12 +166,10 @@ public int Dye_Handler(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** Name of skin `n` (from 1) of pet `type`, "" when pets.cfg has none. */
-static void SkinName(int type, int n, char[] name, int maxlength)
+/** Name of the skin with this number in the model of pet `type`, "" when pets.cfg has none. */
+static void SkinName(int type, int skin, char[] name, int maxlength)
 {
-	char key[32];
-	FormatEx(key, sizeof key, "skin %d %d", type, n);
-	if (!g_Text.GetString(key, name, maxlength))
+	if (!Acts_Text("skin", type, skin, name, maxlength))
 		name[0] = '\0';
 }
 
@@ -188,18 +186,18 @@ void ShowBreed(int client, int first)
 	menu.SetTitle("Animal Shelter - Choose Breed\n \n");
 
 	char name[NAME_LEN], text[NAME_LEN + 16], info[8];
-	SkinName(type, g_Skin[client] + 1, name, sizeof name);
+	SkinName(type, g_Skin[client], name, sizeof name);
 	if (name[0] != '\0')
 	{
 		FormatEx(text, sizeof text, "Current Breed: %s", name);
 		menu.AddItem("X", text, ITEMDRAW_DISABLED);
 	}
-	for (int n = 1; n <= g_Pet[type].skins && n <= MAX_SKINS; n++)
+	for (int skin = 0; skin < MAX_SKINS; skin++)
 	{
-		SkinName(type, n, name, sizeof name);
+		SkinName(type, skin, name, sizeof name);
 		if (name[0] == '\0')
 			continue;
-		IntToString(n - 1, info, sizeof info);
+		IntToString(skin, info, sizeof info);
 		menu.AddItem(info, name);
 	}
 	if (menu.ItemCount == 0) // pets.cfg has no names for its skins
@@ -228,7 +226,7 @@ public int Breed_Handler(Menu menu, MenuAction action, int client, int item)
 		int type = OwnPet(client);
 		int pet = PetEntity(client);
 		if (type > 0 && pet != -1 && Loan_OwnShown(client))
-			SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
+			Parts_Skin(pet, type, g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
 		ShowBreed(client, GetMenuSelectionPosition());
 	}
 	return 0;

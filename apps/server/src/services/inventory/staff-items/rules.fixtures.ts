@@ -18,6 +18,8 @@ export const BASE: StaffItemValues = {
 
 /** A different, valid value for each field. */
 export const OTHER: StaffItemValues = {
+	currency: "gems",
+	currencyPrice: 500,
 	description: "New text",
 	failChance: 25,
 	featured: true,
@@ -47,6 +49,13 @@ export function singleChange(field: StaffItemFieldKey): {
 	set: Partial<StaffItemValues>;
 } {
 	const set = { [field]: OTHER[field] } as Partial<StaffItemValues>;
+	if (field === "currency") {
+		// Gems go without a price in credits.
+		return { before: { ...BASE, price: 0 }, set };
+	}
+	if (field === "currencyPrice") {
+		return { before: { ...BASE, currency: "gems", price: 0 }, set };
+	}
 	if (field === "failChance") {
 		// Only a consumable that is an effect in game can fail.
 		return {

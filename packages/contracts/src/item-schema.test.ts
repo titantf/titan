@@ -13,6 +13,7 @@ import {
 } from "./item-schema";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SITE_LOOK_TYPES } from "./site-items";
+import { TIME_CAPSULE_FUNCTION } from "./time-capsule";
 
 /** The map entry itself, failing loudly when the key is missing. */
 function entry(key: string): string {
@@ -104,6 +105,17 @@ describe("itemTypeExplanation", () => {
 		);
 	});
 
+	test("Explosion is a blast with any taunt, the other Taunt Music a track (#2277)", () => {
+		expect(itemTypeExplanation("Taunt Reaction", "143")).toContain("blast");
+		expect(itemTypeExplanation("Taunt Reaction", "1424")).toBe(
+			entry("Taunt Reaction")
+		);
+		expect(entry("Taunt Reaction")).toContain("Shred Alert or the Disco Fever");
+		expect(itemTypeExplanation("Battle Call", "143")).toBe(
+			entry("Battle Call")
+		);
+	});
+
 	test("no text carries an em dash", () => {
 		for (const text of Object.values(ITEM_TYPE_EXPLANATIONS)) {
 			expect(text.includes("—")).toBe(false);
@@ -149,6 +161,15 @@ describe("itemLevelRange", () => {
 			max: 7,
 			min: 7,
 		});
+	});
+});
+
+describe("Time Capsule (#2421)", () => {
+	test("says it gives two items, and another chest still says one", () => {
+		expect(itemTypeExplanation("Chest", TIME_CAPSULE_FUNCTION)).toContain(
+			"two random items"
+		);
+		expect(itemTypeExplanation("Chest", "Chest")).toBe(entry("Chest"));
 	});
 });
 

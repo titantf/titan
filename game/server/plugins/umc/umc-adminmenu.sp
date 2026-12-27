@@ -593,6 +593,9 @@ public UMCMenu_MapVote(Handle:topmenu, TopMenuAction:action, TopMenuObject:objec
 		if (UMC_IsVoteInProgress("core")) //TODO FIXME
 		{
 			UMC_StopVote("core"); //TODO FIXME
+			//titan: the website's staff log reads LogAction lines
+			LogAction(client, -1, "\"%L\" stopped the map vote", client);
+			PrintToChat(client, "[UMC] The map vote was stopped.");
 			RedisplayAdminMenu(topmenu, client);
 		}
 		else
@@ -778,14 +781,14 @@ DisplayGroupSelectMenu(client)
 	new Handle:voteArray;
 	GetTrieValue(menu_tries[client], "maps", voteArray);
 
-	if (GetArraySize(voteArray) > 1)
+	if (menu != INVALID_HANDLE && GetArraySize(voteArray) > 1)
 	{
 		decl String:display[256];
 		FormatEx(display, sizeof(display), "%T", "Stop Adding Maps", client);
 		InsertMenuItem(menu, 0, VOTE_POP_STOP_INFO, display);
 	}
 
-	DisplayMenu(menu, client, 0);
+	DisplayMapMenu(menu, client);
 }
 
 public HandleMV_Groups(Handle:menu, MenuAction:action, param1, param2)
@@ -848,7 +851,7 @@ DisplayMapSelectMenu(client, const String:group[])
 	GetTrieValue(menu_tries[client], "ignore_exclusion", ignoreLimits);
 
 	new Handle:newMenu = CreateMapMenu(HandleMV_Maps, group, !ignoreLimits, client);
-	DisplayMenu(newMenu, client, 0);
+	DisplayMapMenu(newMenu, client);
 }
 
 public HandleMV_Maps(Handle:menu, MenuAction:action, param1, param2)
@@ -1734,7 +1737,7 @@ DoMapVote(client)
 
 	CloseClientVoteTrie(client);
 
-	UMC_StartVote(
+	new bool:started = UMC_StartVote(
 		"core",
 		mapcycle, umc_mapcycle, type, GetConVarInt(cvar_vote_time), scramble, vote_start_sound,
 		vote_end_sound, extend, GetConVarFloat(cvar_extend_time), GetConVarInt(cvar_extend_rounds),
@@ -1743,6 +1746,15 @@ DoMapVote(client)
 		GetConVarBool(cvar_strict_noms), GetConVarBool(cvar_vote_allowduplicates), clients,
 		numClients, !ignoreExclusion
 	);
+
+	if (started)
+	{
+		LogAction(client, -1, "\"%L\" started a map vote", client);
+	}
+	else
+	{
+		PrintToChat(client, "[UMC] The map vote did not start: another vote runs, or no map fits.");
+	}
 
 	if (!autoPop)
 	{
@@ -1931,7 +1943,7 @@ ManualChangeMap(client)
 	}
 
 	new Handle:menu = CreateGroupMenu(HandleGM_ChangeMap, !ignoreExclude, client);
-	DisplayMenu(menu, client, 0);
+	DisplayMapMenu(menu, client);
 }
 
 public HandleGM_ChangeMap(Handle:menu, MenuAction:action, param1, param2)
@@ -1966,7 +1978,7 @@ public HandleGM_ChangeMap(Handle:menu, MenuAction:action, param1, param2)
 			}
 
 			new Handle:newMenu = CreateMapMenu(HandleMM_ChangeMap, group, !ignoreExclude, param1);
-			DisplayMenu(newMenu, param1, 0);
+			DisplayMapMenu(newMenu, param1);
 		}
 		case MenuAction_Cancel:
 		{
@@ -2024,7 +2036,7 @@ public HandleMM_ChangeMap(Handle:menu, MenuAction:action, param1, param2)
 				}
 
 				new Handle:newMenu = CreateGroupMenu(HandleGM_ChangeMap, !ignoreExclude, param1);
-				DisplayMenu(newMenu, param1, 0);
+				DisplayMapMenu(newMenu, param1);
 			}
 			else
 			{
@@ -2088,7 +2100,7 @@ public Handle_ManualChangeWhenMenu(Handle:menu, MenuAction:action, param1, param
 				}
 
 				new Handle:newMenu = CreateGroupMenu(HandleGM_ChangeMap, !ignoreExclude, param1);
-				DisplayMenu(newMenu, param1, 0);
+				DisplayMapMenu(newMenu, param1);
 			}
 			else
 			{
@@ -2175,6 +2187,7 @@ DoAutoMapChange(client, UMC_ChangeMapTime:when)
 	else
 	{
 		LogError("Could not automatically change the map, no valid maps available.");
+		PrintToChat(client, "[UMC] Nothing changed: no map of the list fits right now.");
 	}
 }
 
@@ -2182,6 +2195,23 @@ DoMapChange(client, UMC_ChangeMapTime:when, const String:map[], const String:gro
 {
 	UMC_SetNextMap(map_kv, map, group, when);
 	LogUMCMessage("%L set the next map to %s from group %s.", client, map, group);
+
+	//titan: the website's staff log reads LogAction lines, and the menu said nothing
+	decl String:text[32];
+	if (when == ChangeMapTime_Now)
+	{
+		strcopy(text, sizeof(text), "now");
+	}
+	else if (when == ChangeMapTime_RoundEnd)
+	{
+		strcopy(text, sizeof(text), "at the end of the round");
+	}
+	else
+	{
+		strcopy(text, sizeof(text), "after this map");
+	}
+	LogAction(client, -1, "\"%L\" set the next map to %s, %s", client, map, text);
+	PrintToChat(client, "[UMC] Next map: %s, %s.", map, text);
 }
 
 public HandleAM_NextMap(Handle:menu, MenuAction:action, param1, param2)
@@ -2236,7 +2266,7 @@ ManualNextMap(client)
 	}
 
 	new Handle:menu = CreateGroupMenu(HandleGM_NextMap, !ignoreExclude, client);
-	DisplayMenu(menu, client, 0);
+	DisplayMapMenu(menu, client);
 }
 
 public HandleGM_NextMap(Handle:menu, MenuAction:action, param1, param2)
@@ -2271,7 +2301,7 @@ public HandleGM_NextMap(Handle:menu, MenuAction:action, param1, param2)
 			}
 
 			new Handle:newMenu = CreateMapMenu(HandleMM_NextMap, group, !ignoreExclude, param1);
-			DisplayMenu(newMenu, param1, 0);
+			DisplayMapMenu(newMenu, param1);
 		}
 		case MenuAction_Cancel:
 		{
@@ -2328,8 +2358,8 @@ public HandleMM_NextMap(Handle:menu, MenuAction:action, param1, param2)
 					ignoreExclude = true;
 				}
 
-				new Handle:newMenu = CreateGroupMenu(HandleGM_ChangeMap, !ignoreExclude, param1);
-				DisplayMenu(newMenu, param1, 0);
+				new Handle:newMenu = CreateGroupMenu(HandleGM_NextMap, !ignoreExclude, param1);
+				DisplayMapMenu(newMenu, param1);
 			}
 			else
 			{
@@ -2368,6 +2398,7 @@ AutoNextMap(client)
 	else
 	{
 		LogError("Could not automatically set the next map, no valid maps available.");
+		PrintToChat(client, "[UMC] Nothing changed: no map of the list fits right now.");
 	}
 }
 
@@ -2477,6 +2508,15 @@ FilterGroupArrayForAdmin(Handle:groups, admin)
 	}
 }
 
+//titan: the menu builders return no menu when there is nothing to choose (the staff member was told)
+DisplayMapMenu(Handle:menu, client)
+{
+	if (menu != INVALID_HANDLE)
+	{
+		DisplayMenu(menu, client, 0);
+	}
+}
+
 //Builds and returns a map group selection menu.
 Handle:CreateGroupMenu(MenuHandler:handler, bool:limits, client)
 {
@@ -2507,6 +2547,7 @@ Handle:CreateGroupMenu(MenuHandler:handler, bool:limits, client)
 	if (size == 0)
 	{
 		LogError("No map groups available to build menu.");
+		PrintToChat(client, "[UMC] There is no map to choose right now.");
 		CloseHandle(menu);
 		CloseHandle(groupArray);
 		return INVALID_HANDLE;
@@ -2581,6 +2622,7 @@ Handle:CreateMapMenu(MenuHandler:handler, const String:group[], bool:limits, cli
 	if (size == 0)
 	{
 		LogError("No maps available to build menu.");
+		PrintToChat(client, "[UMC] There is no map to choose right now.");
 		CloseHandle(menu);
 		CloseHandle(mapArray);
 		CloseHandle(dispKV);

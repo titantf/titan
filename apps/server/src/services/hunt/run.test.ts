@@ -41,6 +41,7 @@ import {
 	cardRow,
 	findCard,
 	HUNT_TEST_MODELS,
+	handOver,
 	huntRow,
 	later,
 	makePlayer,
@@ -243,6 +244,25 @@ describe("the end of a hunt", () => {
 		const now = Date.now();
 		await findAll(kim, [1, 2], new Date(now + 60_000));
 		await findAll(sam, [3, 4], new Date(now + 30_000));
+		await endDueHunt((await huntRow()).endsAt ?? new Date());
+		expect((await huntRow()).winner).toMatchObject({
+			cards: 2,
+			steamId: sam.steamId,
+		});
+	});
+
+	test("a card handed over right before the end is not held since its find", async () => {
+		await runHunt();
+		const now = Date.now();
+		const other = await makePlayer("76561198358700103");
+		await findAll(kim, [3], new Date(now));
+		await findAll(other, [4], new Date(now));
+		await findAll(sam, [1, 2], new Date(now + 30_000));
+		await handOver((await cardRow(4)).serial ?? 0, kim);
+		// Two each, and no look at the cards since the trade.
+		expect(
+			await InventoryItemModel.countDocuments({ userId: kim.userId })
+		).toBe(2);
 		await endDueHunt((await huntRow()).endsAt ?? new Date());
 		expect((await huntRow()).winner).toMatchObject({
 			cards: 2,

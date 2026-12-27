@@ -1,0 +1,38 @@
+/*
+ * Rules that keep the docs easy to see and to use with a keyboard, a phone or
+ * reduced motion. `src/lib/a11y-styles.test.ts` checks them.
+ */
+
+/* fumadocs' own skip link stays invisible with focus and comes after the
+ * rail's links. SiteShell has one that shows and comes first. */
+#nd-docs-layout > .sr-only[href="#nd-page"] {
+	display: none;
+}
+
+/* The star of a required field and the error texts of the API pages use the
+ * bare 400, a pastel made for dark mode. In light mode it is the same red as
+ * --color-red-600 in global.css. */
+html:not(.dark) {
+	--color-red-400: oklch(0.52 0.2 27.3);
+}
+
+/* The rail's focus ring: inside the row, because the rail clips its edges. */
+.rail-row:focus-visible {
+	outline: 2px solid var(--color-fd-ring);
+	outline-offset: -2px;
+}
+
+/* The phone's top bar and menu: every link and button is 44px for a finger. */
+#nd-subnav :is(a, button),
+#nd-sidebar-mobile :is(a, button) {
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+}
+
+/* The phone menu does not slide. Not `animation: none`: fumadocs hides the
+ * closed menu when its animation ends. */
+@media (prefers-reduced-motion: reduce) {
+	#nd-sidebar-mobile[data-state] {
+		animation-duration: 0.01ms;
+	}
+}

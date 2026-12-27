@@ -10,6 +10,7 @@ import type {
 	HatchPetRequest,
 	HatchPetResponse,
 	OwnPet,
+	PetBookResponse,
 	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
@@ -204,6 +205,34 @@ export const petOddsResponseSchema = z.object({
 	unusual: z.object({ chancePct: z.number(), effects: z.number() }),
 });
 
+export const petBookResponseSchema = z.object({
+	colours: z.array(z.object({ colour: z.string(), found: z.boolean() })),
+	owner: z.object({
+		avatar: z.string(),
+		isOwner: z.boolean(),
+		maxSlots: z.number(),
+		name: z.string(),
+		privateInventory: z.boolean(),
+		privateProfile: z.boolean(),
+		steamId: z.string(),
+	}),
+	rarities: z.array(
+		z.object({ found: z.boolean(), rarity: z.enum(PET_RARITIES) })
+	),
+	species: z.array(
+		z.object({
+			found: z.boolean(),
+			id: z.number(),
+			name: z.string(),
+			now: z.number(),
+		})
+	),
+	unusual: z.object({
+		found: z.array(z.object({ id: z.number(), name: z.string() })),
+		total: z.number(),
+	}),
+});
+
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 /** Compile-time proof that every schema has exactly the fields of its type. */
@@ -224,7 +253,9 @@ export const PET_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof setPetTitleResponseSchema>, SetPetTitleResponse>,
 	Same<z.infer<typeof publicPetResponseSchema>, PublicPetResponse>,
 	Same<z.infer<typeof petOddsResponseSchema>, PetOddsResponse>,
+	Same<z.infer<typeof petBookResponseSchema>, PetBookResponse>,
 ] = [
+	true,
 	true,
 	true,
 	true,

@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import "@/servers-list.css";
 
 /**
  * The stage's card when the page shows no server although that does not mean

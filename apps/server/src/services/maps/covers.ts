@@ -1,10 +1,15 @@
 // The one answer to "what picture does this map have" (#1458), for every
 // place that shows a map: the cover of its record in the map database (the
 // chosen one, else the best kind, @hype/contracts/maps-cover), else the
-// thumbnail of the map library. The same order as a map card (./list). A map
-// with neither is absent, and the page draws its stock picture.
+// thumbnail of the map library, else the picture of the newest other version
+// of the map (#2192). The same order as a map card (./list). A map with none
+// is absent, and the page draws its stock picture.
 
 import { pickCover } from "@hype/contracts/maps-cover";
+import {
+	compareMapVersions,
+	splitMapVersion,
+} from "@hype/contracts/maps-versions";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
@@ -16,8 +21,8 @@ const COVERS_TTL_MS = 60_000;
 const WORKSHOP_ID = /\.ugc\d+$/;
 
 export interface CoverSources {
-	/** Records with a chosen cover. */
-	chosen: readonly { coverId: string; name: string }[];
+	/** Records of the map database, with their chosen cover if any. */
+	entries: readonly { coverId: string | null; name: string }[];
 	/** Library rows, newest first. */
 	library: readonly { map: string; thumbnailUrl?: string | null }[];
 	/** Approved pictures, newest first. */
@@ -29,14 +34,32 @@ export interface CoverSources {
 	}[];
 }
 
+/** Gives each map without a picture the one of its newest other version. */
+function shareCovers(covers: Map<string, string>, keys: Iterable<string>) {
+	const newest = new Map<string, { url: string; version: string }>();
+	for (const [key, url] of covers) {
+		const { base, version } = splitMapVersion(key);
+		const best = newest.get(base);
+		if (!best || compareMapVersions(version, best.version) > 0) {
+			newest.set(base, { url, version });
+		}
+	}
+	for (const key of keys) {
+		const shared = newest.get(splitMapVersion(key).base);
+		if (shared && !covers.has(key)) {
+			covers.set(key, shared.url);
+		}
+	}
+}
+
 /** Picture URL by map key (lower-case BSP name). */
 export function pickCovers({
-	chosen,
+	entries,
 	library,
 	shots,
 }: CoverSources): Map<string, string> {
 	const out = new Map<string, string>();
-	const chosenId = new Map(chosen.map((c) => [mapKey(c.name), c.coverId]));
+	const chosenId = new Map(entries.map((e) => [mapKey(e.name), e.coverId]));
 	const byMap = Map.groupBy(shots, (shot) => mapKey(shot.mapName));
 	for (const [key, list] of byMap) {
 		const cover = pickCover(list, chosenId.get(key));
@@ -57,6 +80,7 @@ export function pickCovers({
 			out.set(key, url);
 		}
 	}
+	shareCovers(out, [...seen, ...chosenId.keys()]);
 	return out;
 }
 
@@ -75,10 +99,9 @@ export function coverFor(
 
 async function loadCovers(): Promise<Map<string, string>> {
 	const [entries, shots, library] = await Promise.all([
-		MapEntryModel.find(
-			{ coverId: { $ne: null } },
-			{ coverId: 1, name: 1 }
-		).lean<{ coverId: Types.ObjectId; name: string }[]>(),
+		MapEntryModel.find({}, { coverId: 1, name: 1 }).lean<
+			{ coverId?: Types.ObjectId | null; name: string }[]
+		>(),
 		MapShotModel.find(
 			{ status: "approved", url: { $gt: "" } },
 			{ kind: 1, mapName: 1, url: 1 }
@@ -92,8 +115,8 @@ async function loadCovers(): Promise<Map<string, string>> {
 			.lean<{ map: string; thumbnailUrl?: string | null }[]>(),
 	]);
 	return pickCovers({
-		chosen: entries.map((e) => ({
-			coverId: String(e.coverId),
+		entries: entries.map((e) => ({
+			coverId: e.coverId ? String(e.coverId) : null,
 			name: e.name,
 		})),
 		library,

@@ -57,10 +57,12 @@ export const isGlobal = (channel: string) => channel === GLOBAL_CHAT_CHANNEL;
 
 /**
  * Mongo filter for a channel: global shows every message (legacy load_chat).
- * The phrases of chat bubbles are in no channel (titantf/titan#1776).
+ * The phrases of chat bubbles (titantf/titan#1776) and team chat
+ * (titantf/titan#2805) are in no channel.
  */
 const channelFilter = (channel: string) => ({
 	bubble: { $ne: true },
+	teamOnly: { $ne: true },
 	...(isGlobal(channel) ? {} : { channel }),
 });
 
@@ -96,6 +98,9 @@ export async function listChannels(
 	search = "",
 	viewer: Pick<ChatActor, "steamId" | "userId"> | null = null
 ): Promise<ChannelList<Date>> {
+	// Taken before the read: the stream replays whatever commits after it.
+	await ensureChatFeed();
+	const live = chatHub().cursor();
 	const q = search.trim().toLowerCase();
 	const servers = await chatServerDirectory().listServers();
 	// Legacy order: region_id DESC, country_id ASC.
@@ -187,6 +192,7 @@ export async function listChannels(
 		})),
 		emotes: previews.emotes,
 		global: { players, slots },
+		live,
 		reads,
 	};
 }

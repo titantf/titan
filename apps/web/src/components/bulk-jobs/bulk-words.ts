@@ -1,16 +1,13 @@
 // The sentences of the bulk job toast and result window (#1721), in one place
 // so they can be read and tested without a page.
 import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
+import { bulkDropName } from "@hype/contracts/bulk-drop-name";
 import {
 	BULK_FAULT_CODE,
-	type BulkDrop,
 	type BulkJob,
 	type BulkKind,
 	bulkLeftCount,
 } from "@hype/contracts/bulk-jobs";
-import { plainText } from "@hype/contracts/colour-codes";
-import { shinyName } from "@hype/contracts/shiny";
-import { unusualName } from "@hype/contracts/unusual-effects";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 
 interface KindWords {
@@ -93,30 +90,24 @@ const capital = (text: string): string =>
 export const kindNote = (job: Pick<BulkJob, "kind" | "label">): string =>
 	job.label ? `${job.label}. ${WORDS[job.kind].note}` : WORDS[job.kind].note;
 
-/** "Opening chests, 2,400 of 7,000", then "Opened 6,990 of 7,000 chests". */
+/**
+ * "Opening chests, 2,400 of 7,000", then "Opened 6,990 of 7,000 chests"; one
+ * that ran by itself (#2281) says "Opened 12 chests for you".
+ */
 export function bulkTitle(
-	job: Pick<BulkJob, "done" | "kind" | "status" | "total">
+	job: Pick<BulkJob, "done" | "kind" | "status" | "total"> &
+		Partial<Pick<BulkJob, "auto">>
 ): string {
 	const { doing, done } = WORDS[job.kind];
 	if (job.status === "running") {
 		return `${doing}, ${formatNumberFull(job.done)} of ${formatNumberFull(job.total)}`;
 	}
-	return job.done === job.total
-		? `${capital(done)} ${amount(job.kind, job.done)}`
-		: `${capital(done)} ${formatNumberFull(job.done)} of ${amount(job.kind, job.total)}`;
+	const what =
+		job.done === job.total
+			? amount(job.kind, job.done)
+			: `${formatNumberFull(job.done)} of ${amount(job.kind, job.total)}`;
+	return `${capital(done)} ${what}${job.auto ? " for you" : ""}`;
 }
-
-/** "Unusual Fabled Team Captain", "Shiny Rare Trail". */
-export const dropName = (
-	drop: Pick<BulkDrop, "item" | "shiny" | "unusual">
-): string =>
-	shinyName(
-		drop.shiny,
-		unusualName(
-			drop.unusual,
-			`${drop.item.quality} ${plainText(drop.item.name)}`.trim()
-		)
-	);
 
 /** The toast's second line: trouble first, else the best item. */
 export function bulkNote(job: BulkJob): string | null {
@@ -130,7 +121,7 @@ export function bulkNote(job: BulkJob): string | null {
 	if (!job.best) {
 		return null;
 	}
-	return `${running ? "Best so far" : "Best"}: ${dropName(job.best)}`;
+	return `${running ? "Best so far" : "Best"}: ${bulkDropName(job.best)}`;
 }
 
 /** What the job did not get to, once it ended. */
@@ -145,8 +136,14 @@ function leftLines(job: BulkJob): string[] {
 		return [`${wereNot} because you pressed Stop.`];
 	}
 	// It gave up: nothing went through any more, and the rest is still there.
-	return job.failed.some(({ code }) => code === BULK_FAULT_CODE)
-		? [`${wereNot}. You can try again.`]
+	if (job.failed.some(({ code }) => code === BULK_FAULT_CODE)) {
+		return [`${wereNot}. You can try again.`];
+	}
+	// The player turned the setting off, or a Golden Key waits (#2281).
+	return job.auto
+		? [
+				`${wereNot}. ${left === 1 ? "It is" : "They are"} still in your inventory.`,
+			]
 		: [`${wereNot}: there was nothing left to work on.`];
 }
 

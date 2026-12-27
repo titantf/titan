@@ -1,5 +1,8 @@
 import { DomainError } from "@hype/contracts/errors";
-import { fullCents, fullNumber } from "@hype/contracts/number-format";
+import {
+	type ShopCurrency,
+	shopAmountText,
+} from "@hype/contracts/shop-currency";
 
 /**
  * Domain error thrown by commerce services (no HTTP/env dependencies so the
@@ -23,19 +26,26 @@ export class CommerceError extends DomainError {
  * Throw 409 PRICE_CHANGED when `price` (credits in cents, or whole gems) is
  * more than the buyer was shown: a deal that ended while the page was open
  * never charges more than the page said. A lower price is simply charged.
+ * With a `shownCurrency` (a shop item, #233) another currency is refused at
+ * any price, and so are gems without a shown price.
  */
 export function assertShownPrice(
 	price: number,
 	shown?: number,
-	currency: "credits" | "gems" = "credits"
+	currency: ShopCurrency = "credits",
+	shownCurrency?: ShopCurrency
 ): void {
-	if (shown === undefined || price <= shown) {
+	const seen =
+		shownCurrency === undefined ||
+		(shownCurrency === currency &&
+			(shown !== undefined || currency === "credits"));
+	if (seen && (shown === undefined || price <= shown)) {
 		return;
 	}
 	throw new CommerceError(
 		409,
 		"PRICE_CHANGED",
-		`The price changed to ${currency === "gems" ? `${fullNumber(price)} gems` : fullCents(price)}. Nothing was charged.`,
+		`The price changed to ${shopAmountText(currency, price)}. Nothing was charged.`,
 		{ details: { currency, price } }
 	);
 }

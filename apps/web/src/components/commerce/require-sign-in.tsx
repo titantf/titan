@@ -11,12 +11,15 @@ import { getMe } from "@/lib/session";
 export async function RequireSignIn({
 	children,
 	callbackURL,
+	description,
 	title,
 	nav,
 	preview,
 }: {
 	children: ReactNode;
 	callbackURL: string;
+	/** What the page is for: a visitor reads it before they sign in. */
+	description: string;
 	title: string;
 	/** The section's SubNav, above the title as on the signed-in page. */
 	nav?: ReactNode;
@@ -31,7 +34,7 @@ export async function RequireSignIn({
 			{nav}
 			<PageHeader title={title} />
 			{preview}
-			<SignInRequired callbackURL={callbackURL} />
+			<SignInRequired callbackURL={callbackURL} description={description} />
 		</PageContainer>
 	);
 }

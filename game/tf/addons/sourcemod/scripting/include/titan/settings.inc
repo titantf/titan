@@ -321,6 +321,8 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "missions", "Team Contracts", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "loadoutPreset", "Loadout Preset", 6, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 77, 8, "", 0 },
 	{ "autoConvert", "Auto Convert Gems", 6, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "autoOpenChests", "Open Chests Automatically", 6, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "autoHatchEggs", "Hatch Pet Eggs Automatically", 6, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "reloadConsumable", "Reload Consumable", 6, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "footprints", "Footprints", 6, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 85, 19, "", 0 },
 	{ "killstreakAmount", "Killstreak on Spawn", 6, TitanSetting_Integer, TitanAccess_Everyone, 0, false, 0, 100, 5, "", 0, 0, "", 0 },

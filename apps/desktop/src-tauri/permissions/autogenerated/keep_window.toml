@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-keep-window"
+description = "Enables the keep_window command without any pre-configured scope."
+commands.allow = ["keep_window"]
+
+[[permission]]
+identifier = "deny-keep-window"
+description = "Denies the keep_window command without any pre-configured scope."
+commands.deny = ["keep_window"]

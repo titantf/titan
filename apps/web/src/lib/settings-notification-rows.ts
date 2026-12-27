@@ -11,6 +11,7 @@ export interface SettingsRow {
 
 export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 	{
+		anchor: "setting-browser-notifications",
 		description:
 			"Browser notifications, also when Titan is closed. On iPhone and iPad, from the home screen.",
 		label: "This browser",
@@ -21,6 +22,7 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 		label: "Launcher",
 	},
 	{
+		anchor: "setting-launcher-quiet",
 		description: "The launcher shows nothing until you close the game.",
 		label: "Quiet while a game runs",
 	},
@@ -30,6 +32,7 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 		label: "Phone app",
 	},
 	{
+		anchor: "notification-topics",
 		description:
 			"Turn off one kind of notification: trading, market, forum, support and more.",
 		label: "About what",

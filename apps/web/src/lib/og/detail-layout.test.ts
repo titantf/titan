@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	detailTitleStep,
+	eventTitleStep,
 	fitFacts,
 	itemGrid,
 	tagFits,
@@ -37,6 +38,22 @@ describe("detail card layout", () => {
 		expect(wrappedLines("Latest from [TITAN] The Titan Guild", 56)).toBe(3);
 		// One word that goes on over the edge of the column.
 		expect(wrappedLines("x".repeat(30), 44)).toBe(2);
+	});
+
+	test("an event's title is set so that it is not cut", () => {
+		const COLUMN = 520;
+		expect(eventTitleStep("Trivia night", COLUMN)).toEqual({
+			lines: 3,
+			size: 72,
+		});
+		const long = "Monthly Moderator Acceptance Review";
+		const { lines, size } = eventTitleStep(long, COLUMN);
+		expect(size).toBe(56);
+		expect(wrappedLines(long, size, COLUMN)).toBeLessThanOrEqual(lines);
+		for (const title of ["Trivia", long, "word ".repeat(18)]) {
+			const step = eventTitleStep(title, COLUMN);
+			expect(step.lines * step.size * 1.02).toBeLessThanOrEqual(240);
+		}
 	});
 
 	test("a tag has to end before the picture", () => {

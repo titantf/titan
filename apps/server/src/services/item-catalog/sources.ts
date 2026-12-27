@@ -11,7 +11,13 @@ import { givenWays } from "./given-ways";
 import { historyWays } from "./history-ways";
 import { itemWays } from "./item-ways";
 import { campaignWays, contractWays, passWays } from "./reward-ways";
-import { adventWays, marketWays, supplyWays, workshopWays } from "./stock-ways";
+import {
+	adventWays,
+	marketWays,
+	supplySold,
+	supplyWays,
+	workshopWays,
+} from "./stock-ways";
 import type { CatalogDoc } from "./view";
 import {
 	joinTables,
@@ -43,6 +49,18 @@ function definitionWays(docs: readonly CatalogDoc[], now: Date): WayTable {
 	return table;
 }
 
+/** `docs` with only the copies the shops sold in `sold`. */
+const withShopSales = (
+	docs: readonly CatalogDoc[],
+	fromSupply: ReadonlyMap<string, number>
+): CatalogDoc[] =>
+	docs.map((doc) => {
+		const supply = fromSupply.get(String(doc._id)) ?? 0;
+		return supply > 0
+			? { ...doc, sold: Math.max(0, (doc.sold ?? 0) - supply) }
+			: doc;
+	});
+
 /** The items of `table` players can get now. */
 const openItems = (table: WayTable): Set<string> =>
 	new Set(
@@ -56,8 +74,9 @@ export async function loadItemSources(
 	now: Date
 ): Promise<ItemSources> {
 	const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
-	const [containers, ...tables] = await Promise.all([
+	const [containers, fromSupply, ...tables] = await Promise.all([
 		loadContainers(docs),
+		supplySold(),
 		passWays(now),
 		campaignWays(now),
 		contractWays(now),
@@ -66,9 +85,10 @@ export async function loadItemSources(
 		workshopWays(),
 		marketWays(docs.map((doc) => doc._id)),
 	]);
+	const shopDocs = withShopSales(docs, fromSupply);
 	const direct = joinTables([
-		definitionWays(docs, now),
-		givenWays(docs, now),
+		definitionWays(shopDocs, now),
+		givenWays(shopDocs, now),
 		...tables,
 	]);
 	const named = joinTables([

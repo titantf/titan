@@ -38,7 +38,7 @@ public Action Refusal_OnPlusCommand(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
-	ReplyToCommand(client, "%sThis command comes with Titan+. Get it at titan.tf/plus", TITAN_CHAT_TAG);
+	ReplyToCommand(client, "%sThis command comes with Titan+. Get it at titan.tf/plus", TITAN_TAG_PLAIN);
 	return Plugin_Stop;
 }
 
@@ -49,6 +49,6 @@ public Action Refusal_OnRootCommand(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
-	ReplyToCommand(client, "%sThis command is for owners", TITAN_CHAT_TAG);
+	ReplyToCommand(client, "%sThis command is for owners", TITAN_TAG_PLAIN);
 	return Plugin_Stop;
 }

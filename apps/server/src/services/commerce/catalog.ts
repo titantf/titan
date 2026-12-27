@@ -84,6 +84,21 @@ const bestSelling = (period: "total" | "week"): FacetStage[] => [
 	{ $project: { _sales: 0, _total: 0, _week: 0 } },
 ];
 
+/** Prices in gems (#233) cannot be compared: they come last. */
+const byPrice = (direction: 1 | -1): FacetStage[] => [
+	{ $addFields: { _other: { $cond: [{ $gt: ["$price", 0] }, 0, 1] } } },
+	{
+		$sort: sortBy(
+			["_other", 1],
+			["price", direction],
+			["currency", 1],
+			["currencyPrice", direction],
+			["_id", 1]
+		),
+	},
+	{ $project: { _other: 0 } },
+];
+
 function sortStage(order: number): FacetStage[] {
 	switch (order) {
 		case 2:
@@ -93,9 +108,9 @@ function sortStage(order: number): FacetStage[] {
 		case 4:
 			return newestFirst(1);
 		case 5:
-			return [{ $sort: sortBy(["price", -1], ["_id", 1]) }];
+			return byPrice(-1);
 		case 6:
-			return [{ $sort: sortBy(["price", 1], ["_id", 1]) }];
+			return byPrice(1);
 		case 7:
 		case 8:
 			return [
@@ -220,7 +235,7 @@ export async function getItemDetail(ref: string) {
 		...serializeItem(item),
 		/** Sold, in circulation and owned by how many (#1631). */
 		numbers,
-		/** Buy-now / add-to-cart allowed (credits shop item). */
+		/** Buy-now / add-to-cart allowed. */
 		purchasable: isInShopNow(item),
 		variants,
 	};
@@ -235,7 +250,16 @@ async function rarityVariants(item: StoreItemLean) {
 	const base = item.parentId ?? item._id;
 	const family = await StoreItemModel.find(
 		{ ...inShopFilter(), $or: [{ _id: base }, { parentId: base }] },
-		{ _id: 1, image: 1, name: 1, price: 1, quality: 1, sale: 1 }
+		{
+			_id: 1,
+			currency: 1,
+			currencyPrice: 1,
+			image: 1,
+			name: 1,
+			price: 1,
+			quality: 1,
+			sale: 1,
+		}
 	)
 		.limit(QUALITY_ORDER_DESC.length * 2)
 		.lean<StoreItemLean[]>();
@@ -249,6 +273,7 @@ async function rarityVariants(item: StoreItemLean) {
 		.map((v) => {
 			const s = serializeItem(v);
 			return {
+				...(s.currency ? { currency: s.currency } : {}),
 				current: String(v._id) === String(item._id),
 				id: s.id,
 				image: s.image,

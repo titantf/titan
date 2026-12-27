@@ -405,6 +405,11 @@ WaveSchedule
 				Target gate_2_capture_relay
 				Action Trigger                         
 			}
+			StartWaveOutput // the path ends at this point unless its other branch is on (titan.tf)
+			{
+				Target tank_path_b1_14
+				Action EnableAlternatePath
+			}
 			
 			Tank
 			{
@@ -1630,13 +1635,18 @@ WaveSchedule
 				Action Trigger                         
 			}
 			
+			StartWaveOutput // the path ends at this point unless its other branch is on (titan.tf)
+			{
+				Target tank_path_b1_14
+				Action EnableAlternatePath
+			}
 			Tank
 			{
 				Health	45000
 				Name	Tank_b1
 				Speed	75
 				Skin	1
-				StartingPathTrackNode    tank_path_b1_1
+				StartingPathTrackNode    tank_path_b1 // the map has no tank_path_b1_1 (titan.tf)
 				OnKilledOutput
 				{
 					Target	boss_dead_relay

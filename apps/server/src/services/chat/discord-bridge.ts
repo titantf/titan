@@ -24,14 +24,14 @@ import {
 	ProfileModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import { CHAT_RELAY_CURSOR_RE } from "@hype/game-contract";
+import { CHAT_RELAY_CURSOR_RE, cutText } from "@hype/game-contract";
 
 import { isDraining } from "../../lib/drain";
 import { hitMongo } from "../../lib/rate-limit";
 import { getActiveBan } from "../core/bans";
 import { findLink } from "../discord-bot/data";
 import { discordText } from "../discord-feeds/text";
-import { stripGameMarkup } from "../game/players-chat/util";
+import { messageLine } from "../game/players-chat/private-messages/text";
 import { authorOfRow, loadAuthors } from "./authors";
 import { CHAT_MESSAGE_MAX } from "./format";
 import { ensureChatFeed } from "./live/feed";
@@ -65,14 +65,10 @@ const COLOR_CODE_RE =
 	/\u0008[0-9a-f]{8}|\u0007[0-9a-f]{6}/gi;
 /** A command for the game's plugins or another bot, not chat. */
 const COMMAND_RE = /^[!/]/;
-const SPACES_RE = /\s+/g;
 
-/** One line of plain text: no colour codes, colour tags or control bytes. */
+/** One line of plain text: no colour codes or control bytes, braces as parentheses. */
 export const plainLine = (text: string, max: number): string =>
-	stripGameMarkup(
-		text.replace(COLOR_CODE_RE, "").replace(SPACES_RE, " "),
-		max
-	).trim();
+	cutText(messageLine(text.replace(COLOR_CODE_RE, "")), max).trim();
 
 const sha256 = (value: string) =>
 	createHash("sha256").update(value).digest("hex");

@@ -75,7 +75,6 @@ function RowControls({
 						ICON_BUTTON,
 						"cursor-grab touch-none active:cursor-grabbing"
 					)}
-					data-sheet-nodrag=""
 					onKeyDown={onKeyDown}
 					onPointerDown={onGrab}
 					type="button"

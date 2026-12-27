@@ -37,6 +37,19 @@ const SECOND = [
 	"_ZN9CTFPlayer14OnlyInSecondEv",
 ];
 
+// A function with the same check twice: only the second one, after the call to HasTheFlag, is the patch's place.
+const TOUCH = "_ZN16CFuncRespawnRoom16RespawnRoomTouchEP11CBaseEntity";
+const HAS_FLAG = "_ZNK9CTFPlayer10HasTheFlagEP11ETFFlagTypei";
+const FLAG_CHECK = [0x84, 0xc0, 0x0f, 0x85, 0x10, 0x00, 0x00, 0x00];
+// The call goes 16 bytes back, to HasTheFlag right before this function.
+const TOUCH_CODE = [
+	...FLAG_CHECK,
+	...[0xe8, 0xe3, 0xff, 0xff, 0xff],
+	...[0x83, 0xc4, 0x10],
+	...FLAG_CHECK,
+];
+const TOUCH_PLACE = 16;
+
 /** A 32-bit ELF library with CTFPlayer's two vtables, a symbol table and one relocation. */
 function library(): Buffer {
 	const strings = ["\0"];
@@ -64,7 +77,11 @@ function library(): Buffer {
 	addTable(0xff_ff_ff_00, SECOND);
 	addSymbol("_ZTI9CTFPlayer", 0x90_00, 12);
 	addSymbol("_ZTV9CTFPlayer", BASE, words.length * 4);
-	const data = Buffer.alloc(words.length * 4 + 4);
+	const code = words.length * 4 + 4;
+	addSymbol(HAS_FLAG, BASE + code, 16);
+	addSymbol(TOUCH, BASE + code + 16, TOUCH_CODE.length);
+	const data = Buffer.alloc(code + 16 + TOUCH_CODE.length);
+	data.set(TOUCH_CODE, code + 16);
 	words.forEach((word, i) => {
 		data.writeUInt32LE(word, i * 4);
 	});
@@ -222,6 +239,79 @@ describe("gamedata-check.py", () => {
 		);
 	});
 
+	const place = (offset: number) =>
+		games(`"tf" {
+			"Signatures" { "Touch" { "library" "server" "linux" "@${TOUCH}" } }
+			"Addresses" { "Patch_RespawnRoomTouch" {
+				"windows" { "signature" "Touch" "offset" "1" }
+				"linux" { "signature" "Touch" "offset" "${offset}" }
+			} } }`);
+
+	test("a patch at the right place passes, a moved one fails and gets the right number", async () => {
+		const path = gamedata("tfgo.txt", place(TOUCH_PLACE));
+		const right = await check(path);
+		expect(right).toEqual({
+			code: 0,
+			out: "1 files: 1 offsets right, 0 wrong, 0 not in a vtable (not checked), 0 stale signatures\n",
+			err: "",
+		});
+		// 0 has the same check, but not after HasTheFlag
+		for (const offset of [0, 9]) {
+			gamedata("tfgo.txt", place(offset));
+			const wrong = await check(path, "--quiet");
+			expect(wrong.code).toBe(1);
+			expect(wrong.out).toBe(
+				`WRONG tfgo.txt: patch Patch_RespawnRoomTouch is at ${offset}, must be ${TOUCH_PLACE}\n`
+			);
+		}
+	});
+
+	test("a patch with its own check only warns when its code moved", async () => {
+		const own = (offset: string) =>
+			games(`"tf" {
+				"Signatures" { "Touch" { "library" "server" "linux" "@${TOUCH}" } }
+				"MemPatches" { "Own" { "signature" "Touch"
+					"linux" { "offset" "${offset}" "verify" "\\x84\\x2A\\x0F" "patch" "\\x90" }
+				} } }`);
+		const path = gamedata("own.txt", own("10h"));
+		expect(await check(path, "--quiet")).toEqual({ code: 0, out: "", err: "" });
+		gamedata("own.txt", own("9h"));
+		expect(await check(path, "--quiet")).toEqual({
+			code: 0,
+			out: "STALE own.txt: patch Own does not find its code at 9\n",
+			err: "",
+		});
+	});
+
+	test("a patch that the plugin looks for itself must be found as often as it expects", async () => {
+		const search = (code: string, bits: number, wildcard = "\\xC0\\xC1") =>
+			games(`"tf" {
+				"Keys" {
+					"PatchSearch_Speed01" { "linux" "${code}" "windows" "\\x90" }
+					"PatchSearch_Speed02" { "windows" "\\x90" }
+					"PatchCount_Speed" "2"
+					"PatchBits_Speed" "${bits}"
+					"PatchWildcard_Speed" "${wildcard}"
+				}
+				"Signatures" { "CTFPlayer::TeamFortress_CalculateMaxSpeed" { "library" "server" "linux" "@${TOUCH}" } }
+			}`);
+		const wrong = (found: number) => ({
+			code: 1,
+			out: `WRONG randomizer.txt: PatchSearch_Speed finds ${found} places in CTFPlayer::TeamFortress_CalculateMaxSpeed, must be 2\n`,
+			err: "",
+		});
+		// the function has "test al, al; jnz" at 0 and at 16
+		const here = "\\x84\\x2A\\x0F\\x85";
+		const path = gamedata("randomizer.txt", search(here, 20));
+		expect(await check(path, "--quiet")).toEqual({ code: 0, out: "", err: "" });
+		gamedata("randomizer.txt", search(here, 19));
+		expect(await check(path, "--quiet")).toEqual(wrong(1));
+		gamedata("randomizer.txt", search(here, 20, "\\xC1"));
+		expect(await check(path, "--quiet")).toEqual(wrong(0));
+		gamedata("randomizer.txt", search("\\x83\\xFF\\x2A\\x0F", 20));
+		expect(await check(path, "--quiet")).toEqual(wrong(0));
+	});
+
 	test("a check that cannot run exits 2", async () => {
 		const broken = gamedata("broken.so", "not a library");
 		const path = gamedata("any.txt", games(""));
@@ -240,6 +330,11 @@ for path in sorted(glob.glob(sys.argv[2] + "/*.txt")):
     assert offsets or signatures, path + " has nothing for TF2"
     for key in offsets:
         if not check.SKIP.search(key) and "::" not in check.ALIAS.get(key, key): print(path, key)
+    name = path.replace("\\\\", "/").rsplit("/", 1)[1]
+    for key, (_, _, verify) in check.read_places(path, "linux").items():
+        # our CBaseNPC build looks for this place itself (issue 1805)
+        if (name, key) == ("cbasenpc.txt", "GetAnimationEvent"): continue
+        if not verify and key not in check.PATCHES.get(name, {}): print(name, key, "is a fixed place in the code: add it to PATCHES")
 `;
 		const result = await run(["python3", "-I", "-c", code, CHECK, GAMEDATA]);
 		expect(result).toEqual({ code: 0, out: "", err: "" });

@@ -6,6 +6,7 @@
 //   GET /server/commands   ?category&page              categories, or one category's commands
 //   GET /server/content    ?page                       download/precache list (paged)
 //   POST /server/staff-alert   the host's own scripts tell staff on Discord (official servers)
+//   POST /server/anticheat-detections   what StAC saw a player do, for staff (official servers)
 //   POST /server/staff-call    a player calls staff with !calladmin (official servers)
 //   GET /servers/hop, GET /servers/hop/:id/players,
 //   GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
@@ -14,6 +15,8 @@
 // /api/servers/game/* (../aliases.ts); the plugin's write path for heartbeat,
 // rcon output and seed is the outbox (`server.*` events).
 import {
+	AnticheatDetectionsBody,
+	AnticheatDetectionsResponse,
 	ServerCommandsQuery,
 	ServerCommandsResponse,
 	ServerContentQuery,
@@ -29,6 +32,7 @@ import { Hono } from "hono";
 
 import { HttpError, validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
+import { recordDetections } from "../../../services/game/server-admin/anticheat-detections";
 import {
 	serverCommands,
 	serverContent,
@@ -95,6 +99,32 @@ export const serverAdminGameRoutes = new Hono<GameEnv>()
 				throw new HttpError(503, "ALERT_NOT_SENT", "Discord did not take it");
 			}
 			return c.json(StaffAlertResponse.parse({ ok: true }));
+		}
+	)
+	.post(
+		"/server/anticheat-detections",
+		describe({
+			errors: [
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "ALERT_NOT_SENT", status: 503 },
+			],
+			response: AnticheatDetectionsResponse,
+			summary:
+				"What the anti-cheat saw one player do: kept for staff, who get one alert (official only)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.server.anticheat-detections", 60),
+		validate("json", AnticheatDetectionsBody),
+		async (c) => {
+			const server = gameServer(c);
+			if (server.trust !== "official") {
+				throw new HttpError(403, "FORBIDDEN", "Official servers only");
+			}
+			// Kept either way; the host sends the same report again until staff know.
+			if ((await recordDetections(server, c.req.valid("json"))) === "off") {
+				throw new HttpError(503, "ALERT_NOT_SENT", "Nowhere to post alerts");
+			}
+			return c.json(AnticheatDetectionsResponse.parse({ ok: true }));
 		}
 	)
 	.post(

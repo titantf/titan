@@ -22,6 +22,8 @@ import {
 import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
+import { AnticheatPanel } from "./anticheat/anticheat-panel";
+import { CheaterListsPanel } from "./cheater-lists/cheater-lists-panel";
 import { CommunityTitlesPanel } from "./community-titles-panel";
 import { CreatorTagCard } from "./creator-tag-card";
 import { EmptyState, StatTile } from "./kit/surface";
@@ -63,9 +65,15 @@ function Balances({ balances }: Pick<AdminUserDetail, "balances">) {
 		<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 			{Object.entries(balances).map(([currency, amount]) => (
 				<StatTile
+					className="@container"
 					key={currency}
 					label={currencyLabel(currency)}
-					value={<BalanceAmount amount={amount} currency={currency} />}
+					value={
+						// A long amount ("$179.2K") has to fit half a phone.
+						<span className="@[11.5rem]:text-3xl @[9.25rem]:text-2xl text-xl">
+							<BalanceAmount amount={amount} currency={currency} />
+						</span>
+					}
 				/>
 			))}
 		</div>
@@ -144,6 +152,8 @@ function TabBody({ data, name, tab, viewer }: TabProps & { tab: PlayerTab }) {
 					/>
 					<TradeBanPanel name={name} userId={user.id} />
 					<ShadowBanPanel name={name} userId={user.id} />
+					<AnticheatPanel userId={user.id} />
+					<CheaterListsPanel userId={user.id} />
 					<BanHistoryPanel data={data} />
 				</>
 			);

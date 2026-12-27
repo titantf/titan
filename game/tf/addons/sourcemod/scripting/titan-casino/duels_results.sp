@@ -149,10 +149,17 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 		if (stake > 0)
 		{
 			Casino_ItemMessageAll("%s has won: %s%s", challengerWon ? cName : oName, CASINO_MYTHIC, amount);
+			// The two players get a line of their own, which they also see with item messages off.
+			char lost[40];
+			Casino_CoinsText(stake, lost, sizeof(lost));
+			Casino_Reply(winner, "You won the %s: %s%s", coin ? "coinflip" : "battle", CASINO_MYTHIC, amount);
+			Casino_Reply(loser, "You lost the %s: %s%s", coin ? "coinflip" : "battle", CASINO_MYTHIC, lost);
 		}
 		else
 		{
 			Casino_ItemMessageAll("%s has won the battle!", challengerWon ? cName : oName);
+			Casino_Reply(winner, "You won the %s!", coin ? "coinflip" : "battle");
+			Casino_Reply(loser, "You lost the %s.", coin ? "coinflip" : "battle");
 		}
 		Casino_SoundFrom(winner, CASINO_SND_CHEER);
 		Casino_SoundFrom(loser, CASINO_SND_BOO);

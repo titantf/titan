@@ -113,6 +113,7 @@ function ActiveTimes({ hours }: { hours: number[] }) {
 				config={HOURS_CONFIG}
 			>
 				<BarChart
+					aria-label="Views by hour of the day. The left and right arrow keys show each hour."
 					data={local.map((n, hour) => ({ hour: hourLabel(hour), n }))}
 					margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
 				>

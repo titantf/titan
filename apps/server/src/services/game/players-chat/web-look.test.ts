@@ -130,10 +130,41 @@ describe("a website line in game (#1723)", () => {
 	test("nothing equipped: the same default look as in game", async () => {
 		const sim = await server();
 		expect(await fromWeb(sim, "hello {red}there")).toMatchObject({
-			message: "hello there",
-			styled: `${LEVEL}Kiwi : hello there`,
+			message: "hello (red)there",
+			styled: `${LEVEL}Kiwi : hello (red)there`,
 			web: true,
 		});
+	});
+
+	test("a line break is a space", async () => {
+		const sim = await server();
+		expect((await fromWeb(sim, "hello\nworld"))?.styled).toBe(
+			`${LEVEL}Kiwi : hello world`
+		);
+	});
+
+	test("a long text ends in an ellipsis, never in half an emoji", async () => {
+		const sim = await server();
+		for (const text of [
+			`${"x".repeat(254)}😀 end`,
+			"😀".repeat(250),
+			`x${"😀".repeat(249)}`,
+			"я".repeat(500),
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one listen call at a time
+			const line = await fromWeb(sim, text);
+			const message = line?.message ?? "";
+			// The game servers' JSON reader refuses half a character.
+			expect(decodeURIComponent(encodeURIComponent(message))).toBe(message);
+			expect(line?.styled.endsWith(message)).toBe(true);
+			expect(byteLength(line?.styled ?? "")).toBeLessThanOrEqual(511);
+			if (byteLength(text) > 460) {
+				expect(message.endsWith("…")).toBe(true);
+				expect(byteLength(message)).toBeGreaterThan(450);
+			} else {
+				expect(message).toBe(text);
+			}
+		}
 	});
 
 	test("title, name tag, name colour and chat colour of the loadout", async () => {

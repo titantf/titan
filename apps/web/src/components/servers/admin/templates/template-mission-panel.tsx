@@ -13,13 +13,13 @@ import {
 	SelectValue,
 } from "@hype/ui/components/select";
 import { Spinner } from "@hype/ui/components/spinner";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -28,6 +28,7 @@ import {
 	MISSION_POOLS_API,
 	missionPoolHref,
 	missionPoolListQuery,
+	refreshMissionPools,
 	useKeepMissionPool,
 } from "../mission-pools/mission-queries";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
@@ -47,6 +48,7 @@ function MissionPoolForm({
 	template: ServerTemplate;
 }) {
 	const keep = useKeepMissionPool();
+	const queryClient = useQueryClient();
 	const now = pools.find((pool) => pool.templateIds.includes(template.id));
 	const [picked, setPicked] = useState<string | null>(null);
 	const value = picked ?? now?.id ?? NO_POOL;
@@ -68,8 +70,13 @@ function MissionPoolForm({
 			}
 			return null;
 		},
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not save the mission pool")),
+		onError: (error) => {
+			// Load what the other staff member saved, so the next try starts from it.
+			if (error instanceof ApiError && error.code === "MISSION_POOL_CHANGED") {
+				refreshMissionPools(queryClient);
+			}
+			toast.error(errorMessage(error, "Could not save the mission pool"));
+		},
 		onSuccess: async (pool) => {
 			if (pool) {
 				await keep(pool);

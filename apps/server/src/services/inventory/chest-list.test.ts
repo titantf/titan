@@ -3,6 +3,7 @@
 // kind skip the other kinds ahead of them in the list.
 import { describe, expect, test } from "bun:test";
 
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { InventoryItemModel, mongoose } from "@hype/db";
 import { listChests, nextChestIds } from "./chest-list";
 import {
@@ -10,6 +11,7 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
+import { nextEggIds } from "./pets/stock";
 import { grantItems } from "./testing";
 
 setupInventoryDatabase();
@@ -52,6 +54,27 @@ describe("chest kinds (#1077)", () => {
 		expect(await nextChestIds(owner.userId, 2)).toEqual(alphas.map(String));
 		const none = String(new mongoose.Types.ObjectId());
 		expect(await nextChestIds(owner.userId, 2, 0, none)).toEqual([]);
+	});
+
+	test("favourites are the last to be opened or hatched (#3007)", async () => {
+		const owner = currentOwner();
+		const chest = await makeChest("Epsilon Chest");
+		const egg = await makeItem({
+			name: "Epsilon Egg",
+			type: PET_EGG_ITEM_TYPE,
+		});
+		const chests = (await grantItems(owner, chest._id, 3)).map(String);
+		const eggs = (await grantItems(owner, egg._id, 3)).map(String);
+		await InventoryItemModel.updateMany(
+			{ _id: { $in: [...chests.slice(0, 1), ...eggs.slice(0, 1)] } },
+			{ $set: { favourite: true } }
+		);
+
+		const last = (ids: string[]) => [...ids.slice(1), ...ids.slice(0, 1)];
+		expect(await nextChestIds(owner.userId, 2)).toEqual(chests.slice(1));
+		expect(await nextChestIds(owner.userId, 5)).toEqual(last(chests));
+		expect(await nextEggIds(owner.userId, 2)).toEqual(eggs.slice(1));
+		expect(await nextEggIds(owner.userId, 5)).toEqual(last(eggs));
 	});
 
 	test("every chest comes with its own level (#1621)", async () => {

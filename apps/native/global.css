@@ -67,3 +67,32 @@
 		}
 	}
 }
+
+/*
+ * A button grows with large system text: heroui-native gives it a fixed
+ * height, which cuts the words. At normal text size nothing changes.
+ */
+@layer components {
+	.button__root--size-sm {
+		height: auto;
+		min-height: calc(var(--spacing) * 10);
+		padding-block: calc(var(--spacing) * 1);
+	}
+
+	.button__root--size-md {
+		height: auto;
+		min-height: calc(var(--spacing) * 12);
+		padding-block: calc(var(--spacing) * 1);
+	}
+
+	.button__root--size-lg {
+		height: auto;
+		min-height: calc(var(--spacing) * 14);
+		padding-block: calc(var(--spacing) * 1);
+	}
+
+	.button__label {
+		flex-shrink: 1;
+		text-align: center;
+	}
+}

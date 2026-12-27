@@ -371,7 +371,7 @@ export const GIANT_YOURSELF_ID = 4019;
 /** Change Class (#271): mainly for MvM, a new class mid-wave without the respawn wait. */
 export const CHANGE_CLASS: ReleasedItemDef = {
 	description:
-		"Switch class on the spot, mid-round or mid-wave, without dying: pick the class from a menu and you respawn right where you stand, facing the same way, with the same share of health. Class limits still apply, and MvM handles your upgrades as with any class change. Refused and not spent while dead. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress. In MvM on RED only.",
+		"Switch class on the spot, mid-round or mid-wave, without dying: pick the class from a menu and you respawn right where you stand, facing the same way, with the same share of health. MvM handles your upgrades as with any class change. Refused and not spent while dead. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress. In MvM on RED only.",
 	function: "Item_ChangeClass",
 	image: "art/items/change-class.webp",
 	legacyId: CHANGE_CLASS_ID,
@@ -384,7 +384,7 @@ export const CHANGE_CLASS: ReleasedItemDef = {
 /** Random Teleport (#1340): next to a random teammate or enemy outside the spawn rooms. */
 export const RANDOM_TELEPORT: ReleasedItemDef = {
 	description:
-		"Teleports you next to a random living player, teammate or enemy, never one standing in a spawn room. You land in a free spot beside them, facing them. Refunded when nobody has room around them. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress.",
+		"Teleports you next to a random living player, teammate or enemy, never one standing in a spawn room. You land in a free spot beside them, facing them. Refunded when nobody has room around them. Not during setup time. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress.",
 	function: "Item_RandomTeleport",
 	image: "art/items/random-teleport.webp",
 	legacyId: RANDOM_TELEPORT_ID,

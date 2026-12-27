@@ -9,6 +9,7 @@ import { admin } from "better-auth/plugins/admin";
 import { isBlockedAuthPath } from "./lib/blocked-paths";
 import { refuseMovedSession } from "./lib/moved-account";
 import { withoutOAuthTokens } from "./lib/oauth-tokens";
+import { refuseSecondLink } from "./lib/one-link";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
 import { createPolarCoreClient } from "./lib/payments";
 import {
@@ -339,9 +340,13 @@ export function createAuth(
 		databaseHooks: {
 			account: {
 				create: {
-					// Nothing reads a provider token after the link: none is stored.
-					before: (account) =>
-						Promise.resolve({ data: withoutOAuthTokens(account, true) }),
+					before: async (account, ctx) => {
+						if (LINKED_PROVIDERS.some((id) => id === account.providerId)) {
+							await refuseSecondLink(account, ctx);
+						}
+						// Nothing reads a provider token after the link: none is stored.
+						return { data: withoutOAuthTokens(account, true) };
+					},
 					after: async (account) => {
 						const providerId = LINKED_PROVIDERS.find(
 							(id) => id === account.providerId

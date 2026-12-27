@@ -4,6 +4,7 @@
 // versioned shop catalog (`catalog` server section, GET /api/game/v1/catalog).
 import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
 import { isPetType } from "./pets";
+import { TIME_CAPSULE_FUNCTION } from "./time-capsule";
 
 export * from "./item-level";
 
@@ -121,7 +122,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Use it on an item you own that you can equip to make it Strange: it counts your kills while you have it equipped.",
 	Taunt:
 		"Own it to dance it: type its command in the game chat, or put it in one of your eight taunt slots on the loadout page and play it from !taunt. Everyone sees it.",
-	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
+	"Taunt Reaction":
+		"Equip it to play its track with the taunt it is made for, the Shred Alert or the Disco Fever, in game.",
 	"Title Resizer":
 		"Use it on a title you own to make it smaller or larger above your head. Resizing again replaces the size, and you can set the title back to its normal size.",
 	"Trading Card":
@@ -150,6 +152,16 @@ const FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
 	// A Consumable of the shop, but never equipped or used in game (#1351).
 	[GIFT_WRAP_FUNCTION]:
 		"Used on the website, not in game. Each present spends one copy.",
+	// A Chest, but sealed at first, and it gives both of its rolls (#2421).
+	[TIME_CAPSULE_FUNCTION]:
+		"Sealed for 7 days. Then open it from your inventory to receive two random items.",
+};
+
+/** The same for functions that another type may use too: "<type>/<function>". */
+const TYPE_FUNCTION_EXPLANATIONS: Readonly<Record<string, string>> = {
+	// Explosion: a blast, not a track (#2277).
+	"Taunt Reaction/143":
+		"Equip it to go off in a blast every time you taunt in game. It hurts nobody.",
 };
 
 /**
@@ -166,6 +178,10 @@ export function itemTypeExplanation(
 	const t = (type ?? "").trim();
 	if (!t) {
 		return null;
+	}
+	const own = `${t}/${fn ?? ""}`;
+	if (Object.hasOwn(TYPE_FUNCTION_EXPLANATIONS, own)) {
+		return TYPE_FUNCTION_EXPLANATIONS[own] ?? null;
 	}
 	if (Object.hasOwn(ITEM_TYPE_EXPLANATIONS, t)) {
 		return ITEM_TYPE_EXPLANATIONS[t] ?? null;

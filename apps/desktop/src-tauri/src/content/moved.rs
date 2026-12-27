@@ -9,12 +9,13 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use futures_util::future::join_all;
 use serde::Serialize;
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use super::manifest::{InstallMode, LocalFile, Manifest};
-use super::{fetch_manifest, finish, job_key, run_install, until_cancelled, PackPaths, PacksResponse};
+use super::manifest::{validate_manifest, InstallMode, LocalFile, Manifest, PackSummary};
+use super::{fetch_manifest, finish, job_key, manifest_path, run_install, until_cancelled, PackPaths, PacksResponse};
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -26,6 +27,8 @@ use crate::tf2::Tf2Install;
 /// or model that two packs share, which must not pull in a whole pack.
 const MOVED_SHARE: usize = 4;
 const MOVED_FILES: usize = 10;
+/// How many file lists are asked for at once.
+const LISTS: usize = 6;
 
 /// The installed pack whose files a new pack takes over.
 pub struct Donor {
@@ -52,6 +55,29 @@ pub fn leaving_paths<'a>(files: &'a [LocalFile], next: &Manifest) -> HashSet<&'a
 fn takes_over(pack: &Manifest, leaving: &HashSet<&str>) -> bool {
     let moved = pack.files.iter().filter(|f| leaving.contains(f.path.as_str())).count();
     moved >= MOVED_FILES || (moved > 0 && moved * MOVED_SHARE >= pack.files.len())
+}
+
+/// Whether a pack of this many files can have taken over any of `leaving`
+/// files ([`takes_over`]). Asking for the file list of every pack takes
+/// seconds, and an update rarely drops more than a few files.
+fn can_take_over(file_count: u64, leaving: usize) -> bool {
+    leaving >= MOVED_FILES || (leaving * MOVED_SHARE) as u64 >= file_count
+}
+
+/// The file list of a pack in the list. The saved copy will do while it is of
+/// the same version: titan.tf answers 60 lists a minute, and asking for all of
+/// them again for each pack made the third update in a row fail.
+async fn file_list(state: &AppState, pack: &PackSummary) -> AppResult<Manifest> {
+    let same = |saved: &Manifest| {
+        saved.summary.key == pack.key
+            && saved.summary.version == pack.version
+            && saved.summary.tree_hash == pack.tree_hash
+            && validate_manifest(saved).is_ok()
+    };
+    match api::saved::<Manifest>(state, &manifest_path(&pack.key)).await.filter(same) {
+        Some(saved) => Ok(saved),
+        None => Ok(fetch_manifest(state, &pack.key).await?.value),
+    }
 }
 
 /// Remembers whether the player uninstalled `key`: such a pack is not brought
@@ -90,17 +116,33 @@ pub async fn install_moved_packs<R: Runtime>(
         .await?
         .packs;
     let uninstalled = state.settings.read().await.uninstalled_packs.clone();
+    let mut asked = Vec::new();
     for pack in offered {
         let key = pack.key.as_str();
-        if key == from.summary.key || !super::is_valid_key(key) || uninstalled.iter().any(|k| k == key) {
+        if key == from.summary.key
+            || !can_take_over(pack.file_count, leaving.len())
+            || !super::is_valid_key(key)
+            || uninstalled.iter().any(|k| k == key)
+        {
             continue;
         }
         let paths = PackPaths::new(tf2, key);
         paths.recover().await?;
-        if paths.current().0.exists() {
-            continue;
+        if !paths.current().0.exists() {
+            asked.push(pack);
         }
-        let manifest = match until_cancelled(cancel, fetch_manifest(state, key)).await.map(|kept| kept.value) {
+    }
+    let mut answers = Vec::new();
+    for some in asked.chunks(LISTS) {
+        let mut lists = Vec::new();
+        for pack in some {
+            lists.push(until_cancelled(cancel, file_list(state, pack)));
+        }
+        answers.extend(join_all(lists).await);
+    }
+    for (pack, answer) in asked.iter().zip(answers) {
+        let key = pack.key.as_str();
+        let manifest = match answer {
             Ok(manifest) => manifest,
             // Another pack's bad manifest must not hold this update back.
             Err(e @ (AppError::Invalid(_) | AppError::UnsafePath(_))) => {

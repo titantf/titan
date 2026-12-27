@@ -22,6 +22,8 @@ import { StaffItemError } from "./rules";
 
 /** Fields of a managed title that stay as the site set them. */
 export const MANAGED_TITLE_FIELDS: readonly StaffItemFieldKey[] = [
+	"currency",
+	"currencyPrice",
 	"isGiftable",
 	"isMarketable",
 	"isTradable",

@@ -33,6 +33,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { loadProfileCards } from "../core/user-cards";
 import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { getServerViews } from "../servers/live";
 import { aggregateSamples, DAY_MS, HOUR_MS, hourStart } from "../stats/samples";
@@ -308,14 +309,16 @@ async function readTeamWeek(now: Date): Promise<OverviewTeamMember[]> {
 		.slice(0, TEAM_WEEK_SIZE);
 	const totals = await xpPerUser({ userId: { $in: top.map((g) => g._id) } });
 	const totalOf = new Map(totals.map((t) => [String(t._id), t.xp]));
+	const cards = await loadProfileCards(top.map((g) => g._id));
 	return top.map((g) => {
 		const id = String(g._id);
 		const user = byId.get(id);
+		const card = cards.get(id);
 		const level = adminLevelForXp(totalOf.get(id) ?? 0);
 		return {
-			avatar: user?.image ?? null,
+			avatar: card?.avatar || user?.image || null,
 			level,
-			name: user?.name || user?.steamId || id,
+			name: card?.name || user?.name || user?.steamId || id,
 			rank: adminRankForLevel(level),
 			steamId: user?.steamId ?? null,
 			userId: id,

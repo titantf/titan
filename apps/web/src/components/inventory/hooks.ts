@@ -11,17 +11,17 @@ import { refreshInventory } from "./refresh-inventory";
 
 export const INVENTORY_KEY = ["inventory"] as const;
 
-/** After an item left the inventory: like the one below, but it is not read again. */
+/** After copies left the inventory: like the one below, but they are not read again. */
 export function useInvalidateWithout() {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	return (gone?: string) => {
+	return (...gone: string[]) => {
 		invalidateMe();
 		// A site look that left the inventory (#933) can no longer be worn.
 		for (const key of ["flair", "wardrobe"]) {
 			queryClient.invalidateQueries({ queryKey: [key] }).catch(() => undefined);
 		}
-		return refreshInventory(queryClient, gone);
+		return refreshInventory(queryClient, ...gone);
 	};
 }
 

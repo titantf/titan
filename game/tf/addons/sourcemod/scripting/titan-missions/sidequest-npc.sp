@@ -11,7 +11,7 @@ int g_iSqNpcMost[SQ_MAX_NPCS];    // max health
 int g_iSqNpcCount;
 int g_iSqNpcTeam[SQ_MAX_NPCS];    // the team it joined (g_iSqTeam at its spawn)
 bool g_bSqNpcDown[SQ_MAX_NPCS];    // died once (instant respawn must not undo it)
-bool g_bSqCivilianReady;          // the model file is on the server (checked after the config)
+bool g_bSqCivilianReady;          // the model file is on the server (checked after the config), and he comes on this map
 char g_sSqNpcName[SQ_MAX_NPCS][MAX_NAME_LENGTH];
 float g_flSqNpcWindowAt[SQ_MAX_NPCS];   // start of the current one-second damage window
 float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
@@ -49,6 +49,10 @@ void SideQuestNpc_OnMapStart()
 
 // The Civilian's skins: the titan content pack keeps them here (content-pack.txt).
 #define SQ_CIVILIAN_MATERIALS "materials/models/player/civilian_vip"
+/** A first join fetches his files one by one, about 7 seconds (#1690): he comes on one map in this many, and that many times as often there. */
+#define SQ_CIVILIAN_MAPS 4
+/** How much more often than its weight says the escort is drawn on this map. */
+int g_iSqCivilianOften = 1;
 
 /** After the server's config: is the Civilian's model on this server? */
 void SideQuestNpc_CheckModel()
@@ -72,6 +76,13 @@ void SideQuestNpc_CheckModel()
 	{
 		LogError("titan_sidequests_civilian_model %s has no animations, it would T-pose: no escort contract on this server.", model);
 		g_bSqCivilianReady = false;
+	}
+	bool ours = StrContains(model, "models/player/civilian/", false) == 0; // TF2's own models cost no download
+	g_iSqCivilianOften = ours ? SQ_CIVILIAN_MAPS : 1;
+	if (g_bSqCivilianReady && ours && GetRandomInt(1, SQ_CIVILIAN_MAPS) != 1)
+	{
+		g_bSqCivilianReady = false;
+		LogMessage("Side quests: no Civilian on this map, he comes on 1 map in %d.", SQ_CIVILIAN_MAPS);
 	}
 	if (g_bSqCivilianReady)
 	{

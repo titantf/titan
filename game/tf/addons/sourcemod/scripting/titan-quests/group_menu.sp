@@ -5,7 +5,6 @@
 // every GROUPMENU_REFRESH_SECONDS, for what their party did on other servers.
 
 #define GROUPMENU_PATH "Contracts -> Group contracts"
-#define GROUPMENU_PARTIES_URL "https://titan.tf/servers/parties"
 #define GROUPMENU_REFRESH_SECONDS 20.0
 /** Only an answer this soon draws the open page again: later it would move the cursor. */
 #define GROUPMENU_REDRAW_SECONDS 4.0
@@ -220,9 +219,16 @@ static void GroupMenu_DrawPage(int client, int slot)
 
 	Menu menu = new Menu(GroupMenu_PageHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
 	TitanMenu_SetTitle(menu, GROUPMENU_PATH, about);
-	if (party)
+	if (party && CommandExists("sm_party"))
 	{
-		menu.AddItem("party", "Parties on titan.tf");
+		if (Group_InParty(client))
+		{
+			menu.AddItem("party", "Your party");
+		}
+		else
+		{
+			menu.AddItem("wants", "Find a party");
+		}
 	}
 	menu.AddItem("web", "Open on titan.tf");
 	menu.ExitBackButton = true;
@@ -243,7 +249,12 @@ public int GroupMenu_PageHandler(Menu menu, MenuAction action, int client, int i
 		menu.GetItem(item, info, sizeof(info));
 		if (StrEqual(info, "party"))
 		{
-			Titan_ShowSite(client, "Parties", GROUPMENU_PARTIES_URL);
+			FakeClientCommand(client, "sm_party");
+			return 0;
+		}
+		if (StrEqual(info, "wants"))
+		{
+			FakeClientCommand(client, "sm_wants");
 			return 0;
 		}
 		char url[256];

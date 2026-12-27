@@ -172,6 +172,21 @@ test("the old /sfm addresses move to Studio's tabs for good, query kept", async 
 	}
 });
 
+test("signing in from a shared notifications link keeps its filters", async ({
+	request,
+}) => {
+	const res = await request.get(
+		`${BASE_URL}/notifications?unread=1&category=trades`,
+		{ maxRedirects: 0 }
+	);
+	expect(res.status()).toBe(307);
+	const to = new URL(res.headers().location ?? "", BASE_URL);
+	expect(to.pathname).toBe("/login");
+	expect(to.searchParams.get("callbackURL")).toBe(
+		"/notifications?unread=1&category=trades"
+	);
+});
+
 test("missing or malformed ids on detail pages answer 404, not a streamed 200 or a 500", async ({
 	request,
 }) => {
@@ -179,6 +194,7 @@ test("missing or malformed ids on detail pages answer 404, not a streamed 200 or
 		// Detail pages below a segment that has a loading.tsx skeleton.
 		"/forum/thread/6adc00000000000000000000",
 		"/market/no-such-item-zz",
+		"/items/99999999-no-such-item",
 		// The API answers 400 VALIDATION_ERROR for an id that is not an id.
 		"/blog/not-an-id",
 		"/blog/not-an-id/edit",
@@ -202,7 +218,7 @@ test("Base UI's slider pre-hydration script carries the CSP nonce", async ({
 	browser,
 }) => {
 	const { monitor, page } = await openSession(browser, "user");
-	await page.goto("/lfg/new");
+	await page.goto("/arcade/rhythm");
 	await settle(page);
 	expect(
 		monitor.consoleErrors.filter((e) =>
@@ -228,7 +244,7 @@ test("controls have accessible names (select, progress, label, scroll regions)",
 		"/plus",
 		"/challenges",
 		"/arcade/jackpot",
-		"/lfg/new",
+		"/servers",
 		"/formatting",
 		"/commands",
 		"/worldmap",

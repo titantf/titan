@@ -20,7 +20,10 @@ import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncAllAvatarLooks } from "../services/core/avatar-look";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributorLevels } from "../services/github/contributor-levels";
-import { syncContributors } from "../services/github/contributors";
+import {
+	PAGES_MAX_AGE_MS,
+	syncContributors,
+} from "../services/github/contributors";
 import { catchUpMedals } from "../services/medals/catch-up";
 import { alignMedalRarities } from "../services/medals/rarity";
 import { runTitleAwards } from "../services/titles/award";
@@ -41,6 +44,7 @@ import { defineJob, type Job } from "./types";
  * (the last three days and last week are checked each time).
  */
 export const awardTitles = defineJob({
+	catchUp: true,
 	name: "titles-award",
 	resume: true,
 	async run(ctx) {
@@ -65,7 +69,10 @@ export const awardTitles = defineJob({
  * answer, and a missed run is made up for by the next one.
  */
 export const awardManiacTitles = defineJob({
+	catchUp: true,
 	name: "titles-maniac",
+	partFailed:
+		"Some Maniac titles were not given or taken back. It tries again the next day.",
 	resume: true,
 	async run(ctx) {
 		const result = await runManiacTitles({
@@ -263,8 +270,10 @@ export const runAccountMoves = defineJob({
  * The Contributor badge (services/github/contributors.ts): every 6 hours,
  * reads the public repositories of the titantf GitHub organisation and their
  * contributors, and gives or takes the badge of every linked GitHub account.
- * Unchanged pages cost a 304 (ETag). Uses GITHUB_SYNC_TOKEN when set, else
- * runs unauthenticated. A GitHub error fails the run before any badge changes.
+ * Pages read less than an hour ago are used again, so a run that a release cut
+ * off does not spend GitHub's limit twice (#2918). Uses GITHUB_SYNC_TOKEN when
+ * set, else runs unauthenticated. A short GitHub fault is asked again; one that
+ * stays fails the run before any badge changes.
  * Then the contributor levels (#676, services/github/contributor-levels.ts):
  * every account's merged pull requests and completed issues, all time, so a
  * run is also the backfill and a rerun changes nothing. Search requests are
@@ -275,6 +284,7 @@ export const syncGithubContributors = defineJob({
 	resume: true,
 	async run(ctx) {
 		const result = await syncContributors({
+			maxAgeMs: PAGES_MAX_AGE_MS,
 			now: ctx.startedAt,
 			signal: ctx.signal,
 		});
@@ -388,7 +398,10 @@ export const fillItemGapsJob = defineJob({
  * (a new year with Titan, a changed rule, a missed event). Idempotent.
  */
 export const catchUpMedalsJob = defineJob({
+	catchUp: true,
 	name: "medals-catch-up",
+	partFailed:
+		"Some players did not get a medal they earned. It tries again the next day.",
 	resume: true,
 	async run(ctx) {
 		const result = await catchUpMedals(ctx.signal);
@@ -407,6 +420,8 @@ export const catchUpMedalsJob = defineJob({
  */
 export const firstLookAtTiersJob = defineJob({
 	name: "achievements-first-look",
+	partFailed:
+		"The achievement coins of some players could not be noted. It tries again the next day.",
 	resume: true,
 	async run(ctx) {
 		const result = await firstLookAtTiers(ctx.signal);
@@ -425,6 +440,8 @@ export const firstLookAtTiersJob = defineJob({
  */
 export const syncAvatarLooksJob = defineJob({
 	name: "avatar-looks-sync",
+	partFailed:
+		"Some Titan 3D avatars still have the wrong picture. It tries again every 5 minutes.",
 	async run(ctx) {
 		const result = await syncAllAvatarLooks(ctx.startedAt, ctx.signal);
 		if (result.changed > 0 || result.failed > 0) {

@@ -76,6 +76,8 @@ void Categories_Init()
 		s_Commands.SetString(g_TypeCommands[i][0], g_TypeCommands[i][2]);
 		RegConsoleCmd(g_TypeCommands[i][0], Command_TypeShortcut, "Backpack items of one type");
 	}
+	AddCommandListener(Listener_Trail, "sm_trail");
+	AddCommandListener(Listener_Trail, "sm_trails");
 }
 
 /** Map start and API start: read the list (from titan-api's store when it is young). */
@@ -121,6 +123,17 @@ void Categories_AddItems(Menu menu)
 		s_Categories.GetArray(i, category);
 		menu.AddItem(category.type, category.label);
 	}
+}
+
+/** Trails Chroma has these two as well: a player gets the backpack only. */
+public Action Listener_Trail(int client, const char[] command, int args)
+{
+	if (!Items_IsHuman(client))
+	{
+		return Plugin_Continue;
+	}
+	Command_TypeShortcut(client, args);
+	return Plugin_Stop;
 }
 
 public Action Command_TypeShortcut(int client, int args)

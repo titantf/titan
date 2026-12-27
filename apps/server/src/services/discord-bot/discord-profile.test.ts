@@ -21,6 +21,7 @@ const {
 	ProfileModel,
 	ServerPlaytimeModel,
 	StoreItemModel,
+	UserModel,
 } = await import("@hype/db");
 
 async function profile(path: string, discordId?: string) {
@@ -104,6 +105,30 @@ describe("GET /profile", () => {
 			player: { level: 2, rebirths: 2, score: 5000 },
 			profile: { xpForNextLevel: 1000, xpIntoLevel: 500 },
 		});
+	});
+
+	test("undercover staff have no staff title (#1242)", async () => {
+		const title = async () => {
+			const { body } = await profile("?self=true", ID.alpha);
+			return body.status === "ok" ? body.profile.title : body.status;
+		};
+		const setUndercover = (on: boolean) =>
+			ProfileModel.updateOne(
+				{ userId: userIds.Alpha },
+				{ $set: { "settings.undercover": on } }
+			);
+		await UserModel.updateOne(
+			{ _id: userIds.Alpha },
+			{ $set: { role: "admin" } }
+		);
+		expect(await title()).toBe("Admin");
+		await setUndercover(true);
+		expect(await title()).toBeNull();
+		await setUndercover(false);
+		await UserModel.updateOne(
+			{ _id: userIds.Alpha },
+			{ $set: { role: "user" } }
+		);
 	});
 
 	test("a player with nothing extra: empty, not an error", async () => {

@@ -9,7 +9,6 @@ import { api } from "@/lib/api-client";
 
 import {
 	closeReadPush,
-	isPhone,
 	keyBytes,
 	madeWith,
 	type PushDevice,
@@ -59,15 +58,6 @@ describe("what a device needs first", () => {
 		expect(
 			pushObstacle(device(IPHONE, { hasPush: false, standalone: true }))
 		).toBe("unsupported");
-	});
-
-	test("phones and tablets are told apart from computers", () => {
-		expect(isPhone(device(IPHONE))).toBe(true);
-		expect(isPhone(device(ANDROID))).toBe(true);
-		expect(isPhone(device(MAC, { maxTouchPoints: 5 }))).toBe(true);
-		expect(isPhone(device(MAC))).toBe(false);
-		// A Windows laptop with a touch screen.
-		expect(isPhone(device(WINDOWS, { maxTouchPoints: 10 }))).toBe(false);
 	});
 });
 

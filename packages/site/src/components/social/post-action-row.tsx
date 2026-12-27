@@ -91,7 +91,10 @@ export function ActionRow({
 	const replies = counts?.commentCount ?? count;
 	return (
 		<div
-			className={cn("-ml-2 flex items-center gap-1 text-foreground", className)}
+			className={cn(
+				"-ml-2 flex items-center gap-1 text-foreground max-[19rem]:flex-wrap",
+				className
+			)}
 			data-post-actions=""
 			ref={row}
 		>

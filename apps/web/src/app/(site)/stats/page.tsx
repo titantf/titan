@@ -31,7 +31,7 @@ export default async function StatsPage() {
 				description={
 					<>
 						Updated <ViewerDate at={snapshot.generatedAt} format="time" /> ·
-						regenerated daily at 00:10 UTC. Days and hours are grouped in{" "}
+						regenerated daily at 00:14 UTC. Days and hours are grouped in{" "}
 						{snapshot.timeZone}.
 					</>
 				}

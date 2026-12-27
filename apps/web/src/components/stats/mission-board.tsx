@@ -1,4 +1,5 @@
 import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import { missionDifficulty } from "@hype/contracts/mission-difficulty";
 import type { MissionStars } from "@hype/contracts/mission-stars";
 import {
 	MISSION_TIME_GROUPS,
@@ -10,13 +11,12 @@ import {
 	UNKNOWN_VERSION,
 	versionKey,
 } from "@hype/contracts/mission-times";
-import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { ChallengeNowButton } from "@/components/servers/challenge-now/challenge-button";
-import { InterestedPanel } from "@/components/servers/interested/interested-panel";
+import { WantBlock } from "@/components/servers/interested/want-later";
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { BackLink } from "@/components/site/back-link";
@@ -29,6 +29,7 @@ import { countLabel, formatDayUtc } from "@/lib/format";
 
 import { ScopeChip } from "./board-scope-bar";
 import { MissionHeading } from "./mission-heading";
+import { missionMapHref } from "./mission-path";
 import { MissionRewards } from "./mission-rewards";
 import { missionRunsHref } from "./mission-runs";
 import { LinkSelect, LinkSwitch } from "./mission-select";
@@ -37,7 +38,6 @@ import { MissionStarTable } from "./mission-star-times";
 import { MissionStepper } from "./mission-steps";
 import {
 	type MissionChoice,
-	missionMapHref,
 	missionTimesHref,
 	teamLabel,
 	versionLabel,
@@ -231,10 +231,13 @@ function Choices({
 /** The records of one mission: the fastest teams, then the best of each wave. */
 export function MissionBoard({
 	board,
+	cover,
 	stars,
 	timed,
 }: {
 	board: MissionTimesBoard;
+	/** The map's picture; without it the browser looks it up. */
+	cover?: string;
 	/** The star times at the shown difficulty; `null` when they are not read. */
 	stars: MissionStars | null;
 	/** Every mission with a time, to step to. */
@@ -248,7 +251,7 @@ export function MissionBoard({
 	const map = prettyMap(mission.map);
 	const name = `${mission.name}${GROUP_NOTES[group.best]}`;
 	const facts = [
-		mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
+		missionDifficulty(mission),
 		mission.waves === null ? null : countLabel(mission.waves, "wave"),
 	].filter(Boolean);
 	const narrowed = season !== null || team !== null || version !== null;
@@ -263,6 +266,8 @@ export function MissionBoard({
 			<div className="flex flex-col gap-x-5 sm:flex-row">
 				<MapPicture
 					className="mb-4 aspect-[16/10] w-full rounded-xl sm:w-56"
+					cover={cover}
+					first
 					map={mission.map}
 				/>
 				<PageHeader
@@ -298,7 +303,7 @@ export function MissionBoard({
 					title={mission.name}
 				/>
 			</div>
-			<InterestedPanel
+			<WantBlock
 				className="mb-4"
 				target={{ kind: "mission", map: mission.map, mission: mission.id }}
 			/>
@@ -332,7 +337,11 @@ export function MissionBoard({
 							x1000={x1000}
 						/>
 					</section>
-					<MissionRewards mission={mission} missions={board.missions} />
+					<MissionRewards
+						mission={mission}
+						missions={board.missions}
+						starTimes={stars === null || stars.groups.length > 0}
+					/>
 					{waves.length > 0 ? (
 						<section aria-labelledby="mission-waves">
 							<MissionHeading id="mission-waves">

@@ -28,6 +28,7 @@ import { gameTitleOf, NO_GAME_TITLE } from "../titles/game-tag";
 import {
 	GithubApiError,
 	type GithubFetch,
+	PAGES_MAX_AGE_MS,
 	syncContributors,
 } from "./contributors";
 
@@ -112,6 +113,12 @@ function fakeGithub(pages: Record<string, FakePage>) {
 	};
 	return { calls, fetch };
 }
+
+/** Notes the waits instead of waiting. */
+const noting = (waits: number[]) => (ms: number) => {
+	waits.push(ms);
+	return Promise.resolve();
+};
 
 let seq = 0;
 async function linkedPlayer(githubId: number, username = "old-login") {
@@ -256,10 +263,95 @@ describe("syncContributors", () => {
 
 		pages[contributors("hype")] = { body: [], etag: '"hype-3"' };
 		pages[contributors("titan")] = { status: 500 };
-		await expect(syncContributors({ fetch: github.fetch })).rejects.toThrow(
-			GithubApiError
-		);
+		const waits: number[] = [];
+		await expect(
+			syncContributors({ fetch: github.fetch, wait: noting(waits) })
+		).rejects.toThrow(GithubApiError);
+		expect(waits).toEqual([5000, 30_000]);
 		expect((await githubRow(alice.id))?.contributions).toHaveLength(2);
+	});
+
+	test("a short fault is asked again and the sync goes on", async () => {
+		const alice = await linkedPlayer(101);
+		const github = fakeGithub(organisation());
+		const faults: (() => Promise<Response>)[] = [
+			() => Promise.resolve(new Response("Bad Gateway", { status: 502 })),
+			() => Promise.reject(new TypeError("fetch failed")),
+		];
+		const waits: number[] = [];
+		const result = await syncContributors({
+			fetch: (url, init) =>
+				(url === contributors("titan") ? faults.shift()?.() : undefined) ??
+				github.fetch(url, init),
+			wait: noting(waits),
+		});
+		expect(result).toEqual({ changed: 1, checked: 1, contributors: 1 });
+		expect(waits).toEqual([5000, 30_000]);
+		expect((await githubRow(alice.id))?.contributions).toHaveLength(2);
+	});
+
+	test("a spent hourly limit ends the run at once and says so", async () => {
+		await linkedPlayer(101);
+		const waits: number[] = [];
+		const reset = Math.floor(Date.now() / 1000) + 45 * 60;
+		await expect(
+			syncContributors({
+				fetch: () =>
+					Promise.resolve(
+						new Response("{}", {
+							headers: {
+								"x-ratelimit-remaining": "0",
+								"x-ratelimit-reset": String(reset),
+							},
+							status: 403,
+						})
+					),
+				wait: noting(waits),
+			})
+		).rejects.toThrow("rate limit reached");
+		expect(waits).toEqual([]);
+	});
+
+	test("a run that starts over asks only for the pages it did not get", async () => {
+		await linkedPlayer(101);
+		const pages = organisation();
+		const github = fakeGithub(pages);
+		const stop = new AbortController();
+		const start = new Date("2026-12-27T00:17:24Z");
+		// A release stops the run at its last repository.
+		await expect(
+			syncContributors({
+				fetch: (url, init) => {
+					if (url === contributors("Empty")) {
+						stop.abort();
+						return Promise.reject(new Error("cut off"));
+					}
+					return github.fetch(url, init);
+				},
+				maxAgeMs: PAGES_MAX_AGE_MS,
+				now: start,
+				signal: stop.signal,
+			})
+		).rejects.toThrow("cut off");
+		expect(github.calls).toHaveLength(5);
+		github.calls.length = 0;
+
+		const result = await syncContributors({
+			fetch: github.fetch,
+			maxAgeMs: PAGES_MAX_AGE_MS,
+			now: new Date(start.getTime() + 126_000),
+		});
+		expect(result).toEqual({ changed: 1, checked: 1, contributors: 1 });
+		expect(github.calls.map((c) => c.url)).toEqual([contributors("Empty")]);
+
+		// The next scheduled run asks for all of them again.
+		github.calls.length = 0;
+		await syncContributors({
+			fetch: github.fetch,
+			maxAgeMs: PAGES_MAX_AGE_MS,
+			now: new Date(start.getTime() + 6 * 60 * 60_000),
+		});
+		expect(github.calls).toHaveLength(6);
 	});
 
 	test("the sync after a link checks only that player and reuses fresh pages", async () => {

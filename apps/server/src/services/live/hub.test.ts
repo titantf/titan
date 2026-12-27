@@ -123,4 +123,31 @@ describe("LiveHub", () => {
 		expect(hub.reset().event).toEqual({ kind: "reset" });
 		expect(hub.head()).toBe(2);
 	});
+
+	test("positionAt() is where the hub was that long ago, or null when it cannot tell", () => {
+		let now = 1000;
+		const hub = new LiveHub(3, () => now);
+		// Nothing was heard yet.
+		expect(hub.positionAt(0)).toBeNull();
+		hub.heard();
+		now = 2000;
+		expect(hub.positionAt(1000)).toBe(0);
+		// From before it listened.
+		expect(hub.positionAt(1001)).toBeNull();
+		hub.hint({ topic: "jackpot" });
+		now = 3000;
+		hub.hint({ topic: "safe" });
+		// Listening again does not move the start.
+		hub.heard();
+		expect(hub.positionAt(0)).toBe(1);
+		expect(hub.positionAt(500)).toBe(1);
+		expect(hub.positionAt(1500)).toBe(0);
+		now = 4000;
+		expect(hub.positionAt(500)).toBe(2);
+		// The ring let go of the first hint: what came with it is not known.
+		hub.hint({ topic: "jackpot" });
+		hub.hint({ topic: "jackpot" });
+		expect(hub.positionAt(500)).toBe(2);
+		expect(hub.positionAt(1500)).toBeNull();
+	});
 });

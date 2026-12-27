@@ -9,9 +9,11 @@ import { runPlayerContractLifecycle } from "./lifecycle";
  */
 export const playerContractsLifecycleJob = defineJob({
 	name: "player-contracts-lifecycle",
+	partFailed:
+		"Some workshop contracts could not be closed, so their author may not have their credits back. It tries again every 5 minutes.",
 	async run(ctx) {
 		const result = await runPlayerContractLifecycle(ctx.startedAt);
-		if (result.expired + result.ended + result.settled + result.reoffered > 0) {
+		if (Object.values(result).some((n) => n > 0)) {
 			ctx.log("player contracts", { ...result });
 		}
 		return result;

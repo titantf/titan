@@ -103,6 +103,7 @@ const viewer = z.object({
 		.nullable(),
 	outgoing: z
 		.object({
+			autoDelivered: z.boolean().optional(),
 			canChange: z.boolean(),
 			canUnwrap: z.boolean(),
 			card: z.string(),

@@ -1480,8 +1480,8 @@
 	}
 	"589" //Eureka Effect
 	{
-		"Construction rate decreased"	"-6"
-		"metal_pickup_decreased"	"-6"
+		"Construction rate decreased"	"0.3"
+		"metal_pickup_decreased"	"0.5"
 		"mod teleporter cost"	"-500"
 		"gesture speed increase"	"1000"
 		"provide on active"	"1"

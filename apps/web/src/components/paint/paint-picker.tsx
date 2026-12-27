@@ -26,10 +26,7 @@ import { useMutation } from "@tanstack/react-query";
 import { PaintbrushIcon } from "lucide-react";
 import { useState } from "react";
 import { useItemView } from "@/components/commerce/use-item-view";
-import {
-	toastError,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
 import { NameTagShelf } from "@/components/name-tags/name-tag-shelf";
 import { ToolTargetList } from "@/components/tool-items/tool-target-list";
 import {
@@ -172,7 +169,7 @@ export function PaintPicker({
 	const [chosenKind, setKind] = useState<Kind | null>(null);
 	const [chosenId, setChosenId] = useState<string | null>(null);
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const shopItem = useItemView();
 	const change = (next: boolean) => {
 		if (!next) {
@@ -197,7 +194,7 @@ export function PaintPicker({
 			toast.success(`${shownWords(row.name)} is painted ${name}.`);
 			onOpenChange(false);
 			onDone?.();
-			invalidate();
+			itemsGone(can.id);
 		},
 	});
 

@@ -91,9 +91,10 @@ function namedCommands(text: string): string[] {
 }
 
 describe("generated references", () => {
+	// Reads every plugin and config file: 2 seconds, 13 on a slow test machine.
 	test("commands.mdx, staff-commands.md, CONVARS.md and server-commands.txt are current (bun run docs:gen)", () => {
 		expect(staleOutputs()).toEqual([]);
-	});
+	}, 60_000);
 
 	test("plugins with the same section title share one table on commands.mdx", () => {
 		const titles = renderPlayerCommands(commands)

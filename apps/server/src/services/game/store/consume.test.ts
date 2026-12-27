@@ -52,6 +52,8 @@ interface OriginRow {
 	origin?: { giverId?: unknown; kind: string; via?: string } | null;
 }
 
+const DAY_MS = 24 * 3_600_000;
+
 // Cold runs build indexes and replica-set transactions; keep each test well clear of 5 s.
 setDefaultTimeout(30_000);
 
@@ -402,7 +404,7 @@ describe("store.consume.undelivered", () => {
 
 		await GameEventModel.updateOne(
 			{ installId: sim.installId, seq: nuke.seq },
-			{ $set: { appliedAt: new Date(Date.now() - 121_000) } }
+			{ $set: { appliedAt: new Date(Date.now() - DAY_MS - 1000) } }
 		);
 		const late = sim.emit("store.consume.undelivered", A, {
 			consumeEventId: sim.eventId(nuke.seq),
@@ -410,5 +412,17 @@ describe("store.consume.undelivered", () => {
 		const r2 = await sim.flush();
 		expect(only(r2.results, sim, late.seq).code).toBe("REFUND_WINDOW_EXPIRED");
 		expect(await owned(A, ids.get(CONSUMABLE))).toBe(0);
+
+		// The game server learned hours later that the use counted (an outage, a crash): it is still refunded.
+		await GameEventModel.updateOne(
+			{ installId: sim.installId, seq: nuke.seq },
+			{ $set: { appliedAt: new Date(Date.now() - DAY_MS / 2) } }
+		);
+		const waited = sim.emit("store.consume.undelivered", A, {
+			consumeEventId: sim.eventId(nuke.seq),
+		});
+		const r3 = await sim.flush();
+		expect(only(r3.results, sim, waited.seq).status).toBe("applied");
+		expect(await owned(A, ids.get(CONSUMABLE))).toBe(1);
 	});
 });

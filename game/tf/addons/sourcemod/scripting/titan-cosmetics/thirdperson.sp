@@ -31,12 +31,9 @@ public Action Command_Thirdperson(int client, int args)
 	}
 	if (IsPlayerAlive(client))
 	{
-		if (!GetEntProp(client, Prop_Send, "m_nForceTauntCam"))
-		{
-			Cosmetics_Reply(client, "Thirdperson On.");
-		}
 		ThirdPerson_Set(client, true);
 	}
+	Cosmetics_Reply(client, "Thirdperson On.");
 	g_bThirdPerson[client] = true;
 	if (g_bApi)
 	{
@@ -53,12 +50,9 @@ public Action Command_Firstperson(int client, int args)
 	}
 	if (IsPlayerAlive(client))
 	{
-		if (GetEntProp(client, Prop_Send, "m_nForceTauntCam"))
-		{
-			Cosmetics_Reply(client, "Thirdperson Off.");
-		}
 		ThirdPerson_Set(client, false);
 	}
+	Cosmetics_Reply(client, "Thirdperson Off.");
 	g_bThirdPerson[client] = false;
 	if (g_bApi)
 	{

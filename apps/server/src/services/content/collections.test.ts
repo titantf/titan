@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import { CONTENT_COLLECTIONS, collectionsFor } from "./collections";
 import { packKeySchema } from "./manifest";
+import { MODE_PACKS } from "./mode-packs";
 
 const packs = (...keys: string[]) => keys.map((key) => ({ key }));
 const shape = (keys: string[]) =>
@@ -48,5 +49,20 @@ describe("the collections", () => {
 		for (const { parts } of CONTENT_COLLECTIONS) {
 			expect(new Set(parts.map((part) => part.kind)).size).toBe(2);
 		}
+	});
+
+	test("do not promise all the maps when a pack leaves some out", () => {
+		const partly = new Set(
+			MODE_PACKS.filter((pack) => pack.leaveOutMaps?.length).map(
+				(pack) => pack.key
+			)
+		);
+		expect(partly.has("maps-slender")).toBe(true);
+		const wrong = CONTENT_COLLECTIONS.filter(
+			({ description, parts }) =>
+				description.includes("all the maps") &&
+				parts.some((part) => partly.has(part.key))
+		);
+		expect(wrong.map((collection) => collection.key)).toEqual([]);
 	});
 });

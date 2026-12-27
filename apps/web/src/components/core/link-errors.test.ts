@@ -2,8 +2,16 @@ import { describe, expect, test } from "bun:test";
 import { linkErrorMessage, withoutLinkError } from "./link-errors";
 
 describe("linkErrorMessage (#786)", () => {
-	test("explains an expired link", () => {
-		expect(linkErrorMessage("state_mismatch")).toContain("within 10 minutes");
+	test("explains an expired or used link", () => {
+		const text = linkErrorMessage("state_mismatch");
+		expect(text).toContain("already used");
+		expect(text).toContain("within 10 minutes");
+	});
+
+	test("does not blame expiry when the provider fails", () => {
+		const text = linkErrorMessage("invalid_code");
+		expect(text).not.toContain("expired");
+		expect(text).toContain("Wait a minute");
 	});
 
 	test("names a link finished while signed in as someone else", () => {
@@ -12,10 +20,11 @@ describe("linkErrorMessage (#786)", () => {
 		);
 	});
 
-	test("keeps the existing already-linked text", () => {
-		expect(linkErrorMessage("account_already_linked_to_different_user")).toBe(
-			"That account is already linked to another titan.tf player."
-		);
+	test("says how to free an account another player linked", () => {
+		const text = linkErrorMessage("account_already_linked_to_different_user");
+		expect(text).toContain("already linked to another titan.tf player");
+		expect(text).toContain("Disconnect it there first");
+		expect(text).toContain("/unlink");
 	});
 
 	test("shows unknown codes so a screenshot names the reason", () => {
@@ -30,6 +39,12 @@ describe("linkErrorMessage (#786)", () => {
 		);
 		expect(linkErrorMessage("toString")).toContain("(toString)");
 		expect(linkErrorMessage("")).toContain("(unknown)");
+	});
+
+	test("a second account of one provider: unlink the first one", () => {
+		const text = linkErrorMessage("link_second_account");
+		expect(text).toContain("Unlink the current one first");
+		expect(text).toContain("then link the new one");
 	});
 });
 

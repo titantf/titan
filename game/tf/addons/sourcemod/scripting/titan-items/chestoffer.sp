@@ -73,9 +73,20 @@ static bool ChestOffer_CanOffer(int client, const char[] name)
 		&& TitanChest_CanOffer(client, ChestOpen_IsFragment(name));
 }
 
+/** Whether the server opens this new chest itself, by the player's setting (#2281): nothing to ask. */
+static bool ChestOffer_OpensItself(int client, const char[] name)
+{
+	int on;
+	return !ChestOpen_IsFragment(name) && g_bApi && TitanAPI_GetSetting(client, "autoOpenChests", on) && on != 0;
+}
+
 void ChestOffer_Show(int client, const char[] name, bool levelUp)
 {
 	if (!ChestOffer_CanOffer(client, name) || g_bChestOfferShown[client])
+	{
+		return;
+	}
+	if (ChestOffer_OpensItself(client, name))
 	{
 		return;
 	}

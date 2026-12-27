@@ -8,10 +8,8 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import Link from "next/link";
-
+import { mapHref, prettyMap } from "@/components/servers/rotation-model";
 import { countLabel } from "@/lib/format";
-
-import { mapHref, prettyMap } from "./rotation-model";
 import { RotationGrid, useRotations, useTimeOnMap } from "./server-rotation";
 import type { ServerView } from "./types";
 
@@ -46,7 +44,9 @@ export function NowAndNext({ server }: { server: ServerView }) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle className="text-sm">Now and next</CardTitle>
+				<CardTitle className="text-sm">
+					<h2>Now and next</h2>
+				</CardTitle>
 			</CardHeader>
 			<CardContent className="space-y-5">
 				<dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">

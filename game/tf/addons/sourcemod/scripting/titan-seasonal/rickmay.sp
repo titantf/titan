@@ -69,11 +69,19 @@ public Action Timer_SaveStatuePositions(Handle timer)
 
 public Action Command_SpawnStatues(int client, int args)
 {
-	if (client > 0)
+	if (client == 0)
 	{
-		GetClientAbsOrigin(client, g_flStatuePos[0]);
-		CreateTimer(0.1, Timer_SpawnStatues, _, TIMER_FLAG_NO_MAPCHANGE);
+		Seasonal_Reply(client, "This command can only be run by players.");
+		return Plugin_Handled;
 	}
+	if (!Holiday_Active(Holiday_RickMay) || Seasonal_IsDodgeball())
+	{
+		Seasonal_Reply(client, "The statues only come in the Rick May holiday (sm_fh 5), and never in Dodgeball.");
+		return Plugin_Handled;
+	}
+	GetClientAbsOrigin(client, g_flStatuePos[0]);
+	CreateTimer(0.1, Timer_SpawnStatues, _, TIMER_FLAG_NO_MAPCHANGE);
+	LogAction(client, -1, "\"%L\" spawned the soldier statues", client);
 	return Plugin_Handled;
 }
 

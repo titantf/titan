@@ -19,6 +19,7 @@ import { type ProfilePlace, profileHref } from "@/config/profile-pages";
 
 import type { DocsResult } from "./docs/found";
 import { PAGE_RESULTS_MAX, pageResults } from "./page-search";
+import { askedFor } from "./search-question";
 import { entryGroup, entryHref, menuSettings } from "./settings-index";
 import type { RevealTarget } from "./settings-reveal";
 
@@ -147,22 +148,26 @@ const achievementItems = (query: string, steamId: string): FoundItem[] =>
 		title: row.name,
 	}));
 
-/** "how to trade" asks for trade, "where is the market" for market. */
-const QUESTION =
-	/^(?:how (?:to|do i|can i)|what (?:is|are)|where (?:is|are|do i find))\s+(?:(?:the|a|an|my)\s+)?(?=\S)/i;
-
 /** What needs no answer from the server: shown from the first letter on. */
 export function localGroups(
 	typed: string,
 	viewer: SearchViewer | null,
 	flags?: NavFlags
 ): FoundGroup[] {
-	const query = typed.trim().replace(QUESTION, "");
-	if (!query) {
+	const words = typed.trim();
+	if (!words) {
 		return [];
 	}
+	// "What's new" and "What is Titan" are names of pages, not questions.
+	const named = pageItems(words, viewer, flags);
+	const query =
+		(named[0]?.score ?? 0) >= MATCH.keyword ? words : askedFor(words);
 	return [
-		{ items: pageItems(query, viewer, flags), key: "pages", title: "Pages" },
+		{
+			items: query === words ? named : pageItems(query, viewer, flags),
+			key: "pages",
+			title: "Pages",
+		},
 		...(viewer
 			? [
 					{ items: settingItems(query), key: "settings", title: "Settings" },
@@ -187,7 +192,8 @@ export const foundGroups = (
 	bestGroupsFirst<FoundGroup>(
 		[
 			...local,
-			...sections,
+			// Before the posts and patch notes that fit as well (#2320).
 			{ items: [...docs], key: "docs", title: "Docs" },
+			...sections,
 		].filter((group) => group.items.length > 0)
 	);

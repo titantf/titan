@@ -4,7 +4,7 @@
  * the screen is 480 units high and 853 wide (16:9). --u follows the frame
  * width, but never gets so small that the 12-unit text is unreadable: a
  * narrow frame then shows the left part of the screen, at full height.
- * Imported by index.css.
+ * Imported by the components that draw it.
  */
 
 .tf2-screen {
@@ -85,9 +85,15 @@
 .item-inspect .worn-stage-hint {
 	display: none;
 }
-/* An effect can be larger than the picture: it fades out at the lower edge. */
+/* An effect can be larger than the picture: it fades out at both edges. */
 .tf2-effect-stage .worn-look-canvas {
-	mask-image: linear-gradient(to top, transparent, #000 10%);
+	mask-image: linear-gradient(
+		to top,
+		transparent,
+		#000 10%,
+		#000 96%,
+		transparent
+	);
 }
 /* The still picture stands where the figure will. */
 .tf2-skin-stage .worn-look-fallback {

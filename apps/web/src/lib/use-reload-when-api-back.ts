@@ -8,6 +8,7 @@ import {
 	NOTHING_SET,
 	statusFromHeaders,
 } from "./api-down-copy";
+import { apiRecheck } from "./api-recheck";
 
 export interface ApiBackWatch {
 	/** Seconds until the next ask; 0 while asking. */
@@ -19,7 +20,8 @@ export interface ApiBackWatch {
 /**
  * While the API-down screen shows: asks the web's `/readyz` (ready only when
  * the API is) every 30 s and reloads the page once it answers 200, counting
- * the seconds down for the "Checking again in N s." line. The first ask,
+ * the seconds down for the "Checking again in N s." line. A hidden tab does
+ * not ask; it does at once when it is shown again. The first ask,
  * right away, only reads the planned stop from its headers (a reload then
  * could loop on a page that fails for another reason while the API is up).
  * The first render (server and hydration) is the same fixed state, so there
@@ -33,8 +35,6 @@ export function useReloadWhenApiBack(
 	const [secondsLeft, setSecondsLeft] = useState(every);
 	useEffect(() => {
 		let stopped = false;
-		let left = every;
-		let busy = false;
 		const ask = async (reloadIfReady: boolean) => {
 			try {
 				const res = await fetch("/readyz", { cache: "no-store" });
@@ -55,30 +55,22 @@ export function useReloadWhenApiBack(
 			}
 		};
 		ask(false).catch(() => undefined);
-		const timer = window.setInterval(() => {
-			if (busy || stopped) {
-				return;
-			}
-			left -= 1;
-			if (left > 0) {
-				setSecondsLeft(left);
-				return;
-			}
-			busy = true;
-			setSecondsLeft(0);
-			ask(true)
-				.catch(() => undefined)
-				.finally(() => {
-					busy = false;
-					left = every;
-					if (!stopped) {
-						setSecondsLeft(every);
-					}
-				});
-		}, 1000);
+		const { seen, tick } = apiRecheck({
+			ask: () => ask(true),
+			every,
+			onLeft: (seconds) => {
+				if (!stopped) {
+					setSecondsLeft(seconds);
+				}
+			},
+			rests: () => stopped || document.hidden,
+		});
+		const timer = window.setInterval(tick, 1000);
+		document.addEventListener("visibilitychange", seen);
 		return () => {
 			stopped = true;
 			window.clearInterval(timer);
+			document.removeEventListener("visibilitychange", seen);
 		};
 	}, [every]);
 	return { secondsLeft, status };

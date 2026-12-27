@@ -31,7 +31,7 @@ export function ContributorBadge({
 		<RoleMark
 			className={label ? undefined : className}
 			kind="contributor"
-			label={contributorTooltip(contributor.repos)}
+			tip={contributorTooltip(contributor.repos)}
 		/>
 	);
 	if (!label) {
@@ -45,7 +45,8 @@ export function ContributorBadge({
 			)}
 		>
 			{mark}
-			{CONTRIBUTOR_NAME}
+			{/* The mark is named with the same word. */}
+			<span aria-hidden="true">{CONTRIBUTOR_NAME}</span>
 		</span>
 	);
 }

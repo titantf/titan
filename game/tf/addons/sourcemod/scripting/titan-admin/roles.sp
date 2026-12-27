@@ -311,7 +311,7 @@ public Action Command_ReloadAdmins(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
-	ReplyToCommand(client, "%sRefreshing roles..", client > 0 ? TITAN_CHAT_TAG : "");
+	ReplyToCommand(client, "%sRefreshing roles..", client > 0 ? TITAN_TAG_PLAIN : "");
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Admin_IsHuman(i))

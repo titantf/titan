@@ -50,6 +50,7 @@ const budgetsSchema = z
 		creditsOutCents: z.number().int().min(0),
 		creditsSpentCents: z.number().int().min(0),
 		gemsOut: z.number().int().min(0),
+		gemsSpent: z.number().int().min(0),
 		itemsDestroyed: z.number().int().min(0),
 		itemsOut: z.number().int().min(0),
 		levelUps: z.number().int().min(0),

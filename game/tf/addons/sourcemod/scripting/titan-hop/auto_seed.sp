@@ -248,7 +248,7 @@ static void AutoSeed_Plan(int client, JSONObject answer)
 	answer.GetString("name", s_sSeedName[client], sizeof(s_sSeedName[]));
 	answer.GetString("address", s_sSeedAddress[client], sizeof(s_sSeedAddress[]));
 	TitanAPI_SanitizeRemoteText(s_sSeedName[client], sizeof(s_sSeedName[]));
-	if (!Join_IsSafeAddress(s_sSeedAddress[client]))
+	if (!Titan_IsSafeAddress(s_sSeedAddress[client]))
 	{
 		LogError("Auto seed: refused an unsafe connect address for %s", s_sSeedName[client]);
 		AutoSeed_Stop(client);

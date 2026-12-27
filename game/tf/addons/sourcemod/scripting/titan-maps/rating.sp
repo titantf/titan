@@ -224,6 +224,7 @@ public Action Command_Rate(int client, int args)
 {
 	if (!Maps_IsHuman(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Players rate the map in the game.");
 		return Plugin_Handled;
 	}
 	if (!g_bMapValid || !Maps_IsTracked(client))
@@ -239,6 +240,7 @@ public Action Command_Rating(int client, int args)
 {
 	if (!Maps_IsHuman(client))
 	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Players see the map's rating in the game.");
 		return Plugin_Handled;
 	}
 	if (!g_bMapValid || !Maps_IsTracked(client))

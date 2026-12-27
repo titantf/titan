@@ -86,7 +86,7 @@ void Stages_Pop(int client, int pet, int type, int state, float now)
 			if (now >= g_Act[client].next)
 			{
 				g_Act[client].next = now + 0.4;
-				Acts_Sound(pet, ACT_TICK, 0.5);
+				Acts_Sound(client, pet, ACT_TICK, 0.5);
 			}
 			float x = g_Move[client].pos[0] - g_Act[client].spot[0], y = g_Move[client].pos[1] - g_Act[client].spot[1];
 			if (x * x + y * y > 200.0 && now < g_Act[client].until)
@@ -95,14 +95,14 @@ void Stages_Pop(int client, int pet, int type, int state, float now)
 			g_Act[client].until = now + 2.0;
 			if (g_Pet[type].animAct[0] != '\0')
 				Anim_Once(client, pet, g_Pet[type].animAct);
-			Acts_Sound(pet, ACT_SPIN, 0.2, 130);
+			Acts_Sound(client, pet, ACT_SPIN, 0.2, 130);
 		}
 		case 2:
 		{
 			if (now < g_Act[client].until)
 				return;
-			Acts_Puff(pet, ACT_BANG);
-			Acts_Sound(pet, ACT_POP_SOUND, 0.15, 140);
+			Acts_Puff(client, pet, ACT_BANG);
+			Acts_Sound(client, pet, ACT_POP_SOUND, 0.15, 140);
 			g_Act[client].gone = true;
 			g_Act[client].stage = 3;
 			g_Act[client].until = now + 2.5;
@@ -115,7 +115,7 @@ void Stages_Pop(int client, int pet, int type, int state, float now)
 			g_Act[client].gone = false;
 			g_Act[client].stage = 0;
 			g_Act[client].next = now + GetRandomFloat(25.0, 45.0);
-			Acts_Puff(pet, ACT_PUFF);
+			Acts_Puff(client, pet, ACT_PUFF);
 		}
 	}
 }
@@ -159,7 +159,7 @@ void Stages_Build(int client, int pet, int type, int state, float now)
 	{
 		if (toy != -1)
 		{
-			Acts_Puff(toy, ACT_PUFF);
+			Acts_Puff(client, toy, ACT_PUFF);
 			Parts_Remove(client, ACT_TOY);
 		}
 		g_Act[client].stage = 0;
@@ -184,6 +184,6 @@ void Stages_Build(int client, int pet, int type, int state, float now)
 		g_Act[client].next = now + (g_Act[client].stage == 1 ? 1.0 : 2.6);
 		if (g_Pet[type].animAct[0] != '\0')
 			Anim_Once(client, pet, g_Pet[type].animAct);
-		Acts_Sound(toy, ACT_HIT, 0.15, 130);
+		Acts_Sound(client, toy, ACT_HIT, 0.15, 130);
 	}
 }

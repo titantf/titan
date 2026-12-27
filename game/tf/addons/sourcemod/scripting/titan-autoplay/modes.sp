@@ -72,8 +72,6 @@ void Modes_Init()
 		"AFK autoplay in Stop That Tank, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
 	Modes_Add("tfgo", CreateConVar("titan_autoplay_mode_tfgo", "0",
 		"AFK autoplay in TF:GO, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
-	Modes_Add("uberupgrades", CreateConVar("titan_autoplay_mode_uberupgrades", "0",
-		"AFK autoplay in Uberupgrades, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
 	Modes_Add("winter", CreateConVar("titan_autoplay_mode_winter", "0",
 		"AFK autoplay in Winter, with the bot of normal maps (0 off, 1 on)", _, true, 0.0, true, 1.0));
 	// Arena modes with a bot of their own.

@@ -12,6 +12,7 @@ import {
 	option,
 	SNOWFLAKE,
 } from "../interaction";
+import { cutText } from "../text";
 
 const QUERY_MAX = 64;
 
@@ -20,7 +21,7 @@ export function wantedPlayer(i: Interaction): Wanted | null {
 	const me = invoker(i);
 	const player = option(i, "player");
 	if (typeof player === "string" && player.trim()) {
-		return { query: player.trim().slice(0, QUERY_MAX) };
+		return { query: cutText(player.trim(), QUERY_MAX) };
 	}
 	const user = option(i, "user");
 	const discordId = typeof user === "string" ? user : me?.id;

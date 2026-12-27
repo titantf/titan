@@ -1,5 +1,5 @@
 // A small in-memory cache of what Steam answered per key. An entry is dropped
-// keepMs after it was stored; the caller decides from `storedAt` whether it
+// keepMs after it was stored, at the latest when the next one comes in; the caller decides from `storedAt` whether it
 // is still fresh. Two caps bound memory: a number of entries and a total
 // weight (a backpack weighs its item count), least recently used first.
 
@@ -64,8 +64,19 @@ export function createSnapshotCache<Value>({
 		return { storedAt: entry.storedAt, value: entry.value };
 	}
 
+	/** What nobody asks for again would stay until a cap is reached (#2657). */
+	function dropExpired(): void {
+		const oldest = now() - keepMs;
+		for (const [key, entry] of entries) {
+			if (entry.storedAt <= oldest) {
+				remove(key);
+			}
+		}
+	}
+
 	function set(key: string, value: Value, weight = 1): void {
 		remove(key);
+		dropExpired();
 		if (weight > maxWeight) {
 			return;
 		}

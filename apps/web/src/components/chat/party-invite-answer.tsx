@@ -1,58 +1,34 @@
 "use client";
 
-import type { NotificationActor } from "@hype/contracts/core";
-import { Button } from "@hype/ui/components/button";
-import { UserPlusIcon } from "lucide-react";
+import type { CoreNotification } from "@hype/contracts/core";
+import { PARTY_INVITE_TYPE } from "@hype/contracts/party-limits";
 
-import { usePartyOf } from "./use-party-invite";
+import { JoinPartyButton } from "@/components/servers/party/join-party-button";
+import { useParty } from "@/components/servers/party/use-party";
 
-interface InviteNotice {
-	actor?: NotificationActor | null;
-	type: string;
-}
+type InviteNotice = Pick<CoreNotification, "partyId" | "type">;
 
-/** The leader behind a party invite's notification, else null. */
-export const inviteLeader = (notice: InviteNotice): string | null =>
-	notice.type === "lfg.invite" ? (notice.actor?.steamId ?? null) : null;
+/** The party behind an invite's notification, else null. */
+export const invitedTo = ({ partyId, type }: InviteNotice): string | null =>
+	type === PARTY_INVITE_TYPE ? (partyId ?? null) : null;
 
-function Answer({
-	leader,
-	name,
-	onAnswered,
-}: {
-	leader: string;
-	name: string;
-	onAnswered: () => void;
-}) {
-	const { data: party } = usePartyOf(leader);
-	// Off the board after 6 hours: the row is plain history.
-	if (!party) {
+function Answer({ id, onAnswered }: { id: string; onAnswered: () => void }) {
+	const { data } = useParty();
+	// Answered, ended or over: the row is plain history.
+	if (!data?.invites.some((invite) => invite.id === id)) {
 		return null;
 	}
 	return (
 		// Above the row's own full-size link.
 		<div className="pointer-events-auto relative z-10 mt-2 flex w-fit">
-			<Button
-				nativeButton={false}
-				onClick={onAnswered}
-				render={
-					<a
-						aria-label={`Join ${party.title}: add ${name} as a friend on Steam`}
-						href={`steam://friends/add/${leader}`}
-					/>
-				}
-				size="sm"
-			>
-				<UserPlusIcon /> Join on Steam
-			</Button>
+			<JoinPartyButton id={id} onJoined={onAnswered} size="sm" />
 		</div>
 	);
 }
 
 /**
- * Join right on a party invite's notification, while that leader's party is
- * still open (a party is joined by adding its leader on Steam). Nothing for
- * any other notification.
+ * Join right on a party invite's notification (#2202), while the invite is
+ * open. Nothing for any other notification.
  */
 export function PartyInviteAnswer({
 	notice,
@@ -61,12 +37,6 @@ export function PartyInviteAnswer({
 	notice: InviteNotice;
 	onAnswered: () => void;
 }) {
-	const leader = inviteLeader(notice);
-	return leader ? (
-		<Answer
-			leader={leader}
-			name={notice.actor?.name ?? "the leader"}
-			onAnswered={onAnswered}
-		/>
-	) : null;
+	const id = invitedTo(notice);
+	return id ? <Answer id={id} onAnswered={onAnswered} /> : null;
 }

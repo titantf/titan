@@ -83,6 +83,7 @@ export function ItemCard({
 							) : null
 						}
 						item={item}
+						nameBeside
 						priority={priority}
 						size={128}
 						sizes={TILE_SIZES}

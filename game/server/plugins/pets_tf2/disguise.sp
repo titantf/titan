@@ -166,16 +166,30 @@ int Copy_Viewers(int spy, int viewers[MAXPLAYERS + 1])
 	return count;
 }
 
+/** The players who may see the pet of `client`, and how many: all, those a disguise is for, or in some rounds not all (alone.sp). */
+int Pet_Viewers(int client, int viewers[MAXPLAYERS + 1])
+{
+	if (s_CopyType[client] != 0)
+		return Copy_Viewers(client, viewers);
+	int count = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !Alone_Hides(client, i))
+			viewers[count++] = i;
+	}
+	return count;
+}
+
 /** A sound of the pet, for whoever can see it. */
 void PetSound(int client, const char[] sound, const float pos[3], int pet, float volume, int pitch)
 {
-	if (s_CopyType[client] == 0)
+	if (s_CopyType[client] == 0 && !Alone_On())
 	{
 		EmitAmbientSound(sound, pos, pet, _, _, volume, pitch);
 		return;
 	}
 	int viewers[MAXPLAYERS + 1];
-	int count = Copy_Viewers(client, viewers);
+	int count = Pet_Viewers(client, viewers);
 	if (count > 0)
 		EmitSound(viewers, count, sound, pet, _, _, _, volume, pitch, _, pos);
 }

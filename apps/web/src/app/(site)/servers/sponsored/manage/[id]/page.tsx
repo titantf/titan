@@ -4,6 +4,7 @@ import { PlayIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { JoinLink } from "@/components/servers/join-link";
 import { SponsoredPanel } from "@/components/servers/sponsored/sponsored-panel";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -48,12 +49,12 @@ export default async function ManageSponsoredServerPage({
 			{back}
 			<PageHeader
 				actions={
-					<a
+					<JoinLink
 						className={buttonVariants({ size: "sm", variant: "outline" })}
 						href={steamConnectUrl(address)}
 					>
 						<PlayIcon /> Connect
-					</a>
+					</JoinLink>
 				}
 				description={
 					<span className="inline-flex flex-wrap items-center gap-x-2">

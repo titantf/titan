@@ -149,6 +149,8 @@ export interface SystemPayloads {
 		partyId?: string;
 		partyName: string;
 		playersNeeded: number;
+		/** What the party plays (#2202); a post from before has none. */
+		target?: string;
 	};
 	loadout_shared: NamedThings;
 	/** Legacy rows: valueSgd; bridged casino activity: valueCents (credits). */

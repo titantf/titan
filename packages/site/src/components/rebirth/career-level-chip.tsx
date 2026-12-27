@@ -9,12 +9,19 @@ import { LevelNum } from "@/components/core/num";
  * The badge art is its own chunk: the chip sits on every post, comment and
  * list row, so the art must not grow each page's first load. Pages drawn on
  * the server already carry the art in their HTML; a placeholder of the same
- * size holds its place until the chunk is in.
+ * size holds its place until the chunk is in, and names the button: the art
+ * says "Level 9, ..." and the number beside it is hidden (#3098).
  */
 const Badge = dynamic(
 	() =>
 		import("@/components/progression/level-badge").then((m) => m.LevelBadge),
-	{ loading: () => <span className="inline-block h-4 w-[16.5px] shrink-0" /> }
+	{
+		loading: () => (
+			<span className="relative inline-block h-4 w-[16.5px] shrink-0">
+				<span className="sr-only">Career level</span>
+			</span>
+		),
+	}
 );
 
 /**

@@ -68,7 +68,8 @@ const pickedIn = (message: string, players: readonly PickedPlayer[]) =>
  * anew for another chat and back.
  *
  * `onType` hears every edit (the typing signal), `status` renders above the
- * pill (who is typing, live or not).
+ * pill (who is typing, live or not). `mentions={false}`: no @ list, where a
+ * name means nobody in particular.
  */
 export function MessageBox({
 	busy,
@@ -77,6 +78,7 @@ export function MessageBox({
 	disabled = false,
 	label = "Message",
 	maxLength,
+	mentions = true,
 	onSend,
 	onType,
 	placeholder = "Message",
@@ -92,6 +94,7 @@ export function MessageBox({
 	disabled?: boolean;
 	label?: string;
 	maxLength: number;
+	mentions?: boolean;
 	/**
 	 * Sends the text with the players picked in it (SteamID64s). When it fails
 	 * the text comes back to the box; the sender says what went wrong.
@@ -151,7 +154,7 @@ export function MessageBox({
 
 	const findMention = () => {
 		const el = textarea.current;
-		if (!el || el.selectionStart !== el.selectionEnd) {
+		if (!(el && mentions) || el.selectionStart !== el.selectionEnd) {
 			picker.show(null);
 			return;
 		}

@@ -14,6 +14,7 @@ import {
 	GameServerModel,
 	GuildModel,
 	MapEntryModel,
+	NovusMissionCompletionModel,
 	PlayerContractModel,
 	PUBLIC_TOPIC,
 	StoreItemModel,
@@ -31,6 +32,7 @@ import { allTimePlay } from "../maps/list";
 import { loadLibrary } from "../maps/list-sources";
 import { marketBlockReason, type TradableDef } from "../market/tradable";
 import { LISTED_SERVERS } from "../servers/servers-live";
+import { missionId, RANKED, type SavedAs } from "../stats/mission-records";
 import { newestDate } from "./sitemap-dates";
 
 /** One listed page before paging: its URL id and last change. */
@@ -309,6 +311,34 @@ async function calendar(): Promise<SourceRow[]> {
 	}));
 }
 
+/**
+ * MvM missions with a ranked run, by the id of their board, which changes with
+ * every run. A mission nobody finished has an empty board and is left out.
+ */
+async function mvmMissions(): Promise<SourceRow[]> {
+	const rows = await NovusMissionCompletionModel.aggregate<{
+		_id: SavedAs;
+		at: Date;
+	}>([
+		{ $match: { ...RANKED, map: { $gt: "" } } },
+		{
+			$group: {
+				_id: { map: "$map", popfile: "$popfile" },
+				at: { $max: "$completedAt" },
+			},
+		},
+	]);
+	const byMission = new Map<string, Date>();
+	for (const { _id, at } of rows) {
+		const id = missionId(_id);
+		// A mission saved under two names has two rows.
+		byMission.set(id, newestDate(byMission.get(id), at) ?? at);
+	}
+	return [...byMission]
+		.map(([id, lastModified]) => ({ id, lastModified }))
+		.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
 /** The reader of every collection but the profiles (./sitemap-profiles). */
 export const SMALL_SOURCES: Readonly<
 	Record<SmallCollection, () => Promise<SourceRow[]>>
@@ -322,6 +352,7 @@ export const SMALL_SOURCES: Readonly<
 	guilds,
 	items,
 	maps,
+	"mvm-missions": mvmMissions,
 	servers,
 	"support-topics": supportTopics,
 	votes,

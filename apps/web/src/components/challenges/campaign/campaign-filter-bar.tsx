@@ -4,9 +4,9 @@ import { Button } from "@hype/ui/components/button";
 import { type ReactNode, useId } from "react";
 
 import { SORT_WORDS } from "@/components/contracts-hub/hub-filter-words";
+import { FilterChip } from "@/components/site/filter-chip";
 import {
 	FacetSelect,
-	FilterChip,
 	FilterField,
 	SortSelect,
 } from "@/components/site/filter-controls";
@@ -171,7 +171,7 @@ export function CampaignFilterBar(props: BarProps) {
 					<Controls {...controls} />
 				</div>
 			) : null}
-			<div className="flex items-center gap-2 md:hidden">
+			<div className="flex items-center gap-2 max-[19rem]:flex-wrap md:hidden">
 				{hasControls ? (
 					<PhoneFilters
 						active={activeFilterCount(filters)}

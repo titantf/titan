@@ -256,6 +256,10 @@ async function neighbours(row: LeanRow) {
 /** Pages whose one page shows this record (they are its canonical address). */
 const RECORD_PAGES = new Set(["blog", "event", "calendar"]);
 
+/** The address search engines keep of an entry: its record's page, else its own. */
+const canonicalPath = ({ ref, slug }: Pick<LeanRow, "ref" | "slug">): string =>
+	ref?.path && RECORD_PAGES.has(ref.kind) ? ref.path : updatePath(slug);
+
 /**
  * The referenced record's own content, read live. `undefined` when the
  * record is gone or hidden (the entry is then not shown either).
@@ -318,8 +322,6 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 		return null;
 	}
 	const around = await neighbours(row);
-	const canonical =
-		ref && RECORD_PAGES.has(ref.kind) ? ref.path : updatePath(row.slug);
 	return {
 		...toCard(row),
 		...around,
@@ -330,7 +332,7 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 					html: bodyHtml(row.source.kind, row.body.text),
 				}
 			: null,
-		canonicalUrl: absoluteSiteUrl(canonical),
+		canonicalUrl: absoluteSiteUrl(canonicalPath(row)),
 		editedAt: row.editedAt ? row.editedAt.toISOString() : null,
 		link: webLink(row.link),
 		media: row.media.map((m) => ({
@@ -392,14 +394,19 @@ export async function rssEntries() {
 	}));
 }
 
-/** Every entry's slug and last change, for the sitemap. */
+/**
+ * Every entry's slug and last change, for the sitemap. An entry about an event
+ * or a calendar post is left out: its page names the record's own page as the
+ * canonical one, and the sitemap has that page already.
+ */
 export async function sitemapEntries() {
 	const rows = await UpdateEntryModel.find(siteRows())
 		.sort({ date: -1, _id: -1 })
 		.select("slug updatedAt date ref.kind ref.path")
 		.lean();
+	const own = rows.filter((r) => entryHref(r) === canonicalPath(r));
 	return {
-		items: rows.map((r) => ({
+		items: own.map((r) => ({
 			href: entryHref(r),
 			lastModified: (
 				(r as { updatedAt?: Date }).updatedAt ?? r.date

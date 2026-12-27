@@ -77,7 +77,6 @@ function SectionRow({
 			<span
 				aria-hidden="true"
 				className="grid size-10 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground active:cursor-grabbing"
-				data-sheet-nodrag=""
 				onPointerDown={onGrab}
 			>
 				<GripVerticalIcon className="size-4" />

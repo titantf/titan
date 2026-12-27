@@ -153,6 +153,7 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 			<PendingDeletion
 				requestedAt={status.pending.requestedAt}
 				runAfter={status.pending.runAfter}
+				started={status.pending.started}
 			/>
 		);
 	}
@@ -260,16 +261,21 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 function PendingDeletion({
 	requestedAt,
 	runAfter,
+	started,
 }: {
 	requestedAt: string;
 	runAfter: string;
+	started: boolean;
 }) {
 	const t = useT();
 	const queryClient = useQueryClient();
 	const cancel = useMutation({
 		mutationFn: () =>
 			api.delete<{ cancelled: true }>("/api/core/account/deletion"),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			toast.error(errorMessage(error));
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
 		onSuccess: () => {
 			toast.success(t("Deletion cancelled. Your account stays."));
 			queryClient.setQueryData<AccountDataStatus>(
@@ -281,28 +287,40 @@ function PendingDeletion({
 	});
 	return (
 		<SettingsCard
-			description={t(
-				"You asked for your account to be deleted. Until it runs everything works as usual, and you can cancel here."
-			)}
+			description={
+				started
+					? t(
+							"Your account is being deleted. This can no longer be cancelled. We tell you when it is done."
+						)
+					: t(
+							"You asked for your account to be deleted. Until it runs everything works as usual, and you can cancel here."
+						)
+			}
 			title={t("Delete my account")}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3 py-3">
 				<div className="space-y-0.5 text-sm">
-					<p className="font-medium">
-						{t("Deletion scheduled for {date}", { date: formatDate(runAfter) })}
-					</p>
+					{started ? null : (
+						<p className="font-medium">
+							{t("Deletion scheduled for {date}", {
+								date: formatDate(runAfter),
+							})}
+						</p>
+					)}
 					<p className="text-muted-foreground text-xs">
 						{t("Requested {date}", { date: formatDate(requestedAt) })}
 					</p>
 				</div>
-				<Button
-					busy={cancel.isPending}
-					onClick={() => cancel.mutate()}
-					size="sm"
-					variant="outline"
-				>
-					{t("Cancel deletion")}
-				</Button>
+				{started ? null : (
+					<Button
+						busy={cancel.isPending}
+						onClick={() => cancel.mutate()}
+						size="sm"
+						variant="outline"
+					>
+						{t("Cancel deletion")}
+					</Button>
+				)}
 			</div>
 		</SettingsCard>
 	);

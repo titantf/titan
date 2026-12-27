@@ -235,15 +235,6 @@ test("forms explain an empty submission inline (aria-invalid, focus, enabled sub
 	await expect(page.getByText("Enter a title.")).toBeVisible();
 	await expect(page.getByText("Write the thread content.")).toBeVisible();
 
-	await page.goto("/lfg/new");
-	await settle(page);
-	await page.getByRole("button", { name: /Create party/ }).click();
-	await expect(page.locator("#party-title")).toHaveAttribute(
-		"aria-invalid",
-		"true"
-	);
-	await expect(page.getByText("Enter a title.")).toBeVisible();
-
 	await page.goto("/maps");
 	await settle(page);
 	await page.getByRole("button", { name: "Request", exact: true }).click();

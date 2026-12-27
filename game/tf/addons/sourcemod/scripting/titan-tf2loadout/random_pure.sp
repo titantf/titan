@@ -17,7 +17,7 @@
 #define RAND_GUNSLINGER 142
 
 /** More modes than those of titan/loadout-off: the weapons are fixed, bought or upgraded there. */
-static const char s_sRandOffModes[][] = { "attack-on-teufort", "bowling", "mann-vs-mann", "uberupgrades" };
+static const char s_sRandOffModes[][] = { "attack-on-teufort", "bowling", "mann-vs-mann" };
 
 bool Rand_IsOffMode(const char[] mode)
 {

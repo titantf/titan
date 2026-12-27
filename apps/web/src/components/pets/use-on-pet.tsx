@@ -202,7 +202,6 @@ export function UseOnPetCard({
 			)}
 			<ItemPickerDialog
 				defaultSort="given"
-				doneLabel="Close"
 				footer={
 					pets.pages > 1
 						? "These are your highest level pets. For another one, open that pet."
@@ -217,6 +216,7 @@ export function UseOnPetCard({
 				}}
 				open={picking}
 				picked={pet ? [pet.id] : []}
+				single
 				title="Pick a pet"
 			/>
 		</div>

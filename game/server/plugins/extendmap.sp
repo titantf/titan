@@ -1,4 +1,4 @@
-// Vote Extend: !extend, !ve, !ex, !voteextend or "extend" in chat, a share of the players gives the map more time.
+// Vote Extend: !extend, !ve, !voteextend or "extend" in chat, a share of the players gives the map more time.
 // myst's Titan 2 plugin (2.0) from the old Hub, with its chat lines through titan-chattag (#1729): the tag, the
 // colours and the voter's name loadout. Same commands, cvars and phrases (extendmap.phrases.txt).
 #pragma semicolon 1
@@ -35,7 +35,6 @@ public void OnPluginStart()
 	g_cvShare = CreateConVar("sm_extendmap_percentagereq", "0.60", "Share of the players needed to extend the map", _, true, 0.05, true, 1.0);
 	g_cvRound = CreateConVar("sm_extendmap_extendcurrentround", "0", "Also extend the current round (servers where the time limit is the round time)", _, true, 0.0, true, 1.0);
 	RegConsoleCmd("sm_ve", Command_VoteExtend, "Vote to extend the map");
-	RegConsoleCmd("sm_ex", Command_VoteExtend, "Vote to extend the map");
 	RegConsoleCmd("sm_extend", Command_VoteExtend, "Vote to extend the map");
 	RegConsoleCmd("sm_voteextend", Command_VoteExtend, "Vote to extend the map");
 }
@@ -70,6 +69,11 @@ public void OnClientSayCommand_Post(int client, const char[] command, const char
 
 public Action Command_VoteExtend(int client, int args)
 {
+	if (client < 1)
+	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
 	Vote(client);
 	return Plugin_Handled;
 }

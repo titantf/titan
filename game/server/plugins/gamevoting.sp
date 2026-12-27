@@ -29,7 +29,7 @@ ConVar g_cvRootFlag;
 ConVar g_cvOn[VOTE_KINDS];
 ConVar g_cvTime[VOTE_KINDS];
 ConVar g_cvPercent[VOTE_KINDS];
-int g_iVote[VOTE_KINDS][MAXPLAYERS + 1];   // user id voted against, 0 none
+int g_iVote[VOTE_KINDS][MAXPLAYERS + 1];   // Steam account voted against, 0 none: leaving and coming back clears nothing
 StringMap g_KickedUntil;                   // Steam ID -> unix time
 
 public Plugin myinfo =
@@ -37,7 +37,7 @@ public Plugin myinfo =
 	name = "GameVoting",
 	author = "Titan, after Neatek",
 	description = "Vote ban, kick and mute; AFK players do not count",
-	version = "2.0.0",
+	version = "2.0.1",
 	url = "https://titan.tf"
 };
 
@@ -81,17 +81,9 @@ public void OnClientPostAdminCheck(int client)
 
 public void OnClientDisconnect(int client)
 {
-	int userid = GetClientUserId(client);
 	for (int kind = 0; kind < VOTE_KINDS; kind++)
 	{
 		g_iVote[kind][client] = 0;
-		for (int i = 1; i <= MaxClients; i++)
-		{
-			if (g_iVote[kind][i] == userid)
-			{
-				g_iVote[kind][i] = 0;
-			}
-		}
 	}
 	RequestFrame(Frame_Recount);
 }
@@ -165,7 +157,7 @@ void OpenVote(int client, int kind)
 		}
 		char info[16], label[MAX_NAME_LENGTH + 16];
 		Format(info, sizeof(info), "%d %d", kind, GetClientUserId(i));
-		Format(label, sizeof(label), "%N (%d/%d)", i, CountVotes(kind, GetClientUserId(i)), VotesNeeded(kind));
+		Format(label, sizeof(label), "%N (%d/%d)", i, CountVotes(kind, Account(i)), VotesNeeded(kind));
 		menu.AddItem(info, label);
 	}
 	if (menu.ItemCount == 0)
@@ -193,6 +185,10 @@ public int Menu_Target(Menu menu, MenuAction action, int client, int item)
 		{
 			CastVote(client, target, StringToInt(parts[0]));
 		}
+		else
+		{
+			PrintToChat(client, "%sThat player has left.", TITAN_TAG);
+		}
 	}
 	return 0;
 }
@@ -200,9 +196,19 @@ public int Menu_Target(Menu menu, MenuAction action, int client, int item)
 void CastVote(int client, int target, int kind)
 {
 	TitanAfk_Touch(client);
-	int userid = GetClientUserId(target);
-	g_iVote[kind][client] = userid;
-	int votes = CountVotes(kind, userid);
+	int account = Account(target);
+	if (account == 0)
+	{
+		PrintToChat(client, "%sSteam does not know that player yet. Try again in a moment.", TITAN_TAG);
+		return;
+	}
+	if (g_iVote[kind][client] == account) // the same vote again is no news for the others
+	{
+		PrintToChat(client, "%sYou already voted for this: %d of %d votes.", TITAN_TAG, CountVotes(kind, account), VotesNeeded(kind));
+		return;
+	}
+	g_iVote[kind][client] = account;
+	int votes = CountVotes(kind, account);
 	int needed = VotesNeeded(kind);
 	int afk;
 	int active = TitanAfk_Count(afk);
@@ -215,13 +221,19 @@ void CastVote(int client, int target, int kind)
 	Recount();
 }
 
-/** Votes of active players against this user id. */
-int CountVotes(int kind, int userid)
+/** The Steam account number, the same after a reconnect; 0 without one. */
+int Account(int client)
+{
+	return GetSteamAccountID(client, false);
+}
+
+/** Votes of active players against this Steam account. */
+int CountVotes(int kind, int account)
 {
 	int votes;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (g_iVote[kind][i] == userid && IsClientInGame(i) && !TitanAfk_Is(i))
+		if (account != 0 && g_iVote[kind][i] == account && IsClientInGame(i) && !TitanAfk_Is(i))
 		{
 			votes++;
 		}
@@ -252,21 +264,22 @@ void Recount()
 			{
 				continue;
 			}
-			int userid = GetClientUserId(target);
-			int votes = CountVotes(kind, userid);
+			int votes = CountVotes(kind, Account(target));
 			if (TitanAfk_Met(votes, VotesNeeded(kind)))
 			{
-				Punish(target, userid, kind, votes);
+				Punish(target, kind, votes);
 			}
 		}
 	}
 }
 
-void Punish(int target, int userid, int kind, int votes)
+void Punish(int target, int kind, int votes)
 {
+	int userid = GetClientUserId(target);
+	int account = Account(target);
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (g_iVote[kind][i] == userid)
+		if (g_iVote[kind][i] == account)
 		{
 			g_iVote[kind][i] = 0;
 		}

@@ -161,8 +161,10 @@ describe("store.showdown.win (#274)", () => {
 		expect((await win(sim, consumeEventId, A, A)).code).toBe(
 			"SHOWDOWN_NOT_FOUND"
 		);
+		expect(await owned(A, ids.get(SHOWDOWN))).toBe(1);
 		sim.emit("store.consume.undelivered", A, { consumeEventId });
 		await sim.flush();
+		expect(await owned(A, ids.get(SHOWDOWN))).toBe(2);
 		expect((await win(sim, consumeEventId)).code).toBe("SHOWDOWN_NOT_FOUND");
 
 		const old = await start(sim);
@@ -172,6 +174,33 @@ describe("store.showdown.win (#274)", () => {
 		);
 		expect((await win(sim, old)).code).toBe("SHOWDOWN_EXPIRED");
 		expect(await scoreOf(A)).toBe(SCORE);
+	});
+
+	test("a Showdown that was won is not refunded", async () => {
+		const { ids, sim } = await setup();
+		const consumeEventId = await start(sim);
+		expect((await win(sim, consumeEventId, B, A)).status).toBe("applied");
+		const back = sim.emit("store.consume.undelivered", A, { consumeEventId });
+		const { results } = await sim.flush();
+		expect(only(results, sim, back.seq).code).toBe("NOT_REFUNDABLE");
+		expect(await owned(A, ids.get(SHOWDOWN))).toBe(0);
+	});
+
+	test("a win and a refund in one batch: only one goes through", async () => {
+		const { ids, sim } = await setup();
+		const consumeEventId = await start(sim);
+		const won = sim.emit("store.showdown.win", B, {
+			consumeEventId,
+			loserSteamId: A,
+			seconds: 30,
+		});
+		const back = sim.emit("store.consume.undelivered", A, { consumeEventId });
+		const { results } = await sim.flush();
+		const paid = only(results, sim, won.seq).status === "applied";
+		const refunded = only(results, sim, back.seq).status === "applied";
+		expect(paid).not.toBe(refunded);
+		expect(await owned(A, ids.get(SHOWDOWN))).toBe(refunded ? 1 : 0);
+		expect(await scoreOf(B)).toBe(SCORE + (paid ? SHOWDOWN_WIN_XP : 0));
 	});
 
 	test("the same two players get XP once in 24 hours, whoever wins", async () => {

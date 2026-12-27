@@ -1,5 +1,6 @@
 // Expo push notifications: permission, Android channel, token registration
 // with the API (`/api/core/push-tokens`) and local event reminders.
+import { timeoutSignal } from "@hype/contracts/http-client";
 import type {
 	PUSH_ANDROID_CHANNEL,
 	PushPlatform,
@@ -13,11 +14,14 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { apiFetch } from "@/lib/api";
+import { finishOwedSignOuts } from "@/lib/auth-client";
 import {
 	badgeCount,
 	becameGranted,
+	type FollowedEvent,
 	type PushPermissionState,
 	type ReminderFailure,
+	reminderChange,
 	SOFT_ASK_KEY,
 	shouldRegisterPush,
 	shouldSoftAsk,
@@ -126,10 +130,15 @@ const isOptedOut = async () =>
  * when permission is granted. Returns null when push is unavailable, not
  * permitted, or turned off for this phone (removed from the device list) —
  * `force` (the user turning push on here) clears that.
+ *
+ * `deviceToken`: the token a rotation event came with. Asking iOS for it
+ * again raises the next event, without end (#2468).
  */
 export async function syncPushRegistration({
+	deviceToken,
 	force = false,
 }: {
+	deviceToken?: Notifications.DevicePushToken;
 	force?: boolean;
 } = {}): Promise<RegisterPushTokenResponse | null> {
 	const permission = await getPushPermission();
@@ -143,12 +152,16 @@ export async function syncPushRegistration({
 	const projectId = easProjectId() ?? undefined;
 	const { data: token } = await Notifications.getExpoPushTokenAsync({
 		projectId,
+		...(deviceToken ? { devicePushToken: deviceToken } : {}),
 	});
 	const body: RegisterPushTokenRequest = {
 		deviceName: Device.deviceName?.slice(0, 100) ?? undefined,
 		platform: (Platform.OS === "ios" ? "ios" : "android") as PushPlatform,
 		token,
 	};
+	// The server refuses this phone while an account that signed out here
+	// offline still has its session.
+	await finishOwedSignOuts().catch(() => undefined);
 	const result = await apiFetch<RegisterPushTokenResponse>(paths.pushTokens, {
 		body,
 		method: "POST",
@@ -204,10 +217,16 @@ export async function unregisterPushToken(): Promise<"deleted" | "none"> {
 	if (!token) {
 		return "none";
 	}
-	await apiFetch(paths.pushToken(token), {
-		method: "DELETE",
-		signal: AbortSignal.timeout?.(5000),
-	});
+	// Not `AbortSignal.timeout`: React Native lacks it.
+	const deadline = timeoutSignal(5000);
+	try {
+		await apiFetch(paths.pushToken(token), {
+			method: "DELETE",
+			signal: deadline.signal,
+		});
+	} finally {
+		deadline.clear();
+	}
 	await AsyncStorage.removeItem(TOKEN_KEY).catch(() => undefined);
 	return "deleted";
 }
@@ -246,7 +265,15 @@ export async function clearDeviceNotifications(): Promise<void> {
 
 /* ------------------------------ event reminders ----------------------------- */
 
-type ReminderMap = Record<string, { at: string; notificationId: string }>;
+type ReminderMap = Record<
+	string,
+	{
+		at: string;
+		notificationId: string;
+		/** The start it was set for (missing in entries of older versions). */
+		startAt?: string;
+	}
+>;
 
 async function readReminders(): Promise<ReminderMap> {
 	try {
@@ -359,13 +386,43 @@ async function scheduleReminderNow(
 		},
 	});
 	const map = await readReminders();
-	map[event.id] = { at: at.toISOString(), notificationId };
+	map[event.id] = {
+		at: at.toISOString(),
+		notificationId,
+		startAt: event.startAt,
+	};
 	await writeReminders(map);
 	return { at, ok: true };
 }
 
 export function cancelEventReminder(eventId: string): Promise<void> {
 	return reminderQueue(() => cancelReminderNow(eventId));
+}
+
+/** Events with a reminder on this phone. */
+export const remindedEvents = async (): Promise<string[]> =>
+	Object.keys(await readReminders());
+
+/**
+ * The reminder follows its event: it moves with the start, and goes when the
+ * event is gone (`null`) or over (#2471).
+ */
+export function followEvent(
+	eventId: string,
+	event: FollowedEvent | null
+): Promise<void> {
+	return reminderQueue(async () => {
+		const entry = (await readReminders())[eventId];
+		const change = entry ? reminderChange(entry, event, Date.now()) : "keep";
+		if (change === "keep") {
+			return;
+		}
+		if (event && change !== "remove") {
+			await scheduleReminderNow({ ...event, id: eventId }, change.minutes);
+			return;
+		}
+		await cancelReminderNow(eventId);
+	});
 }
 
 async function cancelReminderNow(eventId: string): Promise<void> {

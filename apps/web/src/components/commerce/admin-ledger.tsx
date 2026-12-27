@@ -2,13 +2,13 @@
 
 import type { AdminUserPage, AdminUserRow } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
+import { SearchField } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { Panel } from "@/components/admin/kit/surface";
 import { QueryView } from "@/components/site/query-state";
@@ -86,6 +86,7 @@ function Results({ q }: { q: string }) {
 								<Person
 									avatar={u.avatar}
 									name={u.name || "No name"}
+									steamId={u.steamId}
 									sub={u.steamId}
 								/>
 								<ChevronRightIcon
@@ -107,12 +108,11 @@ export function LedgerPlayerSearch() {
 	const q = useDebouncedValue(text.trim(), 300);
 	return (
 		<Panel className="space-y-3">
-			<Input
-				aria-label="Find a player by name or SteamID"
+			<SearchField
 				autoFocus
-				onChange={(e) => setText(e.target.value)}
+				label="Find a player by name or SteamID"
+				onChange={setText}
 				placeholder="Name, [U:1:39738593], STEAM_0:1:19869296 or 7656119…"
-				type="search"
 				value={text}
 			/>
 			{q.length >= MIN_QUERY_LENGTH ? (

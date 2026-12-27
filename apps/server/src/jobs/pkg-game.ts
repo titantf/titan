@@ -59,7 +59,7 @@ const birthdayRevs = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
-/** Players in game whose Titan+ ended: refetch `loadout` (the look of the pet). */
+/** Players in game whose Titan+ ended: refetch the look of the pet, the skins and the respawn effect. */
 const plusEndRevs = defineJob({
 	name: "game-plus-end-revs",
 	run: async (ctx) => {

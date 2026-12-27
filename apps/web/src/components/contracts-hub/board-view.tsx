@@ -184,7 +184,12 @@ export function BoardView({
 						view={view}
 					/>
 				) : null}
-				{available.length > 0 ? cards(available, "Contracts") : null}
+				{available.length > 0 ? (
+					<>
+						<h2 className="sr-only">Contracts to take</h2>
+						{cards(available, "Contracts")}
+					</>
+				) : null}
 				{none}
 			</div>
 			<CompletedContracts list={completed}>

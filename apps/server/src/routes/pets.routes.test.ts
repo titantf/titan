@@ -11,6 +11,7 @@ import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
 import type {
 	FeedPetResponse,
 	HatchPetResponse,
+	PetBookResponse,
 	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
@@ -374,6 +375,45 @@ describe("the look of the pet", () => {
 
 		expect((await pick(user, null)).body).toEqual({ look: null });
 		expect((await looks(user)).look).toBeNull();
+	});
+});
+
+describe("GET /api/pets/book/:user", () => {
+	test('is open to everyone, by SteamID, and to yourself as "me"', async () => {
+		const user = await makeUser("Book Keeper");
+		await givePet(asPlayer(user));
+		const theirs = await get<PetBookResponse>(`/api/pets/book/${user.steamId}`);
+		expect(theirs.status).toBe(200);
+		expect(theirs.body.owner).toMatchObject({
+			isOwner: false,
+			name: user.name,
+			steamId: user.steamId,
+		});
+		expect(theirs.body.species.filter(({ found }) => found)).toEqual([
+			{ found: true, id: 1, name: "Seal", now: 1 },
+		]);
+		const own = await get<PetBookResponse>("/api/pets/book/me", user);
+		expect(own.body.owner.isOwner).toBe(true);
+		expect(own.body.species).toEqual(theirs.body.species);
+	});
+
+	test("answers 404 for nobody and 403 for a private inventory", async () => {
+		interface Refusal {
+			error?: { code?: string };
+		}
+		const none = await get<Refusal>("/api/pets/book/76561190000000001");
+		expect(none.status).toBe(404);
+
+		const user = await makeUser("Closed Book");
+		await ProfileModel.updateOne(
+			{ steamId: user.steamId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		const path = `/api/pets/book/${user.steamId}`;
+		const theirs = await get<Refusal>(path, other);
+		expect(theirs.status).toBe(403);
+		expect(theirs.body.error?.code).toBe("PRIVATE_INVENTORY");
+		expect((await get(path, user)).status).toBe(200);
 	});
 });
 

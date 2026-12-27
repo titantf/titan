@@ -3,8 +3,10 @@
 # .github/workflows/buffs.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
 #
 #   buffs.sh <out dir>    a Scout and an Engineer (bots) buy on TF2's own Decoy: buffs-test.sp
+#                         then a full team, one of each class: buffs-test-team.sp
 #
-# titan-mvm is built with TITAN_BOTS_BUY: bots buy as players do. A bot has no screen, so the menu is not tested here.
+# titan-mvm is built with TITAN_BOTS_BUY: bots buy as players do. A bot has no screen, so the
+# test picks the lines of the menu without drawing it.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1 MAP=mvm_decoy
@@ -70,6 +72,10 @@ sleep 5; send "tf_mvm_popfile ${MAP}_advanced"; sleep 15
 send "bufftest"
 wait_for 540 "UPTEST DONE on" 1 || die "the test did not end"
 check "a buy is in the log with the cash before and after" "buffs: .* bought Damage \+15% \(2 this wave\) for 6000, [0-9]+ -> [0-9]+"
+
+say "a full team"
+send "bufftest team"
+wait_for 420 "UPTEST DONE team" 1 || die "the test of the full team did not end"
 
 say "the off switch"
 send "titan_mvm_buffs 0"; sleep 2

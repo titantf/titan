@@ -37,6 +37,7 @@ import {
 	rankRules,
 	updateRankRules,
 } from "../../services/game/challenges-contracts/ranks";
+import { assertNoGemPrices } from "../../services/inventory/staff-items/gem-reward-guard";
 import {
 	campaignRewards,
 	createCampaign,
@@ -278,6 +279,7 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 				throw badRequest("Unknown item in rewards");
 			}
 			await withTransaction(async (session) => {
+				await assertNoGemPrices(itemIds, session);
 				const removed = await BattlepassRewardModel.deleteMany(
 					{ campaignId: id },
 					{ session }

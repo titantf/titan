@@ -43,6 +43,7 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_Percent", Test_Percent);
 	Tests_Run("SideQuest_IsBlocked", Test_IsBlocked);
 	Tests_Run("SideQuest_EscortMoves", Test_EscortMoves);
+	Tests_Run("SideQuest_EscortGetsOn", Test_EscortGetsOn);
 	Tests_Run("SideQuest_KindSetting", Test_KindSetting);
 	Tests_Run("SideQuest_SquadExtracted", Test_SquadExtracted);
 	Tests_Run("SideQuest_LineAllowed", Test_LineAllowed);
@@ -248,6 +249,14 @@ void Test_EscortMoves()
 	AssertTrue("owner near", SideQuest_EscortMoves(1, false));
 	AssertFalse("nobody near", SideQuest_EscortMoves(0, false));
 	AssertFalse("at the goal", SideQuest_EscortMoves(2, true));
+}
+
+void Test_EscortGetsOn()
+{
+	AssertTrue("a step further", SideQuest_EscortGetsOn(900.0, 1000.0));
+	AssertFalse("on the spot", SideQuest_EscortGetsOn(1000.0, 1000.0));
+	AssertFalse("a jump against the wall", SideQuest_EscortGetsOn(990.0, 1000.0));
+	AssertFalse("along the wall, away from the waypoint", SideQuest_EscortGetsOn(1060.0, 1000.0));
 }
 
 void Test_KindSetting()

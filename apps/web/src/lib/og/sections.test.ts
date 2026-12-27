@@ -28,6 +28,10 @@ describe("section share cards", () => {
 		}
 	});
 
+	test("the Advent card is read all year, so it names the days of the doors", () => {
+		expect(SECTION_CARDS.advent.line).toContain("from 1 to 25 December");
+	});
+
 	test("a path takes the card of the longest section it is under", () => {
 		expect(sectionOf("/shop")).toBe("shop");
 		expect(sectionOf("/leaderboards/playtime")).toBe("leaderboards");
@@ -48,6 +52,13 @@ describe("section share cards", () => {
 		expect(sectionOf("/apply/card-designer")).toBe("apply");
 		expect(sectionOf("/blog?page=2")).toBe("blog");
 		expect(sectionOf("/plus/perks")).toBe("plus");
+		expect(sectionOf("/titan-2")).toBe("titan-2");
+		expect(sectionOf("/leaderboards/missions?map=mvm_decoy")).toBe(
+			"leaderboards/missions"
+		);
+		expect(sectionOf("/leaderboards/missions/runs")).toBe(
+			"leaderboards/missions"
+		);
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {

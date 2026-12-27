@@ -20,7 +20,7 @@ import {
 	type StaffEmailStatus,
 	staffHandleProblem,
 } from "@hype/contracts/staff-email";
-import { StaffEmailAliasModel, UserModel } from "@hype/db";
+import { ProfileModel, StaffEmailAliasModel, UserModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { DomainError, HttpError, isDomainError } from "../../../lib/errors";
@@ -80,12 +80,17 @@ export async function loadCloudflare(
 }
 
 async function toPeople(users: UserLean[]): Promise<EmailTarget[]> {
-	const grants = await staffGrantsBySteamId(
-		users.flatMap((u) => (u.steamId ? [u.steamId] : []))
-	);
+	const [grants, profiles] = await Promise.all([
+		staffGrantsBySteamId(users.flatMap((u) => u.steamId || [])),
+		ProfileModel.find(
+			{ userId: { $in: users.map((u) => String(u._id)) } },
+			{ avatar: 1, userId: 1 }
+		).lean<{ avatar?: string | null; userId: unknown }[]>(),
+	]);
+	const avatarOf = new Map(profiles.map((p) => [String(p.userId), p.avatar]));
 	return users.map((u) => ({
 		id: String(u._id),
-		image: u.image ?? null,
+		image: avatarOf.get(String(u._id)) || u.image || null,
 		name: u.name,
 		nickname: (u.steamId && grants.get(u.steamId)?.nickname) || "",
 		role: u.role ?? "user",
@@ -212,6 +217,7 @@ export async function staffEmailOverview(
 				name: p.name,
 				nickname: p.nickname,
 				role: p.role,
+				steamId: p.steamId,
 			}))
 		: [];
 	const mine = board.byUser.get(viewer.id) ?? null;

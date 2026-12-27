@@ -11,7 +11,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
 import {
 	TableBody,
 	TableHead,
@@ -26,6 +25,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchText } from "@/components/admin/content/use-search-text";
+import { SearchField } from "@/components/admin/kit/controls";
 import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { Person } from "@/components/admin/kit/person";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
@@ -212,9 +212,9 @@ export function CreatorCodesCard({ isRoot }: { isRoot: boolean }) {
 			</CardHeader>
 			<CardContent className="space-y-3">
 				{isRoot ? <CreatorCodeForm /> : null}
-				<Input
-					aria-label="Search creator codes"
-					onChange={(e) => setSearch(e.target.value)}
+				<SearchField
+					label="Search creator codes"
+					onChange={setSearch}
 					placeholder="Search by the start of a code"
 					value={search}
 				/>

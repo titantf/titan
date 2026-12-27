@@ -208,6 +208,27 @@ export const startOfDay = (d: Date) =>
 export const addDays = (d: Date, n: number) =>
 	new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
+const stripWeekday = new Intl.DateTimeFormat("en-US", {
+	timeZone: "UTC",
+	weekday: "short",
+});
+
+/**
+ * The seven days of the week strip, from the day of `now` where the viewer is.
+ * `utc` uses the UTC day instead: the server does not know the viewer's time
+ * zone, so the first render in the browser has to match the server's page.
+ */
+export function weekStrip(now: Date, utc = false) {
+	const today = utc
+		? [now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()]
+		: [now.getFullYear(), now.getMonth(), now.getDate()];
+	const [year = 0, month = 0, date = 1] = today;
+	return Array.from({ length: 7 }, (_, i) => {
+		const day = new Date(Date.UTC(year, month, date + i));
+		return { day: day.getUTCDate(), weekday: stripWeekday.format(day) };
+	});
+}
+
 /**
  * Event overlaps the local day [day, day+1). All-day events cover their day.
  * An event that ends at midnight is not on the day that starts then.
@@ -231,8 +252,14 @@ export const QUARTERS = [
 ] as const;
 export type QuarterId = (typeof QUARTERS)[number]["id"];
 
-export function quarterRange(id: QuarterId, year = new Date().getFullYear()) {
+/**
+ * The running or next quarter of that name: a quarter that is over this year
+ * is next year's, so in December "Q1" is the coming January to March.
+ */
+export function quarterRange(id: QuarterId, now = new Date()) {
 	const q = QUARTERS.find((x) => x.id === id) ?? QUARTERS[0];
+	const over = now >= new Date(now.getFullYear(), q.start + 3, 1);
+	const year = now.getFullYear() + (over ? 1 : 0);
 	return {
 		from: new Date(year, q.start, 1),
 		to: new Date(year, q.start + 3, 1, 0, 0, -1),

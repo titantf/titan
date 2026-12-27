@@ -11,6 +11,8 @@ export const gameSettingsSchema = new Schema(
 		// No default for the choices of #1828 (amplifier, engineerPads, maHints, tradeChat, voicePitch, zombieSkin) and #668 (trailGun) either.
 		amplifier: { type: Boolean }, // (new) an Engineer builds an Amplifier in place of a Dispenser, off unless turned on
 		autoConvert: { default: false, type: Boolean }, // autoconvert
+		autoHatchEggs: { type: Boolean }, // (new) new Pet Eggs hatch by themselves, off unless turned on (#2281)
+		autoOpenChests: { type: Boolean }, // (new) new chests open by themselves, off unless turned on (#2281)
 		autoSeed: { type: Boolean }, // (new) move to a server that needs players while AFK, off unless turned on (#1691)
 		// Sizes and glow (#1376) have no default, so only a choice is stored.
 		bodySize: { max: 4, min: 0, type: Number }, // (new) Titan+ body size, 0 normal

@@ -20,9 +20,12 @@ static const char g_sReportReasons[][] =
 /** Seconds the player has to type what went wrong. */
 #define REPORT_ASK_SECONDS 90
 
+#define REPORT_PLAYER "player" // menu item: opens !call
+
 static char g_sReportCategory[MAXPLAYERS + 1][32];
 static char g_sReportText[MAXPLAYERS + 1][REPORT_TEXT_LEN]; // typed before the category was picked
 static bool s_bReportTyping[MAXPLAYERS + 1]; // the next chat line is the report
+static bool s_bReportAnswered[MAXPLAYERS + 1]; // OnReportResult told them what became of it
 
 void Report_Init()
 {
@@ -80,6 +83,10 @@ static void Report_Menu(int client)
 {
 	Menu menu = new Menu(Menu_Report);
 	Titan_MenuTitle(menu, g_sReportText[client][0] != '\0' ? "Report\nPick what it is about to send it" : "Report");
+	if (CommandExists("sm_call"))
+	{
+		menu.AddItem(REPORT_PLAYER, "A player (cheating, abuse)");
+	}
 	for (int i = 0; i < sizeof(g_sReportReasons); i++)
 	{
 		menu.AddItem(g_sReportReasons[i], g_sReportReasons[i]);
@@ -92,6 +99,14 @@ public int Menu_Report(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_Select)
 	{
 		menu.GetItem(item, g_sReportCategory[client], sizeof(g_sReportCategory[]));
+		if (StrEqual(g_sReportCategory[client], REPORT_PLAYER))
+		{
+			// Players are reported to staff, not as a bug: the call menu asks who and why.
+			g_sReportCategory[client][0] = '\0';
+			g_sReportText[client][0] = '\0';
+			FakeClientCommand(client, "sm_call");
+			return 0;
+		}
 		if (g_sReportText[client][0] != '\0')
 		{
 			Report_Send(client, g_sReportText[client]);
@@ -225,6 +240,7 @@ static void Report_Send(int client, const char[] message)
 	payload.SetString("message", message);
 	payload.SetString("map", map);
 	payload.SetInt("wave", Report_CurrentWave());
+	s_bReportAnswered[client] = false;
 	bool queued = TitanAPI_EmitWithCallback(client, TITAN_EV_SUPPORT_REPORT, payload, TITAN_EV_SUPPORT_REPORT_FLAGS,
 		OnReportResult, GetClientUserId(client));
 	delete payload;
@@ -232,7 +248,16 @@ static void Report_Send(int client, const char[] message)
 	{
 		g_sReportCategory[client][0] = '\0';
 		g_sReportText[client][0] = '\0';
-		Chat_Reply(client, "Your report has been submitted. Thank you for your feedback.");
+		// Not "submitted" yet: OnReportResult knows, and says so.
+		if (!s_bReportAnswered[client])
+		{
+			Chat_Reply(client, "Sending your report...");
+		}
+	}
+	else if (!s_bReportAnswered[client])
+	{
+		// Refused before it left, with no result to come: no session yet, a full queue.
+		Chat_Reply(client, "Your report could not be sent. Please try again later, or open a ticket on titan.tf/tickets/new.");
 	}
 }
 
@@ -243,11 +268,13 @@ public void OnReportResult(TitanEventStatus status, const char[] eventId, const 
 	{
 		return;
 	}
+	s_bReportAnswered[client] = true;
 	if ((status == TitanEvent_Applied || status == TitanEvent_Duplicate) && result != null)
 	{
 		char url[256];
 		result.GetString("url", url, sizeof(url));
 		TitanAPI_SanitizeRemoteText(url, sizeof(url));
+		Chat_Reply(client, "Your report has been submitted. Thank you for your feedback.");
 		Chat_Reply(client, "We will be sending you updates regarding this report to your %s/notifications%s and you can track the progress with this link.",
 			C_BLUE, C_WHITE);
 		PrintToChat(client, "\x01%s%s", C_BLUE, url);

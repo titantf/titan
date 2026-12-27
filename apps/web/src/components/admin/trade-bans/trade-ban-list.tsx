@@ -5,7 +5,6 @@ import {
 	type TradeBanList as TradeBanListKey,
 	type TradeBanListResponse,
 } from "@hype/contracts/trade-bans";
-import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
 	useInfiniteQuery,
@@ -18,6 +17,7 @@ import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
@@ -92,7 +92,7 @@ export function TradeBanList() {
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
-				<ul className="grid gap-3">
+				<ul className="grid grid-cols-1 gap-3">
 					{items.map((ban) => (
 						<li key={ban.id}>
 							<Panel className="space-y-3">
@@ -109,18 +109,12 @@ export function TradeBanList() {
 					))}
 				</ul>
 			</QueryState>
-			{query.hasNextPage ? (
-				<div className="flex justify-center">
-					<Button
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={items.length}
+				noun="trade bans"
+				query={query}
+				skeletonClassName="h-28 rounded-xl"
+			/>
 		</div>
 	);
 }

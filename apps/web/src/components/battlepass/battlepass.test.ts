@@ -8,6 +8,7 @@ import {
 	isComplete,
 	isMilestone,
 	lockedTiers,
+	REWARD_MARK,
 	railFill,
 	rewardAmount,
 	rewardState,
@@ -131,6 +132,19 @@ describe("reward states", () => {
 		);
 		expect(unlocksOnPurchase(makePass({ premium: true }))).toEqual([]);
 		expect(unlocksOnPurchase(makePass({ tier: 0 }))).toEqual([]);
+	});
+});
+
+describe("REWARD_MARK", () => {
+	test("every state with a card has its own short word", () => {
+		const { empty, ...marks } = REWARD_MARK;
+		const words = Object.values(marks);
+		expect(empty).toBe("");
+		expect(new Set(words).size).toBe(words.length);
+		for (const word of words) {
+			expect(word.length).toBeGreaterThan(0);
+			expect(word.length).toBeLessThanOrEqual(7);
+		}
 	});
 });
 

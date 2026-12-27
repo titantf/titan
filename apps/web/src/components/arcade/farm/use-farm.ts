@@ -36,6 +36,7 @@ import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -157,9 +158,12 @@ export function useFarmActions() {
 				`Planted ${farmCrop(cropId).name}. Water it to make it grow.`
 			)
 	);
+	const seedKeys = useAttemptKeys();
 	const buy = useFarmAction(
 		(vars: { cropId: FarmCropId; quantity: number }) =>
-			api.post<FarmSeedBuyResult>("/api/farm/seeds/buy", vars),
+			sendAttempt(seedKeys, vars, (init) =>
+				api.post<FarmSeedBuyResult>("/api/farm/seeds/buy", vars, init)
+			),
 		(r) =>
 			toast.success(
 				`Bought ${countLabel(r.quantity, `${farmCrop(r.cropId).name} seed`)} for ${formatCredits(r.costCents, { unit: true })}.`,

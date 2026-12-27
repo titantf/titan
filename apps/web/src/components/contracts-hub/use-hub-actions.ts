@@ -117,9 +117,13 @@ export function useHubActions(hub: ContractsHub): HubActions {
 		act(
 			id,
 			api.post<HubClaimResult>(`${HUB}/contracts/${id}/claim`),
-			({ name, rewards }) => {
+			({ name, rewards, unpaid }) => {
 				invalidateMe();
 				queryClient.invalidateQueries({ queryKey: NEWS_KEY });
+				if (unpaid) {
+					toast.warning(`${name} closed`, { description: unpaid });
+					return;
+				}
 				toast.success(`${name} claimed`, {
 					description:
 						rewards.length > 0

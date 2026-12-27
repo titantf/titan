@@ -42,6 +42,7 @@
 #include "titan-api/util.sp"
 #include "titan-api/sha256.sp"
 #include "titan-api/config.sp"
+#include "titan-api/store_check.sp"
 #include "titan-api/store.sp"
 #include "titan-api/wal.sp"
 #include "titan-api/autoplay.sp"
@@ -182,6 +183,7 @@ public void OnMapStart()
 {
 	g_bMapEnding = false;
 	Store_PurgeCaches();
+	Players_MoveStoredRows();
 	Wait_PurgeLate();
 	Sync_RequestBootstrap();
 	CreateTimer(MAP_CHANGE_TIMEOUT_S, Timer_MapChangeTimeouts, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -253,8 +255,6 @@ public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	// Flush trigger: round end (teamplay_round_win, mvm_wave_complete, mvm_mission_complete).
 	Counters_FlushAll(false);
-	// The WAL checkpoint (two fsyncs) runs here, not in a game frame (#1145).
-	Wal_RoundEnd();
 }
 
 public Action Timer_Tick(Handle timer)

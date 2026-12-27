@@ -4,7 +4,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 
 /** One tile of an item's links: an icon and one short word. */
 export const TILE =
-	"flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-center font-semibold text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1";
+	"flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-center font-semibold text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 export function TileFace({
 	detail,

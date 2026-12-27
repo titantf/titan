@@ -2,10 +2,11 @@
 // §15.2). Mounted by ../index.ts at /api/game/v1 behind the Bearer server-token
 // middleware (`c.get("gameServer")`).
 //
-//   GET /catalog?since=&page=&limit=   shop catalog pages (ETag/304); `since` = delta after a rev
+//   GET /catalog?since=&page=&limit=&gems=1   shop catalog pages (ETag/304); `since` = delta after a rev
 //   GET /catalog/items/:itemRef        one item with its description (inspect panel)
 //   GET /catalog/chests/:itemRef/contents?page=&limit=   what a chest can give, with chances
-//   GET /players/:steamId64/cart       shopping cart, total and balance of a player present on the server
+//   GET /players/:steamId64/cart?gems=1   shopping cart, total and balance of a player present on the server
+//   Without `gems=1` (older plugins) nothing priced in gems is sent (#233).
 import { createHash } from "node:crypto";
 
 import {
@@ -15,6 +16,7 @@ import {
 	GameCart,
 	ItemRef,
 	SteamId64,
+	StoreReadQuery,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -101,6 +103,7 @@ export const storeGameRoutes = new Hono<GameEnv>()
 		}),
 		perServerLimit("game.store.cart", 300),
 		validate("param", z.object({ steamId64: SteamId64 })),
+		validate("query", StoreReadQuery),
 		async (c) => {
 			const { steamId64 } = c.req.valid("param");
 			const server = gameServer(c);
@@ -119,7 +122,10 @@ export const storeGameRoutes = new Hono<GameEnv>()
 			if (!present.has(steamId64)) {
 				throw new HttpError(403, "NOT_PRESENT", "Player is not on this server");
 			}
-			const cart = await cartForGame(steamId64);
+			const cart = await cartForGame(
+				steamId64,
+				c.req.valid("query").gems === "1"
+			);
 			if (!cart) {
 				throw notFound("Unknown player");
 			}

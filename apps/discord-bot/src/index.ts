@@ -4,7 +4,7 @@
 // and the running bot holds no Discord bot token. Data comes from the hype
 // API (/api/discord/bot/*) with BOT_API_TOKEN. Image cards are drawn here and
 // sent through the interaction webhook (cards/deliver.ts). See README.md.
-import { serve } from "bun";
+import { serve, sleep } from "bun";
 
 import { httpBackend } from "./backend";
 import { createCardDelivery } from "./cards/deliver";
@@ -99,9 +99,8 @@ function main() {
 		stopping = true;
 		log("info", "stopping", { signal });
 		// Let in-flight interactions finish (Discord gives each one 3 s), then
-		// the cards and tickets still on their way (at most 10 s).
-		server
-			.stop()
+		// the cards and tickets still on their way (at most 6 s).
+		Promise.race([server.stop(), sleep(3000)])
 			.then(() => Promise.all([cards?.drain(), tickets.drain()]))
 			.finally(() => process.exit(0));
 	};

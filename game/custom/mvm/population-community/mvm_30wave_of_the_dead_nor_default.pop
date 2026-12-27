@@ -655,6 +655,7 @@ Wave
 			ClassIcon heavy_giant
 			Skill Easy
 			Health 5000
+			Attributes MiniBoss
                         Item "Warrior's Spirit"
                         Item "Big Chief"
                         Item "The All-Father"
@@ -1167,9 +1168,10 @@ Wave
                 {
 
                    Class Scout
-			Name "Giant Heavy"
+			Name "Giant Scout"
 			Skill Easy
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions MeleeOnly
 			MaxVisionRange 1200
                         Item "The Atomizer"
@@ -4365,6 +4367,7 @@ Wave
 			ClassIcon heavy_giant
 			Skill Easy
 			Health 5000
+			Attributes MiniBoss
                         Item "Warrior's Spirit"
                         Item "Big Chief"
                         Item "The All-Father"
@@ -4453,6 +4456,7 @@ Wave
 			ClassIcon soldier_crit
 			Skill Normal
 			Health 3000
+			Attributes MiniBoss
 			Item "The Original"
 			Attributes AlwaysCrit
 			WeaponRestrictions PrimaryOnly
@@ -4487,6 +4491,7 @@ Wave
 			Name "Giant Rapid Fire Soldier"
 			ClassIcon soldier_spammer
 			Health 3000
+			Attributes MiniBoss
 			Skill Expert
 			WeaponRestrictions PrimaryOnly
 			CharacterAttributes
@@ -4522,6 +4527,7 @@ Wave
 			ClassIcon pyro_giant
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			Item "The detonator"
 			Item "Old Guadalajara"
 			WeaponRestrictions SecondaryOnly
@@ -4557,6 +4563,7 @@ Wave
 			ClassIcon pyro_giant
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			CharacterAttributes
 			{
@@ -4589,6 +4596,7 @@ Wave
 			ClassIcon demo_giant
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly	
 			Attributes HoldFireUntilFullReload			
 			CharacterAttributes
@@ -4624,6 +4632,7 @@ Wave
 			ClassIcon heavy_giant
 			Skill Expert
 			Health 4000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			MaxVisionRange 1200
 			CharacterAttributes
@@ -4657,6 +4666,7 @@ Wave
 			ClassIcon heavy_deflector
 			Skill Expert
 			Health 4000
+			Attributes MiniBoss
 			Item "The U-clank-a"
 			Item "Deflector"
 			WeaponRestrictions PrimaryOnly
@@ -7409,6 +7419,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			CharacterAttributes
 			{
@@ -7588,6 +7599,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly	
 			Attributes HoldFireUntilFullReload			
 			CharacterAttributes
@@ -7758,6 +7770,7 @@ Wave
 			
 			Skill Normal
 			Health 3000
+			Attributes MiniBoss
 			Item "The Original"
 			Attributes AlwaysCrit
 			WeaponRestrictions PrimaryOnly
@@ -7933,6 +7946,7 @@ Wave
 			
 			Skill Expert
 			Health 4000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			MaxVisionRange 1200
 			CharacterAttributes
@@ -8754,6 +8768,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			CharacterAttributes
 			{
@@ -8952,6 +8967,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly	
 			Attributes HoldFireUntilFullReload			
 			CharacterAttributes
@@ -9123,6 +9139,7 @@ Wave
 			
 			Skill Normal
 			Health 3000
+			Attributes MiniBoss
 			Item "The Original"
 			Attributes AlwaysCrit
 			WeaponRestrictions PrimaryOnly
@@ -9314,6 +9331,7 @@ Wave
 			
 			Skill Expert
 			Health 4000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			MaxVisionRange 1200
 			CharacterAttributes
@@ -10904,6 +10922,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			CharacterAttributes
 			{
@@ -11119,6 +11138,7 @@ Wave
 			
 			Skill Expert
 			Health 4000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
 			MaxVisionRange 1200
 			CharacterAttributes
@@ -11327,6 +11347,7 @@ Wave
 			
 			Skill Expert
 			Health 3000
+			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly	
 			Attributes HoldFireUntilFullReload			
 			CharacterAttributes
@@ -11521,6 +11542,7 @@ Wave
 			
 			Skill Normal
 			Health 3000
+			Attributes MiniBoss
 			Item "The Original"
 			Attributes AlwaysCrit
 			WeaponRestrictions PrimaryOnly

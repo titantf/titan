@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
+import { announceJoin } from "@/components/servers/announce-join";
 import { RelativeTime } from "@/components/site/relative-time";
-import { missionMapHref } from "@/components/stats/mission-times";
+import { missionMapHref } from "@/components/stats/mission-path";
 import { countLabel } from "@/lib/format";
-import { toast } from "@/lib/toast";
 
 import { playersNowLabel } from "../shared/format";
 
@@ -52,11 +52,7 @@ export function MapActions({
 					aria-label={`Join ${join.label}`}
 					className="h-10 bg-brand px-4 text-base text-brand-foreground hover:bg-brand/85"
 					nativeButton={false}
-					onClick={() =>
-						toast.success("Joining..", {
-							description: "You are now on the way to the server.",
-						})
-					}
+					onClick={announceJoin}
 					render={<a href={join.href} />}
 				>
 					<PlugIcon />

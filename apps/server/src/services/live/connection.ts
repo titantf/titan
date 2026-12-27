@@ -67,6 +67,11 @@ export interface LiveConnectionOptions {
 	hub: LiveHub;
 	maxAgeMs?: number;
 	now?: () => number;
+	/**
+	 * How long ago the client's page began to load. Without a cursor the
+	 * stream continues from there: the page read nothing before that.
+	 */
+	pageAgeMs?: number;
 	/** Cursor to continue from (`Last-Event-ID`, else the `live` query). */
 	resumeFrom?: string | null;
 	sink: LiveSink;
@@ -290,7 +295,11 @@ export function openLiveConnection(
 
 	// No await between reading the replay and subscribing: no entry can fall
 	// between the two, and none is taken twice.
-	const from = hub.parse(options.resumeFrom);
+	const { pageAgeMs, resumeFrom } = options;
+	const from =
+		resumeFrom || pageAgeMs === undefined
+			? hub.parse(resumeFrom)
+			: hub.positionAt(pageAgeMs);
 	const missed = from === null ? null : hub.since(from);
 	const resumed =
 		missed !== null && !missed.some((entry) => entry.event.kind === "reset");

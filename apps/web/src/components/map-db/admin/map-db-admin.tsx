@@ -3,14 +3,14 @@
 import type { MapAdminFilter } from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { Card } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowLeftIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Num } from "@/components/core/num";
+import { SearchField } from "@/components/admin/kit/controls";
+import { FilterChip } from "@/components/site/filter-chip";
 import { QueryView } from "@/components/site/query-state";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { NotLiveNote, QuietEmpty } from "./admin-bits";
@@ -50,7 +50,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 	const q = useDebouncedValue(search, 300);
 	const [selected, setSelected] = useState<string | null>(null);
 	const editor = useRef<HTMLDivElement>(null);
-	const searchBox = useRef<HTMLInputElement>(null);
+	const searchBox = useRef<HTMLDivElement>(null);
 	const list = useMapAdminList(filter, q);
 	const first = list.data?.items[0]?.name ?? null;
 
@@ -101,18 +101,11 @@ export function MapDbAdmin({ role }: { role: string }) {
 							selected && "hidden lg:block"
 						)}
 					>
-						<div className="relative">
-							<SearchIcon
-								aria-hidden
-								className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-							/>
-							<Input
-								aria-label="Search maps"
-								className="pl-8"
-								onChange={(e) => setSearch(e.target.value)}
+						<div ref={searchBox}>
+							<SearchField
+								label="Search maps"
+								onChange={setSearch}
 								placeholder="Search maps"
-								ref={searchBox}
-								type="search"
 								value={search}
 							/>
 						</div>
@@ -120,31 +113,16 @@ export function MapDbAdmin({ role }: { role: string }) {
 							aria-label="Filter maps"
 							className="flex min-w-0 flex-wrap gap-1.5"
 						>
-							{FILTERS.map((f) => {
-								const count = list.data?.counts[f.value];
-								const on = filter === f.value;
-								return (
-									<button
-										aria-pressed={on}
-										className={cn(
-											"rounded-md px-2 py-1 font-medium text-xs outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
-											on
-												? "bg-primary text-primary-foreground"
-												: "bg-tint hover:bg-tint-strong"
-										)}
-										key={f.value}
-										onClick={() => set({ show: f.value })}
-										type="button"
-									>
-										{f.label}
-										{count === undefined ? null : (
-											<span className="ml-1 tabular-nums opacity-75">
-												<Num value={count} />
-											</span>
-										)}
-									</button>
-								);
-							})}
+							{FILTERS.map((f) => (
+								<FilterChip
+									count={list.data?.counts[f.value]}
+									key={f.value}
+									onClick={() => set({ show: f.value })}
+									pressed={filter === f.value}
+								>
+									{f.label}
+								</FilterChip>
+							))}
 						</fieldset>
 						<ListReset changed={changed} onReset={reset} />
 						<div className="lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto">
@@ -167,7 +145,9 @@ export function MapDbAdmin({ role }: { role: string }) {
 									className="lg:hidden"
 									onClick={() => {
 										setSelected(null);
-										requestAnimationFrame(() => searchBox.current?.focus());
+										requestAnimationFrame(() =>
+											searchBox.current?.querySelector("input")?.focus()
+										);
 									}}
 									size="sm"
 									variant="ghost"

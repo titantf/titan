@@ -110,10 +110,21 @@ public Action Command_NationalRank(int client, int args)
 	return Plugin_Handled;
 }
 
+/** False, with a line in chat, when the website did not answer the rank. */
+static bool Rank_Loaded(int client, int status, JSON body)
+{
+	if (status == 200 && body != null)
+	{
+		return true;
+	}
+	Players_Reply(client, "The rank did not load. Try again in a moment.");
+	return false;
+}
+
 public void OnRank(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || status != 200 || body == null)
+	if (client == 0 || !Rank_Loaded(client, status, body))
 	{
 		return;
 	}
@@ -143,7 +154,7 @@ public void OnRank(int status, JSON body, const char[] error, any userid)
 public void OnNationalRank(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || status != 200 || body == null)
+	if (client == 0 || !Rank_Loaded(client, status, body))
 	{
 		return;
 	}

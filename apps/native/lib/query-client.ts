@@ -5,7 +5,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
 	focusManager,
-	type Mutation,
 	onlineManager,
 	type Query,
 	QueryClient,
@@ -14,8 +13,14 @@ import * as Network from "expo-network";
 import { AppState, Platform } from "react-native";
 
 import { APP_VERSION, apiFetch } from "@/lib/api";
+import { finishOwedSignOuts } from "@/lib/auth-client";
 import { retryDelay, shouldRetryMutation, shouldRetryQuery } from "@/lib/cache";
-import { API_MUTATION_KEY, registerMutationReplay } from "@/lib/mutations";
+import {
+	REPEAT_WINDOW_MS,
+	registerMutationReplay,
+	resumeInFlight,
+	shouldPersistMutation,
+} from "@/lib/mutations";
 import { sessionGate } from "@/lib/session-store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,6 +28,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const queryClient = new QueryClient({
 	defaultOptions: {
 		mutations: {
+			// Long enough to recognise the same purchase pressed again.
+			gcTime: REPEAT_WINDOW_MS,
 			// Paused while offline and resumed on reconnect with the same
 			// variables — and so the same Idempotency-Key.
 			networkMode: "online",
@@ -40,7 +47,8 @@ export const queryClient = new QueryClient({
 	},
 });
 
-// Mutations paused offline are persisted with the cache; after a restart
+// Mutations paused offline, and purchases cut off by a closed app, are
+// persisted with the cache; after a restart
 // they have no hook attached, so these defaults replay them (same request,
 // same Idempotency-Key) — only for the account that made them.
 registerMutationReplay(queryClient, {
@@ -50,6 +58,7 @@ registerMutationReplay(queryClient, {
 });
 
 export const persister = createAsyncStoragePersister({
+	deserialize: (text) => resumeInFlight(JSON.parse(text)),
 	key: "hype.query-cache.v1",
 	storage: AsyncStorage,
 	throttleTime: 1000,
@@ -63,9 +72,7 @@ export const persistOptions = {
 	buster: APP_VERSION,
 	dehydrateOptions: {
 		// Only replayable API mutations (see registerMutationReplay).
-		shouldDehydrateMutation: (mutation: Mutation) =>
-			mutation.state.isPaused &&
-			mutation.options.mutationKey?.[0] === API_MUTATION_KEY[0],
+		shouldDehydrateMutation: shouldPersistMutation,
 		shouldDehydrateQuery: (query: Query) =>
 			query.state.status === "success" &&
 			query.queryKey[0] === "api" &&
@@ -98,6 +105,16 @@ export function wireReactNative(): void {
 			setOnline(state.isConnected !== false);
 		});
 		return () => subscription.remove();
+	});
+	// A sign-out made offline still has to reach the server.
+	const finishSignOuts = () => {
+		finishOwedSignOuts().catch(() => undefined);
+	};
+	finishSignOuts();
+	onlineManager.subscribe((online) => {
+		if (online) {
+			finishSignOuts();
+		}
 	});
 	focusManager.setEventListener((setFocused) => {
 		const subscription = AppState.addEventListener("change", (status) => {

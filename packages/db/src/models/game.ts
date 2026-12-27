@@ -15,8 +15,7 @@
 //   `{installId, seq, payloadHash, status, code, result}` stay for idempotency.
 // - GameEventAttempt: 2 days (counts unexpected errors before INTERNAL).
 // - GameRateWindow: 2 hours after the window. GameServerBudget: 35 days.
-// - GameMotdToken: 60 s after creation (single use).
-// - GamePlayerPush: 2 minutes after creation (claimed by the first answer).
+// - GameMotdToken: 60 s (single use). GamePlayerPush: 2 minutes (one claim).
 // - GamePresence: 90 days after it ended (history for admin/audit).
 // - GameInstall, GamePlayerRev, GameRevCursor, GamePlayerState,
 //   GameLoadoutRoll: no TTL (small, one document per install/player/slot).
@@ -309,6 +308,7 @@ const gameServerBudgetSchema = new Schema(
 		creditsOutCents: { default: 0, type: Number },
 		creditsSpentCents: { default: 0, type: Number },
 		gemsOut: { default: 0, type: Number },
+		gemsSpent: { default: 0, type: Number },
 		/** Start of the UTC hour. */
 		hour: { required: true, type: Date },
 		itemsDestroyed: { default: 0, type: Number },

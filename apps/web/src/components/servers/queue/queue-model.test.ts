@@ -1,8 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import type { ServerQueueState } from "@hype/contracts/server-queue";
-
-import { toRows } from "../browser-model";
-import { ok, readings, server } from "../server-fixtures";
 import {
 	clock,
 	isQueued,
@@ -10,7 +7,9 @@ import {
 	queueServerIds,
 	searchLines,
 	waitingLine,
-} from "./queue-model";
+} from "@/components/servers/queue/queue-model";
+import { toRows } from "../browser-model";
+import { ok, readings, server } from "../server-fixtures";
 
 const state = (over: Partial<ServerQueueState> = {}): ServerQueueState => ({
 	joinedAt: "2026-12-24T10:00:00.000Z",

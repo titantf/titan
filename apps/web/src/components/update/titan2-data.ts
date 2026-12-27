@@ -6,6 +6,7 @@
  *
  * The six promises come from the 2017 "TITAN 2.0" trailer's title cards.
  */
+import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
 
 /**
  * live: on the site now. partly: some of it is, the text says what.
@@ -35,6 +36,18 @@ export const STATUS_LABEL: Record<Status, string> = {
 	partly: "Partly live",
 };
 
+/**
+ * The seasons on the page: Season 1 runs from December 2026 to 28 February
+ * 2027 (#872), then each month of 2027 is one. Change it with the end of a season.
+ */
+export const SEASONS = [
+	Date.UTC(2026, 11, 1),
+	...Array.from({ length: 10 }, (_, m) => Date.UTC(2027, m + 2, 1)),
+].map((start, i) => ({
+	number: i + 1,
+	startsAt: new Date(start).toISOString(),
+}));
+
 export interface Promise2017 extends Dated {
 	/** The chapter it jumps to. */
 	chapter: string;
@@ -62,16 +75,16 @@ export const PROMISES: readonly Promise2017[] = [
 	{
 		chapter: "factions",
 		id: "factions",
-		line: "Here as guilds: create or join one of up to 50.",
+		line: `Here as guilds: create or join one of up to ${GUILD_BASE_SEATS}.`,
 		name: "Factions",
 		status: "live",
 	},
 	{
 		chapter: "birthdays",
 		id: "birthdays",
-		line: "Presents from friends now, a yearly package later.",
+		line: "Presents from friends, and one a year from Titan.",
 		name: "Birthdays",
-		status: "partly",
+		status: "live",
 	},
 	{
 		chapter: "law",
@@ -136,7 +149,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "birthdays",
 		mark: "birthday",
 		promise: "birthdays",
-		status: "partly",
+		status: "live",
 		title: "Happy birthday, merc",
 		world: "gold",
 	},
@@ -172,7 +185,7 @@ export const NUMBERS: readonly (readonly [string, string, string])[] = [
 	["6", "Promises", "from the 2017 trailer"],
 	["64", "Coins", "16 achievements, 4 metals each"],
 	["12", "Seasons", "a year, one a month"],
-	["50", "Mercs", "at most in a guild"],
+	[String(GUILD_BASE_SEATS), "Mercs", "at most in a guild"],
 	["3", "Strikes", "and you're out"],
 	["5", "Season metals", "from Tin to Australium"],
 ];
@@ -224,7 +237,7 @@ export const CHANGES: readonly {
 	{
 		group: "Seasons",
 		items: [
-			["A new season every month, with its own colour", "live"],
+			["Seasons, each with its own colour", "live"],
 			["Season XP from everything you already earn XP for", "live"],
 			["Season levels, with badges at 5, 15, 30 and 50", "live"],
 			["World and country boards, with a podium for the top three", "live"],
@@ -234,17 +247,17 @@ export const CHANGES: readonly {
 		group: "From the 2017 trailer",
 		items: [
 			[
-				"Factions, here as guilds: create, join, ranks, up to 25 members, a page and a board",
+				`Factions, here as guilds: create, join, ranks, up to ${GUILD_BASE_SEATS} members, a page and a board`,
 				"live",
 			],
 			["Weekly guild rivals", "live"],
 			["Faction wars and resources", "later"],
 			["Birthday presents from your friends, wrapped until the day", "live"],
-			["A birthday package from Titan every year", "later"],
+			["A birthday package from Titan every year: a Shop voucher", "live"],
 			["A join message of your own with Titan+", "live"],
 			["Strikes: three active ones are a permanent ban", "live"],
 			["Sheriffs: community volunteers in four ranks", "later"],
-			["Cosmetics for play time: poses and unusuals", "live"],
+			["Poses and Unusual effects for your profile, for credits", "live"],
 			["The auction house", "later", "auctions"],
 		],
 	},

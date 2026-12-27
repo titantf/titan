@@ -313,6 +313,7 @@ export const HubContractSchema = z.object({
 	 * can pick. The Contracts page shows those on its Guild tab only.
 	 */
 	guildContractId: z.string().optional(),
+	wantId: z.string().optional(), // for "I want to play this"; none when only guilds take it
 	/** Quests: the HARD tier (bigger reward). */
 	hard: z.boolean(),
 	/** Run id (held), contract id (offered, locked) or player quest id. */
@@ -320,6 +321,8 @@ export const HubContractSchema = z.object({
 	kind: ContractKindSchema,
 	lastProgressAt: iso.nullable(),
 	lateFeeCents: z.number().int().min(0),
+	/** A Workshop contract: a run finished after `deadline` pays nothing. */
+	lateUnpaid: z.boolean().optional(),
 	/** Difficulty 1 to 5 (the stars in game). 0: none. */
 	level: z.number().int().min(0),
 	/** Why the player cannot take it. Only for `locked`. */
@@ -333,10 +336,7 @@ export const HubContractSchema = z.object({
 	/** Challenge packs only. */
 	pack: HubPackSchema.optional(),
 	pinned: z.boolean(),
-	/**
-	 * Seconds on Titan servers since `startedAt`, AFK included. Null: not
-	 * tracked (quests, old runs); the estimate then uses the wall clock.
-	 */
+	/** Seconds on Titan servers since `startedAt`, AFK included. Null: not tracked (quests, old runs); the estimate then uses the wall clock. */
 	playedSeconds: z.number().int().min(0).nullable(),
 	/** Quests: locked because the viewer has no Titan+ (#370). */
 	plusOnly: z.boolean().optional(),
@@ -353,10 +353,7 @@ export const HubContractSchema = z.object({
 	startedAt: iso.nullable(),
 	status: ContractStatusSchema,
 	tasks: z.array(HubTaskSchema),
-	/**
-	 * A team contract (#1251) the viewer helped win: shown with a Team badge,
-	 * `rewards` is the XP it paid them. Absent on every other card.
-	 */
+	/** A team contract (#1251) the viewer helped win: shown with a Team badge, `rewards` is the XP it paid them. Absent on every other card. */
 	team: z.boolean().optional(),
 	/** Class contracts only. */
 	tier: ClassTierSchema.nullable(),
@@ -474,6 +471,8 @@ export const HubClaimResultSchema = z.object({
 	hub: ContractsHubSchema,
 	name: z.string(),
 	rewards: z.array(HubRewardSchema),
+	/** Why a Workshop contract was closed without pay. Absent: it paid. */
+	unpaid: z.string().optional(),
 });
 export type HubClaimResult = z.infer<typeof HubClaimResultSchema>;
 

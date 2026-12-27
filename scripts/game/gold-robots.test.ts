@@ -94,16 +94,20 @@ describe("gold Australium robots (#1711)", () => {
 		expect(found).toContain("Titan_StockZombieOf(robot.model");
 	});
 
-	test("a zombie robot's gold body is one every player gets anyway (#1846)", () => {
+	test("a zombie robot's gold body is in the launcher's pack too, and a first join downloads no gold robot (#1846, #1690)", () => {
 		const offered = read("game/server/golden-files.txt");
 		for (const name of ZOMBIES) {
 			for (const part of PARTS) {
 				expect(offered).toContain(`models/titan/statue/${name}${part}\n`);
 			}
 		}
-		// Only what titan-cosmetics put in the downloads table: this plugin adds none of them itself.
+		// So a robot is gold only while nobody without the pack is here or on the way in.
 		const gold = read(`${SCRIPTING}/titan-mvm/charge-gold.sp`);
-		expect(gold.match(/AddFileToDownloadsTable/gu)).toHaveLength(2);
+		expect(gold).not.toContain("AddFileToDownloadsTable");
+		expect(gold).toContain(
+			"IsClientConnected(client) && !IsFakeClient(client) && !Titan_HasLauncherFiles(client)"
+		);
+		expect(gold).toContain("\tif (!Gold_AllHaveFiles())\n");
 	});
 
 	test("the zombie parts are not drawn on gold and go at death", () => {

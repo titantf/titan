@@ -1,6 +1,7 @@
 // Asking for an accepted item to be published, or taken out again (#679).
 // Written in the transaction of the accept, close or delete itself, so the
 // `workshop-publish` job (./run) never misses one. Asking twice is one row.
+import type { ShopCurrency } from "@hype/contracts/shop-currency";
 import {
 	type DesignerKindId,
 	designerKind,
@@ -67,6 +68,8 @@ export async function filesOf(submissionId: Id): Promise<SubmittedFiles> {
 }
 
 export interface PublishRequest extends SubmittedFiles {
+	/** What the price kept back is in. */
+	heldCurrency: ShopCurrency;
 	/** Shop price kept back until the file is out; null when it is on sale. */
 	heldPrice: number | null;
 	itemId: Id;
@@ -76,7 +79,14 @@ export interface PublishRequest extends SubmittedFiles {
 /** An accept: publish the item. One that is published or on its way stays. */
 export async function requestPublish(
 	session: ClientSession,
-	{ heldPrice, itemId, picture, submissionId, uploadId }: PublishRequest
+	{
+		heldCurrency,
+		heldPrice,
+		itemId,
+		picture,
+		submissionId,
+		uploadId,
+	}: PublishRequest
 ): Promise<void> {
 	const now = new Date();
 	const again = await WorkshopPublishModel.updateOne(
@@ -100,6 +110,7 @@ export async function requestPublish(
 		{
 			$setOnInsert: {
 				...freshStart(now),
+				heldCurrency,
 				heldPrice,
 				itemId,
 				picture,

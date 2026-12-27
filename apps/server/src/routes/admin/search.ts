@@ -27,6 +27,7 @@ const hitSchema = z.object({
 		.describe("Staff page it opens, with #anchor where it has one"),
 	id: z.string(),
 	image: z.string().optional(),
+	steamId: z.string().optional(),
 	sub: z.string().optional(),
 	title: z.string(),
 });

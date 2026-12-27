@@ -101,7 +101,7 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	// depends on the viewer (owner and staff only), so pages read it with apiGet.
 	{
 		path: "/api/social/levels",
-		revalidate: 60,
+		revalidate: 30,
 		sample: "/api/social/levels?ids=76561198000000001",
 	},
 	{
@@ -186,6 +186,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		path: "/api/stats/leaderboards/missions/stars",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/missions/stars?mission=mvm_coaltown",
+	},
+	{
+		path: "/api/stats/leaderboards/pets",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/pets",
 	},
 	{
 		path: "/api/stats/leaderboards/playtime",

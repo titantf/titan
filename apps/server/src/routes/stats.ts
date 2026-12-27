@@ -52,6 +52,7 @@ import {
 	describeScope,
 	regionStandings,
 } from "../services/stats/standings";
+import { dropHeldStandings } from "../services/stats/standings-store";
 import {
 	getStatisticsSnapshot,
 	randomAvatars,
@@ -354,6 +355,7 @@ const statisticsRoutes = new Hono<AppEnv>()
 		idempotent(),
 		async (c) => {
 			const result = await refreshStatisticsOnce();
+			await dropHeldStandings();
 			clearCache("lb:");
 			return c.json(result);
 		}

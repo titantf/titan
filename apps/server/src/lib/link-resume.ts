@@ -15,6 +15,9 @@
  * to the same callback (the server half of the state lives 10 minutes).
  * Someone else's browser never finishes it: it is signed in as another
  * player (sent back with `link_other_account`) or has to sign in as one.
+ *
+ * A link cancelled at the provider (`?error=` instead of a code) has nothing
+ * to finish: any browser goes back to where the link started and is told so.
  */
 import { LINKED_PROVIDERS, type LinkedProvider } from "@hype/auth";
 import { log } from "evlog";
@@ -25,6 +28,12 @@ const STATE_KEY_PREFIX = "auth-state:";
 /** Better Auth's states are 32 characters; anything far longer is not one. */
 const MAX_STATE_LENGTH = 128;
 const LOGIN_PATH = "/login";
+/** Better Auth's own error page, which the site sends to the home page. */
+const AUTH_ERROR_PATH = "/api/auth/error";
+/** Says why a link failed (`?error=`) when its own page is not known. */
+const CONNECTIONS_PATH = "/settings/connections";
+/** Longest provider error code passed on. */
+const MAX_ERROR_LENGTH = 64;
 export const OTHER_ACCOUNT_ERROR = "link_other_account";
 
 /** The parts of Better Auth's context this needs. */
@@ -45,12 +54,12 @@ export type LinkResume =
 	| { kind: "pass" }
 	/** Same player: hand Better Auth this request (state cookie added). */
 	| { kind: "resume"; provider: LinkedProvider; request: Request }
-	/** Sign in first, or a different player is signed in here. */
+	/** Sign in first, a different player is signed in here, or cancelled. */
 	| {
 			kind: "redirect";
 			location: string;
 			provider: LinkedProvider;
-			reason: "sign_in" | "other_account";
+			reason: "sign_in" | "other_account" | "provider_error";
 	  };
 
 const PASS: LinkResume = { kind: "pass" };
@@ -111,9 +120,10 @@ export async function resumeLinkCallback(
 	const url = new URL(request.url);
 	const provider = providerOf(url.pathname);
 	const state = url.searchParams.get("state");
-	// No code: the player cancelled or the provider failed; Better Auth says so.
+	// Set when the player cancelled or the provider failed.
+	const failure = url.searchParams.get("error");
 	if (
-		!(provider && state && url.searchParams.get("code")) ||
+		!(provider && state && (failure || url.searchParams.get("code"))) ||
 		state.length > MAX_STATE_LENGTH
 	) {
 		return PASS;
@@ -162,6 +172,16 @@ export async function resumeLinkCallback(
 	if (cookies.some((part) => part.startsWith(`${cookieName}=`))) {
 		return PASS;
 	}
+	// Validated by Better Auth when the link started.
+	const errorURL = typeof stored.errorURL === "string" ? stored.errorURL : "/";
+	if (failure) {
+		return {
+			kind: "redirect",
+			location: withError(errorURL, failure.slice(0, MAX_ERROR_LENGTH)),
+			provider,
+			reason: "provider_error",
+		};
+	}
 	if (!userId) {
 		const back = `${url.pathname}${url.search}`;
 		return {
@@ -171,14 +191,32 @@ export async function resumeLinkCallback(
 			reason: "sign_in",
 		};
 	}
-	// Validated by Better Auth when the link started.
-	const errorURL = typeof stored.errorURL === "string" ? stored.errorURL : "/";
 	return {
 		kind: "redirect",
 		location: withError(errorURL, OTHER_ACCOUNT_ERROR),
 		provider,
 		reason: "other_account",
 	};
+}
+
+/**
+ * An expired or already used attempt no longer knows the page it started on,
+ * so Better Auth answers with its own error page. Send the player to
+ * Connections instead, with the same `?error=`. Not done with
+ * `onAPIError.errorURL`: Login with Titan's errors use that too.
+ */
+function toConnections(request: Request, response: Response): Response {
+	const location = response.headers.get("location");
+	if (!(location && providerOf(new URL(request.url).pathname))) {
+		return response;
+	}
+	const target = new URL(location, request.url);
+	if (target.pathname !== AUTH_ERROR_PATH) {
+		return response;
+	}
+	const headers = new Headers(response.headers);
+	headers.set("location", `${CONNECTIONS_PATH}${target.search}`);
+	return new Response(null, { headers, status: response.status });
 }
 
 /**
@@ -193,7 +231,7 @@ export async function withLinkResume(
 ): Promise<Response> {
 	const resume = await resumeLinkCallback(request, userId, auth);
 	if (resume.kind === "pass") {
-		return handle(request);
+		return toConnections(request, await handle(request));
 	}
 	log.info({
 		action: "auth.link_resume",
@@ -202,7 +240,7 @@ export async function withLinkResume(
 		userId: userId ?? null,
 	});
 	if (resume.kind === "resume") {
-		return handle(resume.request);
+		return toConnections(request, await handle(resume.request));
 	}
 	return new Response(null, {
 		headers: { location: resume.location },

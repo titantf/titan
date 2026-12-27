@@ -63,6 +63,8 @@ export interface LiveState {
 	_id?: ObjectId;
 	a2s: {
 		answeredAt: Date | null;
+		/** Answers in a row that counted nobody; absent in old documents. */
+		empty?: number;
 		error: string;
 		polledAt: Date | null;
 		rttMs: number | null;

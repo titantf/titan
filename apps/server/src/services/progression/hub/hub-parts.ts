@@ -124,6 +124,7 @@ export const questCard = (
 	],
 	tier: null,
 	timeLimitSeconds: null,
+	wantId: q.questId,
 	...over,
 });
 

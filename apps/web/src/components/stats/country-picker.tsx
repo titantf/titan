@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 
 import { Num } from "@/components/core/num";
+import { filterChipClass } from "@/components/site/filter-chip";
 import { formatNumber } from "@/lib/format";
 
 import { boardHref, type CountryOption, filterCountries } from "./board-scope";
@@ -134,7 +135,6 @@ export function CountryPicker({
 				<>
 					{selected ? (
 						<>
-							<CheckIcon aria-hidden className="size-3.5" />
 							<span aria-hidden>{flagEmoji(selected)}</span>
 							<span className="min-w-0 truncate">
 								{current?.name ?? selected}
@@ -157,11 +157,10 @@ export function CountryPicker({
 			title="Country"
 			trigger={
 				<button
-					className={cn(
-						"inline-flex h-9 w-full items-center gap-1.5 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto",
-						selected
-							? "bg-brand font-semibold text-brand-foreground"
-							: "bg-tint text-foreground hover:bg-tint-strong"
+					className={filterChipClass(
+						selected !== null,
+						"default",
+						"w-full sm:w-auto"
 					)}
 					type="button"
 				/>

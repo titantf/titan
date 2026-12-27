@@ -133,12 +133,14 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 
 public Action Command_Offer(int client, int args)
 {
+	if (client < 1)
+	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
 	char text[MESSAGE];
 	GetCmdArgString(text, sizeof(text));
-	if (client > 0)
-	{
-		SendOffer(client, text);
-	}
+	SendOffer(client, text);
 	return Plugin_Handled;
 }
 
@@ -146,6 +148,7 @@ public Action Command_Again(int client, int args)
 {
 	if (client < 1)
 	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (g_sLast[client][0] == '\0')
@@ -163,6 +166,7 @@ public Action Command_Last(int client, int args)
 {
 	if (client < 1)
 	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (g_sLast[client][0] == '\0')
@@ -178,6 +182,7 @@ public Action Command_Toggle(int client, int args)
 {
 	if (client < 1)
 	{
+		ReplyToCommand(client, "%sThis command is for players in the game.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	g_bHidden[client] = !g_bHidden[client];
@@ -236,8 +241,13 @@ void SendOffer(int client, const char[] offer)
 	strcopy(text, sizeof(text), offer);
 	StripQuotes(text);
 	TrimString(text);
-	if (text[0] == '\0' || !IsClientInGame(client))
+	if (!IsClientInGame(client))
 	{
+		return;
+	}
+	if (text[0] == '\0')
+	{
+		SayPhrase(client, "TradeUsage");
 		return;
 	}
 	if (g_bHidden[client])

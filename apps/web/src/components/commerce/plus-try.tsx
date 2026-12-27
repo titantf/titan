@@ -59,6 +59,7 @@ import {
 	WEBSITE_START,
 	type WebsiteLook,
 } from "./plus-website";
+import "@/tf2-scene.css";
 
 // Lost trails bring three.js and their list of effects: loaded when picked.
 const LostStage = dynamic(

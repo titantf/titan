@@ -16,6 +16,8 @@
 //   banned address is refused at connect, also while the API is down (#673);
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction),
 //   with `action` set for mutes, gags, silences, kicks and `sm_warn` (#1164);
+// - mutes, gags and silences last their minutes, through a reconnect and a map
+//   change; those by staff count on every server (`admin.comms`, comms.sp);
 // - strikes (`sm_strike`, "Give a strike" in the admin menu) become
 //   `admin.strike`; the website counts them and bans at the limit (#221);
 // - `!calladmin` / `!call`: a player calls staff, on Discord through
@@ -54,10 +56,12 @@
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/common/motd>
+#include <titan/common/utf8>
 #include <titan/rtd_idle>
 
 #undef REQUIRE_PLUGIN
 #include <adminmenu>
+#include <basecomm>
 #include <sourcebanspp>
 #include <titan/afk>
 #include <titan/idle_farm>
@@ -71,12 +75,14 @@
 #include "titan-admin/bans.sp"
 #include "titan-admin/ipbans.sp"
 #include "titan-admin/anticheat.sp"
+#include "titan-admin/comms.sp"
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
 #include "titan-admin/warn.sp"
 #include "titan-admin/strike.sp"
 #include "titan-admin/call.sp"
+#include "titan-admin/call_send.sp"
 #include "titan-admin/testmenu.sp"
 #include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
@@ -110,6 +116,7 @@ public void OnPluginStart()
 	Roles_Init();
 	IpBans_Init();
 	Anticheat_Init();
+	Comms_Init();
 	Plus_Init();
 	AdminCommands_Init();
 	Warn_Init();
@@ -131,6 +138,7 @@ public void OnAllPluginsLoaded()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bSbpp = LibraryExists(SBPP_LIBRARY);
 	g_bIdle = LibraryExists(IDLE_LIBRARY);
+	g_bBaseComm = LibraryExists(BASECOMM_LIBRARY);
 	Strike_FindAdminMenu();
 	// Late load: players already in game get their roles and ban check now.
 	for (int client = 1; client <= MaxClients; client++)
@@ -143,6 +151,7 @@ public void OnAllPluginsLoaded()
 			ShadowBan_Read(client);
 		}
 	}
+	Comms_SyncAll();
 }
 
 public void OnConfigsExecuted()
@@ -165,6 +174,11 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bIdle = true;
 	}
+	else if (StrEqual(name, BASECOMM_LIBRARY))
+	{
+		g_bBaseComm = true;
+		Comms_SyncAll();
+	}
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -182,6 +196,10 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bIdle = false;
 	}
+	else if (StrEqual(name, BASECOMM_LIBRARY))
+	{
+		g_bBaseComm = false;
+	}
 	else if (StrEqual(name, ADMINMENU_LIBRARY))
 	{
 		Strike_AdminMenuGone();
@@ -196,6 +214,7 @@ public void OnClientConnected(int client)
 	Strike_Reset(client);
 	ShadowBan_Reset(client);
 	StaffCall_Reset(client);
+	Comms_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -206,11 +225,13 @@ public void OnClientDisconnect(int client)
 	Strike_Reset(client);
 	ShadowBan_Reset(client);
 	StaffCall_Reset(client);
+	Comms_OnClientDisconnect(client);
 }
 
 public void OnClientPutInServer(int client)
 {
 	ShadowBan_OnClientPutInServer(client);
+	Comms_Sync(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -232,6 +253,7 @@ public void OnClientPostAdminCheck(int client)
 		LogError("banCheckSkipped: titan-api is not loaded, %L joined without a ban check", client);
 	}
 	IpBans_Check(client);
+	Comms_Sync(client);
 }
 
 public Action OnClientPreAdminCheck(int client)
@@ -264,6 +286,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Roles_OnPlayerLoaded(client);
 	ShadowBan_Read(client);
+	Comms_Sync(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -279,5 +302,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	else if (StrEqual(section, SHADOWBAN_SECTION))
 	{
 		ShadowBan_Read(client);
+	}
+	else if (StrEqual(section, COMMS_SECTION))
+	{
+		Comms_Sync(client);
 	}
 }

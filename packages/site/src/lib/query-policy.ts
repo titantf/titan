@@ -108,10 +108,41 @@ export interface PolledQuery<TData> {
 	queryKey: QueryKey;
 	state: {
 		data: TData | undefined;
+		/** How many answers, and how many errors, it has had in all. */
+		dataUpdateCount?: number;
 		error: unknown;
+		errorUpdateCount?: number;
 		fetchFailureCount: number;
 		status: string;
 	};
+}
+
+/** Per query: the errors it had before the ones in a row it has now. */
+const errorsBefore = new WeakMap<object, { answers: number; errors: number }>();
+
+/**
+ * Failures in a row, over all questions since the last answer. TanStack's
+ * `fetchFailureCount` starts again at 0 with every question, so with
+ * `retry: false` it never gets past 1 and the poll would stay at twice its
+ * interval through a whole outage.
+ */
+function failuresInARow(query: PolledQuery<unknown>): number {
+	const {
+		dataUpdateCount: answers = 0,
+		errorUpdateCount: errors = 0,
+		fetchFailureCount,
+		status,
+	} = query.state;
+	if (status !== "error") {
+		return fetchFailureCount;
+	}
+	let before = errorsBefore.get(query);
+	// An answer came in between, or the query was reset: count anew.
+	if (!before || before.answers !== answers || before.errors >= errors) {
+		before = { answers, errors: errors - 1 };
+		errorsBefore.set(query, before);
+	}
+	return Math.max(fetchFailureCount, errors - before.errors);
 }
 
 /**
@@ -126,16 +157,25 @@ export interface PolledQuery<TData> {
  * live layer refetches these queries when the stream drops, so the new
  * interval applies at once (`lib/live/cache-sync.ts`). Low performance mode
  * asks less often ({@link calmer}); with `paced`, `base` does that itself, for
- * a poll that must not be late for the end of a countdown.
+ * a poll that must not be late for the end of a countdown. Titan Desktop
+ * rests its polls while nobody can see it; with `unseen` the query is still
+ * asked that often, for a place the server gives up when the player goes silent.
+ * A long outage does not make such a poll slower than `unseen` either.
  */
 export function livePoll<TData>(
 	base: number | false | ((data: TData | undefined) => number | false),
-	{ paced = false }: { paced?: boolean } = {}
+	{
+		paced = false,
+		unseen = false,
+	}: { paced?: boolean; unseen?: number | false } = {}
 ) {
 	return (query: PolledQuery<TData>): number | false => {
 		const interval = typeof base === "function" ? base(query.state.data) : base;
-		if (interval === false || pollsRest()) {
+		if (interval === false) {
 			return false;
+		}
+		if (pollsRest()) {
+			return pollInterval(unseen, query.state);
 		}
 		if (liveCoversKey(getLiveState(), query.queryKey)) {
 			return Math.max(
@@ -143,7 +183,17 @@ export function livePoll<TData>(
 				retryAfterOf(query.state.error) ?? 0
 			);
 		}
-		return pollInterval(paced ? interval : calmer(interval), query.state);
+		const pace = paced ? interval : calmer(interval);
+		const wait = pollInterval(pace, {
+			...query.state,
+			fetchFailureCount: failuresInARow(query),
+		});
+		if (wait === false || unseen === false) {
+			return wait;
+		}
+		// Never sooner than after a single failure, which honours Retry-After.
+		const once = pollInterval(pace, query.state) || 0;
+		return Math.min(wait, Math.max(unseen, once));
 	};
 }
 

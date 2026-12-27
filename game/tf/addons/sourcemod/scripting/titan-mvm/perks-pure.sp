@@ -191,3 +191,15 @@ stock float Perks_PhoenixDamage(int maxHealth, bool big)
 	float share = float(maxHealth) * (big ? 0.08 : 0.6);
 	return share > 250.0 ? share : 250.0;
 }
+
+/** A won wave gives a perk once a run: a team that went back to it (#3012) gets no second one. */
+stock bool Perks_WaveGives(int wave, int given)
+{
+	return wave > 0 && (given & Perks_WithWave(wave, 0)) == 0;
+}
+
+/** `given` with `wave` in it. The waves from 31 on have no bit and give every time. */
+stock int Perks_WithWave(int wave, int given)
+{
+	return wave > 0 && wave < 31 ? given | (1 << wave) : given;
+}

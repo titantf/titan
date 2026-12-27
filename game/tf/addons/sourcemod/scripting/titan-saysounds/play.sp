@@ -63,18 +63,22 @@ bool Play_MayUse(int client, int sound)
 	return !g_cvMustOwn.BoolValue || (Owned_Known(client) && Owned_Has(client, sound));
 }
 
-/** `picked`: they chose it in !sounds, so they get an answer when they do not own it. */
+/** `picked`: they chose it in !sounds, so they always hear why it does not play. */
 void Play_Try(int client, int sound, bool picked = false)
 {
 	if (GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
 		&& BaseComm_IsClientGagged(client))
 	{
+		if (picked)
+		{
+			Titan_PrintToChat(client, "You are gagged, so you can't play say sounds.");
+		}
 		Play_LogRefused(client, sound, "gagged");
 		return;
 	}
 	if (Staff_IsBanned(client))
 	{
-		if (!s_bToldBan[client])
+		if (picked || !s_bToldBan[client])
 		{
 			s_bToldBan[client] = true;
 			Titan_PrintToChat(client, "Staff turned off say sounds for you.");
@@ -94,7 +98,7 @@ void Play_Try(int client, int sound, bool picked = false)
 	int limit = Play_Limit(client);
 	if (limit > 0 && played >= limit)
 	{
-		if (!s_bToldLimit[client])
+		if (picked || !s_bToldLimit[client])
 		{
 			s_bToldLimit[client] = true;
 			Titan_PrintToChat(client, "You played your %d say sounds of this round. You get new ones next round.", limit);
@@ -105,6 +109,10 @@ void Play_Try(int client, int sound, bool picked = false)
 	float now = GetEngineTime();
 	if (now - s_fLast[client] < g_cvGap.FloatValue || now - s_fLastAny < g_cvGapAll.FloatValue)
 	{
+		if (picked)
+		{
+			Titan_PrintToChat(client, "Wait a few seconds before the next say sound.");
+		}
 		Play_LogRefused(client, sound, "too soon");
 		return;
 	}

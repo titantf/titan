@@ -73,7 +73,7 @@ import {
 } from "./steam-openid";
 import { readOpenIdFields } from "./steam-openid-fields";
 import { lateReturn, rememberReturn } from "./steam-return";
-import { createSteamSession, signInHere } from "./steam-session";
+import { createSteamSession, refuseBanned, signInHere } from "./steam-session";
 import {
 	assertTrusted,
 	type Ctx,
@@ -279,6 +279,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			const { user } = found;
 			await options.onSignIn?.({ ...found, steamId, summary });
 			if (stored.codeChallenge) {
+				await refuseBanned(ctx, user.id);
 				return await handOffCode(ctx, {
 					codeChallenge: stored.codeChallenge,
 					steamId,
@@ -296,7 +297,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 
 	/**
 	 * Consume a one-time code and check its PKCE verifier; only then create
-	 * the session (ban checks and session hooks run here).
+	 * the session (session hooks run here, and the ban is checked again).
 	 */
 	const redeemCode = async (
 		ctx: Ctx,

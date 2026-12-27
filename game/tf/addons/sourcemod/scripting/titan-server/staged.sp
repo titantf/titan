@@ -7,10 +7,12 @@
 // map changes when a round ends; on a map whose rounds do not end, after twice
 // that time, with a warning 10, 5 and 1 min before. Nothing waiting: long maps
 // stay. Left alone: Mann vs. Machine (its maps change with the missions) and
-// sandbox maps (a map change removes what players built).
+// sandbox maps (a map change removes what players built). In the minutes of a
+// New Year show the map does not change for an update either (#2770).
 
 #define STAGED_WAIT 10800          // seconds an update may wait before the map changes at a round end
 #define STAGED_CHECK 30.0
+#define STAGED_COUNTDOWN 600       // the first warning before a change without a round end
 #define STAGED_ROUND_DELAY 10.0    // after the round end: time to read who won
 
 static int s_iStagedLoaded = -1;   // file time of this plugin's .smx when it loaded
@@ -81,6 +83,17 @@ public Action Timer_Staged(Handle timer)
 		s_iStagedSince = now;
 	}
 	int waited = now - s_iStagedSince;
+	// No change in a New Year show, and no countdown that would end in one: it starts after the show.
+	if (Staged_ShowPause(now) || (s_iStagedWarned == 0 && Staged_ShowPause(now + STAGED_COUNTDOWN)))
+	{
+		int most = 2 * STAGED_WAIT - STAGED_COUNTDOWN - 1;
+		if (waited > most)
+		{
+			s_iStagedSince = now - most;
+		}
+		s_iStagedWarned = 0;
+		return Plugin_Continue;
+	}
 	StagedStep step = Staged_StepAt(waited, STAGED_WAIT);
 	// Nobody on: plugin-pull and version.sp change the map themselves.
 	if (step == StagedStep_Wait || Server_CountConnectedHumans() == 0 || !Staged_MapAllowed())
@@ -116,7 +129,7 @@ public void Staged_OnRoundWin(Event event, const char[] eventName, bool dontBroa
 	// full_round is 0 between the stages of a multi-stage map.
 	if (s_bStagedChanging || s_iStagedSince == 0 || !event.GetBool("full_round")
 		|| Staged_StepAt(GetTime() - s_iStagedSince, STAGED_WAIT) == StagedStep_Wait
-		|| Server_CountConnectedHumans() == 0 || !Staged_MapAllowed())
+		|| Staged_ShowPause(GetTime()) || Server_CountConnectedHumans() == 0 || !Staged_MapAllowed())
 	{
 		return;
 	}

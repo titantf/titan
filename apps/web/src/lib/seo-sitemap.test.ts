@@ -96,6 +96,15 @@ describe("sitemap sections", () => {
 		]);
 	});
 
+	test("the MvM runs and the seasonal shop come with their section", () => {
+		expect(sectionPaths(["/leaderboards/missions", "/shop"])).toEqual([
+			"/leaderboards/missions",
+			"/leaderboards/missions/runs",
+			"/shop",
+			"/shop/seasonal",
+		]);
+	});
+
 	test("a collection is listed only with its section", () => {
 		const sections = new Set(["/forum", "/maps"]);
 		expect(collectionListed("forum-threads", sections)).toBe(true);
@@ -143,6 +152,9 @@ describe("sitemap sections", () => {
 			"/forum/thread/abc"
 		);
 		expect(COLLECTION_PAGES.votes.path("abc")).toBe("/forum/votes/abc");
+		expect(COLLECTION_PAGES["mvm-missions"].path("mvm_decoy")).toBe(
+			"/leaderboards/missions/mvm_decoy"
+		);
 	});
 });
 

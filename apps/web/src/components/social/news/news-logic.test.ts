@@ -5,6 +5,7 @@ import {
 	displayHost,
 	externalHref,
 	groupNewsRuns,
+	newsLinkProps,
 	showsInFeed,
 	sourceCount,
 	storedPicture,
@@ -56,6 +57,17 @@ describe("groupNewsRuns", () => {
 
 	test("the run length is a setting", () => {
 		expect(shape(["n1", "n2"], 2)).toEqual([["n1", "n2"]]);
+	});
+});
+
+describe("newsLinkProps", () => {
+	test("a link of ours keeps the tab, any other opens a new one", () => {
+		expect(newsLinkProps("https://titan.tf/updates")).toEqual({});
+		expect(newsLinkProps("https://docs.titan.tf/")).toEqual({});
+		expect(newsLinkProps("https://example.com/a")).toEqual({
+			rel: "noopener noreferrer nofollow",
+			target: "_blank",
+		});
 	});
 });
 

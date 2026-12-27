@@ -387,6 +387,24 @@ describe("member card", () => {
 		expect((await memberCardOf(user.steamId)).firstPlayedAt).toBeNull();
 	});
 
+	test("undercover staff have no staff role on it (#1242)", async () => {
+		const user = await player({ role: "admin" });
+		await ProfileModel.collection.insertOne({
+			name: "Quiet",
+			steamId: user.steamId,
+			userId: user._id,
+		});
+		const roleWith = async (fields: Record<string, unknown>) => {
+			await ProfileModel.updateOne({ steamId: user.steamId }, { $set: fields });
+			return (await memberCardOf(user.steamId)).role;
+		};
+		expect(await roleWith({})).toBe("Admin");
+		expect(await roleWith({ "settings.undercover": true })).toBe("Player");
+		expect(
+			await roleWith({ plusUntil: new Date(Date.now() + 86_400_000) })
+		).toBe("Titan+");
+	});
+
 	test("finish by number and zero padding", () => {
 		expect([1, 100, 101, 1000, 1001].map(memberFinish)).toEqual([
 			"gold",

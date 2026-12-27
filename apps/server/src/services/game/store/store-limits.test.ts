@@ -89,4 +89,12 @@ describe("the store limit of an official server", () => {
 		expect(DEFAULT_BUDGETS.official.p2pTransfersCents).toBe(5_000_000);
 		expect(DEFAULT_BUDGETS.community.storeSpentCents).toBe(0);
 	});
+
+	test("gems have their own limit, and staff hear of them earlier (#233)", () => {
+		const { gemsSpent } = DEFAULT_BUDGETS.official;
+		const unusual = BUDGET_UNUSUAL.gemsSpent ?? 0;
+		expect(unusual).toBeGreaterThan(0);
+		expect(unusual).toBeLessThan(gemsSpent * BUDGET_WARN_FRACTION);
+		expect(DEFAULT_BUDGETS.community.gemsSpent).toBe(0);
+	});
 });

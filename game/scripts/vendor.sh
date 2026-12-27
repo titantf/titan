@@ -87,6 +87,12 @@ stage_runtime() { # out-dir: the runtime files exactly as install puts them in <
 	cp -a "$x/metamod/addons/metamod.vdf" "$x/metamod/addons/metamod_x64.vdf" "$out/.defaults/addons/" 2>/dev/null || true
 	[[ "${KEEP_OTHER_GAMES:-0}" == 1 ]] || rm -rf "$out/addons/metamod/bin/linuxsteamrt64"
 	rm -rf "$x"
+	# Files that game/tf has too (tf2.items.txt, common.phrases.txt): setup.sh puts titan's own copy on the server, so
+	# that copy is the right one here. With the archive's, every setup run found a change and stopped the game (#2917).
+	while IFS= read -r -d '' path; do
+		path="${path#"$out"/}"
+		[[ ! -f "$ROOT/game/tf/$path" ]] || cp "$ROOT/game/tf/$path" "$out/$path"
+	done < <(find "$out" -path "$out/.defaults" -prune -o -type f -print0)
 	[[ -z "$(find "$out" ! -type f ! -type d -print -quit)" ]] || die "unexpected link or special file in the runtime"
 }
 

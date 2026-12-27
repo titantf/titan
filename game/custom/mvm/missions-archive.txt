@@ -35,6 +35,7 @@ mvm_bigrock_adv_operation_steeljaw mvm_bigrock 8
 mvm_bigrock_adv_pressure_point mvm_bigrock 6
 mvm_bigrock_adv_retribution mvm_bigrock 5
 mvm_bigrock_adv_skull_scraper mvm_bigrock 6
+mvm_bigrock_adv_the_fall_of_mann_co mvm_bigrock 6
 mvm_bigrock_adv_train_of_pain mvm_bigrock 1
 mvm_bigrock_adv_v1-2 mvm_bigrock 7
 mvm_bigrock_exp_alias_expert1 mvm_bigrock 7
@@ -42,6 +43,7 @@ mvm_bigrock_exp_bigrock_torture mvm_bigrock 8
 mvm_bigrock_exp_cave_crash mvm_bigrock 8
 mvm_bigrock_exp_click_expert1 mvm_bigrock 8
 mvm_bigrock_exp_expert mvm_bigrock 7
+mvm_bigrock_exp_invasion mvm_bigrock 9
 mvm_bigrock_exp_lavarock mvm_bigrock 5
 mvm_bigrock_exp_reveng_ironman mvm_bigrock 3
 mvm_bigrock_exp_robocalypse_expert1 mvm_bigrock 7
@@ -275,6 +277,7 @@ mvm_mannhattan_exp_click_expert1 mvm_mannhattan 6
 mvm_mannhattan_exp_discordant mvm_mannhattan 6
 mvm_mannhattan_exp_heavyweight_heist mvm_mannhattan 6
 mvm_mannhattan_exp_robocalypse_expert1 mvm_mannhattan 7
+mvm_mannhattan_exp_steel_salutation mvm_mannhattan 6
 mvm_mannhattan_exp_wing_expert1 mvm_mannhattan 5
 mvm_mannhattan_int_chaotic mvm_mannhattan 1
 mvm_mannhattan_int_gatebot_madness mvm_mannhattan 1

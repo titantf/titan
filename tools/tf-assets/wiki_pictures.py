@@ -43,7 +43,11 @@ def skin_files(skin, weapon):
 def icon_files(name):
     """The Wiki's names for an item's icon."""
     full = name.removeprefix("Taunt: ")
-    return [f"{kind} {each}.png" for each in dict.fromkeys((full, _bare(name))) for kind in ("Item icon", "Backpack")]
+    names = [full, _bare(name)]
+    if full != name:
+        # a taunt named after something else, such as "Meet the Medic (taunt)"
+        names.append(f"{_bare(name)} (taunt)")
+    return [f"{kind} {each}.png" for each in dict.fromkeys(names) for kind in ("Item icon", "Backpack")]
 
 
 def wanted_skins(skins, weapon_names):

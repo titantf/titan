@@ -126,6 +126,7 @@ public Action Command_Spell(int client, int args)
 {
 	if (!Mvm_IsHuman(client))
 	{
+		ReplyToCommand(client, "[titan-mvm] Players cast their spell in game.");
 		return Plugin_Handled;
 	}
 	if (!Spells_Active())

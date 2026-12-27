@@ -141,7 +141,6 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 									"grid shrink-0 cursor-grab touch-none place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing group-hover/row:text-foreground",
 									size
 								)}
-								data-sheet-nodrag=""
 								onKeyDown={onKeyDown}
 								onPointerDown={start(id)}
 								type="button"

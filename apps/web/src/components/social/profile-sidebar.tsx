@@ -23,6 +23,7 @@ import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
 import { isAway, PresenceDot } from "@/components/core/presence-dot";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/items/item-tile";
+import { JoinLink } from "@/components/servers/join-link";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { donorLevelOf } from "@/components/social/donor-level-chip";
@@ -104,7 +105,7 @@ function JoinButton({ presence, name }: { presence: Presence; name: string }) {
 		<Button
 			nativeButton={false}
 			render={
-				<a
+				<JoinLink
 					aria-label="Join game"
 					href={steamConnectUrl(presence.serverIp)}
 					title={`Connect to ${name}'s ${last}game at ${presence.serverIp}`}
@@ -185,7 +186,10 @@ function StatusCard({ text }: { text: string }) {
 	);
 }
 
-/** The links under the featured items. */
+/**
+ * The links under the featured items. Loaded ahead, the inventory and the
+ * collection were each read in full only for their title (#1459).
+ */
 function ItemLinks({ user }: { user: ProfileView["user"] }) {
 	return (
 		<>
@@ -193,7 +197,12 @@ function ItemLinks({ user }: { user: ProfileView["user"] }) {
 				<Button
 					className="flex-1"
 					nativeButton={false}
-					render={<Link href={`/inventory/${user.steamId}` as Route} />}
+					render={
+						<Link
+							href={`/inventory/${user.steamId}` as Route}
+							prefetch={false}
+						/>
+					}
 					size="sm"
 					variant="outline"
 				>
@@ -202,7 +211,12 @@ function ItemLinks({ user }: { user: ProfileView["user"] }) {
 				<Button
 					className="flex-1"
 					nativeButton={false}
-					render={<Link href={`/collection/${user.steamId}` as Route} />}
+					render={
+						<Link
+							href={`/collection/${user.steamId}` as Route}
+							prefetch={false}
+						/>
+					}
 					size="sm"
 					variant="outline"
 				>

@@ -148,19 +148,16 @@
 }
 
 /* ------------------------------ long lists ----------------------------- */
-/* What is off the screen isn't drawn; the margin keeps a hover frame whole. */
-:root[data-lite] [data-long-list] > * {
+/* What is off the screen isn't drawn; the margin keeps a hover frame whole.
+   Not for item tiles: with hundreds of small ones Chrome lays each out by
+   itself at the first Tab, a second on a weak PC. */
+:root[data-lite] [data-long-list="cards"] > * {
 	content-visibility: auto;
 	overflow-clip-margin: 0.75rem;
-}
-:root[data-lite] [data-long-list="cards"] > * {
 	contain-intrinsic-block-size: auto 16rem;
 }
 /* Auto turns this on after the first paint. A card that was painted and then
    changes to "auto" counts as a layout shift, though it stays where it is. */
 :root[data-lite] [data-long-list="cards"] > :nth-child(-n + 12) {
 	content-visibility: visible;
-}
-:root[data-lite] [data-long-list="tiles"] > * {
-	contain-intrinsic-size: auto 6rem auto 6rem;
 }

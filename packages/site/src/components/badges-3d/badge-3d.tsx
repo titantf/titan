@@ -9,7 +9,7 @@ import { prefersReducedMotion } from "@/lib/a11y";
 import { drawsFast } from "@/lib/watch-speed";
 import { type BadgeKey, badgeModelUrl, badgeNumberText } from "./badge-keys";
 import { type BadgeFace, EMBLEM_BOX } from "./badge-paint";
-import { addLiveBadge, type LiveBadge } from "./badge-runtime";
+import type { LiveBadge } from "./badge-runtime";
 import type { TrophyPlaque } from "./trophy-kit";
 
 /** A rank medal's face, its emblem as SVG markup (see `emblemMarkup`). */
@@ -168,11 +168,13 @@ export function Badge3D({
 			await document.fonts?.load(`800 20px ${family}`).catch(() => null);
 			const drawn = faceLook?.emblem ?? engraved?.emblem;
 			const emblem = drawn ? await svgImage(drawn) : null;
+			// Not in the page's first load; without it the 2D badge stays.
+			const runtime = await import("./badge-runtime").catch(() => null);
 			const rect = box.getBoundingClientRect();
-			if (cancelled || rect.width === 0 || rect.height === 0) {
+			if (!runtime || cancelled || rect.width === 0 || rect.height === 0) {
 				return;
 			}
-			badge = addLiveBadge(canvas, {
+			badge = runtime.addLiveBadge(canvas, {
 				calm,
 				fit,
 				h: devicePx(rect.height),

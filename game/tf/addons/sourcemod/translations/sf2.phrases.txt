@@ -372,7 +372,7 @@
 	"SF2 Help Sprinting And Stamina Description"
 	{
 		"en"	"You have the ability to sprint, which can be\ndone via holding down your special attack key\n(default bind is MOUSE3, you can change this in Options).\nHowever, sprinting does not last forever,\nso it's best to conserve your stamina for\nemergencies only. Jumping also decreases your stamina.\n \nIn addition, sprinting makes more sound\nthan walking or crouching, so sprinting is not\nan option in stealth."
-		"ru"	"У вас есть возможность быстро бежать, которая\nактивируется нажатием кнопки специальной атаки\n(по умолчанию MOUSE3, можно изменить в настройках).\nОднако, нельзя бежать бесконечно, так что\nлучше сохранить силы для особого случая.\nПрыжки так же требуют сил.\n \nК тому же, бег производит больше шума чем ходьба,\nтак что бег не лучшая идея для незаметности."
+		"ru"	"Чтобы бежать, держите кнопку особой атаки\n(по умолчанию MOUSE3, меняется в настройках).\nСилы на бег кончаются, берегите их для опасных\nмоментов. Прыжки тоже отнимают силы.\n \nБег громче ходьбы: крадучись, не бегите."
 		"fi"	"Sinulla on kyky juosta, jota pystyt käyttämään\npitämällä pojassa erikois hyökkäys nappiasi\n(oletuksena näppäin MOUSE3, jota voit vaihtaa asetuksista.\nKuitenkin, juokseminen ei kestä loputtomiin,\njoten on parasta säästää kestävyytesi hätätilanteisiin.\nMyös hyppiminen vähentää kestävyyttäsi\n \nLisäksi, juokseminen tekee enemmän ääntä\nkuin kävely tai kyykistely, joten juokseminen\nei ole vaihtoehto hiippailussa."
 		"chi"	"你可以通过按住特殊攻击键(默认鼠标中键)来冲刺。\n然而，冲刺需要耐力，因此最好在紧急情况下使用。\n跳跃也会消耗耐力。\n \n另外，冲刺比走路和蹲伏要发出更多的声音，\n因此假如你想隐蔽，那就不要冲刺。"
 		"pt"	"Você pode correr ao segurar o botão de ataque especial\n(MOUSE3 por padrão). (Use a bind \"+attack3\" para alterar\na vinculação.) Entretanto, a corrida não é infinita,\nentão é melhor conservar a sua energia para situações\nde emergência. Pular também diminui a sua energia.\n\nAlém disso, correr faz mais barulho do que andar ou\nagachar, então correr não é uma opção furtiva."
@@ -407,11 +407,11 @@
 
 	"SF2 Help Scout Class Info Description"
 	{
-		"en"	"[+] 15%% increase in sprint duration\n[+] Fastest base sprint speed\n[-] Low health, most affected by screen wobbling"
-		"ru"	"[+] На 15%% увеличена продолжительность бега\n[-] Мало здоровья, наиболее подвержен внушению"
-		"fi"	"[+] 15%% lisäys juoksun kestoon\n[-] Heikko terveys, ottaa eniten vaikustusta näytön keikkumisesta"
-		"chi"	"[+] 增加 15%% 冲刺持续时间\n[-] 低生命值，更容易受到屏幕震动效果"
-		"pt"	"[+] Aumento de 15%% na duração da corrida\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
+		"en"	"[+] 8%% increase in sprint duration\n[+] Fastest base sprint speed\n[-] Low health, most affected by screen wobbling"
+		"ru"	"[+] На 8%% увеличена продолжительность бега\n[-] Мало здоровья, наиболее подвержен внушению"
+		"fi"	"[+] 8%% lisäys juoksun kestoon\n[-] Heikko terveys, ottaa eniten vaikustusta näytön keikkumisesta"
+		"chi"	"[+] 增加 8%% 冲刺持续时间\n[-] 低生命值，更容易受到屏幕震动效果"
+		"pt"	"[+] Aumento de 8%% na duração da corrida\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
 	}
 
 	"SF2 Help Soldier Class Info Menu Title"
@@ -425,11 +425,11 @@
 
 	"SF2 Help Soldier Class Info Description"
 	{
-		"en"	"[+] The Disciplinary Action increases both walking\nand sprinting speed\n[+] 5%% higher static resistance and recovery rate\n[+] Market Gardener crits in midair\n[+] Jumping while walking doesn't cost stamina\n[-] The Half-Zatoichi only restores 5 HP on kill\n[-] Slowest sprint speed along with Heavy and Demoman\n[-] The Escape Plan only affects sprinting speed"
-		"ru"	"[+] Дисциплинарное взыскание увеличивает скорость бега и ходьбы\n[-] Полудзатоити восстанавливает только 5 ед. за убийство\n[-] План эвакуации влияет только на скорость бега"
-		"fi"	"[+] Kuritoimenpide lisää kävelyn ja juoksemisen nopeutta\nPuolisokea Samurai antaa vain 5 terveyttä taposta\n[-] Pakosuunnitelma vaikuttaa vain ja ainostaan juoksu nopeuteen"
-		"chi"	"[+] 指挥官的军鞭同时增加走路和冲刺速度\n[-] 座头市之刀击杀后只恢复5HP\n[-] 逃生计划镐只影响冲刺速度"
-    "pt"	"[+] A Ação Disciplinar aumenta a velocidade de andar e de correr\n[-] A Quase-Zatoichi restaura apenas 5 de vida ao matar\n[-] O Plano de Fuga afeta somente a velocidade de correr"
+		"en"	"[+] The Disciplinary Action increases both walking\nand sprinting speed\n[+] 5%% higher static resistance and recovery rate\n[+] Market Gardener crits in midair\n[+] Jumping while walking doesn't cost stamina\n[-] The Half-Zatoichi only restores 5 HP on kill\n[-] Slowest sprint speed along with Heavy and Demoman"
+		"ru"	"[+] Дисциплинарное взыскание увеличивает скорость бега и ходьбы\n[-] Полудзатоити восстанавливает только 5 ед. за убийство"
+		"fi"	"[+] Kuritoimenpide lisää kävelyn ja juoksemisen nopeutta\nPuolisokea Samurai antaa vain 5 terveyttä taposta"
+		"chi"	"[+] 指挥官的军鞭同时增加走路和冲刺速度\n[-] 座头市之刀击杀后只恢复5HP"
+    "pt"	"[+] A Ação Disciplinar aumenta a velocidade de andar e de correr\n[-] A Quase-Zatoichi restaura apenas 5 de vida ao matar"
 	}
 
 	"SF2 Help Sniper Class Info Menu Title"
@@ -443,11 +443,11 @@
 
 	"SF2 Help Sniper Class Info Description"
 	{
-		"en"	"[+] Blink rate increased by 45%%\n[-] Low health, most affected by screen wobbling"
-		"ru"	"[+] Моргает на 45%% реже\n[-] Мало здоровья, наиболее подвержен внушению"
-		"fi"	"[+] Räpäyttelya lisätty 40%%\n[-] Vähemmän terveyttä ja eniten vaikutusta näytön keikkumisesta"
-		"chi"	"[+] 眨眼频率增益 45%%\n[-] 低生命值，更容易受到屏幕震动效果"
-		"pt"	"[+] Aumento da taxa de piscada em 45%%\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
+		"en"	"[+] Blinks half as often\n[-] Low health, most affected by screen wobbling"
+		"ru"	"[+] Моргает в два раза реже\n[-] Мало здоровья, наиболее подвержен внушению"
+		"fi"	"[+] Räpyttelee puolet harvemmin\n[-] Vähemmän terveyttä ja eniten vaikutusta näytön keikkumisesta"
+		"chi"	"[+] 眨眼频率减半\n[-] 低生命值，更容易受到屏幕震动效果"
+		"pt"	"[+] Pisca com metade da frequência\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
 	}
 
 	"SF2 Help Demoman Class Info Menu Title"
@@ -462,10 +462,10 @@
 	"SF2 Help Demoman Class Info Description"
 	{
 		"en"	"[+] 66%% increase in scare sprint duration\n[-] Slowest base sprint speed along with Soldier and Heavy\n[-] The Half-Zatoichi only restores 5 HP on kill"
-		"ru"	"[+] На 66%% увеличена продолжительность бега при испуге\n[-] Полудзатоити восстанавливает только 20 ед. за убийство"
-		"fi"	"[+] 66%% lisäys pelottamisen juoksunopeuteen\n[-] Puolisokea Samurai palauttaa vain 20 terveyttä taposta"
-		"chi"	"[+] 惊吓状态下增加 66%% 冲刺持续时间\n[-] 座头市之刀击杀后只恢复20HP"
-		"pt"	"[+] Aumento de 66%% na duração da corrida quando assustado\n[-] A Quase-Zatoichi restaura apenas 20 de vida ao matar"
+		"ru"	"[+] На 66%% увеличена продолжительность бега при испуге\n[-] Полудзатоити восстанавливает только 5 ед. за убийство"
+		"fi"	"[+] 66%% lisäys pelottamisen juoksunopeuteen\n[-] Puolisokea Samurai palauttaa vain 5 terveyttä taposta"
+		"chi"	"[+] 惊吓状态下增加 66%% 冲刺持续时间\n[-] 座头市之刀击杀后只恢复5HP"
+		"pt"	"[+] Aumento de 66%% na duração da corrida quando assustado\n[-] A Quase-Zatoichi restaura apenas 5 de vida ao matar"
 	}
 
 	"SF2 Help Heavy Class Info Menu Title"
@@ -515,11 +515,11 @@
 
 	"SF2 Help Pyro Class Info Description"
 	{
-		"en"	"[+] Fireproof, duh!\n[-] The Powerjack only restores 20 HP on kill, and\nmelee damage taken increased to 33%%"
-		"ru"	"[+] Огнеупорный, хех!\n[-] Разъединитель восстанавливает только 20 ед. за убийство, и\nполучаемый при ближнем бое урон увеличен на 33%%"
-		"fi"	"[+] Tulenkestävä, duh!\n[-] Tunkki palauttaa vain 20 terveyttä taposta\nlähitaistelu vahingon ottoa lisätty 33%%"
-		"chi"	"[+] 防火！哇！\n[-] 强力千斤顶击杀只恢复20HP，受到的近战伤害增加33%%"
-		"pt"	"[+] Imune a fogo (ah, vá?)\n[-] A Ligação Direta restaura apenas 20 de vida e\no dano sofrido de armas corpo a corpo é 33%% maior"
+		"en"	"[+] Fireproof, duh!\n[-] The Powerjack only restores 12 HP on kill, and\ndamage taken increased by 20%%"
+		"ru"	"[+] Огнеупорный, хех!\n[-] Разъединитель восстанавливает только 12 ед. за убийство, и\nполучаемый урон увеличен на 20%%"
+		"fi"	"[+] Tulenkestävä, duh!\n[-] Tunkki palauttaa vain 12 terveyttä taposta\nvahingon ottoa lisätty 20%%"
+		"chi"	"[+] 防火！哇！\n[-] 强力千斤顶击杀只恢复12HP，受到的伤害增加20%%"
+		"pt"	"[+] Imune a fogo (ah, vá?)\n[-] A Ligação Direta restaura apenas 12 de vida e\no dano sofrido é 20%% maior"
 	}
 
 	"SF2 Help Spy Class Info Menu Title"
@@ -551,11 +551,11 @@
 
 	"SF2 Help Engineer Class Info Description"
 	{
-		"en"	"[+] 75%% increase in Flashlight battery life\n[+] 60%% decrease in Flashlight recharge rate\n[-] Low health, most affected by screen wobbling"
-		"ru"	"[+] Увеличение батареи фонарика на 75%%\n[+] На 60%% снижена скорость перезарядки фонарика\n[-] Низкое здоровье, наиболее подвержен внушению"
-		"fi"	"[+] 75%% lisäys taskulampun patterin elämään\n[-] Vähemmän terveyttä ja eniten vaikutusta näytön keikkumisesta"
-		"chi"	"[+] 增加 75%% 手电筒电池容量\n[+] 增益 60%% 手电筒充能速率\n[-] 低生命值，最容易受到屏幕震动效果"
-		"pt"	"[+] Aumento de 75%% da duração bateria da lanterna\n[+] Aumento de 60%% da taxa de recarga da lanterna\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
+		"en"	"[+] 50%% increase in Flashlight battery life\n[+] 20%% decrease in Flashlight recharge time\n[-] Low health, most affected by screen wobbling"
+		"ru"	"[+] Увеличение батареи фонарика на 50%%\n[+] На 20%% сокращено время перезарядки фонарика\n[-] Низкое здоровье, наиболее подвержен внушению"
+		"fi"	"[+] 50%% lisäys taskulampun patterin elämään\n[-] Vähemmän terveyttä ja eniten vaikutusta näytön keikkumisesta"
+		"chi"	"[+] 增加 50%% 手电筒电池容量\n[+] 减少 20%% 手电筒充能时间\n[-] 低生命值，最容易受到屏幕震动效果"
+		"pt"	"[+] Aumento de 50%% da duração bateria da lanterna\n[+] Redução de 20%% no tempo de recarga da lanterna\n[-] Menos vida (afetado principalmente pelo balanço da tela)"
 	}
 
 	"SF2 Settings Menu Title"
@@ -789,14 +789,14 @@
 	
 	"SF2 AFK On"
 	{
-		"en"	"{royalblue}Disabled going to RED naturally."
+		"en"	"{royalblue}You will no longer be picked for RED."
 		"fi"	"{royalblue}Poistettiin pääsy RED:iin normaalisti."
 		"pt"	"{royalblue}Ida natural à RED desativada."
 	}
 
 	"SF2 AFK Off"
 	{
-		"en"	"{royalblue}Enabled going to RED naturally."
+		"en"	"{royalblue}You can be picked for RED again."
 		"fi"	"{royalblue}Otettiin käyttöön pääsy RED:iin normaalisti."
 		"pt"	"{royalblue}Ida natural à RED ativada."
 	}
@@ -846,7 +846,7 @@
 
 	"SF2 Enabled Proxy"
 	{
-		"en"	"{lightblue}You are now opt'd in to be chosen as a Proxy."
+		"en"	"{lightblue}You have opted in to be chosen as a Proxy."
 		"ru"	"{lightblue}Теперь вы можете быть выбраны в качестве помощника."
 		"fi"	"{lightblue}Olet nyt valittavissa avustajaksi."
 		"chi"	"{lightblue}你现在有随机可能被选为小弟。"
@@ -1054,7 +1054,7 @@
 		"ru"	"Должен ли {1} телепортироваться к Красным?"
 		"fi"	"Pitäisikö {1} pystyä teleporttaamaan RED:in lähelle?"
 		"chi"	"应该让 {1} 能够传送到红队附近吗？"
-		"pt"	"{1] deve poder teletransportar-se próximo à RED?"
+		"pt"	"{1} deve poder teletransportar-se próximo à RED?"
 	}
 
 	"SF2 Admin Menu Override Boss"
@@ -1361,11 +1361,11 @@
 
 	"SF2 Set Group Name Menu Description"
 	{
-		"en"	"You can set a custom name for your group to make\nit uniquely identifiable from others. You can set\nyour current group's name by typing the following\nin chat:\n \n /slgroupname <name>\n \nThe maximum name length is 64 characters."
-		"ru"	"Вы можете задать произвольное имя для вашей группы\nчто-бы отличить её от других групп. Задать название\nвашей текущей группы можно, набрав в чате:\n \n /slgroupname <название>\n \nМаксимальная длинна названия ограничена 64 символами."
-		"fi"	"Voit antaa tekemällesi ryhmälle mukautetun nimen\nselvästi tunnistettavissa muista. Voit antaa\nnykyisen ryhmäsi nimen kirjoittamalla seuraavasti\nchattiin:\n \n /slgroupname <name>\n \nMaksimi nimen pituus on 64 merkkiä."
-		"chi"	"你可以给你的组设置独特的名称。\n你可以把你要设置的组名在聊天区这样键入：\n \n /slgroupname <名字>\n \n名称不能超过64个字符。"
-		"pt"	"Você pode definir um nome personalizado para o\nseu grupo para torná-lo único. Você pode alterar o\nnome do seu grupo atual\nao digitar o seguinte na ja-\nnela de conversa:\n\n/slgroupname <nome>\n\nAté 64 caracteres podem ser usados no nome."
+		"en"	"Only admins can set a custom name for their group,\nby typing the following in chat:\n \n /slgroupname <name>\n \nThe maximum name length is 64 characters."
+		"ru"	"Только администраторы могут задать название\nсвоей группы, набрав в чате:\n \n /slgroupname <название>\n \nМаксимальная длинна названия ограничена 64 символами."
+		"fi"	"Vain ylläpitäjät voivat antaa ryhmälleen nimen\nkirjoittamalla seuraavasti chattiin:\n \n /slgroupname <name>\n \nMaksimi nimen pituus on 64 merkkiä."
+		"chi"	"只有管理员可以给自己的组设置名称，\n在聊天区这样键入：\n \n /slgroupname <名字>\n \n名称不能超过64个字符。"
+		"pt"	"Apenas administradores podem definir um nome para\no seu grupo, ao digitar o seguinte na janela de\nconversa:\n\n/slgroupname <nome>\n\nAté 64 caracteres podem ser usados no nome."
 	}
 
 	"SF2 Invalid Group Name"
@@ -1600,7 +1600,7 @@
 	{
 		"#format"	"{1:d},{2:d}"
 		"en"	"Creating a group allows you to play together with\nfriends! However, you can only invite {1} player(s)\ninto your group. And for queuing, the entire group's\nqueue points will be set to yours,\nwhich is {2}. However, your personal queue points\nWILL BE RESET TO 0!\n \nCreate new group?"
-		"ru"	"Создав группу, можно играть вместе с друзьями!\nОднако, Вы можете пригласить только {1} игроков\nв вашу группу. И об очках очереди для группы, они\nбудут установлены равными вашим ({2}).\nНо при этом, ваши персональные очки БУДУТ СБРОШЕНЫ на 0!\n \nСоздать новую группу?"
+		"ru"	"Играйте вместе с друзьями! В группу можно\nпригласить игроков: {1}. Очки очереди группы\nстанут равны вашим ({2}), а ваши личные\nочки СБРОСЯТСЯ НА 0!\n \nСоздать новую группу?"
 		"fi"	"Ryhmän luominen antaa sinun pelaata kavereidesi\nkanssa! Mutta, voit ainoastaan kutsua {1} pelaajaa\nryhmääsi. Ja kun jonotatte, koko ryhmän jonotuspisteet\nasetetaan pisteidesi mukaisesti,\njotka ovat {2}. Mutta, henkilökohtaiset jonopisteesi\nTYHJÄTÄÄN TAKAISIN 0!\n \n Luo uusi ryhmä?"
 		"chi"	"创建组可以让你和你的朋友一起玩！\n然而你只可以邀请 {1} 玩家进入你的组。\n关于队列，整个组的队列点数都被设为你的，即是{2}。\n但是，你的个人队列点数会被重置为0！\n \n创建新的组吗？"
 		"pt"	"Um grupo permite que você jogue junto com os seus\namigos! Entretanto, só é possível convidar {1} joga-\ndor(es) ao seu grupo. Na fila de espera, os pontos\nde todo o grupo será definido para os\nseus, que são {2}. Todavia, os seus pontos de espera\npessoais serão zerados!\n\nCriar novo grupo?"
@@ -1743,7 +1743,7 @@
 	"SF2 Proxy Ask Menu Description"
 	{
 		"en"	"As a Proxy, your goal is to kill the RED team. You\nwill be teleported near a RED player's position\nonce you accept. In addition, Proxies are able to\nsee the RED team outlines through walls, so you can\nlaunch surprise attacks if need be. However, your\nlife is dependent on your Control meter, therefore\nit will not last forever.\n \nDo you accept?"
-		"ru"	"Цель помощника, убить игроков команды Красных. Вы\nбудете телепортированы к игроку команды Красных\nкак только согласитесь. В дополнение, помощники могут\nвидеть игроков Красных через стены, так что вы можете,\nпри желании, устроить им сюрприз. Однако, время зависит\nуровня от контроля вас боссом, который не бесконечен.\n \nВы согласны?"
+		"ru"	"Ваша цель: убить Красных. Вы появитесь рядом\nс одним из них и будете видеть их сквозь стены.\nКогда контроль босса над вами кончится,\nвы умрёте.\n \nВы согласны?"
 		"fi"	"Apulaisena, tehtävänäsi on tappaa RED tiimi. Sinut\nteleportataan lähelle RED pelaajien sijaintia\nkun hyväksyt. Lisäksi, Apulaiset näkevät RED tiimin\nääriviivat seinien läpi, jotta voit tehdä yllätyshyökkäyksiä.\nMutta, elämäsi on riippuvainen ohjausmittaristasi,\neli se ei säily loputtomiin.\n \nHyväksytkö?"
 		"chi"	"作为小弟，你的目标是击杀红队。\n你在同意后会被传送到一个红队玩家附近的位置\n另外，小弟可以透过墙看见红队的轮廓，\n你可以按需来偷袭。但是你的生命值和控制能力挂钩，\n因此你不能一直成为小弟。\n \n你接受吗？"
 		"pt"	"Como um proxy, o seu objetivo é matar a equipe RED.\nVocê será teletransportado próximo de um jogador\nda equipe RED assim que aceitar. Em adição, proxies\npodem ver as silhuetas da equipe RED através das\nparedes, então você pode atacá-los de surpresa. En-\ntretanto, a sua vida depende do seu medidor de con-\ntrole, que não durará para sempre.\n\nDeseja aceitar?"
@@ -1765,16 +1765,6 @@
 		"fi"	"Anteeksi, mutta tällä hetkellä pelissä on liian monta Avustajaa."
 		"chi"	"抱歉，现在游戏中太多小弟了。"
 		"pt"	"Erro: há muitos proxies na rodada atual."
-	}
-
-	"SF2 Proxy Force Message"
-	{
-		"#format"	"{1:d}"
-		"en"	"You've been chosen to be a Proxy!\nYou will be teleported to the RED area in {1} second(s)."
-		"ru"	"Вас выбрали помощником!\nВы будете телепортированы к Красным через {1} сек."
-		"fi"	"Sinut on valittu olemaan Avustaja!\nSinut teleportataan RED tiimin alueelle {1} sekunnin päästä."
-		"chi"	"你被选为了小弟！\n你将在 {1} 秒后传送到红队区域。"
-		"pt"	"Você foi selecionado para ser um\nproxy! Você será teletransportado à área da RED em {1} segundo(s)."
 	}
 
 	"SF2 Boss Pack Menu Title"

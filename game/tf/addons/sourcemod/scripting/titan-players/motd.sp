@@ -85,7 +85,7 @@ static bool Motd_IsSitePath(const char[] path)
 	}
 	for (int i = 0; i < len; i++)
 	{
-		if (!IsCharAlpha(path[i]) && !IsCharNumeric(path[i]) && FindCharInString("/_-.?=&%", path[i]) == -1)
+		if (!IsCharAlpha(path[i]) && !IsCharNumeric(path[i]) && FindCharInString("/_-.?=&%#+", path[i]) == -1)
 		{
 			return false;
 		}

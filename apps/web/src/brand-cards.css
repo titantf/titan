@@ -81,11 +81,13 @@
 	 * width, drifting one way over 40 seconds and back, nudged by the
 	 * tilt. It is printed in its own shape, never blended over other print: a
 	 * blend mode on a moving layer inside a tilted card is dropped by Chrome,
-	 * which painted the foil flat over the words.
+	 * which painted the foil flat over the words. In steps, four a second:
+	 * a moving part of an SVG makes the browser lay the page out again on
+	 * every frame.
 	 */
 	.bc-drift {
 		transform: translateX(calc(-1900px - var(--mx) * 400px));
-		animation: bc-drift 40s ease-in-out infinite alternate;
+		animation: bc-drift 40s steps(160) infinite alternate;
 	}
 	@keyframes bc-drift {
 		from {

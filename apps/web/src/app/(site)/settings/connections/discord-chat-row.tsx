@@ -52,6 +52,7 @@ export function DiscordChatRow({
 			description={t(
 				"On messages you write in our Discord chat channel, in game and on the website. When off, or with a private profile, they show your Discord name and username."
 			)}
+			id="setting-discord-chat"
 			inline
 			label={
 				<label htmlFor={switchId}>

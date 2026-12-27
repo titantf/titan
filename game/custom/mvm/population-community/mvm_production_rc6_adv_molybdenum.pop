@@ -684,7 +684,7 @@ WaveSchedule
 			Item "The Medicine Manpurse"
 			ItemAttributes
 			{
-				ItemName	"upgradeable tf_weapon_syringegun_medic"
+				ItemName	"tf_weapon_syringegun_medic"
 				"damage bonus"	1.4
 				"clip size bonus"	10
 				"faster reload rate"	0.1

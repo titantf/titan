@@ -22,8 +22,8 @@
 #define PANEL_MODE_ROTATE 0
 #define PANEL_MODE_ALL    1
 
-#define PANEL_STUCK       "If you are unable to join RED (stuck),\ntype !red in chat.\n \n"
-#define PANEL_STUCK_SHORT "Stuck? Type !red in chat.\n \n"
+#define PANEL_STUCK       "If you are unable to join RED (stuck),\ntype !stuck in chat.\n \n"
+#define PANEL_STUCK_SHORT "Stuck? Type !stuck in chat.\n \n"
 
 /** Something that is drawn whole: a contract, one challenge, the spectators. */
 enum struct PanelBlock

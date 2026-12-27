@@ -14,9 +14,11 @@ import {
 	EMOTE_WAITING,
 	EmoteFavouriteModel,
 	EmoteModel,
+	type mongoose,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logStaffAction } from "../admin/logs";
 import { type ChatAuthor, loadAuthors } from "./authors";
 import { ObjectId } from "./db";
 import { ChatError, isDuplicateKeyError } from "./errors";
@@ -29,6 +31,8 @@ import {
 
 /** The signed-in user acting on chat resources. */
 export interface ChatActor {
+	/** Display name, for the staff log (routes set it; tests may leave it out). */
+	name?: string | null;
 	plusUntil?: Date | null;
 	role?: string | null;
 	steamId: string;
@@ -280,10 +284,40 @@ export async function createEmote(
 	}
 }
 
+interface DeletedEmote {
+	createdAt: Date;
+	creatorId?: ObjectId;
+	image: string;
+	name: string;
+	status?: string;
+	steamId: string;
+}
+
+/** The staff log row of an emote staff deleted; none for their own. */
+async function logStaffDelete(
+	actor: ChatActor,
+	emote: DeletedEmote,
+	session: mongoose.ClientSession
+): Promise<void> {
+	// An imported emote has no creator when its SteamID has no account here.
+	const own = emote.creatorId
+		? String(emote.creatorId) === actor.userId
+		: emote.steamId === actor.steamId;
+	if (own) {
+		return;
+	}
+	await logStaffAction(
+		{ id: actor.userId, name: actor.name || "Staff", steamId: actor.steamId },
+		`deleted the emote :${emote.name}: (${emote.image}) of ${emote.steamId}`,
+		{ session }
+	);
+}
+
 /**
  * Delete an emote. Creators may delete within 1 hour of creation (legacy
  * delete_emote.php) or while it waits for approval; moderators may always
- * delete. Favourites are removed too.
+ * delete, and someone else's leaves a row in the staff log. Favourites are
+ * removed too.
  */
 export async function deleteEmote(
 	actor: ChatActor,
@@ -294,9 +328,9 @@ export async function deleteEmote(
 	const now = options.now ?? new Date();
 	await withTransaction(async (session) => {
 		const emote = await EmoteModel.findById(id)
-			.select("creatorId createdAt status")
+			.select("creatorId createdAt image name status steamId")
 			.session(session)
-			.lean<{ createdAt: Date; creatorId?: ObjectId; status?: string }>();
+			.lean<DeletedEmote>();
 		if (!emote) {
 			throw new ChatError(404, "NOT_FOUND", "Emote not found.");
 		}
@@ -335,6 +369,7 @@ export async function deleteEmote(
 			throw new ChatError(404, "NOT_FOUND", "Emote not found.");
 		}
 		await EmoteFavouriteModel.deleteMany({ emoteId: id }, { session });
+		await logStaffDelete(actor, emote, session);
 	});
 }
 

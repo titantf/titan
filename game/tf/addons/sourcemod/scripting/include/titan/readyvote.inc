@@ -82,6 +82,15 @@ stock bool ReadyVote_StopsClock(int defenders, int active, float left)
 	return defenders > 0 && active == 0 && left > 0.0;
 }
 
+/**
+ * A ready player left the team, `ready` are still ready and TF2's clock ends at `clock`, below 0 with none. It is
+ * stopped also when its time is over: with nobody on the server it starts the wave for the next one who joins.
+ */
+stock bool ReadyVote_LeaverStopsClock(int ready, float clock)
+{
+	return ready == 0 && clock > 0.0;
+}
+
 /** The mode after wave `won` was won: a one-wave vote for wave `target` ends there. */
 stock ReadyMode ReadyVote_AfterWin(ReadyMode mode, int won, int target)
 {

@@ -91,10 +91,7 @@ export interface InventoryRow
 	 * be a preset. Single copies only; absent when the item has none.
 	 */
 	titleKey?: string;
-	/**
-	 * Set when a Title Resizer changed the size of this title copy (#1676).
-	 * Single copies only. `titleSizeLine` (./title-size) words it.
-	 */
+	/** Set by a Title Resizer (#1676, `titleSizeLine` in ./title-size). Single copies only. */
 	titleSize?: TitleSizeView | null;
 	/** True until its owner opens this new copy (#226): single copies, sent to them only. */
 	unseen?: boolean;
@@ -117,6 +114,7 @@ export interface InventoryOwner {
 	maxSlots: number;
 	name: string;
 	privateInventory: boolean;
+	privateProfile: boolean;
 	steamId: string;
 }
 

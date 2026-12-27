@@ -42,6 +42,7 @@ const gameServerSchema = new Schema(
 					creditsOutCents: { min: 0, type: Number },
 					creditsSpentCents: { min: 0, type: Number },
 					gemsOut: { min: 0, type: Number },
+					gemsSpent: { min: 0, type: Number },
 					itemsDestroyed: { min: 0, type: Number },
 					itemsOut: { min: 0, type: Number },
 					levelUps: { min: 0, type: Number },

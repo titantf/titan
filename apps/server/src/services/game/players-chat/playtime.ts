@@ -41,6 +41,7 @@ import {
 	mostPlayedClass,
 } from "./active-time";
 import {
+	BATTLE_DAY_FIELDS,
 	type BattleDay,
 	battleSeconds,
 	settleBattleDay,
@@ -203,7 +204,7 @@ async function handlePlaytime(
 			$setOnInsert: { expiresAt: bucketExpiresAt(day), userId: ctx.userId },
 		},
 		{
-			projection: { active: 1, kills: 1 },
+			projection: BATTLE_DAY_FIELDS,
 			returnDocument: "after",
 			session: ctx.session,
 			upsert: true,

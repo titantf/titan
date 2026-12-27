@@ -30,6 +30,8 @@ export const MATCH = {
 	wordStart: 68,
 	everyWord: 60,
 	contains: 50,
+	/** One word in its name, the rest in its other words: "quarry coaltown". */
+	spread: 48,
 	/** The whole name, a letter or two off. */
 	nameTypo: 46,
 	/** One of its words, a letter or two off. */
@@ -97,6 +99,8 @@ export function withinTypos(a: string, b: string, max: number): boolean {
 
 /** A text made ready to compare: a long list is folded once, not per letter typed. */
 interface Folded {
+	/** `one` without its spaces: "Coin flips" and "Coinflip" read the same. */
+	bare: string;
 	/** Without the plural of any word: "contracts" reads "contract". */
 	one: string;
 	squashed: string;
@@ -107,8 +111,10 @@ interface Folded {
 function folded(raw: string): Folded {
 	const text = foldText(raw);
 	const words = text.split(" ");
+	const single = words.map(singular);
 	return {
-		one: words.map(singular).join(" "),
+		bare: single.join(""),
+		one: single.join(" "),
 		squashed: text.replaceAll(" ", ""),
 		text,
 		words,
@@ -133,6 +139,30 @@ function typoMatch(typed: Folded, name: Folded): number {
 	return name.words.length === typed.words.length ? MATCH.nameTypo : MATCH.typo;
 }
 
+/** The whole name with a space too many or too few and a letter off: "batlepass". */
+function spacingTypo({ bare }: Folded, name: Folded): number {
+	const max = typosAllowed(bare.length);
+	return max > 0 &&
+		name.bare[0] === bare[0] &&
+		withinTypos(bare, name.bare, max)
+		? MATCH.nameTypo
+		: 0;
+}
+
+const startsWord = ({ text }: Folded, word: string) =>
+	` ${text}`.includes(` ${word}`);
+
+/** Every typed word starts one of the name or of its other words, at least one of the name. */
+function spreadMatch(typed: Folded, { keywords, name }: FoldedName): number {
+	const words = typed.one.split(" ");
+	const rest = words.filter((word) => !startsWord(name, word));
+	return words.length > 1 &&
+		rest.length < words.length &&
+		rest.every((word) => keywords.some((other) => startsWord(other, word)))
+		? MATCH.spread
+		: 0;
+}
+
 function matchFolded(typed: Folded, name: Folded): number {
 	if (!(typed.text && name.text)) {
 		return 0;
@@ -140,7 +170,7 @@ function matchFolded(typed: Folded, name: Folded): number {
 	if (name.text === typed.text) {
 		return MATCH.exact;
 	}
-	if (name.one === typed.one || name.squashed === typed.squashed) {
+	if (name.bare === typed.bare || name.squashed === typed.squashed) {
 		return MATCH.nearly;
 	}
 	if (name.one.startsWith(`${typed.one} `)) {
@@ -168,7 +198,7 @@ function matchFolded(typed: Folded, name: Folded): number {
 	) {
 		return MATCH.contains;
 	}
-	return typoMatch(typed, name);
+	return typoMatch(typed, name) || spacingTypo(typed, name);
 }
 
 /** A name and its other words, folded once for a list searched many times. */
@@ -182,7 +212,8 @@ export const foldName = (
 	keywords: readonly string[] = []
 ): FoldedName => ({ keywords: keywords.map(folded), name: folded(name) });
 
-function scoreOf(typed: Folded, { keywords, name }: FoldedName): number {
+function scoreOf(typed: Folded, row: FoldedName): number {
+	const { keywords, name } = row;
 	const byName = matchFolded(typed, name);
 	const longer = Math.min(
 		LENGTH_MAX,
@@ -200,7 +231,7 @@ function scoreOf(typed: Folded, { keywords, name }: FoldedName): number {
 			);
 		}
 	}
-	return Math.max(0, best);
+	return best < MATCH.spread ? Math.max(best, spreadMatch(typed, row)) : best;
 }
 
 /**

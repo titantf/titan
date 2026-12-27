@@ -36,6 +36,18 @@
 		"description": "Mark yourself AFK, or back again."
 	},
 	{
+		"alias": "!parties",
+		"category": "Profile, settings and stats",
+		"command": "!party",
+		"description": "Your party: play together, invite players and get a server."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!wants [words]",
+		"description": "Who wants to play what: join in, or find it by name: sm_wants [words]"
+	},
+	{
 		"alias": "!guildinvites",
 		"category": "Profile, settings and stats",
 		"command": "!invites",
@@ -352,6 +364,12 @@
 		"category": "Chat",
 		"command": "!r <message>",
 		"description": "Answer the last player who wrote to you in private: sm_r <message>"
+	},
+	{
+		"alias": "",
+		"category": "Chat",
+		"command": "!pc [message]",
+		"description": "Write to your party, or read its chat: sm_pc [message]"
 	},
 	{
 		"alias": "!bubble, !bubbles, !chatbubble",
@@ -1576,6 +1594,18 @@
 		"category": "Mann vs. Machine",
 		"command": "!missions",
 		"description": "Open the mission menu of this MvM map"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!missioninfo",
+		"description": "Show what the running MvM mission changes, such as weapons, upgrades and banned items"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!missionitems",
+		"description": "Show the extra weapons the running MvM mission has for your class"
 	},
 	{
 		"alias": "",

@@ -1,7 +1,9 @@
 /**
  * The pond's pictures: Team Fortress 2's own models and skies, rendered to
  * WebP (sources in apps/web/ART-CREDITS.md). All of them are decoration: the
- * words beside them say what they are.
+ * words beside them say what they are. Only the water loads at once; the rest
+ * waits for the layout, so it does not hold up the site's styles on a slow
+ * line (#1459).
  */
 import type { FishingCatchId } from "@hype/contracts/fishing-catches";
 import { cn } from "@hype/ui/lib/utils";
@@ -30,6 +32,7 @@ function Picture({
 			decoding="async"
 			draggable={false}
 			height={h}
+			loading="lazy"
 			src={`${ART}/${file}.webp`}
 			width={w}
 		/>

@@ -59,6 +59,7 @@ char g_sSkinLive[MAXPLAYERS + 1][SKIN_VALUE_MAX];
 void SkinApply_Reset(int client)
 {
 	SkinViewers_Reset(client);
+	SkinOffered_Reset(client);
 	SkinProp_Kill(client);
 	g_eSkinMode[client] = SkinMode_None;
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
@@ -162,6 +163,7 @@ void SkinApply_Resolve(int client)
 {
 	char model[SKIN_VALUE_MAX];
 	Skin_Current(client, model, sizeof(model));
+	SkinOffered_OnWear(client, model, Skin_ClassIndex(client));
 	if (StrEqual(model, "Random") && !Skin_PickRandom(Skin_ClassIndex(client), model, sizeof(model)))
 	{
 		model[0] = '\0';

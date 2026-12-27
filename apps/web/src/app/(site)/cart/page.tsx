@@ -8,7 +8,11 @@ export const metadata: Metadata = { ...NOINDEX, title: "Cart" };
 
 export default function CartPage() {
 	return (
-		<RequireSignIn callbackURL="/cart" title="Cart">
+		<RequireSignIn
+			callbackURL="/cart"
+			description="Sign in with Steam to see the items you put in your cart."
+			title="Cart"
+		>
 			<CartView />
 		</RequireSignIn>
 	);

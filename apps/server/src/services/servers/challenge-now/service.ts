@@ -15,15 +15,21 @@ import type {
 	ChallengeState,
 	ChallengeTarget,
 } from "@hype/contracts/challenge-now";
+import {
+	interestedKey,
+	parseInterested,
+} from "@hype/contracts/interested-limits";
 import { targetKey } from "@hype/contracts/law-fit";
+import { PARTY_MAX, PARTY_MISSION_MAX } from "@hype/contracts/party-limits";
 import { ChallengeNowModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { HttpError } from "../../../lib/http";
 import { isFlagEnabled } from "../../core/flags";
+import { tellAfter } from "../interested/fill";
+import { findPlace } from "../interested/places";
 import { missionNow } from "../map-pools/renames";
-import { partyOf } from "../queue/party";
-import { PARTY_MAX, partyMembers } from "./party";
+import { partyPlays, partyToPlay } from "../party/play";
 import {
 	dropCommand,
 	IDLE,
@@ -105,10 +111,26 @@ const targetNow = (target: ChallengeTarget): ChallengeTarget =>
 		? { ...target, mission: missionNow(target.mission) }
 		: target;
 
+/** What they want by it, when it is started by exactly this; and its size. */
+async function wantedBy(
+	target: ChallengeTarget,
+	wants: string | undefined,
+	now: Date
+): Promise<{ key: string | null; size: number }> {
+	const wanted = parseInterested(wants ?? "");
+	const place = wanted && (await findPlace(wanted, now));
+	if (wanted && place?.play && targetKey(place.play) === targetKey(target)) {
+		return { key: interestedKey(wanted), size: place.size };
+	}
+	return target.kind === "mission"
+		? { key: interestedKey(target), size: PARTY_MISSION_MAX }
+		: { key: null, size: PARTY_MAX };
+}
+
 /** "Challenge now": pressed twice for the same place it is one request. */
 export async function startChallenge(
 	player: Challenger,
-	input: Required<ChallengeInput>,
+	input: ChallengeInput,
 	now = new Date()
 ): Promise<ChallengeState> {
 	if (!(await isFlagEnabled("challengeNow"))) {
@@ -128,7 +150,7 @@ export async function startChallenge(
 	}
 	const [world, party] = await Promise.all([
 		loadWorld(now),
-		partyOf(userId, now),
+		partyToPlay(player, now),
 	]);
 	if (!canRun(world, target)) {
 		throw new HttpError(
@@ -137,21 +159,30 @@ export async function startChallenge(
 			"None of our servers that are up can run this."
 		);
 	}
+	const people = party?.members.length ?? 1;
+	const { key, size } = await wantedBy(target, input.wants, now);
+	if (people > size) {
+		throw new HttpError(
+			409,
+			"PARTY_TOO_BIG",
+			`This is for ${size} players and your party has ${people}.`
+		);
+	}
 	if (before) {
 		await leaveChallenge(player);
 	}
-	const members = party ? await partyMembers(party.id, userId) : [];
 	try {
 		await ChallengeNowModel.create({
 			joinedAt: now,
-			party: Math.min(PARTY_MAX, members.length + 1),
+			party: people,
 			partyId: party?.id ?? null,
-			pings: input.pings,
+			pings: input.pings ?? {},
 			seenAt: now,
 			steamId: player.steamId,
 			target,
 			title: input.title,
 			userId,
+			wants: key,
 		});
 	} catch (error) {
 		// A second press at the same moment: that request is the one.
@@ -159,5 +190,7 @@ export async function startChallenge(
 			throw error;
 		}
 	}
+	await partyPlays(party, key, now);
+	await tellAfter(key, now);
 	return await checkChallenge(player, now);
 }

@@ -222,7 +222,8 @@ export const rulesMenu: PlayerMenu = {
 				at < pages.length
 					? [{ id: `${section.id}:${at + 1}`, kind: "page", text: "Next" }]
 					: [],
-			site: SITE,
+			// The game modes are a part of "Game servers" there.
+			site: `${SITE}#${section.id === GAME_MODES ? "game-servers" : section.id}`,
 			text,
 			title: `Rules -> ${section.title}${count}`,
 		};

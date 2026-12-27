@@ -32,11 +32,11 @@ export function LiveReward({
 			{item ? <ItemTile item={item} size={44} /> : null}
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
 				<span className="truncate font-semibold text-sm">{title}</span>
-				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+				<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
 					{item ? (
 						<QualityTag className="shrink-0" quality={item.quality} />
 					) : null}
-					<span className="truncate">for everyone who helps</span>
+					<span>for everyone who helps</span>
 				</span>
 			</div>
 			{points && points > 0 ? (

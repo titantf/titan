@@ -15,6 +15,7 @@ import {
 	soundVolume,
 	subscribeSoundVolume,
 } from "@/lib/audio/item-sound-volume";
+import "@/item-sound.css";
 
 const thumbValue = (next: number | readonly number[], fallback: number) =>
 	typeof next === "number" ? next : (next[0] ?? fallback);

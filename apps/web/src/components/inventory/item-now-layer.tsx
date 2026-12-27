@@ -17,7 +17,11 @@ import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
-import { toastError, useInvalidateInventory } from "./hooks";
+import {
+	toastError,
+	useInvalidateInventory,
+	useInvalidateWithout,
+} from "./hooks";
 import { runAction } from "./item-action";
 import { type ItemWish, takeWish, wishEnded } from "./item-now";
 import { redeemReveal } from "./redeem-reveal";
@@ -86,6 +90,7 @@ export function ItemNowLayer({ wish }: { wish: ItemWish | null }) {
 	const t = useT();
 	const client = useQueryClient();
 	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const { minor } = useFlags();
 	const brand = useBrandReveal();
 	const [shownId, setShownId] = useState<string | null>(null);
@@ -124,7 +129,7 @@ export function ItemNowLayer({ wish }: { wish: ItemWish | null }) {
 			} else {
 				toast.success(outcome.message);
 			}
-			invalidate();
+			itemsGone(outcome.used.id);
 			done();
 		},
 	});

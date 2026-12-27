@@ -13,6 +13,7 @@ import { useMe } from "@/hooks/use-me";
 
 import { daysLeftText } from "./friend-rules";
 import { useBirthdayFriends } from "./use-birthday-friends";
+import "@/birthday-cake.css";
 
 /**
  * The visitor's action on someone's birthday banner: "Send a gift" when the

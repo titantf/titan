@@ -1,9 +1,15 @@
 // bun test apps/server/src/services/stats/cache.test.ts
 // The stale-while-revalidate side of the stats cache (titan#475); its bound
 // is tested in stats.test.ts.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
-import { cached, clearCache, MAX_CACHE_ENTRIES } from "./cache";
+import {
+	CACHE_SWEEP_MS,
+	cached,
+	cacheSize,
+	clearCache,
+	MAX_CACHE_ENTRIES,
+} from "./cache";
 
 /** A load whose answers are released by hand, counting its calls. */
 function gatedLoad() {
@@ -73,6 +79,22 @@ describe("stale cache", () => {
 		await tick();
 		expect(await cached("stale:keep", 60_000, async () => 2, 60_000)).toBe(1);
 		clearCache();
+	});
+
+	test("expired values leave the memory long before it is full", async () => {
+		clearCache();
+		const now = Date.now();
+		try {
+			await cached("old:a", 1000, async () => 1);
+			await cached("old:b", 1000, async () => 1, 10 * CACHE_SWEEP_MS);
+			setSystemTime(new Date(now + 2 * CACHE_SWEEP_MS));
+			await cached("new", 1000, async () => 1);
+			// old:b is still served while a new one loads.
+			expect(cacheSize()).toBe(2);
+		} finally {
+			setSystemTime();
+			clearCache();
+		}
 	});
 
 	test("a value past its stale window is worked out again first", async () => {

@@ -2,21 +2,29 @@ import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, LayersIcon, SwordIcon } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import type {
 	BattlepassProgressView,
 	CampaignSummary,
 } from "@/components/progression/types";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
-import { passProgress, passWhen } from "./campaign-look";
+import { longestWord } from "@/lib/longest-word";
+import {
+	hasStarted,
+	passProgress,
+	passWhen,
+	tiersWithXp,
+} from "./campaign-look";
 import "@/battlepass.css";
 
 /**
  * The top of a campaign pass, a major-update poster: a night stage with the
  * campaign's banner (or its month's spot of the 2026 gradient) on a skewed
  * slab, the name in big painted type, the tier reached on a paper ticket and
- * a strip of the whole pass lit up to it. Signed out, the ticket shows the
- * size of the pass and the strip asks to sign in. Styles: `.bp-hero` in
+ * a strip of the whole pass lit up to it, with the XP to the next tier while
+ * the pass runs and the swords of an old campaign. Signed out, the ticket shows
+ * the size of the pass and the strip asks to sign in. Styles: `.bp-hero` in
  * battlepass-hero.css, `.bpc-*` in battlepass-campaign.css.
  */
 export function CampaignHero({
@@ -38,6 +46,7 @@ export function CampaignHero({
 	const look = { startsAt: campaign.startsAt };
 	const reached = progress ? Math.min(progress.level, maxLevel) : null;
 	const complete = reached !== null && reached >= maxLevel;
+	const earning = !(complete || campaign.ended) && hasStarted(campaign, now);
 	return (
 		<header
 			className={cn("bp-hero bpc-hero", className)}
@@ -107,7 +116,18 @@ export function CampaignHero({
 									</>
 								)}
 							</span>
-							<Swords count={progress.swords} max={progress.maxSwords} />
+							{earning ? (
+								<span className="bp-xp-count">
+									<CurrencyAmount
+										amount={progress.xp}
+										currency="battlepass-xp"
+									/>{" "}
+									/ <Num value={progress.xpPerLevel} /> to tier {reached + 1}
+								</span>
+							) : null}
+							{progress.swords > 0 ? (
+								<Swords count={progress.swords} max={progress.maxSwords} />
+							) : null}
 						</div>
 						<div
 							aria-label="Pass progress"
@@ -118,7 +138,7 @@ export function CampaignHero({
 							role="progressbar"
 							style={
 								{
-									"--bp-xp": `${passProgress(reached, maxLevel)}%`,
+									"--bp-xp": `${passProgress(tiersWithXp(reached, progress), maxLevel)}%`,
 								} as CSSProperties
 							}
 						>
@@ -150,11 +170,6 @@ function ticketStub(reached: number | null, maxLevel: number): string {
 	}
 	return reached >= maxLevel ? "Complete" : `of ${maxLevel}`;
 }
-
-const SPACES = /\s+/;
-/** Letters in the name's longest word, so the title can shrink to fit it whole. */
-const longestWord = (name: string): number =>
-	Math.max(1, ...name.split(SPACES).map((w) => w.length));
 
 /** The swords earned, one pip each. */
 function Swords({ count, max }: { count: number; max: number }) {

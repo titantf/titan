@@ -20,10 +20,10 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ShinyPill } from "@/components/items/shiny-mark";
 import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { formatCredits, formatNumber } from "@/lib/format";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { PriceComparison, WantedProgress } from "./browse/price-words";
 import type { Listing, MarketItem } from "./types";
@@ -102,7 +102,12 @@ export function RowItem({
 			href={href}
 			prefetch={false}
 		>
-			<ItemTile item={item} size={44} tooltip={false} />
+			<ItemTile
+				beside="name and quality"
+				item={item}
+				size={44}
+				tooltip={false}
+			/>
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
 					{item ? (
@@ -241,6 +246,7 @@ export function RowPrice({
 						{price.slice(0, at)}
 						<CreditsIcon className="size-4" />
 						{price.slice(at)}
+						<span className="sr-only"> credits</span>
 					</>
 				)}
 			</p>
@@ -347,12 +353,12 @@ export function DealAction({
 	}
 	if (!signedIn) {
 		return (
-			<a
+			<SignInLink
+				callbackURL={signInTo}
 				className={buttonVariants({ size: "sm" })}
-				href={steamSignInUrl(signInTo)}
 			>
 				{forItems ? t("Sign in to trade") : t("Sign in to buy")}
-			</a>
+			</SignInLink>
 		);
 	}
 	if (missing > 0 && (forItems ? onTrade : onBuy)) {

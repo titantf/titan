@@ -9,6 +9,7 @@ import {
 	parseReady,
 	retryDelay,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
+	streamAge,
 } from "./stream-protocol";
 
 describe("live stream protocol", () => {
@@ -17,6 +18,14 @@ describe("live stream protocol", () => {
 		expect(liveStreamUrl("")).toBe("/api/live?presence=1");
 		expect(liveStreamUrl("1733-42")).toBe("/api/live?presence=1&live=1733-42");
 		expect(liveStreamUrl("a b&c")).toBe("/api/live?presence=1&live=a+b%26c");
+		// A page without a cursor tells its age instead.
+		expect(liveStreamUrl(null, 840)).toBe("/api/live?presence=1&age=840");
+		expect(liveStreamUrl("1733-42", 840)).toBe(
+			"/api/live?presence=1&live=1733-42"
+		);
+		expect(streamAge(839.2)).toBe(840);
+		expect(streamAge(60_000)).toBe(60_000);
+		expect(streamAge(60_000.1)).toBeNull();
 	});
 
 	test("hints keep known topics and drop malformed entries", () => {

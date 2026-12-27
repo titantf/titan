@@ -18,6 +18,7 @@ import { ownSiteStyle } from "@/lib/site-own";
 import { OwnSiteScene } from "./own-site-scene";
 import type { SiteThemeMockupProps } from "./site-theme-mockup";
 import { SiteThemeMockupPage } from "./site-theme-mockup-page";
+import "./site-theme-sheet";
 
 const DEVICE_KEY = "titan.site-theme-preview.device";
 const TIME_KEY = "titan.site-theme-preview.time";

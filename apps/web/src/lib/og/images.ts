@@ -14,6 +14,7 @@ import { ENV } from "@/env";
 import { resolveAssetPath } from "@/lib/asset-path";
 
 import { tooSmall } from "./layout";
+import { siteLookStill } from "./site-look-still";
 
 const FETCH_TIMEOUT_MS = 4000;
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
@@ -56,6 +57,8 @@ export interface PictureBox {
 	 * saturated and darkened to 62%, so the panel takes the picture's colours.
 	 */
 	backdrop?: boolean;
+	/** The edges fade out in an oval, for an effect cut off by its frame. */
+	fade?: boolean;
 	/** cover: fill the box and crop; contain: fit inside it, transparent. */
 	fit: "contain" | "cover";
 	/** jpeg for photos with no transparency (smaller), png otherwise. */
@@ -171,10 +174,11 @@ async function fromUrl(url: string): Promise<Buffer | null> {
 /**
  * The address of a picture. Some reads (the item catalog, the Market) answer
  * an item's stored path, "images/items/dust.png" or "art/items/pass.webp",
- * which has no address of its own yet.
+ * which has no address of its own yet. A site look's picture is a name, not a
+ * file: it gets the picture the look is drawn with, when it has one.
  */
 export const pictureAddress = (src: string): string =>
-	ADDRESS.test(src) ? src : itemImageUrl(src);
+	siteLookStill(src)?.src ?? (ADDRESS.test(src) ? src : itemImageUrl(src));
 
 /** The bytes of `src`: a site path (/assets/..., /art/...) or an https URL. */
 function source(src: string): Promise<Buffer | null> {
@@ -211,6 +215,12 @@ export async function pictures(
 	return Promise.all(boxes.map((box) => shrink(bytes, box)));
 }
 
+/** An oval as large as `box` that fades at its edge, to cut a picture with. */
+const oval = ({ height, width }: PictureBox): Buffer =>
+	Buffer.from(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><radialGradient id="f"><stop offset="0.78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><rect width="${width}" height="${height}" fill="url(#f)"/></svg>`
+	);
+
 async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 	try {
 		if (box.maxUpscale !== undefined) {
@@ -233,6 +243,7 @@ async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 				height: box.height,
 				width: box.width,
 			})
+			.composite(box.fade ? [{ blend: "dest-in", input: oval(box) }] : [])
 			.flatten(box.format === "jpeg" ? { background: "#111315" } : false);
 		const out =
 			box.format === "jpeg"

@@ -1,13 +1,13 @@
 "use client";
 
 import type { BlogDraftStaffStatus } from "@hype/contracts/blog-drafts";
-import { Button } from "@hype/ui/components/button";
 import { PenLineIcon } from "lucide-react";
 
 import { useStaffQueues } from "@/components/admin/admin-sidebar";
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
 import { useWriterPosts } from "./queries";
@@ -60,7 +60,7 @@ function Posts({
 			}
 		>
 			<div className="space-y-3">
-				<ul className="grid gap-3">
+				<ul className="grid grid-cols-1 gap-3">
 					{posts.map((post) => (
 						<li key={post.id}>
 							{status === "review" ? (
@@ -71,17 +71,12 @@ function Posts({
 						</li>
 					))}
 				</ul>
-				{query.hasNextPage ? (
-					<Button
-						className="pointer-coarse:h-11 max-sm:h-11"
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						type="button"
-						variant="secondary"
-					>
-						{query.isFetchingNextPage ? "Loading…" : "Load more"}
-					</Button>
-				) : null}
+				<InfiniteEnd
+					count={posts.length}
+					noun="posts"
+					query={query}
+					skeletonClassName="h-32 rounded-xl"
+				/>
 			</div>
 		</QueryState>
 	);

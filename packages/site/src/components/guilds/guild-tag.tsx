@@ -3,6 +3,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { TAP_LINE } from "@/lib/tap-area";
+
 import { GuildEmblem } from "./emblem";
 import { GuildTagPress } from "./guild-tag-press";
 
@@ -83,6 +85,7 @@ export function GuildTag({
 			className={cn(
 				CHIP,
 				"hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+				TAP_LINE,
 				className
 			)}
 			href={href as Route}

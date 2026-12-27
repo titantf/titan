@@ -275,14 +275,21 @@ async function serverOrThrow(id: string) {
 /** One server's plugins: its last report, and what is off and where. */
 export async function serverPlugins(id: string): Promise<ServerPluginList> {
 	const server = await serverOrThrow(id);
-	const [doc, template, lists] = await Promise.all([
+	const [doc, names, template, lists] = await Promise.all([
 		ServerPluginsModel.findOne({ serverId: server._id }).lean<PluginsDoc>(),
+		liveHostnames(),
 		templateOfServer(server._id),
 		pluginLists(server._id),
 	]);
 	const switches = switchesOf(server._id, doc, template, lists);
 	return {
 		plugins: pluginsOf(doc, switches),
-		server: summaryOf(server, doc, template, switches),
+		server: summaryOf(
+			server,
+			doc,
+			template,
+			switches,
+			names.get(String(server._id))
+		),
 	};
 }

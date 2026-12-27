@@ -31,12 +31,20 @@ export const STREAM_RETRY_BASE_MS = 1000;
  * the presence heartbeat stops while it is (`presence-throttle.ts`).
  * `cursor` is the last event id seen: a new EventSource cannot send
  * `Last-Event-ID` itself, so a stream opened again (after a fallback, or by
- * the tab that took over) passes it as `live`.
+ * the tab that took over) passes it as `live`. The first stream of a page
+ * has none and passes `age` instead, how long ago the page began to load (in
+ * ms): the server then says what changed since, and the page does not have to
+ * read everything a second time (#2535).
  */
-export function liveStreamUrl(cursor: string | null): string {
+export function liveStreamUrl(
+	cursor: string | null,
+	age: number | null = null
+): string {
 	const query = new URLSearchParams({ presence: "1" });
 	if (cursor) {
 		query.set("live", cursor);
+	} else if (age !== null) {
+		query.set("age", String(age));
 	}
 	return `${LIVE_STREAM_PATH}?${query}`;
 }
@@ -103,6 +111,15 @@ export function parseReady(raw: unknown): LiveStreamEvents["ready"] | null {
 		resumed: data.resumed,
 		scopes: data.scopes.filter(isScope),
 	};
+}
+
+/** An older page asks for everything again: the server looks no further back. */
+export const STREAM_MAX_AGE_MS = 60_000;
+
+/** The page's age as the server takes it, or null when it is too old. */
+export function streamAge(ms: number): number | null {
+	const age = Math.max(0, Math.ceil(ms));
+	return age <= STREAM_MAX_AGE_MS ? age : null;
 }
 
 /** A failed connect: whether queries fall back to polling now. */

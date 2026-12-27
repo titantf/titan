@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
-
-/** The server ends a round at its time: a moment later the result is there. */
-const RESULT_AFTER_MS = 400;
-const ASK_AGAIN_MS = 1500;
+import { askWhenOver } from "./round-ask";
 
 /**
  * The clock of a table round (#848). Asks for the table again when the time is
- * up, and once more while an answer still has the time that ran out. Returns
- * how far the server's clock is ahead of this browser's, in ms.
+ * up, and once more while an answer still has the time that ran out; a hidden
+ * tab asks on its return instead (round-ask.ts). Returns how far the server's
+ * clock is ahead of this browser's, in ms.
  */
 export function useRoundClock({
 	dataUpdatedAt,
@@ -24,7 +22,7 @@ export function useRoundClock({
 	endsAt: string | null;
 	/** The server's time in the last answer. */
 	now: string | undefined;
-	refetch: () => unknown;
+	refetch: (options?: { cancelRefetch?: boolean }) => unknown;
 }): number {
 	const clockOffset =
 		now !== undefined && dataUpdatedAt > 0
@@ -34,12 +32,10 @@ export function useRoundClock({
 		if (endsAt === null || dataUpdatedAt === 0) {
 			return;
 		}
-		const left = Date.parse(endsAt) - clockOffset - Date.now();
-		const timer = setTimeout(
-			() => refetch(),
-			left > 0 ? left + RESULT_AFTER_MS : ASK_AGAIN_MS
-		);
-		return () => clearTimeout(timer);
+		return askWhenOver({
+			ask: refetch,
+			left: () => Date.parse(endsAt) - clockOffset - Date.now(),
+		});
 	}, [clockOffset, dataUpdatedAt, endsAt, refetch]);
 	return clockOffset;
 }

@@ -20,10 +20,7 @@ import { useMutation } from "@tanstack/react-query";
 import { SwordsIcon } from "lucide-react";
 import { useState } from "react";
 
-import {
-	toastError,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -118,7 +115,7 @@ export function StrangePicker({
 	const [search, setSearch] = useState("");
 	const [from, setFrom] = useState<InventoryRow | null>(null);
 	const [target, setTarget] = useState<InventoryRow | null>(null);
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const items = useOwnedCopies(open, search, isStrangeableItemType);
 	const picksFrom = kind === "transfer" && from === null;
 
@@ -132,7 +129,7 @@ export function StrangePicker({
 			toast.success(message);
 			onOpenChange(false);
 			onDone?.();
-			invalidate();
+			itemsGone(tool.id);
 		},
 	});
 

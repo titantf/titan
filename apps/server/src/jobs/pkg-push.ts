@@ -13,12 +13,14 @@ import { defineJob, type Job } from "./types";
  */
 export const pushDispatch = defineJob({
 	name: "push-dispatch",
+	partFailed:
+		"Some messages to phones were not sent, because the push service did not take them. They are not tried again. Players still see them on the website.",
 	async run(ctx) {
 		const stats = await dispatchPendingPushes();
 		if (stats.claimed > 0 || stats.expired > 0) {
 			ctx.log("dispatched", { ...stats });
 		}
-		return stats;
+		return { ...stats, failed: stats.failedChunks + stats.ticketErrors };
 	},
 	schedule: "*/2 * * * *",
 	timeoutMs: 60_000,
@@ -76,7 +78,7 @@ export const pushSeedingAlerts = defineJob({
 /**
  * New votes and forum polls, and the results of closed ones, for the bell
  * (services/vote-notices/run.ts). What a run does not finish in time goes on
- * in the next one.
+ * in the next one (`untilLimit`).
  */
 export const voteNotices = defineJob({
 	name: "vote-notices",
@@ -89,6 +91,7 @@ export const voteNotices = defineJob({
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 10 * 60_000,
+	untilLimit: true,
 });
 
 export const pushJobs: Job[] = [

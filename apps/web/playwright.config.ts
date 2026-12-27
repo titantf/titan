@@ -181,6 +181,21 @@ const petsProjects = process.env.E2E_PETS
 		]
 	: [];
 
+// Windows on an iPad (e2e/touch, #2888) needs WebKit next to Chromium: only
+// when asked for, in .github/workflows/e2e-one.yml and one part of ci-full.yml.
+const touchProjects = process.env.E2E_TOUCH
+	? [
+			{
+				name: "touch",
+				// WebKit without a graphics card draws 2 to 4 pictures a second.
+				expect: { timeout: 20_000 },
+				testMatch: /e2e\/touch\/[^/]+\.spec\.ts$/,
+				timeout: 180_000,
+				use: { browserName: "webkit" as const },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -214,6 +229,7 @@ export default defineConfig({
 		...designProofProjects,
 		...staffProjects,
 		...petsProjects,
+		...touchProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the

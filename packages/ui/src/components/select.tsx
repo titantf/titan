@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
 import { FLOATING_LAYER } from "../lib/layers";
+import { MenuGrip } from "./menu-grip";
 
 const Select = SelectPrimitive.Root;
 
@@ -21,16 +22,20 @@ function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
 function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 	return (
 		<SelectPrimitive.Value
-			className={cn("flex flex-1 text-left", className)}
+			className={cn("flex-1 text-left", className)}
 			data-slot="select-value"
 			{...props}
 		/>
 	);
 }
 
-/** The look of the button, for pickers that open something else on a phone. */
+/**
+ * The look of the button, for pickers that open something else on a phone. A
+ * long value ends in "…". It is a flex row only when it holds elements (an icon
+ * and a name): plain text in a flex row is cut mid-letter instead.
+ */
 export const selectTriggerClass =
-	"flex w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-input py-2 pr-2 pl-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+	"flex w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-input py-2 pr-2 pl-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-placeholder:text-muted-foreground *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:has-[*]:flex dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 function SelectTrigger({
 	className,
@@ -100,6 +105,7 @@ function SelectContent({
 					data-slot="select-content"
 					{...props}
 				>
+					<MenuGrip />
 					<SelectScrollUpButton />
 					<SelectPrimitive.List>{children}</SelectPrimitive.List>
 					<SelectScrollDownButton />

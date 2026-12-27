@@ -27,8 +27,7 @@
 		[class~="text-[14px]"],
 		[class~="text-[15px]"]
 	),
-	[data-slot="rich-editor"],
-	[data-slot="rich-editor-loading"] {
+	[data-slot="rich-editor"] {
 		font-size: 1rem;
 	}
 }

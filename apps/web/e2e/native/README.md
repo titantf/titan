@@ -46,7 +46,7 @@ load, which the probe ignores.
 
 Env: `NATIVE_E2E_DATABASE_URL`, `NATIVE_E2E_API_PORT`, `NATIVE_E2E_WEB_PORT`,
 `NATIVE_E2E_DIST`, `NATIVE_PROBE_OUT` (Playwright results dir),
-`E2E_CHROMIUM`. CI: job `native-e2e` in `.github/workflows/ci.yml`.
+`E2E_CHROMIUM`. CI: job `native-e2e` in `.github/workflows/ci-full.yml`.
 
 By hand: `apps/web/e2e/native/build.sh <out>`, `bun apps/web/e2e/native/serve.ts
 <out> 3302`, then `cd apps/web && NATIVE_API_URL=… DATABASE_URL=… bunx

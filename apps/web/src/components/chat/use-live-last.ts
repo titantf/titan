@@ -11,9 +11,13 @@ const ignore = () => undefined;
 
 /**
  * The newest message of every channel while the list shows (`enabled`), from
- * the list's own stream (use-lasts.ts).
+ * the list's own stream (use-lasts.ts), from where the list was read (`live`)
+ * on.
  */
-export function useLiveLast(enabled: boolean): {
+export function useLiveLast(
+	enabled: boolean,
+	live: string | null
+): {
 	emotes: Record<string, string>;
 	lasts: LiveLasts;
 } {
@@ -33,7 +37,7 @@ export function useLiveLast(enabled: boolean): {
 		enabled,
 		handlers,
 		list: true,
-		live: null,
+		live,
 	});
 	return { emotes, lasts };
 }

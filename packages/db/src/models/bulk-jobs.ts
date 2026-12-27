@@ -26,6 +26,11 @@ const bulkFailureSchema = new Schema(
 
 const bulkJobSchema = new Schema(
 	{
+		/**
+		 * Set on a job a player's own setting started (#2281), not a press: when it
+		 * last got chests or eggs. A setting changed after that ends it.
+		 */
+		autoAt: { default: null, type: Date },
 		/** Best drop so far (contracts BulkDrop). */
 		best: { default: null, type: Mixed },
 		/** The kept answer of a one-transaction kind (contracts BulkDetail). */
@@ -63,9 +68,13 @@ const bulkJobSchema = new Schema(
 		/** XP, gems and level-ups paid so far (contracts ArcadePlayReward). */
 		play: { default: null, type: Mixed },
 		reel: { default: false, type: Boolean },
+		/** Best drop since the last chat line (#2281). */
+		runBest: { default: null, type: Mixed },
 		seen: { default: false, type: Boolean },
 		status: { default: "running", enum: BULK_STATUSES, type: String },
 		stopping: { default: false, type: Boolean },
+		/** How many the chat already told of (#2281). */
+		told: { default: 0, min: 0, type: Number },
 		total: { min: 1, required: true, type: Number },
 		/** Groups in a row that failed; 0 again after one that worked. */
 		tries: { default: 0, min: 0, type: Number },
@@ -138,3 +147,18 @@ bulkJobDropSchema.index({
 bulkJobDropSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export const BulkJobDropModel = defineModel("BulkJobDrop", bulkJobDropSchema);
 export type BulkJobDropDoc = InferSchemaType<typeof bulkJobDropSchema>;
+
+// A chest or Pet Egg that reached a player who lets new ones open by
+// themselves (#2281). Written in the transaction that gives it, and gone in
+// the one that puts it on a job.
+const autoOpeningSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		inventoryId: { ref: "InventoryItem", required: true, type: ObjectId },
+		kind: { enum: ["chests", "eggs"], required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "auto_openings", timestamps: false, versionKey: false }
+);
+autoOpeningSchema.index({ userId: 1, kind: 1, _id: 1 });
+export const AutoOpeningModel = defineModel("AutoOpening", autoOpeningSchema);

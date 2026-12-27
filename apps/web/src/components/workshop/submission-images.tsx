@@ -28,7 +28,7 @@ export function SubmissionImages({ images }: { images: SubmissionImage[] }) {
 					[img.title, img.description].filter(Boolean).join(". ") || undefined,
 			}))}
 		>
-			<div className="flex snap-x gap-3 overflow-x-auto pb-2">
+			<div className="-mx-1 -mt-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pt-1 pb-2">
 				{images.map((img) => (
 					<figure
 						className="w-full max-w-xl shrink-0 snap-start space-y-1"

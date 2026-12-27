@@ -6,12 +6,13 @@
 // sentence that reads a payload value has a wording for the value missing:
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
 import { plainText } from "@hype/contracts/colour-codes";
+import { INTERESTED_JOIN_PARAM } from "@hype/contracts/interested-limits";
 import type { PostKind } from "@hype/db";
 
 import { DESCRIBE_MOMENT } from "./moment-describe";
 import type { PostItems } from "./post-items";
 import type { PostTrade } from "./post-trades";
-import { count, fmt, money } from "./post-words";
+import { count, fmt, money, TRADE_BOARDS } from "./post-words";
 
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
 export function ordinal(n: number): string {
@@ -167,7 +168,7 @@ function safeUnlocked({ n, s, safe }: Reader): SystemDescription {
 		.filter(Boolean)
 		.join(" · ");
 	return casino(
-		"/casino/breakthesafe",
+		"/arcade/breakthesafe",
 		"unlock",
 		`${safe()} was unlocked${winner ? ` by ${winner}` : ""}`,
 		details || "The safe has been cracked."
@@ -235,6 +236,22 @@ function plusDonation({ n, p, s }: Reader, ctx: DescribeContext) {
 		title: amount
 			? `${actor} has donated ${amount}`
 			: `${actor} is supporting Titan`,
+	};
+}
+
+/** A party that wants players: Join goes to what it plays (#2202). */
+function partyPost({ n, s }: Reader, ctx: DescribeContext): SystemDescription {
+	const target = s("target");
+	const name = s("partyName");
+	const wanted =
+		n("playersNeeded") > 0 ? count(n("playersNeeded"), "player") : "players";
+	return {
+		href: target
+			? `/servers?${new URLSearchParams({ [INTERESTED_JOIN_PARAM]: target })}`
+			: "/servers#parties",
+		icon: "users",
+		subtitle: target ? name : `${name} Party`.trim(),
+		title: `${ctx.actorName ?? "Someone"} is looking for ${wanted} to join their party`,
 	};
 }
 
@@ -341,15 +358,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		subtitle: s("winnerName") ? `Final blow: ${s("winnerName")}.` : "",
 		title: `${s("legend") || "A Legend"} has fallen`,
 	}),
-	lfg: ({ n, s }, ctx) => ({
-		href: "/servers/parties",
-		icon: "users",
-		subtitle: s("partyName") ? `${s("partyName")} Party` : "Party",
-		title:
-			n("playersNeeded") > 0
-				? `${ctx.actorName ?? "Someone"} is looking for ${fmt(n("playersNeeded"))} players to join their party`
-				: `${ctx.actorName ?? "Someone"} is looking for players to join their party`,
-	}),
+	lfg: partyPost,
 	lottery_contribution: lotteryContribution,
 	lottery_status: ({ lottery, n }) =>
 		casino(
@@ -398,7 +407,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		// Deterministic per post (legacy used rand(1,6) on every render).
 		const seed = Number.parseInt(ctx.postId.slice(-4), 16) || 0;
 		return casino(
-			"/casino/breakthesafe",
+			"/arcade/breakthesafe",
 			"explode",
 			`${safe()} has exploded!`,
 			SAFE_EXPLODED_QUIPS[seed % SAFE_EXPLODED_QUIPS.length] ?? ""
@@ -406,7 +415,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	},
 	safe_new: () =>
 		casino(
-			"/casino/breakthesafe",
+			"/arcade/breakthesafe",
 			"bomb",
 			"A new safe has arrived!",
 			"Crack it open!"
@@ -414,7 +423,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	safe_status: (r) => {
 		const { n, safe } = r;
 		return casino(
-			"/casino/breakthesafe",
+			"/arcade/breakthesafe",
 			"key",
 			n("potCents") > 0
 				? `${safe()} currently has ${money(n("potCents"))}`
@@ -444,8 +453,11 @@ function withTrades(
 ): Pick<SystemDescription, "href" | "subtitle" | "trades"> {
 	const [only] = trades;
 	const isOne = trades.length === 1 && reader(payloadRaw).n("count") <= 1;
-	const isTf2 = trades.every(({ href }) => href.startsWith("/outpost"));
-	const board = isTf2 ? "/outpost" : "/market/posts";
+	const isTf2 = trades.every(
+		({ href }) =>
+			href.startsWith(TRADE_BOARDS.tf2) && href !== TRADE_BOARDS.titan
+	);
+	const board = isTf2 ? TRADE_BOARDS.tf2 : TRADE_BOARDS.titan;
 	return { href: (isOne && only?.href) || board, subtitle: "", trades };
 }
 

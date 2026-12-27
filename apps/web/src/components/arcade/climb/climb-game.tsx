@@ -187,7 +187,9 @@ export function ClimbGame() {
 					"absolute inset-0 size-full touch-manipulation transition-transform duration-500 motion-reduce:transition-none",
 					// On a phone the panel takes the bottom of the frame, so the scene
 					// stands higher until the climb starts: the climber stays in view.
-					phase !== "playing" && "max-sm:-translate-y-[20%]"
+					phase !== "playing" && "max-sm:-translate-y-[20%]",
+					// A canvas that lost its graphics is a white sheet.
+					failed && !stage.drawn && "invisible"
 				)}
 				onPointerDown={onPointer}
 				ref={canvasRef}

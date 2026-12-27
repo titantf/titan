@@ -142,7 +142,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 	AutoOrder order;
 	AutoOrder_Of(client, class, order);
 	Menu menu = new Menu(AutoOrder_OnGroup);
-	Titan_MenuTitle(menu, "%s: %s\nNumbers are bought first, skipped ones only if picked", title, s_OrderGroupNames[group]);
+	Titan_MenuTitle(menu, "%s: %s\nNumbers are bought first.\nSkipped ones only if picked.", title, s_OrderGroupNames[group]);
 	menu.ExitBackButton = true;
 	FormatEx(text, sizeof(text), "%s before the rest", s_OrderGroupNames[group]);
 	menu.AddItem("first", text, AutoOrder_GroupIndex(order.groups[0]) == group ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);

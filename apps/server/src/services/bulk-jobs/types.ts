@@ -33,6 +33,8 @@ export interface BulkPick {
 /** One `bulk_jobs` row as the services read it (lean). */
 export interface BulkJobRow {
 	_id: ObjectId;
+	/** Runs by the player's setting (#2281): when it last got chests or eggs. */
+	autoAt: Date | null;
 	best: BulkDrop | null;
 	createdAt: Date;
 	detail: BulkDetail | null;
@@ -49,9 +51,13 @@ export interface BulkJobRow {
 	pick?: BulkPick;
 	play: ArcadePlayReward | null;
 	reel: boolean;
+	/** The best drop since the last chat line (#2281). */
+	runBest: BulkDrop | null;
 	seen: boolean;
 	status: BulkStatus;
 	stopping: boolean;
+	/** How many the chat already told of (#2281). */
+	told: number;
 	total: number;
 	tries: number;
 	unpaid: number;

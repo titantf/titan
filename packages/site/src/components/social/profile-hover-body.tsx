@@ -91,10 +91,11 @@ function Identity({
 }) {
 	return (
 		<div className="min-w-0">
-			<p className="theme-name flex min-w-0 items-center gap-1.5">
+			{/* Wraps instead of cutting: tags and a title never push the name out. */}
+			<p className="theme-name flex min-w-0 flex-wrap items-center gap-x-1.5">
 				<PlayerName
 					birthday={user.birthday}
-					className="truncate font-semibold text-lg"
+					className="min-w-0 max-w-full font-semibold text-lg [overflow-wrap:anywhere]"
 					context="profile"
 					flair={user.flair}
 					nameColor={user.nameColor}

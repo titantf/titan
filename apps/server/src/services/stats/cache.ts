@@ -34,14 +34,23 @@ const entries = new Map<string, Entry>();
  */
 export const MAX_CACHE_ENTRIES = 2000;
 
+/** How often values nobody can get any more leave the memory. */
+export const CACHE_SWEEP_MS = 60_000;
+let nextSweep = 0;
+
 function makeRoom(now: number): void {
-	if (entries.size < MAX_CACHE_ENTRIES) {
-		return;
-	}
-	for (const [key, entry] of entries) {
-		if (entry.staleUntil <= now) {
-			entries.delete(key);
+	const full = entries.size >= MAX_CACHE_ENTRIES;
+	// Not only when full: one value can be every owner of an item (#2657).
+	if (full || now >= nextSweep) {
+		nextSweep = now + CACHE_SWEEP_MS;
+		for (const [key, entry] of entries) {
+			if (entry.staleUntil <= now) {
+				entries.delete(key);
+			}
 		}
+	}
+	if (!full) {
+		return;
 	}
 	// Still full: drop the oldest insertions (Map keeps insertion order), plain
 	// entries before the slow boards' stale values. Prod's cache is full of

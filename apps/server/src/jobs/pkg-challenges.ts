@@ -18,6 +18,7 @@ import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureModePacks } from "../services/challenges/mode-packs";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
 import { ensureMvmPacks } from "../services/challenges/mvm-packs";
+import { PET_WEEK } from "../services/challenges/pet-week-pack";
 import { priceBattlePassOnce } from "../services/challenges/price-battle-pass";
 import { santaHatToPack } from "../services/challenges/santa-hat-to-pack";
 import {
@@ -110,13 +111,13 @@ const communityChallengePool = defineJob({
 });
 
 /** The code-defined packs `challenges-ensure-season-pack` puts in place. */
-export const CODE_PACKS = [...SEASON_PACKS, ARCADE_PACK];
+export const CODE_PACKS = [...SEASON_PACKS, ARCADE_PACK, PET_WEEK];
 
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
  * year of Titan Plus and Santa Hat 2026; Slender Fortress, #361; the Arcade
- * Campaign, #989) once each one is on. A no-op for a pack that exists. Every
- * December the campaign of Smissmas Sleigh Run (#2046) is made too.
+ * Campaign, #989; Pet Week, #2592) once each one is on. A no-op for a pack that
+ * exists. Every December the campaign of Smissmas Sleigh Run (#2046) is made too.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
@@ -168,6 +169,7 @@ const ensureMvmPacksJob = defineJob({
 			packs.unparked.length +
 			packs.addedSteps +
 			packs.renewedTexts +
+			packs.renewedMaps +
 			packs.missing.length;
 		if (changed > 0) {
 			ctx.log("mvm packs", { ...packs });
@@ -265,6 +267,8 @@ const ensureModePacksJob = defineJob({
  */
 const santaHatToPackJob = defineJob({
 	name: "challenges-santa-hat-to-pack",
+	partFailed:
+		"Some players did not get the Santa Hat 2026 they earned. It tries again every 10 minutes.",
 	async run(ctx) {
 		const result = await santaHatToPack(new Date(), ctx.signal);
 		if (result) {

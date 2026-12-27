@@ -1,19 +1,20 @@
 /*
  * Drop menus and select lists on a phone (below 768px, lib/phone.ts): a card
  * from the bottom of the screen like every other drawer (#1788), over the
- * dimmed page, at most half the screen high, its rows a finger high.
+ * dimmed page, at most half the screen high, its rows a finger high, with the
+ * same handle on top that pulls it shut (menu-grip.tsx, #2887).
  * `.menu-on-phone` is on the positioner in dropdown-menu.tsx and select.tsx.
  * `!important` because Base UI writes the place beside the button inline,
  * and each menu passes its own desktop width.
  */
 
 @layer components {
-	@media (max-width: 767.98px) {
+	@media (max-width: 47.99875rem) {
 		.menu-on-phone {
 			position: fixed !important;
 			inset: auto var(--sheet-gap) var(--sheet-gap-bottom) !important;
 			width: auto !important;
-			max-width: 36rem !important;
+			max-width: none !important;
 			height: auto !important;
 			max-height: none !important;
 			margin: 0 auto !important;
@@ -26,19 +27,27 @@
 			height: auto !important;
 			min-height: 0 !important;
 			max-height: 50dvh !important;
-			padding: 0.5rem !important;
+			padding: 0 0.5rem 0.5rem !important;
 			overscroll-behavior: contain;
 			border-radius: var(--sheet-radius) !important;
 			opacity: 1 !important;
 			scale: 1 !important;
-			transition: translate var(--panel-open-dur) var(--panel-ease) !important;
+			/* Not `!important`: the handle turns it off while a finger pulls. */
+			transition: transform var(--panel-open-dur) var(--panel-ease);
 		}
 		.menu-on-phone > [data-starting-style],
 		.menu-on-phone > [data-ending-style] {
-			translate: 0 calc(100% + var(--sheet-gap-bottom));
+			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
 		}
 		.menu-on-phone > [data-ending-style] {
 			transition-duration: var(--panel-close-dur) !important;
+		}
+		/* Over the rows that pass under it, from edge to edge. */
+		.menu-on-phone .drawer-grip {
+			z-index: 12 !important;
+			width: auto !important;
+			margin: 0 -0.5rem !important;
+			background-color: inherit;
 		}
 		.menu-on-phone [role="option"],
 		.menu-on-phone [role^="menuitem"] {

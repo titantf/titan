@@ -11,10 +11,15 @@ const shot = (id: string, mapName: string, kind = "upload") => ({
 
 describe("pickCovers", () => {
 	const covers = pickCovers({
-		chosen: [{ coverId: "b", name: "pl_upward" }],
+		entries: [
+			{ coverId: "b", name: "pl_upward" },
+			{ coverId: null, name: "cp_plaza_v1" },
+			{ coverId: null, name: "cp_alone_v1" },
+		],
 		library: [
 			{ map: "PL_Upward", thumbnailUrl: "https://x/upward.png" },
 			{ map: "koth_new", thumbnailUrl: " https://x/new.png " },
+			{ map: "cp_plaza_v4", thumbnailUrl: "" },
 			{ map: "koth_old", thumbnailUrl: "" },
 			{ map: "koth_old", thumbnailUrl: "https://x/stale.png" },
 		],
@@ -22,6 +27,8 @@ describe("pickCovers", () => {
 			shot("a", "pl_upward"),
 			shot("b", "pl_upward"),
 			shot("c", "cp_x"),
+			shot("plaza2", "cp_plaza_v2"),
+			shot("plaza3", "cp_plaza_v3"),
 			shot("menu", "mvm_x", "menu"),
 			shot("wiki", "mvm_x", "scraped"),
 			shot("camera", "mvm_x", "spectator"),
@@ -46,6 +53,16 @@ describe("pickCovers", () => {
 
 	test("only the newest library row of a map counts", () => {
 		expect(covers.has("koth_old")).toBe(false);
+	});
+
+	test("a version without a picture has the newest other version's", () => {
+		const newest = "https://media.titan.tf/plaza3.webp";
+		expect(covers.get("cp_plaza_v4")).toBe(newest);
+		expect(covers.get("cp_plaza_v1")).toBe(newest);
+		expect(covers.get("cp_plaza_v2")).toBe(
+			"https://media.titan.tf/plaza2.webp"
+		);
+		expect(covers.has("cp_alone_v1")).toBe(false);
 	});
 
 	test("found by the name a server reports", () => {

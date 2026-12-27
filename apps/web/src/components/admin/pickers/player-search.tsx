@@ -75,7 +75,7 @@ export function PlayerRowButton({
 	note: ReactNode;
 	onPick: () => void;
 	trailing?: ReactNode;
-	user: Pick<AdminUserRow, "avatar" | "name">;
+	user: Pick<AdminUserRow, "avatar" | "name" | "steamId">;
 }) {
 	return (
 		<button
@@ -87,6 +87,7 @@ export function PlayerRowButton({
 			<Person
 				avatar={user.avatar}
 				name={user.name || "No name"}
+				steamId={user.steamId}
 				sub={blocked ?? note}
 			/>
 			{trailing}

@@ -214,8 +214,13 @@ async function update(from, to) {
 }
 
 const ACCOUNT_BUTTON = /^Account menu for /u;
+/** The launcher tries again a minute after a failed download. */
+const AGAIN_MS = 240_000;
 
-/** The download breaks off (launcher-cut-proxy.mjs): the launcher says so. */
+/**
+ * The download breaks off once (launcher-cut-proxy.mjs): the launcher says so,
+ * and gets the update by itself a little later.
+ */
 async function cutUpdate(from) {
 	const failed = await until(
 		"the failed update",
@@ -228,6 +233,13 @@ async function cutUpdate(from) {
 	console.log(`::notice::${from} at ${new Date().toISOString()}`, failed);
 	await show("dark", "settings");
 	await shoot(main, "update-failed", { height: HEIGHT, width: WIDTH });
+	const start = Date.now();
+	await until(
+		"the update after the cut",
+		async () => (await updateStatus()).phase === "ready",
+		AGAIN_MS
+	);
+	console.log(`::notice::It came by itself ${Date.now() - start} ms later`);
 }
 
 /** How wide the hat is next to the picture it sits on, for the log. */

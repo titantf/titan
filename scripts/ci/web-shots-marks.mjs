@@ -5,6 +5,8 @@
 // the server. Where the live site lists the entries for everyone, the newest
 // ones are the new ones, so their cards on the page are marked too.
 
+import { newMarkSets } from "./web-shots-new-marks.mjs";
+
 const SEEN = /^\/api\/me\/news\/seen$/;
 const ids = (section, count) =>
 	Array.from({ length: count }, (_, n) => `test-${section}-${n + 1}`);
@@ -77,7 +79,7 @@ const sectionOf = (onPage, [id, count, todo = []]) => ({
 });
 
 /** The set for one signed-in test player. */
-export const marks = (viewer) => () => {
+const marks = (viewer) => () => {
 	const seen = new Set();
 	let onPage = {};
 	const news = () => ({
@@ -106,3 +108,9 @@ export const marks = (viewer) => () => {
 		],
 	};
 };
+
+/** "marks", and the sets of the "New" marks beside it. */
+export const markSets = (viewer) => ({
+	marks: marks(viewer),
+	...newMarkSets(viewer),
+});

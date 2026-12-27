@@ -11,6 +11,7 @@ import {
 	STAFF_ALERT_WINDOW_MS,
 	STAFF_FAILING_FOR_MS,
 	sendJobAlert,
+	staffFailingForMs,
 } from "./alert";
 
 const memoryClaim = () => {
@@ -44,6 +45,7 @@ const failure = (job: string) => ({
 	error: "boom",
 	host: "api-1:42",
 	job,
+	schedule: "*/5 * * * *",
 	trigger: "cron",
 });
 
@@ -165,8 +167,29 @@ describe("in the staff tickets channel", () => {
 		expect(posts).toHaveLength(1);
 		expect(posts[0]?.key).toBe("job:draw-x:failure:1000000");
 		expect(posts[0]?.body).toContain("Job failed: draw-x");
+		expect(posts[0]?.body).toContain("for at least 90 minutes");
 		expect(posts[0]?.body).not.toContain("mongodb");
 		expect(posts[0]?.body).not.toContain("api-1");
+	});
+
+	test("a job that runs every few hours stays quiet until its second failed run", async () => {
+		const hour = 60 * 60_000;
+		const now = Date.parse("2026-12-27T00:19:31Z");
+		expect(staffFailingForMs("*/5 * * * *", now)).toBe(STAFF_FAILING_FOR_MS);
+		expect(staffFailingForMs("0 * * * *", now)).toBe(STAFF_FAILING_FOR_MS);
+		// Between one interval (6 h, one failed run) and two (12 h).
+		expect(staffFailingForMs("17 */6 * * *", now)).toBe(9 * hour);
+		// The next daily or weekly run is too far away to wait for.
+		expect(staffFailingForMs("5 0 * * *", now)).toBe(STAFF_FAILING_FOR_MS);
+		expect(staffFailingForMs("0 0 * * 1", now)).toBe(STAFF_FAILING_FOR_MS);
+
+		const { claims, options, posts } = staffRecorder();
+		await alertJobFailure(
+			{ ...failure("github-contributors"), schedule: "17 */6 * * *" },
+			{ ...options, now }
+		);
+		expect(claims[0]?.[3]).toMatchObject({ failingForMs: 9 * hour });
+		expect(posts[0]?.body).toContain("has not worked for at least 9 hours");
 	});
 
 	test("a job's own alert is posted at once, also when Discord takes it later", async () => {

@@ -32,6 +32,11 @@ export const CHAT_STYLED_MAX = 512;
  * the leader's name and the party's title.
  */
 export const PARTY_INVITE_NOTICE = "party.invite";
+/**
+ * Notice kind of a message in the player's party (#2202), `{ from, text }`:
+ * one line, without colour markup.
+ */
+export const PARTY_CHAT_NOTICE = "party.chat";
 /** Longest report text (legacy `sm_reportmsg`, 256 chars). */
 export const REPORT_MESSAGE_MAX = 512;
 /** Report categories of the in-game `!report` menu (legacy `g_sReportReasons`). */

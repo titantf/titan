@@ -17,6 +17,10 @@
 // that cannot be replayed is not an error. `ready` then says
 // `resumed: false` and the client refetches.
 //
+// A page's first stream has no cursor. `age` then says how long ago the page
+// began to load (ms), and the stream continues from there, so the page does
+// not read everything a second time (#2535).
+//
 // `presence=1` is the website's: its stream marks the user present on the
 // web, in place of the heartbeat the site sent before (services/live/presence.ts).
 //
@@ -60,6 +64,8 @@ export const LIVE_CONNECTS_PER_MINUTE = 60;
  * (services/live/cursor.ts); any other string is simply not resumed.
  */
 export const LIVE_CURSOR_QUERY_MAX = 64;
+/** Oldest page (ms) that `?age=` may name; an older one reads again. */
+export const LIVE_PAGE_AGE_MAX_MS = 60_000;
 /**
  * No cache may keep the stream, and no proxy may compress (and so buffer)
  * it: Next's `/api` rewrite gzips everything else.
@@ -67,6 +73,8 @@ export const LIVE_CURSOR_QUERY_MAX = 64;
 export const LIVE_CACHE_CONTROL = "no-store, no-transform";
 
 const liveQuerySchema = z.object({
+	/** How long ago the client's page began to load (ms), without a cursor. */
+	age: z.coerce.number().int().min(0).max(LIVE_PAGE_AGE_MAX_MS).optional(),
 	/** With `1` the client is a launcher that shows notifications itself. */
 	launcher: z.enum(["1"]).optional(),
 	/** Cursor to continue from (the last SSE id the client saw). */
@@ -165,7 +173,7 @@ export const liveRoutes = new Hono<AppEnv>().get(
 	describe({
 		contentType: "text/event-stream",
 		description:
-			"One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. `?presence=1` (the website) also marks the user present on the web while the stream is open. `?launcher=1` (the launcher) says that this client shows notifications itself: browsers on the same network stay quiet meanwhile.",
+			"One stream per client. Events are `ready` (first; `scopes` lists what this stream receives), `hints` (topics that changed, sometimes with the id of one record, to refetch) and `reset` (refetch everything live). Frames carry no data. Resume with `Last-Event-ID` or `?live=`; the cursor is an opaque string. A first stream without a cursor may send `?age=`, how many milliseconds ago its page began to load, and hears what changed since then. `?presence=1` (the website) also marks the user present on the web while the stream is open. `?launcher=1` (the launcher) says that this client shows notifications itself: browsers on the same network stay quiet meanwhile.",
 		errors: [
 			{
 				code: "RATE_LIMITED",
@@ -226,6 +234,7 @@ export const liveRoutes = new Hono<AppEnv>().get(
 			await serveLiveStream(stream, slot, {
 				hub: liveHub(),
 				maxAgeMs: liveStreamLifetime(expiresAt),
+				pageAgeMs: query.age,
 				resumeFrom,
 			});
 		});

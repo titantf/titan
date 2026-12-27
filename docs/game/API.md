@@ -11,6 +11,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.anticheat.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.anticheat.ipban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.comms` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.ip.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
@@ -98,6 +99,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `mvm.challenge.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `mvm.mission.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `mvm.wave` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
+| `player.settings.seen` | [players-chat](./api/players-chat.md) | `settings` | no |
 | `player.settings.set` | [foundation](#foundation) | `settings` | no |
 | `players.contentInstalled` | [players-chat](./api/players-chat.md) | `social` | no |
 | `players.discordInvited` | [players-chat](./api/players-chat.md) | `social` | no |
@@ -383,6 +385,36 @@ Payload:
           ]
         },
         "autoConvert": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "autoHatchEggs": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "autoOpenChests": {
           "anyOf": [
             {
               "type": "boolean"
@@ -2134,6 +2166,12 @@ Hot paths: none
     "autoConvert": {
       "type": "boolean"
     },
+    "autoHatchEggs": {
+      "type": "boolean"
+    },
+    "autoOpenChests": {
+      "type": "boolean"
+    },
     "autoSeed": {
       "type": "boolean"
     },
@@ -2527,6 +2565,8 @@ Hot paths: none
     "afkServerOffer",
     "amplifier",
     "autoConvert",
+    "autoHatchEggs",
+    "autoOpenChests",
     "autoSeed",
     "bodySize",
     "botChat",

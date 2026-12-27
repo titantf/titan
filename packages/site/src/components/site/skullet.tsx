@@ -266,7 +266,12 @@ export function SampleSkeleton({
  * being read): Skullet's skeleton over it while `loading`. Inside a sample it
  * is the part itself, which the outer skeleton already measures.
  */
-export function LoadingPart(props: LoadingPartProps) {
+export function LoadingPart(
+	props: LoadingPartProps & {
+		/** As on SampleSkeleton: only the footer stands under it. */
+		wholePage?: boolean;
+	}
+) {
 	const sample = useIsSample();
 	if (sample) {
 		return <div className={props.className}>{props.children}</div>;

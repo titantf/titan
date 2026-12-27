@@ -10,17 +10,21 @@ import {
 	HoverCardContent,
 	HoverCardTrigger,
 } from "@hype/ui/components/hover-card";
+import { PHONE_QUERY } from "@hype/ui/lib/phone";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
 	type ComponentProps,
 	type MouseEvent,
 	type ReactNode,
+	useEffect,
 	useId,
 	useRef,
 } from "react";
+import { touchOpen } from "@/lib/touch-open";
 
 import { openPlayerMenu } from "./player-menu-store";
 import { openProfileSheet } from "./profile-sheet-store";
@@ -33,6 +37,8 @@ const CLOSE_DELAY_MS = 150;
 const LONG_PRESS_MS = 450;
 
 const profileHoverHandle = createHoverCardHandle<string>();
+/** A card that a long press opened stays when the finger lifts (#2874). */
+const profileTouch = touchOpen();
 
 // The card's content (queries, levels, follow) loads with the first card.
 const ProfileHoverBody = dynamic(
@@ -40,9 +46,7 @@ const ProfileHoverBody = dynamic(
 	{ ssr: false }
 );
 
-/** Phones (the site's mobile breakpoint): the card opens as a bottom sheet. */
-const PHONE_QUERY = "(max-width: 767px)";
-
+// On phones (PHONE_QUERY) the card opens as a bottom sheet.
 // The phone sheet (#808) loads after the page, so it stays out of every
 // page's first load; until then a long-press opens the card instead.
 const ProfileSheet = dynamic(
@@ -52,9 +56,25 @@ const ProfileSheet = dynamic(
 
 /** The one shared card. Mount once, inside the query client. */
 export function ProfileHoverCard() {
+	const pathname = usePathname();
+	// A card that opened while the next page loaded has lost its link, and
+	// would stay in the corner of that page (#2631).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the card.
+	useEffect(() => {
+		if (profileHoverHandle.isOpen) {
+			profileHoverHandle.close();
+		}
+	}, [pathname]);
 	return (
 		<>
-			<HoverCard handle={profileHoverHandle}>
+			<HoverCard
+				handle={profileHoverHandle}
+				onOpenChange={(open, details) => {
+					if (profileTouch.stays(open, details.reason)) {
+						details.cancel();
+					}
+				}}
+			>
 				{({ payload }) => (
 					<HoverCardContent
 						align="start"
@@ -128,6 +148,7 @@ function usePlayerPress(
 				opened.current = true;
 				const phone = window.matchMedia(PHONE_QUERY).matches;
 				if (!(phone && openProfileSheet(steamId))) {
+					profileTouch.hold();
 					profileHoverHandle.open(triggerId);
 				}
 			}, LONG_PRESS_MS);

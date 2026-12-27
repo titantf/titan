@@ -39,17 +39,22 @@ export function TeamWeek({ members }: { members: OverviewTeamMember[] }) {
 							<Person
 								avatar={m.avatar}
 								className="flex-1"
+								fullName
 								id={m.userId}
 								name={m.name}
 								steamId={m.steamId}
-								sub={`Level ${fullNumber(m.level)}`}
-							/>
-							<StaffLevelBadge
-								decorative
-								kind="admin"
-								level={m.level}
-								rank={m.rank}
-								size={28}
+								sub={
+									<span className="inline-flex items-center gap-1">
+										<StaffLevelBadge
+											decorative
+											kind="admin"
+											level={m.level}
+											rank={m.rank}
+											size={14}
+										/>
+										Level {fullNumber(m.level)}
+									</span>
+								}
 							/>
 							<span className="shrink-0 text-right font-medium text-sm text-success tabular-nums">
 								+{fullNumber(m.xpGained)}{" "}

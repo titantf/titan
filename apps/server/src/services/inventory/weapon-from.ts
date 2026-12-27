@@ -6,6 +6,7 @@ import { titleFromBsp } from "@hype/contracts/maps-list";
 import { cleanServerName } from "@hype/contracts/server-name";
 import { bareMap } from "@hype/contracts/server-rotation";
 
+import { chatServerNames, savedServerName } from "../chat/server-names";
 import { findMap } from "../maps/detail";
 import { mapKey } from "../maps/keys";
 import { toSummary } from "../maps/list";
@@ -115,6 +116,7 @@ export async function weaponsFrom(
 	const records: Records = stored.some((from) => from?.map && from.mission)
 		? await missionRecords().catch(() => new Map())
 		: new Map();
+	const names = await chatServerNames();
 	return await Promise.all(
 		stored.map(async (from) =>
 			from?.map
@@ -122,7 +124,8 @@ export async function weaponsFrom(
 						carrier: carrierName(from.carrier),
 						map: await mapView(from.map),
 						mission: missionView(from, records),
-						server: from.serverName ? cleanServerName(from.serverName) : null,
+						server:
+							cleanServerName(savedServerName(names, from.serverName)) || null,
 						wave: from.wave ?? null,
 					}
 				: undefined

@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 
+import { OTHER_SHOP_CURRENCIES, SHOP_CURRENCIES } from "./shop-currency";
 import { cartVoucherSchema } from "./vouchers";
 
 export { dollarsToCents } from "./money";
@@ -27,6 +28,12 @@ export const userRefSchema = z
 export const MAX_CREDIT_CENTS = 100_000_000;
 export const centsSchema = z.number().int().positive().max(MAX_CREDIT_CENTS);
 
+/** What a cart or a purchase costs in gems (#233). */
+export const otherTotalSchema = z.object({
+	amount: z.number().int().nonnegative(),
+	currency: z.enum(OTHER_SHOP_CURRENCIES),
+});
+
 /* ------------------------------- requests -------------------------------- */
 
 /** Most copies of one item a single purchase takes (#1823). */
@@ -39,14 +46,25 @@ export const buyItemRequestSchema = z.object({
 });
 export type BuyItemRequest = z.infer<typeof buyItemRequestSchema>;
 
-/** POST /api/commerce/shop/buy, /exppacks/buy and /cheatcodes/buy. */
-export const shopBuyRequestSchema = buyItemRequestSchema.extend({
+/** POST /api/commerce/exppacks/buy and /cheatcodes/buy, both paid in gems. */
+export const pricedBuyRequestSchema = buyItemRequestSchema.extend({
 	/**
 	 * The price of one the buyer saw (credits in cents, or whole gems). When it
 	 * costs more by now the answer is 409 `PRICE_CHANGED` and nothing is
 	 * charged; when it costs less, the lower price is charged.
 	 */
 	expectedPrice: z.number().int().nonnegative().optional(),
+});
+export type PricedBuyRequest = z.infer<typeof pricedBuyRequestSchema>;
+
+/** POST /api/commerce/shop/buy. */
+export const shopBuyRequestSchema = pricedBuyRequestSchema.extend({
+	/**
+	 * The currency of the price the buyer saw (#233). When the item costs
+	 * another one by now, the answer is 409 `PRICE_CHANGED` too. Gems need
+	 * an `expectedPrice`.
+	 */
+	currency: z.enum(SHOP_CURRENCIES).default("credits"),
 });
 export type ShopBuyRequest = z.infer<typeof shopBuyRequestSchema>;
 
@@ -82,6 +100,14 @@ export const giftRequestSchema = z.object({
 export type GiftRequest = z.infer<typeof giftRequestSchema>;
 
 export const cartCheckoutRequestSchema = z.object({
+	/**
+	 * What the buyer saw it cost in gems (#233). A currency that is not in
+	 * here is never charged.
+	 */
+	expectedOther: z
+		.array(otherTotalSchema)
+		.max(OTHER_SHOP_CURRENCIES.length)
+		.optional(),
 	/** The total the buyer saw, checked like `expectedPrice` of a buy-now. */
 	expectedTotal: z.number().int().nonnegative().optional(),
 	/** Keep a gifted cart off the drops feed (#1061). */
@@ -160,9 +186,11 @@ export type AdminCreditsRequest = z.infer<typeof adminCreditsRequestSchema>;
 /* ------------------------------- responses ------------------------------- */
 
 export const purchaseResultSchema = z.object({
-	currency: z.enum(["credits", "gems"]),
+	currency: z.enum(SHOP_CURRENCIES),
 	items: z.array(
 		z.object({
+			/** Only on an item paid in another currency than `currency` (#233). */
+			currency: z.enum(SHOP_CURRENCIES).optional(),
 			id: z.string(),
 			/** The level the delivered copy rolled (null: none; absent on replays). */
 			level: z.number().int().nullable().optional(),
@@ -171,6 +199,8 @@ export const purchaseResultSchema = z.object({
 			quality: z.string(),
 		})
 	),
+	/** What a mixed cart cost besides `total` (#233); absent without any. */
+	otherTotals: z.array(otherTotalSchema).optional(),
 	purchaseId: z.string(),
 	recipient: z.object({ id: z.string(), name: z.string() }).nullable(),
 	/** True when this request was already processed (nothing charged again). */
@@ -206,6 +236,8 @@ export type SaleRules = z.infer<typeof saleRulesSchema>;
 export const shopItemSchema = z.object({
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
 	colouredName: z.string().optional(),
+	/** What its prices are in, when that is not credits (#233). */
+	currency: z.enum(OTHER_SHOP_CURRENCIES).optional(),
 	description: z.string(),
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect: z.string().nullable().optional(),
@@ -245,7 +277,9 @@ export const cartSchema = z.object({
 			unitPrice: z.number().int(),
 		})
 	),
-	/** What the checkout costs, with the voucher's discount taken off. */
+	/** What it costs in gems (#233); absent without any. */
+	otherTotals: z.array(otherTotalSchema).optional(),
+	/** What it costs in credits, with the voucher's discount taken off. */
 	total: z.number().int(),
 	/** The one voucher in the cart (#202). Absent without one. */
 	voucher: cartVoucherSchema.optional(),

@@ -254,10 +254,10 @@ static void Run_GoalText(char[] out, int maxlen)
 	}
 }
 
-/** Can this law code happen here? In Slender only what the players in the round can do (#1732). */
+/** Can this law code happen here? In Slender only what the players in the round can do (#1732) on this map. */
 bool Run_FitsMap(const char[] code)
 {
-	return Law_CodeFitsMap(code) && (!QL_IsSlender() || TitanSlender_GoalCode(code));
+	return Law_CodeFitsMap(code) && (!QL_IsSlender() || SlenderGoal_FitsMap(code));
 }
 
 /** Legacy Server_CheckMissions. */

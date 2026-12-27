@@ -68,13 +68,26 @@ addons_merchants() {
 	fi
 }
 
+# A bot plays for AFK players (titantf/titan#1417, titantf/titan#2917): with titan-players, which knows who is AFK, also on
+# a server whose settings file is older than it. Its own settings say in which game modes it plays. Not on an idle
+# server, where players stand still on purpose. TITAN_AUTOPLAY=0 in the settings file keeps it off.
+addons_autoplay() {
+	local all=" $TITAN_PLUGINS "
+	[[ ${TITAN_AUTOPLAY:-1} == [01] ]] || { say "bad TITAN_AUTOPLAY in $ENV (0 or 1)"; exit 2; }
+	if [[ ${TITAN_AUTOPLAY:-1} == 0 ]]; then
+		TITAN_PLUGINS=${all// titan-autoplay / }
+	elif [[ ${TITAN_IDLE:-0} != 1 && $all != *" titan-autoplay "* && $all == *" titan-players "* ]]; then
+		TITAN_PLUGINS+=" titan-autoplay"
+	fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		# The release and why it is held there: plugins/aot/pin.env. aot.smx is built below, with titan's patch (#2204).
+		# The release: plugins/aot/pin.env, the one the servers run (#2938).
 		A_AOT=$(pinned "$(sed -n 's/^AOT_URL=//p' "$G/server/plugins/aot/pin.env")" "$(sed -n 's/^AOT_SHA256=//p' "$G/server/plugins/aot/pin.env")") || exit 1
 		# Machine Attacks weapon bans (titantf/Machine-Attacks, titantf/titan#1201). This is the first install;
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
@@ -216,10 +229,8 @@ addons_install() {
 	if [[ -n ${A_AOT:-} ]]; then
 		a=$BUILD/aot; rm -rf "$a"; unzip -qo "$A_AOT" -d "$a"; chmod -R a+rX "$a"
 		as_tf2 mkdir -p "$SM/configs/aot/maps" "$TF/scripts/population"
-		bash "$G/scripts/compile-aot.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$a/addons/sourcemod/plugins/aot.smx" "$A_AOT" >>"$LOG" 2>&1 \
-			|| { say "Attack on Teufort compile FAILED (see $LOG)"; exit 1; }
-		chmod a+r "$a/addons/sourcemod/plugins/aot.smx"
 		tf2_install "$a/addons/sourcemod/plugins/aot.smx" "$SM/plugins/"; want+="aot.smx "
+		tf2_install "$a/addons/sourcemod/gamedata/aot.games.txt" "$SM/gamedata/" # new since 1.5.7
 		tf2_install "$a/addons/sourcemod/configs/aot/missions.cfg" "$SM/configs/aot/"
 		tf2_install "$a"/addons/sourcemod/configs/aot/maps/*.ini "$SM/configs/aot/maps/"
 		tf2_install "$a"/scripts/population/*.pop "$TF/scripts/population/"
@@ -315,7 +326,7 @@ addons_install() {
 	# The #708 game modes (M_*, titantf/titan#593). Extensions load only when a mode plugin asks for them:
 	# Source Scramble for mannvsmann (ctf_), BotController for jse_jumpbot (jump_), LoadSoundScript for tfgo
 	# (de_), tank.ext for Stop That Tank (pl_, plr_; its plugin stays the archive's, its gamedata is this repo's).
-	# MannVsMann and Randomizer: plugin, phrases and configs from the release, gamedata from this repo (setup.sh,
+	# MannVsMann and Randomizer: phrases, configs and MannVsMann's plugin from the release, gamedata from this repo (setup.sh,
 	# the same files). Gun Game: tfgungame-redux with its weapon list, the archive's had none. steamtools-noop:
 	# chill/trade_.cfg loads it before portalmod_gun, which calls SteamTools (never installed) when a map starts.
 	if [[ -n ${M_SS:-} ]]; then
@@ -332,7 +343,11 @@ addons_install() {
 		tf2_install "$x/mvm/$a/plugins/mannvsmann.smx" "$SM/plugins/disabled/mannvsmann/"
 		tf2_install "$x/mvm/$a/translations/mannvsmann.phrases.txt" "$x/rnd/$a/translations/randomizer.phrases.txt" "$M_GG_TR" "$SM/translations/"
 		tf2_install "$x/mvm/scripts/items/mvm_upgrades_custom.txt" "$TF/scripts/items/"
-		tf2_install "$x/rnd/$a/plugins/randomizer.smx" "$SM/plugins/disabled/randomizer/"
+		# Randomizer is our build of the release's source: no class gets a weapon it has no pose for (plugins/randomizer, #2904).
+		bash "$G/scripts/compile-randomizer.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/randomizer.smx" >>"$LOG" 2>&1 \
+			|| { say "Randomizer compile FAILED (see $LOG)"; exit 1; }
+		chmod a+r "$x/randomizer.smx"
+		tf2_install "$x/randomizer.smx" "$SM/plugins/disabled/randomizer/"
 		tf2_install "$x/rnd/$a"/configs/randomizer/*.cfg "$SM/configs/randomizer/"
 		for p in ru pt; do tf2_install "$x/rnd/$a/translations/$p/randomizer.phrases.txt" "$SM/translations/$p/"; done
 		tf2_install "$M_GG" "$SM/plugins/disabled/gungame/"

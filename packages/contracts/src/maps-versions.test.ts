@@ -32,6 +32,13 @@ describe("splitMapVersion", () => {
 		expect(parts("SlideRaceSunrise_v2")).toEqual(["slideracesunrise", "v2"]);
 	});
 
+	test("the bare number after an episode's 3 is its version", () => {
+		expect(parts("mvm_ma_ep1_3_1")).toEqual(["mvm_ma_ep1_3", "1"]);
+		expect(parts("mvm_ma_ep1_3_v4")).toEqual(["mvm_ma_ep1_3", "v4"]);
+		expect(parts("mvm_ma_ep12b1_3_v3")).toEqual(["mvm_ma_ep12b1_3", "v3"]);
+		expect(parts("mvm_lmao_ep1_1")).toEqual(["mvm_lmao_ep1_1", ""]);
+	});
+
 	test("a name without one stays whole", () => {
 		for (const name of [
 			"itemtest",
@@ -87,6 +94,12 @@ describe("groupMapVersions", () => {
 				"mvm_swirl_b2 old",
 			],
 			["mvm_swirl_event_rc8a current"],
+		]);
+	});
+
+	test("the first Machine Attacks versions join the ones after them", () => {
+		expect(states(map("mvm_ma_ep1_3_1"), map("mvm_ma_ep1_3_v4", 3))).toEqual([
+			["mvm_ma_ep1_3_v4 current", "mvm_ma_ep1_3_1 old"],
 		]);
 	});
 

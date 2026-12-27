@@ -27,7 +27,6 @@ import {
 } from "@hype/db";
 
 import { STAFF_ACTION_SOURCES } from "../admin-xp/staff-profile";
-import { type AvatarFields, steamPictureOf } from "../core/avatar-choice";
 import { DAY_MS, dayOf } from "../core/zone-days";
 import { ACTION_REQUIRED, RATED_LOG } from "./logs";
 
@@ -41,7 +40,12 @@ interface StaffUser {
 	steamId?: string | null;
 }
 
-type StaffProfile = AvatarFields & { name?: string | null; userId: ObjectId };
+interface StaffProfile {
+	/** The picture they show: their Steam picture or their Titan 3D avatar. */
+	avatar?: string | null;
+	name?: string | null;
+	userId: ObjectId;
+}
 
 type Followups = StaffActivityMember["followups"];
 
@@ -220,7 +224,7 @@ export async function staffActivity(
 	const [profiles, actions, last, hours, followups] = await Promise.all([
 		ProfileModel.find(
 			{ userId: { $in: ids } },
-			{ avatar: 1, avatarChoice: 1, name: 1, steamAvatar: 1, userId: 1 }
+			{ avatar: 1, name: 1, userId: 1 }
 		).lean<StaffProfile[]>(),
 		actionsOf(ids, period),
 		lastActionsOf(ids),
@@ -240,7 +244,7 @@ export async function staffActivity(
 			followups: followups.get(id) ?? { review: 0, waiting: 0 },
 			hours: user.steamId ? (hours.get(user.steamId) ?? 0) : null,
 			id,
-			image: (profile && steamPictureOf(profile)) || user.image || null,
+			image: profile?.avatar || user.image || null,
 			lastActionAt: last.get(id)?.toISOString() ?? null,
 			name:
 				plainPlayerName(profile?.name || user.name) || user.steamId || "Staff",

@@ -34,6 +34,13 @@ const pageFooter = {
 	),
 };
 
+/** A guide's title, set like a site page title (PageHeader in apps/web). */
+const GUIDE_TITLE_CLASS =
+	"text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]";
+/** An API page's title is a whole sentence: its own case, and smaller. */
+const API_TITLE_CLASS =
+	"text-balance font-bold font-display text-[1.375rem] leading-tight md:text-[1.75rem]";
+
 /** Last git change of a guide page; API reference pages are generated and have none. */
 function lastModifiedOf(page: DocsSourcePage): Date | undefined {
 	return page.type === "openapi" ? undefined : page.data.lastModified;
@@ -59,8 +66,11 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 					title: page.data.title ?? appName,
 				})}
 			/>
-			{/* Set like a site page title (PageHeader in apps/web). */}
-			<DocsTitle className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+			<DocsTitle
+				className={
+					page.type === "openapi" ? API_TITLE_CLASS : GUIDE_TITLE_CLASS
+				}
+			>
 				{page.data.title}
 			</DocsTitle>
 			<DocsDescription className="mb-0 text-[15px]">

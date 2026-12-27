@@ -26,6 +26,7 @@ export const PING_CONNECT_SOURCES = [
 	"https://*.titan.tf",
 	"https://titanpingeu.z1.web.core.windows.net",
 	"https://titanpinghk.z7.web.core.windows.net",
+	"https://titanpingmy.z48.web.core.windows.net",
 	"https://titanpingus.z13.web.core.windows.net",
 ];
 

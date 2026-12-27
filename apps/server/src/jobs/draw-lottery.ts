@@ -10,6 +10,9 @@ import { defineJob } from "./types";
 
 export const job = defineJob({
 	name: "draw-lottery",
+	onTheMinute: true,
+	partFailed:
+		"After the weekly lottery draw, some players still have their old Lucky Coins. It tries them again every hour.",
 	async run(ctx) {
 		const result = await drawDueLotteries();
 		ctx.log("lottery draw finished", {
@@ -17,7 +20,7 @@ export const job = defineJob({
 			resetFailures: result.resetFailures,
 			resetProfiles: result.resetProfiles,
 		});
-		return result;
+		return { ...result, failed: result.resetFailures };
 	},
 	// Hourly: draws only happen once `drawAt` (Sunday 00:00 UTC) has passed, so
 	// this still draws weekly, but an interrupted lucky-coin reset is retried

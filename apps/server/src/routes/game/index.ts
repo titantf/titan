@@ -30,6 +30,7 @@ import { hireGameRoutes } from "./domains/hire";
 import { itemsGameRoutes } from "./domains/items";
 import { mapsGameRoutes } from "./domains/maps";
 import { mvmMissionsGameRoutes } from "./domains/mvm-missions";
+import { newSettingsGameRoutes } from "./domains/new-settings";
 import { outpostGameRoutes } from "./domains/outpost";
 import { playerMenusGameRoutes } from "./domains/player-menus";
 import { playersChatGameRoutes } from "./domains/players-chat";
@@ -81,6 +82,7 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", playersChatGameRoutes)
 	.route("/", votesGameRoutes)
 	.route("/", playerMenusGameRoutes)
+	.route("/", newSettingsGameRoutes)
 	.route("/", economyGameRoutes)
 	.route("/", itemsGameRoutes)
 	.route("/", tf2LoadoutsGameRoutes)

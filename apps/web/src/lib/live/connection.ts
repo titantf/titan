@@ -15,6 +15,7 @@ import {
 	parseHints,
 	parseReady,
 	retryDelay,
+	streamAge,
 } from "./stream-protocol";
 
 /** The part of `EventSource` the stream uses. */
@@ -39,6 +40,11 @@ export interface LiveStreamSink {
 	hints: (hints: LiveHint[]) => void;
 	/** Hints may have been missed: refresh every live query. */
 	resync: () => void;
+	/**
+	 * The page's first stream is open, and every change since the page began to
+	 * load comes as a hint: only data older than the page may be out of date.
+	 */
+	started: () => void;
 	state: (state: LiveState) => void;
 }
 
@@ -47,6 +53,8 @@ export interface LiveConnectionOptions {
 	/** Last event id seen by the tab that held the stream before, if any. */
 	cursor: string | null;
 	open: (url: string) => EventSourceLike;
+	/** How long ago this page began to load (ms). */
+	pageAge?: () => number;
 	sink: LiveStreamSink;
 }
 
@@ -63,12 +71,16 @@ export interface LiveConnection {
 const sameScopes = (a: readonly LiveScope[], b: readonly LiveScope[]) =>
 	a.length === b.length && a.every((scope) => b.includes(scope));
 
+/** A first connect that took longer than this does not count as exact. */
+const MAX_FIRST_CONNECT_MS = 2000;
+
 const dataOf = (event: Event): unknown => (event as MessageEvent).data;
 
 export function openLiveConnection({
 	clock,
 	cursor: initialCursor,
 	open,
+	pageAge,
 	sink,
 }: LiveConnectionOptions): LiveConnection {
 	let cursor = initialCursor;
@@ -79,6 +91,12 @@ export function openLiveConnection({
 	let state: LiveState = { scopes: [], status: "connecting" };
 	/** Scopes of the last `ready` (a change means other data is visible now). */
 	let readyScopes: readonly LiveScope[] | null = null;
+	/** The page may still tell its age: this is its first try to connect. */
+	let first = true;
+	/** The age this page told with the stream it is opening. */
+	let sentAge: number | null = null;
+	/** The browser may be telling it again by itself, when it is no longer true. */
+	let toldAge = false;
 
 	const report = (next: LiveState) => {
 		state = next;
@@ -110,12 +128,25 @@ export function openLiveConnection({
 			readyScopes !== null && !sameScopes(readyScopes, data.scopes);
 		readyScopes = data.scopes;
 		report({ scopes: data.scopes, status: "open" });
-		if (!data.resumed || scopesChanged) {
+		// The age was right when it was sent. It is still good enough when the
+		// way to the server was shorter than the time before the page's own
+		// first requests.
+		const exact =
+			pageAge !== undefined &&
+			sentAge !== null &&
+			pageAge() - sentAge <= Math.min(sentAge, MAX_FIRST_CONNECT_MS);
+		const late = toldAge && !exact;
+		sentAge = null;
+		toldAge = false;
+		if (data.resumed && exact) {
+			sink.started();
+		} else if (!data.resumed || late || scopesChanged) {
 			sink.resync();
 		}
 	};
 
 	const onError = (es: EventSourceLike) => {
+		sentAge = null;
 		failures += 1;
 		const fallback = fallsBack(failures);
 		report({
@@ -144,7 +175,10 @@ export function openLiveConnection({
 	}
 
 	function openSource() {
-		const es = open(liveStreamUrl(cursor));
+		sentAge = first && !cursor && pageAge ? streamAge(pageAge()) : null;
+		toldAge = sentAge !== null;
+		first = false;
+		const es = open(liveStreamUrl(cursor, sentAge));
 		source = es;
 		es.addEventListener("ready", (event) => {
 			remember(event);

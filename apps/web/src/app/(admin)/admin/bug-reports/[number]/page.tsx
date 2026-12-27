@@ -17,12 +17,12 @@ import { TicketThreadView } from "@/components/support/ticket-thread";
 
 export const metadata: Metadata = { title: "Bug report" };
 
-/** The conversation with the reporter: review, GitHub, replies. */
+/** The conversation with the reporter: the report, GitHub, review, reply. */
 function Conversation({ thread }: { thread: TicketThread }) {
 	const { ticket } = thread;
 	return (
 		<>
-			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
+			<TicketThreadView name="Bug report" staff thread={thread} />
 			{ticket.github ? (
 				<TicketGithubPanel
 					github={ticket.github}
@@ -30,9 +30,10 @@ function Conversation({ thread }: { thread: TicketThread }) {
 					open={ticket.status !== 0}
 				/>
 			) : null}
-			<TicketThreadView thread={thread} />
+			<ReportReviewPanel number={ticket.number} owner={ticket.owner.name} />
 			<TicketReplyBox
 				mode="staff"
+				name="bug report"
 				number={ticket.number}
 				status={ticket.status}
 			/>

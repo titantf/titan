@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { IDLE_LAW_CODES } from "../../apps/server/src/services/game/core/idle-server";
+import { PET_TASK_CODES } from "../../packages/contracts/src/pets/tasks";
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -62,7 +63,7 @@ describe("idle servers pay nothing for play", () => {
 		}
 	});
 
-	test("the plugins and the API count the same law codes", () => {
+	test("the API counts the plugins' law codes, and the pet tasks no plugin sends", () => {
 		const rule = body(
 			"include/titan/nopay.inc",
 			"stock bool TitanNoPay_CodeCounts("
@@ -72,6 +73,8 @@ describe("idle servers pay nothing for play", () => {
 			expect(Number(length)).toBe(code.length);
 			codes.push(`${code}*`);
 		}
-		expect(codes.sort()).toEqual([...IDLE_LAW_CODES].sort());
+		expect([...codes, ...PET_TASK_CODES].sort()).toEqual(
+			[...IDLE_LAW_CODES].sort()
+		);
 	});
 });

@@ -1,6 +1,7 @@
 // titan-chat: private messages (#1967), sending one line. Each typed line gets an id
 // of its own; every try of it uses that id, so the API stores it once however often it
-// is asked. "To <name>" is shown only after the API said it is stored.
+// is asked. "To <name>" is shown only after the API said it is stored. A line to the
+// party (DM_TO_PARTY, dm_party.sp) goes the same way.
 
 /** Seconds before each new try of a line whose answer did not come. */
 static const float s_fDmRetry[] = { 1.0, 3.0, 6.0 };
@@ -19,6 +20,7 @@ static void Dm_NewId(char[] buffer, int maxlen)
 		b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]);
 }
 
+/** `partner`: a SteamID64, or DM_TO_PARTY. */
 void Dm_Send(int client, const char[] partner, const char[] name, const char[] text)
 {
 	char steamId[DM_STEAMID_LEN], id[40];
@@ -56,10 +58,17 @@ static void Dm_Post(StringMap job)
 	job.GetString("id", id, sizeof(id));
 	job.GetString("text", text, sizeof(text));
 	job.GetValue("seen", seen);
-	FormatEx(path, sizeof(path), "/players/%s/messages/%s/send/%s", from, to, id);
 	JSONObject body = new JSONObject();
 	body.SetString("text", text);
-	body.SetInt("seen", seen);
+	if (StrEqual(to, DM_TO_PARTY))
+	{
+		FormatEx(path, sizeof(path), "/players/%s/party/chat/%s", from, id);
+	}
+	else
+	{
+		FormatEx(path, sizeof(path), "/players/%s/messages/%s/send/%s", from, to, id);
+		body.SetInt("seen", seen);
+	}
 	TitanAPI_Post(path, body, Dm_OnSent, job);
 	delete body;
 }
@@ -174,10 +183,18 @@ static void Dm_Finish(StringMap job, bool sent, const char[] reason)
 	{
 		return;
 	}
+	bool party = StrEqual(to, DM_TO_PARTY);
 	if (sent)
 	{
 		char line[CHAT_MAX_FORMATTED];
 		TitanAPI_SanitizeRemoteText(text, sizeof(text));
+		if (party)
+		{
+			GetClientName(client, name, sizeof(name));
+			Chat_StripColorBytes(name);
+			DmParty_Print(client, name, text, false);
+			return;
+		}
 		FormatEx(line, sizeof(line), "\x01%sTo %s:%s %s", C_DM, name, C_WHITE, text);
 		Chat_SendRaw(client, 0, line);
 		if (g_Dm[client].open && StrEqual(g_Dm[client].partner, to))
@@ -191,9 +208,13 @@ static void Dm_Finish(StringMap job, bool sent, const char[] reason)
 		Chat_Reply(client, "%s Nothing was sent.", reason);
 		return;
 	}
+	if (party)
+	{
+		strcopy(name, sizeof(name), "your party");
+	}
 	if (unsure)
 	{
-		Chat_Reply(client, "titan.tf did not answer, so your message to %s may be lost. Look in %s!dm%s before you send it again.", name, C_BLUE, C_WHITE);
+		Chat_Reply(client, "titan.tf did not answer, so your message to %s may be lost. Look in %s%s%s before you send it again.", name, C_BLUE, party ? "!pc" : "!dm", C_WHITE);
 		return;
 	}
 	Chat_Reply(client, "titan.tf cannot be reached. Your message to %s was not sent, try again in a moment.", name);

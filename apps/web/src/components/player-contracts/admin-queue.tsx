@@ -26,6 +26,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { FilterChipLink } from "@/components/site/filter-chip";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
@@ -210,23 +211,12 @@ export function PlayerContractQueueView({
 		});
 	return (
 		<div className="space-y-4">
-			<nav
-				aria-label="Queue"
-				className="flex flex-wrap gap-1 rounded-lg bg-muted/60 p-1"
-			>
+			<nav aria-label="Queue" className="flex flex-wrap gap-1.5">
 				{PLAYER_CONTRACT_QUEUES.map((t) => (
-					<Link
-						aria-current={t === tab ? "page" : undefined}
-						className={
-							t === tab
-								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
-								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
-						}
-						href={hrefOf(t) as Route}
-						key={t}
-					>
-						{BOUNTY_QUEUE_PAGES[t].label} {data.counts[t]}
-					</Link>
+					<FilterChipLink active={t === tab} href={hrefOf(t)} key={t}>
+						{BOUNTY_QUEUE_PAGES[t].label}{" "}
+						<span className="text-xs tabular-nums">{data.counts[t]}</span>
+					</FilterChipLink>
 				))}
 			</nav>
 			<div className="space-y-2">

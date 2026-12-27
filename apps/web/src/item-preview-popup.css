@@ -26,7 +26,7 @@
 	 * dialog (the positioner keeps FLOATING_LAYER). !important wins over the
 	 * positioner's inline position.
 	 */
-	@media (max-width: 767px) {
+	@media (max-width: 47.99875rem) {
 		.item-tip-positioner {
 			position: fixed !important;
 			inset: auto 0 0 0 !important;
@@ -54,7 +54,7 @@
 	}
 
 	/* A tall card stays inside the window and scrolls. */
-	@media (min-width: 768px) {
+	@media (min-width: 48rem) {
 		.item-tip-popup > .item-tip {
 			max-height: var(--available-height);
 			overflow: hidden auto;

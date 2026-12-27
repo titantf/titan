@@ -14,6 +14,7 @@ import { EventsNav } from "@/components/events/events-nav";
 import type { RaidsResponse } from "@/components/events/types";
 import { steamConnectUrl } from "@/components/events/utils";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { JoinLink } from "@/components/servers/join-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -104,12 +105,12 @@ export default async function RaidsPage() {
 										</div>
 										<div className="flex items-center gap-2">
 											{r.live ? <Badge>Live now</Badge> : null}
-											<a
+											<JoinLink
 												className="inline-flex h-7 items-center rounded-lg border px-2.5 font-medium text-xs"
 												href={steamConnectUrl(r.address)}
 											>
 												Connect
-											</a>
+											</JoinLink>
 										</div>
 									</li>
 								))}

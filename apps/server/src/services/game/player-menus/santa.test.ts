@@ -384,6 +384,19 @@ describe("opening a gift", () => {
 		expect(await inventoryOf(player)).toHaveLength(2);
 	});
 
+	test("a gift nobody opened was delivered, not opened", async () => {
+		const event = await opening();
+		await moveTo("done");
+		expect(await autoDeliver(event._id, new Date())).toEqual({
+			delivered: 3,
+			failed: 0,
+		});
+		const { text } = await screenOf();
+		expect(text).toContain("went to your inventory by itself.");
+		expect(text).toContain("The gift you put in was delivered to ");
+		expect(text).not.toContain("opened the gift you put in");
+	});
+
 	test("nothing for a player who did not join", async () => {
 		const event = await eventIn("join");
 		await inOrder([B, C], (steamId) => putIn(steamId));

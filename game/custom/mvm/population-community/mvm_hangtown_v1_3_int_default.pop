@@ -915,6 +915,7 @@ WaveSchedule
   						ClassIcon heavy_giant							// Icon to use in the wave telegraph. If not specified, standard icon is used.
   						Skill Expert
   						Health 3000
+  						Attributes MiniBoss
   						WeaponRestrictions PrimaryOnly
   						MaxVisionRange 1200								// Sets the distance at which this bot will attempt to engage and attack players.
   						CharacterAttributes

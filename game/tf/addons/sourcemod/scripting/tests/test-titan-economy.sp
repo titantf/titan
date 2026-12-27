@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("Awards_Milli", Test_Milli);
 	Tests_Run("counter keys", Test_CounterKeys);
 	Tests_Run("Economy_ReasonLabel", Test_ReasonLabel);
+	Tests_Run("Economy_MissionXpPaid (#2943)", Test_MissionXpPaid);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
 	Tests_Run("MultiKill_Add (#348)", Test_MultiKill);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
@@ -84,6 +85,24 @@ void Test_ReasonLabel()
 	AssertStrEq("the last of the list", label, "Paid Tribute");
 	Economy_ReasonLabel("someNewReason", label, sizeof(label));
 	AssertStrEq("never the internal name", label, "Bonus");
+}
+
+void Test_MissionXpPaid()
+{
+	AssertEq("limit not reached", Economy_MissionXpPaid(2000000, 16000000, 2000, 1000), 2000000);
+	AssertEq("the last whole one", Economy_MissionXpPaid(2000000, 2000000, 2000, 1000), 2000000);
+	AssertEq("half is left (a Fast mode mission before)", Economy_MissionXpPaid(2000000, 1000000, 2000, 1000), 1000000);
+	AssertEq("the 9th mission of the day", Economy_MissionXpPaid(2000000, 0, 2000, 1000), 0);
+	AssertEq("a new day", Economy_MissionXpPaid(2000000, 0, 2000, 2000), 2000000);
+	AssertEq("no limit from the server", Economy_MissionXpPaid(2000000, 0, 0, 1000), 2000000);
+
+	char note[48];
+	Economy_MissionXpNote(2000000, 2000000, note, sizeof(note));
+	AssertStrEq("paid in full: no note", note, "");
+	Economy_MissionXpNote(2000000, 1000000, note, sizeof(note));
+	AssertStrEq("paid in part", note, " (last mission XP for today)");
+	Economy_MissionXpNote(2000000, 0, note, sizeof(note));
+	AssertStrEq("the 9th mission of the day", note, " (today's mission XP is used up)");
 }
 
 void Test_RebirthEstimate()

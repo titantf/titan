@@ -26,6 +26,7 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 | Files of a download | Every download's page lists its files as a branch tree with search, before and after install. |
 | Installations | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), where each one comes from (a Titan pack or mod from Downloads, TF2 itself, or added by hand), sizes, a branch tree with search of the files in each folder or VPK, read only when its row is opened (`src-tauri/src/custom/files.rs`), enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
 | Servers | Servers in PLAY's menu is titan.tf's Play page (`/servers`) in the window (#944), with the real ping from this PC handed to it (`src-tauri/src/ping.rs`). Home's live servers and Quick connect use the list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
+| Parties | Signed in, the player's party stands in a bar under every page of the launcher, with its members, chat and invites in a window above it, and Home lists who wants to play what (#2202). It is the website's own code (`packages/site/src/components/servers`) in a chunk of its own, read only when signed in (`party-bars.tsx`, `want-parts.tsx`); a titan.tf page in the window shows the website's bar instead. "Your server is ready" and Join now connect as the Connect buttons do (`src/lib/site-join.ts`). |
 | Feed and profiles | titan.tf pages inside the window: the feed and Studio in the sidebar, and profiles, notifications and other site links wherever the launcher opens one. It is the site itself in its own webview (`src-tauri/src/site_view.rs`), signed in with the launcher's session, with no access to the launcher's commands. Windows and macOS; on Linux these pages open in the browser. |
 | Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service; portable mode: a DPAPI-sealed file); balances and unread notifications from `/api/core/me`. |
 | Windows notifications | What is new in the bell as a Windows notification with the same icon and text, also while the launcher is minimized or in the tray (#1532, `src-tauri/src/notices/`). Several of one kind make one with a count. A click opens the page inside the launcher. Quiet while TF2 runs (what came meanwhile stays in the bell), nothing old at the start, and reading one anywhere takes it away; so does signing out. Settings → Notifications has the switches of the titan.tf account: on or off, quiet in a game, message text (off) and one per category. Mock: `?mock=signed-in#settings`, with `notices-off`, `notices-blocked` or `notice-clicked`. |
@@ -109,7 +110,11 @@ GitHub-hosted runners, which are free for a public repository.
 1. Bump `version` in `src-tauri/tauri.conf.json` (and `Cargo.toml`), write
    `release-notes/<version>.md` (the text of the GitHub release; the run fails
    if it is missing or empty), merge to `main`.
-2. A repository admin tags that commit: `git tag desktop-v<version> && git push origin desktop-v<version>`.
+2. When the Desktop jobs of that push's "CI suites" run are green, an admin runs
+   `bun scripts/release/tag-launcher.ts` (`--dry` only looks). It tags the newest
+   commit of `main` whose launcher was built and tested, and refuses when that
+   version has a tag already or has no notes. Never tag by hand: a tag whose
+   checks fail is used up (#3076).
    Only admins can create `desktop-v*` tags (tag ruleset), and the `release`
    environment only accepts those tags.
 3. `desktop.yml` runs the checks, builds Windows with no secret, puts the build
@@ -341,8 +346,9 @@ Stock TF2 files and files of `core`, `mode-mvm` and (for `mode-vsh`) `mode-ff2`
 are left out (`mode-mvm` itself leaves out only `core`); with `--dry-run`, pass those packs' live manifests and the pack's
 own with `--published <file>`. The run lists the files that are named but not
 under the root. `modes.json` lists what to upload for each pack. Maps that the
-root lacks stay as published. `mode-mvm` has no maps (they are `maps-mvm` and
-`maps-ma`), and keeps every published file the root lacks, unless `core` has the
+root lacks stay as published. `maps-mvm` holds the maps of the servers' rotation
+(`game/server/rotations/mvm.txt`) and no other: build and publish it again when
+that list changes. `mode-mvm` has no maps (they are `maps-mvm` and `maps-ma`), and keeps every published file the root lacks, unless `core` has the
 same file. Its file lists are in `game/custom/mvm/`; an MvM server's `tf` folder
 has their files in `custom/`, where the build looks too.
 

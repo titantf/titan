@@ -322,7 +322,8 @@ export function applyFilters(
 	nowMs: number
 ): CampaignResult {
 	const rows = rowsOf(hub, filters.q, nowMs);
-	const listed = rows.filter((row) => inShow(row.set, filters.show));
+	const searched = filters.q !== "";
+	const listed = rows.filter((row) => inShow(row.set, filters.show, searched));
 	const facets: CampaignResult["facets"] = {};
 	for (const facet of CAMPAIGN_FACETS) {
 		const options = facetOf(hub, listed, facet, filters);
@@ -332,10 +333,10 @@ export function applyFilters(
 	}
 	const matching = rows.filter((row) => fits(row, filters));
 	const countIn = (show: ShowChoice) =>
-		matching.filter((row) => inShow(row.set, show)).length;
+		matching.filter((row) => inShow(row.set, show, searched)).length;
 	const ending = listed.filter((row) => row.soon).length;
 	const ids = new Set(matching.map((row) => row.set.id));
-	const groups = groupsOf(hub, filters.show)
+	const groups = groupsOf(hub, filters.show, searched)
 		.map((g) => ({ ...g, sets: g.sets.filter((set) => ids.has(set.id)) }))
 		.filter((g) => g.sets.length > 0);
 	return {

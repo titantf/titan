@@ -16,6 +16,8 @@ import {
 	SantaHatArt,
 	SnowyNameplateArt,
 } from "./reward-art-worn";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /*
  * The Christmas Season's rewards, drawn: preview art for Engineering to

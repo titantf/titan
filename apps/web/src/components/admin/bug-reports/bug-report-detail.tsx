@@ -31,7 +31,11 @@ const EditBugReportButton = dynamic(
 		import("./bug-report-editor").then((module) => module.EditBugReportButton),
 	{
 		loading: () => (
-			<Button disabled variant="secondary">
+			<Button
+				className="pointer-coarse:h-11 max-sm:h-11"
+				disabled
+				variant="secondary"
+			>
 				Edit
 			</Button>
 		),
@@ -83,7 +87,13 @@ function DeleteButton({ number }: { number: number }) {
 			destructive
 			onConfirm={() => remove.mutate(null)}
 			title={`Delete bug report #${number}?`}
-			trigger={<Button busy={remove.isPending} variant="destructive" />}
+			trigger={
+				<Button
+					busy={remove.isPending}
+					className="pointer-coarse:h-11 max-sm:h-11"
+					variant="destructive"
+				/>
+			}
 		>
 			Delete
 		</ConfirmDialog>

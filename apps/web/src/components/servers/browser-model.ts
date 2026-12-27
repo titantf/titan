@@ -3,19 +3,18 @@
  * what a ping reading means for a row, a place and a region. Pure
  * (bun-tested); the components only draw what this returns.
  */
-import { pingTarget } from "@hype/contracts/servers-limits";
 import {
 	locationOf,
 	type ServerLocation,
 } from "@/components/servers/locations";
 import { type Mode, modeOf } from "@/components/servers/modes";
+import { pingPointOf } from "@/components/servers/ping-point";
 import type { LauncherPings } from "@/lib/launcher-pings";
 import {
 	gradePing,
 	PING_MISSES_BEFORE_DOWN,
 	type PingGrade,
 } from "@/lib/ping/grade";
-import { regionPingPoint } from "@/lib/ping/regions";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 import { launcherPing } from "./launcher-ping";
 import { plusSeats } from "./server-status";
@@ -87,21 +86,6 @@ export type RowPing =
 			refreshing: boolean;
 			state: "ok";
 	  } & PingVia);
-
-/**
- * What the browser times for a server: its own ping point when an admin set
- * one, else its region's (#942). Null only for a region with no ping point.
- */
-export function pingPointOf(
-	server: Pick<ServerView, "pingUrl" | "region">
-): { regionPlace?: string; target: string } | null {
-	const own = pingTarget(server.pingUrl);
-	if (own) {
-		return { target: own };
-	}
-	const region = regionPingPoint(server.region);
-	return region ? { regionPlace: region.place, target: region.target } : null;
-}
 
 export interface Row {
 	bots: number;

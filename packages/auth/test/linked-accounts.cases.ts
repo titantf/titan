@@ -20,6 +20,29 @@ import {
 	STEAM_ID,
 } from "./harness";
 
+/** One more GitHub link by the STEAM_ID player, up to GitHub's answer. */
+async function linkGithubAgain(code: string) {
+	const session = cookiesOf(await callback(await begin("/after")));
+	const start = await auth.handler(
+		new Request(`${AUTH}/link-social`, {
+			body: JSON.stringify({
+				callbackURL: "/after",
+				errorCallbackURL: "/settings/connections?tab=links",
+				provider: "github",
+			}),
+			headers: {
+				"content-type": "application/json",
+				cookie: session,
+				origin: BASE,
+			},
+			method: "POST",
+		})
+	);
+	expect(start.status).toBe(200);
+	const { url } = (await start.json()) as { url: string };
+	return githubCallback(url, code, `${session}; ${cookiesOf(start)}`);
+}
+
 /** Called by steam.test.ts after its own cases, which need a fresh database. */
 export function linkedAccountCases() {
 	describe("linked accounts (Discord, GitHub)", () => {
@@ -131,6 +154,47 @@ export function linkedAccountCases() {
 			expect(row?.refreshToken ?? null).toBeNull();
 			expect(row?.scope).toBe("read:user");
 			expect(row?.username).toBe("octo-link");
+		});
+
+		test("a second GitHub account is refused, the linked one can be linked again", async () => {
+			linkedCalls.length = 0;
+			const second = await linkGithubAgain("code-5151");
+			expect(second.status).toBe(302);
+			expect(second.headers.get("location")).toBe(
+				"/settings/connections?tab=links&error=link_second_account"
+			);
+			expect(await countGithubAccounts("5151")).toBe(0);
+			expect(await countGithubAccounts("4242")).toBe(1);
+			expect(linkedCalls).toEqual([]);
+
+			const same = await linkGithubAgain("code-4242");
+			expect(same.status).toBe(302);
+			expect(same.headers.get("location")).toBe("/after");
+			expect(await countGithubAccounts("4242")).toBe(1);
+		});
+
+		test("a player who already holds two keeps both and can link either again", async () => {
+			const accounts = mongoose.connection.collection("account");
+			const first = await accounts.findOne({
+				accountId: "4242",
+				providerId: "github",
+			});
+			const now = new Date();
+			const { insertedId } = await accounts.insertOne({
+				accountId: "5151",
+				createdAt: now,
+				providerId: "github",
+				updatedAt: now,
+				userId: first?.userId,
+			});
+			try {
+				const again = await linkGithubAgain("code-5151");
+				expect(again.headers.get("location")).toBe("/after");
+				expect(await countGithubAccounts("5151")).toBe(1);
+				expect(await countGithubAccounts("4242")).toBe(1);
+			} finally {
+				await accounts.deleteOne({ _id: insertedId });
+			}
 		});
 
 		test("a GitHub round trip that is not a link creates no account and signs no one in", async () => {

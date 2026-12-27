@@ -1,5 +1,5 @@
 // Tests of who counts and when items work in Slender Fortress
-// (include/titan/slender.inc, #1731, #1732).
+// (include/titan/slender.inc, #1731, #1732, #2601, #2965).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -28,7 +28,9 @@ public void OnPluginStart()
 	Tests_Begin("titan-slender");
 	Tests_Run("TitanSlender_RoundRuns", Test_RoundRuns);
 	Tests_Run("TitanSlender_Counts", Test_Counts);
+	Tests_Run("TitanSlender_Won", Test_Won);
 	Tests_Run("TitanSlender_GoalCode", Test_GoalCode);
+	Tests_Run("TitanSlender_Unseen", Test_Unseen);
 	Tests_Run("without the mode's plugin", Test_NoMode);
 	Tests_End();
 }
@@ -57,6 +59,14 @@ void Test_Counts()
 	AssertFalse("proxy", TitanSlender_Counts(true, false, false, true, false));
 }
 
+void Test_Won()
+{
+	AssertTrue("got out, RED won", TitanSlender_Won(2, true));
+	AssertFalse("caught or waiting, RED won", TitanSlender_Won(2, false));
+	AssertFalse("caught or waiting, the boss won", TitanSlender_Won(3, false));
+	AssertFalse("still on RED, the boss won", TitanSlender_Won(3, true));
+}
+
 void Test_GoalCode()
 {
 	AssertTrue("pages", TitanSlender_GoalCode("sf_finditem"));
@@ -67,8 +77,18 @@ void Test_GoalCode()
 	AssertFalse("XP", TitanSlender_GoalCode("earn_xp"));
 }
 
+void Test_Unseen()
+{
+	AssertTrue("both in the round", TitanSlender_Unseen(true, true, false));
+	AssertFalse("the other one got out", TitanSlender_Unseen(true, true, true));
+	AssertFalse("the other one was caught or waits", TitanSlender_Unseen(true, false, false));
+	AssertFalse("this one was caught or waits", TitanSlender_Unseen(false, true, false));
+	AssertFalse("neither is in the round", TitanSlender_Unseen(false, false, false));
+}
+
 void Test_NoMode()
 {
+	AssertFalse("no Single Player round", TitanSlender_SinglePlayer());
 	AssertFalse("not running", TitanSlender_IsRunning());
 	AssertTrue("no round", TitanSlender_Round() == TitanSlender_Invalid);
 }

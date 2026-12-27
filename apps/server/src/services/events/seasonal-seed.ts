@@ -13,12 +13,14 @@ import {
 	titanBirthdayStart,
 } from "@hype/contracts/flair-titan-birthday";
 import type { SeasonalEventValues } from "@hype/contracts/seasonal-events";
-import { mongoose, SeasonalEventModel } from "@hype/db";
+import { ChallengeSetModel, mongoose, SeasonalEventModel } from "@hype/db";
 
 export const SEASONAL_SEED_MIGRATION_ID = "seasonal-events-144";
 export const SMISSMAS_CAMPAIGN_MIGRATION_ID = "seasonal-smissmas-campaign-1892";
 
 export const NEW_YEAR_MIGRATION_ID = "seasonal-new-year-2027";
+export const NEW_YEAR_PICTURE_MIGRATION_ID = "seasonal-new-year-picture";
+export const PET_WEEK_MIGRATION_ID = "seasonal-pet-week-2027-01";
 export const SMISSMAS_SNOW_MIGRATION_ID = "seasonal-smissmas-snow";
 
 const SMISSMAS_CAMPAIGN = {
@@ -123,7 +125,7 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
  * after the first events were added, so it has a step of its own.
  */
 export const NEW_YEAR_EVENT: SeasonalEventValues = {
-	banner: "/landing/scenes/winter-trio.webp",
+	banner: "/art/challenges/winter/new-year-2027.webp",
 	endsAt: new Date(Date.UTC(2027, 0, 2, 16)),
 	kind: "other",
 	links: [
@@ -140,6 +142,30 @@ export const NEW_YEAR_EVENT: SeasonalEventValues = {
 	summary:
 		"Midnight goes round the world one time zone at a time, with fireworks on our servers every hour from 10:00 UTC on 31 December to 12:00 UTC on 1 January.",
 	title: "New Year 2027",
+};
+
+/** Pet Week (#2592), with the dates and rewards of its campaign. */
+export const PET_WEEK_EVENT: SeasonalEventValues = {
+	banner: "/art/pets/pet-week.webp",
+	endsAt: new Date(Date.UTC(2027, 0, 9, 16)),
+	kind: "other",
+	links: [
+		{
+			href: "/contracts/campaign?show=all&q=Pet%20Week",
+			label: "Pet Week campaign",
+		},
+		{ href: "/collection/pets", label: "Pet book" },
+		{ href: "/docs/economy/pets", label: "How pets work" },
+	],
+	published: true,
+	rewards: [
+		"A Common Pet Egg for playing 2 hours on any server.",
+		"10,000 XP, 500 Gems and 2 Robo-Sandvich for your pet for finishing all four goals.",
+	],
+	startsAt: new Date(Date.UTC(2027, 0, 2, 16)),
+	summary:
+		"A week for pets. Play to get an egg, hatch it, take your pet into the game and feed it. Players without a pet can finish everything too.",
+	title: "Pet Week",
 };
 
 interface MigrationMarker {
@@ -225,10 +251,10 @@ async function once(
 	return { changed };
 }
 
-/** Adds New Year 2027 once: staff may change or delete it after that. */
-export const addNewYearEventOnce = () =>
-	once(NEW_YEAR_MIGRATION_ID, async () => {
-		const { startsAt, title, ...rest } = NEW_YEAR_EVENT;
+/** Adds one event once: staff may change or delete it after that. */
+const addOnce = (id: string, event: SeasonalEventValues) =>
+	once(id, async () => {
+		const { startsAt, title, ...rest } = event;
 		const onInsert: Record<string, unknown> = { ...rest };
 		const { upsertedCount } = await SeasonalEventModel.updateOne(
 			{ startsAt, title },
@@ -237,6 +263,35 @@ export const addNewYearEventOnce = () =>
 		);
 		return upsertedCount;
 	});
+
+/** The general winter picture New Year 2027 was first saved with. */
+export const FIRST_NEW_YEAR_PICTURE = "/landing/scenes/winter-trio.webp";
+
+/**
+ * New Year 2027 was saved with a general winter picture. Its event and its
+ * campaign get their own, once; a picture that staff chose stays.
+ */
+export const drawNewYearOnce = () =>
+	once(NEW_YEAR_PICTURE_MIGRATION_ID, async () => {
+		const { banner, startsAt, title } = NEW_YEAR_EVENT;
+		const [event, campaign] = await Promise.all([
+			SeasonalEventModel.updateOne(
+				{ banner: FIRST_NEW_YEAR_PICTURE, startsAt, title },
+				{ $set: { banner } }
+			),
+			ChallengeSetModel.updateOne(
+				{ image: FIRST_NEW_YEAR_PICTURE, seasonKey: "new-year-2027" },
+				{ $set: { image: banner } }
+			),
+		]);
+		return event.modifiedCount + campaign.modifiedCount;
+	});
+
+export const addNewYearEventOnce = () =>
+	addOnce(NEW_YEAR_MIGRATION_ID, NEW_YEAR_EVENT);
+
+export const addPetWeekEventOnce = () =>
+	addOnce(PET_WEEK_MIGRATION_ID, PET_WEEK_EVENT);
 
 const UNDATED_SNOW = /^Snow on the site, /;
 

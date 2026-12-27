@@ -16,6 +16,7 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useInfiniteApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import {
 	type InfiniteData,
 	type ItemsPage,
@@ -63,6 +64,7 @@ export default function MyListingsScreen() {
 	const userId = useUserId();
 	const list = useInfiniteApi<Listing>(userId ? paths.myListings : null);
 	const remove = useRemoveListing();
+	const now = useNow();
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to manage your listings." />;
@@ -116,7 +118,7 @@ export default function MyListingsScreen() {
 						<View className="flex-row items-center gap-1">
 							<CurrencyAmount amount={listing.price} currency="credits" />
 							<Text className="shrink text-muted text-xs" numberOfLines={1}>
-								· listed {timeAgo(listing.createdAt)}
+								· listed {timeAgo(listing.createdAt, now)}
 							</Text>
 						</View>
 					</View>

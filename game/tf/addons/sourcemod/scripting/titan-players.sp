@@ -1,9 +1,11 @@
 // titan-players — player features of the players-chat domain (docs/game/ARCHITECTURE.md §10.1).
 //
-// Settings menu, profile viewer, rank / leaderboards / top nations, the today
+// Settings menu (with the word "New" at new settings, settings_new.sp, #3001), profile viewer, rank / leaderboards / top nations, the today
 // hub and events browser, the lines about open votes and the menu to vote, the help menu, MOTD pages with game sign-in
 // (one-time links), website notification reminders, the first join, the
-// weekly playtime rewards display, party invites from the website (party.sp),
+// weekly playtime rewards display, party invites (party.sp), the menus of a
+// player's party and of who wants to play what (party_menu.sp, party_main.sp,
+// party_menu_lists.sp, party_wants.sp, party_ready.sp, #2202),
 // the lines about pet eggs found while playing (eggs.sp),
 // the line after a game of a win run (winrun.sp),
 // guild invites with an accept / decline menu (invites.sp), the website
@@ -44,6 +46,7 @@
 #include <titan/common/format>
 #include <titan/common/fit>
 #include <titan/common/chat>
+#include <titan/common/connect>
 #include <titan/common/time>
 #include <titan/common/zone>
 #include <titan/common/loading>
@@ -82,6 +85,12 @@
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
 #include "titan-players/party.sp"
+#include "titan-players/party_pure.sp"
+#include "titan-players/party_menu.sp"
+#include "titan-players/party_main.sp"
+#include "titan-players/party_menu_lists.sp"
+#include "titan-players/party_wants.sp"
+#include "titan-players/party_ready.sp"
 #include "titan-players/eggs_pure.sp"
 #include "titan-players/eggs.sp"
 #include "titan-players/winrun.sp"
@@ -91,7 +100,9 @@
 #include "titan-players/gifts.sp"
 #include "titan-players/offers.sp"
 #include "titan-players/guild.sp"
+#include "titan-players/settings_new.sp"
 #include "titan-players/settings.sp"
+#include "titan-players/settings_pages.sp"
 #include "titan-players/settings_search.sp"
 #include "titan-players/settings-plus.sp"
 #include "titan-players/settings_place.sp"
@@ -163,7 +174,11 @@ public void OnPluginStart()
 	Gifts_Init();
 	Offers_Init();
 	Guild_Init();
+	PartyMenu_Init();
+	PartyWants_Init();
+	PartyCheck_Init();
 	Settings_Init();
+	SettingsSearch_Init();
 	Fov_Init();
 	Bhop_Init();
 	Profile_Init();
@@ -270,6 +285,8 @@ public void OnClientDisconnect(int client)
 	Gifts_OnDisconnect(client);
 	Offers_OnDisconnect(client);
 	Guild_OnDisconnect(client);
+	PartyMenu_OnDisconnect(client);
+	PartyWants_OnDisconnect(client);
 	Settings_OnDisconnect(client);
 	Profile_OnDisconnect(client);
 	Rank_OnDisconnect(client);
@@ -333,6 +350,10 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	if (client > 0 && StrEqual(kind, "players.weeklyReward"))
 	{
 		Weekly_OnReward(client, data);
+	}
+	else if (client > 0 && StrEqual(kind, "party.ready"))
+	{
+		PartyReady_OnNotice(client, data);
 	}
 	else if (client > 0 && StrEqual(kind, "party.invite"))
 	{

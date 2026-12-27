@@ -37,7 +37,7 @@ export function RegionStandingsStrip({
 					on their profile.
 				</p>
 			) : (
-				<ol className="page-bleed relative flex gap-2 overflow-x-auto pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+				<ol className="page-bleed relative -mt-1 flex gap-2 overflow-x-auto py-1 sm:mx-0 sm:mt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:py-0 lg:grid-cols-4">
 					{ranked.map((region) => (
 						<li
 							className={cn(

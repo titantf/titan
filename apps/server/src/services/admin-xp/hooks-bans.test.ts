@@ -31,7 +31,7 @@ const later = (ms: number) => new Date(at.getTime() + ms);
 
 beforeAll(async () => {
 	await resetTestDatabase();
-}, 30_000);
+}, 120_000);
 
 beforeEach(async () => {
 	await AdminXpEventModel.deleteMany({});

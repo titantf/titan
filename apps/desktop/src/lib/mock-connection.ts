@@ -33,8 +33,6 @@ const NEEDS_TITAN = new Set<CommandName>([
 	"revoke_session",
 	"save_nav_layout",
 	"save_notice_settings",
-	"server_interest",
-	"set_server_interest",
 	"start_sign_in",
 ]);
 

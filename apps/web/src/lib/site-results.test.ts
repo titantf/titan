@@ -38,9 +38,15 @@ const firstOf = (words: string) => {
 
 const FIRST: readonly [words: string, href: string][] = [
 	["achievements", `/u/${STEAM_ID}/achievements`],
+	["advent", "/advent"],
 	["appeal", "/support"],
+	["apply for staff", "/apply"],
+	["backpack", "/inventory"],
 	["bans", "/bans"],
+	["batlepass", "/battlepass"],
 	["battlepass", "/battlepass"],
+	["become moderator", "/apply"],
+	["bug", "/support"],
 	["cash", "/bank"],
 	["casino", "/arcade"],
 	["changelog", "/updates"],
@@ -50,43 +56,57 @@ const FIRST: readonly [words: string, href: string][] = [
 	["cosmetics", "/shop"],
 	["discord", EXTERNAL_LINKS.discord],
 	["docs", DOCS_URL],
+	["donate", "/plus"],
 	["download", "/downloads"],
 	["drops", "/drops"],
 	["events", "/events"],
 	["forum", "/forum"],
+	["gems", "/bank"],
 	["giveaways", "/arcade/giveaways"],
 	["guild", "/guilds"],
 	["hats", "/shop"],
+	["how do i get gems", "/bank"],
 	["how to trade", "/outpost"],
 	["hud", "/studio/hud"],
 	["inventory", "/inventory"],
 	["inventroy", "/inventory"],
 	["jackpot", "/arcade/jackpot"],
 	["launcher", "/downloads"],
+	["launcher not working", "/downloads"],
 	["leaderboard", "/leaderboards"],
 	["legends", "/return-of-the-legends"],
 	["legend hunt", "/return-of-the-legends"],
+	["link discord", "/settings/connections"],
+	["map list", "/maps"],
 	["maps", "/maps"],
 	["market", "/market"],
+	["marketplace", "/market"],
+	["marketplce", "/market"],
 	["missions", "/studio/missions"],
 	["news", "/updates"],
-	["party", "/servers/parties"],
+	["party", "/servers"],
 	["plus", "/plus"],
 	["profile", "/profiles"],
 	["report", "/support/report"],
+	["report hacker", "/support/report"],
 	["rules", "/rules"],
+	["season pass", "/battlepass"],
+	["server list", "/servers"],
 	["servers", "/servers"],
 	["settings", "/settings"],
 	["sevrers", "/servers"],
 	["stats", "/stats"],
 	["store", "/shop"],
 	["tickets", "/tickets"],
+	["titan plus", "/plus"],
 	["titles", "/titles"],
 	["trade", "/outpost"],
 	["trade offers", "/trading"],
 	["trading", "/outpost"],
+	["vip", "/plus"],
 	["votes", "/forum/votes"],
 	["wallet", "/bank"],
+	["what's new", "/updates"],
 	["where is the market", "/market"],
 	["workshop", "/workshop"],
 ];
@@ -149,6 +169,19 @@ describe("groups", () => {
 		);
 		expect(found[0]?.key).toBe("pages");
 		expect(found.map(({ key }) => key)).toContain("players");
+	});
+
+	test("docs come before posts that fit as well (#2320)", () => {
+		const posts = {
+			items: [{ href: "/blog/1", id: "1", score: 20, title: "Post" }],
+			key: "blog",
+			title: "Blog",
+		};
+		const page = { href: "/docs/a", id: "/docs/a", score: 20, title: "Page" };
+		expect(foundGroups([], [posts], [page]).map(({ key }) => key)).toEqual([
+			"docs",
+			"blog",
+		]);
 	});
 
 	test("nothing typed, nothing listed", () => {

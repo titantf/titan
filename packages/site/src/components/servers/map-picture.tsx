@@ -20,6 +20,7 @@ const NO_COVERS: ReadonlyMap<string, string> = new Map();
 export function MapPicture({
 	className,
 	cover,
+	first = false,
 	height = 360,
 	map,
 	mode,
@@ -29,6 +30,11 @@ export function MapPicture({
 	className?: string;
 	/** The picture, when the page has it already (sent with a server). */
 	cover?: string;
+	/**
+	 * The large picture at the top of its page: it loads before the rest. Give
+	 * its `cover` too, else it still waits for the covers.
+	 */
+	first?: boolean;
 	height?: number;
 	map: string | null | undefined;
 	/** The mode of a map whose name does not tell it. */
@@ -59,8 +65,9 @@ export function MapPicture({
 				className={box}
 				data-map-picture=""
 				decoding="async"
+				fetchPriority={first ? "high" : undefined}
 				height={height}
-				loading="lazy"
+				loading={first ? "eager" : "lazy"}
 				ref={(img) => {
 					// A load error is no user interaction, so it is listened for here;
 					// it may also have failed before the ref ran.

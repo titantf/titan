@@ -5,9 +5,13 @@
 //   ph_die | ph_spawn | ph_leave <1-9>
 //   ph_build <1-9>                 a dispenser of theirs that goes up to level 3
 //   ph_wreck                       that dispenser loses all its health
+//   ph_meet <a> <b>                <b> comes to where <a> is
+//   ph_alone <0|1>                 the Single Player round of Slender Fortress, which this plugin stands in for, is on
+//   ph_out <1-9> <0|1>             they got out of that round
+//   ph_sent                        one line with who is sent the pets, their hats and the effects of those (#2965)
 //   ph_look                        one line with every pet, hat and effect of a hat on the map
 //
-// Lines: "PH loaded <map>", "PH Person <n> is in", "PH look ...". Hats are listed from the lowest to the highest one, each
+// Lines: "PH loaded <map>", "PH Person <n> is in", "PH look ...", "PH sent ...". Hats are listed from the lowest to the highest one, each
 // with how high its model stands above the pet, the attachment or the building.
 #pragma semicolon 1
 #pragma newdecls required
@@ -16,11 +20,14 @@
 #include <sdktools>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/slender>
 
 #define EF_NODRAW 0x20
 #define MOST      16
 
 int g_Dispenser = INVALID_ENT_REFERENCE;
+bool g_Alone;
+bool g_Out[MAXPLAYERS + 1];
 
 public Plugin myinfo =
 {
@@ -31,8 +38,41 @@ public Plugin myinfo =
 	url = "https://titan.tf"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	CreateNative("SF2_IsRunning", Native_Yes);
+	CreateNative("SF2_IsInSpecialRound", Native_Round);
+	CreateNative("SF2_IsClientEliminated", Native_No);
+	CreateNative("SF2_DidClientEscape", Native_Out);
+	return APLRes_Success;
+}
+
+any Native_Yes(Handle plugin, int params)
+{
+	return true;
+}
+
+any Native_No(Handle plugin, int params)
+{
+	return false;
+}
+
+any Native_Round(Handle plugin, int params)
+{
+	return g_Alone && GetNativeCell(1) == TITAN_SLENDER_SINGLE_PLAYER;
+}
+
+any Native_Out(Handle plugin, int params)
+{
+	return g_Out[GetNativeCell(1)];
+}
+
 public void OnPluginStart()
 {
+	RegServerCmd("ph_meet", Command_Meet);
+	RegServerCmd("ph_alone", Command_Alone);
+	RegServerCmd("ph_out", Command_Out);
+	RegServerCmd("ph_sent", Command_Sent);
 	RegServerCmd("ph_join", Command_Join);
 	RegServerCmd("ph_die", Command_Die);
 	RegServerCmd("ph_spawn", Command_Spawn);
@@ -49,10 +89,10 @@ public void OnMapStart()
 	LogMessage("PH loaded %s", map);
 }
 
-int Person()
+int Person(int arg = 1)
 {
 	char name[MAX_NAME_LENGTH], want[MAX_NAME_LENGTH];
-	FormatEx(want, sizeof(want), "Person %d", GetCmdArgInt(1));
+	FormatEx(want, sizeof(want), "Person %d", GetCmdArgInt(arg));
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (IsClientInGame(i) && GetClientName(i, name, sizeof(name)) && StrEqual(name, want))
@@ -163,6 +203,96 @@ Action Command_Wreck(int args)
 		AcceptEntityInput(building, "RemoveHealth");
 	}
 	return Plugin_Handled;
+}
+
+Action Command_Meet(int args)
+{
+	int host = Person(), guest = Person(2);
+	if (host > 0 && guest > 0)
+	{
+		float pos[3];
+		GetClientAbsOrigin(host, pos);
+		TeleportEntity(guest, pos, NULL_VECTOR, NULL_VECTOR);
+	}
+	return Plugin_Handled;
+}
+
+Action Command_Alone(int args)
+{
+	g_Alone = GetCmdArgInt(1) != 0;
+	return Plugin_Handled;
+}
+
+Action Command_Out(int args)
+{
+	int client = Person();
+	if (client > 0)
+	{
+		g_Out[client] = GetCmdArgInt(2) != 0;
+	}
+	return Plugin_Handled;
+}
+
+Action Command_Sent(int args)
+{
+	char pets[64], hats[64], effects[64];
+	SentTo("tf2_pet", "Hook_PetTransmit", pets, sizeof(pets));
+	SentTo("tf2_pet_hat", "Hook_PetTransmit", hats, sizeof(hats));
+	SentTo("", "Hook_TitleTransmit", effects, sizeof(effects));
+	LogMessage("PH sent: pet to%s, hats to%s, effect to%s", pets, hats, effects);
+	return Plugin_Handled;
+}
+
+/** The numbers of the persons to whom the pets plugin sends every entity with this name, or every effect of a pet's hat. */
+void SentTo(const char[] name, const char[] hook, char[] text, int maxlen)
+{
+	Handle pets = FindPluginByFile("pets_tf2.smx");
+	Function transmit = pets == null ? INVALID_FUNCTION : GetFunctionByName(pets, hook);
+	if (transmit == INVALID_FUNCTION)
+	{
+		LogMessage("PH the pets plugin has no %s", hook);
+		return;
+	}
+	char person[MAX_NAME_LENGTH];
+	for (int n = 1; n <= 9; n++)
+	{
+		int client = 0, count = 0, sent = 0;
+		for (int i = 1; i <= MaxClients && client == 0; i++)
+		{
+			client = IsClientInGame(i) && GetClientName(i, person, sizeof(person)) && StrContains(person, "Person ") == 0
+				&& StringToInt(person[7]) == n ? i : 0;
+		}
+		for (int entity = MaxClients + 1; client > 0 && entity < GetMaxEntities(); entity++)
+		{
+			if (name[0] == '\0' ? !OnPetHat(entity) : !Named(entity, name))
+			{
+				continue;
+			}
+			Action result = Plugin_Continue;
+			Call_StartFunction(pets, transmit);
+			Call_PushCell(entity);
+			Call_PushCell(client);
+			Call_Finish(result);
+			count++;
+			sent += result < Plugin_Handled ? 1 : 0;
+		}
+		if (count > 0 && sent > 0)
+		{
+			Format(text, maxlen, "%s %d%s", text, n, sent == count ? "" : " (some)");
+		}
+	}
+}
+
+/** An effect that is on a hat of a pet. */
+bool OnPetHat(int entity)
+{
+	char kind[32];
+	if (!IsValidEntity(entity) || !GetEntityClassname(entity, kind, sizeof(kind)) || !StrEqual(kind, "info_particle_system"))
+	{
+		return false;
+	}
+	int parent = GetEntPropEnt(entity, Prop_Send, "moveparent");
+	return parent > MaxClients && Named(parent, "tf2_pet_hat");
 }
 
 Action Command_Look(int args)

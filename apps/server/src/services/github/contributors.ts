@@ -8,9 +8,13 @@
 // asked for again with If-None-Match, so an unchanged page costs a 304.
 //
 // Runs every 6 hours for everyone (jobs/pkg-core.ts) and right after a player
-// links GitHub, for that player (services.ts). A failed request stops the
-// whole sync before anything is written, so an outage never takes a badge
-// away; the next run tries again.
+// links GitHub, for that player (services.ts). A short fault is asked again
+// (./ask.ts); a request that still fails stops the whole sync before anything
+// is written, so an outage never takes a badge away; the next run tries again.
+//
+// Without a token GitHub answers 60 requests an hour, 304s included, and one
+// sync needs over 30. A run that a release cut off and that starts over must
+// not ask for every page again, so pages are reused for an hour (#2918).
 import {
 	CONTRIBUTOR_GITHUB_ORG,
 	type ContributorRepo,
@@ -26,6 +30,7 @@ import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { refreshGameTitles } from "../titles/game-tag";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
+import { askGithub, limitNote, type Wait } from "./ask";
 
 const API = "https://api.github.com";
 const PER_PAGE = 100;
@@ -41,15 +46,16 @@ export type GithubFetch = (
 export interface GithubSyncOptions {
 	fetch?: GithubFetch;
 	/**
-	 * Use a stored page without asking GitHub when it is younger than this.
-	 * The sync after a link uses an hour, so many players linking at once do
-	 * not each walk the organisation; the scheduled run always asks (0).
+	 * Use a stored page without asking GitHub when it is younger than this
+	 * (PAGES_MAX_AGE_MS on the live site); 0, the default, always asks.
 	 */
 	maxAgeMs?: number;
 	now?: Date;
 	signal?: AbortSignal;
 	/** GITHUB_SYNC_TOKEN by default; unset = unauthenticated. */
 	token?: string;
+	/** Waits before a request is asked again; tests pass a no-op. */
+	wait?: Wait;
 }
 
 export class GithubApiError extends Error {
@@ -143,13 +149,14 @@ async function getPage<T>(
 		return { items: cached.body as T[], next: cached.next ?? null };
 	}
 	const fetcher = options.fetch ?? fetch;
-	const res = await fetcher(url, {
-		headers: headersFor(
-			options.token ?? ENV.GITHUB_SYNC_TOKEN,
-			cached?.etag ?? undefined
-		),
-		signal: options.signal,
-	});
+	const headers = headersFor(
+		options.token ?? ENV.GITHUB_SYNC_TOKEN,
+		cached?.etag ?? undefined
+	);
+	const res = await askGithub(
+		() => fetcher(url, { headers, signal: options.signal }),
+		options
+	);
 	if (res.status === 304 && cached) {
 		await GithubApiCacheModel.updateOne({ url }, { $set: { fetchedAt: now } });
 		return { items: cached.body as T[], next: cached.next ?? null };
@@ -160,12 +167,7 @@ async function getPage<T>(
 	} else if (res.ok) {
 		raw = await res.json();
 	} else {
-		const limited = res.headers.get("x-ratelimit-remaining") === "0";
-		throw new GithubApiError(
-			res.status,
-			url,
-			limited ? "rate limit reached" : ""
-		);
+		throw new GithubApiError(res.status, url, limitNote(res));
 	}
 	if (!Array.isArray(raw)) {
 		throw new GithubApiError(res.status, url, "expected a list");
@@ -363,8 +365,12 @@ export async function syncContributors(
 	};
 }
 
-/** Pages younger than this are reused by the sync after a link. */
-export const LINK_SYNC_MAX_AGE_MS = 60 * 60_000;
+/**
+ * Pages younger than this are reused: by the sync after a link, so many players
+ * linking at once do not each walk the organisation, and by a scheduled run
+ * that starts over after a release cut it off. As long as GitHub's limit window.
+ */
+export const PAGES_MAX_AGE_MS = 60 * 60_000;
 
 /**
  * After a player links GitHub: check their badge and count their past work for
@@ -380,7 +386,7 @@ export function syncContributorAfterLink(userId: string): void {
 			error
 		);
 	};
-	syncContributors({ maxAgeMs: LINK_SYNC_MAX_AGE_MS, userIds: [userId] })
+	syncContributors({ maxAgeMs: PAGES_MAX_AGE_MS, userIds: [userId] })
 		.catch(warn("badge"))
 		.then(() => import("./contributor-levels"))
 		.then(({ syncContributorLevels }) =>

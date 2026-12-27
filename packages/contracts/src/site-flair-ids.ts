@@ -296,4 +296,5 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...livingTheme("mercenary-park"),
 	...livingTheme("dodgeball-court"),
 	...livingTheme("spy-rooftop"),
+	...livingTheme("lantern-creek"),
 ];

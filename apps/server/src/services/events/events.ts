@@ -29,6 +29,7 @@ import { linkedContractIds } from "./contracts";
 import { chargeEventFee } from "./fee";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
+import { logCreatedForHost, logStaffEdit } from "./staff-log";
 import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
 
@@ -142,7 +143,7 @@ export async function createEvent(
 			challengeSetId: packId ?? fields.challengeSetId,
 		};
 		const paid = await chargeEventFee(actor, input.gems, rootId, session);
-		const { endAt, startAt } = input;
+		const { endAt, startAt, title } = input;
 		const [root] = await EventModel.create(
 			[{ ...base, ...paid, _id: rootId, endAt, startAt }],
 			{ session }
@@ -170,6 +171,7 @@ export async function createEvent(
 			);
 		}
 		await syncEventPack(rootId, { session });
+		await logCreatedForHost(actor, { ...host, _id: rootId, title }, session);
 		return {
 			childCount: occurrences.length,
 			event: root.toObject() as unknown as EventLean,
@@ -454,6 +456,13 @@ export async function updateEvent(
 					{ session }
 				);
 			}
+			const { boosts, endAt, startAt } = input;
+			await logStaffEdit(
+				actor,
+				{ ...root, boosts: before.map((b) => b.text) },
+				{ ...shared, boosts: boosts.map((b) => b.text), endAt, startAt },
+				session
+			);
 		}
 		await syncEventPack(root._id, { session });
 		return updated;

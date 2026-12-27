@@ -109,11 +109,17 @@ void CashCarry_OnJump()
 	s_iCarryJumpTick = GetGameTickCount();
 }
 
+/** This tick is a jump to another wave of the same mission: cash, upgrades and buffs stay. */
+bool CashCarry_Jumping()
+{
+	return s_iCarryJumpTick == GetGameTickCount();
+}
+
 /** Another mission, or this one from the start. TF2 has set everyone's cash back. */
 public void CashCarry_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
 	s_fCarrySafe = GetGameTime() + CARRY_SETTLE;
-	if (s_iCarryJumpTick == GetGameTickCount())
+	if (CashCarry_Jumping())
 	{
 		return;
 	}

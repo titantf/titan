@@ -246,12 +246,13 @@ void Respawn_OnSpawn(int client)
 	{
 		return;
 	}
-	if (GetGameTime() < g_flRespawnReadyAt[client])
+	bool untilDeath = Respawn_UntilDeath(client); // no 10 s limit: a quick respawn would leave a whole life without it
+	if (!untilDeath && GetGameTime() < g_flRespawnReadyAt[client])
 	{
 		return;
 	}
 	g_flRespawnReadyAt[client] = GetGameTime() + 10.0;
-	Respawn_Create(client, !Respawn_UntilDeath(client));
+	Respawn_Create(client, !untilDeath);
 }
 
 /**

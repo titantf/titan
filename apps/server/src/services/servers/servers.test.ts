@@ -33,7 +33,6 @@ import {
 	connectTarget,
 	isSeeding,
 	prettyMapName,
-	prettyMissionName,
 	serverRegion,
 } from "./format";
 import {
@@ -176,11 +175,9 @@ describe("legacy formatting rules", () => {
 		expect(cleanHostname("\u0001Plain")).toBe("Plain");
 	});
 
-	test("map + mission names", () => {
+	test("map names", () => {
 		expect(prettyMapName("cp_dust_bowl")).toBe("Dust Bowl");
 		expect(prettyMapName("itemtest")).toBe("Itemtest");
-		expect(prettyMissionName("mvm_coal_town")).toBe("Coal Town");
-		expect(prettyMissionName("")).toBe("");
 	});
 
 	test("CalculateLevel", () => {

@@ -49,6 +49,24 @@ export function beginDrain(): number {
 	return waiting.length;
 }
 
+const EVENT_STREAM = "text/event-stream";
+
+/**
+ * An answer on its way out. Once the drain began it asks to close its
+ * connection, so the site does not send its next request on one that this
+ * process is about to close (#2355). An event stream always asks for it: it
+ * ends with the process.
+ */
+export function lastAnswer(response: Response): Response {
+	if (
+		isDraining() ||
+		response.headers.get("content-type")?.startsWith(EVENT_STREAM)
+	) {
+		response.headers.set("connection", "close");
+	}
+	return response;
+}
+
 /** Requests waiting for the drain (tests: nothing may be left behind). */
 export const drainListenerCount = (): number => drain().listeners.size;
 

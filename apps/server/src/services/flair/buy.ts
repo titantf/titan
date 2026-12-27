@@ -13,6 +13,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
+import { takeLookSaleRules } from "../commerce/look-sale-rules";
 import {
 	FlairError,
 	flairAlreadyOwned,
@@ -71,8 +72,9 @@ async function settleExisting(
  * Spend the item's shop price in credits and own it. Unknown item: 404
  * FLAIR_NOT_FOUND. Earned or season item: 400 FLAIR_NOT_FOR_SALE. Already
  * owned: 409 FLAIR_ALREADY_OWNED (a retry of the same request replays it).
- * Not enough credits: the wallet's INSUFFICIENT_FUNDS. Nothing is written on
- * any refusal.
+ * Outside its sale dates, Titan+ only or sold out: refused as in the shop
+ * (../commerce/sale-rules.ts). Not enough credits: the wallet's
+ * INSUFFICIENT_FUNDS. Nothing is written on any refusal.
  */
 export async function buyFlair(
 	steamId: string,
@@ -97,6 +99,11 @@ export async function buyFlair(
 			if (await ownsFlair(steamId, item.id, session)) {
 				throw flairAlreadyOwned();
 			}
+			await takeLookSaleRules(
+				userId,
+				{ id: item.id, source: "flair" },
+				session
+			);
 			// The unlock of a copy since sold or traded makes room for this one.
 			await FlairUnlockModel.deleteOne(
 				{ itemId: item.id, itemisedAt: { $ne: null }, steamId },

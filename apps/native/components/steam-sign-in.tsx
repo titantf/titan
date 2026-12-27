@@ -5,20 +5,9 @@ import { Spinner } from "heroui-native/spinner";
 import { useToast } from "heroui-native/toast";
 import { useState } from "react";
 
+import { announceOnIos } from "@/lib/announce";
 import { signInWithSteam } from "@/lib/auth-client";
-
-const MESSAGES: Record<string, string> = {
-	access_denied: "Sign-in cancelled.",
-	account_moved:
-		"This account was moved to another Steam account. Sign in with that one.",
-	code_challenge_required:
-		"This version of the app can no longer sign in. Update it.",
-	invalid_code: "The sign-in expired before it finished. Try again.",
-	missing_code: "Steam sign-in did not finish. Try again.",
-	steam_state_expired: "The sign-in link expired. Try again.",
-	steam_state_mismatch: "Sign-in was started in another browser. Try again.",
-	steam_verification_failed: "Steam could not verify the sign-in.",
-};
+import { signInErrorText } from "@/lib/sign-in-error";
 
 export function SteamSignInButton() {
 	const [pending, setPending] = useState(false);
@@ -30,16 +19,14 @@ export function SteamSignInButton() {
 		try {
 			const result = await signInWithSteam();
 			if (!result.ok && result.reason !== "cancelled") {
-				toast.show({
-					label: MESSAGES[result.reason] ?? `Sign-in failed (${result.reason})`,
-					variant: "danger",
-				});
+				const label = signInErrorText(result.reason);
+				announceOnIos(label);
+				toast.show({ label, variant: "danger" });
 			}
 		} catch (error) {
-			toast.show({
-				label: error instanceof Error ? error.message : "Sign-in failed",
-				variant: "danger",
-			});
+			const label = error instanceof Error ? error.message : "Sign-in failed";
+			announceOnIos(label);
+			toast.show({ label, variant: "danger" });
 		} finally {
 			setPending(false);
 		}

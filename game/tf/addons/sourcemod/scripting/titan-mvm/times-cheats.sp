@@ -90,6 +90,10 @@ public Action Times_OnSkipCommand(int client, const char[] command, int args)
 	if (client == 0 || (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue))
 	{
 		Times_Cheat(CHEAT_SKIPPED, command);
+		if (!StrEqual(command, "tf_mvm_checkpoint", false))
+		{
+			MissionShare_OnJump(); // the mission XP pays only the waves that were won
+		}
 	}
 	return Plugin_Continue;
 }

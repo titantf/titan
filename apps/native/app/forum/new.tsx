@@ -97,6 +97,7 @@ export default function NewThreadScreen() {
 		CreateThreadResponse
 	>({
 		invalidate: () => [keys.forumThreads()],
+		once: true,
 		// Here, not per call: the toast's "Try again" must also leave the form,
 		// or the same thread could be posted twice.
 		onSuccess: ({ id }) => {

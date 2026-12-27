@@ -47,12 +47,11 @@ export const PROFILE_RUNS: ListMemory<ProfileRunsView> =
 		tier: choice(TIER_OPTIONS),
 	});
 
-/** The runs of one player: `player` never matches a name, as `q` does. */
-export const profileRunsQuery = (
-	steamId: string,
-	{ best, ...view }: ProfileRunsView
-): Record<string, string> => ({
+/** The choices of the runs of one player. */
+export const profileRunsQuery = ({
+	best,
+	...view
+}: ProfileRunsView): Record<string, string> => ({
 	...missionRunsQuery(view),
 	...(best ? { best: "1" } : {}),
-	player: steamId,
 });

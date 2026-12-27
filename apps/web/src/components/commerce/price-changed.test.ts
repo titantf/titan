@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { ApiError } from "@/lib/api-client";
 
-import { changedPrice, giftsWithNewPrice, withNewPrice } from "./price-changed";
+import {
+	changedCurrency,
+	changedPrice,
+	giftsWithNewPrice,
+	withNewPrice,
+} from "./price-changed";
 import type { ShopItem } from "./types";
 
 const item: ShopItem = {
@@ -57,5 +62,22 @@ describe("a price that changed under an open item", () => {
 			sale: 0,
 			salePrice: 1200,
 		});
+	});
+
+	test("an item that costs gems now shows gems, without a badge (#233)", () => {
+		const refusal = new ApiError(409, "PRICE_CHANGED", "No", {
+			currency: "gems",
+			price: 40,
+		});
+		expect(changedCurrency(refusal)).toBe("gems");
+		expect(changedCurrency(new Error("offline"))).toBe("credits");
+		const inGems = withNewPrice(item, 40, "gems");
+		expect(inGems).toMatchObject({
+			currency: "gems",
+			price: 40,
+			sale: 0,
+			salePrice: 40,
+		});
+		expect(withNewPrice(inGems, 1000).currency).toBeUndefined();
 	});
 });

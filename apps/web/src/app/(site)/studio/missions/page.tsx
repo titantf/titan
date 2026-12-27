@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Build Mann vs. Machine missions wave by wave: robots, tanks and support missions, with live checks, rafmod keys kept, a .pop file to download, and missions saved to your account to share.",
+		"Build Mann vs. Machine missions wave by wave, with robots, tanks and live checks. Download the .pop file, or save the mission to your account and share it.",
 	path: "/studio/missions",
 	title: "Mission Maker",
 });

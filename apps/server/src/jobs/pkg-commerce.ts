@@ -219,6 +219,7 @@ export const plusChests = defineJob({
  * credits are one transaction.
  */
 export const creatorCredits = defineJob({
+	catchUp: true,
 	name: "commerce-creator-credits",
 	resume: true,
 	async run(ctx) {

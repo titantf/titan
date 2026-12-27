@@ -155,8 +155,9 @@ describe("every distributed client ships its notices", () => {
 	test("CI checks the desktop UI / extension builds and the native notices", () => {
 		const ci = read(".github/workflows/ci.yml");
 		expect(ci).toContain("run: bun run check:notices");
-		expect(ci).toContain("--source-maps");
-		expect(ci).toContain(
+		const full = read(".github/workflows/ci-full.yml");
+		expect(full).toContain("--source-maps");
+		expect(full).toContain(
 			"git diff --exit-code apps/native/assets/third-party-notices.json"
 		);
 		const scripts = JSON.parse(read("package.json")).scripts as Record<

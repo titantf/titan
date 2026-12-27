@@ -8,6 +8,7 @@
 // spell a small mark for each. Given a name and an icon of the TF2 catalog, the
 // picture opens the item preview card.
 
+import { TF2_UNIQUE } from "@hype/contracts/tf2-trading/quality-color";
 import { DEFAULT_ASSET_BASE, iconUrl, type TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { GhostIcon, ZapIcon } from "lucide-react";
@@ -20,9 +21,6 @@ import type { WornFigure } from "@/components/tf2/worn-figure";
 import { noPicture } from "./no-picture";
 import { ItemHover } from "./preview/item-hover";
 import type { Tf2Look } from "./preview/tf2-lines";
-
-/** TF2's Unique yellow, the colour of every item that is not special. */
-export const TF2_UNIQUE = "#e7b53b";
 
 /**
  * The picture; the default one while it is looked up, when the item has none

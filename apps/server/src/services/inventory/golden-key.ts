@@ -3,6 +3,7 @@
 // keeps the better item (chests.ts `openChest`). One key can wait at a time.
 import { ProfileModel } from "@hype/db";
 
+import { InventoryError } from "./errors";
 import type { ClientSession, Id } from "./items";
 
 export const GOLDEN_KEY_FUNCTION = "Item_GoldenKey";
@@ -24,6 +25,24 @@ export async function armGoldenKey(
 		{ session }
 	);
 	return res.modifiedCount === 1;
+}
+
+/** A chest that opens by itself (#2281) leaves a waiting key to the player. */
+export async function assertNoGoldenKey(
+	owner: { userId: Id },
+	session: ClientSession
+): Promise<void> {
+	const waits = await ProfileModel.exists({
+		goldenKeyAt: { $exists: true },
+		userId: owner.userId,
+	}).session(session);
+	if (waits) {
+		throw new InventoryError(
+			409,
+			"GOLDEN_KEY_WAITING",
+			"Your Golden Key waits for a chest you open yourself."
+		);
+	}
 }
 
 /** Takes the waiting key, if any, for the chest being opened. */

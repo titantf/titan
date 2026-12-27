@@ -131,7 +131,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		17,
 		"lfg",
 		{
-			href: "/servers/parties",
+			href: "/servers#parties",
 			icon: "users",
 			subtitle: "Titanium Tank tonight 8pm UTC Party",
 			title: "Minicrit is looking for 6 players to join their party",

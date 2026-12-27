@@ -278,7 +278,7 @@ void Events_Objective(const char[] kind, int team, const int pos[3], const int[]
 	delete ids;
 }
 
-/** `maps.round.end`: every human counts in `humans`; tracked humans on RED or BLU are listed. */
+/** `maps.round.end`: every human counts in `humans`; tracked humans who played it are listed. */
 void Events_RoundEnd(int winner, int seconds)
 {
 	if (!Events_Ready())
@@ -295,8 +295,8 @@ void Events_RoundEnd(int winner, int seconds)
 			continue;
 		}
 		humans++;
-		int team = GetClientTeam(client);
-		if (Maps_IsPlayingTeam(team) && Maps_Earns(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+		int team = RoundTime_ResultTeam(client, winner);
+		if (team != 0 && Maps_Earns(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{
 			JSONObject row = Payload_RoundPlayer(steamId, team, Combat_RoundBestLife(client));
 			players.Push(row);

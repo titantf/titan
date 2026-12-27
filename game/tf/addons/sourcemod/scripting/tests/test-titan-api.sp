@@ -221,6 +221,10 @@ void Test_ChainKey()
 	AssertStrEq("player row", chain, "76561198000000001");
 	Outbox_ChainKey("", "casino.jackpotDraw", chain, sizeof(chain));
 	AssertStrEq("server-scoped row", chain, "#casino.jackpotDraw");
+	Outbox_ChainKey("", "mvm.wave", chain, sizeof(chain));
+	AssertStrEq("MvM wave", chain, "#mvm.wave");
+	Outbox_ChainKey("", "mvm.mission.complete", chain, sizeof(chain));
+	AssertStrEq("MvM mission end waits for its waves", chain, "#mvm.wave");
 }
 
 void Test_TypesParseEntry()
@@ -351,6 +355,9 @@ void Test_AutoplayEarned()
 	AssertFalse("own play time before the takeover goes out", Autoplay_IsEarnedType("maps.playtime"));
 	AssertFalse("counters queued before the takeover go out", Autoplay_IsEarnedType("counters.delta"));
 	AssertTrue("time on the server counts", Autoplay_CounterCounts("playtime:seconds"));
+	AssertTrue("the New Year show counts for its contract", Autoplay_CounterCounts("challenge:64f000000000000000000001"));
+	AssertTrue("and for one with several objectives", Autoplay_CounterCounts("challenge:64f000000000000000000001:2"));
+	AssertFalse("no challenge card", Autoplay_CounterCounts("card:64f000000000000000000001"));
 	AssertFalse("no XP", Autoplay_CounterCounts("xp:kill"));
 	AssertFalse("no stats", Autoplay_CounterCounts("stat:kills"));
 }

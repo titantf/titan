@@ -440,7 +440,7 @@ export function MarkdownEditor({
 							: "grid-rows-[0fr] group-focus-within/editor:grid-rows-[1fr]"
 					)}
 				>
-					<div className="-mx-1 min-h-0 overflow-hidden px-1">
+					<div className="-mx-2.5 min-h-0 overflow-hidden px-2.5">
 						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 pb-0.5">
 							<div
 								className={cn(
@@ -452,7 +452,7 @@ export function MarkdownEditor({
 										: "hidden opacity-0 group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-focus-within/editor:starting:opacity-0"
 								)}
 							>
-								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+								<div className="-my-1 -ml-2.5 flex min-w-0 items-center overflow-x-auto p-1 [scrollbar-width:none]">
 									{tools}
 								</div>
 							</div>
@@ -466,7 +466,7 @@ export function MarkdownEditor({
 
 	return (
 		<div className={cn("space-y-2", className)}>
-			<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+			<div className="-mt-1 mb-1 -ml-2.5 flex min-w-0 items-center overflow-x-auto p-1 [scrollbar-width:none]">
 				{tools}
 			</div>
 			<div

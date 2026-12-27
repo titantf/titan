@@ -22,6 +22,7 @@ import {
 import type { TfClass } from "@/lib/class-avatar";
 
 import { PLUS_SKINS, type PlusSkin, SKIN_MODEL_DIR } from "./plus-skins";
+import "@/tf2-scene.css";
 
 export const SKIN_OPTIONS = PLUS_SKINS.map(({ name }) => ({
 	label: name,

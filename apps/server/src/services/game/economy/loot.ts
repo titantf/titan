@@ -10,6 +10,7 @@ import {
 	economyLoot,
 	FAUCET_SPECIAL_TIER,
 	FAUCET_TIERS,
+	LIMITS,
 	type LootKind,
 	type LootPayload,
 	type LootResult,
@@ -108,11 +109,17 @@ const XP_VIAL_TIERS = [
 ] as const;
 
 /** Legacy fragment items and their XP (`Item_Create(..., 3473 | 3474, ...)`). */
-const FRAGMENTS = {
+export const FRAGMENTS = {
 	supplyChest: { itemId: 3474, reason: "loot:supplyChest", xp: 20 },
 	supplyDrop: { itemId: 3473, reason: "loot:fragment", xp: 5 },
 } as const;
 
+/**
+ * Counts the hour before the pickup itself, as the rate windows do (#825), not
+ * the hour before it arrived: after an outage the loot of a longer time comes in
+ * at once. The bound on `receivedAt` only keeps the query on its index: an event
+ * never arrives earlier than the clock slack before it happened.
+ */
 async function enforceHourlyCap(
 	ctx: EventCtx,
 	payload: LootPayload
@@ -125,9 +132,11 @@ async function enforceHourlyCap(
 	if (cap === undefined) {
 		return;
 	}
+	const from = ctx.occurredAt.getTime() - HOUR_MS;
 	const filter: Record<string, unknown> = {
+		occurredAt: { $gt: new Date(from), $lte: ctx.occurredAt },
 		"payload.kind": payload.kind,
-		receivedAt: { $gte: new Date(ctx.receivedAt.getTime() - HOUR_MS) },
+		receivedAt: { $gte: new Date(from - LIMITS.maxFutureSkewSeconds * 1000) },
 		status: "applied",
 		steamId: ctx.steamId,
 		type: economyLoot.type,

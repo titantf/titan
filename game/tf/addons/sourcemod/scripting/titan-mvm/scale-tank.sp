@@ -46,9 +46,13 @@ void ScaleTank_Reset()
 	s_fBest = 0.0;
 }
 
-/** The mission restarted or changed: the upgrades are gone, so is what the team did with them. */
+/** The mission restarted or changed: the upgrades are gone, so is what the team did with them. A jump keeps both. */
 public void Event_ScaleTankReset(Event event, const char[] name, bool dontBroadcast)
 {
+	if (CashCarry_Jumping())
+	{
+		return;
+	}
 	s_fDamage = 0.0;
 	s_iSeconds = 0;
 	s_fBest = 0.0;

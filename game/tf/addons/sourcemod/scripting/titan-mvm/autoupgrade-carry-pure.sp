@@ -40,6 +40,16 @@ int AutoCarry_Mark(int id)
 	return CARRY_MARK | id;
 }
 
+/**
+ * The cash after the station's refund. TF2 counts it again without Fast mode's bonus (#2602): `whole` is TF2's
+ * count (`given`) with the bonus. The same cash as before means that TF2 did not refund, so nothing is added,
+ * unless the upgrades are gone (`sold`): then the player had spent exactly the bonus.
+ */
+int AutoCarry_RespecCash(int before, int given, int whole, bool sold)
+{
+	return given == before && !sold ? before : whole;
+}
+
 /** The definition an entry was marked with, -1 for none (`count` definitions are known). */
 int AutoCarry_MarkId(int mark, int count)
 {

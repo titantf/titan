@@ -83,6 +83,7 @@ function useCreateListing() {
 			);
 			return saved;
 		},
+		once: true,
 		request: (body) => ({ body, method: "POST", path: paths.listings }),
 		successMessage: (result) => result.message || "Listed on the market",
 	});
@@ -129,9 +130,7 @@ function PriceForm({
 			<View className="flex-row items-center gap-3">
 				<ItemThumb item={entry.item} />
 				<View className="flex-1">
-					<Text className="font-medium text-foreground" numberOfLines={1}>
-						{entry.item.name}
-					</Text>
+					<Text className="font-medium text-foreground">{entry.item.name}</Text>
 					{entry.item.price > 0 ? (
 						<View className="flex-row items-center gap-1">
 							<Text className="text-muted text-xs">Shop price</Text>

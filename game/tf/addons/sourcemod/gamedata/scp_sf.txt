@@ -385,7 +385,7 @@
 				"linux"
 				{
 					"signature"	"CTFGameMovement::ProcessMovement"
-					"offset"	"84"
+					"offset"	"112"
 				}
 				"windows"
 				{

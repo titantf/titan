@@ -23,10 +23,10 @@ import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
 	arrivalAt,
@@ -408,7 +408,7 @@ export function BuyDialogView({
 					) : (
 						<Button
 							nativeButton={false}
-							render={<a href={steamSignInUrl(callbackURL)} />}
+							render={<SignInLink callbackURL={callbackURL} />}
 						>
 							Sign in to order
 						</Button>

@@ -139,6 +139,17 @@ sequences that could be it, and keeps the files of the others for a day. It
 publishes nothing; the workflow's top says how the files get to the site. Make
 the taunt's prop too (Taunt props, below).
 
+After `anims.py`, split what it wrote the same way, so no page loads a class's
+whole set for one clip (4 MB against about 90 KB):
+
+```sh
+bun tools/tf-assets/split-clips.ts E:\party-tf\assets\anims [soldier,heavy]
+```
+
+Copy the class folders to the site first and the indexes last. The shared
+`<class>.glb` stays: `add_clips.py` takes the skeleton from it, and a page that
+was open before the change still reads it.
+
 ## Stand poses
 
 ```sh
@@ -308,7 +319,8 @@ bun tools/tf-assets/served-manifest.ts
 
 Writes the particle systems and sprites of every unusual hat, taunt and weapon
 effect and of the seven killstreakers (`fx/<id>.json`, `fx/tex/*.png` and the
-same pictures without loss as `fx/tex/*.webp`, which load first), which the
+same pictures as `fx/tex/*.webp`, which load first; a large one is packed with a
+loss nobody sees, `vtf.py`), which the
 site plays on a worn look (`fx-player.js`) and serves at
 `/assets/tf2/fx-all`. `sheen.py` adds the two pictures of the killstreak sheen
 (`packages/tf-stage/src/sheen.ts`). Both leave files that are there as they are,

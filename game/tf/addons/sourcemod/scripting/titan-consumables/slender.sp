@@ -1,7 +1,11 @@
 // titan-consumables: items in a Slender Fortress round (#1731). An item works
 // while the round runs; every refusal says the real reason and spends nothing.
 // The Entry Ticket is for a player who waits (also dead, or as a ghost), the
-// Escape Ticket for one who is still in the round.
+// Escape Ticket for one who is still in the round. A ghost flies about in the round
+// but is out of it: no field, dust or warp (#2742). What a respawn cannot do here is
+// in slender_pure.sp (#2743, #2744).
+
+#include "slender_pure.sp"
 
 #define SLENDER_ENTRY "Item_EntryTicket"
 #define SLENDER_ESCAPE "Item_EscapeTicket"
@@ -38,6 +42,77 @@ bool Slender_RefuseRound(int client, const char[] fn)
 bool Slender_WorksDead(const char[] fn)
 {
 	return StrEqual(fn, SLENDER_ENTRY) && Gamemode_IsSF2();
+}
+
+static SlenderItem Slender_ItemOf(const char[] fn)
+{
+	if (StrEqual(fn, "Item_Reanimate"))
+	{
+		return SlenderItem_Reanimator;
+	}
+	if (StrEqual(fn, "Item_SpaceWarp"))
+	{
+		return SlenderItem_Warp;
+	}
+	return Aoe_IndexOf(fn) != -1 || StrEqual(fn, "Item_GlowingDust") ? SlenderItem_Place : SlenderItem_Other;
+}
+
+static SlenderStop Slender_StopOf(int client, SlenderItem item)
+{
+	if (!Gamemode_IsSF2())
+	{
+		return SlenderStop_None;
+	}
+	return Slender_Stops(item, SF2_IsClientInGhostMode(client), SF2_IsClientProxy(client), SF2_DidClientEscape(client));
+}
+
+/** Items that would do nothing for this player, or reach into the round from outside it. */
+bool Slender_CheckPlayer(int client, const char[] fn)
+{
+	switch (Slender_StopOf(client, Slender_ItemOf(fn)))
+	{
+		case SlenderStop_Ghost:
+			Cons_Refuse(client, fn, false, "slender_ghost", "You cannot use this item as a ghost. Leave ghost mode first. The item was not consumed.");
+		case SlenderStop_Proxy:
+			Cons_Refuse(client, fn, false, "slender_proxy", "You play for the boss right now, and a Space Warp would end that. The item was not consumed.");
+		case SlenderStop_Escaped:
+			Cons_Refuse(client, fn, false, "slender_escaped", "You already escaped, and a Space Warp would only bring you back here. The item was not consumed.");
+		case SlenderStop_Caught:
+			Cons_Refuse(client, fn, false, "slender_reanimator", "A Reanimator cannot bring anybody back into a Slender round. An Entry Ticket brings you in. The item was not consumed.");
+		default:
+			return true;
+	}
+	return false;
+}
+
+/** The user of a Space Warp became a ghost or proxy, or escaped, while it charged. */
+bool Slender_StopsWarp(int client)
+{
+	return Slender_StopOf(client, SlenderItem_Warp) != SlenderStop_None;
+}
+
+/** The fields of others leave a ghost alone (#2745): the mode set its gravity, speed and size. */
+bool Slender_IsGhost(int client)
+{
+	return Gamemode_IsSF2() && SF2_IsClientInGhostMode(client);
+}
+
+/** The mode sets the gravity to 1.0 each time somebody presses or lets go of jump or duck. What an item holds low stays low. */
+void Slender_KeepGravity(int client)
+{
+	if (!Gamemode_IsSF2() || GetEntityGravity(client) != 1.0 || !IsPlayerAlive(client) || SF2_IsClientInGhostMode(client))
+	{
+		return;
+	}
+	float held = Aoe_HeldGravity(client);
+	if (held == 0.0)
+	{
+		held = MoonBoots_HeldGravity(client);
+	}
+	if (held > 0.0)
+	{
+		SetEntityGravity(client, held);
+	}
 }
 
 /** The tickets' own rules; the round itself is checked before. */

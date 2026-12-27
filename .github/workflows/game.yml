@@ -19,7 +19,10 @@ env:
   JOBS_ENABLED: "false"
   TURBO_TELEMETRY_DISABLED: "1"
 jobs:
+  # At most two machines at a time, main's checks go first (list in ci.yml, #966): the
+  # soak on one (4 minutes), the two short jobs after each other on the other.
   plugins:
+    concurrency: { group: "suites-2-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -49,10 +52,10 @@ jobs:
       # not errors.
       - name: Compile Roll the Dice (SM 1.12)
         run: game/scripts/compile-rtd.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/rtd.smx
-      # Attack on Teufort (titantf/titan#2204): the release of
-      # game/server/plugins/aot/pin.env with titan's patch.
-      - name: Compile Attack on Teufort (SM 1.12)
-        run: game/scripts/compile-aot.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/aot.smx
+      # Randomizer (titantf/titan#2904): upstream's source at the commit in
+      # game/server/plugins/randomizer/pin.env with titan's patch.
+      - name: Compile Randomizer (SM 1.12)
+        run: bash game/scripts/compile-randomizer.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/randomizer.smx
       # Ultimate Mapchooser (vendored upstream source with UMC_DEBUG 0,
       # titantf/titan#827): the ten plugins the x1000 Hub loads.
       - name: Compile Ultimate Mapchooser (SM 1.12)
@@ -61,10 +64,13 @@ jobs:
       # compiles them too, and one that fails there stops every plugin release.
       - name: Compile the server's own plugins (SM 1.12, warnings as errors)
         run: game/scripts/compile-server-plugins.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/server-plugins
+      # They run inside a TF2 server, by hand (plugin-tests.yml): here a broken one is seen (#2832).
+      - name: Compile the plugins' own tests (SM 1.12)
+        run: bash game/scripts/compile-plugin-tests.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64"
       - name: Lint plugins
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)
-        run: python3 game/server/plugin_github_test.py
+        run: python3 game/server/plugin_github_test.py && python3 game/server/plugin_github_files_test.py
       - name: New events wait for the site (plugin_events.py, event_types.py)
         run: python3 game/server/plugin_events_test.py
       - name: Release numbers (release_version.py)
@@ -75,6 +81,8 @@ jobs:
         run: python3 game/scripts/saysounds_test.py
       - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
         run: python3 game/server/plugin_load_test.py
+      - name: No plugin update during a New Year show (plugin_pause.py)
+        run: python3 game/server/plugin_pause_test.py
       - name: Plugins uploaded in the portal (plugin_uploads.py)
         run: python3 game/server/plugin_uploads_test.py
       - name: Old mission archive on the servers (mission_archive.py)
@@ -102,6 +110,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tf"
           game/scripts/vendor.sh install "$RUNNER_TEMP/tf"
           bun scripts/game/plugin-deps.ts --installed "$RUNNER_TEMP/tf"
+          # setup.sh writes these over the runtime on every run: that must not count as a change (#2917)
+          cp game/tf/addons/sourcemod/gamedata/tf2.items.txt "$RUNNER_TEMP/tf/addons/sourcemod/gamedata/"
+          cp game/tf/addons/sourcemod/translations/common.phrases.txt "$RUNNER_TEMP/tf/addons/sourcemod/translations/"
+          game/scripts/vendor.sh check "$RUNNER_TEMP/tf"
       # One owner per command/convar/native/library across the titan plugins, the
       # enabled vendored .smx and the stock plugins a server keeps
       # (game/vendor/stock-plugins.json, docs/ops/game-servers.md); and
@@ -117,6 +129,7 @@ jobs:
         continue-on-error: true
         with: { name: titan-plugins, path: build/game/plugins/*.smx, retention-days: 7 }
   backend:
+    concurrency: { group: "suites-2-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -144,6 +157,7 @@ jobs:
     # counter, purchase and turn-in must land exactly once, no request may time
     # out, and seqFloor must never move the outbox sequence. Long runs with
     # faults: `bun run game:soak -- --minutes 30 --scenario full`.
+    concurrency: { group: "suites-1-${{ github.workflow }}-${{ github.ref }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:

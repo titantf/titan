@@ -33,8 +33,8 @@ const LAST_FIELDS = {
 };
 
 /**
- * Newest message matching `filter`, chat bubbles and the players the viewer
- * blocked (`hidden`) aside (a short index walk).
+ * Newest message matching `filter`, chat bubbles, team chat and the players the
+ * viewer blocked (`hidden`) aside (a short index walk).
  */
 const newest = (
 	filter: { channel?: string },
@@ -44,6 +44,7 @@ const newest = (
 		{
 			...filter,
 			bubble: { $ne: true },
+			teamOnly: { $ne: true },
 			...(hidden.size > 0 ? { steamId: { $nin: [...hidden] } } : {}),
 		},
 		LAST_FIELDS

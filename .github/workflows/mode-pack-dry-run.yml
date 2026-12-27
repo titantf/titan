@@ -55,7 +55,7 @@ jobs:
           dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }
           ls -l tf2/tf/*_dir.vpk tf2/hl2/*_dir.vpk
           mkdir live
-          for key in core mode-mvm; do
+          for key in core mode-mvm maps-ma maps-mvm; do
             curl -fsS --retry 3 -o "live/$key.json" "https://titan.tf/api/content/packs/$key/manifest"
           done
       # Its source names the mode's own pages, traps and music (mode-sf2, #1737).
@@ -70,6 +70,7 @@ jobs:
           bun apps/server/scripts/fetch-mode-content.ts --root "$RUNNER_TEMP/root" "${args[@]}" \
             --stock "$RUNNER_TEMP/tf2/tf" --stock "$RUNNER_TEMP/tf2/hl2" \
             --published "$RUNNER_TEMP/live/core.json" --published "$RUNNER_TEMP/live/mode-mvm.json" \
+            --published "$RUNNER_TEMP/live/maps-ma.json" --published "$RUNNER_TEMP/live/maps-mvm.json" \
             | tee "$RUNNER_TEMP/out/fetch.log"
       - name: Build the packs (dry run)
         run: |
@@ -79,6 +80,7 @@ jobs:
           bun apps/server/scripts/build-content-manifest.ts --dry-run --root "$RUNNER_TEMP/root" "${args[@]}" \
             --stock "$RUNNER_TEMP/tf2/tf" --stock "$RUNNER_TEMP/tf2/hl2" \
             --published "$RUNNER_TEMP/live/core.json" --published "$RUNNER_TEMP/live/mode-mvm.json" \
+            --published "$RUNNER_TEMP/live/maps-ma.json" --published "$RUNNER_TEMP/live/maps-mvm.json" \
             --base-url "https://downloads.titan.tf/content/{pack}" --out "$RUNNER_TEMP/out/packs.json" \
             | tee "$RUNNER_TEMP/out/build.log"
           grep -E '^- ' "$RUNNER_TEMP/out/build.log" >> "$GITHUB_STEP_SUMMARY"

@@ -5,11 +5,17 @@ import { describe, expect, test } from "bun:test";
 import type { ChestRandomWeapon } from "@hype/contracts/chest-contents";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { goodStatsText, PaintedOdds, RandomWeaponOdds } from "./chest-contents";
+import {
+	ChestRule,
+	goodStatsText,
+	PaintedOdds,
+	RandomWeaponOdds,
+} from "./chest-contents";
 
 const ODDS: ChestRandomWeapon = {
 	badChancePct: 50,
 	chancePct: 8,
+	robots: ["Giant Soldier"],
 	stats: [
 		{
 			good: true,
@@ -27,6 +33,40 @@ const ODDS: ChestRandomWeapon = {
 	],
 	weapons: 130,
 };
+
+describe("ChestRule", () => {
+	const rule = (fn: string, quality: string) =>
+		renderToStaticMarkup(<ChestRule chest={{ function: fn, quality }} />);
+
+	test("a chest gives one item, and a Golden Key rolls twice", () => {
+		const html = rule("Chest", "Rare");
+		expect(html).toContain("One item per chest");
+		expect(html).toContain("A Golden Key rolls twice");
+		expect(html).not.toContain("Chemistry Set");
+	});
+
+	test("a Time Capsule gives two and uses no Golden Key (#2421)", () => {
+		const html = rule("Chest_TimeCapsule", "Rare");
+		expect(html).toContain("Two items per capsule");
+		expect(html).toContain("uses no Golden Key");
+		expect(html).not.toContain("One item per chest");
+	});
+
+	test("only a Legendary chest names the bonus Chemistry Set (#2423)", () => {
+		const html = rule("Chest", "Legendary");
+		for (const odds of [
+			"Holy 1 in 200",
+			"Divine 1 in 1,000",
+			"Grand 1 in 5,000",
+			"Sacred 1 in 25K",
+		]) {
+			expect(html).toContain(odds);
+		}
+		expect(rule("Chest_Summer2017", "Legendary")).not.toContain(
+			"Chemistry Set"
+		);
+	});
+});
 
 describe("PaintedOdds", () => {
 	test("says what can come out painted, how often, and that the Shop has none", () => {
@@ -52,6 +92,8 @@ describe("RandomWeaponOdds", () => {
 			"Marks for death",
 			"-10% clip size",
 			"Any of 130 TF2 weapons",
+			"An Exotic one turns you into that robot.",
+			"Giant Soldier",
 		]) {
 			expect(html).toContain(text);
 		}

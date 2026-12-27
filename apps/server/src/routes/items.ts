@@ -32,6 +32,7 @@ import {
 	cacheFor,
 	notFound,
 	objectId,
+	publicReadLimit,
 	rateLimit,
 	requireUser,
 	validate,
@@ -78,7 +79,8 @@ const historyQuery = z.object({
 		.default(HISTORY_PAGE_SIZE),
 });
 
-// The uncached reads. The feed routes are shared through caches instead.
+// The reads browsers make themselves. The feed routes are shared through
+// caches instead, and an item's page (PUBLIC_READS) has a limit of its own.
 const readLimit = rateLimit({
 	by: "ip",
 	key: "items.read",
@@ -152,7 +154,7 @@ export const itemsRoutes = new Hono<AppEnv>()
 			response: catalogDetailSchema,
 			summary: "Item catalog entry of one item definition",
 		}),
-		readLimit,
+		publicReadLimit("items.catalog"),
 		validate("param", catalogRefParam),
 		async (c) => {
 			const detail = await catalogDetail(c.req.valid("param").ref);

@@ -66,6 +66,35 @@ void Players_LoadCache(int client)
 	}
 }
 
+/**
+ * Map start: moves the stored values to the table with fewer pages, once per
+ * server (snapshot_rows.sp). Takes a second or two on the largest file, so never
+ * with somebody in the game, as when the plugin is loaded in the middle of a map.
+ */
+void Players_MoveStoredRows()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			return;
+		}
+	}
+	if (g_iTxDepth > 0 || !SnapRows_IsOldTable())
+	{
+		return;
+	}
+	char error[256];
+	float start = GetEngineTime();
+	if (!SnapRows_MoveToOneTree(error, sizeof(error)))
+	{
+		LogError("%s the stored player values stay in the old table: %s", PLUGIN_TAG, error);
+		return;
+	}
+	LogMessage("%s stored player values moved to one tree in %d ms", PLUGIN_TAG, RoundToNearest((GetEngineTime() - start) * 1000.0));
+	Wal_Checkpoint();
+}
+
 /** Replace one section's flat values (memory + cache) and record its rev. Inside a transaction. */
 static void Players_CacheSection(int client, const char[] section, JSONObject values, JSONObject revs, int now)
 {
@@ -90,6 +119,10 @@ static void Players_CacheSection(int client, const char[] section, JSONObject va
 		revs.GetString(section, rev, sizeof(rev));
 	}
 	g_Revs[client].SetString(section, rev);
+	if (!SnapRows_IsStored(section))
+	{
+		rev[0] = '\0'; // no rows in the file: the next load must not think that it has this version
+	}
 	DBStatement meta = Store_Prepare("INSERT OR REPLACE INTO snapshot_cache (steamid, section, rev, fetched_at) VALUES (?, ?, ?, ?)");
 	if (meta != null)
 	{

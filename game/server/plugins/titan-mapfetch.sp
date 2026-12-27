@@ -450,5 +450,6 @@ public Action Command_FetchMap(int client, int args)
 	job.kind = Job_Prefetch;
 	ReplyToCommand(client, "%sFetching %s...", TITAN_TAG_PLAIN, map);
 	Submit(job, client);
+	LogAction(client, -1, "\"%L\" fetched the map %s", client, map);
 	return Plugin_Handled;
 }

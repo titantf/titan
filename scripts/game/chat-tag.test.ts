@@ -92,6 +92,10 @@ function calls(file: string, text: string) {
 	return found.filter(({ name }) => !NOT_CHAT.test(name));
 }
 
+/** A trade chat phrase without the tag the plugin takes off. */
+const TRADE_PHRASE =
+	/^\t\t"[a-z]{2}"\t+"(?!\{dodgerblue\}\[%s\] |[^:"]+: sm_)/u;
+
 describe("only lines that had a tag have one", () => {
 	for (const [file, text] of PLAIN) {
 		test(`no tag: ${file} "${text}"`, () => {
@@ -409,5 +413,12 @@ describe("no old tag", () => {
 				.map((line) => `${file}: ${line.trim()}`)
 		);
 		expect(found).toEqual([]);
+	});
+
+	test("every trade chat phrase starts with the tag the plugin takes off", () => {
+		const wrong = read("tf/addons/sourcemod/translations/tradechat.phrases.txt")
+			.split("\n")
+			.filter((line) => TRADE_PHRASE.test(line));
+		expect(wrong).toEqual([]);
 	});
 });

@@ -15,7 +15,7 @@ import {
 	type Session,
 	santaNotify,
 } from "./common";
-import { returnParcel } from "./parcels";
+import { returnParcel, trySettle } from "./parcels";
 
 /**
  * Cancel the event (staff). The event
@@ -74,33 +74,38 @@ export async function cancelEvent(
 		await beforeCommit?.(session, event);
 		return true;
 	});
-	const returned = await returnWrappedParcels(eventId, now);
+	const { returned } = await returnWrappedParcels(eventId, now);
 	return { cancelled, returned };
 }
 
-/** Send every still-wrapped parcel of a cancelled event back to its giver. */
+/**
+ * Send every still-wrapped parcel of a cancelled event back to its giver. One
+ * that fails stays wrapped for the next run and holds up no other.
+ */
 export async function returnWrappedParcels(
 	eventId: ObjectId,
 	now: Date
-): Promise<number> {
+): Promise<{ failed: number; returned: number }> {
 	const isCancelled = await SecretSantaEventModel.exists({
 		_id: eventId,
 		status: "cancelled",
 	});
 	if (!isCancelled) {
-		return 0;
+		return { failed: 0, returned: 0 };
 	}
 	const wrapped = await SecretSantaParcelModel.find(
 		{ eventId, state: "wrapped" },
 		{ _id: 1 }
 	).lean<{ _id: ObjectId }[]>();
+	let failed = 0;
 	let returned = 0;
 	for (const { _id } of wrapped) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel keeps the sweep idempotent
-		const done = await withTransaction((session) =>
+		const done = await trySettle(_id, (session) =>
 			returnParcel(_id, "cancelled", now, session)
 		);
 		returned += done ? 1 : 0;
+		failed += done === null ? 1 : 0;
 	}
-	return returned;
+	return { failed, returned };
 }

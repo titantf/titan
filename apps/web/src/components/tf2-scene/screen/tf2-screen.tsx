@@ -8,6 +8,7 @@
 import type { Run } from "@hype/contracts/chat-prefix-look";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
+import "@/tf2-scene.css";
 
 /** Coloured runs of one line. */
 export function Runs({ runs }: { runs: readonly Run[] }) {

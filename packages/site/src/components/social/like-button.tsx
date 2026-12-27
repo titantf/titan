@@ -35,7 +35,8 @@ const likesText = (n: number) =>
  * An action row's like (#800, #1415): a round 22px heart that toggles, then
  * the count, on a post a button of its own that opens the Likes list. The
  * count is always mounted (hidden at zero), so the first like's count rolls in
- * too.
+ * too. Its touch area grows up and down only: to the side it would lie on the
+ * heart, and a like would open the list.
  */
 export function RowLike({
 	liked,
@@ -74,7 +75,7 @@ export function RowLike({
 						: likesText(count)
 				}
 				className={cn(
-					"-ml-1.5 h-9 rounded-md px-1 tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:no-underline",
+					"-ml-1 h-9 min-w-[24px] rounded-md pr-1 pl-0.5 text-left tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:no-underline pointer-coarse:after:w-full",
 					ROW_TEXT
 				)}
 				data-like-count=""

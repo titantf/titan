@@ -11,9 +11,8 @@ import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { announceJoin } from "@/components/servers/announce-join";
 import { toast } from "@/lib/toast";
-
-import { announceJoin } from "./announce-join";
 
 /** steam://connect + "Joining.." toast (legacy swal). */
 export function ConnectButton({

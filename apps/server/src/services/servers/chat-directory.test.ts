@@ -154,11 +154,13 @@ describe("playersIn", () => {
 		expect(await playersIn(null)).toEqual([STAYS]);
 	});
 
-	test("the last player crashed: gone once A2S counts nobody", async () => {
+	test("the last player crashed: gone once A2S counts nobody twice in a row", async () => {
 		const server = await makeServer();
 		await openSession(server._id, TIMED_OUT);
 		await lists(server._id, [TIMED_OUT], ago(120));
-		await answers(server._id, 1, ago(15));
+		await answers(server._id, 1, ago(30));
+		expect(await playersIn(server.address)).toEqual([TIMED_OUT]);
+		await answers(server._id, 0, ago(15));
 		expect(await playersIn(server.address)).toEqual([TIMED_OUT]);
 		await answers(server._id, 0);
 		expect(await playersIn(server.address)).toEqual([]);

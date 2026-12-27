@@ -131,6 +131,8 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		// Only a choice is stored for these, so a missing value reads as the
 		// default: the side panel on Auto (#1419), the choices of #1494 and #416, the
 		// upgrade order (#1327), the contract summary (#347) and the level HUD's place (#120).
+		autoHatchEggs: stored?.autoHatchEggs ?? false,
+		autoOpenChests: stored?.autoOpenChests ?? false,
 		buildingHats: stored?.buildingHats ?? true,
 		contractSummary: stored?.contractSummary ?? true,
 		footprints: stored?.footprints ?? 0,

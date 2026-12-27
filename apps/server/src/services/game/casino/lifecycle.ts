@@ -1,7 +1,8 @@
 // Escrow lifecycle outside the games themselves:
 // - `casino.mapEnd` (legacy core.sp:1196,1205 / titan-core.sp:1163,1172):
 //   refunds open jackpot deposits and unfinished tower runs and cancels open
-//   duels of the server — only escrow created at or before the event;
+//   duels of the server — only escrow created at or before the event. With
+//   `keepJackpot` (the plugin started, #2982) the jackpot is left alone;
 // - `session.start` of a player: the `casino.jackpot.refunded` notice of each
 //   jackpot refund they were away for (#1254), chained like `session.end`;
 // - `session.end` of a player: refunds their unfinished tower run and cancels
@@ -55,11 +56,13 @@ export async function applyMapEnd(
 	const upTo = ctx.occurredAt;
 	const s = eventSettlement(ctx, { map: p.map });
 	// Sequential: operations of one transaction never run concurrently.
-	const rounds = await GameJackpotRoundModel.find(
-		{ serverId, startedAt: { $lte: upTo }, status: "open" },
-		{ _id: 1 },
-		{ session }
-	).lean();
+	const rounds = p.keepJackpot
+		? []
+		: await GameJackpotRoundModel.find(
+				{ serverId, startedAt: { $lte: upTo }, status: "open" },
+				{ _id: 1 },
+				{ session }
+			).lean();
 	const runs = await GameTowerRunModel.find(
 		{ serverId, startedAt: { $lte: upTo }, status: "active" },
 		{ _id: 1 },

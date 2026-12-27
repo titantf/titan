@@ -21,7 +21,8 @@ import {
 	useMarkSeen,
 } from "@/components/bulk-jobs/use-bulk-jobs";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
-import type { ChestPick } from "@/components/inventory/open-chests";
+import { type ChestPick, openedIds } from "@/components/inventory/open-chests";
+import { whileOpening } from "@/components/inventory/refresh-inventory";
 import { toast } from "@/lib/toast";
 
 import { petRefusal } from "./pet-words";
@@ -45,7 +46,17 @@ export function useEggHatching(onStarted?: () => void): {
 	);
 	const hatching = useMutation({
 		mutationFn: (pick: ChestPick) =>
-			withAdultCheck(() => start({ pick }), "arcade"),
+			withAdultCheck(
+				() =>
+					whileOpening(
+						queryClient,
+						openedIds({ pick }),
+						() => start({ pick }),
+						({ results, started }) =>
+							started ? (results?.map((r) => r.eggId) ?? null) : []
+					),
+				"arcade"
+			),
 		onError: (error) => {
 			if (!isAdultGateClosed(error)) {
 				toast.error(petRefusal("hatch", error));

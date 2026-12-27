@@ -6,6 +6,7 @@ import {
 	globalLineServer,
 	hostnamePlace,
 	isServerAddress,
+	savedServerName,
 	serverLabel,
 } from "./server-names";
 import type { ChatServerName } from "./servers";
@@ -66,6 +67,14 @@ describe("server names in Global (#1353)", () => {
 		expect(serverLabel(hk, "Unknown")).toBe("[HK] x1000");
 		expect(serverLabel(fresh, fresh.ip)).toBe("[US] Server");
 		expect(serverLabel(undefined, "1.2.3.4:27015")).toBe("Server");
+	});
+
+	test("a find saved with an address reads as its server's name (#2873)", () => {
+		expect(savedServerName(names, de.ip)).toBe(de.hostname);
+		expect(savedServerName(names, "Payload #1")).toBe("Payload #1");
+		expect(savedServerName(names, fresh.ip)).toBe("");
+		expect(savedServerName(names, "1.2.3.4:27015")).toBe("");
+		expect(savedServerName(names, null)).toBe("");
 	});
 
 	test("game servers print the tag as place - name (#813)", () => {

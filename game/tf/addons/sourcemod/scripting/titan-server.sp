@@ -34,7 +34,9 @@
 // botred.sp moves bots to RED on maps where every player must join RED (#173).
 // botstuck.sp sends a bot that is wedged on a normal map back to its spawn (#2301).
 // navmarker.sp keeps the route searches of TF2's bots and CBaseNPC apart, else a server can freeze for good (#2465).
+// hookkeep.sp keeps hooks on weapons in place between rounds, else each round start freezes the server (#2632).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
+// hitloop.sp stops hits that cause each other without end, which fill the stack and crash the server (#2837).
 // mapslots.sp keeps the "force melee" zones of maps from closing menus (#2585).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
@@ -106,6 +108,7 @@
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"
 #include "titan-server/tf2update.sp"
+#include "titan-server/staged-pure.sp"
 #include "titan-server/staged.sp"
 #include "titan-server/fixes.sp"
 #include "titan-server/broadcast.sp"
@@ -132,10 +135,13 @@
 #include "titan-server/botstuck-pure.sp"
 #include "titan-server/botstuck.sp"
 #include "titan-server/navmarker.sp"
+#include "titan-server/hookkeep.sp"
 #include "titan-server/mapslots-pure.sp"
 #include "titan-server/mapslots.sp"
 #include "titan-server/freezes-pure.sp"
 #include "titan-server/freezes.sp"
+#include "titan-server/hitloop-pure.sp"
+#include "titan-server/hitloop.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
 #include "titan-server/reserved.sp"
@@ -204,9 +210,12 @@ public void OnPluginStart()
 	BotRed_Init();
 	BotStuck_Init();
 	NavMarker_Separate();
+	HookKeep_Init();
 	Freezes_Init();
+	HitLoop_Init();
 	AfkVotes_Init();
 	Staged_Init();
+	Tf2Update_Init();
 	Reserved_Init();
 	Door_Init();
 	NetLimits_Init();
@@ -303,6 +312,7 @@ public void OnGameFrame()
 {
 	NetLimits_RestoreEyes();
 	Freezes_OnGameFrame();
+	HitLoop_OnGameFrame();
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -316,6 +326,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	Freezes_OnEntityCreated();
 	NetLimits_OnEntityCreated(entity, classname);
 	IdleMaps_OnEntityCreated(entity, classname);
+	HookKeep_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
@@ -351,6 +362,7 @@ public void OnClientAuthorized(int client, const char[] auth)
 
 public void OnClientPutInServer(int client)
 {
+	HitLoop_OnClientPutInServer(client);
 	Join_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
 	DropWatch_OnClientPutInServer(client);

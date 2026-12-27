@@ -3,7 +3,7 @@
 
     python3 game/server/staff_alert_test.py
 """
-import importlib.util, os, sys, tempfile, unittest
+import importlib.util, os, sys, tempfile, unittest, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -57,6 +57,10 @@ class StaffAlert(unittest.TestCase):
         self.assertNotIn("SECRET", " ".join(self.said))
         self.assertNotIn("gs_abc", " ".join(self.said))
 
+    def test_the_website_is_not_asked_to_say_that_it_is_down(self):
+        self.assertEqual(sa.send("site", "titan.tf does not answer"), "webhook")
+        self.assertEqual([c[0] for c in self.calls], [HOOK])
+
     def test_nothing_set_or_nothing_works(self):
         self.down = {API, HOOK}
         self.assertIsNone(sa.send("gamedata", "x"))
@@ -77,6 +81,22 @@ class StaffAlert(unittest.TestCase):
         self.assertEqual(len(body["message"]), 500)
         self.assertEqual(len(body["log"]), 12)
         self.assertTrue(all(len(line) == 300 for line in body["log"]))
+
+    def test_detections_go_to_the_api_only(self):
+        report = {"at": 1, "kinds": [{"count": 1, "kind": "bhop", "lagging": 0}], "name": "x", "steamId": "7"}
+        self.assertEqual(sa.detections(report), 0)
+        where = API.replace("staff-alert", "anticheat-detections")
+        self.assertEqual(self.calls, [(where, report, {"Authorization": "Bearer gs_abc-DEF_1"})])
+        self.down, self.calls = {where}, []
+        self.assertEqual(sa.detections(report), 1)
+        self.assertEqual([c[0] for c in self.calls], [where])
+
+    def test_detections_the_api_refuses_are_not_tried_again(self):
+        for code, exit_code in ((400, 2), (403, 2), (401, 1), (429, 1), (503, 1)):
+            def post(url, body, headers, code=code):
+                raise urllib.error.HTTPError(url, code, "", {}, None)
+            sa.post = post
+            self.assertEqual(sa.detections({}), exit_code, code)
 
     def test_the_key_does_not_follow_a_redirect(self):
         self.assertIsNone(sa.NoRedirect().redirect_request(None, None, 302, "", {}, "https://elsewhere.example"))

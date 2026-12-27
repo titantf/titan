@@ -93,7 +93,12 @@ export function ReportReviewPanel({
 					onConfirm={(reason) => reverse.mutate(reason)}
 					title="Reverse this approval?"
 					trigger={
-						<Button busy={reverse.isPending} size="sm" variant="outline" />
+						<Button
+							busy={reverse.isPending}
+							className="pointer-coarse:h-11 max-sm:h-11"
+							size="sm"
+							variant="outline"
+						/>
 					}
 				>
 					Reverse approval
@@ -101,6 +106,7 @@ export function ReportReviewPanel({
 			) : (
 				<Button
 					busy={approve.isPending}
+					className="pointer-coarse:h-11 max-sm:h-11"
 					disabled={data.self}
 					onClick={() => approve.mutate(undefined)}
 					size="sm"

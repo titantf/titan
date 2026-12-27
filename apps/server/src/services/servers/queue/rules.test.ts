@@ -16,11 +16,17 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms);
 
 const server = (
 	id: string,
-	{ people = 0, slots = 24, ...over }: Partial<QueueServer> & { slots?: number }
+	{
+		connecting = 0,
+		people = 0,
+		slots = 24,
+		...over
+	}: Partial<QueueServer> & { slots?: number }
 ): QueueServer => ({
 	complete: true,
+	connecting,
 	connectUrl: `steam://connect/${id}`,
-	free: slots - people,
+	free: slots - people - connecting,
 	id,
 	map: "Dustbowl",
 	name: `Server ${id}`,
@@ -28,6 +34,7 @@ const server = (
 	packed: people >= slots,
 	people,
 	playing: new Set(),
+	plusOnly: people >= slots,
 	...over,
 });
 
@@ -84,6 +91,22 @@ describe("planMatches", () => {
 		expect(planMatches(world, waiting, NOW)).toEqual([
 			{ serverId: "a", steamIds: ["p1"] },
 		]);
+	});
+	test("a matched player who loads in takes one seat, not two", () => {
+		const places = Array.from({ length: 6 }, (_, n) => kept(n, "a"));
+		const next = [6, 7, 8, 9, 10].map((n) => row(n));
+		const seatedWith = (connecting: number) =>
+			planMatches(
+				worldOf(server("a", { connecting, slots: 10 })),
+				[...places, ...next],
+				NOW
+			).flatMap((match) => match.steamIds);
+		// Nobody, some or all of the six are loading: four seats are left.
+		for (const connecting of [0, 2, 6]) {
+			expect(seatedWith(connecting)).toEqual(["p6", "p7", "p8", "p9"]);
+		}
+		// Two strangers load in as well.
+		expect(seatedWith(8)).toEqual(["p6", "p7"]);
 	});
 	test("a closed page does not start a game", () => {
 		const world = worldOf(server("a", {}));
@@ -150,8 +173,11 @@ describe("waitingInfo", () => {
 });
 
 describe("a kept place", () => {
-	const end = (one: QueueServer | null, over: Partial<QueueRow> = {}) =>
-		matchEnd(kept(0, "a", over), one ? worldOf(one) : worldOf(), NOW);
+	const end = (
+		one: QueueServer | null,
+		over: Partial<QueueRow> = {},
+		plus = false
+	) => matchEnd(kept(0, "a", over), one ? worldOf(one) : worldOf(), NOW, plus);
 
 	test("ends on arrival, too late, or with a lost server", () => {
 		expect(end(server("a", { people: 3 }))).toBeNull();
@@ -162,6 +188,15 @@ describe("a kept place", () => {
 	});
 	test("a full server with a late player list may have the player", () => {
 		expect(end(server("a", { complete: false, people: 24 }))).toBeNull();
+	});
+	test("only Titan+ seats left: lost, but not for a member", () => {
+		const last = { people: 9, plusOnly: true, slots: 10 };
+		expect(end(server("a", last))).toBe("lost");
+		expect(end(server("a", last), {}, true)).toBeNull();
+		// The one who is loading in may be them.
+		expect(end(server("a", { ...last, connecting: 1 }))).toBeNull();
+		expect(end(server("a", { ...last, complete: false }))).toBeNull();
+		expect(end(server("a", { ...last, people: 10 }), {}, true)).toBe("lost");
 	});
 	test("already in a game of the playlist", () => {
 		const playing = new Set(["p0"]);

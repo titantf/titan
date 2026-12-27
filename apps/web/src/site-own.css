@@ -2,7 +2,8 @@
  * The page of a member's own design worn on the whole website (#1947): its
  * scene behind everything, a sheet of the page colour over it as wide as the
  * column, and its fonts. The colours are in @hype/ui styles/site-themes/own.css.
- * The scene is components/site-themes/own-site-scene.tsx.
+ * The scene is components/site-themes/own-site-scene.tsx. Loaded with the site
+ * themes (components/site-themes/site-theme-sheet.tsx).
  *
  * Both lie under -10, where a page puts a background of its own: another
  * player's profile theme, the viewer's page background, the glow of an item.

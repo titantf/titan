@@ -7,6 +7,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { onCircle, seeded, useUid } from "./reward-art-kit";
 import { XmasCrate } from "./xmas-crate";
+import "@/seasons.css";
+import "@/xmas-season.css";
 
 /** Snowfall profile effect: a profile card under a gentle snowfall. */
 export function SnowfallEffectArt({ className }: { className?: string }) {

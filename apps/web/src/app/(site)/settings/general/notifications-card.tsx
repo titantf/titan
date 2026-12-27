@@ -9,6 +9,7 @@ import {
 	categoryOf,
 } from "@/components/core/notification-categories";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { NewBadge } from "@/components/site/new-badge";
 import { useT } from "@/i18n/provider";
 import {
 	type NotificationFlag,
@@ -32,10 +33,15 @@ const CATEGORY_TEXT: Record<PushCategory, string> = {
 	trading: "Trade offers sent to you and their results.",
 };
 
-function Heading({ children }: { children: ReactNode }) {
+/** `id` lets the settings search jump to the switches under it. */
+function Heading({ children, id }: { children: ReactNode; id?: string }) {
 	return (
-		<h2 className="pt-4 pb-2 font-medium text-muted-foreground text-xs">
+		<h2
+			className="scroll-mt-20 pt-4 pb-2 font-medium text-muted-foreground text-xs"
+			id={id}
+		>
 			{children}
+			<NewBadge anchor={id} className="ml-2 align-middle" />
 		</h2>
 	);
 }
@@ -104,7 +110,7 @@ export function NotificationsCard() {
 			>
 				{flag("push", t("Phone app"))}
 			</SettingRow>
-			<Heading>{t("About what")}</Heading>
+			<Heading id="notification-topics">{t("About what")}</Heading>
 			{CATEGORY_ORDER.map((key) => {
 				const label = t(categoryOf(key).label);
 				return (

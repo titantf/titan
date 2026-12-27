@@ -11,8 +11,8 @@ import {
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import { StoreItemModel } from "@hype/db";
 import { chestContents } from "./chest-contents";
-import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
-import { openChest } from "./chests";
+import { CHEST_UPGRADE_CHANCE_PCT, chestReel } from "./chest-reel";
+import { openChest, rollsNextRarity } from "./chests";
 import {
 	currentOwner,
 	makeItem,
@@ -81,6 +81,39 @@ describe("chest contents (#125)", () => {
 			const result = await openChest(owner, String(id));
 			expect(listed.has(result.item.itemId)).toBe(true);
 		}
+	});
+
+	test("a Legendary chest lists each item once and upgrades nothing (#2419)", async () => {
+		const chest = await makeItem({
+			function: "Chest",
+			price: 100,
+			quality: "Legendary",
+		});
+		const prize = await makeItem({ price: 500, quality: "Legendary" });
+		const { pools } = await chestContents(String(chest._id));
+		expect(pools).toHaveLength(1);
+		expect(pools[0]?.kind).toBe("base");
+		expect(pools[0]?.chancePct).toBe(100);
+		expect(new Set(pools[0]?.items.map((i) => i.itemId))).toEqual(
+			new Set([String(chest._id), String(prize._id)])
+		);
+		expect(pools[0]?.total).toBe(2);
+
+		const owner = currentOwner();
+		const [id] = await grantItems(owner, chest._id);
+		expect((await chestReel(owner, String(id))).upgradeChancePct).toBe(0);
+		expect((await openChest(owner, String(id))).upgraded).toBe(false);
+	});
+
+	test("only a chest with a next rarity can roll it", () => {
+		const rolls = (fn: string, quality: string | null) =>
+			rollsNextRarity({ function: fn, quality });
+		for (const quality of ["Common", "Uncommon", "Rare", "Epic", null]) {
+			expect(rolls("Chest", quality)).toBe(true);
+		}
+		expect(rolls("Chest", "Legendary")).toBe(false);
+		expect(rolls("Chest_TimeCapsule", "Rare")).toBe(true);
+		expect(rolls("Chest_Summer2017", "Rare")).toBe(false);
 	});
 
 	test("a seasonal chest lists its fixed pool, rarest first", async () => {

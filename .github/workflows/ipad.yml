@@ -1,0 +1,53 @@
+# The live site in the real Safari of an iPad mini or an iPhone, with real
+# touches (scripts/ci/ipad.mjs, #2888): Apple's simulator on a GitHub Mac.
+# Playwright's WebKit on Linux is not enough for a fault that only the iPad's
+# own scrolling has. Signed out, reads the public site only: no secrets.
+#   gh workflow run ipad.yml -f steps="open:/shop;;check:shop;;away;;check:after"
+name: iPad Safari
+run-name: "iPad Safari ${{ inputs.device }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Steps split by ;; (listed in scripts/ci/ipad.mjs)"
+        required: true
+        type: string
+      device:
+        description: "Start of the simulator's name"
+        default: "iPad mini"
+        type: string
+      patch:
+        description: A change of the script that is not pushed yet, as base commit:blob (see try.yml)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: scripts/ci }
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Walk
+        env:
+          IPAD_DEVICE: ${{ inputs.device }}
+          IPAD_OUT: ${{ runner.temp }}/ipad
+          IPAD_STEPS: ${{ inputs.steps }}
+        run: node scripts/ci/ipad.mjs
+      - name: Upload the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ipad
+          path: ${{ runner.temp }}/ipad
+          retention-days: 5

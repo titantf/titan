@@ -3,11 +3,13 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
 use super::download;
 use super::manifest::{pack_dir_name, LocalFile, LocalPack, STATE_FILE};
+use crate::custom::park;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::steam::running::{check_closed, Running};
@@ -41,18 +43,32 @@ impl PackPaths {
         }
     }
 
+    /// What a move to another drive that was stopped leaves beside the pack
+    /// (`fsutil::move_across`): TF2 loads those folders too.
+    fn left_beside(&self) -> [PathBuf; 4] {
+        let of = |pack: &Path| ["old", "new"].map(|what| fsutil::beside(pack, what));
+        let ([a, b], [c, d]) = (of(&self.enabled), of(&self.disabled));
+        [a, b, c, d]
+    }
+
     /// Undoes a swap interrupted between its two renames (crash / power
-    /// loss): the pack folder is gone but `<key>.old` still holds it.
+    /// loss): the pack folder is gone but `<key>.old` still holds it, or on
+    /// another drive a folder beside it.
     pub(super) async fn recover(&self) -> AppResult<()> {
         let exists = |p: &Path| p.try_exists().unwrap_or(true);
-        if !exists(&self.enabled) && !exists(&self.disabled) && self.old.is_dir() {
-            log::warn!("recovering {} from an interrupted update", self.enabled.display());
-            if let Some(parent) = self.enabled.parent() {
-                tokio::fs::create_dir_all(parent).await?;
+        if !exists(&self.enabled) && !exists(&self.disabled) {
+            let beside = [&self.enabled, &self.disabled].map(|pack| (fsutil::beside(pack, "old"), pack));
+            let mut places = [(self.old.clone(), &self.enabled)].into_iter().chain(beside);
+            if let Some((old, pack)) = places.find(|(old, _)| old.is_dir()) {
+                log::warn!("recovering {} from an interrupted update", pack.display());
+                if let Some(parent) = pack.parent() {
+                    tokio::fs::create_dir_all(parent).await?;
+                }
+                fsutil::rename_retry_async(&old, pack).await?;
             }
-            fsutil::rename_retry_async(&self.old, &self.enabled).await?;
         }
-        Ok(())
+        let left = self.left_beside();
+        tokio::task::spawn_blocking(move || left.iter().try_for_each(|left| fsutil::clear(left))).await?
     }
 }
 
@@ -122,9 +138,27 @@ pub(super) fn available_space(path: &Path) -> AppResult<u64> {
     Ok(fs4::available_space(path)?)
 }
 
+/// Whether `target` is on another drive than `staging` (`tf/custom` can be a
+/// link). The pack is copied there, so that drive must have room for `needed`.
+pub(super) async fn other_drive_has_room(staging: &Path, target: &Path, needed: u64) -> AppResult<bool> {
+    let Some(folder) = target.parent().map(Path::to_path_buf) else { return Ok(false) };
+    let staging = staging.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        if !fsutil::crosses_drives(&staging, &folder) {
+            return Ok(false);
+        }
+        let available = available_space(&folder)?;
+        if available < needed {
+            return Err(AppError::DiskSpace { needed, available });
+        }
+        Ok(true)
+    })
+    .await?
+}
+
 pub(super) async fn write_state(dir: &Path, local: &LocalPack) -> AppResult<()> {
     let tmp = dir.join(format!("{STATE_FILE}.tmp"));
-    tokio::fs::write(&tmp, serde_json::to_vec_pretty(local)?).await?;
+    tokio::fs::write(&tmp, serde_json::to_vec_pretty(local)?).await.map_err(|e| fsutil::wrap("cannot write", &tmp, e))?;
     fsutil::rename_retry_async(&tmp, &dir.join(STATE_FILE)).await?;
     Ok(())
 }
@@ -176,6 +210,49 @@ pub(super) async fn remove_dir_if_exists(path: &Path) -> AppResult<()> {
     tokio::task::spawn_blocking(move || fsutil::remove_dir_if_exists(&path)).await?
 }
 
+/// Takes a pack off: all of it, or nothing while another program has one of its
+/// files open. What is left of an install or update goes first, so nothing puts
+/// an older version back.
+pub(super) fn take_off(tf2: &Tf2Install, key: &str) -> AppResult<()> {
+    let paths = PackPaths::new(tf2, key);
+    for left in [&paths.staging, &paths.old] {
+        fsutil::remove_dir_if_exists(left)?;
+    }
+    for left in paths.left_beside() {
+        fsutil::clear(&left)?;
+    }
+    let name = pack_dir_name(key);
+    for dir in [tf2.custom_dir.clone(), tf2.disabled_dir()] {
+        let pack = dir.join(&name);
+        if std::fs::symlink_metadata(&pack).is_err() {
+            continue;
+        }
+        match park::delete_entry(tf2, &dir, &name) {
+            // Windows finds it, but it is spelled in another way there.
+            Err(AppError::NotFound(_)) => fsutil::remove_dir_if_exists(&pack)?,
+            done => done?,
+        }
+    }
+    Ok(())
+}
+
+/// Drops what an install that filled the drive has downloaded: it would keep
+/// the drive full, where no player looks. Writes that were still going on may
+/// hold a file for a moment.
+pub(super) async fn drop_staging(staging: &Path) {
+    let mut last = Ok(());
+    for wait in [0, 200, 500, 1000] {
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        last = remove_dir_if_exists(staging).await;
+        if last.is_ok() {
+            return;
+        }
+    }
+    if let Err(e) = last {
+        log::warn!("could not remove {}: {e}", staging.display());
+    }
+}
+
 /// A pack that is turned on only changes while TF2 is closed: the game has its
 /// files open. New packs and ones that are turned off can go in any time.
 pub(super) fn check_replace(target: &Path, disabled: bool, running: Running) -> AppResult<()> {
@@ -187,19 +264,24 @@ pub(super) fn check_replace(target: &Path, disabled: bool, running: Running) -> 
 }
 
 /// Atomic swap: target → old, staging → target, delete old. Renames retry
-/// briefly while TF2 / antivirus hold files and fail with the path.
+/// briefly while TF2 / antivirus hold files and fail with the path. When
+/// `tf/custom` is a link to another drive, the old copy stays there.
 pub(super) async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult<()> {
-    if let Some(parent) = target.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
-    if let Some(parent) = old.parent() {
-        tokio::fs::create_dir_all(parent).await?;
+    for parent in [target.parent(), old.parent()].into_iter().flatten() {
+        fsutil::create_dir_all(parent).await?;
     }
     let had_target = tokio::fs::try_exists(target).await.unwrap_or(false);
     if had_target {
         // Leftover from an earlier run; the current install is in `target`.
         remove_dir_if_exists(old).await?;
-        fsutil::rename_retry_async(target, old).await?;
+        let (from, target, old) = (staging.to_path_buf(), target.to_path_buf(), old.to_path_buf());
+        let across = tokio::task::spawn_blocking(move || match fsutil::rename_only(&target, &old) {
+            Err(e) if fsutil::is_other_drive(&e) => fsutil::move_across(&from, &target).map(|()| true),
+            done => done.map(|()| false),
+        });
+        if across.await?? {
+            return Ok(());
+        }
     }
     if let Err(e) = fsutil::rename_retry_async(staging, target).await {
         if had_target {

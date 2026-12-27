@@ -15,7 +15,8 @@ import "@/battlepass.css";
  * The playable part of a campaign pass: the showcase of the picked reward on
  * top (one fixed height, so picking another never moves the track), the
  * track of every tier and every reward under it. Opens on the player's next tier
- * (signed out, on the last tier) and plays the tier-up toast once when the
+ * (signed out, on the last tier; on an ended pass, on the tier they finished
+ * on) and plays the tier-up toast once when the
  * player reached a new tier since this browser last saw the pass.
  */
 export function CampaignPass({
@@ -23,15 +24,19 @@ export function CampaignPass({
 	levels,
 	maxLevel,
 	reached,
+	started = true,
 }: {
 	campaign: CampaignSummary;
 	/** The tiers shown (a search can hide some). */
 	levels: BattlepassLevel[];
 	maxLevel: number;
 	reached: number | null;
+	/** False before the pass begins. */
+	started?: boolean;
 }) {
+	const { ended } = campaign;
 	const [selected, setSelected] = useState(() =>
-		openingTier(levels, reached, maxLevel)
+		openingTier(levels, reached, maxLevel, ended)
 	);
 	const [picked, setPicked] = useState<string | null>(null);
 
@@ -41,9 +46,9 @@ export function CampaignPass({
 		if (found) {
 			return found;
 		}
-		const fallback = openingTier(levels, reached, maxLevel);
+		const fallback = openingTier(levels, reached, maxLevel, ended);
 		return levels.find((l) => l.level === fallback) ?? null;
-	}, [levels, selected, reached, maxLevel]);
+	}, [levels, selected, reached, maxLevel, ended]);
 
 	useCampaignTierUp(campaign, levels, reached);
 
@@ -60,10 +65,11 @@ export function CampaignPass({
 					level={level}
 					onPick={setPicked}
 					reached={reached}
-					state={tierState(level.level, reached)}
+					state={tierState(level.level, reached, ended, started)}
 				/>
 			) : null}
 			<CampaignTrack
+				ended={ended}
 				levels={levels}
 				maxLevel={maxLevel}
 				onSelect={(next, key) => {
@@ -73,6 +79,7 @@ export function CampaignPass({
 				picked={item?.key ?? null}
 				reached={reached}
 				selected={level.level}
+				started={started}
 			/>
 		</div>
 	);

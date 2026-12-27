@@ -16,6 +16,7 @@ const START = Date.parse("2026-10-07T12:00:00.000Z");
 const at = (ms: number) => new Date(START + ms).toISOString();
 
 const job = (over: Partial<BulkJob>): BulkJob => ({
+	auto: false,
 	best: null,
 	createdAt: at(0),
 	done: 0,
@@ -67,6 +68,19 @@ describe("bulk jobs in the toast (#1721)", () => {
 		];
 		const held = new Set(["in-the-reel", "safe"]);
 		expect(ids(toastJobs(jobs, { ...NOTHING, held }).jobs)).toEqual(["shown"]);
+	});
+
+	test("a few chests that open by themselves show with their result", () => {
+		const auto = { auto: true, total: 2 } as const;
+		const jobs = [
+			job({ ...auto, id: "starts" }),
+			job({ ...auto, done: 2, id: "opened", status: "done" }),
+			job({ ...auto, id: "many", total: 500 }),
+		];
+		expect(ids(toastJobs(jobs, NOTHING).jobs).sort()).toEqual([
+			"many",
+			"opened",
+		]);
 	});
 
 	test("another tab waits for the reel before it offers the result", () => {

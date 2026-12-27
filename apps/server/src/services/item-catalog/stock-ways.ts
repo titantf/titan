@@ -7,6 +7,7 @@ import {
 	StoreItemChangeModel,
 	SupplyDropPoolEntryModel,
 	SupplyOfferModel,
+	SupplyOrderModel,
 } from "@hype/db";
 
 import {
@@ -69,6 +70,18 @@ function canDrop(
 	const rarities: Record<string, { weight: number } | undefined> =
 		settings.rarities;
 	return (weight ?? rarities[doc.quality ?? ""]?.weight ?? 0) > 0;
+}
+
+/**
+ * Copies the Supply Store sold of each item, by its id. Its orders raise
+ * `StoreItem.sold` too, so the rest of that number is what the shops sold.
+ */
+export async function supplySold(): Promise<Map<string, number>> {
+	const rows = await SupplyOrderModel.aggregate<{ _id: RowId; sold: number }>([
+		{ $unwind: "$items" },
+		{ $group: { _id: "$items.itemId", sold: { $sum: "$items.quantity" } } },
+	]);
+	return new Map(rows.map(({ _id, sold }) => [String(_id), sold]));
 }
 
 export async function supplyWays(

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { onContextLost } from "../src/kit";
+import { onContextLost } from "../src/context-lost";
 
 describe("onContextLost", () => {
 	const lose = (canvas: EventTarget) =>

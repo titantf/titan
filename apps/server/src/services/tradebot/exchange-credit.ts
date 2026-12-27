@@ -89,7 +89,7 @@ async function tellStaffOwed(
 			{
 				message: `Steam reversed bot trade ${payment.tradeOfferId}, but the player had already spent ${owed} ${currency}. Their balance stays at 0; review it in Admin, Key payments, Trade cases.`,
 				payload: {
-					href: "/admin/commerce/key-payments/trades?view=reversed",
+					href: "/admin/trade-bot/problem-trades?view=reversed",
 					keyPaymentId: String(payment._id),
 					owed,
 					tradeOfferId: payment.tradeOfferId,

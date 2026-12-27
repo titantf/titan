@@ -351,6 +351,19 @@ test("All: every campaign, each drawn as its own kind", () => {
 	expect(laneOf(live, "completed")).toBe("completed");
 });
 
+test("a campaign the player missed: only a search of All lists it", () => {
+	const missed = set("missed", { buckets: [], expired: true });
+	expect(inShow(missed, "all")).toBe(false);
+	expect(inShow(missed, "all", true)).toBe(true);
+	expect(inShow(missed, "live", true)).toBe(false);
+	expect(inShow(missed, "expired", true)).toBe(false);
+	expect(laneOf(missed, "all")).toBe("expired");
+	// One behind an event code stays the event's.
+	expect(inShow({ ...missed, hasCode: true }, "all", true)).toBe(false);
+	// Not over, and not theirs.
+	expect(inShow(set("other", { buckets: [] }), "all", true)).toBe(false);
+});
+
 describe("a campaign to unlock with gems (#190, #751)", () => {
 	const NOW = Date.parse("2026-12-24T12:00:00.000Z");
 	const priced = set("week-12", {

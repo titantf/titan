@@ -81,6 +81,7 @@
 #include "titan-chat/dm_pick.sp"
 #include "titan-chat/dm_send.sp"
 #include "titan-chat/dm_deliver.sp"
+#include "titan-chat/dm_party.sp"
 #include "titan-chat/item-messages.sp"
 #include "titan-chat/bubbles.sp"
 #include "titan-chat/prefix.sp"
@@ -305,6 +306,10 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	if (StrEqual(kind, "players.invite"))
 	{
 		Tips_OnInvite(client, data);
+	}
+	else if (StrEqual(kind, "party.chat"))
+	{
+		DmParty_OnNotice(client, data);
 	}
 }
 

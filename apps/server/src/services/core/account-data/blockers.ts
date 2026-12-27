@@ -5,17 +5,22 @@ import type { AccountBlocker } from "@hype/contracts/account-data";
 import {
 	CasinoTableSeatModel,
 	CasinoTableStackModel,
+	ChallengeSetModel,
 	CoinflipModel,
 	FactionModel,
 	GiveawayModel,
 	GuildModel,
 	HireJobModel,
 	JackpotModel,
+	LotteryItemModel,
+	LotteryModel,
+	LotteryTicketModel,
 	MarketAuctionModel,
 	MarketBuyOrderModel,
 	MarketListingModel,
 	MysteryboxModel,
 	mongoose,
+	PlayerContractModel,
 	PlusSubscriptionModel,
 	RhythmRoundModel,
 	SponsoredQuestModel,
@@ -39,6 +44,23 @@ async function pokerTables(userId: mongoose.Types.ObjectId): Promise<number> {
 		}),
 	]);
 	return Math.max(stacks, hands);
+}
+
+/** Tickets and donated items of the player in the lottery that is not drawn. */
+async function openLottery(userId: mongoose.Types.ObjectId): Promise<number> {
+	const open = await LotteryModel.findOne(
+		{ status: "open" },
+		{ _id: 1 }
+	).lean();
+	if (!open) {
+		return 0;
+	}
+	const mine = { lotteryId: open._id, userId };
+	const [tickets, items] = await Promise.all([
+		LotteryTicketModel.countDocuments(mine),
+		LotteryItemModel.countDocuments({ ...mine, source: "contribution" }),
+	]);
+	return tickets + items;
 }
 
 /** Each blocker with how many open things cause it; empty when none. */
@@ -97,6 +119,12 @@ export async function getBlockers(
 		VoteBetModel.countDocuments({ status: "open", userId }),
 		SponsoredQuestModel.countDocuments({ settledAt: null, userId }),
 		RhythmRoundModel.countDocuments({ status: "open", userId }),
+		PlayerContractModel.countDocuments({ authorId: userId, settledAt: null }),
+		openLottery(userId),
+		ChallengeSetModel.countDocuments({
+			rewardsFrom: userId,
+			rewardsReturnedAt: null,
+		}),
 	]);
 	const [
 		listings,
@@ -119,6 +147,9 @@ export async function getBlockers(
 		voteBets,
 		sponsoredQuests,
 		rhythm,
+		playerContracts,
+		lottery,
+		eventRewards,
 	] = counts;
 	const found: AccountBlocker[] = [];
 	const push = (code: AccountBlocker["code"], count = 0) => {
@@ -147,5 +178,8 @@ export async function getBlockers(
 	push("giveaways", giveaways);
 	push("hire-jobs", hireJobs);
 	push("sponsored-quests", sponsoredQuests);
+	push("player-contracts", playerContracts);
+	push("lottery", lottery);
+	push("event-rewards", eventRewards);
 	return found;
 }

@@ -181,6 +181,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 
 public void OnPluginStart()
 {
+	LoadTranslations("common.phrases"); // FindTarget's answers
 	g_hHud = CreateHudSynchronizer();
 	Legends_LoadGameData();
 	LogMessage("titan-legends: menu sweep, !raids offers only raids you can join (#2029)");

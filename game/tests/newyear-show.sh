@@ -9,17 +9,18 @@
 # 31 December, so the first two of the 27 midnights come by themselves:
 #   UTC+14  on an MvM map: a player on RED, one in spectator and one without the contract. The notice, the countdown, the
 #           fireworks, and one point for each of the two who have the contract.
-#   UTC+13  the map changes from MvM to Attack on Teufort while the countdown runs. Who comes back and who comes in within
+#   UTC+13  the map changes from MvM to a map with the name of a Slender one while the countdown runs. There nobody sees
+#           the fireworks that are close to somebody else, as they would show who hides where (#2859). Who comes back and who comes in within
 #           four minutes gets the point, who comes later does not, and who has it already gets no other.
 # Everyone holds as many contracts as the game takes, and the show's stands late in the list.
 #
-# Copies of the plugins are built for this test, and in them a bot called "Person <n>" is a player with a made-up SteamID.
+# Copies of the plugins are built for this test. They log who gets what is close to a player, and in them a bot called "Person <n>" is a player with a made-up SteamID.
 # Not tested here: how the show looks, and what the website does with the points (its own tests do that).
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-FIFO=/run/newyear-console LOG=/var/log/srcds.log MAP=mvm_decoy NEXT=koth_viaduct API=/tmp/newyear-api PORT=18984
+FIFO=/run/newyear-console LOG=/var/log/srcds.log MAP=mvm_decoy NEXT=slender_viaduct API=/tmp/newyear-api PORT=18984
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() {
@@ -55,6 +56,10 @@ for plugin in titan-seasonal titan-challenges; do
 	is_person "$SCRIPTING/$plugin/globals.sp"
 done
 as_player "$SCRIPTING/titan-seasonal/newyear_volley.sp" 'bool human = !IsFakeClient(client);' 'bool human = Test_IsPerson(client);' # they watch
+NEAR=$SCRIPTING/titan-seasonal/newyear_near.sp
+as_player "$NEAR" 'count = NYFx_Give(pos, kind, clients, count, true, true);' 'LogMessage("NYS a ball for %d", count); count = NYFx_Give(pos, kind, clients, count, true, true);'
+as_player "$NEAR" 'NYFx_Burst(pos, NY_KIND_MID, VOLLEY_SEE_BURST, 0, true);' 'LogMessage("NYS a fountain"); NYFx_Burst(pos, NY_KIND_MID, VOLLEY_SEE_BURST, 0, true);'
+as_player "$SCRIPTING/titan-seasonal/newyear_fx.sp" 'int roll = GetRandomInt(0, 1000);' 'int roll = GetRandomInt(0, 1000); if (kind == NY_KIND_SPARK) LogMessage("NYS sparks for %d", count);'
 as_player "$SCRIPTING/titan-api.sp" '!IsFakeClient(client) && IsClientAuthorized(client)' 'IsHumanClient(client) && IsClientAuthorized(client)'
 as_player "$SCRIPTING/titan-api/util.sp" '&& !IsFakeClient(client) && !IsClientSourceTV(client)' '&& (!IsFakeClient(client) || Test_IsPerson(client)) && !IsClientSourceTV(client)'
 as_player "$SCRIPTING/titan-api/sessions.sp" 'GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true)' 'Test_SteamId(client, steamid, sizeof(steamid))'
@@ -90,6 +95,7 @@ python3 -c 'import json; f = json.load(open("/tmp/one.json"))["flat"]["challenge
 
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
+cp $TF/maps/koth_viaduct.bsp $TF/maps/$NEXT.bsp; chown tf2:tf2 $TF/maps/$NEXT.bsp
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/plugins/newyear-show-test.smx $SM/plugins/ # the others once the clock is set
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
@@ -187,6 +193,7 @@ gets "a player and a spectator get one point each, who has no contract gets none
 check "the show ends" 'New Year: done UTC\+14' 120
 clock_to $((FIRST + 605))
 check "the players had fireworks to see" 'New Year show: done UTC\+14 .*; [1-9][0-9]* effects launched' 30
+check "here who is near sees them too" 'NYS (sparks|a ball) for [2-9]'
 check "titan-law sums it up" "titan-law: New Year show $FIRST: 3 players here, sent for 2 with the contract" 30
 
 say "the midnight of UTC+13, with a map change"
@@ -207,6 +214,14 @@ person 6 red
 until_at $((SECOND + 290))
 gets "who came back and who came in within four minutes get the point, nobody else does" $SECOND "4+1 5+1"
 clock_to $((SECOND + 605))
+check "on a Slender map players have fireworks of their own" 'NYS (sparks|a ball) for 1$'
+# Only what came after the map change: before it, people on the other map still saw one another's.
+shared=$(new | sed -n "/NYS loaded $NEXT/,\$p" | grep -acE 'NYS ((sparks|a ball) for [2-9]|a fountain)' || true)
+if ((shared)); then
+	fail "on a Slender map somebody saw the fireworks of another player: $shared"
+else
+	ok "and nobody sees those of another player"
+fi
 check "titan-law sums it up" "titan-law: New Year show $SECOND: 5 players here, sent for 2 with the contract" 30
 sleep 5
 total=$(wc -l <$API/counted.log)
@@ -214,7 +229,7 @@ total=$(wc -l <$API/counted.log)
 
 errors=$(cat $SM/logs/errors_*.log 2>/dev/null | tr -d '\r' | grep -aE 'titan-(api|law|seasonal|challenges)' || true)
 [[ -z $errors ]] && ok "no error of the four plugins" || { fail "errors of the four plugins"; cut -c1-220 <<<"$errors" | head -n 30; }
-smlog | grep -aE 'NYS |New Year|titan-law' | sed 's/^L \([^ ]*\) - \([0-9:]*\): */\1 \2 /' | tee "$OUT/lines.txt" || true
+smlog | grep -aE 'NYS |New Year|titan-law' | grep -avE 'NYS (sparks|a ball|a fountain)' | sed 's/^L \([^ ]*\) - \([0-9:]*\): */\1 \2 /' | tee "$OUT/lines.txt" || true
 keep
 {
 	echo "**New Year shows and their contract** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r')): $( ((BAD)) && echo "$BAD wrong" || echo passed)"

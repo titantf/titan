@@ -106,6 +106,8 @@ const serverLiveSchema = new Schema(
 				{
 					/** Last A2S answer. */
 					answeredAt: { default: null, type: Date },
+					/** Answers in a row that counted nobody (#2202). */
+					empty: { default: 0, min: 0, type: Number },
 					/** Why the last poll failed ("" after an answer). */
 					error: { default: "", type: String },
 					/** Last poll (answered or not): tells readers the poller runs. */

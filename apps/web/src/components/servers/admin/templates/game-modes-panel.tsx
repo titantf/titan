@@ -27,7 +27,11 @@ export function GameModesPanel({
 			<PanelTitle
 				actions={
 					canEdit ? (
-						<Button onClick={() => setCreating(true)} variant="outline">
+						<Button
+							className="pointer-coarse:h-11 max-sm:h-11"
+							onClick={() => setCreating(true)}
+							variant="outline"
+						>
 							<PlusIcon data-icon="inline-start" />
 							New game mode
 						</Button>

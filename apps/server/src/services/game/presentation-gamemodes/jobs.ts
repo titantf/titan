@@ -72,6 +72,8 @@ export const legendsSettleJob = defineJob({
  */
 export const legendsLootJob = defineJob({
 	name: "legends-loot",
+	partFailed:
+		"Some players did not get their loot for a beaten legend. It tries again every 5 minutes.",
 	async run(ctx) {
 		const result = await payPendingDefeatLoot(new Date());
 		if (result.paid + result.failed > 0) {
@@ -81,7 +83,11 @@ export const legendsLootJob = defineJob({
 		if (topup) {
 			ctx.log("legends loot top-up", { ...topup });
 		}
-		return { ...result, toppedUp: topup?.paid ?? 0 };
+		return {
+			...result,
+			failed: result.failed + (topup?.failed ?? 0),
+			toppedUp: topup?.paid ?? 0,
+		};
 	},
 	schedule: "*/5 * * * *",
 });

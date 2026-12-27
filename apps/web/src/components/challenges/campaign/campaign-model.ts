@@ -34,13 +34,31 @@ export const SHOW_LABELS: Record<ShowChoice, string> = {
 export const showOf = (value: string | null): ShowChoice =>
 	SHOW_CHOICES.find((choice) => choice === value) ?? "live";
 
-/** Whether the choice lists the campaign. */
-export const inShow = (set: HubSet, choice: ShowChoice): boolean =>
-	choice === "all" ? SHOWS.some((show) => isIn(set, show)) : isIn(set, choice);
+/** Over, and the player never had it: it is in none of the three kinds. */
+const isMissed = (set: HubSet): boolean =>
+	set.expired && set.buckets.length === 0 && !set.event && !set.hasCode;
+
+/**
+ * Whether the choice lists the campaign. A search of All also finds one that
+ * the player missed, so the link of a past event still opens its campaign.
+ */
+export const inShow = (
+	set: HubSet,
+	choice: ShowChoice,
+	searched = false
+): boolean =>
+	choice === "all"
+		? SHOWS.some((show) => isIn(set, show)) || (searched && isMissed(set))
+		: isIn(set, choice);
 
 /** The kind a listed campaign is drawn as. */
-export const laneOf = (set: HubSet, choice: ShowChoice): Show =>
-	choice === "all" ? (SHOWS.find((show) => isIn(set, show)) ?? "live") : choice;
+export const laneOf = (set: HubSet, choice: ShowChoice): Show => {
+	if (choice !== "all") {
+		return choice;
+	}
+	const kind = SHOWS.find((show) => isIn(set, show));
+	return kind ?? (set.expired ? "expired" : "live");
+};
 
 /**
  * Steps in the server's order (hub-challenges.ts): open steps by name in
@@ -240,11 +258,15 @@ export interface CampaignGroup {
 }
 
 /** The groups a quick filter shows, each with its campaigns. */
-export const groupsOf = (hub: Hub, show: ShowChoice): CampaignGroup[] =>
+export const groupsOf = (
+	hub: Hub,
+	show: ShowChoice,
+	searched = false
+): CampaignGroup[] =>
 	hub.categories
 		.map((category) => ({
 			category,
-			sets: category.sets.filter((set) => inShow(set, show)),
+			sets: category.sets.filter((set) => inShow(set, show, searched)),
 		}))
 		.filter((g) => g.sets.length > 0);
 

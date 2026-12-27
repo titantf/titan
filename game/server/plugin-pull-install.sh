@@ -38,7 +38,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 install -d -m 755 /usr/local/lib/plugin-pull /etc/plugin-pull
 install -m 755 "$here/plugin-pull.py" /usr/local/lib/plugin-pull/plugin-pull.py
-install -m 644 "$here/plugin_events.py" "$here/plugin_github.py" "$here/plugin_load.py" "$here/plugin_uploads.py" "$here/players.py" /usr/local/lib/plugin-pull/
+install -m 644 "$here/plugin_events.py" "$here/plugin_github.py" "$here/plugin_load.py" "$here/plugin_pause.py" "$here/plugin_uploads.py" "$here/players.py" /usr/local/lib/plugin-pull/
 install -d -m 700 /var/lib/plugin-pull
 backup=$(realpath -m "$dir/../plugin-pull-backup")
 sm=$(realpath -m "$dir/..")

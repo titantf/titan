@@ -4,17 +4,50 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { balanceBase } from "../../packages/contracts/src/balance/base";
 import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_LISTS,
 	BALANCE_VALUE_MAX,
 } from "../../packages/contracts/src/balance/lists";
+import attributeIds from "../../packages/contracts/src/stats/tf2-attribute-ids.json";
+import attributeTable from "../../packages/contracts/src/stats/tf2-attributes.json";
 import { BASES } from "./balance-base";
 
 const PLUGINS = join(import.meta.dir, "../../game/server/plugins");
 const read = (name: string) => readFileSync(join(PLUGINS, name), "utf8");
 const balance = read("tf2x1000/balance.sp");
 const ATTRIBUTES_RE = /#define BALANCE_ATTRIBUTES (\d+)/;
+
+/**
+ * Attributes that multiply and may be below 0 all the same. Less than no wait is no wait, less than no
+ * ammo is none, and the rest turn an effect around on purpose.
+ */
+const BELOW_ZERO = new Set([
+	"aiming knockback resistance",
+	"blast radius increased",
+	"damage bonus",
+	"damage penalty on bodyshot",
+	"deploy time decreased",
+	"dmg taken from fire reduced",
+	"fire rate bonus",
+	"health from healers reduced",
+	"maxammo primary reduced",
+	"maxammo secondary reduced",
+	"mod teleporter cost",
+	"reload time decreased",
+	"self dmg push force decreased",
+	"set bonus: dmg from sentry reduced",
+	"single wep deploy time decreased",
+]);
+const MULTIPLIES_RE = /^(?:percent|inverse) /u;
+
+/** Whether TF2 multiplies by the attribute's value instead of adding it. */
+function multiplies(attribute: string): boolean {
+	const id = (attributeIds as Record<string, number>)[attribute];
+	const kinds = attributeTable.attributes as Record<string, string>;
+	return MULTIPLIES_RE.test(kinds[String(id)] ?? "");
+}
 
 const HOSTS = [
 	{ config: "x1000", list: "x1000", plugin: "tf2x1000.sp" },
@@ -61,5 +94,28 @@ describe("weapon lists from titan.tf", () => {
 		);
 		// Plugin and game read a value into char[8].
 		expect(BALANCE_VALUE_MAX).toBe(7);
+	});
+
+	test("a value below 0 never turns a multiplier around by mistake (#2901)", () => {
+		// The Eureka Effect had -6 for "Construction rate decreased": each hit took
+		// a building apart, and metal it picked up counted as less than nothing.
+		expect(multiplies("construction rate decreased")).toBe(true);
+		expect(multiplies("metal_pickup_decreased")).toBe(true);
+		const wrong: string[] = [];
+		for (const list of ["x1000", "x1000-mvm", "x1000-pvp"] as const) {
+			for (const weapon of balanceBase(list)) {
+				for (const { name, value } of weapon.attributes) {
+					const attribute = name.toLowerCase();
+					if (
+						Number(value) < 0 &&
+						multiplies(attribute) &&
+						!BELOW_ZERO.has(attribute)
+					) {
+						wrong.push(`${list} ${weapon.name}: ${name} ${value}`);
+					}
+				}
+			}
+		}
+		expect(wrong).toEqual([]);
 	});
 });

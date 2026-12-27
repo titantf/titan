@@ -8,6 +8,10 @@ import type {
 } from "@hype/contracts/item-withdrawals";
 import type { PageResult } from "@hype/contracts/pagination";
 import type { BundleLink } from "@hype/contracts/shop-bundles";
+import type {
+	OtherShopCurrency,
+	OtherTotal,
+} from "@hype/contracts/shop-currency";
 import type { CartVoucher } from "@hype/contracts/vouchers";
 import type { WithdrawalRequirementFacts } from "@hype/contracts/withdrawal-limits";
 
@@ -17,6 +21,8 @@ export type Paged<T> = PageResult<T>;
 export interface ShopItem {
 	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
 	colouredName?: string;
+	/** What its prices are in, when that is not credits (#233). */
+	currency?: OtherShopCurrency;
 	description: string;
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect?: string | null;
@@ -49,6 +55,8 @@ export interface ShopItem {
 
 /** One rarity of the same base item (TF2 style variants). */
 export interface ShopVariant {
+	/** What `salePrice` is in, when that is not credits. */
+	currency?: OtherShopCurrency;
 	current: boolean;
 	id: string;
 	image: string;
@@ -78,7 +86,9 @@ export interface Cart {
 	/** In the cart, but not on sale now (#312): not counted and not charged. */
 	ended?: { item: ShopItem; quantity: number }[];
 	lines: CartLine[];
-	/** What the cart costs, with the voucher's discount off. */
+	/** What it costs in gems (#233); absent without any. */
+	otherTotals?: OtherTotal[];
+	/** What it costs in credits, with the voucher's discount off. */
 	total: number;
 	/** The one voucher of the cart (#202); absent without one. */
 	voucher?: CartVoucher;

@@ -149,7 +149,8 @@ static const char g_VoiceTable[][] =
  * configs/titan/content-defaults.txt): the meme Medic Calls and Battle Cries
  * of #1267 and #1341 (game/custom/meme-sounds/CREDITS.md) and the Christmas
  * spawn and dispenser music of #305 and #932 (game/custom/christmas-music/CREDITS.md)
- * and the mention sounds of #2013 (game/custom/mention-sounds/CREDITS.md).
+ * and the mention sounds of #2013 (game/custom/mention-sounds/CREDITS.md),
+ * and the louder copies of #2811 (game/custom/louder-sounds/CREDITS.md).
  * Clients fetch them from sv_downloadurl on join; the server needs no copy.
  * worn.sp offers those that are used here (#1690).
  * Drop a line once the Core pack carries the file.
@@ -197,6 +198,18 @@ static const char g_FastDlSounds[][] =
 	"sound/Titan2.1/Content/Items/107/sonar.mp3",
 	"sound/Titan2.1/Content/Items/107/crystal_glasses.mp3",
 	"sound/Titan2.1/Content/Items/107/golden_fanfare.mp3",
+	"sound/Titan2.1/Content/Items/6/83_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/744_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/745_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/747_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/821_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/822_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/1795_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/1894_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/1906_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/1907_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/2084_loud.mp3",
+	"sound/Titan2.1/Content/Items/7/1406_loud.mp3",
 };
 
 /**
@@ -302,6 +315,27 @@ stock bool Voice_IsSafeName(const char[] name)
 }
 
 /**
+ * Taunt Music "Explosion": a blast (Reactions_OnTaunt), not a track. It has no
+ * sound file of its own (#2277).
+ */
+#define TAUNT_EXPLOSION "143"
+
+stock bool Voice_IsTauntBlast(const char[] category, const char[] itemFunction)
+{
+	return StrEqual(category, "taunt") && StrEqual(itemFunction, TAUNT_EXPLOSION);
+}
+
+/**
+ * Taunt Music for the Disco Fever: item functions 1424 (Aurea Carmina) to
+ * 1427. Any other track is for the Shred Alert.
+ */
+stock bool Voice_IsDiscoTaunt(const char[] itemFunction)
+{
+	int id = StringToInt(itemFunction);
+	return id >= 1424 && id <= 1427;
+}
+
+/**
  * Resolve the sound of a voice item for a class. `category` is "medic",
  * "battle" or "death"; `fallbackFormat` gets the function for items without
  * table rows. Returns false when nothing should play.
@@ -350,7 +384,7 @@ bool Voice_Resolve(const char[] category, const char[] itemFunction, TFClassType
  */
 void Voice_Files(const char[] category, const char[] itemFunction, const char[] fallbackFormat, ArrayList files)
 {
-	if (!Voice_IsSafeName(itemFunction))
+	if (!Voice_IsSafeName(itemFunction) || Voice_IsTauntBlast(category, itemFunction))
 	{
 		return;
 	}

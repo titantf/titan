@@ -83,7 +83,8 @@ describe("old runs", () => {
 			stockMission("advanced"),
 			stockMission(""),
 		]);
-		await saveWave(await saveRun(1500, [1, 2]), advanced);
+		const run = await saveRun(1500, [1, 2]);
+		await saveWave(run, advanced);
 		await saveWave(await saveRun(1400, [3]), own);
 		expect((await board(ADVANCED)).older).toEqual([]);
 
@@ -92,7 +93,10 @@ describe("old runs", () => {
 		const { items, mission, older } = await board(ADVANCED);
 		expect(items).toEqual([]);
 		expect(mission).toMatchObject({ bestSeconds: null, runs: 0 });
-		expect(older).toMatchObject([{ seconds: 1500, teamSize: 2 }]);
+		// With its id: the row opens the page of the run.
+		expect(older).toMatchObject([
+			{ id: String(run), seconds: 1500, teamSize: 2 },
+		]);
 		expect(older[0]?.players.map((p) => p.steamId)).toEqual([sid(1), sid(2)]);
 		expect(older[0]).not.toHaveProperty("rank");
 		expect(secondsOf((await board(COALTOWN)).older)).toEqual([1400]);

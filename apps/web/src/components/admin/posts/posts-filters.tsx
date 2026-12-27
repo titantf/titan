@@ -157,7 +157,7 @@ export function PostsFilterBar({
 			</FilterBar>
 			<FilterBar>
 				<label
-					className="flex items-center gap-2 text-muted-foreground text-sm"
+					className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`from-${id}`}
 				>
 					Written from
@@ -171,7 +171,7 @@ export function PostsFilterBar({
 					/>
 				</label>
 				<label
-					className="flex items-center gap-2 text-muted-foreground text-sm"
+					className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`to-${id}`}
 				>
 					to

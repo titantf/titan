@@ -1,7 +1,6 @@
 // Pure helpers ported from the legacy server browser (load_servers.php,
 // load_topservers.php, save_server_stat.php, inc/functions.php).
 
-import { playedMapName } from "@hype/contracts/map-names";
 import { seedingTarget } from "@hype/contracts/servers";
 import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import { z } from "zod";
@@ -10,7 +9,6 @@ import { z } from "zod";
 export { playedMapName as prettyMapName } from "@hype/contracts/map-names";
 export { cleanServerName as cleanHostname } from "@hype/contracts/server-name";
 
-const OWN_MISSION_RE = /_default$/i;
 const TRAILING_SLASH_RE = /\/$/;
 
 /** A map's .bsp.bz2 on the servers' FastDL; null when no FastDL is set. */
@@ -21,13 +19,6 @@ export const mapDownloadUrl = (
 	fastDlBaseUrl
 		? `${fastDlBaseUrl.replace(TRAILING_SLASH_RE, "")}/${map}.bsp.bz2`
 		: null;
-
-/**
- * A mission in words from its file: "mvm_decoy_adv_ambush" is "Decoy Advanced
- * Ambush"; "" for none. A map's own mission ("..._default") is the map.
- */
-export const prettyMissionName = (mission: string): string =>
-	mission ? playedMapName(mission.replace(OWN_MISSION_RE, "")) : "";
 
 /** Legacy CalculateLevel (one implementation: services/core/level). */
 export { calculateLevel } from "../core/level";
@@ -52,7 +43,7 @@ export const REGION_TITLES: Record<string, string> = {
 	EU: "Europe",
 	HK: "Hong Kong",
 	RU: "Russia",
-	SEA: "Southeast Asia (Singapore)",
+	SEA: "Southeast Asia (Malaysia)",
 	UK: "United Kingdom (London)",
 	US: "North America (United States)",
 };

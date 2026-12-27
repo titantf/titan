@@ -28,7 +28,7 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { INVENTORY_KEY, toastError, useInvalidateWithout } from "./hooks";
 
 /** Why this player cannot get the present; asked again for each player. */
 function SendProblem({
@@ -75,7 +75,7 @@ export function GiftSendDialog({
 	const t = useT();
 	const [to, setTo] = useState<Recipient | null>(null);
 	const attempt = useAttemptKey();
-	const invalidate = useInvalidateInventory();
+	const itemsGone = useInvalidateWithout();
 	const path = `/api/inventory/items/${id}/send-gift`;
 	const check = useQuery({
 		enabled: open && to !== null,
@@ -97,7 +97,7 @@ export function GiftSendDialog({
 			attempt.reset();
 			toast.success(message);
 			onSent();
-			invalidate();
+			itemsGone(id);
 		},
 	});
 	const ready = to !== null && check.data?.blocked === null;

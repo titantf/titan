@@ -148,6 +148,27 @@ export async function currentEvent(
 		.lean<EventDoc>();
 }
 
+/**
+ * The events that may still hold wrapped parcels: past `deliverAt` and not
+ * marked as delivered, or cancelled. However old: a gift that could not be
+ * delivered is tried again also after its event left the page.
+ */
+export async function unsettledEvents(now: Date): Promise<EventDoc[]> {
+	return await SecretSantaEventModel.find({
+		$or: [
+			{
+				deliverAt: { $lte: now },
+				deliveredAt: null,
+				finalizedAt: { $ne: null },
+				status: "active",
+			},
+			{ status: "cancelled" },
+		],
+	})
+		.sort({ year: 1 })
+		.lean<EventDoc[]>();
+}
+
 export async function requireEvent(
 	now: Date,
 	session?: Session | null

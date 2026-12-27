@@ -1,4 +1,4 @@
-// Activity → feed bridge. Producers in other packages (casino, chat LFG,
+// Activity → feed bridge. Producers in other packages (casino, parties,
 // events, commerce, challenges, market) record their public events as core
 // `Activity` rows inside their own transactions. Legacy load_posts.php showed
 // those events as system posts in the activity feed and on profile timelines,
@@ -68,6 +68,20 @@ interface MirroredPost {
 	payload?: unknown;
 }
 
+/** A party that wants players; one from before #2202 has no target. */
+const partyPayload = (
+	p: Record<string, unknown>,
+	partyId: string | undefined
+): SystemPayloads["lfg"] => {
+	const target = str(p.target);
+	return {
+		partyId,
+		partyName: str(p.title),
+		playersNeeded: num(p.players),
+		...(target ? { target } : {}),
+	};
+};
+
 /** Map one Activity to a system post, or null when it isn't a feed event. */
 export function mapActivity(
 	activity: ActivityLean,
@@ -80,12 +94,7 @@ export function mapActivity(
 			return {
 				authored: true,
 				kind: "lfg",
-				payload: {
-					description: str(p.description),
-					partyId: refId,
-					partyName: str(p.title),
-					playersNeeded: num(p.players),
-				},
+				payload: partyPayload(p, refId),
 			};
 		case "events.daily_raid":
 			return {

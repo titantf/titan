@@ -23,6 +23,7 @@
 #define HORSEMANN_FRONT 200.0  // the fallback: this far in front of the user
 #define HORSEMANN_SNAP 384.0   // nav area search radius around the floor point
 #define HORSEMANN_DROP 1024.0  // farthest floor below the point
+#define HORSEMANN_LIFT 26.0    // 24 for his half width on ground of 45 degrees, and 2 above it
 #define HORSEMANN_CHECK 5.0    // seconds between the checks after he rises
 #define HORSEMANN_STUCK 25.0   // no move and no hurt for this long: he cannot reach anyone
 #define HORSEMANN_MOVED 64.0
@@ -103,17 +104,31 @@ bool Horsemann_Ground(const float at[3], float ground[3])
 	return true;
 }
 
-/** Room for his body at `spot` (walls and props; players get pushed). */
-bool Horsemann_Fits(const float spot[3])
+/**
+ * Room for his body at `spot` (walls and props; players get pushed, and what they
+ * walk through does not count). On a slope his feet reach into the ground, so the
+ * spot is raised until he stands clear of it (#2728); he drops the rest.
+ */
+bool Horsemann_Fits(float spot[3])
 {
 	float mins[3] = { -24.0, -24.0, 0.0 };
 	float maxs[3] = { 24.0, 24.0, 100.0 };
 	float start[3];
-	start[0] = spot[0];
-	start[1] = spot[1];
-	start[2] = spot[2] + 2.0;
-	TR_TraceHullFilter(start, start, mins, maxs, MASK_PLAYERSOLID, Cons_TraceIgnorePlayers);
-	return !TR_DidHit();
+	start = spot;
+	for (float lift = 2.0; lift <= HORSEMANN_LIFT; lift += 4.0)
+	{
+		start[2] = spot[2] + lift;
+		TR_TraceHullFilter(start, start, mins, maxs, MASK_PLAYERSOLID, Giant_TraceRoom);
+		if (!TR_DidHit())
+		{
+			if (lift > 2.0)
+			{
+				spot[2] = start[2];
+			}
+			return true;
+		}
+	}
+	return false;
 }
 
 /** A walkable spot for him from the point `at`; false with the reason for the player. */
@@ -324,6 +339,16 @@ public Action Timer_HorsemannCheck(Handle timer, int ref)
 	Titan_PrintPlainAll("The \x07FF8000Horseless Headless Horsemann\x01 could not reach anyone and went back to the underworld.");
 	Horsemann_Refund("The Horsemann could not reach anyone from there.", "stuck at his spawn");
 	return Plugin_Stop;
+}
+
+/** Plugin unload: nobody would send him home any more. */
+void Horsemann_Remove()
+{
+	int boss = EntRefToEntIndex(s_iHorsemann);
+	if (boss > MaxClients)
+	{
+		RemoveEntity(boss);
+	}
 }
 
 public Action Timer_HorsemannLeaves(Handle timer, int ref)

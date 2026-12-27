@@ -24,6 +24,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { queueArrivals } from "./auto-open";
 import { ensureItemCounter } from "./item-counter";
 import { causeSource } from "./item-earned";
 import { sortSpec } from "./sort";
@@ -272,7 +273,29 @@ export async function recordCreated(
 		})),
 		{ session }
 	);
+	await queueArrivals(rows, session);
 }
+
+/**
+ * The copies that came to their new owner: a trade, a sale, or a present of
+ * someone else that was unwrapped. Those out of a hold get their row later
+ * (./item-gateway-hold.ts); what comes back to its owner is no arrival.
+ */
+const arrivalsOf = (inputs: readonly ItemEventInput[]) =>
+	inputs
+		.filter(
+			({ event, fromUserId, location, rowLocation }) =>
+				location === "inventory" &&
+				rowLocation !== "bank" &&
+				(event === "traded" ||
+					event === "sold" ||
+					(event === "unwrapped" && Boolean(fromUserId)))
+		)
+		.map(({ holderId, row }) => ({
+			_id: row._id,
+			itemId: row.itemId,
+			userId: holderId,
+		}));
 
 /** The entry that adopts a row older than the log. */
 const adoptionEntry = (input: ItemEventInput, serial: number) => ({
@@ -357,6 +380,7 @@ export async function recordItemEvents(
 		serials.push(serial);
 	}
 	await ItemHistoryModel.insertMany(docs, { session });
+	await queueArrivals(arrivalsOf(inputs), session);
 	return serials;
 }
 

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 
-use super::manifest::{is_valid_key, PackStatus};
+use super::manifest::{is_valid_key, PackStatus, PACK_PREFIX};
 use super::mods::gamebanana::record::id_of;
 use super::queue::{push, Item, Queue};
 use super::{job_key, list_content_packs_in, remove_dir_if_exists, PackPaths};
@@ -22,6 +22,9 @@ use crate::steam::running::tf2_running;
 const AUTO_EVERY: Duration = Duration::from_secs(30 * 60);
 /// Without titan.tf the pack list is asked for again this often.
 const AUTO_RETRY: Duration = Duration::from_secs(5 * 60);
+/// What a stopped install has downloaded is kept this long for the next try.
+/// After that it only takes space, where no player looks.
+const KEPT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// How soon TF2 closing is noticed (Steam's own note, a registry read).
 const TICK: Duration = Duration::from_secs(20);
 
@@ -60,12 +63,67 @@ fn set_aside(staging: &Path) -> Vec<String> {
         .collect()
 }
 
+/// Packs that a move to another drive left a folder of in `dir`.
+fn left_beside(dir: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let pack = name.strip_prefix(".titan-old-").or_else(|| name.strip_prefix(".titan-new-"))?;
+            Some(pack.strip_prefix(PACK_PREFIX)?.to_owned())
+        })
+        .filter(|key| is_valid_key(key))
+        .collect()
+}
+
+/// Packs whose install was stopped more than [`KEPT`] ago. GameBanana's look
+/// after their own here too.
+fn unfinished(staging: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(staging) else { return Vec::new() };
+    let old = |dir: &Path| {
+        walkdir::WalkDir::new(dir).into_iter().all(|entry| {
+            let changed = entry.ok().and_then(|entry| entry.metadata().ok()?.modified().ok());
+            changed.is_some_and(|at| at.elapsed().is_ok_and(|age| age > KEPT))
+        })
+    };
+    entries
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .filter_map(|entry| Some((entry.file_name().to_str()?.to_owned(), entry.path())))
+        .filter(|(key, dir)| is_valid_key(key) && id_of(key).is_none() && old(dir))
+        .map(|(key, _)| key)
+        .collect()
+}
+
+/// Drops what installs that nobody went on with have downloaded.
+async fn drop_unfinished(state: &AppState) {
+    let Ok(tf2) = state.tf2().await else { return };
+    let staging = tf2.packs_staging_dir();
+    let keys = tokio::task::spawn_blocking(move || unfinished(&staging)).await.unwrap_or_default();
+    for key in keys {
+        let Ok(_guard) = state.begin_job(&job_key(&key)) else { continue };
+        match remove_dir_if_exists(&PackPaths::new(&tf2, &key).staging).await {
+            Ok(()) => log::info!("content {key}: dropped an install that was stopped a week ago"),
+            Err(e) => log::warn!("content {key}: a stopped install still takes space: {e}"),
+        }
+    }
+}
+
 /// Puts back every pack whose update stopped between its two renames, and
 /// drops set-aside copies of packs that are in place.
 async fn put_back(state: &AppState) {
     let Ok(tf2) = state.tf2().await else { return };
     let staging = tf2.packs_staging_dir();
-    let keys = tokio::task::spawn_blocking(move || set_aside(&staging)).await.unwrap_or_default();
+    let dirs = [tf2.custom_dir.clone(), tf2.disabled_dir()];
+    let look = move || {
+        let mut keys = set_aside(&staging);
+        keys.extend(dirs.iter().flat_map(|dir| left_beside(dir)));
+        keys.sort();
+        keys.dedup();
+        keys
+    };
+    let keys = tokio::task::spawn_blocking(look).await.unwrap_or_default();
     for key in keys {
         // Busy: an update is swapping it right now.
         let Ok(_guard) = state.begin_job(&job_key(&key)) else { continue };
@@ -95,6 +153,7 @@ pub fn spawn_auto_update(app: &AppHandle) {
             }
             if due(last.map(|at| at.elapsed()), reached, closed, running) {
                 put_back(&state).await;
+                drop_unfinished(&state).await;
                 let on = crate::account_settings::settings_ready(app.state::<AppState>())
                     .await
                     .is_ok_and(|settings| settings.auto_update_content);
@@ -147,6 +206,25 @@ mod tests {
     }
 
     #[test]
+    fn finds_installs_that_were_stopped_long_ago() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let long_ago = std::time::SystemTime::now() - KEPT - Duration::from_secs(60);
+        for name in ["core", "maps-cp", "mode-ff2.old", "gamebanana-123"] {
+            let maps = dir.path().join(name).join("maps");
+            std::fs::create_dir_all(&maps).expect("mkdir");
+            std::fs::write(maps.join("a.bsp.part"), b"x").expect("write");
+            let file = std::fs::File::options().write(true).open(maps.join("a.bsp.part")).expect("open");
+            file.set_modified(long_ago).expect("time");
+            crate::fsutil::set_dir_modified(&maps, long_ago).expect("time");
+            crate::fsutil::set_dir_modified(&dir.path().join(name), long_ago).expect("time");
+        }
+        // This one went on a moment ago, deep inside.
+        std::fs::write(dir.path().join("maps-cp/maps/a.bsp.part"), b"xy").expect("write");
+        assert_eq!(unfinished(dir.path()), ["core"]);
+        assert!(unfinished(&dir.path().join("missing")).is_empty());
+    }
+
+    #[test]
     fn finds_the_packs_a_swap_set_aside() {
         let dir = tempfile::tempdir().expect("tempdir");
         for name in ["core.old", "maps-cp", "gamebanana-123.old", "Not a key.old"] {
@@ -154,5 +232,10 @@ mod tests {
         }
         assert_eq!(set_aside(dir.path()), ["core"]);
         assert!(set_aside(&dir.path().join("missing")).is_empty());
+        for name in [".titan-old-titan-maps-cp", ".titan-new-hud", "titan-core", ".titan-new-titan-No key"] {
+            std::fs::create_dir(dir.path().join(name)).expect("mkdir");
+        }
+        assert_eq!(left_beside(dir.path()), ["maps-cp"]);
+        assert!(left_beside(&dir.path().join("missing")).is_empty());
     }
 }

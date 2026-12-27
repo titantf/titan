@@ -1,10 +1,12 @@
 // Titan+ ends by the clock, without any database write, so the rev watcher
 // never sees it: a player who stays connected would keep a Titan+ look on their
-// pet (#366, items/pet-slot.ts) until they reconnect. Job `game-plus-end-revs`
-// (every 5 minutes, jobs/pkg-game.ts) bumps the `loadout` rev of players in
-// game whose Titan+ ended since the previous runs; their servers then read the
-// section again. A Titan+ that starts, is longer or is taken away changes the
-// profile and goes through the rev watch in ../items/index.ts.
+// pet (#366, items/pet-slot.ts), their Titan+ skins and their respawn effect
+// (presentation-gamemodes/cosmetics.ts). Job `game-plus-end-revs` (every 5
+// minutes, jobs/pkg-game.ts) bumps the `loadout` and `cosmetics` revs of players
+// in game whose Titan+ ended since the previous runs; their servers then read
+// the sections again. A Titan+ that starts, is longer or is taken away changes
+// the profile and goes through the rev watches in ../items/index.ts and
+// ../presentation-gamemodes/index.ts.
 import { GamePresenceModel, ProfileModel } from "@hype/db";
 
 import { bulkBumpRevs, revFromDate } from "./revs";
@@ -29,7 +31,15 @@ export async function bumpPlusEnds(now = new Date()): Promise<number> {
 	).lean<{ steamId: string }[]>();
 	const rev = revFromDate(now);
 	await bulkBumpRevs(
-		new Map(rows.map(({ steamId }) => [steamId, new Map([["loadout", rev]])]))
+		new Map(
+			rows.map(({ steamId }) => [
+				steamId,
+				new Map([
+					["cosmetics", rev],
+					["loadout", rev],
+				]),
+			])
+		)
 	);
 	return rows.length;
 }

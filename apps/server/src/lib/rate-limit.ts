@@ -118,3 +118,21 @@ export const rateLimit = (
 		}
 		await next();
 	});
+
+/**
+ * Requests a minute one address may make to a public read. The website's
+ * shared reads (`apiGetPublic`, @hype/contracts/public-reads) carry no visitor
+ * address, so all of its visitors together count as one address here
+ * (titantf/titan#1577): a number that fits one person blocks everybody.
+ */
+export const PUBLIC_READ_LIMIT = 1200;
+
+/** The limiter of a route in PUBLIC_READS; `key` names its bucket. */
+export const publicReadLimit = (key: string): MiddlewareHandler<AppEnv> =>
+	rateLimit({
+		by: "ip",
+		key,
+		max: PUBLIC_READ_LIMIT,
+		store: "memory",
+		windowMs: 60_000,
+	});

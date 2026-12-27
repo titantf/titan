@@ -8,6 +8,7 @@ import {
 	Gamepad2Icon,
 	GemIcon,
 	HeartIcon,
+	PawPrintIcon,
 	RocketIcon,
 	TagsIcon,
 	TimerIcon,
@@ -97,9 +98,16 @@ export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
 	{
 		href: "/leaderboards/richest",
 		icon: GemIcon,
-		keywords: ["credits", "gems", "wealth"],
+		keywords: ["most credits", "most gems", "wealth"],
 		plain: true,
 		title: "Richest",
+	},
+	{
+		href: "/leaderboards/pets",
+		icon: PawPrintIcon,
+		keywords: ["pets leaderboard", "rarest pets", "pet levels"],
+		plain: true,
+		title: "Pets",
 	},
 	{ href: "/guilds", icon: CastleIcon, plain: true, title: "Guilds" },
 	{

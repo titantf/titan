@@ -1,9 +1,8 @@
-// Browser mock of the signed-in features (src-tauri/src/{account,chat,
-// window_chrome}.rs), split out of mock.ts. Scenarios: `notifications-error`,
-// `chat-error`, `chat-offline`, `chat-send-fails`, `chat-empty`,
-// `chat-no-channels`, `emotes-error`, `caption-custom` (the UI draws the
-// window buttons over the page, Windows), `caption-overlay` (macOS),
-// `big-balances`.
+// Browser mock of src-tauri/src/{account,chat,window_chrome}.rs. Scenarios:
+// `notifications-error`, `chat-error`, `chat-offline`, `chat-send-fails`,
+// `chat-empty`, `chat-no-channels`, `emotes-error`, `caption-custom` (the UI
+// draws the window buttons over the page, Windows), `caption-overlay`
+// (macOS), `big-balances`.
 import type { ChatAuthor, ChatMessage } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
@@ -310,6 +309,7 @@ export function createAccountMock(
 				}),
 				emotes: EMOTES,
 				global: empty ? { players: 0, slots: 0 } : { players: 9, slots: 38 },
+				live: "",
 			};
 		},
 		chat_delete: ({ id }) => {

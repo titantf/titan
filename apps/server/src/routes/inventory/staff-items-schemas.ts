@@ -164,6 +164,8 @@ export const recordSchema = z.object({
 
 const rowSchema = z.object({
 	createdAt: isoDate,
+	currency: z.string(),
+	currencyPrice: count.describe("In gems; `price` is 0 then"),
 	featured: z.boolean(),
 	function: z.string(),
 	group: z.enum(ITEM_KIND_GROUPS),

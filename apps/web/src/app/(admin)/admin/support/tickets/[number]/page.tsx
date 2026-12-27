@@ -81,7 +81,7 @@ export default async function AdminTicketPage({
 				<>
 					<PageHeader title={res.data.ticket.subject} />
 					<TicketPanels thread={res.data} />
-					<TicketThreadView thread={res.data} />
+					<TicketThreadView staff thread={res.data} />
 					<div className="mt-6">
 						<TicketReplyBox
 							mode="staff"

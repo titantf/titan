@@ -1488,7 +1488,7 @@ WaveSchedule
 			Class	HeavyWeapons
 			ItemAttributes
 			{
-				ItemName	tf_weapon_shotgun
+				ItemName	TF_WEAPON_SHOTGUN_HWG
 				"dmg pierces resists absorbs" 1
 				"projectile penetration heavy" 2
 				"spread penalty" 1.35

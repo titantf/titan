@@ -251,7 +251,8 @@ public int Menus_Compare(int index1, int index2, Handle array, Handle hndl)
 	{
 		case Sort_SaleThenPrice:
 		{
-			return a.price - b.price;
+			// Credits first, then gems (#233).
+			return a.cur != b.cur ? a.cur - b.cur : a.price - b.price;
 		}
 		case Sort_SaleThenName:
 		{
@@ -410,13 +411,13 @@ void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 
 	Menu menu = new Menu(Menus_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "%s\n \n", title);
-	char line[192], display[160], price[24];
+	char line[192], display[160], price[40];
 	int count = limit > 0 && list.Length > limit ? limit : list.Length;
 	for (int i = 0; i < count; i++)
 	{
 		Catalog_GetAt(list.Get(i), item);
 		Store_DisplayName(item.quality, item.name, display, sizeof(display));
-		Titan_FormatCredits(Store_UnitPrice(item), price, sizeof(price));
+		Store_PriceText(client, item.cur, Store_UnitPrice(item), price, sizeof(price));
 		if (item.sale > 0.0)
 		{
 			Format(line, sizeof(line), FIT_NAME ... " [%s] (-%.0f%%)", display, price, item.sale * 100.0);

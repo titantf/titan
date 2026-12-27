@@ -14,6 +14,7 @@ import { TodoMark } from "@/components/site/section-count";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 import { toast } from "@/lib/toast";
 
+import { givenText } from "./card-view";
 import { stampText } from "./format";
 import { GiftBuilder } from "./gift-builder";
 import { GiftItem } from "./gift-item";
@@ -32,7 +33,7 @@ function giftStatus(
 	const out = viewer.outgoing;
 	const name = viewer.recipient?.name;
 	if (out?.state === "opened") {
-		return name ? `${name} opened your gift.` : "Your gift was opened.";
+		return givenText(viewer);
 	}
 	if (name) {
 		return `It goes to ${name}, who has not opened it yet.`;

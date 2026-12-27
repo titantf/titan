@@ -3,6 +3,8 @@
 
 /** Items named on the confirm screen. */
 #define CART_CONFIRM_ITEMS 5
+/** "cents|gems" */
+#define CART_SHOWN_LEN 64
 
 void Cart_Show(int client, CartView view)
 {
@@ -32,10 +34,64 @@ void Cart_Show(int client, CartView view)
 	}
 }
 
-/** The balance does not cover the total. */
+/** A balance does not cover its part of the total. */
 static bool Cart_IsShort(int client)
 {
-	return !StrEqual(g_Cart[client].missing, "0");
+	return !StrEqual(g_Cart[client].missing, "0") || g_Cart[client].otherMissing[CURRENCY_GEMS] > 0;
+}
+
+/** Adds "$12.50" (`cents`) or "200 gems" to `out`, with a " + " in between. */
+void Cart_AddAmount(int client, char[] out, int maxlen, int cur, int amount, const char[] cents = "")
+{
+	char text[40];
+	if (cur == CURRENCY_CREDITS)
+	{
+		Titan_FormatBalance(cents, text, sizeof(text));
+	}
+	else
+	{
+		Store_PriceText(client, cur, amount, text, sizeof(text));
+	}
+	Format(out, maxlen, "%s%s%s", out, out[0] == '\0' ? "" : " + ", text);
+}
+
+/** The total, or what is missing: only the currencies that count. */
+static void Cart_CostText(int client, const char[] cents, const int others[CURRENCY_COUNT], char[] out, int maxlen)
+{
+	out[0] = '\0';
+	bool other = others[CURRENCY_GEMS] > 0;
+	if (!other || !StrEqual(cents, "0"))
+	{
+		Cart_AddAmount(client, out, maxlen, CURRENCY_CREDITS, 0, cents);
+	}
+	for (int cur = CURRENCY_GEMS; cur < CURRENCY_COUNT; cur++)
+	{
+		if (others[cur] > 0)
+		{
+			Cart_AddAmount(client, out, maxlen, cur, others[cur]);
+		}
+	}
+}
+
+/** The credits, and the balance of each other currency the cart costs. */
+static void Cart_WalletText(int client, const char[] cents, const int others[CURRENCY_COUNT], char[] out, int maxlen)
+{
+	out[0] = '\0';
+	Cart_AddAmount(client, out, maxlen, CURRENCY_CREDITS, 0, cents);
+	for (int cur = CURRENCY_GEMS; cur < CURRENCY_COUNT; cur++)
+	{
+		if (g_Cart[client].otherTotal[cur] > 0)
+		{
+			Cart_AddAmount(client, out, maxlen, cur, others[cur]);
+		}
+	}
+}
+
+/** A price of a cart line in its own currency. */
+static void Cart_RowPrice(int client, int cur, const char[] amount, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	Cart_AddAmount(client, out, maxlen, cur, StringToInt(amount), amount);
 }
 
 /** "Voucher Winter Sale: -$2.00", or why it takes nothing off; "" without a voucher. */
@@ -60,14 +116,14 @@ static void Cart_VoucherLine(int client, char[] out, int maxlen)
 
 static void Cart_ShowList(int client)
 {
-	char balance[40], total[40], missing[40], lack[96], voucher[160], line[224];
-	Titan_FormatBalance(g_Cart[client].balance, balance, sizeof(balance));
-	Titan_FormatBalance(g_Cart[client].total, total, sizeof(total));
+	char balance[CART_AMOUNTS_LEN], total[CART_AMOUNTS_LEN], missing[CART_AMOUNTS_LEN], lack[CART_AMOUNTS_LEN + 48], voucher[160], line[224];
+	Cart_WalletText(client, g_Cart[client].balance, g_Cart[client].otherBalance, balance, sizeof(balance));
+	Cart_CostText(client, g_Cart[client].total, g_Cart[client].otherTotal, total, sizeof(total));
 	Cart_VoucherLine(client, voucher, sizeof(voucher));
 	bool lacking = Cart_IsShort(client);
 	if (lacking)
 	{
-		Titan_FormatBalance(g_Cart[client].missing, missing, sizeof(missing));
+		Cart_CostText(client, g_Cart[client].missing, g_Cart[client].otherMissing, missing, sizeof(missing));
 		FormatEx(lack, sizeof(lack), "\n%T", "Cart short", client, missing);
 	}
 	int count = g_Cart[client].count;
@@ -91,7 +147,7 @@ static void Cart_ShowList(int client)
 		}
 		else
 		{
-			Titan_FormatBalance(row.total, price, sizeof(price));
+			Cart_RowPrice(client, row.cur, row.total, price, sizeof(price));
 			Format(line, sizeof(line), FIT_NAME ... " x%d [%s]", row.name, row.n, price);
 		}
 		Format(info, sizeof(info), "i%d", i);
@@ -157,8 +213,8 @@ static void Cart_ShowItem(int client, const CartRow row)
 	else
 	{
 		char unit[40], total[40];
-		Titan_FormatBalance(row.unit, unit, sizeof(unit));
-		Titan_FormatBalance(row.total, total, sizeof(total));
+		Cart_RowPrice(client, row.cur, row.unit, unit, sizeof(unit));
+		Cart_RowPrice(client, row.cur, row.total, total, sizeof(total));
 		Titan_MenuTitle(menu, "%T\n" ... FIT_NAME ... "\n%d x %s = %s", "Cart item title", client, row.name, row.n, unit, total);
 	}
 	bool full = g_Cart[client].count >= CART_MAX_UNITS;
@@ -254,9 +310,9 @@ public int Cart_ClearHandler(Menu menu, MenuAction action, int client, int param
 
 static void Cart_ShowConfirm(int client, bool changed)
 {
-	char total[40], left[40], voucher[160], question[128], items[512];
-	Titan_FormatBalance(g_Cart[client].total, total, sizeof(total));
-	Titan_FormatBalance(g_Cart[client].left, left, sizeof(left));
+	char total[CART_AMOUNTS_LEN], left[CART_AMOUNTS_LEN], voucher[160], question[128], items[512];
+	Cart_CostText(client, g_Cart[client].total, g_Cart[client].otherTotal, total, sizeof(total));
+	Cart_WalletText(client, g_Cart[client].left, g_Cart[client].otherLeft, left, sizeof(left));
 	Cart_VoucherLine(client, voucher, sizeof(voucher));
 	CartRow row;
 	int named = 0;
@@ -282,9 +338,11 @@ static void Cart_ShowConfirm(int client, bool changed)
 	}
 	Titan_MenuTitle(menu, "%T%s%s\n%s\n%T\n%T", "Cart pay title", client, question, items, voucher,
 		"Cart pay total", client, total, "Cart pay left", client, left);
-	char line[128];
+	char line[CART_AMOUNTS_LEN + 48], shown[CART_SHOWN_LEN];
 	FormatEx(line, sizeof(line), "%T", "Cart pay yes", client, total);
-	menu.AddItem(g_Cart[client].total, line); // the total on this screen is the one that is paid
+	// The total on this screen is the one that is paid.
+	FormatEx(shown, sizeof(shown), "%s|%d", g_Cart[client].total, g_Cart[client].otherTotal[CURRENCY_GEMS]);
+	menu.AddItem(shown, line);
 	Store_AddItem(menu, client, "", "Cart pay no");
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "store cart pay");
@@ -295,15 +353,15 @@ public int Cart_ConfirmHandler(Menu menu, MenuAction action, int client, int par
 {
 	if (action == MenuAction_Select)
 	{
-		char total[CART_MONEY_LEN];
-		menu.GetItem(param, total, sizeof(total));
-		if (total[0] == '\0')
+		char shown[CART_SHOWN_LEN];
+		menu.GetItem(param, shown, sizeof(shown));
+		if (shown[0] == '\0')
 		{
 			Cart_Show(client, CartView_List);
 		}
 		else
 		{
-			Cart_Pay(client, total);
+			Cart_Pay(client, shown);
 		}
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)

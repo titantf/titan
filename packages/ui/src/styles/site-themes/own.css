@@ -88,19 +88,23 @@
 
 /*
  * The colours a member may set on top. A profile keeps its player's, a printed
- * page its own, and lettering on a filled panel keeps the panel's ink.
+ * page its own, and lettering on a filled panel keeps the panel's ink: there the
+ * heading's colour is taken away. (`:not([class~="bg-primary"] *)` said the same,
+ * but made every changed class restyle all that is inside, #2814.)
  */
 @layer base {
 	:where([data-site-theme="own"]:not([data-staff-console]))
+		:where(
+			.bg-primary,
+			.bg-brand,
+			.text-white,
+			[class*="-foreground"]:not([class*="muted-foreground"])
+		):where(:not(h1, h2, h3, [data-slot="card-title"])) {
+		--mine-heading: initial;
+	}
+	:where([data-site-theme="own"]:not([data-staff-console]))
 		:is(h1, h2, h3, [data-slot="card-title"]):where(
-			:not(
-				[data-profile-theme] *,
-				.light:not(:root) *,
-				[class~="bg-primary"] *,
-				[class~="bg-brand"] *,
-				[class~="text-white"] *,
-				[class*="-foreground"]:not([class*="muted-foreground"]) *
-			)
+			:not([data-profile-theme] *, .light:not(:root) *)
 		) {
 		color: var(--mine-heading, inherit);
 	}

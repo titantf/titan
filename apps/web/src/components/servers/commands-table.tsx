@@ -99,12 +99,14 @@ export function CommandsTable({
 			) : null}
 			{filtered.length > 0 ? (
 				<div className="rounded-lg bg-tint">
-					<Table>
+					{/* Set widths: the rows come in while the page loads, and columns
+					    as wide as their longest word moved at every new row. */}
+					<Table className="min-w-[56rem] table-fixed">
 						<TableHeader>
 							<TableRow>
-								<TableHead className="pl-4">Type</TableHead>
-								<TableHead>Command</TableHead>
-								<TableHead>Alias</TableHead>
+								<TableHead className="w-48 pl-4">Type</TableHead>
+								<TableHead className="w-60">Command</TableHead>
+								<TableHead className="w-52">Alias</TableHead>
 								<TableHead className="pr-4">Description</TableHead>
 							</TableRow>
 						</TableHeader>
@@ -114,13 +116,13 @@ export function CommandsTable({
 									<TableCell className="pl-4">
 										<Badge variant="outline">{c.category}</Badge>
 									</TableCell>
-									<TableCell className="font-mono text-xs">
+									<TableCell className="wrap-anywhere whitespace-normal font-mono text-xs">
 										<Highlight text={c.command} words={words} />
 									</TableCell>
-									<TableCell className="font-mono text-muted-foreground text-xs">
+									<TableCell className="wrap-anywhere whitespace-normal font-mono text-muted-foreground text-xs">
 										{c.alias ? <Highlight text={c.alias} words={words} /> : "-"}
 									</TableCell>
-									<TableCell className="whitespace-normal pr-4 text-sm">
+									<TableCell className="wrap-anywhere whitespace-normal pr-4 text-sm">
 										<Highlight text={c.description} words={words} />
 									</TableCell>
 								</TableRow>

@@ -76,12 +76,16 @@ function Dates({ hunt }: { hunt: StaffHunt }) {
 			{winner ? (
 				<p>
 					Won by{" "}
-					<Link
-						className="font-medium text-foreground hover:underline"
-						href={`/u/${winner.steamId}`}
-					>
-						{winner.name || winner.steamId}
-					</Link>
+					{winner.steamId ? (
+						<Link
+							className="font-medium text-foreground hover:underline"
+							href={`/u/${winner.steamId}`}
+						>
+							{winner.name || winner.steamId}
+						</Link>
+					) : (
+						"a player who deleted their account"
+					)}
 					{winnerCards === null ? null : ` with ${winnerCards} cards`}
 				</p>
 			) : null}

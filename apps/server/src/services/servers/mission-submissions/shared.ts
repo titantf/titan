@@ -104,6 +104,11 @@ export const toSubmission = (row: SubmissionRow): MissionSubmission => ({
 	waves: row.waveCount,
 });
 
+/** The servers staff tested it on, each one time. */
+export const testServers = ({ tests }: SubmissionRow): string[] => [
+	...new Set((tests ?? []).map(({ serverId }) => String(serverId))),
+];
+
 export const submissionGone = () => notFound("Mission submission not found");
 
 export const nameTaken = (missionName: string) =>
@@ -137,6 +142,11 @@ export const ALREADY_DECIDED = {
 export const SUBMISSION_CHANGED = {
 	code: CODES.changed,
 	description: "The maker sent a newer version than `version`",
+	status: 409,
+};
+export const PLAYS_ELSEWHERE = {
+	code: CODES.playsElsewhere,
+	description: "The test would replace the version other servers play",
 	status: 409,
 };
 export const NOT_ENOUGH_GEMS = {
@@ -182,6 +192,29 @@ export async function isNameTaken(
 		from?.mission !== undefined &&
 		String(from.mission.missionId) !== String(mission.missionId)
 	);
+}
+
+/**
+ * The file name of a mission's next version. Servers, records and star chests
+ * know a mission by it, so it stays when the maker changes the title. Another
+ * map makes it another mission.
+ */
+export async function nextFileName(
+	submissionId: Id | undefined,
+	{ map, missionName }: Pick<SubmissionRow, "map" | "missionName">
+): Promise<string> {
+	if (!submissionId) {
+		return missionName;
+	}
+	const stored = await ServerMissionModel.findOne({
+		map,
+		source: "maker",
+		submissionId,
+	})
+		.sort({ _id: -1 })
+		.select("name")
+		.lean<{ name: string }>();
+	return stored?.name ?? missionName;
 }
 
 /** Puts a waiting mission to the staff vote; its id, also when one runs. */

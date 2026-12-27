@@ -230,7 +230,10 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 	const list = useQuery(templateListQuery);
 	const [creating, setCreating] = useState(false);
 	const create = canEdit ? (
-		<Button onClick={() => setCreating(true)}>
+		<Button
+			className="pointer-coarse:h-11 max-sm:h-11"
+			onClick={() => setCreating(true)}
+		>
 			<PlusIcon data-icon="inline-start" />
 			New template
 		</Button>

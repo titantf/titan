@@ -91,10 +91,14 @@ void LoadConfig()
 		}
 		for (int n = 1; n <= g_Pet[i].skins && n <= MAX_SKINS; n++)
 		{
+			FormatEx(key, sizeof key, "skin_%d_number", n);
+			int skin = kv.GetNum(key, n - 1); // its number in the model (#2672)
 			FormatEx(key, sizeof key, "skin_%d_name", n);
 			kv.GetString(key, value, sizeof value);
-			FormatEx(key, sizeof key, "skin %d %d", i, n);
-			g_Text.SetString(key, value);
+			SetText("skin", i, skin, value);
+			FormatEx(key, sizeof key, "skin_%d_groups", n);
+			kv.GetString(key, value, sizeof value);
+			SetText("groups", i, skin, value);
 		}
 		kv.GetString("sound_jumping", g_Pet[i].soundJump, PLATFORM_MAX_PATH);
 		g_Pet[i].pitch = kv.GetNum("pitch", SNDPITCH_NORMAL);

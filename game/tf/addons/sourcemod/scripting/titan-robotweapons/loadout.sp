@@ -12,9 +12,8 @@
 // those only. TF2's own dropped copy of one is removed (hold.sp).
 // Where they are off, and their limits against players: pvp.sp (#1648).
 
-/* The picks are asked for again after 5, 10, 20 and 40 s: right after a join the site may not know yet that the player is here (HTTP 403). */
-#define LOADOUT_TRIES 4
-#define LOADOUT_WAIT 5.0
+// Without an answer the site is asked again until it does (titan/ask-again, #2652). No
+// saved copy is used: these wear out and can be sold.
 
 /* The loadout weapon a player has in each slot now (client * ROBOTLOADOUT_SLOTS + slot). */
 RobotWeaponItem g_Given[(MAXPLAYERS + 1) * ROBOTLOADOUT_SLOTS];
@@ -32,6 +31,8 @@ static ArrayList s_hPicks[MAXPLAYERS + 1];
 static bool s_bLoaded[MAXPLAYERS + 1];
 static bool s_bFetching[MAXPLAYERS + 1];
 static bool s_bAgain[MAXPLAYERS + 1];
+/* A timer waits to ask again (Loadout_AskLater). */
+static bool s_bWaits[MAXPLAYERS + 1];
 /* The picks as one number, to tell a real change from any other loadout edit. */
 static int s_iSignature[MAXPLAYERS + 1];
 /* How often they were asked for again since the last answer. */
@@ -54,6 +55,7 @@ void Loadout_Forget(int client)
 	s_bLoaded[client] = false;
 	s_bFetching[client] = false;
 	s_bAgain[client] = false;
+	s_bWaits[client] = false;
 	s_iSignature[client] = 0;
 	s_iTries[client] = 0;
 	Pvp_ForgetTold(client);
@@ -73,6 +75,16 @@ void Loadout_Reset()
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		Loadout_Forget(client);
+	}
+}
+
+/** titan-api went away: the answers that were on their way never come (#2655). */
+void Loadout_OnApiGone()
+{
+	for (int client = 0; client <= MaxClients; client++)
+	{
+		s_bFetching[client] = false;
+		s_bAgain[client] = false;
 	}
 }
 
@@ -161,7 +173,10 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !root.HasKey("weapons"))
 	{
-		LogMessage("Loadout weapons: could not load %L (HTTP %d %s), keeping the last picks", client, httpStatus, error);
+		if (s_iTries[client] == 0)
+		{
+			LogMessage("Loadout weapons: could not load %L (HTTP %d %s), keeping the last picks", client, httpStatus, error);
+		}
 		Loadout_AskLater(client);
 		return;
 	}
@@ -191,6 +206,11 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 	{
 		Titan_PrintPlain(client, "\x05Your Game loadout weapons changed:\x01 your next resupply brings the change.");
 	}
+	else if (!s_bLoaded[client] && IsPlayerAlive(client) && Loadout_HasPicks(client))
+	{
+		// #2653: they spawned before the site answered.
+		Titan_PrintPlain(client, "\x05Your Game loadout weapons are here:\x01 you get them at your next spawn or resupply.");
+	}
 	if (before != s_iSignature[client] && IsPlayerAlive(client))
 	{
 		Pvp_ForgetTold(client);
@@ -199,15 +219,15 @@ public void Loadout_OnWeapons(int httpStatus, JSON body, const char[] error, any
 	s_bLoaded[client] = true;
 }
 
-/** No answer: ask again a little later, and give up after a few times until the next change or map. */
+/** No answer: ask again a little later, for as long as the player is here. One timer at a time. */
 static void Loadout_AskLater(int client)
 {
-	if (s_iTries[client] >= LOADOUT_TRIES)
+	if (s_bWaits[client])
 	{
-		s_iTries[client] = 0;
 		return;
 	}
-	CreateTimer(LOADOUT_WAIT * float(1 << s_iTries[client]), Loadout_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	s_bWaits[client] = true;
+	CreateTimer(Titan_AskWait(s_iTries[client]), Loadout_RetryTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	s_iTries[client]++;
 }
 
@@ -216,7 +236,11 @@ public Action Loadout_RetryTimer(Handle timer, any userId)
 	int client = GetClientOfUserId(userId);
 	if (client != 0)
 	{
-		Loadout_Fetch(client);
+		s_bWaits[client] = false;
+		if (s_iTries[client] > 0) // else the site answered meanwhile
+		{
+			Loadout_Fetch(client);
+		}
 	}
 	return Plugin_Stop;
 }

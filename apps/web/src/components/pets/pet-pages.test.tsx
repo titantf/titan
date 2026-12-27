@@ -92,6 +92,7 @@ const OWNER: InspectResult["owner"] = {
 	maxSlots: 0,
 	name: "Scout",
 	privateInventory: false,
+	privateProfile: false,
 	steamId: "76561190000000000",
 };
 
@@ -402,6 +403,7 @@ describe("what hatched, without the animation", () => {
 			<Dialog open>
 				<EggsResult
 					job={{
+						auto: false,
 						best: SEAL,
 						createdAt: "2026-12-25T00:00:00.000Z",
 						done: 1,

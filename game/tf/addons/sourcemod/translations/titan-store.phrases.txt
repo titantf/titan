@@ -26,6 +26,16 @@
 	{
 		"en"		"Items Purchased."
 	}
+	"Price gem one"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} gem"
+	}
+	"Price gem many"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} gems"
+	}
 
 	// To everyone: {1} is a player, {2} an item
 	"Player purchased"
@@ -243,6 +253,10 @@
 	"Buy no credits"
 	{
 		"en"		"You do not have enough credits."
+	}
+	"Buy no gems"
+	{
+		"en"		"You do not have enough gems."
 	}
 	"Buy price changed"
 	{
@@ -545,7 +559,7 @@
 	}
 	"Pay no credits"
 	{
-		"en"		"You do not have enough credits. You were not charged."
+		"en"		"You do not have enough to pay for your cart. You were not charged."
 	}
 	"Pay cart changed"
 	{

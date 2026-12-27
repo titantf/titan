@@ -12,6 +12,7 @@ import type { Device } from "./fit-frame";
 import { PreviewFrame } from "./preview-frame";
 import { type PreviewPlayer, PreviewProfile } from "./preview-profile";
 import { DeviceSwitch, TimeSwitch } from "./preview-switch";
+import "@/components/site-themes/site-theme-sheet";
 
 // The player card and all it reads, from the first look at it on.
 const PreviewPopover = dynamic(

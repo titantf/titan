@@ -3,6 +3,7 @@
 import type { MissionTimeMission } from "@hype/contracts/mission-times";
 import {
 	ECONOMY_XP_BASE,
+	MVM_RATING,
 	MVM_RECORD_REWARDS,
 	placeText,
 } from "@hype/game-contract";
@@ -78,10 +79,13 @@ function Offers({ label, offers }: { label: string; offers: Offer[] }) {
 export function MissionRewards({
 	mission,
 	missions,
+	starTimes,
 }: {
 	mission: MissionTimeMission;
 	/** Every mission of the same map. */
 	missions: readonly MissionTimeMission[];
+	/** False while no difficulty of the mission has star times. */
+	starTimes: boolean;
 }) {
 	if (mission.tooShort) {
 		return (
@@ -111,6 +115,14 @@ export function MissionRewards({
 			</p>
 			<div className="space-y-3">
 				<MissionStarRewards chests={CHESTS} mission={mission} />
+				{starTimes ? null : (
+					<p className="max-w-prose text-sm">
+						This mission has no star times yet, so its runs have no stars. They
+						come at the latest after {MVM_RATING.clearsNeeded} finished runs
+						with the same number of players. Earlier runs then get their stars
+						too.
+					</p>
+				)}
 				<p className="text-muted-foreground text-sm">
 					Each star count pays once per mission.
 					{mission.tier !== "other" && onMap >= map.minMissions
@@ -121,6 +133,11 @@ export function MissionRewards({
 					<Offers label="Best times" offers={RECORDS} />
 					<Offers label="Places of the week" offers={WEEKLY} />
 				</div>
+				<p className="max-w-prose text-muted-foreground text-sm">
+					Best times pay in up to {MVM_RATING.paidPerDay} missions a day (UTC).
+					Places of the week pay on boards with at least {weekly.minPlayers}{" "}
+					players that week, for your best {weekly.most} boards.
+				</p>
 			</div>
 		</section>
 	);

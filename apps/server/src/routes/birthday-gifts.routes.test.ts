@@ -12,6 +12,7 @@ import {
 } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 
+import { BIRTHDAY_GIFTABLE_MAX } from "@hype/contracts/birthday-gifts";
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../testing/db";
@@ -278,6 +279,27 @@ describe("/api/birthday-gifts", () => {
 		const long = await bad({ note: "x".repeat(200) });
 		expect(long.status).toBe(201);
 		expect(long.json.gift.note).toHaveLength(140);
+	});
+
+	test("the picker's page holds hundreds of copies, up to its limit", async () => {
+		const pal = await makeUser();
+		const ids = await giveItems(pal, 150);
+		const all = await call(
+			"GET",
+			`/giftable?limit=${BIRTHDAY_GIFTABLE_MAX}`,
+			pal
+		);
+		expect(all.status).toBe(200);
+		expect(all.json).toMatchObject({ pages: 1, total: 150 });
+		expect(all.json.items.map((i: { id: string }) => i.id).sort()).toEqual(
+			[...ids].sort()
+		);
+		const over = await call(
+			"GET",
+			`/giftable?limit=${BIRTHDAY_GIFTABLE_MAX + 1}`,
+			pal
+		);
+		expect(over.status).toBe(400);
 	});
 
 	test("10 items fit in a gift; 11 → the limit in words, nothing is taken", async () => {

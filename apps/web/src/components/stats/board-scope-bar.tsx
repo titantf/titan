@@ -5,13 +5,11 @@ import type {
 	BoardScopeQuery,
 	RegionStandings,
 } from "@hype/contracts/stats-regions";
-import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
+import { FilterChipLink } from "@/components/site/filter-chip";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { apiGetPublic } from "@/lib/api";
 import { countLabel } from "@/lib/format";
@@ -27,34 +25,8 @@ import { CountryPicker } from "./country-picker";
 /** Regions that always have a chip (where the game servers are busiest). */
 const ALWAYS_SHOWN = new Set<string>(["sea", "eu", "na"]);
 
-const CHIP =
-	"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const CHIP_ON = "bg-brand font-semibold text-brand-foreground";
-const CHIP_OFF = "bg-tint text-foreground hover:bg-tint-strong";
-
-/** One choice of a board switch: a link chip, ticked when it is the open one. */
-export function ScopeChip({
-	active,
-	children,
-	href,
-}: {
-	active: boolean;
-	children: ReactNode;
-	href: string;
-}) {
-	return (
-		<Link
-			aria-current={active ? "page" : undefined}
-			className={cn(CHIP, active ? CHIP_ON : CHIP_OFF)}
-			href={href as Route}
-			scroll={false}
-		>
-			{/* The tick marks the choice without relying on the colour. */}
-			{active ? <CheckIcon aria-hidden className="size-3.5" /> : null}
-			{children}
-		</Link>
-	);
-}
+/** One choice of a board switch: the site's filter chip, as a link. */
+export const ScopeChip = FilterChipLink;
 
 /** Countries with players, most players first (the picker's list). */
 const toOptions = (rows: CountryRow[]): CountryOption[] =>

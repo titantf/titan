@@ -46,11 +46,11 @@ import { supplyOrdersQuery } from "./supply-filters";
 import { SupplyOrderFilters, useSupplyOrdersView } from "./supply-list-filters";
 
 const STATUS_TONE: Record<SupplyOrderStatus, string> = {
-	cancelled: "bg-tint-strong text-muted-foreground",
+	cancelled: "bg-tint text-muted-foreground",
 	delivered: "bg-success/15 text-success",
 	failed: "bg-warning/15 text-warning",
 	queued: "bg-brand/15 text-brand-text",
-	refunded: "bg-tint-strong text-muted-foreground",
+	refunded: "bg-tint text-muted-foreground",
 };
 
 const ACTIONS: Record<

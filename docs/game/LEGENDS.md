@@ -149,8 +149,8 @@ those kinds.
 
 - `legends-fold` (every 10 min): backstop for an after-commit fold that never ran; then the
   fight: today's orders, folding order ticks, filling or missing orders, closing votes.
-- `legends-settle` (hourly at :27): banners a fold could not pay, contributor tier XP, and at
-  the season end each legend player's own banner.
+- `legends-settle` (hourly at :27): banners and the crest a fold could not pay, contributor
+  tier XP, and at the season end each legend player's own banner.
 - `legends-loot` (every 5 min): the defeat loot of every beaten legend not fully paid (retries
   and the catch-up for legends beaten before loot shipped).
 

@@ -3,6 +3,7 @@
 // Double XP cheat code (#264).
 // Each handler consumes the row in the caller's transaction; the definition is unequipped when the last
 // copy is used.
+import { plainText } from "@hype/contracts/colour-codes";
 import { expPackMessage } from "@hype/contracts/exp-pack";
 import type { FoundSurface } from "@hype/contracts/found";
 import type { UseResult } from "@hype/contracts/inventory";
@@ -15,7 +16,12 @@ import {
 	SHELF_RULES,
 	shelvesFromSlots,
 } from "@hype/contracts/market-limits";
-import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
+import {
+	mongoose,
+	PLUS_LIFETIME,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import {
@@ -69,6 +75,8 @@ const notUsable = () =>
  * there in the found-items inbox; default the website).
  */
 export interface UseOrigin {
+	/** Opened by the player's own setting (#2281): it never uses a waiting Golden Key. */
+	auto?: boolean;
 	server?: CauseServer | null;
 	surface?: FoundSurface;
 }
@@ -154,10 +162,11 @@ async function applyMysteryBundle({
 	const used = await consume(owner, inventoryId, session, APPLIED);
 	const rewards = await StoreItemModel.find(
 		{ legacyId: { $in: MYSTERY_BUNDLE.map(([id]) => id) } },
-		{ _id: 1, legacyId: 1 },
+		{ _id: 1, legacyId: 1, name: 1 },
 		{ session }
 	).lean();
 	const refs: FoundRef[] = [];
+	const given: string[] = [];
 	for (const [legacyId, qty] of MYSTERY_BUNDLE) {
 		const reward = rewards.find((r) => r.legacyId === legacyId);
 		if (!reward) {
@@ -178,23 +187,37 @@ async function applyMysteryBundle({
 			...madeFrom([used]),
 		});
 		refs.push(...itemRefs(ids, reward._id));
+		given.push(`${qty}× ${plainText(reward.name)}`);
 	}
 	await recordUnboxed(owner, refs, origin.surface ?? "web", session);
-	return { consumed: true, message: "Merry Christmas!" };
+	return {
+		consumed: true,
+		message: `Merry Christmas! You got ${given.join(" and ")}.`,
+	};
 }
 
-/** Item_Gift…Plus: extend Titan Plus by 31 days (from now when expired). */
+/**
+ * Item_Gift…Plus: extend Titan Plus by 31 days (from now when expired).
+ * Refused, and not consumed, with lifetime Titan+: there is nothing to add.
+ */
 async function applyPlusGift({
 	inventoryId,
 	owner,
 	session,
 }: UseContext): Promise<UseResult> {
-	await consume(owner, inventoryId, session, APPLIED);
 	const profile = await ProfileModel.findOne(
 		{ userId: owner.userId },
 		{ plusUntil: 1 },
 		{ session }
 	).lean();
+	if (profile?.plusUntil && profile.plusUntil >= PLUS_LIFETIME) {
+		throw new InventoryError(
+			409,
+			"PLUS_LIFETIME",
+			"You already have lifetime Titan+. The pass was not used and is still in your inventory."
+		);
+	}
+	await consume(owner, inventoryId, session, APPLIED);
 	const now = Date.now();
 	const current = profile?.plusUntil?.getTime() ?? 0;
 	const base = Math.max(current, now);

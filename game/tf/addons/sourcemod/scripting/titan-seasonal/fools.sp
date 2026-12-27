@@ -14,6 +14,7 @@ public Action Command_FakeAdminMenu(int client, int args)
 {
 	if (!Seasonal_IsHuman(client))
 	{
+		Seasonal_Reply(client, "This command can only be run by players.");
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_FakeAdmin);
@@ -44,6 +45,10 @@ public Action Command_KickAdmins(int client, int args)
 	if (Seasonal_IsHuman(client))
 	{
 		Fools_RickRoll(client);
+	}
+	else
+	{
+		Seasonal_Reply(client, "This command can only be run by players.");
 	}
 	return Plugin_Handled;
 }

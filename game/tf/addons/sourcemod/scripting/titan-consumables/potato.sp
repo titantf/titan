@@ -203,7 +203,7 @@ static void Potato_HideAnnotation()
 	}
 }
 
-static void Potato_RemoveMarker()
+void Potato_RemoveMarker()
 {
 	int particle = EntRefToEntIndex(s_iPotatoParticle);
 	s_iPotatoParticle = INVALID_ENT_REFERENCE;

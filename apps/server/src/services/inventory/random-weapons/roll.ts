@@ -1,5 +1,5 @@
 // Rolls one weapon with random stats (#1838): which weapon, its tier, its
-// stats and its name. The only place that does: a find in game and a chest on
+// stats, its name and its robot (#2929). The only place that does: a find in game and a chest on
 // the website both come here, and the result is saved once with the copy.
 // Pure: no database, and the random numbers can be passed in.
 import type {
@@ -12,6 +12,7 @@ import type { KeptWeapon, KeptWeaponRoll } from "@hype/game-contract";
 
 import { weaponRarity } from "../weapon-rarity";
 import { type PoolWeapon, WEAPON_POOL } from "./pool";
+import { drawRobot, robotsFor } from "./robots";
 import { type RollStat, statsFor } from "./stats";
 
 /** A random whole number from `min` up to, not including, `max`. */
@@ -160,7 +161,10 @@ export function rollRandomWeapon({
 	tiers,
 	weapon = rollBase(draw),
 }: RollOptions): KeptWeapon {
-	const tier = rollTier(tiers, draw);
+	const drawn = rollTier(tiers, draw);
+	// A Mythic robot also fits an Exotic, so without one for the tier only Base is
+	// left (no weapon today: robots.test.ts).
+	const tier = robotsFor(weapon, drawn).length > 0 ? drawn : "base";
 	const { max, min } = settings.goodStats[tier];
 	const can = statsFor(weapon);
 	const taken = new Set<string>();
@@ -180,6 +184,7 @@ export function rollRandomWeapon({
 		rollStat(stat, rangeOf(stat, weapon, settings.ranges), draw)
 	);
 	const attrs = rolled.map(({ stat, value }) => ({ id: stat.id, value }));
+	const robot = drawRobot(weapon, tier, draw);
 	return {
 		attrs,
 		classType: weapon.classType,
@@ -187,6 +192,7 @@ export function rollRandomWeapon({
 		entityClass: weapon.entityClass,
 		maxDurability: settings.durability,
 		rarity: weaponRarity({ attrs, source, tier }),
+		...(robot ? { robot } : {}),
 		rolls: rolled.map(({ roll }) => roll),
 		slot: weapon.slot,
 		source,

@@ -21,7 +21,7 @@ const CURSOR_RE = /^([0-9a-f]{8})\.(\d{1,15})$/;
 export class EventRing<E, T extends RingEntry<E> = RingEntry<E>> {
 	readonly boot = randomBytes(4).toString("hex");
 	private readonly listeners = new Set<(entry: T) => void>();
-	private readonly ring: T[] = [];
+	protected readonly ring: T[] = [];
 	private readonly size: number;
 	private seq = 0;
 

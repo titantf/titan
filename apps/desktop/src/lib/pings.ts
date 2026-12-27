@@ -1,7 +1,7 @@
+import { gradeInfo, gradePing } from "@hype/site/lib/ping/grade";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { gradeInfo, gradePing } from "../../../web/src/lib/ping/grade";
 import { pollEvery, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useServers } from "./queries";
@@ -51,7 +51,7 @@ export function useServerPings(): ReadonlyMap<string, number | null> {
 	);
 }
 
-/** The website's grades and bars (apps/web/src/lib/ping/grade.ts), not a copy. */
+/** The website's grades and bars (packages/site/src/lib/ping/grade.ts), not a copy. */
 export function pingLook(ms: number) {
 	const info = gradeInfo(gradePing(ms));
 	return { bars: info.bars, label: info.label, note: info.note };

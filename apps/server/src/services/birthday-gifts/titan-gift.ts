@@ -24,6 +24,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { getBirthdayVoucher } from "../commerce/birthday-voucher";
 import {
 	BIRTHDAY_PROJECTION,
@@ -163,9 +164,14 @@ async function countGift(
 		if (await giveTitanGift(player, rule, now)) {
 			result.given += 1;
 		}
-	} catch {
+	} catch (error) {
 		// Nothing of this gift was saved: the next run tries again.
 		result.failed += 1;
+		logEvent(
+			"warn",
+			{ action: "birthday.titan_gift_failed", userId: String(player.userId) },
+			error
+		);
 	}
 }
 

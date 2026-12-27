@@ -24,3 +24,24 @@ test("what follows a heading or a line still loses its top margin", () => {
 		}
 	}
 });
+
+test("a class that changes on a box does not touch the text inside it", () => {
+	const made: string[] = [];
+	const variants: string[] = [];
+	const api = {
+		addComponents: (groups: Record<string, unknown>[]) => {
+			made.push(JSON.stringify(groups));
+		},
+		addVariant: (_name: string, selector: string) => {
+			variants.push(selector);
+		},
+		prefix: (selector: string) => selector,
+		theme: () => typography,
+	};
+	prose.handler(api);
+	const all = [...made, ...variants].join("\n");
+	expect(variants.length).toBeGreaterThan(20);
+	expect(all).toContain(":not(:where(.not-prose,.not-prose *))");
+	expect(all).not.toContain('not-prose\\"]');
+	expect(all).not.toContain('[class~="not-prose"]');
+});

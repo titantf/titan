@@ -318,6 +318,8 @@ export const mapDetailSchema = mapSummarySchema.extend({
 	description: z.string().nullable(),
 	/** The .bsp.bz2 on the servers' FastDL, for maps staff added to the library. */
 	downloadUrl: z.string().nullable(),
+	/** The MvM records list missions on it: a map of another mode can have some. */
+	hasMissions: z.boolean(),
 	heat: mapHeatSchema.nullable(),
 	/** Last 30 UTC days, today included. */
 	last30Full: mapTotalsSchema,

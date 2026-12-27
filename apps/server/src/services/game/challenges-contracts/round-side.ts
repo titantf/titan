@@ -6,11 +6,13 @@
 // Refused is only what the API can be sure of: the mode has one team that plays
 // the round (by the server's tags, else its map), and the player was on the
 // other one since before the first point of the batch. A caught Slender player
-// keeps what they did on RED. Nothing is taken back: a refused key is in the
+// keeps what they did on RED, and so does a player whose team change came in
+// the same batch as the points (#2966). Nothing is taken back: a refused key is in the
 // event's audit and the section is sent again, so the game shows the true number.
 import { GAME_MODES, type GameMode } from "@hype/contracts/game-modes";
 import { ServerLiveModel } from "@hype/db";
 
+import { wasElsewhere } from "../core/batch-teams";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -65,13 +67,17 @@ export function roundPlace({ map, tags }: GameServerAt): RoundPlace | null {
 export const counterRound = async (ctx: EventCtx): Promise<RoundPlace | null> =>
 	roundPlace({ map: await counterMap(ctx), tags: ctx.server.tags });
 
-/** Was the player on `team` since before `from`, by the server's own list? */
+/** Was the player on `team` for the whole window, by the server's own list? */
 export async function onTeamSince(
 	ctx: EventCtx,
 	team: "blue" | "red",
-	from: Date
+	window: Pick<CounterWindow, "from" | "to">
 ): Promise<boolean> {
 	if (!ctx.steamId) {
+		return false;
+	}
+	const told = ctx.teamReports?.get(ctx.steamId) ?? [];
+	if (wasElsewhere(told, TEAM[team], window)) {
 		return false;
 	}
 	const live = await ServerLiveModel.findOne(
@@ -84,7 +90,7 @@ export async function onTeamSince(
 		row?.team === TEAM[team] &&
 		row.stamp?.source === "plugin" &&
 		since instanceof Date &&
-		since.getTime() < from.getTime()
+		since.getTime() < window.from.getTime()
 	);
 }
 
@@ -121,7 +127,7 @@ export async function refuseOutsideRound(
 	if (
 		!place ||
 		outside.size === 0 ||
-		!(await onTeamSince(ctx, place.other, window.from))
+		!(await onTeamSince(ctx, place.other, window))
 	) {
 		return { allowed: entries, refused: [] };
 	}

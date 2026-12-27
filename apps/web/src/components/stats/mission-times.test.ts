@@ -5,13 +5,13 @@ import {
 	missionTimeGroup,
 } from "@hype/contracts/mission-times";
 
+import { missionMapHref } from "./mission-path";
 import {
 	afkText,
 	bestTime,
 	invalidText,
 	isNamed,
 	joinedMidway,
-	missionMapHref,
 	missionTime,
 	missionTimesHref,
 	modsText,

@@ -45,7 +45,7 @@ export const eventsNavItem: NavItem = {
 		{
 			href: "/advent",
 			icon: TreePineIcon,
-			keywords: ["christmas", "december", "doors"],
+			keywords: ["advent", "christmas", "december", "doors"],
 			paletteOnly: true,
 			title: "Advent Calendar",
 		},

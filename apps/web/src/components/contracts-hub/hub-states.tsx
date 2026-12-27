@@ -130,8 +130,8 @@ export function HubSkeleton() {
 			<span className="sr-only">Loading your contracts</span>
 			<Skeleton className="h-48 w-full rounded-2xl lg:col-start-2 lg:row-start-1" />
 			<div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
-				<Skeleton className="h-9 w-72 max-w-full rounded-full" />
-				<div className="grid gap-4 md:grid-cols-2">
+				<Skeleton className="h-8 w-72 max-w-full rounded-lg" />
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{CARD_KEYS.map((key) => (
 						<Skeleton className="h-72 w-full rounded-2xl" key={key} />
 					))}

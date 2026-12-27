@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/site/page-header";
 import { BoardLoading } from "@/components/stats/board-loading";
 import {
 	LOADING_HUNTERS,
@@ -24,11 +23,11 @@ const HEADING = "mb-2 font-display font-extrabold text-xl uppercase";
 
 export default function BountiesLoading() {
 	return (
-		<BoardLoading id="bounties">
-			<PageHeader
-				description="Put credits on a player's head with !bounty on any server. Whoever kills them collects every open bounty on them."
-				title="Bounties"
-			/>
+		<BoardLoading
+			description="Put credits on a player's head with !bounty on any server. Whoever kills them collects every open bounty on them."
+			id="bounties"
+			title="Bounties"
+		>
 			<StatGrid className="mb-6">
 				{TILES.map((label) => (
 					<StatTile key={label} label={label} value="12,345" />

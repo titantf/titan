@@ -1,0 +1,78 @@
+/*
+ * Text at 200% (the browser's text size) on a phone. Every size here is in
+ * rem, so the room round the words doubled with them and pushed words and
+ * buttons out of the window.
+ *
+ * The caps are what 320px, the narrowest phone, has at the usual text size:
+ * 1.25vw of 320px is the 4px of `--spacing`. So nothing here changes a page
+ * at 100%; with larger text the words grow and the room stays in the window.
+ * The big headings are held the same way. large-text.test.ts checks the sums.
+ */
+@theme {
+	--spacing: min(0.25rem, 1.25vw);
+	--text-3xl: min(1.875rem, 9.375vw);
+	--text-4xl: min(2.25rem, 11.25vw);
+	--text-5xl: min(3rem, 15vw);
+}
+
+/*
+ * Parts with a height, a size or one line of their own. Under 19rem is never
+ * true on a phone of 320px or wider at the usual text size: 19rem is 304px
+ * there, and 608px at 200%.
+ */
+@media (width < 19rem) {
+	/* The Play page's stage (servers-play.css, servers-playlists.css). */
+	.play-hero .play-hero-title .play-hero-word {
+		font-size: 18vw;
+	}
+	.play-hero .play-hero-grid {
+		padding: 1rem 0.5rem 0.5rem;
+	}
+	.play-hero .lobby-panel {
+		padding: 0.75rem;
+	}
+	.play-hero .play-hero-card .lobby-play {
+		flex-wrap: wrap;
+		height: auto;
+		min-height: 4.25rem;
+		padding: 0.5rem;
+		font-size: 12vw;
+		overflow-wrap: anywhere;
+	}
+	/* "Server is full" and the like: more words than PLAY. */
+	.play-hero .play-hero-card .lobby-play[data-off] {
+		font-size: 1.25rem;
+	}
+	.play-hero :is(.lobby-secondary, .lobby-join, .playlist-all) {
+		max-width: 100%;
+		height: auto;
+		min-height: 2.5rem;
+		padding-block: 0.375rem;
+		white-space: normal;
+	}
+	.play-hero .playlist-rail-head {
+		flex-wrap: wrap;
+	}
+	.play-hero .playlist-rail .playlist-tile {
+		gap: 0.5rem;
+		height: auto;
+		min-height: 10rem;
+	}
+	.play-hero .playlist-tile .playlist-tile-tags {
+		height: auto;
+	}
+	.play-hero .playlist-tile .playlist-tile-foot {
+		flex-wrap: wrap;
+		gap: 0.125rem 0.75rem;
+	}
+	/* The button of an announcement card in the feed (announce-banner.css). */
+	.ann .ann-copy .ann-action {
+		max-width: 100%;
+		line-height: 1.2;
+		white-space: normal;
+	}
+	/* "+205 more" after the names of the items (announce-items.css). */
+	.ann .ann-copy .ann-more {
+		white-space: normal;
+	}
+}

@@ -42,6 +42,7 @@ import { loadUserCards, type UserCard } from "../core/user-cards";
 import {
 	type ContractInfo,
 	contractInfos,
+	type TaskRow,
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
 import { type ObjectId, oid, opts, type Session } from "./guards";
@@ -158,14 +159,36 @@ export async function rosterOf(
 	}));
 }
 
+/** The picked contracts as stored: what they are and their own tasks. */
+export interface PickContent {
+	infos: Map<string, ContractInfo>;
+	tasks: Map<string, TaskRow[]>;
+}
+
+export async function pickContent(week: WeekLean): Promise<PickContent> {
+	const ids = week.picks.map((p) => p.contractId);
+	const [infos, tasks] = await Promise.all([
+		contractInfos(ids),
+		tasksByOwner({ contractId: { $in: ids }, runId: null }),
+	]);
+	return { infos, tasks };
+}
+
+/** Reads the caller already did or started, so they are not done again. */
+interface KnownReads {
+	content: Promise<PickContent>;
+	roster: RosterEntry[];
+}
+
 /** Runs of the week's picks that count, per the rules at the top. */
 async function countedRuns(
 	week: WeekLean,
 	untilMs: number,
-	session?: Session
+	session?: Session,
+	roster?: RosterEntry[]
 ): Promise<RunLean[]> {
 	const s = session ? opts(session) : {};
-	const members = await rosterOf(week.guildId, session);
+	const members = roster ?? (await rosterOf(week.guildId, session));
 	if (members.length === 0) {
 		return [];
 	}
@@ -214,13 +237,16 @@ export type RawPoints = Map<string, Map<string, number>>;
 async function rawPoints(
 	week: WeekLean,
 	counted: RunLean[],
-	session?: Session
+	session?: Session,
+	content?: Promise<PickContent>
 ): Promise<RawPoints> {
 	const [infos, tasks] = await Promise.all([
-		contractInfos(
-			week.picks.map((p) => p.contractId),
-			session
-		),
+		content
+			? content.then((c) => c.infos)
+			: contractInfos(
+					week.picks.map((p) => p.contractId),
+					session
+				),
 		tasksByOwner({ runId: { $in: counted.map((r) => r._id) } }, session),
 	]);
 	const raw: RawPoints = new Map();
@@ -251,15 +277,16 @@ async function rawPoints(
 export async function pointsOf(
 	week: WeekLean,
 	untilMs: number,
-	session?: Session
+	session?: Session,
+	known?: KnownReads
 ): Promise<RawPoints> {
 	if (week.picks.length === 0) {
 		return new Map();
 	}
-	const counted = await countedRuns(week, untilMs, session);
+	const counted = await countedRuns(week, untilMs, session, known?.roster);
 	return counted.length === 0
 		? new Map()
-		: await rawPoints(week, counted, session);
+		: await rawPoints(week, counted, session, known?.content);
 }
 
 /** The bars of a week's picks from the members' points (`pointsOf`). */
@@ -332,10 +359,33 @@ export function membersOf(
 		);
 }
 
+/** What the DTOs are made of: the picks and the cards of everyone on them. */
+interface PickReads {
+	cards: Map<string, UserCard>;
+	content: PickContent;
+}
+
+async function readPicks(
+	week: WeekLean,
+	bars: Map<string, Bar>,
+	roster: RosterEntry[] = []
+): Promise<PickReads> {
+	const [content, cards] = await Promise.all([
+		pickContent(week),
+		loadUserCards([
+			...week.picks.map((p) => p.pickedById),
+			...[...bars.values()].flatMap((b) => b.top.map((t) => t.userId)),
+			...roster.map((m) => m.userId),
+		]),
+	]);
+	return { cards, content };
+}
+
 /**
  * The week's picks with their bars, pinned first, then in pick order. `mine`
  * adds the viewer's own part; without it (a closed week) that part is null.
  * `mine.roster` (the running week) adds every member's part (`membersOf`).
+ * `known`: what `readPicks` reads, when the caller has it already.
  */
 export async function toDtos(
 	week: WeekLean,
@@ -345,21 +395,13 @@ export async function toDtos(
 		raw: RawPoints;
 		roster?: RosterEntry[];
 		viewerId: string;
-	}
+	},
+	known?: PickReads
 ): Promise<GuildPickedContract[]> {
-	const ids = week.picks.map((p) => p.contractId);
 	const roster = mine?.roster;
 	const nowMs = mine?.nowMs ?? Date.now();
-	const userIds = [
-		...week.picks.map((p) => p.pickedById),
-		...[...bars.values()].flatMap((b) => b.top.map((t) => t.userId)),
-		...(roster ?? []).map((m) => oid(m.userId)),
-	];
-	const [infos, cards, tasks] = await Promise.all([
-		contractInfos(ids),
-		loadUserCards(userIds),
-		tasksByOwner({ contractId: { $in: ids }, runId: null }),
-	]);
+	const { cards, content } = known ?? (await readPicks(week, bars, roster));
+	const { infos, tasks } = content;
 	const pinned = week.pinnedContractId ? String(week.pinnedContractId) : null;
 	const out = week.picks.flatMap((pick): GuildPickedContract[] => {
 		const id = String(pick.contractId);

@@ -1,12 +1,14 @@
 // A season pack shows a week before it opens (#1684), so the Contracts page,
 // the in-game menu and the launcher can count down to it. Any other campaign
 // stays a surprise until it opens.
+import { PET_WEEK } from "./pet-week-pack";
 import { SEASON_PACKS } from "./season-pack";
 
 /** How long before its start a season pack shows. */
 export const PREVIEW_MS = 7 * 86_400_000;
 
-const SEASON_KEYS = SEASON_PACKS.map((pack) => pack.key);
+/** Pet Week too (#2950): the events page links to it before it opens. */
+export const SEASON_KEYS = [...SEASON_PACKS, PET_WEEK].map((pack) => pack.key);
 
 /** Query for the campaigns to show now: open ones and season packs to come. */
 export const shownNow = (now: Date) => ({

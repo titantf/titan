@@ -79,6 +79,52 @@ Result:
 }
 ```
 
+### `player.settings.seen`
+
+The player opened a section of the settings menu: the settings in it that were new to them. The server adds them to the account's list of seen badges, the one the website uses, so their "New" marks are gone in game and on the site. It only adds, so sending it again changes nothing. A key it does not know is left out (`stored` is false when none is left).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `settings` | no | – | player | 1 | 30/min per player | 30 d, payload 24 h | titan-players |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "keys": {
+      "minItems": 1,
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]{1,31}$"
+      }
+    }
+  },
+  "required": [
+    "keys"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "stored": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "stored"
+  ]
+}
+```
+
 ### `players.contentInstalled`
 
 The player joined the content-distributor server (legacy `content.sp`): sets `gameSettings.installed = true` and `gameSettings.mute = false` (per-key last-write-wins).

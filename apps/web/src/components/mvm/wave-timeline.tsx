@@ -287,10 +287,10 @@ function Lanes({
 		const { group, title } = LANES[lane];
 		return rows.length > 0 ? (
 			<div className="grid min-w-0 gap-1" key={lane}>
-				<h4 className="flex items-center gap-2 px-2 font-medium text-muted-foreground text-xs">
+				<h3 className="flex items-center gap-2 px-2 font-medium text-muted-foreground text-xs">
 					<OptionIcon group={group} />
 					{title}
-				</h4>
+				</h3>
 				<ul className="grid min-w-0 gap-1">
 					{rows.map((row) => {
 						const spawn = wave.spawns[row.index];

@@ -80,8 +80,8 @@ export const PLAYER_SETTINGS = [
 			description: "Show the Today feed when you connect.",
 		}),
 		flag("snow", "Snow/Fog", true, {
-			description: "Only active during Christmas seasonal events.",
-			seasonal: true,
+			description:
+				"Snow, rain, leaves and fog on the maps that have them, all year. In game: !snow.",
 		}),
 		{
 			default: 0,
@@ -255,6 +255,15 @@ export const PLAYER_SETTINGS = [
 		pick("loadoutPreset", "Loadout Preset", 0, [..."ABCDEFGH"]),
 		flag("autoConvert", "Auto Convert Gems", false, {
 			description: "Gem drops are automatically converted to credits.",
+		}),
+		// The server opens them (#2281): apps/server services/bulk-jobs/auto.ts.
+		flag("autoOpenChests", "Open Chests Automatically", false, {
+			description:
+				"New chests open by themselves, also while you are offline. Chests you already have stay closed. For players 18 or older.",
+		}),
+		flag("autoHatchEggs", "Hatch Pet Eggs Automatically", false, {
+			description:
+				"New Pet Eggs hatch by themselves, also while you are offline. Eggs you already have stay closed. For players 18 or older.",
 		}),
 		flag("reloadConsumable", "Reload Consumable", false, {
 			description: "Automatically refill your consumable slot.",

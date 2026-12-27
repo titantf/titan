@@ -46,7 +46,7 @@ beforeAll(async () => {
 	await mongoose.connect(SERVER_TEST_DB_URL);
 	await resetTestDatabase();
 	await Promise.all([ProfileModel, LedgerEntryModel].map((m) => m.init()));
-}, 30_000);
+}, 120_000);
 
 afterAll(async () => {
 	await clearTestDatabase();

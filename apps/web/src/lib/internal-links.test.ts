@@ -77,6 +77,37 @@ const MAY_PICK: ReadonlyMap<string, string> = new Map([
 	],
 	["src/config/apply-pages.ts", "staff see the form as somebody else does"],
 ]);
+/** A whole address of ours in a string, also a full one (https://titan.tf/market). */
+const WHOLE_ADDRESS =
+	/["'`](?:https:\/\/titan\.tf)?(\/[a-z](?:[\w/-]|\$\{[^}]*\})*)(?=["'`?#])/gi;
+const MDX_FILE = /\.mdx?$/;
+const QUERY_OR_PART = /[?#].*$/;
+/** Old addresses that next.config.ts or a page of its own sends on. */
+const OLD_PAGES = [
+	"/casino",
+	"/casino/:path*",
+	"/leaderboards/casino",
+	"/market/posts",
+	"/plus/settings",
+	"/settings/plus",
+	"/titles/holders",
+];
+/** The redirect tables, and the parts of the API that are not links. */
+const NOT_LINKS =
+	/^src\/lib\/(?:legacy-|addresses\/)|^\.\.\/server\/src\/(?!services\/|jobs\/)/;
+const PHONE_APP = "the phone app knows only this address before #2262";
+/** The files that may still name an old address, and why. */
+const MAY_BE_OLD: ReadonlyMap<string, string> = new Map([
+	["../desktop/src/site/mock-api.ts", "made-up data"],
+	["../server/src/services/casino/giveaway.ts", PHONE_APP],
+	["../server/src/services/casino/lottery.ts", PHONE_APP],
+	[
+		"../server/src/services/core/notifications.ts",
+		`${PHONE_APP}; the help articles moved to the docs`,
+	],
+	["../server/src/services/social/system-post-describe.ts", PHONE_APP],
+	["../../packages/contracts/src/feature-switches.ts", "switched off"],
+]);
 const FILLED_IN = /\$\{[^}]*\}/g;
 const COMMENT_LINE = /^\s*(?:\/\/|\/?\*).*$/gm;
 /** Where links to our pages are written, besides the web app. */
@@ -237,6 +268,32 @@ describe("internal links", () => {
 		// A line of the list that no file needs any more goes.
 		const used = new Set(picks.map(({ name }) => name));
 		expect([...MAY_PICK.keys()].filter((name) => !used.has(name))).toEqual([]);
+	});
+
+	test("no link of ours names an address that only a redirect answers", () => {
+		const moved = LEGACY_REDIRECTS.map(([from]) => from);
+		const old = [...moved, ...OLD_PAGES].map(sourcePattern);
+		const found = linking
+			.filter(({ name }) => !NOT_LINKS.test(name))
+			.flatMap(({ name, source }) =>
+				// In the docs a `/word` is a chat command, so only real links count.
+				[...source.matchAll(MDX_FILE.test(name) ? MDX_LINK : WHOLE_ADDRESS)]
+					.map(([, href = ""]) =>
+						href.replace(FILLED_IN, "x").replace(QUERY_OR_PART, "")
+					)
+					.filter((path) => old.some((from) => from.test(path)))
+					.map((path) => ({ name, path }))
+			);
+		expect(
+			found
+				.filter(({ name }) => !MAY_BE_OLD.has(name))
+				.map(({ name, path }) => `${name}: ${path}`)
+		).toEqual([]);
+		// A line of the list that no file needs any more goes.
+		const used = new Set(found.map(({ name }) => name));
+		expect([...MAY_BE_OLD.keys()].filter((name) => !used.has(name))).toEqual(
+			[]
+		);
 	});
 
 	test("the guard tells our tabs from filters, the API and other sites", () => {

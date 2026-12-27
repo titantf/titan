@@ -181,6 +181,7 @@ function build(): SettingsEntry[] {
 				label: "Daily digest",
 			},
 			{
+				anchor: "email-types",
 				description:
 					"Turn off email for one kind of notification: trading, market, forum, support and more.",
 				label: "Email by notification type",
@@ -325,6 +326,30 @@ function build(): SettingsEntry[] {
 				description:
 					"Accounts linked to your titan.tf profile, sites you signed in to with Titan, and your own apps.",
 				label: "Connections",
+			},
+			{
+				anchor: "setting-discord-messages",
+				description: "Guild invites from the bot, once Discord is linked.",
+				label: "Titan may message me on Discord",
+			},
+			{
+				anchor: "setting-discord-chat",
+				description:
+					"On what you write in our Discord chat channel, once Discord is linked.",
+				label: "Show me as my Titan player in chat",
+			},
+		]),
+		...card("connections", "Connected apps", "connected-apps", [
+			{
+				description: "Other sites and apps you signed in to with Titan.",
+				label: "Connected apps",
+			},
+		]),
+		...card("connections", "Your apps", "your-apps", [
+			{
+				description:
+					"For developers: let players sign in to your site with Titan, and read the public API.",
+				label: "Your apps",
 			},
 		]),
 		...card("data", "Your data", undefined, [
