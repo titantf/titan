@@ -29,14 +29,14 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@hype/config": "workspace:*",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@tauri-apps/cli": "2.13.0",
-    "@types/react": "^19.3.3",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "catalog:",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   }
 }
