@@ -3,6 +3,8 @@
 import type { AdventRewardView } from "@hype/contracts/advent";
 import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
+import { DrawerGrip } from "@hype/ui/components/drawer-grip";
+import { PHONE_QUERY } from "@hype/ui/lib/phone";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -125,8 +127,9 @@ function DrawnUnwrap({
  * The unwrap. A dialog over the page: the present opens on a warm stage and
  * what was inside sits on its own solid panel (name, what it does, nothing
  * laid over a glow). On a phone the panel is a bottom sheet of at most half
- * the screen and the present opens above it. "Continue" (or Escape) puts the
- * reward with the others in the collected strip. Focus moves to the button
+ * the screen and the present opens above it. "Continue" puts the reward with
+ * the others in the collected strip, as do Escape, a tap outside the panel
+ * and, on a phone, a pull on its handle (#4582). Focus moves to the button
  * when it appears; the caller moves it back to the present afterwards.
  */
 export function RevealCard({
@@ -137,6 +140,8 @@ export function RevealCard({
 	onDone: () => void;
 }) {
 	const button = useRef<HTMLButtonElement>(null);
+	const veil = useRef<HTMLDivElement>(null);
+	const sheet = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		button.current?.focus({ preventScroll: true });
 	}, []);
@@ -146,15 +151,34 @@ export function RevealCard({
 				onDone();
 			}
 		};
+		const onClick = (event: MouseEvent) => {
+			const target = event.target as Node;
+			// On desktop the present is half of the window, not outside it.
+			const outside = window.matchMedia(PHONE_QUERY).matches
+				? !sheet.current?.contains(target)
+				: target === veil.current;
+			// Not the second half of a double tap on the present in the room.
+			if (outside && event.detail < 2) {
+				onDone();
+			}
+		};
+		const page = veil.current;
 		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
+		page?.addEventListener("click", onClick);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			page?.removeEventListener("click", onClick);
+		};
 	}, [onDone]);
 	return (
-		<div className="adv-veil fixed inset-0 z-50 flex flex-col justify-end pt-12 md:items-center md:justify-center md:p-6">
+		<div
+			className="adv-veil fixed inset-0 z-50 flex flex-col justify-end px-(--sheet-gap) pt-12 pb-(--sheet-gap-bottom) md:items-center md:justify-center md:p-6"
+			ref={veil}
+		>
 			<div
 				aria-labelledby="advent-reveal-title"
 				aria-modal="true"
-				className="flex min-h-0 w-full flex-1 flex-col justify-end overflow-hidden rounded-t-3xl md:max-w-3xl md:flex-none md:flex-row md:rounded-3xl md:shadow-2xl"
+				className="flex min-h-0 w-full flex-1 flex-col justify-end overflow-hidden rounded-(--sheet-radius) md:max-w-3xl md:flex-none md:flex-row md:rounded-3xl md:shadow-2xl"
 				role="dialog"
 			>
 				<div className="adv-stage-bg -mb-6 flex min-h-0 flex-1 items-center justify-center px-6 pt-6 pb-10 md:mb-0 md:w-1/2 md:flex-none md:p-8">
@@ -162,7 +186,15 @@ export function RevealCard({
 						<UnwrapStage day={revealed.day} first={revealed.paid[0]} />
 					</div>
 				</div>
-				<div className="adv-sheet relative flex max-h-[50dvh] flex-col rounded-t-3xl bg-popover text-popover-foreground md:max-h-[min(34rem,80dvh)] md:w-1/2 md:rounded-none">
+				<div
+					className="adv-sheet relative flex max-h-[50dvh] flex-col rounded-(--sheet-radius) bg-popover text-popover-foreground md:max-h-[min(34rem,80dvh)] md:w-1/2 md:rounded-none"
+					data-open=""
+					ref={sheet}
+				>
+					<DrawerGrip
+						className="mt-0 -mb-4 shrink-0 self-center"
+						onDismiss={onDone}
+					/>
 					<div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 md:p-7">
 						<div>
 							<p className="font-semibold text-muted-foreground text-sm">

@@ -334,7 +334,7 @@ void StrayLook_Remove(bool puff)
 	if (text > MaxClients)
 		RemoveEntity(text);
 	if (shine > MaxClients)
-		RemoveEntity(shine);
+		Titan_EndEffect(shine);
 	s_Pet = INVALID_ENT_REFERENCE;
 	s_Text = INVALID_ENT_REFERENCE;
 	s_Shine = INVALID_ENT_REFERENCE;

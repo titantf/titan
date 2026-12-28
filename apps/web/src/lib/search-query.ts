@@ -11,6 +11,16 @@ export function searchQueryOf(params: PageSearchParams, key = "q"): string {
 	return (first ?? "").trim();
 }
 
+/** The first half of a sign that takes two places (an emoji), at the end. */
+const HALF_SIGN = /[\uD800-\uDBFF]$/;
+
+/**
+ * The first `max` places of the search words. An emoji the end falls on goes
+ * whole: half of one cannot stand in an address, and the page fails on it.
+ */
+export const cutWords = (words: string, max: number): string =>
+	words.slice(0, max).replace(HALF_SIGN, "");
+
 /** The first value of a page param ("" when absent). */
 export function paramOf(params: PageSearchParams, key: string): string {
 	const value = params[key];

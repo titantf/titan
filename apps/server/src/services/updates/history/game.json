@@ -1,0 +1,177 @@
+[
+  {
+    "body": "When you join a server, the big welcome window is back, and it signs you in to titan.tf for you.\n\nIt shows how many players are on, the server list, the latest posts and links into the site. You can also open it at [welcome](/welcome).\n\n![Welcome page with players online, servers and latest posts](pic:1)",
+    "date": "2026-12-21T02:58:00Z",
+    "id": "welcome-in-game",
+    "link": "/welcome",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Welcome page with players online, servers and latest posts",
+        "sha256": "6f382716ad7498169c47cdf8d32b56ce61e28939ed23c36caca14dfc1e73f2e5",
+        "url": "https://gist.githubusercontent.com/jiaweing/4d839e64582217be60abbc861ab520f8/raw/481-welcome-desktop-dark.png"
+      }
+    ],
+    "summary": "Joining a server opens a big welcome page that signs you in and shows what is happening.",
+    "title": "A welcome page when you join",
+    "type": "new"
+  },
+  {
+    "body": "Seven Legends wake one by one, and the whole community fights them. A Legend shows up as a giant boss robot on Mann vs. Machine and Attack on Teufort. On normal servers it is a neutral boss: both teams can hurt it, and it attacks both.\n\n- Every server takes health from the same bar, and your normal play adds damage too.\n- The fight changes as the bar drops. Daily orders and a community vote change it as well, and a Legend can heal if you let it.\n- When a Legend falls, the players who did the most damage get the biggest sure rewards, and each Legend can give you its own title.\n\nThe community has since beaten all seven. A Legend Egg still hatches any of them. See the [Return of the Legends page](/return-of-the-legends).\n\n![Boss fight page with a Legend health bar and the ways to deal damage](pic:1)",
+    "date": "2026-12-21T05:12:00Z",
+    "id": "legends-in-game",
+    "link": "/return-of-the-legends",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "Boss fight page with a Legend health bar and the ways to deal damage",
+        "sha256": "235d3502c5e32c73fb225a143df48e023ca3f82d27123d334fdbdf518a5e44fe",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/legends-in-game.png"
+      }
+    ],
+    "summary": "The seven Legends arrived as giant bosses on our servers, with one shared health bar each and loot when they fall.",
+    "title": "Fight the seven Legends as giant bosses",
+    "type": "new"
+  },
+  {
+    "body": "The [servers page](/servers) now tells you what you are about to join: the playlist, the maps in rotation, the map being played and the next one once the server knows it.\n\nIn a hurry? **Quick join** puts you on the best server for you right now. **Random server** picks one for you.\n\n![Server page with the map now, the next map and the rotation](pic:1)",
+    "date": "2026-12-23T17:14:00Z",
+    "id": "servers-now-and-next",
+    "link": "/servers",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Server page with the map now, the next map and the rotation",
+        "sha256": "9c0bb9c73e9b9e657a20f910149480f7e29a8bd428d775e8a533348bb32a65de",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/servers-now-and-next.png"
+      }
+    ],
+    "summary": "The server list shows each server's playlist, map rotation, current map and next map.",
+    "title": "See what each server is playing now and next",
+    "type": "update"
+  },
+  {
+    "body": "Custom weapons now last twice as long, and you can look after your favourites. Craft both kits on [Blueprints](/blueprints).\n\n- **Weapon Repair Kit:** made from 3 custom weapons. It can repair fully, partly or fail. A failed repair never damages the weapon, and Mythic and Exotic weapons fail more often.\n- **Weapon Reinforcement Kit:** made from 5 custom weapons. It adds 50% on top of full durability, up to 200%, and never fails.\n\n![Blueprints for the two weapon kits](pic:1)",
+    "date": "2026-12-24T11:18:00Z",
+    "id": "weapon-kits",
+    "link": "/blueprints",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Blueprints for the two weapon kits",
+        "sha256": "d5a9139924a55c4c8ecc59b997453af9bb2b62f70a59350f6bb6516359a66ae3",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/weapon-kits.png"
+      }
+    ],
+    "summary": "Craft kits from spare weapons to repair a worn one or push it past full durability.",
+    "title": "Repair and reinforce your custom weapons",
+    "type": "new"
+  },
+  {
+    "body": "The [HUD builder](/studio/hud) opens on TF2's own default HUD. The board uses the game's own pictures, positions and number font, so what you design is what you see in game.\n\nChange what you like, then download your HUD.\n\n![HUD builder showing the default TF2 HUD on the board](pic:1)",
+    "date": "2026-12-24T11:27:00Z",
+    "id": "hud-builder-tf2-default",
+    "link": "/studio/hud",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "HUD builder showing the default TF2 HUD on the board",
+        "sha256": "7e7cc63b7cae7b692841d67d8bf1abb6592f70aa89e201d3b77a0a00f274196d",
+        "url": "https://gist.githubusercontent.com/jiaweing/3918a90140cddb1539785671ac9349b4/raw/674-desktop-dark.png"
+      }
+    ],
+    "summary": "The HUD builder now starts from the default TF2 HUD and shows and downloads it as the game does.",
+    "title": "Build your HUD starting from TF2's own",
+    "type": "update"
+  },
+  {
+    "body": "Nobody likes waiting alone on an empty server. Join the queue on the [servers page](/servers) instead.\n\nA game starts with 5 players, or 3 on Mann vs. Machine. Players already on the server count. You can leave the queue at any time.\n\n![Server page showing your place in the queue](pic:1)",
+    "date": "2026-12-24T12:23:00Z",
+    "id": "server-queue",
+    "link": "/servers",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Server page showing your place in the queue",
+        "sha256": "c25ecf01323eb3de6acf897091de1f2694e283f86bb98cbeb31572cdca0d678b",
+        "url": "https://gist.githubusercontent.com/jiaweing/62e36e7e3938ac6be6ca9d4adbf7fd86/raw/in-queue-live.png"
+      }
+    ],
+    "summary": "Join a queue for a server. You are connected when enough players are ready.",
+    "title": "Queue for a server and join when a game can start",
+    "type": "new"
+  },
+  {
+    "body": "The [shop](/shop) has a big new set of items you use during a game.\n\n- **Help yourself:** Call of Sentry, Shield, Rise from the Dead, Air Dive, Loot radar, Cash Magnet and Time Controller, which rewinds you five seconds.\n- **Cause chaos:** Meteor Shower, Black Hole, Mirror, Armageddon, Spin the Wheel and Spell Caller.\n- **Go big:** Royal Titan and Mega Hulk turn you into a giant. Mega Hulk lasts until you die.\n- **Have fun:** Royale Emote, Emote Enlarger, Lucky RTD and Struck by Lightning.\n\nSome have a waiting time between uses, and some are switched off in certain game modes.\n\n![Shop page with new consumables such as Rise from the Dead, Call of Sentry and Shield](pic:1)\n\n![Shop cards for Time Controller, Black Hole, Mirror, Mega Hulk, Royal Titan and Armageddon](pic:2)",
+    "date": "2026-12-24T14:49:00Z",
+    "id": "new-consumables",
+    "link": "/shop",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Shop page with new consumables such as Rise from the Dead, Call of Sentry and Shield",
+        "sha256": "54c1e376347c0add13daa0d428eb650a1a0b084eb37f3fc6f3033fe3d0ae8094",
+        "url": "https://gist.githubusercontent.com/jiaweing/177d941491ee61cf321614cefbfa72a4/raw/consum1-1440-dark.png"
+      },
+      {
+        "alt": "Shop cards for Time Controller, Black Hole, Mirror, Mega Hulk, Royal Titan and Armageddon",
+        "sha256": "099104ef068009b3fe9a8fad7298234aa96b237cbf98286fdaaff9cad3d1002e",
+        "url": "https://gist.githubusercontent.com/jiaweing/c5d338abffa718daa0cf8f6febad1061/raw/items-desktop.png"
+      }
+    ],
+    "summary": "Call a sentry, rewind time, open a black hole or become a giant. Many new consumables are in the shop.",
+    "title": "A big batch of new items to use in game",
+    "type": "new"
+  },
+  {
+    "body": "The [map database](/maps) is where you can look up any map we have.\n\n- Pictures taken inside the map, and you can send in your own screenshots.\n- Ratings. Type `!rate` in game or rate on the map's page.\n- Hours played, players, rounds and more for each map.\n- All versions of a map, and which one our servers play now.\n- The map of the week, and which servers have a map in rotation.\n\n![Map database with map pictures and ratings](pic:1)",
+    "date": "2026-12-24T20:37:00Z",
+    "id": "map-database",
+    "link": "/maps",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Map database with map pictures and ratings",
+        "sha256": "9396af7d800f4b6c7f6c2632154203967e1cc556cb82345040b17c5ad91dcb38",
+        "url": "https://gist.githubusercontent.com/jiaweing/0775ef6a64514d03b0e91b2f40d0f66d/raw/maps-desktop.png"
+      }
+    ],
+    "summary": "Browse maps with real pictures, ratings, play stats, versions and where each one is in rotation.",
+    "title": "Every map has a page with pictures and ratings",
+    "type": "new"
+  },
+  {
+    "body": "Titan's in-game menus got a full pass.\n\n- **Start here** opens with `!help` when you first join and says what to do on that server.\n- `!commands` followed by a word finds the command you need. The full list is also on the [commands page](/commands).\n- Typed a command wrong? The chat suggests the right one.\n- Menus take fewer steps, Back returns you to where you were, and lists keep your page.\n- Commands that only opened a website now have in-game menus if you play with web pages turned off.\n\n![List of the commands you can type in game](pic:1)",
+    "date": "2026-12-24T21:58:00Z",
+    "id": "in-game-menus",
+    "link": "/commands",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "List of the commands you can type in game",
+        "sha256": "215810042d60fada3761fe73908843f22198d9fd464020e74c70cc2f62f20d6a",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/in-game-menus.png"
+      }
+    ],
+    "summary": "A Start here guide, command search, suggestions for mistyped commands and smoother menus.",
+    "title": "Easier menus and commands in game",
+    "type": "update"
+  },
+  {
+    "body": "Familiar maps can now look very different. Themes change the sky, light, colours and weather of a map.\n\n- Autumn leaves, rain, storm, fog, ash haze and snow.\n- Darker skies and very dark night looks.\n- Snow that uses TF2's own snowfall.\n\nYou can turn snow off for yourself with `!snow`.\n\n![Eight skies: night, misty night, fog, autumn, frost, blizzard, fireflies and Halloween night](pic:1)",
+    "date": "2026-12-24T22:24:00Z",
+    "id": "map-themes-weather",
+    "link": "/servers",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Eight skies: night, misty night, fog, autumn, frost, blizzard, fireflies and Halloween night",
+        "sha256": "cd629d7e1e45314497a220ced7ed0d87d3ecc569f5d321def8dadadb524d749c",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/map-themes-weather.png"
+      }
+    ],
+    "summary": "Maps can get new looks: night skies, falling leaves, rain, storm, fog, ash and snow.",
+    "title": "Map themes and new weather",
+    "type": "new"
+  }
+]

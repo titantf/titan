@@ -2,7 +2,7 @@
 // (default 10, 0 = off) one line names the busiest other Titan server with
 // free slots and says "type !hop". The website picks it (`advert` of
 // `GET /servers/hop`); the plugin checks it again so a full, locked, offline
-// or empty server, or this server, is never advertised.
+// or empty server, or this server, is never advertised. Players with Tips off do not get it (#4501).
 
 static Handle s_hAdvertTimer;
 
@@ -58,9 +58,23 @@ void Advert_OnList(bool usable)
 	char tag[24], map[64];
 	Hop_RegionTag(server, tag, sizeof(tag));
 	Hop_ShortMap(server.map, map, sizeof(map));
-	Titan_PrintPlainAll("%s%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
-		TITAN_COLOR_GOLD, tag, server.name, TITAN_COLOR_DEFAULT,
-		server.players, server.players == 1 ? "player" : "players", map,
-		server.free, server.free == 1 ? "slot" : "slots",
-		TITAN_COLOR_TAG, TITAN_COLOR_DEFAULT);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Hop_IsHuman(client) || !Advert_WantsTips(client))
+		{
+			continue;
+		}
+		Titan_PrintPlain(client, "%s%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
+			TITAN_COLOR_GOLD, tag, server.name, TITAN_COLOR_DEFAULT,
+			server.players, server.players == 1 ? "player" : "players", map,
+			server.free, server.free == 1 ? "slot" : "slots",
+			TITAN_COLOR_TAG, TITAN_COLOR_DEFAULT);
+	}
+}
+
+/** Tips in !settings, on until the player turns it off. */
+static bool Advert_WantsTips(int client)
+{
+	int on;
+	return !g_bApi || !TitanAPI_GetSetting(client, "tips", on) || on != 0;
 }

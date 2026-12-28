@@ -63,8 +63,7 @@
 // botspawner (bots for the user's team).
 // spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
 // player has left our servers for ten minutes (player section `spells`).
-// fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus
-// the shared gate and clean-up of the next three.
+// fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus the shared gate and clean-up of the next three.
 // launchpad (#277): a pad that throws players up without fall damage.
 // nextdeath (#268, #284, #1252): Call of Sentry, Rise from the Dead and the Grave
 // Surprise, armed first and consumed at the user's next real death in a running round.
@@ -113,6 +112,7 @@
 #include <basecomm>
 #include <tf2attributes>
 #include <titan/economy>
+#include <titan/nopay>
 #include <titan/afk>
 #include <titan/slender>
 #include <titan/pets>

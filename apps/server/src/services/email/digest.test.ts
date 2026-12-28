@@ -9,9 +9,13 @@ process.env.USESEND_URL = "https://send.example.test/";
 process.env.USESEND_API_KEY = "us_test_key";
 process.env.EMAIL_FROM = "titan <no-reply@example.test>";
 
-const { EmailAddressModel, EmailOutboxModel, NotificationModel } = await import(
-	"@hype/db"
-);
+const {
+	EmailAddressModel,
+	EmailOutboxModel,
+	mongoose,
+	NotificationModel,
+	UserModel,
+} = await import("@hype/db");
 const { makeUser, setupTestDb } = await import("../commerce/test-helpers");
 const { sendDailyDigests } = await import("./digest");
 
@@ -128,6 +132,18 @@ describe("the switch of a notification", () => {
 			{ category: "activity", count: 1, items: ["a reaction"] },
 		]);
 	});
+});
+
+test("a banned player gets no digest", async () => {
+	const userId = await subscriber();
+	await UserModel.create({
+		_id: new mongoose.Types.ObjectId(userId),
+		banned: true,
+		email: "banned@example.test",
+		name: "Banned",
+	});
+	await sale(userId, "2026-12-01T20:00:00Z", "first");
+	expect(await digestAt(userId, "2026-12-02T08:00:00Z")).toBeNull();
 });
 
 describe("two digests in a row", () => {

@@ -370,7 +370,7 @@ WaveSchedule
 			WaitForAllDead	w2_01
 			TotalCurrency	50
 			TotalCount	37
-			MaxActive	6
+			MaxActive	3
 			SpawnCount	3
 			WaitBeforeStarting	4
 			WaitBetweenSpawns	6

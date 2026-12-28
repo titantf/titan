@@ -214,6 +214,12 @@ describe("mvm.challenge.complete", () => {
 			sectionOf(snap, "challenges")
 		);
 		expect(items.some((i) => i.module === MVM_STEP)).toBe(true);
+		// The game names the mission next to a goal of one mission (#3760).
+		const shared = String((await setOf("wave30-milestones"))._id);
+		expect(items.some((i) => i.mission)).toBe(true);
+		expect(
+			items.filter((i) => Boolean(i.mission) === (i.setId === shared))
+		).toEqual([]);
 
 		const first = await report("ma/ep1/giant_boss", [A, B]);
 		expect(first).toMatchObject({

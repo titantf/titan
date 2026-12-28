@@ -1,17 +1,18 @@
 "use client";
 
 import type { FarmCropState, FarmState } from "@hype/contracts/farm";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { SproutIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 
 import {
 	CropArt,
 	type FarmStage,
 } from "@/components/arcade/farm/farm-art-crops";
+import type { FarmQueryState } from "@/components/arcade/farm/farm-refetch";
 import { formatClock } from "@/components/arcade/farm/farm-scene-hooks";
-import { FARM_KEY } from "@/components/arcade/farm/use-farm";
+import { FARM_KEY, useFarmRefetch } from "@/components/arcade/farm/use-farm";
 import { countdown, useSecondsSince } from "@/hooks/use-countdown";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
@@ -99,23 +100,17 @@ function CropCell({ crop }: { crop: FarmCropState }) {
 
 function FarmBody({
 	farm,
-	fetching,
+	query,
 	updatedAt,
 }: {
 	farm: FarmState;
-	fetching: boolean;
+	query: FarmQueryState;
 	updatedAt: number;
 }) {
 	const t = useT();
-	const queryClient = useQueryClient();
 	const elapsed = useSecondsSince(updatedAt);
 	const nextDrip = countdown(farm.nextDripInSeconds, elapsed);
-	// Like the farm page: when the drip timer runs out, ask the server again.
-	useEffect(() => {
-		if (nextDrip === 0 && !fetching) {
-			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });
-		}
-	}, [nextDrip, fetching, queryClient]);
+	useFarmRefetch(farm, query, elapsed);
 	const { beds, crops } = farm;
 	const open = (
 		<WidgetButton href="/arcade/farm">{t("Open farm")}</WidgetButton>
@@ -188,11 +183,7 @@ export function FarmWidget() {
 		);
 	} else if (farm.data) {
 		body = (
-			<FarmBody
-				farm={farm.data}
-				fetching={farm.isFetching}
-				updatedAt={farm.dataUpdatedAt}
-			/>
+			<FarmBody farm={farm.data} query={farm} updatedAt={farm.dataUpdatedAt} />
 		);
 	} else {
 		body = (

@@ -32,6 +32,7 @@ import { GuildError } from "./errors";
 import {
 	addMember,
 	type GuildActor,
+	holdRank,
 	loadGuildByTag,
 	notifyAll,
 	type ObjectId,
@@ -219,7 +220,7 @@ export async function invitePlayer(
 	const now = new Date();
 	const result = await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "invite", session);
+		await holdRank(guild, actor.id, "invite", session);
 		const target = await findInvitee(steamId, actor, session);
 		requireFreeSeat(guild);
 		const pending = await GuildPendingModel.findOne(

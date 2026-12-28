@@ -414,13 +414,13 @@ addons_install() {
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
 	# Archive plugins corrected by dodgeball_maps.py, which says how: Dodgeball and Fort Wars on Workshop maps (#4086, #4096),
-	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144).
-	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton; do
+	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144), a Medic's revives against Freak Fortress's Blitzkrieg (#4540).
+	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton freakfortress/ff2r_danmaku_abilities; do
 		[[ -f $SM/plugins/disabled/$x.smx ]] || continue
 		n=${x#*/}.smx
 		if python3 -I "$G/server/dodgeball_maps.py" "$SM/plugins/disabled/$x.smx" "$BUILD/$n" >>"$LOG" 2>&1; then
 			chmod a+r "$BUILD/$n"; tf2_install "$BUILD/$n" "$SM/plugins/disabled/${x%/*}/"
-		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144)"; fi
+		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144, #4540)"; fi
 	done
 	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
 	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).

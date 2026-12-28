@@ -24,8 +24,8 @@ export function useLinkedComment(
 	layout: CommentsLayout,
 	/** The comments of the list; undefined while they load. */
 	rows: readonly { id: string }[] | undefined,
-	/** Loads the list again: a linked comment may be newer than the list. */
-	reload?: () => unknown
+	/** Looks for a linked comment that is newer than the list, or older. */
+	reload?: (id: string) => unknown
 ) {
 	const [place, setPlace] = useState({ back: false, linked: "" });
 	useEffect(() => {
@@ -69,7 +69,7 @@ export function useLinkedComment(
 			asked.current !== place
 		) {
 			asked.current = place;
-			reload?.();
+			reload?.(place.linked.slice(PREFIX.length));
 		}
 	}, [loaded, place, reload, there]);
 	return { linked: place.linked, marked: place.back ? "" : place.linked };

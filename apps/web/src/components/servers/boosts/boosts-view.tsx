@@ -88,11 +88,14 @@ function ServerItem({
 	now,
 	server,
 	staff,
+	statusKnown,
 }: {
 	now: number;
 	server: BoostedServer;
 	staff: boolean;
+	statusKnown: boolean;
 }) {
+	const down = statusKnown ? "Offline" : "Status unknown";
 	const left = leftUntil(server.xpEndsAt, now);
 	return (
 		<li className="overflow-hidden rounded-2xl bg-card">
@@ -123,7 +126,7 @@ function ServerItem({
 						<span>{regionName(server.region)}</span>
 						<span className="tabular-nums">
 							{server.players === null
-								? "Offline"
+								? down
 								: `${server.players} of ${server.slots} playing`}
 						</span>
 					</div>
@@ -205,6 +208,7 @@ export function BoostsView({
 								now={now}
 								server={server}
 								staff={staff}
+								statusKnown={data.statusKnown !== false}
 							/>
 						))}
 					</ul>

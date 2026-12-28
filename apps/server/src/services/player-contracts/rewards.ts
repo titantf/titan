@@ -11,22 +11,34 @@ import type { RewardView } from "@hype/game-contract";
 import { rewardLabel } from "../challenges/rules";
 import {
 	LEGACY_REWARD_IDS,
+	type RewardRow,
+	resolveRewardLists,
 	resolveRewards,
 } from "../game/challenges-contracts/rewards";
 import { bonusCentsOf, stepDone } from "../game/challenges-contracts/steps";
 
 type Session = mongoose.ClientSession | undefined;
 
-/** Credits view of `rewardCents` (whole dollars, as the display item counts them). */
-export async function creditsRewardView(
-	rewardCents: number,
-	session?: Session
-): Promise<RewardView> {
-	const item = await StoreItemModel.findOne(
+interface CreditsItem {
+	_id: mongoose.Types.ObjectId;
+	name?: string | null;
+	quality?: string | null;
+}
+
+/** The display item that stands for credits. */
+const creditsItem = (session?: Session): Promise<CreditsItem | null> =>
+	StoreItemModel.findOne(
 		{ legacyId: LEGACY_REWARD_IDS.credits, type: "Display" },
 		{ name: 1, quality: 1 },
 		session ? { session } : {}
-	).lean();
+	)
+		.lean<CreditsItem>()
+		.exec();
+
+function creditsViewOf(
+	item: CreditsItem | null,
+	rewardCents: number
+): RewardView {
 	const quantity = Math.floor(rewardCents / 100);
 	const name = item?.name || "Credits";
 	return {
@@ -44,6 +56,13 @@ export async function creditsRewardView(
 		quantity,
 	};
 }
+
+/** Credits view of `rewardCents` (whole dollars, as the display item counts them). */
+export const creditsRewardView = async (
+	rewardCents: number,
+	session?: Session
+): Promise<RewardView> =>
+	creditsViewOf(await creditsItem(session), rewardCents);
 
 type StepRow = Parameters<typeof stepDone>[0];
 
@@ -71,6 +90,9 @@ export async function bonusRewardViews(
 	);
 }
 
+const itemRows = (rows?: Iterable<RewardRow> | null): RewardRow[] =>
+	Array.from(rows ?? [], ({ itemId, quantity }) => ({ itemId, quantity }));
+
 /** Reward views of the player contract behind `contractId` (empty: not one). */
 export async function playerRewardViews(
 	contractId: mongoose.Types.ObjectId,
@@ -84,17 +106,59 @@ export async function playerRewardViews(
 	if (!pc) {
 		return [];
 	}
-	const items = await resolveRewards(
-		Array.from(pc.itemRewards ?? [], (r) => ({
-			itemId: r.itemId,
-			quantity: r.quantity,
-		})),
-		session
-	);
+	const items = await resolveRewards(itemRows(pc.itemRewards), session);
 	return [
 		...(pc.rewardCents > 0
 			? [await creditsRewardView(pc.rewardCents, session)]
 			: []),
 		...items.map((r) => r.view),
 	];
+}
+
+/**
+ * `playerRewardViews` of the player contracts among `contractIds`, by contract
+ * id, with the pictures of their items: the same reads for one as for many.
+ */
+export async function playerRewardLists(
+	contractIds: readonly mongoose.Types.ObjectId[]
+): Promise<{
+	images: Map<string, string>;
+	rewards: Map<string, RewardView[]>;
+}> {
+	const jobs =
+		contractIds.length > 0
+			? await PlayerContractModel.find(
+					{ contractId: { $in: [...contractIds] } },
+					{ contractId: 1, itemRewards: 1, rewardCents: 1 }
+				).lean()
+			: [];
+	const [items, credits] = await Promise.all([
+		resolveRewardLists(
+			new Map(
+				jobs.map((pc) => [String(pc.contractId), itemRows(pc.itemRewards)])
+			)
+		),
+		jobs.some((pc) => pc.rewardCents > 0) ? creditsItem() : null,
+	]);
+	return {
+		images: new Map(
+			[...items.values()]
+				.flat()
+				.map(({ item }) => [String(item._id), item.image ?? ""])
+		),
+		rewards: new Map(
+			jobs.map((pc) => {
+				const id = String(pc.contractId);
+				return [
+					id,
+					[
+						...(pc.rewardCents > 0
+							? [creditsViewOf(credits, pc.rewardCents)]
+							: []),
+						...(items.get(id) ?? []).map((r) => r.view),
+					],
+				];
+			})
+		),
+	};
 }

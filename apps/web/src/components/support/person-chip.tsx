@@ -91,7 +91,7 @@ export function PersonChip({
 					</span>
 					<PlayerRole marks steamId={person.steamId} />
 					{staff ? (
-						<Badge className="h-4 px-1 text-[10px]" variant="secondary">
+						<Badge className="px-1.5 text-[0.6875rem]" variant="secondary">
 							Staff
 						</Badge>
 					) : null}

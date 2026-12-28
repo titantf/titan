@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { Comments } from "@/components/social/comments";
@@ -64,10 +65,13 @@ function PagePost({
 	commentCount: number;
 	insights: boolean;
 }) {
+	const router = useRouter();
 	return (
 		<div className={POST_BLEED}>
 			<PostCard
 				className="hover:bg-transparent"
+				// Deleted: the page says so in its place, and takes no comments.
+				onDeleted={() => router.refresh()}
 				pageComments={{ count: commentCount }}
 				post={post}
 			/>

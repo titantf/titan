@@ -98,10 +98,13 @@
 			translate: 0 2.5rem;
 			transition-duration: var(--panel-close-dur);
 		}
-		/* The first window's backdrop is enough then. The second one is for
-		   desktop, where both windows show (dialog.tsx, alert-dialog.tsx). */
+		/* The first window's backdrop is enough then. The second one, for
+		   desktop where both windows show, is clear here. It stays: a window
+		   only closes by a tap on its own backdrop (#4582). `!important` also
+		   over lite.css. */
 		.motion-backdrop:has(~ .drawer-on-phone[data-nested]) {
-			display: none;
+			background-color: transparent !important;
+			backdrop-filter: none !important;
 		}
 		/* A pull on the header moves the drawer, not the page. */
 		.drawer-on-phone [data-slot$="-header"],
@@ -247,6 +250,11 @@
 				scroll-padding-bottom: 1rem !important;
 			}
 		}
+	}
+	/* A sheet over another window dims nothing a second time, at any width. */
+	.motion-backdrop:has(~ :is(.motion-sheet, .bottom-sheet)[data-nested]) {
+		background-color: transparent !important;
+		backdrop-filter: none !important;
 	}
 	/* From 768px up the dialog scrolls by its own overflow class. One that
 	   turns it off (`overflow-hidden`, with its own scrolling parts inside)

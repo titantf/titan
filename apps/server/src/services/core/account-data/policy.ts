@@ -17,8 +17,6 @@
 import { mongoose } from "@hype/db";
 import type { Model, Schema, SchemaType, Types } from "mongoose";
 
-import { EXPORT_OWN_ROWS } from "./export-rules";
-
 export type PlanMode = "anonymise" | "core" | "delete" | "keep";
 
 export interface CollectionPlan {
@@ -255,6 +253,7 @@ export const USER_ID_LISTS: Record<string, string[]> = {
  * nothing is looked up by it, an export only hides the other ids on it.
  */
 const REPEATED_ID_LISTS: Record<string, string[]> = {
+	item_history: ["userIds"],
 	live_trades: ["seatedIds"],
 };
 
@@ -426,7 +425,7 @@ export interface Subject {
 }
 
 /** Match an id stored either as an ObjectId or as its string. */
-const idValues = (subject: Subject) => ({
+export const idValues = (subject: Subject) => ({
 	$in: [subject.userId, String(subject.userId)],
 });
 
@@ -463,24 +462,6 @@ export function partyFilter(
 			or.push({ [path]: subject.steamId });
 		}
 	}
-	return or.length > 0 ? { $or: or } : null;
-}
-
-/** Everything of the player's the export reads in one collection. */
-export function exportFilter(
-	plan: CollectionPlan,
-	subject: Subject
-): Record<string, unknown> | null {
-	if (plan.collection === "user") {
-		return { _id: subject.userId };
-	}
-	const own = EXPORT_OWN_ROWS[plan.collection];
-	if (own) {
-		return { $or: own.map((path) => ({ [path]: idValues(subject) })) };
-	}
-	const or = [ownerFilter(plan, subject), partyFilter(plan, subject)].flatMap(
-		(filter) => (filter?.$or as Record<string, unknown>[] | undefined) ?? []
-	);
 	return or.length > 0 ? { $or: or } : null;
 }
 

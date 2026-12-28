@@ -41,9 +41,9 @@ describe("missionFilters", () => {
 test("the card says map, waves and difficulty", () => {
 	expect(
 		missionSubtitle({ map: "mvm_decoy", tier: "advanced", waveCount: 7 })
-	).toBe("mvm_decoy, 7 waves, Advanced");
+	).toBe("Decoy, 7 waves, Advanced");
 	expect(missionSubtitle({ map: "mvm_decoy", tier: "666", waveCount: 1 })).toBe(
-		"mvm_decoy, 1 wave, 666"
+		"Decoy, 1 wave, 666"
 	);
 });
 

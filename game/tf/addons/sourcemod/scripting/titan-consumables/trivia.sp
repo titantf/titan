@@ -122,6 +122,10 @@ static int Trivia_Pick()
 /** Refusals before the consume: the Trivia Blitz is not spent. */
 bool Trivia_CheckUsable(int client)
 {
+	if (Cons_RefusePayless(client, "Trivia Blitz"))
+	{
+		return false;
+	}
 	int left = Cons_CooldownLeft(s_iTriviaAt, g_cvTriviaCooldown);
 	if (s_bTriviaOn)
 	{

@@ -140,7 +140,7 @@ export function CampaignHeader({
 		<header className="space-y-4">
 			<div className="relative overflow-hidden rounded-xl">
 				<CampaignArt
-					className="aspect-[3/2] w-full sm:aspect-[16/7] lg:aspect-[16/5]"
+					className="aspect-[3/2] w-full sm:aspect-[16/7] lg:@md:aspect-[16/5]"
 					eager
 					key={art ?? ""}
 					src={art}

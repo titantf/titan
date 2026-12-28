@@ -435,6 +435,20 @@ void Cons_PrintCooldown(int client, const char[] item, int left)
 		item, minutes, minutes == 1 ? "" : "s");
 }
 
+/**
+ * An item whose only point is XP would be spent for nothing where play pays
+ * nothing (<titan/nopay>, #4500): tells the player and returns true.
+ */
+bool Cons_RefusePayless(int client, const char[] item)
+{
+	if (!TitanNoPay_Is())
+	{
+		return false;
+	}
+	Titan_PrintPlain(client, "\x07FF4040There is no XP to win with a %s on this server. The item was not consumed.", item);
+	return true;
+}
+
 /** Legacy ShowParticle(pos, name, lifetime). */
 void Cons_Particle(const float pos[3], const char[] name, float lifetime)
 {

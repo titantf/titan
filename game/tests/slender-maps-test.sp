@@ -144,6 +144,30 @@ void Next(Step step)
 	g_Tries = 0;
 }
 
+/** The movements of the two repaired models come from a file of the game (titantf/titan#4300): the number of each, 0 is none. */
+void SayMovements()
+{
+	static const char models[][] = { "tinkywinky", "slendytubbie" }, names[][] = { "idle_subtle", "walk_all", "run_all" };
+	char path[PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(models); i++)
+	{
+		Format(path, sizeof(path), "models/titan/sf2/%s/%s.mdl", models[i], models[i]);
+		int found[sizeof(names)], prop = CreateEntityByName("prop_dynamic_override");
+		PrecacheModel(path);
+		DispatchKeyValue(prop, "model", path);
+		DispatchSpawn(prop);
+		for (int j = 0; j < sizeof(names); j++)
+		{
+			SetEntProp(prop, Prop_Send, "m_nSequence", 0);
+			SetVariantString(names[j]);
+			AcceptEntityInput(prop, "SetAnimation");
+			found[j] = GetEntProp(prop, Prop_Send, "m_nSequence");
+		}
+		RemoveEntity(prop);
+		Say("movements %s idle %d walk %d run %d", models[i], found[0], found[1], found[2]);
+	}
+}
+
 /** The special rounds that become another one: double roulette, surprise and vote. */
 bool Becomes(int special)
 {
@@ -241,6 +265,7 @@ Action Look(Handle timer)
 			Say("kind survival %d boxing %d raid %d proxy %d renevant %d slaughter %d", SF2_IsSurvivalMap(), SF2_IsBoxingMap(),
 				SF2_IsRaidMap(), SF2_IsProxyMap(), SF2_IsRenevantMap(), SF2_IsSlaughterRunMap());
 			SayStuck("start", false);
+			SayMovements();
 			char own[64], usual[64];
 			ConVar mainBoss = FindConVar("sf2_boss_main");
 			mainBoss.GetString(own, sizeof(own));

@@ -53,7 +53,8 @@ const {
 	runAfterFrom,
 	runDueDeletions,
 } = await import("./requests");
-const { accountPlans, EXPORT_SKIP, exportFilter } = await import("./policy");
+const { exportFilter } = await import("./export-filter");
+const { accountPlans, EXPORT_SKIP } = await import("./policy");
 const { OTHER_PLAYER, redactDocument } = await import("./redact");
 
 const DAY_MS = 86_400_000;

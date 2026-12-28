@@ -12,6 +12,8 @@ import {
 import type { TitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type ReactNode, useId } from "react";
 
+import { EarlyPicture } from "@/components/site/early-picture";
+
 import { FadeLayer, FlowLayer } from "./paint-flow-layer";
 
 /**
@@ -204,6 +206,18 @@ function Music({ name, fill }: { name: string; fill: string }) {
 				{songInitials(name)}
 			</text>
 		</>
+	);
+}
+
+/**
+ * Above the fold: a drawing names its pictures inside an <svg>, where the
+ * browser finds them only once it lays the page out. This asks for them with
+ * the HTML (#1459).
+ */
+export function EarlyDrawnArt({ kind }: { kind: GeneratedArtKind }) {
+	const prop = ITEM_PROPS[kind];
+	return [prop, `${prop}-a`, ...(kind === "name-dye" ? [`${prop}-b`] : [])].map(
+		(file) => <EarlyPicture key={file} src={`${ART}/${file}.webp`} />
 	);
 }
 

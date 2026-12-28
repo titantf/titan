@@ -1,7 +1,8 @@
 // Staff console news manager (/api/social/staff/blog, /patches): role matrix,
 // lists with search and counts, and the publish / pin switch: a first publish
 // creates the feed post exactly once (as the editor's full PATCH does), a
-// re-publish creates none, and every change leaves a specific audit row. Patch
+// re-publish creates none, an unpublished post is out of the feed until then
+// (#4503), and every change leaves a specific audit row. Patch
 // notes are a read-only archive: their refusals are in patch-archive.test.ts.
 import {
 	afterAll,
@@ -287,6 +288,66 @@ describe("PATCH /staff/blog/:id/state", () => {
 		expect(rows[1]?.message).toContain("(published -> draft)");
 		expect(rows[2]?.message).toContain("(draft -> published)");
 		expect(rows[2]?.message).not.toContain("first publish");
+	});
+
+	test("the feed shows nothing of a post that is not published", async () => {
+		const id = await blog({
+			banner: "https://titan.tf/secret-banner.png",
+			title: "Secret plans",
+		});
+		const path = `/staff/blog/${id}/state`;
+		await setState(path, { visible: true });
+		const postId = String(
+			(await BlogPostModel.findById(id).lean())?.feedPostId
+		);
+		const read = async (url: string) =>
+			await (await call("GET", url, null)).text();
+		const feedIds = async () =>
+			(
+				JSON.parse(await read("/feed")) as { items: { id: string }[] }
+			).items.map((post) => post.id);
+		expect(await feedIds()).toEqual([postId]);
+		expect(await read(`/posts/${postId}`)).toContain("Secret plans");
+
+		await setState(path, { visible: false });
+		expect(await feedIds()).toEqual([]);
+		const hidden = await read(`/posts/${postId}`);
+		for (const secret of ["Secret plans", "secret-banner", `/blog/${id}`]) {
+			expect(hidden).not.toContain(secret);
+		}
+
+		await setState(path, { visible: true });
+		expect(await feedIds()).toEqual([postId]);
+		expect(await read(`/posts/${postId}`)).toContain("Secret plans");
+	});
+
+	test("both feed posts of an imported blog post go and come back, not one that staff removed", async () => {
+		const feedPost = (deleted: 0 | 2) => ({
+			deleted,
+			kind: "blog" as const,
+			payload: { legacyBlogId: 75 },
+		});
+		const [first, second, removed] = await PostModel.create([
+			feedPost(0),
+			feedPost(0),
+			feedPost(2),
+		]);
+		const id = await blog({
+			feedPostId: first?._id,
+			legacyId: 75,
+			visible: true,
+		});
+		const states = async () => {
+			const posts = await PostModel.find({ kind: "blog" }).lean();
+			return [first, second, removed].map(
+				(post) =>
+					posts.find((p) => String(p._id) === String(post?._id))?.deleted
+			);
+		};
+		await setState(`/staff/blog/${id}/state`, { visible: false });
+		expect(await states()).toEqual([1, 1, 2]);
+		await setState(`/staff/blog/${id}/state`, { visible: true });
+		expect(await states()).toEqual([0, 0, 2]);
 	});
 
 	test("publishing here equals publishing with the editor's full PATCH", async () => {

@@ -7,6 +7,7 @@ import {
 	formatDuration,
 	maxTicketPurchase,
 	padCode,
+	ticketsMessage,
 } from "./format";
 
 describe("countLabel", () => {
@@ -26,6 +27,32 @@ describe("existing formatters", () => {
 	test("padCode / formatDuration", () => {
 		expect(padCode(7)).toBe("0007");
 		expect(formatDuration(93_784)).toBe("1d 2h 3m 4s");
+	});
+});
+
+describe("ticketsMessage", () => {
+	test("one number: bought, or someone else has it", () => {
+		const one = { amount: 1, start: 42 };
+		expect(ticketsMessage(one, { purchased: [42], taken: [] })).toEqual({
+			bought: true,
+			text: "Ticket 00000042 purchased.",
+		});
+		expect(ticketsMessage(one, { purchased: [], taken: [42] })).toEqual({
+			bought: false,
+			text: "Ticket 00000042 was already purchased.",
+		});
+	});
+
+	test("a row: how many were bought, and no success when all were taken (#4543)", () => {
+		const row = { amount: 3, start: 5 };
+		expect(ticketsMessage(row, { purchased: [5, 7], taken: [6] })).toEqual({
+			bought: true,
+			text: "2 lottery tickets purchased (1 failed)",
+		});
+		expect(ticketsMessage(row, { purchased: [], taken: [5, 6, 7] })).toEqual({
+			bought: false,
+			text: "All 3 tickets were already purchased. Nothing was bought.",
+		});
 	});
 });
 

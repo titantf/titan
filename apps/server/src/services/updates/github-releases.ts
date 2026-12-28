@@ -4,6 +4,10 @@
 // grows while the day goes on and is written only when its notes changed. Staff
 // can edit or hide it in Admin → Updates; from then on it is theirs.
 //
+// An entry only names what players have: a release counts on the day it went
+// live (./live-releases.ts), not when it was published. Its pictures are the
+// proof pictures of the finished issues (./release-pictures.ts, #4588).
+//
 // Quiet: it shows in the lists, and nobody gets a chat line or a Discord post.
 // The repository is public, so the read needs no token; with one the limit is
 // higher.
@@ -16,6 +20,15 @@ import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { type GithubFetch, headersFor } from "../github/contributors";
 import { clip } from "./bbcode/convert";
+import { type LiveNow, liveNow, liveReleases, readFrom } from "./live-releases";
+import type { StoredMedia } from "./media";
+import {
+	pick as picturesFor,
+	picturesIn,
+	storePictures,
+	withoutPictures,
+	withPictures,
+} from "./release-pictures";
 import { writeWithAi } from "./releases/ai";
 import { type AskAi, serverAi } from "./releases/opencode";
 import {
@@ -27,6 +40,7 @@ import {
 	sourceLines,
 } from "./releases/plain";
 import { freeSlug } from "./slug";
+import type { SteamFetch } from "./steam-client";
 
 const REPO_URL = "https://github.com/titantf/titan";
 const API_URL = "https://api.github.com/repos/titantf/titan/releases";
@@ -47,6 +61,8 @@ const MIN_LINES = 3;
 
 export interface Release extends ReleaseNote {
 	at: Date;
+	/** The commit it was built from (a launcher release only says `main`). */
+	commit: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -68,6 +84,10 @@ function readRelease(value: unknown): Release | null {
 		: {
 				at,
 				body: typeof value.body === "string" ? value.body : "",
+				commit:
+					typeof value.target_commitish === "string"
+						? value.target_commitish
+						: "",
 				tag: value.tag_name,
 			};
 }
@@ -167,6 +187,8 @@ interface DayOptions {
 	ai?: AskAi | null;
 	/** Which day it is (UTC), for what is past. */
 	now?: Date;
+	/** Reads a picture of the notes; tests pass their own. */
+	pictures?: SteamFetch;
 	signal?: AbortSignal;
 }
 
@@ -211,7 +233,6 @@ const endsAt = (date: Date): Date =>
 
 /** What a new text changes in the entry. */
 const fieldsOf = (text: DayText, releases: readonly Release[]) => ({
-	body: { format: UPDATE_BODY_FORMAT, text: text.body },
 	summary: text.summary,
 	type: sourceLines(releases).every((line) => line.fix)
 		? ("fix" as const)
@@ -227,7 +248,9 @@ const keyOf = (day: string) => ({
 
 const rowOf = (day: string) =>
 	UpdateEntryModel.findOne(keyOf(day))
-		.select("body.text date game link staffEditedAt title writtenFrom")
+		.select(
+			"body.text cover date game link media staffEditedAt summary title writtenFrom"
+		)
 		.lean();
 type Row = Awaited<ReturnType<typeof rowOf>>;
 
@@ -262,14 +285,52 @@ async function textFor(
 		return "waiting";
 	}
 	const plain = plainText(releases, minLines);
-	return row && row.body?.text === plain?.body ? "same" : (plain ?? "waiting");
+	const same = row?.body && withoutPictures(row.body.text) === plain?.body;
+	return same ? "same" : (plain ?? "waiting");
+}
+
+/** The text with its pictures; the ones it has are not read again. */
+async function illustrated(
+	text: { body: string; summary: string; title: string },
+	releases: readonly Release[],
+	row: Row,
+	{ pictures: fetch, signal }: DayOptions
+) {
+	const known = new Map<string, StoredMedia>(
+		(row?.media ?? []).map(({ originalUrl, sha256, url }) => [
+			originalUrl,
+			{ sha256, url },
+		])
+	);
+	const pictures = await storePictures(
+		picturesFor(picturesIn(releases), text),
+		{
+			fetch,
+			known,
+			signal,
+		}
+	);
+	const [first] = pictures;
+	return {
+		body: {
+			format: UPDATE_BODY_FORMAT,
+			text: withPictures(text.body, pictures),
+		},
+		...(first ? { cover: { alt: first.alt, url: first.url } } : {}),
+		media: pictures.map(({ originalUrl, sha256, url }) => ({
+			kind: "image" as const,
+			originalUrl,
+			sha256,
+			url,
+		})),
+	};
 }
 
 /** Write the entry of one day (`2026-12-24`, UTC) from its releases, newest first. */
 export async function writeDay(
 	day: string,
 	releases: readonly Release[],
-	{ ai = null, now = new Date(), signal }: DayOptions = {}
+	{ ai = null, now = new Date(), pictures, signal }: DayOptions = {}
 ): Promise<DayResult> {
 	const row = await rowOf(day);
 	if (row?.staffEditedAt) {
@@ -278,18 +339,29 @@ export async function writeDay(
 	const [newest] = releases;
 	const text = await textFor(day, releases, row, { ai, now, signal });
 	const link = notesLink(releases);
-	if (
-		!newest ||
-		text === "kept" ||
-		text === "waiting" ||
-		(text === "same" && row?.link === link)
-	) {
-		return text === "kept" || text === "same" ? text : "waiting";
+	if (!newest || text === "kept" || text === "waiting") {
+		return text === "kept" ? text : "waiting";
+	}
+	const name = `Update of ${dayName(day)}`;
+	const written = text === "same" ? null : text;
+	const shown = await illustrated(
+		{
+			body: written?.body ?? withoutPictures(row?.body?.text ?? ""),
+			summary: written?.summary ?? row?.summary ?? "",
+			title: written?.title ?? row?.title ?? name,
+		},
+		releases,
+		row,
+		{ pictures, signal }
+	);
+	if (!written && row?.link === link && row.body?.text === shown.body.text) {
+		return "same";
 	}
 	const change = {
+		...shown,
 		link,
 		source: { id: day, kind: "github" as const, url: link },
-		...(text === "same" ? {} : fieldsOf(text, releases)),
+		...(written ? fieldsOf(written, releases) : {}),
 	};
 	if (row) {
 		// Guarded: an edit by staff in this moment stays.
@@ -305,7 +377,6 @@ export async function writeDay(
 		);
 		return modifiedCount > 0 ? "updated" : "staff";
 	}
-	const name = `Update of ${dayName(day)}`;
 	// The date stays as the day goes on, so it is new to a player once.
 	const date = newest.at;
 	await UpdateEntryModel.create({
@@ -351,25 +422,41 @@ async function daysToWrite(now: Date, hasAi: boolean): Promise<string[]> {
  */
 export async function syncGithubReleases({
 	ai = serverAi(),
+	live,
 	now = new Date(),
+	pictures,
 	...options
-}: ReleaseReadOptions & { ai?: AskAi | null; now?: Date } = {}): Promise<
-	{ days: Record<string, DayResult> } | { reason: string }
-> {
+}: ReleaseReadOptions &
+	Pick<DayOptions, "ai" | "now" | "pictures"> & {
+		/** What players have; read from the site and the servers by default. */
+		live?: LiveNow;
+	} = {}): Promise<{ days: Record<string, DayResult> } | { reason: string }> {
 	const days = await daysToWrite(now, ai !== null);
-	const releases = await readReleases(
-		new Date(`${days.at(-1)}T00:00:00Z`),
+	const published = await readReleases(
+		await readFrom(new Date(`${days.at(-1)}T00:00:00Z`)),
 		options
 	);
-	if (typeof releases === "string") {
-		return { reason: releases };
+	if (typeof published === "string") {
+		return { reason: published };
+	}
+	let releases: Release[];
+	try {
+		releases = await liveReleases(
+			published,
+			live ?? (await liveNow(options)),
+			now
+		);
+	} catch (error) {
+		return {
+			reason: `Not known what is live: ${error instanceof Error ? error.message : String(error)}`,
+		};
 	}
 	const result: Record<string, DayResult> = {};
 	const write = async (day: string) => {
 		result[day] = await writeDay(
 			day,
 			releases.filter((release) => dayOf(release.at) === day),
-			{ ai, now, signal: options.signal }
+			{ ai, now, pictures, signal: options.signal }
 		);
 	};
 	for (let i = 0; i < days.length; i += AT_ONCE) {

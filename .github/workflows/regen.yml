@@ -2,8 +2,8 @@ name: Regenerate
 
 # Manual helper (#966): rewrites the generated files CI compares against
 # (apps/fumadocs/openapi.json, the game references from docs:gen, the game
-# API docs from game:gen-docs, the plugin includes from game:gen-sp, the app's
-# license notices) and applies Biome's safe fixes, then uploads
+# API docs from game:gen-docs, the plugin includes from game:gen-sp, the robots'
+# weapons from game:robot-weapons, the app's license notices) and applies Biome's safe fixes, then uploads
 # the change as `regen.patch`. It never pushes: download the patch, read it,
 # commit it. GitHub-hosted, read-only token, no secrets.
 #   gh workflow run regen.yml --ref main
@@ -110,6 +110,9 @@ jobs:
       - name: Plugin includes (include/titan, from the game contract)
         if: ${{ !cancelled() }}
         run: bun run game:gen-sp
+      - name: Weapons of the mission robots (from the popfiles)
+        if: ${{ !cancelled() }}
+        run: bun run game:robot-weapons
       - name: App license notices (what the Android bundle contains)
         if: ${{ !cancelled() }}
         run: |

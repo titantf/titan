@@ -16,7 +16,9 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 
-const { mongoose, UpdateEntryModel } = await import("@hype/db");
+const { mongoose, UpdateEntryModel, UpdateReleaseModel } = await import(
+	"@hype/db"
+);
 const { readReleases, syncGithubReleases } = await import("./github-releases");
 const { activeNews } = await import("./in-game");
 const { listUpdates } = await import("./queries");
@@ -47,13 +49,18 @@ const answer =
 	(rows: unknown, status = 200) =>
 	() =>
 		Promise.resolve(Response.json(rows, { status }));
+/** Players have every release (./live-releases.test.ts has the others). */
+const live = { servers: "9.0.0.0", siteHas: () => Promise.resolve(true) };
 const sync = (rows: unknown, status = 200) =>
-	syncGithubReleases({ fetch: answer(rows, status), now: NOW });
+	syncGithubReleases({ fetch: answer(rows, status), live, now: NOW });
 const entries = () => UpdateEntryModel.find({}).lean();
 
 beforeAll(async () => {
 	await mongoose.connect(SERVER_TEST_DB_URL);
-	await resetTestDatabase(mongoose.connection, [UpdateEntryModel]);
+	await resetTestDatabase(mongoose.connection, [
+		UpdateEntryModel,
+		UpdateReleaseModel,
+	]);
 }, 120_000);
 
 afterAll(async () => {
@@ -63,6 +70,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
 	await UpdateEntryModel.collection.deleteMany({});
+	await UpdateReleaseModel.collection.deleteMany({});
 });
 
 describe("GitHub releases", () => {
@@ -79,7 +87,7 @@ describe("GitHub releases", () => {
 		expect(entry?.title).toStartWith("Update of ");
 		expect(entry?.body?.text).toContain("Shop: gift cards for your friends");
 		// Told already, so the game chat stays quiet; no Discord post either.
-		expect(entry?.game?.toldAt).toEqual(new Date(`${TODAY}T09:00:00Z`));
+		expect(entry?.game?.toldAt).toEqual(NOW);
 		expect(entry?.shows?.discord).toBeFalsy();
 		expect(entry?.discordAt).toBeUndefined();
 		// From the game it opens the plain page, not the notes on GitHub.
@@ -191,7 +199,7 @@ function writer(change: Record<string, unknown> = {}) {
 const down = () => Promise.reject(new Error("the AI answered 503"));
 type Ai = ReturnType<typeof writer>["ai"];
 const syncWith = (ai: Ai, rows: Row[], now = NOW) =>
-	syncGithubReleases({ ai, fetch: answer(rows), now });
+	syncGithubReleases({ ai, fetch: answer(rows), live, now });
 
 describe("GitHub releases written by an AI", () => {
 	test("a day gets its title, summary and groups; a second run changes nothing", async () => {
@@ -269,6 +277,7 @@ describe("GitHub releases written by an AI", () => {
 			await syncGithubReleases({
 				ai: stopped,
 				fetch: answer(today),
+				live,
 				now: NOW,
 				signal: stop.signal,
 			})

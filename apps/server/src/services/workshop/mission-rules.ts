@@ -1,5 +1,6 @@
 // Pure rules for missions in the Workshop (titantf/titan#1531): the list
 // filters, the line on the card and what an edit may change.
+import { mapName } from "@hype/contracts/map-names";
 import {
 	MISSION_TIER_LABELS,
 	MISSION_TIERS,
@@ -81,7 +82,7 @@ export const missionSubtitle = ({
 	tier,
 	waveCount,
 }: Pick<StoredWorkshopMission, "map" | "tier" | "waveCount">): string =>
-	`${map}, ${waveCount} ${waveCount === 1 ? "wave" : "waves"}, ${tierLabel(tier)}`;
+	`${mapName(map)}, ${waveCount} ${waveCount === 1 ? "wave" : "waves"}, ${tierLabel(tier)}`;
 
 /**
  * The fields an edit of a mission, or of an accepted submission, writes: its

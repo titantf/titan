@@ -193,6 +193,43 @@ async function toMatches(
 	);
 }
 
+/**
+ * Filter for replies in threads this search may show. It is part of the query,
+ * so replies elsewhere cannot use up SEARCH_CANDIDATES (#4475).
+ */
+async function inShownThreads(
+	category: CategoryDoc | null | undefined,
+	blocked: ObjectId[]
+): Promise<Record<string, unknown>> {
+	const idsOf = async (filter: Record<string, unknown>) =>
+		(
+			await ForumThreadModel.find(filter, { _id: 1 })
+				.maxTimeMS(SEARCH_TIME_MS)
+				.lean<{ _id: ObjectId }[]>()
+		).map((t) => t._id);
+	if (category) {
+		return {
+			threadId: {
+				$in: await idsOf({
+					deleted: FORUM_DELETED.none,
+					tagIds: category._id,
+					...notByBlocked("authorId", blocked),
+				}),
+			},
+		};
+	}
+	const removed = { deleted: { $gt: FORUM_DELETED.none } };
+	return {
+		threadId: {
+			$nin: await idsOf(
+				blocked.length > 0
+					? { $or: [removed, { authorId: { $in: blocked } }] }
+					: removed
+			),
+		},
+	};
+}
+
 /** The replies the thread page shows: not those under a hidden comment. */
 async function shownReplies(
 	replies: CommentDoc[],
@@ -280,6 +317,7 @@ export async function searchForum(
 	};
 
 	const hits = await withSearchSlot(async () => {
+		const inShown = await inShownThreads(query.category, blocked);
 		const [threads, replies] = await Promise.all([
 			ForumThreadModel.find(
 				{
@@ -298,6 +336,7 @@ export async function searchForum(
 				{
 					$text: text,
 					deleted: FORUM_DELETED.none,
+					...inShown,
 					...notBlocked,
 					...dates,
 				},

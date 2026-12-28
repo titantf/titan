@@ -40,6 +40,19 @@ export function waitingRewards(
 	];
 }
 
+/** A collected reward opened again since this state was read. */
+export function resetPassed(
+	{ tasks, weeklyResetsAt }: Pick<DailiesState, "tasks" | "weeklyResetsAt">,
+	now: number
+): boolean {
+	const passed = (at: string | null | undefined) =>
+		Boolean(at) && Date.parse(at ?? "") <= now;
+	return (
+		passed(weeklyResetsAt) ||
+		tasks.some((t) => !t.available && passed(t.resetsAt))
+	);
+}
+
 /** What the claims paid, in one line. */
 export function claimedWords(gems: number, items: readonly string[]): string {
 	const paid = gems > 0 ? [countLabel(gems, "gem"), ...items] : items;

@@ -1,0 +1,69 @@
+/*
+ * A page change shows at once (#4584). `data-navigating` on <html> is "run"
+ * while the next page loads and "done" while the line fills up and fades;
+ * `data-nav-pending` is on what was tapped (lib/navigation-watch.ts).
+ */
+
+/* The line at the bottom edge of the phone bar: in view wherever the page is
+   scrolled to. */
+.nav-progress {
+	position: absolute;
+	right: 1.75rem;
+	bottom: 2px;
+	left: 1.75rem;
+	height: 3px;
+	overflow: hidden;
+	pointer-events: none;
+	background: color-mix(in oklab, var(--foreground) 16%, transparent);
+	border-radius: 9999px;
+	opacity: 0;
+}
+.nav-progress::after {
+	display: block;
+	width: 100%;
+	height: 100%;
+	content: "";
+	background: var(--brand-text);
+	border-radius: inherit;
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+/* Fast at first, then slower and slower: how long a page takes is not known.
+   Without motion the line is there at once and stands still. */
+[data-navigating] .nav-progress {
+	opacity: 1;
+}
+[data-navigating="run"] .nav-progress::after {
+	transform: scaleX(0.9);
+	transition: transform 8s cubic-bezier(0.05, 0.6, 0.1, 1);
+}
+[data-navigating="done"] .nav-progress {
+	opacity: 0;
+	transition: opacity 200ms linear 150ms;
+}
+[data-navigating="done"] .nav-progress::after {
+	transform: scaleX(1);
+	transition: transform 150ms ease-out;
+}
+
+/* The quiet look's bar is a plain strip: the line lies on its top border. */
+[data-quiet] [data-quiet-bar] .nav-progress {
+	top: -1px;
+	right: 0;
+	bottom: auto;
+	left: 0;
+	border-radius: 0;
+}
+
+@layer components {
+	/* A finger covers no hover: a pressed link dims, and stays so until its
+	   page is there. The slots of the phone bar light up instead. */
+	@media (pointer: coarse) {
+		:where(a[href]:active, a[data-nav-pending]):where(
+			:not([data-quiet-bar] *)
+		) {
+			opacity: 0.6;
+		}
+	}
+}

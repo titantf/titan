@@ -157,6 +157,17 @@ describe("Memes vs Machines missions (#962)", () => {
 				content.filter((row) => row.path === path).map((row) => row.map)
 			).toEqual(["mvm_ma_ep10_3_v4"]);
 		}
+		// #4696: files a map itself names and lacks are marked for the plugin, models with all their parts.
+		expect(install).toContain('($4 ~ /-mvm-map-files$/ ? "map\\t" : "") $5');
+		expect(plugin).toContain('StrContains(line[tab], "\\tmap\\t") == 0');
+		const own = content.filter((row) => row.source.endsWith("-mvm-map-files"));
+		const paths = new Set(own.map((row) => row.path));
+		expect(own.length).toBeGreaterThan(0);
+		for (const { path } of own.filter((row) => row.path.endsWith(".mdl"))) {
+			for (const part of [".vvd", ".dx90.vtx", ".phy"]) {
+				expect(paths.has(path.replace(".mdl", part))).toBe(true);
+			}
+		}
 		// #2406: episode 10b's ambient sounds, the same file the servers get from custom/mvm/scripts.
 		const ambience = "scripts/soundscapes_mvm_ma_ep10b_3_v3.txt";
 		expect(

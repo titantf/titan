@@ -8,7 +8,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 
 import { deathrunHref } from "./deathrun-records";
 import { missionTime } from "./mission-times";
-import { PlayerCell, SteamName } from "./player-cell";
+import { PlayerCell, SteamName, YouPill } from "./player-cell";
 import { RunMarks } from "./run-marks";
 
 const SECOND = 1000;
@@ -70,15 +70,17 @@ function Row({
 				{showPlayer ? (
 					<div className="flex min-w-0 items-center gap-2">
 						{player ? (
-							<PlayerCell player={player} showLevel={false} />
+							<PlayerCell
+								beside={me === steamId ? <YouPill /> : null}
+								player={player}
+								showLevel={false}
+							/>
 						) : (
-							<SteamName name={steamId} steamId={steamId} />
+							<>
+								<SteamName name={steamId} steamId={steamId} />
+								{me === steamId ? <YouPill /> : null}
+							</>
 						)}
-						{me === steamId ? (
-							<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
-								You
-							</span>
-						) : null}
 					</div>
 				) : null}
 				<p className="text-muted-foreground text-xs">

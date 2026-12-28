@@ -131,6 +131,7 @@ void NYShow_Count(int left)
 	{
 		return;
 	}
+	Volley_BeginRound();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Volley_Watches(client))
@@ -142,6 +143,7 @@ void NYShow_Count(int left)
 			Near_Aim(client, client);
 		}
 	}
+	Volley_EndRound();
 }
 
 /** The show for the midnight at unix time `at`, from wherever in it the clock stands; a `preview` is one of an admin's. */

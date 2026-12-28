@@ -3,19 +3,21 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use super::manifest::{join_safe, LocalFile, PackTarget, STATE_FILE};
 use super::{
-    download, emit, fetch_manifest, mods, pictures, read_local, until_cancelled, PackPaths, Phase, ProgressEvent,
-    VerifyReport,
+    damage, download, emit, fetch_manifest, mods, pictures, read_local, until_cancelled, PackPaths, Phase,
+    ProgressEvent, VerifyReport,
 };
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-pub async fn run_verify(
-    app: &AppHandle,
+/// Checks the version that is installed: against titan.tf's list while that is
+/// the same version, else against what the install recorded.
+pub async fn run_verify<R: Runtime>(
+    app: &AppHandle<R>,
     state: &AppState,
     key: &str,
     cancel: &CancellationToken,
@@ -47,16 +49,14 @@ pub async fn run_verify(
     if !target.is_dir() {
         return Err(AppError::NotFound(format!("pack {key} is not installed")));
     }
-    let files: Vec<LocalFile> = match manifest {
+    let recorded = read_local(&target).await;
+    // What a newer version adds or changes is not damage.
+    let behind = |new: &str| recorded.as_ref().is_some_and(|local| local.key == key && local.tree_hash != new);
+    let files: Vec<LocalFile> = match manifest.filter(|manifest| !behind(&manifest.summary.tree_hash)) {
         Some(manifest) => manifest.files.into_iter().map(LocalFile::from).collect(),
         // A mod is checked against what its verified archive held, a pack
         // without titan.tf against what its install recorded.
-        None => {
-            read_local(&target)
-                .await
-                .ok_or_else(|| AppError::NotFound(format!("pack {key} is not installed")))?
-                .files
-        }
+        None => recorded.ok_or_else(|| AppError::NotFound(format!("pack {key} is not installed")))?.files,
     };
     let mut report = VerifyReport {
         key: key.to_owned(),
@@ -80,6 +80,7 @@ pub async fn run_verify(
         };
         match download::hash_file(path, cancel).await {
             Ok((sha, size)) if sha == file.sha256 && size == file.size => {}
+            Ok(_) if damage::rewritten(&file.path) => {}
             Ok(_) => report.corrupted.push(file.path.clone()),
             Err(AppError::Cancelled) => return Err(AppError::Cancelled),
             Err(_) => report.missing.push(file.path.clone()),

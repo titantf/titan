@@ -5,8 +5,10 @@ import { CHECKOUT_STATES } from "@hype/contracts/commerce";
 
 import {
 	CHECKOUT_TEXT,
+	checkoutDescription,
 	checkoutName,
 	checkoutPath,
+	giftCardStatus,
 	paymentStatus,
 } from "./checkout-text";
 
@@ -19,6 +21,20 @@ describe("checkout text", () => {
 		expect(CHECKOUT_TEXT.unknown.title).not.toContain("received");
 	});
 
+	test("a gift card for a friend is not called on your account", () => {
+		const mine = CHECKOUT_TEXT.delivered.description;
+		expect(checkoutDescription("delivered")).toBe(mine);
+		expect(
+			checkoutDescription("delivered", { name: "Ann", sent: true })
+		).toContain("to Ann");
+		expect(
+			checkoutDescription("delivered", { name: "", sent: false })
+		).toContain("to your friend, so the code is yours");
+		expect(checkoutDescription("refunded", { name: "Ann", sent: true })).toBe(
+			CHECKOUT_TEXT.refunded.description
+		);
+	});
+
 	test("the link of a checkout carries its id, escaped", () => {
 		expect(checkoutPath("co_1&x=2") as string).toBe(
 			"/success?checkout_id=co_1%26x%3D2"
@@ -29,6 +45,14 @@ describe("checkout text", () => {
 		expect(checkoutName("titan-plus")).toBe("Titan+");
 		expect(checkoutName("something-new")).toBe("Card payment");
 	});
+});
+
+test("a refunded gift card is not called redeemed", () => {
+	const label = (redeemed: boolean, refunded?: boolean) =>
+		giftCardStatus({ redeemed, refunded }).label;
+	expect(label(true, true)).toBe("Refunded");
+	expect(label(true, false)).toBe("Redeemed");
+	expect(label(false)).toBe("Unused");
 });
 
 describe("paymentStatus", () => {

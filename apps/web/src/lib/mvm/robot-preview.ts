@@ -3,10 +3,9 @@
 // stock ones included. Only for showing: nothing here is written to the .pop.
 
 import type { BalanceAttribute } from "@hype/contracts/balance/lists";
+import { statLines } from "@hype/contracts/balance/stat-words";
 import type { ItemStat } from "@hype/contracts/item-details";
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
-
-import { statLines } from "@/lib/balance/stat-words";
 
 import { isLook } from "./cosmetics";
 import { isKey, type KvNode } from "./keyvalues";

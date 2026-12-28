@@ -1,3 +1,5 @@
+import { HeartText } from "@/components/social/heart-text";
+
 /**
  * The picture of a Chat Bubble item is the bubble itself: TF2's own callout
  * (a red rounded box with a cream edge, the phrase in white, a dark pointer
@@ -82,7 +84,7 @@ export function BubbleArt({ phrase }: { phrase: string }) {
 						key={`${index}-${line}`}
 						x="64"
 					>
-						{line}
+						<HeartText as="tspan">{line}</HeartText>
 					</tspan>
 				))}
 			</text>

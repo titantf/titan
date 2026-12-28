@@ -199,7 +199,8 @@ async function tournamentView(
 	return {
 		currentRound,
 		description: doc.description,
-		endsAt: endsAt.toISOString(),
+		// It ends early when one player is left (#4451).
+		endsAt: (doc.endedAt ?? endsAt).toISOString(),
 		id: String(doc._id),
 		leaders,
 		me,

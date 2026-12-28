@@ -80,6 +80,10 @@ static int Balloon_EnemyTeam(int client)
 /** Refusals before the consume: the Bounty Balloon is not spent. */
 bool Balloon_CheckUsable(int client)
 {
+	if (Cons_RefusePayless(client, "Bounty Balloon"))
+	{
+		return false;
+	}
 	int left = Cons_CooldownLeft(s_iBalloonAt, g_cvBalloonCooldown);
 	int team = Balloon_EnemyTeam(client);
 	if (s_iBalloonCarrier != 0)

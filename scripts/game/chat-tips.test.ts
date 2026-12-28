@@ -21,6 +21,7 @@ const MVM_TAG_RE = /\{\{(?:MVM|NORM|MA)\}\}/u;
 const REFINED_RE = /refined metal/iu;
 /** The tips about the short team contracts, which titan_sidequests_blocked keeps out of some modes. */
 const SHORT_CONTRACT_RE = /are Team Contracts|Team contracts ask/u;
+const NOT_MINI_RE = /\{\{(?:not:MINI|REG)\}\}/u;
 const CMD_TAG_RE = /\{\{cmd:(?<name>[^}]*)\}\}/gu;
 /** A command in a tip: `/name`, `/name (argument)`, or `name` typed in the console. */
 const COMMAND_RE = /`\/?(?<name>[a-z]\w*)[^`]*`/gu;
@@ -168,12 +169,15 @@ describe("chat tips", () => {
 		expect(long).toEqual([]);
 	});
 
-	test("Dodgeball and Deathrun get no tip about what does not come there", () => {
+	test("Dodgeball, Deathrun and minigames get no tip about what does not come there", () => {
 		const short = tips.filter((tip) => SHORT_CONTRACT_RE.test(tip));
 		expect(short).toHaveLength(2);
 		for (const tip of short) {
 			expect(tip).toContain("{{not:TFDB}}");
 			expect(tip).toContain("{{not:DR}}");
+			// {{REG}} is every server but MvM and the minigame ones.
+			expect(tip).toMatch(NOT_MINI_RE);
+			expect(tip).not.toContain("{{MINI}}");
 		}
 		const oddities = tips.filter((tip) => tip.includes("oddities come up"));
 		expect(oddities).toHaveLength(1);

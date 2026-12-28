@@ -1,4 +1,4 @@
-// Jump maps: jse_teleport registers !goto (everybody) and !send (staff), names Titan has too.
+// Jump maps: jse_teleport registers !goto (everybody), !send and !bring (staff), names Titan has too.
 // SourceMod runs every plugin's command and tells a player without access that it is for
 // admins, so a listener answers first. Static checks of the source. `bun run game:test`.
 import { expect, test } from "bun:test";
@@ -30,6 +30,18 @@ test("!goto on a Jump map is jse_teleport's, for staff with a name it is Titan's
 		'CheckCommandAccess(client, "sm_goto", ADMFLAG_GENERIC, true)'
 	);
 	expect(body.trimEnd().endsWith("return Plugin_Stop;")).toBe(true);
+});
+
+test("!bring without a name leaves the answer to jse_teleport's player menu", () => {
+	const src = plugin("titan-admin/commands.sp");
+	expect(fn(src, "static bool AdminCommands_JumpTeleportRuns(")).toContain(
+		"FindPluginByFile(JUMP_TELEPORT_PLUGIN)"
+	);
+	const body = fn(src, "public Action Admin_Bring(");
+	const check = body.indexOf("AdminCommands_JumpTeleportRuns()");
+	expect(check).toBeGreaterThan(-1);
+	expect(check).toBeLessThan(body.indexOf("Usage: !bring"));
+	expect(body.slice(0, check)).toContain("args == 0");
 });
 
 test("!send opens the gifts without the refusal of jse_teleport's staff command", () => {

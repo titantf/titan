@@ -9,6 +9,7 @@
 // really shown.
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { HeartText } from "@/components/social/heart-text";
 import { optionalPart } from "@/lib/optional-part";
 
 import { BubbleArt } from "./bubble-art";
@@ -58,7 +59,9 @@ export function EffectPreview({
 		case "Hud Title":
 			scene = (
 				<Hud>
-					<p style={{ color }}>{text}</p>
+					<p style={{ color }}>
+						<HeartText>{text}</HeartText>
+					</p>
 					<p style={{ color: CHAT_WHITE }}>{name}</p>
 				</Hud>
 			);
@@ -68,7 +71,9 @@ export function EffectPreview({
 			scene = (
 				<Hud>
 					<p style={{ color }}>{name}</p>
-					<p style={{ color }}>"{text}"</p>
+					<p style={{ color }}>
+						"<HeartText>{text}</HeartText>"
+					</p>
 				</Hud>
 			);
 			break;
@@ -77,7 +82,7 @@ export function EffectPreview({
 				<GravestoneCallout
 					effect={unusual ? <UnusualBackdrop effectId={unusual} /> : null}
 					name={name}
-					text={text}
+					text={<HeartText>{text}</HeartText>}
 				/>
 			);
 			break;

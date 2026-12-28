@@ -42,3 +42,17 @@ bool Db_SenderLeft(bool attackerInGame, int deflections)
 {
 	return !attackerInGame && deflections > 0;
 }
+
+/**
+ * The HUD line after a rated kill, with what the rating really changed by: "+24 (1624 SR)", "-8 (1592 SR)".
+ * A rating at its end (0 or the maximum) doesn't move: "0 SR".
+ */
+void Db_SrLine(char[] out, int maxlen, int before, int after)
+{
+	if (before == after)
+	{
+		Format(out, maxlen, "%d SR", after);
+		return;
+	}
+	Format(out, maxlen, "%s%d (%d SR)", after > before ? "+" : "", after - before, after);
+}

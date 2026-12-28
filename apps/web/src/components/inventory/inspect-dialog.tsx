@@ -75,7 +75,6 @@ import { useActionError, useInvalidateWithout } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { InspectPending } from "./inspect-pending";
 import { InspectPicture } from "./inspect-picture";
-import { type ActionKind, runAction } from "./item-action";
 import { ItemFullName } from "./item-full-name";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
@@ -90,6 +89,7 @@ import { CraftPanels } from "./upgrade-panel";
 import { useCloseShown } from "./use-close-shown";
 import { useFavourite } from "./use-favourite";
 import { useInspect } from "./use-inspect";
+import { useItemAction } from "./use-item-action";
 import { useKindOpening } from "./use-kind-opening";
 import { ITEM_TITLE, type PresentControls, usePresent } from "./use-present";
 
@@ -378,8 +378,7 @@ function ActionBar({
 	const favourite = useFavourite();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
-		mutationFn: (kind: ActionKind) =>
-			runAction(kind, item, t, actions.sellPrice),
+		mutationFn: useItemAction(item, actions.sellPrice),
 		onError: useActionError(),
 		onSuccess: ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;

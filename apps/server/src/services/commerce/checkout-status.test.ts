@@ -6,6 +6,7 @@ import {
 	ExchangeOrderModel,
 	mongoose,
 	PaymentOrderModel,
+	ProfileModel,
 	StockModel,
 } from "@hype/db";
 
@@ -88,6 +89,41 @@ describe("checkoutStatus", () => {
 			{ $set: { status: "refunded" } }
 		);
 		expect((await checkoutStatus(String(u), id)).state).toBe("refunded");
+	});
+
+	test("a gift card for a friend says whether the friend got it", async () => {
+		const u = await makeUser();
+		const buy = async (recipientId: Oid) => {
+			const id = await checkoutFor(u, { recipientId, slug: "giftcard" });
+			expect(await checkoutStatus(String(u), id)).toEqual({
+				slug: "giftcard",
+				state: "waiting",
+			});
+			return id;
+		};
+		const pay = (checkoutId: string) =>
+			handleOrderPaid(
+				polarOrder(u, { checkoutId, netAmount: 500, productId: "prod_gc" }),
+				IDS
+			);
+		const friend = await makeUser({}, { name: "Ann" });
+		const sent = await buy(friend);
+		await pay(sent);
+		expect(await checkoutStatus(String(u), sent)).toEqual({
+			friend: { name: "Ann", sent: true },
+			slug: "giftcard",
+			state: "delivered",
+		});
+
+		// Their account is gone when the payment comes in: the buyer has the code.
+		const gone = await makeUser();
+		const kept = await buy(gone);
+		await ProfileModel.deleteOne({ userId: gone });
+		await pay(kept);
+		expect((await checkoutStatus(String(u), kept)).friend).toEqual({
+			name: "",
+			sent: false,
+		});
 	});
 
 	test("paid TF2 items are paid until staff sent them", async () => {

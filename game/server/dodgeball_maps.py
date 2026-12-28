@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144).
+"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144, #4540).
 
     python3 -I dodgeball_maps.py <plugin.smx> <new file>
 
@@ -13,15 +13,18 @@ without arenas, an error in the log each time. It calls LogMessage with the same
 Deathrun's VS Saxton Hale: "Runners Dead" at the round end counted every death (feigns, runners who
 respawned, Death). Now left = GetAlivePlayersCount(2) and dead = GetTeamClientCount(2) - left. The
 numbers in that check (functions, variables) are those of our one file.
+Freak Fortress's Blitzkrieg (ff2r_danmaku_abilities 1.3.319, upstream's main too): a Medic's revive counted only when the
+medigun healed nobody (`target == -1`), so it never did, and a player came back without end. Now `target != -1`.
 Exit 0: the new file is written. Exit 3: the plugin has the change already. Exit 1: another plugin.
 """
 import struct, sys, zlib
 
 HEAD = "<IHBIIBII"  # magic, version, compression, size on disk, size, sections, names, start of the packed part
 MAGIC = 0x53504646
-PUSH_C, PUSH2_C, PUSH_ADR, SYSREQ_N, ZERO_ALT, EQ, ADD_C = 39, 138, 133, 135, 90, 95, 87
+PUSH_C, PUSH2_C, PUSH_ADR, SYSREQ_N, ZERO_ALT, EQ, NEQ, ADD_C = 39, 138, 133, 135, 90, 95, 96, 87
 BREAK, LOAD_BOTH, SUB_ALT, MOVE_ALT, ZERO_PRI, JSLESS, ZERO_S, JUMP = 137, 154, 80, 34, 89, 61, 92, 51
 STOR_S_PRI, CALL, LOAD_S_ALT, SUB, STOR_PRI, PUSH5_C = 17, 49, 4, 79, 15, 150
+LOAD_S_PRI, CONST_ALT, JZER = 3, 12, 53
 
 DEATHS, PLAYERS, LEFT = 7460, 7464, -640  # VS Saxton Hale's totalDeaths, totalPlayers and runnersLeft
 
@@ -35,6 +38,7 @@ CHECKS = (
       BREAK, LOAD_BOTH, DEATHS, PLAYERS, SUB_ALT, STOR_S_PRI, LEFT),
      (ZERO_S, LEFT, PUSH_C, 2, PUSH_C, 1, CALL, 209292, STOR_S_PRI, LEFT,
       PUSH_C, 2, SYSREQ_N, 124, 1, LOAD_S_ALT, LEFT, SUB, STOR_PRI, DEATHS)),
+    (b"m_hHealingTarget\0", 29, (LOAD_S_PRI, None, CONST_ALT, -1, None, JZER), 33, (EQ,), (NEQ,)),
 )
 
 

@@ -27,7 +27,7 @@ import {
 } from "../../social/authors";
 import { cached } from "../../stats/cache";
 import { cleanHostname, serverRegion } from "../format";
-import { isLive } from "../live-state/state";
+import { isLive, pollerActive } from "../live-state/state";
 import { loadLive } from "../live-state/store";
 import type { LiveState } from "../live-state/types";
 import { LISTED_SERVERS } from "../servers-live";
@@ -140,7 +140,7 @@ export async function boostedServers(
 	const boosted = nodes.filter((node) => grouped.has(String(node._id)));
 	const [authors, docs] = await Promise.all([
 		loadAuthors(boosts.map((boost) => boost.userId)),
-		loadLive(boosted.map((node) => node._id)),
+		loadLive(nodes.map((node) => node._id)),
 	]);
 	const servers = boosted.map((node): BoostedServer => {
 		const serverId = String(node._id);
@@ -162,7 +162,13 @@ export async function boostedServers(
 			xpEndsAt: xpEndOf(list, now),
 		};
 	});
-	return { servers: servers.sort(byBoost) };
+	// The rule of the server list (../live.ts).
+	const statusKnown =
+		nodes.length === 0 ||
+		[...docs.values()].some(
+			(doc) => isLive(doc, now) || pollerActive(doc, now)
+		);
+	return { servers: servers.sort(byBoost), statusKnown };
 }
 
 /** `boostedServers`, read once in 5 seconds however many look at the page. */

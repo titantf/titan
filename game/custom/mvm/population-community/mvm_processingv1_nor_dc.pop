@@ -238,6 +238,11 @@ Wave
 //WAVE 3 //Currency 400 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 Wave
 {
+	StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
 	DoneOutput					
 		{
 			Target wave_finished_relay

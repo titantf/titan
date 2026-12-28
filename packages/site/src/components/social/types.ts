@@ -170,10 +170,8 @@ export interface FeedPost extends Partial<PostShares<FeedPost>> {
 
 export interface FeedComment {
 	author: AuthorSummary;
-	/**
-	 * A reply held for the post author's approval (#788): only its writer and
-	 * the author see it, and its id is the held reply's, not a comment's.
-	 */
+	/** Held for the post author's approval (#788): only they and its writer see
+	 * it, and its id is the held reply's, not a comment's. */
 	awaitingApproval?: boolean;
 	/** On an event: written by its host or a co-host (#400). */
 	byHost?: boolean;
@@ -212,8 +210,10 @@ export interface ReplyThread {
 	ancestors: { comment?: FeedComment; id: string }[];
 	comment: FeedComment;
 	following: string[];
+	/** Where the older replies go on; null: they are all here (#4471). */
+	nextCursor: string | null;
 	post: FeedPost;
-	/** Everything below it, at any depth, oldest first; held ones last. */
+	/** The newest below it, at any depth, oldest first; held ones last. */
 	replies: FeedComment[];
 	rules: ReplyRules;
 }

@@ -26,8 +26,8 @@ enum PvpOff
 static const char s_sPvpOffModes[][] =
 {
 	"battle-royale", "boss-fight", "deathrun", "dodgeball", "fortress-royale", "freakfortress", "glass-attack",
-	"gungame", "huntsman-hell", "jailbreak", "jump", "kart-racing", "mge", "minigames", "official-vsh", "prop-hunt",
-	"randomizer", "roleplay", "scp-fortress", "slender-fortress", "slide", "smash-fortress", "stop-that-tank",
+	"gungame", "huntsman-hell", "jailbreak", "jump", "kart-racing", "mge", "minigames", "mw2", "official-vsh",
+	"prop-hunt", "randomizer", "roleplay", "scp-fortress", "slender-fortress", "slide", "smash-fortress", "stop-that-tank",
 	"super-zombie-fortress", "tf2ware", "tfgo", "the-hidden", "the-hunted", "warioware", "zombie-mod"
 };
 

@@ -549,8 +549,8 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	10
-			SpawnCount	10
+			MaxActive	5
+			SpawnCount	5
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
 			Support	1
@@ -614,7 +614,7 @@ population
 			WaitForAllDead	stage1
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	20
+			MaxActive	5
 			SpawnCount	5
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
@@ -744,7 +744,7 @@ population
 			WaitForAllDead	stage2
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	5
+			MaxActive	1
 			SpawnCount	1
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
@@ -1476,7 +1476,7 @@ population
 			WaitForAllDead	stage1
 			TotalCurrency	0
 			TotalCount	20
-			MaxActive	10
+			MaxActive	4
 			SpawnCount	4
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
@@ -1517,7 +1517,7 @@ population
 			WaitForAllDead	stage2
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	10
+			MaxActive	5
 			SpawnCount	5
 			WaitBeforeStarting	5
 			WaitBetweenSpawns	5
@@ -1550,7 +1550,7 @@ population
 			WaitForAllDead	stage2
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	5
+			MaxActive	2
 			SpawnCount	2
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	10
@@ -1720,7 +1720,7 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	5
+			MaxActive	2
 			SpawnCount	2
 			WaitBeforeStarting	70
 			WaitBetweenSpawns	10
@@ -1809,7 +1809,7 @@ population
 			TotalCurrency	50
 			TotalCount	1
 			MaxActive	5
-			SpawnCount	2
+			SpawnCount	1
 			WaitBeforeStarting	2.5
 			WaitBetweenSpawns	10
 			Where	spawnbot
@@ -1840,7 +1840,7 @@ population
 			TotalCurrency	50
 			TotalCount	1
 			MaxActive	5
-			SpawnCount	2
+			SpawnCount	1
 			WaitBeforeStarting	5
 			WaitBetweenSpawns	10
 			Where	spawnbot
@@ -1871,7 +1871,7 @@ population
 			TotalCurrency	50
 			TotalCount	1
 			MaxActive	5
-			SpawnCount	2
+			SpawnCount	1
 			WaitBeforeStarting	7.5
 			WaitBetweenSpawns	10
 			Where	spawnbot
@@ -1902,7 +1902,7 @@ population
 			TotalCurrency	50
 			TotalCount	1
 			MaxActive	5
-			SpawnCount	2
+			SpawnCount	1
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	10
 			Where	spawnbot
@@ -1972,7 +1972,7 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	10
-			MaxActive	10
+			MaxActive	5
 			SpawnCount	5
 			WaitBeforeStarting	50
 			WaitBetweenSpawns	10

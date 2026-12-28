@@ -13,7 +13,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { categoryStats } from "./categories";
+import { categoryStats, listStaffCategories } from "./categories";
 
 beforeAll(async () => {
 	await createDb({ DATABASE_URL: SERVER_TEST_DB_URL, NODE_ENV: "test" });
@@ -52,4 +52,9 @@ test("counts the threads that are there, and their replies", async () => {
 		replies: 0,
 		threads: 0,
 	});
+	// The staff console counts the same threads (#4480).
+	const staffRows = await listStaffCategories();
+	expect(
+		Object.fromEntries(staffRows.map((row) => [row.name, row.threadCount]))
+	).toEqual({ Empty: 0, Guides: 2 });
 });

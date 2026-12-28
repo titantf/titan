@@ -240,7 +240,7 @@ export function DenseList({
 			<BrowserToolbar
 				favorites={favoriteCount}
 				filters={filters}
-				kinds={kindsPresent(online)}
+				kinds={kindsPresent(online, filters.kind)}
 				onChange={change}
 				total={online.length}
 			/>

@@ -34,10 +34,9 @@ import { findNavLink } from "./site-links";
 const deep = (children: readonly NavChild[] = []): NavChild[] =>
 	children.flatMap((child) => [child, ...deep(child.pages)]);
 
-// Pages with a place of their own outside the rail and the account menu:
-// the logo (Home), the search field, the Play button, the bell
-// (Notifications), Dailies and Rebirth (reached from their cards and the
-// command palette).
+// Pages with a place of their own outside the rail and the account menu: the
+// logo (Home), the search field, the Play button, the bell (Notifications),
+// Dailies and Rebirth (reached from their cards and the command palette).
 const OWN_PLACE = new Set([
 	"/",
 	"/search",
@@ -63,6 +62,7 @@ describe("site navigation", () => {
 			"Battle Passes",
 			"Inventory",
 			"Petdex",
+			"Weapondex",
 			"Loadout",
 			"Bank",
 			"Shop",
@@ -145,6 +145,7 @@ describe("site navigation", () => {
 			["/outpost", "Outpost"],
 			["/trading", "Outpost"],
 			["/market", undefined],
+			["/weapons", undefined],
 			["/loadout", undefined],
 		] as const) {
 			expect(sectionAt(path)?.title).toBe(section as string);
@@ -229,8 +230,7 @@ describe("site navigation", () => {
 		const daily = "contracts.daily";
 		expect(NAV_ENTRIES.has(daily)).toBe(false);
 		const updatedAt = "2026-12-23T08:00:00.000Z";
-		// As it came, as a main item with a page under it, and moved inside
-		// Contracts.
+		// As it came, as a main item with a page under it, and inside Contracts.
 		const layouts: (NavLayout | null)[] = [
 			null,
 			{

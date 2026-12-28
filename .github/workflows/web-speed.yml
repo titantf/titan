@@ -4,6 +4,8 @@
 # auto, off or on (#1646). Started by hand (gh workflow run web-speed.yml -f
 # pages="/ https://ma.titan.tf/"), so no speed test runs on anyone's own
 # computer. Reads the public sites only: no secrets.
+# With `-f taps=true` it measures how long a tap on a phone takes to show the
+# next page instead (scripts/ci/web-speed-taps.mjs, #4584).
 name: Web speed
 
 on:
@@ -34,6 +36,11 @@ on:
         description: "CSS to try: each page is measured in turns as it is and with these rules added, on one machine"
         required: false
         default: ""
+      taps:
+        description: "Measure a tap to the next page on a slow phone instead (pages and style are left out)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,9 +59,11 @@ jobs:
         with:
           sparse-checkout: |
             scripts/ci/web-speed.mjs
+            scripts/ci/web-speed-line.mjs
             scripts/ci/web-speed-why.mjs
             scripts/ci/web-speed-net.mjs
             scripts/ci/web-speed-restyle.mjs
+            scripts/ci/web-speed-taps.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:
@@ -62,6 +71,7 @@ jobs:
           SPEED_PAGES: ${{ inputs.pages }}
           SPEED_RUNS: ${{ inputs.runs }}
           SPEED_STYLE: ${{ inputs.style }}
+          SPEED_SCRIPT: ${{ inputs.taps && 'web-speed-taps.mjs' || 'web-speed.mjs' }}
           SPEED_WHY: ${{ inputs.why && '1' || '' }}
           SPEED_WITHOUT: ${{ inputs.without }}
         run: |
@@ -69,4 +79,4 @@ jobs:
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
           cp "$GITHUB_WORKSPACE"/scripts/ci/web-speed*.mjs .
-          HOME=/root node web-speed.mjs
+          HOME=/root node "$SPEED_SCRIPT"

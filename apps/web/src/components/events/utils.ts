@@ -1,6 +1,12 @@
 import { timeAgo } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
-import { zonedFormat, zoneLabel } from "@/lib/zone";
+import {
+	viewerZone,
+	wallToInstant,
+	zonedFormat,
+	zoneLabel,
+	zoneOffset,
+} from "@/lib/zone";
 
 import type { EventItem, RsvpResponse } from "./types";
 
@@ -158,6 +164,12 @@ export function endTime(e: {
 	return e.endAt ? new Date(e.endAt).getTime() : start;
 }
 
+/** Over at `now`: under Past, and no longer in a quarter under Upcoming (#4502). */
+export const isOver = (
+	e: Parameters<typeof endTime>[0],
+	now = Date.now()
+): boolean => endTime(e) < now;
+
 /** "Starts in 2 hours" / "Ends in 10 minutes" / "Ended 3 days ago". */
 export function countdown(
 	e: { allDay: boolean; endAt: string | null; startAt: string },
@@ -212,12 +224,39 @@ export function coverGradient(id: string): string {
 	return `linear-gradient(135deg, oklch(0.5 0.13 ${hue}) 0%, oklch(0.3 0.09 ${hue}) ${40 + (hash % 40)}%, oklch(0.17 0.04 ${hue}) 100%)`;
 }
 
-/** Start of the local day. */
-export const startOfDay = (d: Date) =>
-	new Date(d.getFullYear(), d.getMonth(), d.getDate());
+/** What clocks in `zone` show at `d`, to read with the UTC getters. */
+const clockIn = (d: Date, zone: string) =>
+	new Date(d.getTime() + zoneOffset(d.getTime(), zone) * 60_000);
 
-export const addDays = (d: Date, n: number) =>
-	new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+/** The first moment of a day in `zone`; month and date may run over, as in `Date`. */
+function dayStart(
+	year: number,
+	month: number,
+	date: number,
+	zone: string
+): Date {
+	const midnight = Date.UTC(year, month, date);
+	const at = new Date(wallToInstant(midnight, zone));
+	// Where the clocks skip midnight (Santiago in September), the day starts
+	// when they go on.
+	const early = Math.max(0, midnight - clockIn(at, zone).getTime());
+	return new Date(at.getTime() + early);
+}
+
+/** The start of the day `n` days after the one of `d`, where the viewer is. */
+export function addDays(d: Date, n: number, zone = viewerZone()): Date {
+	const clock = clockIn(d, zone);
+	return dayStart(
+		clock.getUTCFullYear(),
+		clock.getUTCMonth(),
+		clock.getUTCDate() + n,
+		zone
+	);
+}
+
+/** Start of the viewer's day. */
+export const startOfDay = (d: Date, zone = viewerZone()): Date =>
+	addDays(d, 0, zone);
 
 const stripWeekday = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
@@ -226,27 +265,30 @@ const stripWeekday = new Intl.DateTimeFormat("en-US", {
 
 /**
  * The seven days of the week strip, from the day of `now` where the viewer is.
- * `utc` uses the UTC day instead: the server does not know the viewer's time
- * zone, so the first render in the browser has to match the server's page.
+ * The first render in the browser passes "UTC": the server does not know the
+ * viewer's time zone, and that render has to match the server's page.
  */
-export function weekStrip(now: Date, utc = false) {
-	const today = utc
-		? [now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()]
-		: [now.getFullYear(), now.getMonth(), now.getDate()];
-	const [year = 0, month = 0, date = 1] = today;
+export function weekStrip(now: Date, zone = viewerZone()) {
+	const today = clockIn(now, zone);
 	return Array.from({ length: 7 }, (_, i) => {
-		const day = new Date(Date.UTC(year, month, date + i));
+		const day = new Date(
+			Date.UTC(
+				today.getUTCFullYear(),
+				today.getUTCMonth(),
+				today.getUTCDate() + i
+			)
+		);
 		return { day: day.getUTCDate(), weekday: stripWeekday.format(day) };
 	});
 }
 
 /**
- * Event overlaps the local day [day, day+1). All-day events cover their day.
+ * Event overlaps the viewer's day [day, day+1). All-day events cover their day.
  * An event that ends at midnight is not on the day that starts then.
  */
-export function onDay(e: EventItem, day: Date): boolean {
+export function onDay(e: EventItem, day: Date, zone = viewerZone()): boolean {
 	const from = day.getTime();
-	const to = addDays(day, 1).getTime();
+	const to = addDays(day, 1, zone).getTime();
 	const start = new Date(e.startAt).getTime();
 	let end = e.endAt ? new Date(e.endAt).getTime() : start;
 	if (e.allDay) {
@@ -260,8 +302,13 @@ export function onDay(e: EventItem, day: Date): boolean {
  * once, on the first of its days in that week. An event that runs for a month
  * is not on every day again.
  */
-export const listedOn = (e: EventItem, day: Date, from: Date): boolean =>
-	onDay(e, day) &&
+export const listedOn = (
+	e: EventItem,
+	day: Date,
+	from: Date,
+	zone = viewerZone()
+): boolean =>
+	onDay(e, day, zone) &&
 	(day.getTime() <= from.getTime() ||
 		new Date(e.startAt).getTime() >= day.getTime());
 
@@ -277,13 +324,18 @@ export type QuarterId = (typeof QUARTERS)[number]["id"];
  * The running or next quarter of that name: a quarter that is over this year
  * is next year's, so in December "Q1" is the coming January to March.
  */
-export function quarterRange(id: QuarterId, now = new Date()) {
+export function quarterRange(
+	id: QuarterId,
+	now = new Date(),
+	zone = viewerZone()
+) {
 	const q = QUARTERS.find((x) => x.id === id) ?? QUARTERS[0];
-	const over = now >= new Date(now.getFullYear(), q.start + 3, 1);
-	const year = now.getFullYear() + (over ? 1 : 0);
+	const thisYear = clockIn(now, zone).getUTCFullYear();
+	const over = now >= dayStart(thisYear, q.start + 3, 1, zone);
+	const year = thisYear + (over ? 1 : 0);
 	return {
-		from: new Date(year, q.start, 1),
-		to: new Date(year, q.start + 3, 1, 0, 0, -1),
+		from: dayStart(year, q.start, 1, zone),
+		to: new Date(dayStart(year, q.start + 3, 1, zone).getTime() - 1000),
 	};
 }
 

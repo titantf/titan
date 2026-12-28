@@ -14,6 +14,8 @@ FORT = [44, -128, dm.PUSH2_C, 0, 3, dm.PUSH_ADR, -128, dm.PUSH_C, 4, dm.SYSREQ_N
 # MGE: SetFailState("Map not supported. MGEMod disabled.").
 MGE_TEXT = b"Map not supported. MGEMod disabled."
 MGE = [dm.BREAK, dm.PUSH_C, 4, dm.SYSREQ_N, 71, 1, dm.BREAK, dm.PUSH_C, 0, dm.JUMP, 64, 48]
+# Freak Fortress's OnRevivePlayer: GetEntPropEnt(medigun, Prop_Send, "m_hHealingTarget"), then the check of what it healed.
+REVIVE = [dm.PUSH_C, 4, *[dm.BREAK] * 28, dm.LOAD_S_PRI, -12, dm.CONST_ALT, -1, dm.EQ, dm.JZER, 151584, dm.BREAK, 48, 46]
 # VS Saxton Hale: runners left and dead, 151 cells before the text.
 _, _, _, _, HALE_OLD, HALE_NEW = dm.CHECKS[3]
 
@@ -80,6 +82,15 @@ class DodgeballMaps(unittest.TestCase):
         self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(hale(HALE_NEW), text=text))[24:])
         self.assertEqual(self.run_on(new), (3, None))
         self.assertEqual(self.run_on(plugin(hale(HALE_OLD[:7] + (61864,) + HALE_OLD[8:]), text=text)), (1, None))
+
+    def test_a_medics_revive_counts(self):
+        text = b"m_hHealingTarget"
+        code, new = self.run_on(plugin(REVIVE, text=text))
+        self.assertEqual(code, 0)
+        at = REVIVE.index(dm.EQ)
+        self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(REVIVE[:at] + [dm.NEQ] + REVIVE[at + 1:], text=text))[24:])
+        self.assertEqual(self.run_on(new), (3, None))
+        self.assertEqual(self.run_on(plugin(REVIVE[:at - 1] + [0] + REVIVE[at:], text=text)), (1, None))
 
     def test_a_second_time_does_nothing(self):
         _, new = self.run_on(plugin(CHECK))

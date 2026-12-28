@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("bots don't count", Test_Bots);
 	Tests_Run("only rockets count", Test_Rockets);
 	Tests_Run("the sender left", Test_SenderLeft);
+	Tests_Run("the rating line", Test_SrLine);
 	Tests_End();
 }
 
@@ -82,4 +83,19 @@ void Test_SenderLeft()
 	AssertTrue("sent back by somebody who left", Db_SenderLeft(false, 1));
 	AssertFalse("sent back by somebody who is here", Db_SenderLeft(true, 3));
 	AssertFalse("a spawn rocket has no sender", Db_SenderLeft(false, 0));
+}
+
+void Test_SrLine()
+{
+	char line[32];
+	Db_SrLine(line, sizeof(line), 1600, 1624);
+	AssertStrEq("a kill", line, "+24 (1624 SR)");
+	Db_SrLine(line, sizeof(line), 1600, 1592);
+	AssertStrEq("a death", line, "-8 (1592 SR)");
+	Db_SrLine(line, sizeof(line), 5, 0);
+	AssertStrEq("only 5 to lose", line, "-5 (0 SR)");
+	Db_SrLine(line, sizeof(line), 0, 0);
+	AssertStrEq("nothing to lose", line, "0 SR");
+	Db_SrLine(line, sizeof(line), 4990, 5000);
+	AssertStrEq("up to the maximum", line, "+10 (5000 SR)");
 }

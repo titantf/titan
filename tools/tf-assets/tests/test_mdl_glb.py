@@ -14,6 +14,8 @@ from PIL import Image
 import mdl_glb
 import mdl_material
 import mdl_mesh
+import mdl_outline
+import mdl_turn
 
 HEADER = 408
 
@@ -265,6 +267,43 @@ class MdlGlbTest(unittest.TestCase):
             self.assertCountEqual(found, spots)
         with self.assertRaises(ValueError):
             mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(bone="bip_tail"))
+
+    def _primitive(self, look, number=0, centre=False):
+        glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=look, centre=centre)
+        gltf, data = parse(glb)
+        at = gltf["accessors"][gltf["meshes"][0]["primitives"][number]["attributes"]["POSITION"]]
+        start = gltf["bufferViews"][at["bufferView"]]["byteOffset"]
+        return gltf, [list(struct.unpack_from("<3f", data, start + spot * 12)) for spot in range(at["count"])]
+
+    def test_a_look_keeps_what_is_inside_a_box(self):
+        _, spots = self._primitive(mdl_glb.Look(box=(-1, 6, -1, 5, 13, 1)))
+        self.assertCountEqual(spots, [[2, 6, 0], [0, 12, 0], [0, 6, 0]])
+
+    def test_a_turned_model_keeps_its_middle_on_the_origin(self):
+        gltf, _ = self._primitive(mdl_glb.Look(turn=(-90, 0, 0)), centre=True)
+        root, half = gltf["nodes"][0], 0.5**0.5
+        for found, right in zip(root["rotation"], (-half, 0, 0, half)):
+            self.assertAlmostEqual(found, right)
+        for found, right in zip(root["translation"], (-2, 0, 6)):  # its middle is at 2, 6, 0
+            self.assertAlmostEqual(found, right * 0.0254)
+
+    def test_a_turn_goes_around_z_first(self):
+        # A quarter around z takes x to y; one around x then takes y to z.
+        spot = mdl_turn.rotated(mdl_turn.turned((90, 0, 90)), (1, 0, 0))
+        for found, right in zip(spot, (0, 0, 1)):
+            self.assertAlmostEqual(found, right)
+
+    def test_an_outline_is_a_glowing_shell_inside_out(self):
+        look = mdl_glb.Look(outline=("#ff0000", 0.5))
+        gltf, spots = self._primitive(look, 1)
+        self.assertCountEqual(spots, [[0, 0, 0.5], [4, 0, 0.5], [0, 12, 0.5]])
+        body, shell = gltf["materials"]
+        self.assertTrue(body["doubleSided"])
+        self.assertNotIn("doubleSided", shell)
+        self.assertEqual((shell["name"], shell["emissiveFactor"]), ("outline", [1, 0, 0]))
+        self.assertEqual(gltf["extras"]["skins"], [[0, 1], [0, 1]])
+        model = mdl_mesh.Part(0, [], [], [], [], [], [0, 1, 2])
+        self.assertEqual(mdl_outline._shell(model, {}, 1, 0.5).indices, [0, 2, 1])
 
     def test_a_tint_goes_into_the_texture_where_the_mask_is(self):
         image = Image.new("RGBA", (2, 1), (255, 255, 255, 255))

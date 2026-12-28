@@ -18,6 +18,8 @@
 #   - release:content-20261227-mvm-upgrade-lists: the upgrade lists that eight other maps, or missions on them, name
 #     (#3147). The servers have them in tf/custom/titan-mvm-archive.
 #   - content-20261228-skangus-upgrade-lists holds the two lists of Collateral Damage for the FastDL (#4140).
+#   - release:content-20261229-mvm-map-files: models and textures that a map itself names and its map file lacks
+#     (#4696). setup-potato-memes.sh marks them `map` in the list, and map-downloads.sp sends every marked file.
 # A file several maps use is listed once per map. Change a file only under a new name (FastDL never replaces one).
 mvm_4_5_3_15_25_a42	1532dc31463fdf1ed0e7c1e911448450a5d340e3	56752940	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_4_5_3_15_25_a42.bsp
 mvm_coastrock_rc3	5d612485e2e11b47531c38ee27433d66011fbb2a	21983295	potato-tf/BB2Assets@e49f56ce20c4eca8656f9bff0b20d673774f556f	maps/mvm_coastrock_rc3.bsp
@@ -1260,3 +1262,56 @@ mvm_decoyxma	3099f3ad679d274e09dd1c47452d01f0e432b759	27955	release:content-2026
 mvm_mannworksxma	3099f3ad679d274e09dd1c47452d01f0e432b759	27955	release:content-20261227-mvm-upgrade-lists	scripts/mvm_upgrades_p.txt
 mvm_minceraft_a13	68b7a5b05a31e869bcd8f967a501b5d74e25a890	13901	release:content-20261227-mvm-upgrade-lists	scripts/items/mvm_upgrades_minceraft_v5.txt
 mvm_sharp_rc9	523d71aab4a9136dcd4e63d92b74341d0a3687cd	13604	release:content-20261227-mvm-upgrade-lists	scripts/items/mvm_upgrades_gettysburg_final_fix.txt
+mvm_decoyinvasion	6b048e85463f0bf4fc2ba780863e74e3197c387d	100	release:content-20261229-mvm-map-files	materials/glass/glasswindow001a_red.vmt
+mvm_desert_fort	2594a87b0493baaad71f8675d27d15c8ea35cfe8	87	release:content-20261229-mvm-map-files	materials/dev/valuesand40.vmt
+mvm_desert_fort	e1197022c25caad3b48648ad12dbc46d72ff9d84	174968	release:content-20261229-mvm-map-files	materials/dev/valuesand40.vtf
+mvm_highground	37e7172ea1216a86a1221f63298313db9d96e1b9	48	release:content-20261229-mvm-map-files	materials/freak_fortress_2/deidara/black.vmt
+mvm_origins	cc835c8a6ed2cdf72125c2fb1a22f5cd65ee4ca7	111	release:content-20261229-mvm-map-files	materials/maps/mvm_origins_displaced/construction/concrete/concreteblendground003_wvt_patch.vmt
+mvm_overflow_b6	1e654918dd34bfbe6b973e69a10d3126926356b0	209	release:content-20261229-mvm-map-files	materials/construction/tensionnetting.vmt
+mvm_overflow_b6	dad500903b99b8f5f14e91da1a9defc8d114bf70	22080	release:content-20261229-mvm-map-files	materials/construction/tensionnetting.vtf
+mvm_overflow_b6	879bb89458cb32ebe5d16c2bea6c2e4196f3f460	84	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_ground.vmt
+mvm_overflow_b6	cb3040337a26a41d5e02fdfa6b405e341b6b111f	174984	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_ground.vtf
+mvm_overflow_b6	ba202257c53036ff8398605b4d77cc60e2b2be8e	82	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_hook.vmt
+mvm_overflow_b6	b7f5b47dff86925d83cdb050f5415c3f0063ef92	43912	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_hook.vtf
+mvm_overflow_b6	19171d53afb39b4fb1cd63fa7510fde0cfd8d9c9	82	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_mast.vmt
+mvm_overflow_b6	ac9c12183445fc65ff9a0146b3a67e5af2762ee4	174984	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_mast.vtf
+mvm_overflow_b6	def6e9ef6a890763da51a657c7db30b52fce52a2	81	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_top.vmt
+mvm_overflow_b6	a70fcffa0f640226e4a0bbd796547aa4fb9db5a7	699272	release:content-20261229-mvm-map-files	materials/models/props_construction/crane_top.vtf
+mvm_overflow_b6	58fc1fb9f21fbb9ea34ffcf2346f4131ee665a43	232	release:content-20261229-mvm-map-files	materials/models/props_construction/ibeam.vmt
+mvm_overflow_b6	0977f7353517d3c64fb003fb3654c7fecdfe509c	349696	release:content-20261229-mvm-map-files	materials/models/props_construction/ibeam.vtf
+mvm_overflow_b6	edbdc6ddab6e6c880092a51216c3a0825b7dd4cf	517	release:content-20261229-mvm-map-files	materials/models/props_construction/ibeam_skin1.vmt
+mvm_overflow_b6	e95dd8b9c82c1f8a4962d1af7ff0afec302d2a6d	520	release:content-20261229-mvm-map-files	materials/models/props_construction/ibeam_skin2.vmt
+mvm_overflow_b6	162efeffa983c57d98dedb2e7108eb98f06194d3	29966	release:content-20261229-mvm-map-files	models/props_construction/crane_ground.dx90.vtx
+mvm_overflow_b6	38155715385e08080c650d990421f92c922f32b4	1808	release:content-20261229-mvm-map-files	models/props_construction/crane_ground.mdl
+mvm_overflow_b6	b1b255eb6ff83ba12510545d14bc06d63172d5ce	13903	release:content-20261229-mvm-map-files	models/props_construction/crane_ground.phy
+mvm_overflow_b6	ce378efadab7420785fa341745bebb7076470ddf	97472	release:content-20261229-mvm-map-files	models/props_construction/crane_ground.vvd
+mvm_overflow_b6	981662e1f8b4bd6c5169b9e709a492a1da4efa6b	11985	release:content-20261229-mvm-map-files	models/props_construction/crane_hook.dx90.vtx
+mvm_overflow_b6	31c860574d44b2c31317e9e27dc62b7fe5f6b974	1800	release:content-20261229-mvm-map-files	models/props_construction/crane_hook.mdl
+mvm_overflow_b6	1c393fd5eac889030d3b6ec32f2979983b8f1148	12479	release:content-20261229-mvm-map-files	models/props_construction/crane_hook.phy
+mvm_overflow_b6	2a5a42609813a3f14515e20eb6f481019fa3542e	48064	release:content-20261229-mvm-map-files	models/props_construction/crane_hook.vvd
+mvm_overflow_b6	84a7674a87d25b314472f8bfc2658a569b7d994a	30439	release:content-20261229-mvm-map-files	models/props_construction/crane_mast.dx90.vtx
+mvm_overflow_b6	1eef90b177ee940e1080a919c3f330dfe1ce217d	1800	release:content-20261229-mvm-map-files	models/props_construction/crane_mast.mdl
+mvm_overflow_b6	7318642913e2c94319cceab64940a107134cb303	10184	release:content-20261229-mvm-map-files	models/props_construction/crane_mast.phy
+mvm_overflow_b6	49c8b4af38ba58a6a467073bd07d38ee35314f00	70976	release:content-20261229-mvm-map-files	models/props_construction/crane_mast.vvd
+mvm_overflow_b6	c43f0c0c52d984efdf3ff41a2b5fc71ff95ac63a	138619	release:content-20261229-mvm-map-files	models/props_construction/crane_top.dx90.vtx
+mvm_overflow_b6	152988917d01c09e9a27698fd094f71ea41f648a	1800	release:content-20261229-mvm-map-files	models/props_construction/crane_top.mdl
+mvm_overflow_b6	9967099dd1283fee0be325e05973e470ffe61e74	17025	release:content-20261229-mvm-map-files	models/props_construction/crane_top.phy
+mvm_overflow_b6	9dd909ca91093ecb1382f0d09e22cfb855a8e6d0	279680	release:content-20261229-mvm-map-files	models/props_construction/crane_top.vvd
+mvm_overflow_b6	a8840ce71a45a5870e14ee0ce4792a4dcc32f7b6	2037	release:content-20261229-mvm-map-files	models/props_construction/ibeam_128.dx90.vtx
+mvm_overflow_b6	ea85ae5a92fb4031ae920046600c4e9f501a9552	1896	release:content-20261229-mvm-map-files	models/props_construction/ibeam_128.mdl
+mvm_overflow_b6	49b710d895cc4d2320f2415d372368d276d86eb2	1694	release:content-20261229-mvm-map-files	models/props_construction/ibeam_128.phy
+mvm_overflow_b6	e850bcf3f4cd1c74520f02912e247e24f5bb70c7	9280	release:content-20261229-mvm-map-files	models/props_construction/ibeam_128.vvd
+mvm_overflow_b6	062ae4c0c1f156ab96e70ad55d95868bfaf9f67f	2997	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256.dx90.vtx
+mvm_overflow_b6	f9aa9b9859f4349686ef5b22b7780ffb6a3163c8	1896	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256.mdl
+mvm_overflow_b6	f5fd672154035d53c93067647dce2ba932d2d59d	1694	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256.phy
+mvm_overflow_b6	d9f8f8dd458613d26e73c37282851e9bc2192088	13376	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256.vvd
+mvm_overflow_b6	5d63c808f25dc2da6f1e97ad956e07df50081086	2037	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256_l.dx90.vtx
+mvm_overflow_b6	602d7d6e6bff30b212e10169c2994950f51f1595	1896	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256_l.mdl
+mvm_overflow_b6	e78af72c377228f624bcceea837295749c067536	1695	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256_l.phy
+mvm_overflow_b6	aeb23ac1d3988812472f0ad0ad45594cbacef1b0	9280	release:content-20261229-mvm-map-files	models/props_construction/ibeam_256_l.vvd
+mvm_overflow_b6	e27270955f037122b3bdbbf4551c51dbad1f6829	1557	release:content-20261229-mvm-map-files	models/props_construction/ibeam_64.dx90.vtx
+mvm_overflow_b6	9e9a4ede566e3e2609c7891963ac407694b35ad6	1896	release:content-20261229-mvm-map-files	models/props_construction/ibeam_64.mdl
+mvm_overflow_b6	4d195d6090c9a81372a75b82e723115ef859d54c	1693	release:content-20261229-mvm-map-files	models/props_construction/ibeam_64.phy
+mvm_overflow_b6	73d9d4e77ff9bb7ca83752359bb9908b471016bf	7232	release:content-20261229-mvm-map-files	models/props_construction/ibeam_64.vvd
+mvm_snowflake_b3	5eaebd176967cb7ebd7ba376c82a89b26b30cf7b	201	release:content-20261229-mvm-map-files	materials/glass/medievalglass002.vmt
+mvm_snowflake_b3	c19f2ed564faf740b10602c4903068d3128be731	349760	release:content-20261229-mvm-map-files	materials/glass/medievalglass002.vtf

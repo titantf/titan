@@ -46,6 +46,9 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   launcher gets only what the boss file lists, so list every texture the materials name too, `shared` folders included
   (#3710). Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
+- Tinky Winky and Slendytubbie came with models that take their movements from files that never came with them, so both slid
+  over the map with stiff legs (#4300). Their copies in `models/titan/sf2` (release `content-20261228-slendytubbies-walk`)
+  take them from TF2's own `models/humans/male_shared.mdl`; nothing else in the models differs.
 - Three maps have a prop whose model nobody ever shipped, two a wall texture. `titan-server/mapprops.sp` takes the prop out
   (Fright Yard's gets the copy the map packs) and offers the texture (release `content-20261228-slender-pink`, #3709).
   Five maps name seven more materials that nobody ever shipped (small text files by titan.tf that point to textures of the

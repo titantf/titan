@@ -17,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -77,20 +77,34 @@ export function CouponEditDialog({
 			? coupon.expiresAt !== null
 			: toLocalInput(coupon.expiresAt) !== expires);
 
+	const refresh = () =>
+		queryClient.invalidateQueries({
+			queryKey: ["commerce", "admin", "coupons"],
+		});
 	const save = useMutation({
 		mutationFn: () =>
 			api.patch(`/api/commerce/admin/coupons/${coupon?.id}`, {
 				...(expiryChanged ? { expiresAt: expiresIso } : {}),
 				reason: reason.trim(),
-				...(usesChanged ? { usesRemaining: Number(uses) } : {}),
+				...(usesChanged
+					? {
+							seenUsesRemaining: coupon?.usesRemaining,
+							usesRemaining: Number(uses),
+						}
+					: {}),
 			}),
-		onError: (e) => toastError(e),
+		onError: (e) => {
+			toastError(e);
+			if (e instanceof ApiError && e.code === "COUPON_CHANGED") {
+				// The number in this form is old: the list gets the new one.
+				onClose();
+				refresh();
+			}
+		},
 		onSuccess: async () => {
 			toast.success(`${coupon?.code ?? "Code"} updated`);
 			onClose();
-			await queryClient.invalidateQueries({
-				queryKey: ["commerce", "admin", "coupons"],
-			});
+			await refresh();
 		},
 	});
 

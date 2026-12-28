@@ -440,14 +440,18 @@ export const favoriteRows = (
 	favorites: FavoriteIds
 ): Row[] => visibleRows(rows, { ...f, favorites: true }, favorites);
 
-/** Kinds that at least one of these rows has, in display order. */
+/**
+ * Kinds that at least one of these rows has, in display order. The picked one
+ * stays without a row, so it can be seen and cleared (#4454).
+ */
 export function kindsPresent(
-	rows: readonly Row[]
+	rows: readonly Row[],
+	picked: Kind | "" = ""
 ): { count: number; key: Kind; label: string }[] {
 	return KINDS.map((k) => ({
 		...k,
 		count: rows.filter((row) => row.kinds.includes(k.key)).length,
-	})).filter((k) => k.count > 0);
+	})).filter((k) => k.count > 0 || k.key === picked);
 }
 
 /**

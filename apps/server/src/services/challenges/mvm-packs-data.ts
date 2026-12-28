@@ -167,3 +167,14 @@ export const MVM_SETS: readonly MvmSet[] = [
 		([id, mission]) => hellburgSet(id, mission)
 	),
 ].filter((set) => set.steps.length > 0);
+
+/** The steps of one mission: the milestones count on many. */
+const MISSION_STEPS = new Set(
+	MVM_SETS.filter((set) => set.key !== "wave30-milestones").flatMap((set) =>
+		set.steps.map((step) => step.key)
+	)
+);
+
+/** The step belongs to one mission, which gives its set its name (#3760). */
+export const ofOneMission = (stepKey: string | null | undefined): boolean =>
+	MISSION_STEPS.has(stepKey ?? "");

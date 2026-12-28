@@ -1,5 +1,6 @@
 // Tests of the lost trail rules (titan-plus/lost_pure.sp, #1817): which values need Titan+, what a random
-// pick may take and how players without Titan+ share the point limit; and of the names of the presets
+// pick may take, how players without Titan+ share the point limit and how many effects fit on one player
+// (#4622); and of the names of the presets
 // (titan-plus/lost_presets_pure.sp, #374); and of how a typed colour is read (titan-plus/color_pure.sp, #1915).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
@@ -28,6 +29,7 @@ public void OnPluginStart()
 	Tests_Run("the special point", Test_Special);
 	Tests_Run("random picks", Test_Roll);
 	Tests_Run("the point limit", Test_Share);
+	Tests_Run("the limit of one player", Test_Room);
 	Tests_Run("preset names", Test_PresetName);
 	Tests_Run("long preset names", Test_PresetNameLength);
 	Tests_Run("a typed colour", Test_Color);
@@ -76,6 +78,23 @@ void Test_Share()
 		over += Lost_PointShare(100, wearers) * wearers > 100 ? 1 : 0;
 	}
 	AssertEq("never over the limit with up to 100 wearers", over, 0);
+}
+
+void Test_Room()
+{
+	AssertEq("no Unusual items: all seven", Lost_PlayerRoom(8, 0), 7);
+	AssertEq("one Unusual hat: still all seven", Lost_PlayerRoom(8, 1), 7);
+	AssertEq("two items: one point is left out", Lost_PlayerRoom(8, 2), 6);
+	AssertEq("three hats and a weapon", Lost_PlayerRoom(8, 4), 4);
+	AssertEq("the items fill it", Lost_PlayerRoom(8, 8), 0);
+	AssertEq("never less than none", Lost_PlayerRoom(8, 12), 0);
+	AssertEq("0 is no limit", Lost_PlayerRoom(0, 12), 7);
+	int over = 0;
+	for (int items = 0; items <= 8; items++)
+	{
+		over += Lost_PlayerRoom(8, items) + items > 8 ? 1 : 0;
+	}
+	AssertEq("never over the limit", over, 0);
 }
 
 void Test_PresetName()

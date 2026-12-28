@@ -27,6 +27,7 @@
 #include <titan/giant>
 #include <titan/hidden>
 #include <titan/disguise>
+#include <titan/effect-end>
 #include <titan/skin-copy>
 #include <titan/settings>
 #include <titan/events/foundation>
@@ -189,6 +190,7 @@ public void OnPluginEnd()
 		SkinProp_OnPluginEnd(client);
 		Medal_Remove(client);
 	}
+	Respawn_OnPluginEnd();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -230,6 +232,7 @@ public void OnMapEnd()
 	SkinCopy_OnMapEnd();
 	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
+	Titan_EffectsLogMap();
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

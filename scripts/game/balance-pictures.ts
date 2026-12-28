@@ -1,6 +1,6 @@
-// The TF2 picture of every weapon in the balance lists, and the classes and
-// slots it is for (#1785), from the item data that titan.tf serves and keeps
-// up to date.
+// The TF2 picture of every weapon in the balance lists and in the Weapondex
+// (#4586), and the classes and slots the lists' weapons are for (#1785), from
+// the item data that titan.tf serves and keeps up to date.
 //
 // `bun run balance:pictures` writes weapon-pictures.json and
 // weapon-classes.json in apps/web/src/lib/balance. Run it when a list gets a
@@ -9,11 +9,13 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import dex from "../../apps/server/src/services/weapondex/tf2-weapons.json";
 import { balanceBase } from "../../packages/contracts/src/balance/base";
 import {
 	BALANCE_LIST_IDS,
 	isTextList,
 } from "../../packages/contracts/src/balance/lists";
+import { weaponsOfRows } from "../../packages/contracts/src/mvm/robot-weapon-rows";
 
 const DATA = "https://titan.tf/api/tf2-data/files";
 const OUT = join(import.meta.dir, "../../apps/web/src/lib/balance");
@@ -129,6 +131,12 @@ if (import.meta.main) {
 					})
 		);
 		classes[id] = [...new Set(fits)];
+	}
+	for (const { id, lookOf } of weaponsOfRows(dex.weapons).values()) {
+		const picture = files.find(({ items }) => items[id])?.items[id]?.i;
+		if (picture && lookOf === undefined) {
+			pictures[id] ??= picture;
+		}
 	}
 	write("weapon-pictures.json", pictures);
 	write("weapon-classes.json", classes);

@@ -13,6 +13,7 @@ import type {
 } from "@hype/contracts/fishing";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useNewDay } from "@/components/arcade/new-day";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
@@ -54,6 +55,7 @@ export function useFishing(initial: FishingState) {
 		queryFn: () => api.get<FishingState>("/api/fishing"),
 		queryKey: FISHING_KEY,
 	});
+	useNewDay(query.data.now, query.dataUpdatedAt, refresh);
 
 	const onLanded = (result: FishingReelResult) => {
 		put(result.state);

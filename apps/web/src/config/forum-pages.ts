@@ -110,6 +110,17 @@ export const feedHref = (feed: NavFeed, categoryId?: string | null): Route => {
 	return (slug ? `${base}/${slug}` : base) as Route;
 };
 
+/**
+ * Where the tag menu goes: the feed you are on, for that tag or all of them.
+ * Votes have no tags, and Search has its own category menu that keeps the
+ * words, so both go to the tag's overview.
+ */
+export const tagHref = (active: ForumTab, categoryId: string | null): Route =>
+	feedHref(
+		active === "search" || active === "votes" ? "overview" : active,
+		categoryId
+	);
+
 const FEEDS = Object.keys(FORUM_FEEDS) as NavFeed[];
 
 /** The feed an address names (`latest`); null when there is none. */

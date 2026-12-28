@@ -2,13 +2,18 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
+import { TAP_AREA } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
-import { hexColor } from "./author-chip";
+import { tagDotColor } from "./tag-pill";
 import type { Category } from "./types";
 
 export const MAX_TAGS = 3;
 
-/** The forum's tags as buttons, to put on a thread. */
+/**
+ * The forum's tags as buttons, to put on a thread. On phones they are 36px
+ * high with 8px between the rows, so their 44px tap areas touch but never
+ * overlap.
+ */
 export function TagSelect({
 	categories,
 	value,
@@ -28,17 +33,18 @@ export function TagSelect({
 		}
 	};
 	return (
-		<div className="flex flex-wrap gap-1.5">
+		<div className="flex flex-wrap gap-1.5 max-md:gap-y-[8px]">
 			{categories.map((c) => {
 				const active = value.includes(c.id);
 				return (
 					<button
 						aria-pressed={active}
 						className={cn(
-							"inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+							"inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs transition-colors max-md:h-[36px]",
+							TAP_AREA,
 							active
-								? "border-foreground bg-foreground text-background"
-								: "text-muted-foreground hover:bg-tint-strong hover:text-foreground"
+								? "bg-foreground text-background"
+								: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
 						)}
 						key={c.id}
 						onClick={() => toggle(c.id)}
@@ -48,7 +54,7 @@ export function TagSelect({
 							aria-hidden
 							className="size-1.5 rounded-full bg-current"
 							style={
-								active ? undefined : { backgroundColor: hexColor(c.color) }
+								active ? undefined : { backgroundColor: tagDotColor(c.color) }
 							}
 						/>
 						{c.name}

@@ -218,7 +218,7 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 				<SearchField
 					label="Search vouchers"
 					onChange={setSearch}
-					placeholder="Search by name or the start of a code"
+					placeholder="Name or start of a code"
 					value={search}
 				/>
 				<FilterChips

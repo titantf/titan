@@ -452,7 +452,8 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 		float now = GetEngineTime();
 		if (now < g_fNextPlayerFetch[client])
 		{
-			PrintToChat(client, "%sPlease wait %d seconds before asking for another map.", TITAN_TAG, RoundToCeil(g_fNextPlayerFetch[client] - now));
+			int wait = RoundToCeil(g_fNextPlayerFetch[client] - now);
+			PrintToChat(client, "%sPlease wait %d %s before asking for another map.", TITAN_TAG, wait, wait == 1 ? "second" : "seconds");
 			return Plugin_Stop;
 		}
 		g_fNextPlayerFetch[client] = now + g_cvCooldown.FloatValue;

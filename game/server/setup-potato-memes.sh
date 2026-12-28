@@ -27,7 +27,8 @@ done < <(find "$potato_src/scripts" -type f ! -path '*/scripts/population/*' -pr
 # download from the FastDL. Root fetches them into the vendor cache and checks each file's git blob hash,
 # then tf2 copies them into tf/custom/potato-memes. Maps are left to the map fetcher, `titan` files are the
 # folder's own (above), and scripts come with setup.sh. A failed download is logged and skipped, it never stops setup.
-# configs/map-downloads.txt ("<map>\t<path>" lines) tells map-downloads.smx what to send on which map.
+# configs/map-downloads.txt ("<map>\t<path>" lines) tells map-downloads.smx what to send on which map; a file that the
+# map itself names and lacks (#4696) has "map" between the two.
 potato_blob() { { printf 'blob %d\0' "$(stat -c %s "$1")"; cat "$1"; } | sha1sum | cut -c1-40; }
 if [[ $TITAN_GAMEMODES == mvm ]]; then
 	potato_cache=$VENDOR_CACHE/potato-memes potato_n=0 potato_bad=0
@@ -50,7 +51,7 @@ if [[ $TITAN_GAMEMODES == mvm ]]; then
 	while IFS=$'\t' read -r sha p; do
 		[[ -n $p && -f $potato_cache/$p ]] && tf2_install -D "$potato_cache/$p" "$potato_dst/$p"
 	done <<<"$potato_rows"
-	grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 { print $1 "\t" $5 }' | tf2_write "$SM/configs/map-downloads.txt" 644
+	grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 { print $1 "\t" ($4 ~ /-mvm-map-files$/ ? "map\t" : "") $5 }' | tf2_write "$SM/configs/map-downloads.txt" 644
 	say "Memes vs Machines files: $((potato_n - potato_bad)) of $potato_n in tf/custom/potato-memes$([[ $potato_bad == 0 ]] || echo ", $potato_bad download or hash FAILED (see $LOG)")"
 	. "$G/server/setup-mvm-additions.sh"   # #805: the robot icons of mode-mvm-additions.txt, from the FastDL
 fi

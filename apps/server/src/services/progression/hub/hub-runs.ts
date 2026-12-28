@@ -16,6 +16,7 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { timedPart } from "../../../lib/request-log";
 import {
 	contractsConfig,
 	sideStartedToday,
@@ -305,16 +306,12 @@ function lockOf(
 
 /**
  * The rank ladder and the viewer's clears, for class contract locks. Null
- * for a visitor and for a board without ranked contracts.
+ * for a visitor.
  */
 async function boardRankViewer(
-	infos: ReadonlyMap<string, ContractInfo>,
 	viewer: BoardViewer | null
 ): Promise<RankViewer | null> {
-	const ranked = [...infos.values()].some(
-		(info) => info.category === "class" && info.tier
-	);
-	if (!(viewer && ranked)) {
+	if (!viewer) {
 		return null;
 	}
 	const [rules, clears] = await Promise.all([
@@ -322,23 +319,6 @@ async function boardRankViewer(
 		rankClears(viewer.userId),
 	]);
 	return { clears, level: viewer.level, rules };
-}
-
-/**
- * The player jobs of the board by contract id, with the viewer's lock (null:
- * takeable). The website always takes player jobs (site ctx is official,
- * #1174), so only the job's own state and the viewer decide.
- */
-async function playerJobLocks(
-	infos: ReadonlyMap<string, ContractInfo>,
-	viewer: BoardViewer | null,
-	now: Date
-): Promise<Map<string, string | null>> {
-	const ids = [...infos.values()].filter((i) => i.player).map((i) => i.id);
-	if (ids.length === 0) {
-		return new Map();
-	}
-	return await boardJobLocks(ids, viewer?.userId ?? null, now);
 }
 
 /** The first reads of the board: of the player they need only the id. */
@@ -361,7 +341,7 @@ export async function boardContracts(
 	now: Date,
 	reads = boardReads(viewer?.userId ?? null, now)
 ): Promise<Board> {
-	const [groups, config, today, picks] = await reads;
+	const [groups, config, today, picks] = await timedPart("boardStart", reads);
 	// The viewer's guild picks are always on their board until the week ends (#797).
 	for (const p of picks) {
 		const key = String(p.contractId);
@@ -384,10 +364,16 @@ export async function boardContracts(
 	const ids = [...groups.values()].map((g) => g.contractId);
 	const read = contractInfos(ids, undefined, true);
 	const tasks = tasksByOwner({ contractId: { $in: ids }, runId: null });
+	// The locks need only the ids and the viewer: none waits for the contracts
+	// (#3182). The website always takes player jobs (site ctx is official,
+	// #1174), so only the job's own state and the viewer decide.
 	const [{ infos, look, tasks: templates }, rank, jobs] = await Promise.all([
-		cardData(ids, { infos: read, picks, tasks }, viewer?.userId),
-		read.then((found) => boardRankViewer(found, viewer)),
-		read.then((found) => playerJobLocks(found, viewer, now)),
+		timedPart(
+			"boardCards",
+			cardData(ids, { infos: read, picks, tasks }, viewer?.userId)
+		),
+		timedPart("boardRank", boardRankViewer(viewer)),
+		timedPart("boardJobs", boardJobLocks(ids, viewer?.userId ?? null, now)),
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));

@@ -118,7 +118,7 @@ WaveSchedule
 			SpawnCount 4
 			WaitBeforeStarting 0
 			WaitBetweenSpawns 20
-			TotalCurrency 400
+			TotalCurrency 500
 
 			Squad
 			{
@@ -151,7 +151,7 @@ WaveSchedule
 			WaitForAllDead wave01b
 			WaitBeforeStarting 0
 			WaitBetweenSpawns 20
-			TotalCurrency 100
+			TotalCurrency 0
 			Support 1
 			Squad
 			{

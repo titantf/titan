@@ -11,6 +11,7 @@
 #include <tf2_stocks>
 #include <titan/common/entity>
 #include <titan/common/used-lately>
+#include <titan/effect-end>
 #undef REQUIRE_PLUGIN
 #include <titan/store>
 #include <titan/tf2loadout>

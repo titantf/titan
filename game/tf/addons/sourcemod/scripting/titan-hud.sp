@@ -57,6 +57,7 @@
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
+#include <titan/effect-end>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
 #include <titan/chat>
@@ -169,6 +170,12 @@ public void OnPluginEnd()
 	BTitle_RemoveAll();
 	Unusual_RemoveAll();
 	Grave_RemoveAll();
+	Titan_EndEffectsNow();
+}
+
+public void OnMapEnd()
+{
+	Titan_EffectsLogMap();
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)

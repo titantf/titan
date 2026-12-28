@@ -1,0 +1,216 @@
+[
+  {
+    "body": "Mann vs. Machine is no longer only in one place. There are now MvM servers in Asia, Europe and the US, with new x1000 servers in Europe and the US too.\n\n- MvM x1000 takes up to 10 players.\n- The Machine Attacks maps are in the rotation.\n- Since 21 December the grappling hook works on every MvM map. It takes your action slot in place of the canteen.\n\nPick a server on the [servers page](/servers).\n\n![The server list with MvM and x1000 servers in Hong Kong, Germany and the US](pic:1)",
+    "date": "2026-12-18T19:05:00Z",
+    "id": "mvm-servers",
+    "link": "/servers",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The server list with MvM and x1000 servers in Hong Kong, Germany and the US",
+        "sha256": "7233feec155b5a1955b71a6861867910fb7b4c49b220c773850293e03c332822",
+        "url": "https://gist.githubusercontent.com/jiaweing/2669a6f92ff67f2c63b87107079cd06f/raw/servers-desktop-light.png"
+      }
+    ],
+    "summary": "Play Mann vs. Machine in Asia, Europe or the US, with 10 players on x1000 and the Machine Attacks maps in the rotation.",
+    "title": "More MvM servers, in Asia, Europe and the US",
+    "type": "update"
+  },
+  {
+    "body": "The Legend fights got a lot harder. A health bar sits at the top of your screen. Legends have the strength of a giant, cannot be stunned and get angry below half health. They can also heal in several ways, so keep the pressure on. Their health and spawns grow with the number of players. The Larper has four difficulties: Normal, Mad, Death and Tryhard.\n\nSince 23 December the legends still standing share the day. One is the target at a time, and each keeps its health between turns.\n\nWhen a legend falls, everyone with at least 1,000 damage gets loot and its trading card. The top ten get bigger rewards with a chest, and the final blow pays extra. See who to hit now on [Return of the Legends](/return-of-the-legends).\n\n![The loot table of a legend: what each damage place gets when it falls](pic:1)\n\n![The Legend hunt card on the home page with the legend to hit now](pic:2)",
+    "date": "2026-12-21T05:11:00Z",
+    "id": "legends-fight-back",
+    "link": "/return-of-the-legends",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The loot table of a legend: what each damage place gets when it falls",
+        "sha256": "202dcbf034a902e96c71dd1e55808f0c271ea1bf22f867e571f282b07bc5f277",
+        "url": "https://gist.githubusercontent.com/jiaweing/ce004d10530d082bae4df98d1476aca7/raw/9b4f1d60235fe0bc4376a3cd813bcc9bb5da7892/1779-table-1440.png"
+      },
+      {
+        "alt": "The Legend hunt card on the home page with the legend to hit now",
+        "sha256": "a0604b17839235a3314086298530d8958c550ec91846780ec3a342ed35f22ff7",
+        "url": "https://gist.githubusercontent.com/jiaweing/49aff86d40d70f8e2325876f8385c83a/raw/home-desktop.png"
+      }
+    ],
+    "summary": "Legends now have giant strength, rage at half health and can heal. When one falls, everyone who helped enough gets loot.",
+    "title": "Legends hit like giants, and pay out when they fall",
+    "type": "update"
+  },
+  {
+    "body": "- **Auto-upgrade** spends your cash for you. Since 23 December it is on unless you turn it off, and you choose what it buys first for each class. Type !upgradeorder in game or set it in your settings.\n- Changing weapon or class gives your money back.\n- **More upgrades:** since 25 December every MvM map has many more at the upgrade station. Machine Attacks and maps with their own list keep theirs.\n- **!buffs** turns spare cash into boosts until the wave ends, for you or your whole team. The price doubles each time you buy one again in the same wave.\n\nSee the [MvM upgrades guide](/docs/servers/mvm-upgrades).\n\n![The MvM Upgrade Order setting, where you pick what gets bought first](pic:1)",
+    "date": "2026-12-21T16:00:00Z",
+    "id": "mvm-spend-cash",
+    "link": "/docs/servers/mvm-upgrades",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The MvM Upgrade Order setting, where you pick what gets bought first",
+        "sha256": "fac27c77fbc9a874ea9841459002665a0c6baf85da133a5f90f82519024a3cc0",
+        "url": "https://gist.githubusercontent.com/jiaweing/b5990795d99fc7132b890caed597ec3a/raw/1640-order-desktop.png"
+      }
+    ],
+    "summary": "Auto-upgrade buys for you in your own order, every MvM map has more upgrades, and !buffs uses up leftover cash.",
+    "title": "Spend MvM cash your way",
+    "type": "new"
+  },
+  {
+    "body": "- **Chaos mode** (!chaos): more than 60% of the team must say yes. Then every 60 seconds of a wave you vote for one of three effects, and the robots get one too. It started on Machine Attacks and Nightmare missions and now works on every MvM map.\n- **Fast mode** (!fastmode): start with 30,000 cash, and waves ready up on their own. It gives half XP.\n- **/ready**: vote to ready everyone up for one wave or for the whole map.\n- AFK players are now readied for you, so nobody waits on them.\n\n![Commands for voting on Chaos mode, Fast mode and run modifiers](pic:1)",
+    "date": "2026-12-21T16:07:00Z",
+    "id": "mvm-ways-to-play",
+    "link": "/commands",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Commands for voting on Chaos mode, Fast mode and run modifiers",
+        "sha256": "90073288ba00d1c5e7d75028ab4ccd444dabb4c4af14d09b86f22af79119ad0d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/mvm-ways-to-play.png"
+      }
+    ],
+    "summary": "Vote for Chaos or Fast mode, or ready up the whole team with /ready, so you play MvM the way your team likes.",
+    "title": "Chaos, Fast mode and a ready vote for MvM",
+    "type": "new"
+  },
+  {
+    "body": "Look out for robots with an outline, a name over their head and effects on their body. They come in three kinds: Overclocked, Australium and Cursed. They fire faster, they drop their weapon more often and the weapon is better.\n\n| Robot | Weapon drop | Giant |\n| --- | --- | --- |\n| Normal | 3% | 25% |\n| Overclocked | 8% | 35% |\n| Australium | 25% | 60% |\n| Cursed | 100% | 100% |\n\nYou meet them in MvM and, since 23 December, on x1000 servers too, where they are enemies of both teams. An Australium weapon is gold.\n\nSince 25 December there is also the Overcharge Storm. A few times a day, for 15 minutes, far more special robots appear on all servers at once (not on Idle), and they give more XP. Read more in the [robot weapons guide](/docs/servers/robot-weapons).\n\n![The robot weapons guide with the drop rate of each kind of robot](pic:1)",
+    "date": "2026-12-22T14:00:00Z",
+    "id": "special-robots",
+    "link": "/docs/servers/robot-weapons",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "The robot weapons guide with the drop rate of each kind of robot",
+        "sha256": "72c14b88b58a523cc4cf2b0b4791c53f287476fadda30bf028e1df47bc7dee65",
+        "url": "https://gist.githubusercontent.com/jiaweing/f2a312086ac5ef20829447dfce306ab7/raw/docs-robot-weapons-1440-light.png"
+      }
+    ],
+    "summary": "Some robots are now charged: they fire faster, drop their weapon more often and drop a better one.",
+    "title": "Overclocked, Australium and Cursed robots",
+    "type": "new"
+  },
+  {
+    "body": "Collect the pages and try not to look behind you. Slender Fortress is back on the Hong Kong x1000 server. Vote it in with the map vote.\n\n- More than 60 maps, after more old ones and Easter Bunny joined on 24 December.\n- 242 bosses in 44 packs.\n- Rock the vote starts a vote for the boss pack.\n\nBrowse them in the [map database](/maps).\n\n![Slender Fortress maps in the map database](pic:1)",
+    "date": "2026-12-23T15:04:00Z",
+    "id": "slender-fortress",
+    "link": "/maps",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Slender Fortress maps in the map database",
+        "sha256": "fa52d9f89072f71e1558d7fb4f4a98beaf18cc4264922879b34a3d73113c6256",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/slender-fortress.png"
+      }
+    ],
+    "summary": "Vote for Slender Fortress on the Hong Kong x1000 server: dozens of maps and a vote for which bosses hunt you.",
+    "title": "Slender Fortress is back",
+    "type": "new"
+  },
+  {
+    "body": "MvM is now a race too. A clock in the middle of the screen times your run, and a side panel shows your best time, the world record and the stars.\n\n- Times are saved to the millisecond. Only the waves you win are added up.\n- Runs with cheats or admin commands are marked **Invalid** with the reason, and never count.\n- x1000 runs are ranked apart, with a filter on each mission board.\n- Since 24 December your profile has a Runs tab. Click a run to open it.\n- Since 25 December, a wave where you are AFK for more than half of it does not count for you.\n\nFind the best players on the [leaderboards](/leaderboards).\n\n![A mission board with the fastest teams and the best time of each wave](pic:1)\n\n![A run marked Invalid with the reason, shown when you turn on invalid runs](pic:2)",
+    "date": "2026-12-23T15:23:00Z",
+    "id": "mvm-run-records",
+    "link": "/leaderboards",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A mission board with the fastest teams and the best time of each wave",
+        "sha256": "9382228c9e904a6dab248ec5b51849c3f6a8ef19246a12ed13711642aa397c6e",
+        "url": "https://gist.githubusercontent.com/jiaweing/32f7b9db68a0570c07b4e4fd45e894fd/raw/1832-board-desktop.png"
+      },
+      {
+        "alt": "A run marked Invalid with the reason, shown when you turn on invalid runs",
+        "sha256": "2bae4ecfa1b031b51940602b940adf55db27557588ffedf6b8edf239a361fa11",
+        "url": "https://gist.githubusercontent.com/jiaweing/32f7b9db68a0570c07b4e4fd45e894fd/raw/1831-invalid-desktop-dark.png"
+      }
+    ],
+    "summary": "A clock and side panel show your time against your best and the world record. Look up your runs on your profile.",
+    "title": "MvM runs are timed, with records and your history",
+    "type": "new"
+  },
+  {
+    "body": "A robot you destroy can drop the weapon it fought with. Pick it up, use it and keep it in your inventory, with the same stats it had on the robot.\n\nEvery drop rolls one of three tiers:\n\n- **Base** (70%): the weapon with its own stats.\n- **Mythic** (20%): the weapon plus the robot's powers.\n- **Exotic** (10%): all of that, plus the robot's health, size and look while you hold it. Against players the health and size are smaller.\n\nOpen an Exotic weapon on the site to turn a 3D model of the robot around and see how big you will be. The [robot weapons guide](/docs/servers/robot-weapons) has the rest.\n\n![An Exotic shotgun with a 3D view of the giant robot Engineer you turn into](pic:1)",
+    "date": "2026-12-23T15:39:00Z",
+    "id": "robot-weapons",
+    "link": "/docs/servers/robot-weapons",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "An Exotic shotgun with a 3D view of the giant robot Engineer you turn into",
+        "sha256": "ffc7890059ca138b618dc3df116bd1643a45ff7dffbdbae708b9fc03e32fac83",
+        "url": "https://gist.githubusercontent.com/jiaweing/cbb0a39e3b6c02085a20532e7a07670a/raw/giant-desktop-light.png"
+      }
+    ],
+    "summary": "Robot weapons can be Base, Mythic or Exotic. Mythic adds the robot powers. Exotic also gives you its health, size and look.",
+    "title": "Keep the weapons robots drop, and become the robot",
+    "type": "new"
+  },
+  {
+    "body": "The old Zombie Mod maps are back in the vote: 33 classic zm and zom maps, plus nine TF2 maps. Vote for Zombie Mod on the Hong Kong x1000 server.\n\nYou can look through them in the [map database](/maps).\n\n![Zombie maps in the map database](pic:1)",
+    "date": "2026-12-24T01:46:00Z",
+    "id": "zombie-mod-classic-maps",
+    "link": "/maps",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Zombie maps in the map database",
+        "sha256": "1eb33c986dcfb22674028268c31eec4b3309d5f4a9fc7df117ed915ab2cb17c4",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/zombie-mod-classic-maps.png"
+      }
+    ],
+    "summary": "Play Zombie Mod on 33 classic zm and zom maps and nine TF2 maps, voted in on the Hong Kong x1000 server.",
+    "title": "Zombie Mod has its classic maps again",
+    "type": "update"
+  },
+  {
+    "body": "New consumables turn you into a boss for one round: the Headless Horsemann, Merasmus and Legend I to VII, and since 25 December Saxton Hale.\n\nThe Horsemann and Merasmus have their real powers and fight both teams. You can find the items in the Shop, for example [Be the Saxton Hale](/items?q=be%20the).\n\n![Be the Saxton Hale, Merasmus and Horsemann in the item catalog](pic:1)",
+    "date": "2026-12-24T14:41:00Z",
+    "id": "be-the-boss",
+    "link": "/items?q=be%20the",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Be the Saxton Hale, Merasmus and Horsemann in the item catalog",
+        "sha256": "8528f3c1a13659ef288172857c50092770dcab2517d3d280fe7e49e3c2a74153",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/be-the-boss.png"
+      }
+    ],
+    "summary": "Use a Be the X item to play as the Horsemann, Merasmus, Saxton Hale or one of the seven Legends for one round.",
+    "title": "Be the boss for a round",
+    "type": "new"
+  },
+  {
+    "body": "[Farm Defence](/arcade/farm/defence) has a new look. TF2's own robots march across a 3D farm, past your crops and the barn.\n\nPlant things like the Sentry Squash, Jarate Cabbage and Sapper Vine to stop them. The leaderboard shows the top 25 by waves held, today and all time.\n\n![Farm Defence in 3D with plants holding back a wave of robots](pic:1)",
+    "date": "2026-12-25T06:29:00Z",
+    "id": "farm-defence-3d",
+    "link": "/arcade/farm/defence",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Farm Defence in 3D with plants holding back a wave of robots",
+        "sha256": "06129766715766910cfdf2a35687c2b59e7682b55d3fe3dd56072cbbf9f9b8a9",
+        "url": "https://gist.githubusercontent.com/jiaweing/597f943351c3578f7dee7df7ca1a7d01/raw/desktop-light.webp"
+      }
+    ],
+    "summary": "Defend your farm from TF2 robots in real 3D, past your crops and the barn, and climb the leaderboard.",
+    "title": "Farm Defence is now in 3D",
+    "type": "update"
+  },
+  {
+    "body": "There are 24 new campaigns made for the special maps and game modes. Beat every boss fight map in Boss Rush, or try the jump, surf and Slender Fortress ones.\n\nEach campaign has steps, rewards and its own leaderboard. Pick one on the [Campaign page](/contracts/campaign).\n\n![The Boss Rush campaign and the list of game mode campaigns](pic:1)",
+    "date": "2026-12-25T14:10:00Z",
+    "id": "game-mode-campaigns",
+    "link": "/contracts/campaign",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Boss Rush campaign and the list of game mode campaigns",
+        "sha256": "8d2481bbcd5a6029a98eb569603c51789fb43cafc0c66abc408a172ffc65ce1e",
+        "url": "https://gist.githubusercontent.com/jiaweing/bd3f2bb324b689d806057656e65e03ff/raw/1977-desktop.png"
+      }
+    ],
+    "summary": "24 new campaigns for boss fight maps, jump, surf and other modes, each with steps, rewards and a leaderboard.",
+    "title": "Campaigns for game modes and special maps",
+    "type": "new"
+  }
+]

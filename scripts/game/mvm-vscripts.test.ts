@@ -76,6 +76,10 @@ describe("MvM map script guards (#905)", () => {
 		}
 		// Attack on Teufort spawns the zones again at every restart.
 		expect(routes).toContain("OnGameEvent_teamplay_round_start");
+		// titantf/titan#4634: a zone without a network slot is left alone before the write that crashed.
+		const guard = routes.indexOf("zone.entindex() == 0");
+		expect(guard).toBeGreaterThan(-1);
+		expect(guard).toBeLessThan(routes.indexOf("NetProps.SetPropInt("));
 	});
 });
 

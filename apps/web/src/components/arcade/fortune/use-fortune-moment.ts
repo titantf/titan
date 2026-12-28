@@ -15,9 +15,11 @@ import type {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import type { FarmQueryState } from "@/components/arcade/farm/farm-refetch";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { newestAttack } from "./fortune-attack-view";
 import type { FortuneRaidCrate } from "./fortune-raid";
+import { askFortuneAgainIn } from "./fortune-refetch";
 import {
 	FORTUNE_KEY,
 	type useFortuneActions,
@@ -48,29 +50,41 @@ interface RaidMoment {
 
 export type FortuneMoment = AttackMoment | RaidMoment;
 
-/** Asks for the game again when one of its countdowns runs out. */
-export function useRefetchAtZero(seconds: number | null, fetching: boolean) {
+/**
+ * Asks for the game again when one of its countdowns runs out, and after a
+ * pause when that failed (see ./fortune-refetch).
+ */
+export function useRefetchAtZero(
+	seconds: number | null,
+	query: FarmQueryState
+) {
 	const queryClient = useQueryClient();
+	const wait = askFortuneAgainIn(seconds, query);
 	useEffect(() => {
-		if (seconds === 0 && !fetching) {
-			queryClient.invalidateQueries({ exact: true, queryKey: FORTUNE_KEY });
+		if (wait === null) {
+			return;
 		}
-	}, [seconds, fetching, queryClient]);
+		const timer = setTimeout(() => {
+			queryClient.invalidateQueries({ exact: true, queryKey: FORTUNE_KEY });
+		}, wait);
+		return () => clearTimeout(timer);
+	}, [wait, queryClient]);
 }
 
 export function useFortuneMoment({
 	actions,
-	fetching,
 	held,
 	live,
+	query,
 	reduced,
 }: {
 	actions: ReturnType<typeof useFortuneActions>;
-	fetching: boolean;
 	/** A spin is playing: nothing new shows until it ends. */
 	held: boolean;
 	/** The attack or raid waiting on the server, or null. */
 	live: FortunePending | null;
+	/** The game's query, for the pause after a failed refresh. */
+	query: FarmQueryState;
 	reduced: boolean;
 }) {
 	const [moment, setMoment] = useState<FortuneMoment | null>(null);
@@ -133,11 +147,11 @@ export function useFortuneMoment({
 		: null;
 	useRefetchAtZero(
 		moment?.kind === "raid" && !moment.done ? secondsLeft : null,
-		fetching
+		query
 	);
 	useRefetchAtZero(
 		moment?.kind === "attack" && moment.aimed === null ? secondsLeft : null,
-		fetching
+		query
 	);
 
 	const onAim = (landmarkId: string) => {

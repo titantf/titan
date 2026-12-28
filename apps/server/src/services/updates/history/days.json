@@ -1,0 +1,232 @@
+[
+  {
+    "add": "### Titan Launcher\n\n- Smaller files download in parallel, so packs install faster.\n\n### Website\n\n- Scrollbars are fixed, links between the site and help pages stay in the same tab, and a new site icon now shows up.\n- The HUD builder, its filters and its menus look and work properly again.",
+    "id": "2026-12-15",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "The live server list with player counts and Join buttons",
+        "sha256": "7233feec155b5a1955b71a6861867910fb7b4c49b220c773850293e03c332822",
+        "url": "https://gist.githubusercontent.com/jiaweing/2669a6f92ff67f2c63b87107079cd06f/raw/servers-desktop-light.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- Freak Fortress has a newer version with 23 missing bosses added.\n- TF2Ware Ultimate replaced the old TF2Ware, with two new minigame maps.\n\n### Weapons\n\n- Dispenser music now stops when the dispenser is destroyed.\n\n### Game servers\n\n- Health and ammo no longer disappear after you join, and votes for new maps now download and load the right map.\n- StAC anti-cheat now protects our servers.\n\n### Website\n\n- Signing in with Steam fails less often, the streak fire moves again and the We Are Titan wall got its pictures and a year filter.",
+    "id": "2026-12-16",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Launcher Home with Play, the next storm and the community goal",
+        "sha256": "f5434287fdbef8f6e705a0d5ac7b003196bca86e57966e0faa3336f00658f109",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/launcher-home.png"
+      },
+      {
+        "alt": "The Freak Fortress collection in the launcher with one of two parts installed",
+        "sha256": "8322287eeefbc4e8e753bdd303c65323b078d20d209baf518b6b1ae6dba3f6c0",
+        "url": "https://gist.githubusercontent.com/jiaweing/575930d0b441d34da4551e58f3085d0c/raw/1542-partly-dark.png"
+      }
+    ]
+  },
+  {
+    "add": "### Titan Launcher\n\n- Buttons, narrow windows and Feed pictures now show properly.\n- Pack updates now move shared files instead of deleting them.\n\n### Website\n\n- You can upload pictures straight from your device when you write.",
+    "id": "2026-12-17",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Rebirth page with the levels, badges and perks",
+        "sha256": "afd4ea623a734288de6db995ed767cde0492e2b46dac2b3fccca72d449b9e605",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/rebirth.png"
+      }
+    ]
+  },
+  {
+    "add": "### MvM\n\n- Fixed MvM servers that kept crashing during waves because they ran out of memory.\n\n### Shop\n\n- Tap the heart on a shop item to keep it in your Favourites.\n\n### Website\n\n- Old posts and threads show their formatting, mentions and emotes properly, and forum comment pages are safer.\n- An open tab keeps working after a site update, popups match the site style, the blue theme no longer shows red and undo works after formatting.\n- On phones, the main menu now scrolls so you can reach every item.\n- You can paste pictures into the text editor, and the Classic Titan theme is back.",
+    "id": "2026-12-18",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Secret Santa page with a wrapped present and the rules",
+        "sha256": "a688bf9c0b213dee92af77ffbba877ed9af0360dede608d9d0a7355818bb7783",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/secret-santa.png"
+      },
+      {
+        "alt": "The server list with MvM and x1000 servers in Hong Kong, Germany and the US",
+        "sha256": "7233feec155b5a1955b71a6861867910fb7b4c49b220c773850293e03c332822",
+        "url": "https://gist.githubusercontent.com/jiaweing/2669a6f92ff67f2c63b87107079cd06f/raw/servers-desktop-light.png"
+      }
+    ]
+  },
+  {
+    "add": "### MvM\n\n- Machine Attacks episodes now change on their own when one ends, without crashing the server.\n\n### Arcade\n\n- Lottery and Break the Safe have quick amount buttons, such as 50% and All.\n\n### Profile\n\n- The online dot now shows in front of your avatar.\n\n### Website\n\n- Phones use bottom drawers for more lists, typing no longer doubles words and the Return of the Legends page is fixed.",
+    "id": "2026-12-19",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "The daily drop with three rare items, their stock and arrival day",
+        "sha256": "29e3ec574aa22e3c95b959f38167873ec7dfd5697d5368ea2f737a61b047b198",
+        "url": "https://gist.githubusercontent.com/jiaweing/ae40baf8b035829f778189f38263f991/raw/daily-drop-2026-12-21.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- Fixed Freak Fortress weapons doing no damage to the boss and health being capped too low.\n- Fixed games crashing when you joined RED on the Hong Kong x1000 server.\n- You can pick up supply drop fragments, crates and faucets with reload again.\n\n### Trading\n\n- You can buy several Market listings and Supply Store orders in a row without reloading the page.\n\n### Guilds\n\n- Guild contract progress counts, and you can see your cooldown.\n\n### Website\n\n- Dead links are fixed and pages that were hard to find are now linked. The wallet card no longer hides the other cards.\n- The feed and player rows show your real rebirth badge.",
+    "id": "2026-12-20",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "The Medals page with career badges and a tick on each earned one",
+        "sha256": "a34b1a5b97803cd3b20636fea4b352be787724cf95bb8e7af44065f06a384c28",
+        "url": "https://gist.githubusercontent.com/jiaweing/3e07417e49e6a99747bf18fb3ce005bd/raw/450-medals-desktop-dark.png"
+      },
+      {
+        "alt": "The loot table of a legend: what each damage place gets when it falls",
+        "sha256": "202dcbf034a902e96c71dd1e55808f0c271ea1bf22f867e571f282b07bc5f277",
+        "url": "https://gist.githubusercontent.com/jiaweing/ce004d10530d082bae4df98d1476aca7/raw/9b4f1d60235fe0bc4376a3cd813bcc9bb5da7892/1779-table-1440.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- AFK players in arena modes no longer spawn, become the boss or count for the round.\n- Deathrun bunny hopping is fast again.\n- Deathrun was rebalanced for x10 and x1000, with a cap on the damage Death can take.\n- Freak Fortress bosses have much more health again.\n- On normal servers, Legends are now a neutral boss that fights both teams.\n- The !help, !today and Contracts menus in game share one clearer style.\n- Legend bots can't be healed by players and fight properly, and stuck or powerless Legends now work.\n\n### MvM\n\n- Engineers can build an Amplifier instead of a Dispenser with !amp, in MvM and on x1000.\n- Fixed Legend robots getting stuck or staying outside the wave.\n\n### Weapons\n\n- Rare spells now work on the x10 Paint Can server.\n\n### Game servers\n\n- Any class can revive a fallen teammate: stand on the marker to bring them back.\n- Lower server lag, and fixes for several crashes, including one that disconnected everyone after a Gun Game round.\n- The EU servers show in the TF2 server browser again, and the US servers no longer show the wrong country.\n- titan.tf menu wording and colours are back for nominations and votes.\n- You can spam voice commands like MEDIC! again, and custom medic calls no longer play over them.\n- Fixed several x1000 server crashes and players being dropped with a missing map error.\n\n### Game menus\n\n- In-game tips were rewritten and many more were added.\n- Mark yourself away with !afk, and turn bunny hopping on or off with !bhop.\n- Menus show a loading animation and your account load status, with a retry button.\n\n### Loadout\n\n- You can keep your respawn effect for your whole life.\n\n### Shop\n\n- Area consumables such as Beast Soul and Magic Circle now last 60 seconds.\n- The new Contract Booster doubles your contract progress for 45 minutes.\n\n### Trading\n\n- You can cancel a gem withdrawal that is still waiting.\n- Trading cards Series 6: Machine Attacks is here, with 12 cards that drop on MvM servers.\n\n### Contracts\n\n- Contracts and challenges now count on the right map, mode and weapon.\n\n### Events\n\n- On New Year's Eve the game counts down to midnight for each time zone, every hour.\n\n### Arcade\n\n- The lottery page shows everyone in the current round and past winners.\n\n### Guilds\n\n- Monday rivals are paired, and the guild ranking uses this season's XP and guild progress.\n\n### Profile\n\n- You can claim your weekly playtime reward on titan.tf.\n\n### Chat\n\n- Web chat updates live, catches up when you come back and marks unread messages.\n\n### Titan Launcher\n\n- The launcher uses far less of your PC while TF2 runs.\n- titan.tf pages in the launcher are signed in with your launcher account.\n\n### Website\n\n- A list of public commands is now on the site.\n- Linking your Discord account no longer fails with \"Linking didn't finish\".\n- Post pictures show as a card stack and keep their own shape.\n- The title holders card lists each title once, and the colour picker on phones opens from the bottom.\n- You get an email notice about account deletion, so it is safer.",
+    "id": "2026-12-21",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "An Exotic shotgun with a 3D view of the giant robot Engineer you turn into",
+        "sha256": "ffc7890059ca138b618dc3df116bd1643a45ff7dffbdbae708b9fc03e32fac83",
+        "url": "https://gist.githubusercontent.com/jiaweing/cbb0a39e3b6c02085a20532e7a07670a/raw/giant-desktop-light.png"
+      },
+      {
+        "alt": "Commands for voting on Chaos mode, Fast mode and run modifiers",
+        "sha256": "90073288ba00d1c5e7d75028ab4ccd444dabb4c4af14d09b86f22af79119ad0d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/mvm-ways-to-play.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- Freak Fortress rounds now end when all of BLU is dead.\n\n### MvM\n\n- Fixed crashes in Machine Attacks episode 12, and the map rotation no longer skips episodes 13 to 16b.\n- Picked-up giant weapons keep their size and sounds, and humans can pick up the buff intel on Machine Attacks.\n\n### Game servers\n\n- AFK players and bots no longer count in votes, and you can see who is winning again.\n\n### Loadout\n\n- Titles and effects no longer give away a cloaked Spy, and titles and emotes follow your size.\n\n### Shop\n\n- Buying and opening chests now reveal the item with its quality and level.\n\n### Contracts\n\n- Track or untrack any contract to choose what your in-game side panel shows.\n\n### Chat\n\n- The chat page is safer, its channel list can be resized, and players who left no longer show as present.\n\n### Titan Launcher\n\n- The window now opens above the taskbar on small and scaled screens, and the tray icon is sharp.\n\n### Website\n\n- A valid report now pays 1 reward ticket and an accepted Workshop item pays 3. 10 tickets buy 7 days of Titan+.\n- Banned players can read and answer replies on their appeal.",
+    "id": "2026-12-22",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "The launcher Home page while offline, with a Retry button",
+        "sha256": "02569b7d8ca09b632dfa00a75912acbd1e4d0ffc2f64c19c1e012e077f763333",
+        "url": "https://gist.githubusercontent.com/jiaweing/47547759f92916a267dd83de180c99e8/raw/offline-home-dark.png"
+      },
+      {
+        "alt": "The robot weapons guide with the drop rate of each kind of robot",
+        "sha256": "72c14b88b58a523cc4cf2b0b4791c53f287476fadda30bf028e1df47bc7dee65",
+        "url": "https://gist.githubusercontent.com/jiaweing/f2a312086ac5ef20829447dfce306ab7/raw/docs-robot-weapons-1440-light.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- Fixed Slender Fortress server crashes and consumables being refused during a round.\n- Quick join lets you pick a game mode, also with a command in game.\n- Seasonal music now plays in spawn rooms.\n\n### MvM\n\n- Fixed a Machine Attacks tank that could not be beaten and Amplifiers that stopped working after being moved.\n- Fixed credits reading as zero, so you get a credit grade and full Cash Packs.\n- Fixed players being disconnected, giant robots stuck on Estate and the HUD drawing twice.\n- Legends now last longer and x1000 MvM is harder, scaled by difficulty and player count.\n- The Gas Passer upgrade Explode on Ignite is back.\n\n### Weapons\n\n- Picked-up primary, secondary and melee weapons are kept separately.\n- Unusual title effects now play around the title, not around your waist.\n- Weapon upgrades now work every time on custom weapons, and you can drop picked-up robot weapons again.\n\n### Game servers\n\n- Joining no longer lags or crashes your game because of the welcome window.\n- New players who have not moved yet can't be hurt in their spawn room.\n- When a server is quiet and you are AFK, you are offered a busier one.\n\n### Game menus\n\n- Search the command list in game with !commands and a word.\n\n### Shop\n\n- AFK sprites are now items, with ten designs to buy.\n- Gift Wrap turns an item into a present that shows who gave it, and the Giftapult sends it.\n- Say sounds are in the shop: buy a sound and use it on the servers.\n- You can buy building titles for your Engineer buildings, and golden player skins.\n\n### Inventory\n\n- Inventory filters cover Medals and every item type, plus quality, rarity and tradable.\n- Item pages show if an item can be traded, gifted or sold, with its stats and wear.\n\n### Trading\n\n- Long text now fits inside the trading cards.\n\n### Contracts\n\n- Campaign rewards show how many you get.\n- Contract makers can give items as rewards, not only money.\n- Daily contracts no longer count bots and robots as player eliminations.\n- Finished challenges and team contracts pay without long waits.\n- Gaining several levels at once now pays every level-up reward.\n- New view options and a clearer split between active, available and finished contracts.\n- Titan+ members get 8 daily contracts instead of 5.\n- You can play past challenge packs and unlock some sets early with gems.\n\n### Titan Launcher\n\n- A new Low performance mode turns off effects and animations for slower PCs.\n- An optional pack moves TF2's empty bomb meter off the payload bar.\n- Join and Play start TF2 again.\n\n### Website\n\n- Bounty heads show the player's real class and cosmetics.\n- Editing a post works like writing one, and you can add, remove and reorder pictures.\n- Player search shows recent and online players first, and the Play button shows how many are online.\n- The menu now shows what is new and what you can claim.\n- Times follow your own time zone, with a new Auto option in Settings, and there is more space at the screen edges on phones and iPad.\n- You can pick the featured items on your profile and reorder its sections.",
+    "id": "2026-12-23",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "TF2 mods from GameBanana in the launcher",
+        "sha256": "7efb496fff92532cc10bacdbe90eda1bff9aae299e840d96cd32a083573e04d2",
+        "url": "https://gist.githubusercontent.com/jiaweing/00160db0c1aa500fb2bd56486d9aee44/raw/mods-list-dark.png"
+      },
+      {
+        "alt": "Mission Maker with a wave timeline, robots alive, credits, templates and support missions",
+        "sha256": "a53e659fd8eb5cdc2282cb349068d321c98a88ec26a8f82f9b86d80aa45820a1",
+        "url": "https://gist.githubusercontent.com/jiaweing/ddfa7ae2ce5a60aacdcda94c9b86d119/raw/after-1440-dark.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- Kill several enemies in quick succession for bonus XP.\n- New minigame: follow only the orders that start with \"Titan.TF says\".\n- Titan+ members can launch random props with a melee weapon. Type !propgun to turn it off.\n- Titan+ members can open their perks in game with !plus.\n- Trash bags and cardboard boxes with loot now appear on maps.\n- Type !loadout and a name in game to find a loadout slot.\n\n### MvM\n\n- Fixed stuck tanks blocking the wave, and a won map vote loading the map twice.\n\n### Weapons\n\n- Custom weapons last twice as long.\n\n### Game menus\n\n- Vote on community votes in game, and see a TF2 quote of the day.\n\n### Loadout\n\n- The Floss taunt dancer is visible again, and worn emotes, trails and battle cries now download when you join.\n- You can take weapons off your loadout and they stay off.\n\n### Pets\n\n- A Spy who disguises as a teammate now copies their pet and its title.\n- Pets no longer pace back and forth, big pets no longer get in your way, and hidden pets stay hidden.\n\n### Shop\n\n- Chaos RTD makes everyone on the server roll the dice.\n- Big orders in the in-game shop no longer fail when you have the money.\n- Name tags show their colours in the shop, so different tags no longer look the same.\n- New consumables: the Launchpad places a jump pad and Chain Lightning jumps between enemies.\n- The Saxton Hale Egg is in the shop: he fights both teams for up to 3 minutes.\n- The shop sells bundles of items.\n\n### Inventory\n\n- Items you once equipped can be given and swapped again.\n- Putting an item in your Collection Book keeps it, and you can take it out again.\n- The Collection Book can fill all your slots automatically.\n\n### Contracts\n\n- Fixed many daily contracts that stayed at 0, and contracts that did not count on some servers.\n- In-game hints say whether a contract is Daily, Side or Campaign.\n- Player jobs are now Workshop contracts, with a new designer, flexible conditions and optional bonus steps.\n- Players can make and share their own challenge cards.\n- The campaign you are reading stays pinned at the top, and the next one follows as you scroll.\n\n### Events\n\n- The Events page shows the season that is on first.\n\n### Arcade\n\n- Coinflips play the flip when you open a finished one, with a Replay button.\n\n### Profile\n\n- Worn stances, taunts and animated avatars now show on your avatar, medals show the right dates and rarity, and a loading fault is fixed.\n\n### Chat\n\n- Global chat and the website show when players join, leave or move to another server.\n\n### Website\n\n- Blocking a player also hides their threads, chat lines and profile posts from you.\n- Likes and follow lists fit on phones, pictures close when you click outside them, and drawers and Battle Passes look right on phones and iPad.\n- Mission Maker, the HUD builder, film and the loadout builder have a Randomize button.\n- Notifications show what happened more clearly, and open as a bottom drawer on phones.\n- One fallen Legend no longer fills the feed with a post for every player who got loot.\n- The Help Center has clean formatting and new articles on guilds, the launcher, blueprints, repairs and more.\n- The maps page counts down to the next map update.\n- The new items window says how you earned each item.\n- Class icons are now the ones from TF2.\n- There is a new 3D thank-you page.",
+    "id": "2026-12-24",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Your pets on titan.tf, each with its rarity and level",
+        "sha256": "c705f193eb28a61230ff287d4170de5ff4568feea2420420686c1848fb150cd9",
+        "url": "https://gist.githubusercontent.com/jiaweing/420ad4080adb4079b558af707b508f76/raw/species-desktop-dark.png"
+      },
+      {
+        "alt": "The Hunt page with nine class cards, the current clue and the prize",
+        "sha256": "d6a550add03b9209bab32bdf898e24529b8c548d076e4a15abd0b4aff9a73c1a",
+        "url": "https://gist.githubusercontent.com/jiaweing/fd6ff27cfc95343c7964612a2e32a488/raw/hunt-desktop-2027.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- A looping taunt with an Unusual effect no longer freezes the server.\n- Super Zombie Fortress maps are on their newest versions.\n- Titan+ members and staff can join a full server.\n\n### MvM\n\n- Fixed sentry rockets not refilling from dispensers, huge models after third person and giants stuck on Skullcove.\n- Long missions now keep their stars and save waves up to 300.\n\n### Weapons\n\n- Custom weapons show their own name when you switch to them or find them on the ground.\n\n### Game menus\n\n- !calladmin now calls a moderator from inside the game.\n\n### Loadout\n\n- You can use an item on all classes or only the ones you choose.\n\n### Shop\n\n- Crumpkin Patch drops crit pumpkins where you use it.\n- EXP packs give exactly the XP on their label.\n- The shop front page has daily deals, new items, the daily drop and popular items.\n- The shop, gift shop and Supply Store show how many of an item you own.\n- The Zombie Horde Egg is in the shop and works on servers.\n- Titan+ members get a Legendary chest every month.\n\n### Inventory\n\n- Badges and medals can no longer be deleted by mistake.\n- Opening many chests finishes every chest, even after a refresh, and card sets now give badges with 5 levels.\n\n### Events\n\n- Christmas Wonderland has its five challenges back.\n\n### Profile\n\n- The seventh day of your daily streak gives an Uncommon Chest and gems.\n\n### Chat\n\n- Long trade ads show in game chat.\n- You can pick the sound you hear when someone mentions you, with free sounds included.\n\n### Titan Launcher\n\n- Missing models, overlays and music were added to the packs, so golden, ice and silver skins show again.\n\n### Website\n\n- 3D inspect now covers all pets and many more items.\n- A like no longer looks undone when you go back to the feed.\n- A quick access widget on the Home page lets you feed your pet.\n- Animated avatars and Unusual effects now move in posts, chat and lists.\n- Arcade cards show live pots, players, time left and your progress.\n- Contributor badges and guild tags show next to player names.\n- In-game pages no longer drop you on the sign-in page.\n- Pages react faster, new pictures show sooner, emails look new and sign-in by email brings you back to your page.\n- The bottom bar on phones stays in place, fewer clicks are needed for common actions, and every day since launch has an update post.",
+    "id": "2026-12-25",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Pet Titles as coloured tags in the item catalog",
+        "sha256": "f4ce737c80d4706ebd3ecc61bffd3244c7ece15dd9e3961a971c335352da885d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/pet-unusual-titles.png"
+      },
+      {
+        "alt": "The seven Legend Eggs in the item catalog",
+        "sha256": "78a0c18092f17054730be08eeb3faf446acd4de25673b2491a27f7a5cd6a186c",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/legend-eggs.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- The Idle server has !rtd and !glow.\n- Titan+ members can use the Fox Tail skin with !skins.\n\n### MvM\n\n- A Merasmus Egg no longer stops you from hurting robots.\n- A server that stops right after the last wave no longer loses your mission reward.\n- Fixed mistakes in mission files that left out robots, hats, weapons and whole waves.\n- The Machine Attacks site and wiki have working links, better phone layout and the right starting cash.\n\n### Weapons\n\n- The Horsemann Egg and zombie items now work on gentle slopes.\n\n### Game servers\n\n- Map changes no longer get slower through the day, and bots get stuck or stand still much less.\n- Map votes on Hong Kong x1000 no longer freeze the server, and every map can be voted for again.\n\n### Game menus\n\n- In-game menus now show the right settings while the site is slow, and the field of view setting applies at once.\n- Many commands now explain why they can't run and no longer clash with each other.\n\n### Pets\n\n- Pet colours and shine now look right in the 3D views.\n\n### Shop\n\n- Several consumables are no longer lost or wasted by leaving, respawning or a map change, and giants work on slopes.\n- Secret Santa gifts no longer get stuck when the recipient deletes their account, and you are told if yours cannot be delivered.\n- The in-game shop says when an item is really sold out and no longer asks you to equip items you cannot wear.\n\n### Inventory\n\n- Chest results no longer get cut short or cover the page, and card art is no longer cut off.\n\n### Trading\n\n- Accepting a trade offer without enough credits no longer ends the offer.\n- The Market fits phones better: prices and headings are no longer hidden or cut.\n\n### Contracts\n\n- Campaigns no longer jump while you scroll, ones ending soon come first and each has its own share picture.\n- New players get a First steps contract with a sure item.\n- Workshop and campaign contracts now show their reward, and where to do them.\n\n### Events\n\n- Ended battle passes and finished Legend hunts now say the right thing.\n\n### Profile\n\n- Profile tabs and stat tiles are no longer cut on phones, and Legends badges each have their own medal.\n\n### Chat\n\n- Unsent text is kept, chat opens without freezing on phones, and read channels stay read on your other devices.\n- Voice chat is back on in game.\n\n### Titan Launcher\n\n- A broken Snowpine map in the MvM maps pack was replaced, so you are no longer dropped when it loads.\n- The launcher loads less data and feels quicker.\n- If your TF2 folder moved, you can choose it again, and failed updates and pages now say why or offer a retry.\n- Links that open a new tab work, your choices are kept after a restart, and small windows fit better.\n\n### Website\n\n- Digest emails say who did what, ban emails give the end time, and quick appeal replies no longer fail.\n- Item and slot names are easier to read on phones and tablets.\n- Keyboard and screen reader use works better, including in text boxes, search, code lists and help pages.\n- Leaderboards, giveaway lists and bounty lists fit phone screens.\n- Light and dark themes are easier to read, and buttons, chips and back links look the same on every page.\n- Many phone and tablet layout fixes on guild, chat, notification, profile, ban board and support pages.\n- Names, titles, buttons and lists now fit on phones and tablets across the site.\n- On phones, liking a post no longer opens the list of likes, and post pictures load lighter.\n- On phones, long lists such as egg odds no longer scroll inside a second box.\n- Pages load faster and keep working better when many people visit or the site is slow.\n- Painted hats, tall hats and long swords show correctly in 3D.\n- Private profiles and account deletion are safer.\n- Shared links show better pictures, with names, long text and symbols readable.\n- Signing in and out is more reliable, common sign-in addresses work and daily visitors are no longer signed out after 7 days.\n- Help pages are corrected and no longer fail to load, and emails show names and numbers properly.\n- Unusual effects look closer to TF2 in the 3D preview.",
+    "id": "2026-12-26",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "Inviting a player to a party from the list of parties",
+        "sha256": "deca2abd7e1433e63c97fb8e84811c3613c328255c809578d1a6781b5e6d293f",
+        "url": "https://gist.githubusercontent.com/jiaweing/92427814b764d9af09f18ad5c1fe2a44/raw/party-invite-dialog-desktop.png.png"
+      },
+      {
+        "alt": "The Loadout page with a Soldier preview, weapon and hat slots and taunt slots",
+        "sha256": "3caf33fc0cc05f8d8018aaa84db4c3de184eee31b63eb9f88182b8662ccab02f",
+        "url": "https://gist.githubusercontent.com/jiaweing/7ac345e1e520bc81193cd4e5222d664b/raw/live-signed-out-1440.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- A Legend from a Legend Egg no longer gets a healer escort.\n- Dustbowl maps now give the right kill XP and contract progress.\n- Fixed players being invisible because of models, and removed a map that kicked players out.\n- Horsemann, Merasmus and skeleton skins no longer remove your TF2 loadout.\n- Items you find just before a map change or leaving are still shown as new.\n- Jump, surf, sandbox and other Multi-Mod maps now end at their time limit.\n- Medics get XP for reviving a teammate.\n- On Attack on Teufort, playing on BLU now counts for waves, missions, contracts and team contracts.\n- Orange Transport rounds can be won again.\n- Pets and Pet Titles are hidden in Prop Hunt and Slender Fortress so they cannot give you away.\n- Settings from one mode no longer stay on after you switch to another on Multi-Mod.\n- Slender Fortress bosses attack and make sounds again, and you can join spectators after a Slender map.\n- The game tells you why TF2 loadout weapons are off in some modes.\n- The Idle server has the grappling hook, bunny hop, building hats and two Mario Kart maps.\n- Your TF2 loadout is given reliably, even if the website is briefly down.\n\n### MvM\n\n- A mission bonus that is paid later can now give a blueprint, art or a Pet Egg too.\n- A short website problem no longer costs your team a won wave or mission.\n- Fixed Kritzkrieg legends not healing nearby giants, and a restart vote hitting the next wave.\n- Fixed MvM menu lines running off the screen and menu choices doing the wrong thing.\n- Fixed robots with no bomb in three missions, and loot that vanished after the last robots.\n- Fixed stuck robots walking back to the same spot, and crashes and freezes in big waves.\n- Pets no longer lose their tracks, tools or clothes until your next life.\n- Runs where Fast or Chaos mode was on no longer stay on the record boards after you turn it off.\n- Voting Fast mode no longer leaves you short of cash in the next mission.\n- Waves now count correctly for contracts, including the last one.\n\n### Weapons\n\n- Dead players can no longer use the Nuke, Thanos Snap or boss eggs, and lost eggs were given back.\n- Trade-up and Combine no longer use up a Pet Title that a pet is wearing.\n\n### Game servers\n\n- Fixed short freezes at round end and on long maps.\n- Fixed vote kicks and mutes that could be dodged by rejoining, and AFK players counting in vote kicks.\n\n### Loadout\n\n- Trails, glow and respawn effects now come back or switch off when they should.\n\n### Pets\n\n- A live trade no longer resets just because your worn pet gains XP or gets hungry.\n- Opening or hatching now uses your favourite chests and eggs last.\n- Pet goals now count on Idle servers too, and near the start and end of an event.\n- Your pet no longer greets you after every Dead Ringer feign.\n\n### Shop\n\n- A supply chest or item box now gives its loot to only one player.\n- A Titan+ Pass is no longer used up by players with lifetime Titan+.\n- A used Titan+ pass now counts for the monthly chest, the Pet Egg and loyalty months.\n- Sorting by price counts sales, and search finds names with accents.\n\n### Inventory\n\n- Inventory buttons in an item window are no longer off screen on desktop and iPad.\n\n### Trading\n\n- A trade offer no longer goes through if an item lost its paint, name or kills after you sent it.\n- Sell now no longer sells your Unusual or Shiny copy while you have a plain one.\n- Typing a price like 12,50 is no longer read as 1,250.\n\n### Contracts\n\n- \"In one life\" and \"in one round\" goals no longer restart when another contract finishes.\n- Campaign pages show correct progress, dates and rewards, and fit on phones.\n- Two daily contracts finished at once are both counted.\n\n### Events\n\n- Battle pass and Daily Raid rewards and dates are easier to read.\n\n### Arcade\n\n- Weekly and daily rewards count around the reset, and Fort Fortune, farm and Sleigh Run faults are fixed.\n\n### Parties\n\n- A party no longer waits forever or gets left behind when its leader is already on a server.\n\n### Chat\n\n- The spam wait in chat now ends on its own, and chat on the website is safer.\n- Website messages arrive in game complete, and cross-server chat no longer goes silent.\n\n### Titan Launcher\n\n- A short outage keeps your party and your place in the queue, and times are right on a PC with a wrong clock.\n- An update with no space keeps your launcher, and a stopped mod install gives the space back.\n- Signing out elsewhere signs out the whole launcher.\n- Damaged packs can be repaired, and antivirus blocks are explained.\n- New settings have a \"New\" mark that leads you to them.\n- Small pack updates take seconds, and a full drive or a locked folder no longer leaves half an install.\n- The MvM maps pack now matches the maps the servers run.\n- Updates no longer say they worked while titan.tf is away, and failed repairs are tried again.\n- Updating while Idle mode is on gives TF2 its full speed back.\n\n### Website\n\n- Map pages show clearer names and stats, and the map of the week shows the current version.\n- \"Show in 3D\" works on Pet Egg pages.\n- `!call` and `!report` in game now tell you correctly whether your report was sent.\n- A lost connection or slow server now shows clearer messages and no longer repeats your action.\n- Blocked players' likes, followed posts, guild invites and party chat no longer reach you.\n- Country flags show as flags on Windows.\n- Event pages now say the time when New Year and Pet Week start in UTC.\n- Filters, drawers and lists work better on phones, iPad and with a keyboard.\n- Fixed MvM map pages and run lists showing missing or wrong records, and odd map names.\n- Going back to the feed or Updates keeps your place.\n- Live updates, countdowns and account changes stay current across tabs and after your device sleeps.\n- Missing pages explain themselves, search handles more names and Settings saves no longer undo changes from another tab.\n- Names of rare items are readable on item cards.\n- Pages such as Settings, Collection and Play show their content sooner on slow phones.\n- Pet leaderboards are easy to read on phones.\n- Signing in, confirming your age and first visits are clearer, and iPad pages no longer stop scrolling.\n- The server list and server pages show correct players and maps when a server drops or restarts.\n- Trade notifications open the right page, and live chat updates work with many tabs open.\n- Typed tickets, appeals, trade posts and guild forms are kept when you refresh or sign in again.\n- When a timed ban ends, chat and notifications work again without signing in again.",
+    "id": "2026-12-27",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "An Exotic sniper rifle card showing a giant robot Sniper in 3D and its stats",
+        "sha256": "b1874902a0dc3b7bb0aead839c244cd2b744eb5a9500c5a39b396225e601bff0",
+        "url": "https://gist.githubusercontent.com/jiaweing/38b129c21dec052b20c825d7df9802fc/raw/giant-1440-dark.png"
+      },
+      {
+        "alt": "The Petdex with numbered pets and filters",
+        "sha256": "7298128ffdbe27d5712355a6586dac8ca28187d57ae88f9fd126f92e892c3298",
+        "url": "https://gist.githubusercontent.com/jiaweing/420ad4080adb4079b558af707b508f76/raw/petdex-desktop-dark.png"
+      }
+    ]
+  },
+  {
+    "add": "### Game modes\n\n- A win run now asks for 5 minutes of fighting for a win only.\n- Bowling and MGE maps now end at their time limit.\n- Challenge now and the server queue no longer give away the same seats twice.\n- Change Class and Space Warp no longer backfire in Super Zombie, Gun Game, Randomizer and Stop That Tank.\n- Fireworks no longer give away hiding players in Prop Hunt and The Hidden.\n- Fixed Stop That Tank crashes, errors on Freak Fortress maps and the Queue Cutter Disc in Deathrun.\n- In-game prompts no longer react to your weapon keys.\n- Jump maps keep your saved position after a reconnect, and the map no longer changes when one player finishes.\n- Level-ups and rewards from the end of a map are shown when you next join.\n- On official VS Saxton Hale maps, a Nuke or Thanos Snap no longer kills Hale at once.\n- Sandbox maps have a build limit and fair physics gun rules, and props are cleaned up properly.\n- Space Warp is no longer lost if you are killed while it charges, and Grave Surprise works in Arena.\n- Supply chests and the MONOCULUS egg now push you away instead of pulling you to the spot.\n- The Hidden no longer puts new or AFK players in the wrong role, and Change Class can't give free respawns there.\n\n### MvM\n\n- A won mission asks you to rate the map again.\n- Fixed a Machine Attacks episode 11 giant that never used its burst, and 1,000 credits that never dropped.\n- Hats on Engineer buildings now show in MvM and Machine Attacks.\n- Old missions that lost their path, fog, name or robot weapons now play as made.\n- On Attack on Teufort, BLU players now get the buff briefcase, money, votes, /ready and a safe refund.\n- Robots in 24 old missions now arrive when their turn comes.\n- The Saxton Hale Egg now works when players are on BLU in Attack on Teufort.\n\n### Weapons\n\n- A Gunslinger from the website no longer breaks your sentry at every resupply.\n- On x10 and x1000, your own Unusual weapons get the boosted values.\n\n### Game servers\n\n- Map downloads no longer pull the server to the wrong map, and new versions of a map download properly.\n\n### Game menus\n\n- Vote and offer menus no longer take your weapon keys.\n\n### Loadout\n\n- Disguised Spies are no longer given away by body colour, aim text or MEDIC! calls.\n\n### Pets\n\n- With all your pets away, the site no longer says you have no pet.\n\n### Shop\n\n- Buying the same thing again no longer says it worked when nothing was bought.\n\n### Inventory\n\n- Card sets, chemistry sets and presents now count and work correctly.\n\n### Trading\n\n- Trade offers no longer keep items that were already sold.\n\n### Contracts\n\n- Damage goals count only hits on opponents.\n\n### Events\n\n- New Year campaign pages and battle passes that have not started now read correctly.\n- Looks you earned from the season pass stay when the season ends.\n\n### Arcade\n\n- A giveaway that cannot be drawn no longer holds up the others.\n- Daily Games streaks and Fort Fortune and Farm raids now reset and settle properly.\n\n### Guilds\n\n- Weekly guild points are counted correctly at the end of a week or month, and join requests show the right state.\n\n### Parties\n\n- Party queues, invites, blocks and contract points behave correctly, and \"Your server is ready\" no longer takes your weapon keys.\n\n### Profile\n\n- Weekly playtime rewards and referral gems now arrive as they should.\n\n### Chat\n\n- A map change no longer sends your private reply to public chat, and mutes also cover join messages, mentions and chat bubbles.\n\n### Titan Launcher\n\n- Settings survive a power cut, and the window no longer opens off screen.\n\n### Website\n\n- Page number errors, blocked players in replies and several account problems are fixed.\n- Photo walls, profile search, recent drops and long help tables now work better, especially on phones.\n- The feed shows every new forum thread, and the ban page no longer says \"No active ban\" before you sign in.\n- Your bounty credits are no longer lost when the target deletes their account.",
+    "id": "2026-12-28",
+    "kind": "github",
+    "pictures": [
+      {
+        "alt": "The Freak Fortress collection in the launcher with one of two parts installed",
+        "sha256": "8322287eeefbc4e8e753bdd303c65323b078d20d209baf518b6b1ae6dba3f6c0",
+        "url": "https://gist.githubusercontent.com/jiaweing/575930d0b441d34da4551e58f3085d0c/raw/1542-partly-dark.png"
+      }
+    ]
+  },
+  {
+    "add": "",
+    "id": "6b2d91437fb4882de4a73801",
+    "kind": "titan",
+    "pictures": [
+      {
+        "alt": "The Updates list on a computer",
+        "sha256": "ac26d6643234f4b194f2a48a645fafe0b475b3d239117af67d155a93428745b3",
+        "url": "https://gist.githubusercontent.com/jiaweing/fd6ff27cfc95343c7964612a2e32a488/raw/live-new-once.png"
+      }
+    ]
+  }
+]

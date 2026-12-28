@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { MATCH } from "@hype/contracts/search-rank";
 import {
+	CampaignModel,
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
@@ -73,6 +74,22 @@ beforeAll(async () => {
 		put(GiveawayModel, [
 			{ endsAt: soon, number: 4, status: "active", title: "Walrus giveaway" },
 		]),
+		put(CampaignModel, [
+			{
+				enabled: true,
+				name: "Narwhal pass",
+				seasonNumber: 1,
+				slug: "narwhal-1",
+				startsAt: new Date(0),
+			},
+			{
+				enabled: true,
+				name: "Narwhal pass next",
+				seasonNumber: 2,
+				slug: "narwhal-2",
+				startsAt: soon,
+			},
+		]),
 		put(ChallengeCategoryModel, [
 			{ _id: winter, enabled: true, name: "Winter" },
 		]),
@@ -133,6 +150,11 @@ describe("sections found by name", () => {
 		expect(await titles("workshop")).toEqual(["Walrus hat"]);
 		// A campaign nobody can play (#2000).
 		expect(await titles("campaigns")).toEqual(["Walrus week"]);
+	});
+
+	test("the pass of the next season waits for its start", async () => {
+		const passes = await found("narwhal", "battle-passes");
+		expect(passes.map((item) => item.title)).toEqual(["Narwhal pass"]);
 	});
 
 	test("two letters, a slip of the finger and another name all work", async () => {

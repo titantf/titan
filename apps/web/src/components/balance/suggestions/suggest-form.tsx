@@ -17,6 +17,7 @@ import {
 	isTextList,
 	listItem,
 } from "@hype/contracts/balance/lists";
+import { statLines, statWords } from "@hype/contracts/balance/stat-words";
 import {
 	type BalanceLive,
 	type BalanceSuggestion,
@@ -43,7 +44,6 @@ import {
 } from "@/components/site/route-dialog/context";
 import { api, errorMessage } from "@/lib/api-client";
 import { draftPreview, tidyDraft } from "@/lib/balance/draft";
-import { statLines, statWords } from "@/lib/balance/stat-words";
 import { toast } from "@/lib/toast";
 
 import { ChangeLayout } from "./change-layout";

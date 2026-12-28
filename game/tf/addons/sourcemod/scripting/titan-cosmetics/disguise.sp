@@ -77,7 +77,7 @@ static void Disguise_HideRespawn(int spy)
 	int entity = EntRefToEntIndex(s_iRespawnCopy[spy]);
 	if (entity > MaxClients && IsValidEntity(entity))
 	{
-		RemoveEntity(entity);
+		Titan_EndEffect(entity);
 	}
 	s_iRespawnCopy[spy] = INVALID_ENT_REFERENCE;
 }

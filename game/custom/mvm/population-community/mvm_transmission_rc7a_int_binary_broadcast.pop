@@ -2226,6 +2226,7 @@ population
 		{
 			Name	w7_finale_support
 			WaitForAllDead	w7_primary2
+			WaitForAllSpawned	w7_finale
 			TotalCurrency	0
 			TotalCount	20
 			MaxActive	9

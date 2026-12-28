@@ -724,6 +724,22 @@ population
 		}
 		WaveSpawn
 		{
+			Name	5w2
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	6
+			WaitBetweenSpawns	9
+			WaitForAllDead	5w1
+			Where	spawnbot2
+			TFBot
+			{
+					Template	T_TFBot_Heavyweapons_Fist
+			}
+		}
+		WaveSpawn
+		{
 			Name	5w3
 			TotalCurrency	100
 			TotalCount	8
@@ -743,22 +759,6 @@ population
 				{
 					Template	T_TFBot_Medic
 				}
-			}
-		}
-		WaveSpawn
-		{
-			Name	5w2
-			TotalCurrency	100
-			TotalCount	2
-			MaxActive	2
-			SpawnCount	1
-			WaitBeforeStarting	6
-			WaitBetweenSpawns	9
-			WaitForAllDead	5w1
-			Where	spawnbot2
-			TFBot
-			{
-					Template	T_TFBot_Heavyweapons_Fist
 			}
 		}
 		WaveSpawn

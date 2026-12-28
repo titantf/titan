@@ -9,52 +9,51 @@
 		width: 296px;
 		max-width: calc(100vw - 16px);
 		outline: none;
-		transform-origin: var(--transform-origin);
-		transition:
-			opacity 140ms ease-out,
-			transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-	}
-	.item-tip-popup[data-starting-style],
-	.item-tip-popup[data-ending-style] {
-		opacity: 0;
-		transform: scale(0.96);
 	}
 
 	/*
-	 * Phones (the site's mobile breakpoint, as the player card's sheet): the
-	 * card is a bottom drawer of at most half the screen (#1041), above any
-	 * dialog (the positioner keeps FLOATING_LAYER). !important wins over the
-	 * positioner's inline position.
+	 * Phones: the drawer of menu-phone.css (gap, corners, height, motion), as
+	 * every other (#4582). The card fills it, and the handle and the close
+	 * button lie over the card's own top. `!important` over that file's.
 	 */
 	@media (max-width: 47.99875rem) {
-		.item-tip-positioner {
-			position: fixed !important;
-			inset: auto 0 0 0 !important;
-			width: auto !important;
-			transform: none !important;
-		}
-		.item-tip-popup {
-			width: 100%;
-			max-width: none;
-			max-height: 50dvh;
+		.item-tip-positioner.menu-on-phone > .item-tip-popup {
+			/* The handle is pinned there. */
+			--sf-on-t: 0 !important;
+			padding: 0 !important;
 			overflow-y: auto;
-			overscroll-behavior: contain;
-			transform-origin: bottom center;
 		}
-		.item-tip-popup[data-starting-style],
-		.item-tip-popup[data-ending-style] {
-			transform: translateY(16px);
+		.item-tip-positioner.menu-on-phone > .item-tip-popup > .drawer-grip {
+			height: 2.25rem;
+			margin: 0 0 -2.25rem !important;
+			background-color: transparent;
+			border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+		}
+		.item-tip-positioner.menu-on-phone
+			> .item-tip-popup[data-scrolled]
+			> .drawer-grip {
+			background-color: rgb(36 32 28);
 		}
 		.item-tip-popup > .item-tip {
 			min-height: 100%;
-			padding-bottom: calc(14px + env(safe-area-inset-bottom));
-			border-width: 1px 0 0;
-			border-radius: 14px 14px 0 0;
+			padding-top: 2.25rem;
+			border-radius: inherit;
 		}
 	}
 
-	/* A tall card stays inside the window and scrolls. */
 	@media (min-width: 48rem) {
+		.item-tip-popup {
+			transform-origin: var(--transform-origin);
+			transition:
+				opacity 140ms ease-out,
+				transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+		}
+		.item-tip-popup[data-starting-style],
+		.item-tip-popup[data-ending-style] {
+			opacity: 0;
+			transform: scale(0.96);
+		}
+		/* A tall card stays inside the window and scrolls. */
 		.item-tip-popup > .item-tip {
 			max-height: var(--available-height);
 			overflow: hidden auto;

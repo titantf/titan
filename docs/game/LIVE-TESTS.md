@@ -156,10 +156,10 @@ Steps: `game/tests/ff2-abilities.sh`.
 
 ## Every boss against one player (throwaway server)
 
-`.github/workflows/ff2-bosses.yml` plays one round with every Freak Fortress 2 boss of `characters.cfg` against one lone player, with the boss packs and the bot numbers of the live server. FF2 must find every file that a boss names, the voice command must use the rage, and the round must end whoever dies. Epic Scout may wear only one body with a weapon in hand, and none with his shield out. It writes down what each rage does. It runs when a boss config or its test changes, or by hand:
+`.github/workflows/ff2-bosses.yml` plays one round with every Freak Fortress 2 boss of `characters.cfg` against one lone player, with the boss packs and the bot numbers of the live server. FF2 must find every file that a boss names, the voice command must use the rage, and the round must end whoever dies. Epic Scout may wear only one body with a weapon in hand, and none with his shield out. The Gentle Spy must stun the player, Seeman must walk after two rages in a row, and the Blitzkrieg's damage settings and rocket pattern must work. It writes down what each rage does. It runs when a boss config or its test changes, or by hand:
 
 ```sh
-gh workflow run ff2-bosses.yml
+gh workflow run ff2-bosses.yml                                # add -f patch=<base>:<blob> for a change that is not on main
 ```
 
 Steps: `game/tests/ff2-bosses.sh`.

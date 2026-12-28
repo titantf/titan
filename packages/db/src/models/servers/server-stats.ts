@@ -27,6 +27,8 @@ const serverStatSchema = new Schema(
 serverStatSchema.index({ ip: 1, date: -1 }, { unique: true });
 serverStatSchema.index({ date: -1 });
 serverStatSchema.index({ map: 1, date: -1 });
+// The addresses a server has had (its chart goes on when it moves).
+serverStatSchema.index({ serverId: 1, ip: 1, date: -1 });
 
 export const ServerStatModel = defineModel("ServerStat", serverStatSchema);
 export type ServerStat = InferSchemaType<typeof serverStatSchema>;

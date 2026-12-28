@@ -67,6 +67,7 @@
 #include <titan/common/entity>
 #include <titan/common/loading>
 #include <titan/common/particle>
+#include <titan/effect-end>
 #include <titan/common/worldtext>
 #include <titan/common/utf8>
 #include <titan/common/used-lately>
@@ -246,6 +247,7 @@ public void OnPluginEnd()
 	Npc_PluginEnd();
 	StrayLook_Remove(false);
 	TitanSpots_Cleanup();
+	Titan_EndEffectsNow();
 }
 
 public void OnMapStart()
@@ -296,6 +298,7 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
 	Npc_MapReset();
+	Titan_EffectsLogMap();
 }
 
 public void OnClientAuthorized(int client, const char[] auth)

@@ -1,6 +1,6 @@
 // The posts of a loaded feed (#789): in what order, each of them once, and
 // where asking for newer ones goes on. No React.
-import type { InfiniteData } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { FeedPage, FeedPost } from "./types";
 
 /** Legacy: 25 posts on first load. */
@@ -46,6 +46,23 @@ export function postsOf(
 	}
 	return posts;
 }
+
+/** Takes a deleted post out of every loaded feed: Back shows them as they are. */
+export const dropPost = (queryClient: QueryClient, id: string) =>
+	queryClient.setQueriesData<InfiniteData<FeedPage>>(
+		{ queryKey: ["social", "feed"] },
+		(feed) =>
+			feed?.pages
+				? {
+						...feed,
+						pages: feed.pages.map((page) => ({
+							...page,
+							items: page.items.filter((post) => post.id !== id),
+							pinned: page.pinned?.filter((post) => post.id !== id),
+						})),
+					}
+				: feed
+	);
 
 /** New posts to tell the viewer of: their own repost is no news to them. */
 export const newsTo = (

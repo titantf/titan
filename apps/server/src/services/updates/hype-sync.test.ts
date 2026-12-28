@@ -170,6 +170,29 @@ describe("syncHypeRecords", () => {
 		expect(found[2]?.source.id.startsWith("calendar-")).toBe(true);
 	});
 
+	test("an event joins once it is over, not while it runs (#4509)", async () => {
+		const today = new Date("2026-12-08T00:00:00Z");
+		await EventModel.create([
+			{
+				endAt: new Date("2026-12-08T01:59:00Z"),
+				startAt: today,
+				title: "Early raid",
+			},
+			{
+				endAt: new Date("2026-12-31T00:00:00Z"),
+				startAt: day("2026-12-01"),
+				title: "Month of raids",
+			},
+			// Same start and end: the whole day.
+			{ endAt: today, startAt: today, title: "Raid day" },
+		]);
+		const titles = async () => (await rows()).map((r) => r.title);
+		await syncHypeRecords(NOW);
+		expect(await titles()).toEqual(["Early raid"]);
+		await syncHypeRecords(new Date("2026-12-09T00:00:00Z"));
+		expect((await titles()).sort()).toEqual(["Early raid", "Raid day"]);
+	});
+
 	test("an event without a banner shows its campaign's picture; a banner stays", async () => {
 		const [plain, staffed, alone] = await EventModel.create([
 			{ startAt: day("2026-11-01"), title: "Paint" },

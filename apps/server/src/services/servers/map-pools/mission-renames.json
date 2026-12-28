@@ -136,7 +136,7 @@
   "mvm_nox_b3": "mvm_nox_b3_advanced1>mvm_nox_b3_adv_advanced1; mvm_nox_b3_advanced2>mvm_nox_b3_adv_advanced2",
   "mvm_oilrig_rc3": "mvm_oilrig_rc3>mvm_oilrig_rc3_int_default; mvm_oilrig_rc3_advanced>mvm_oilrig_rc3_adv_advanced; mvm_oilrig_rc3_obtaining_oil>mvm_oilrig_rc3_int_obtaining_oil; mvm_oilrig_rc3_the_sixshot_sergeant>mvm_oilrig_rc3_int_the_sixshot_sergeant",
   "mvm_oilrush": "mvm_oilrush>mvm_oilrush_nor_default",
-  "mvm_on_titan": "mvm_on_titan>mvm_on_titan_adv_default; mvm_on_titan_chainsofcommand>mvm_on_titan_int_chainsofcommand; mvm_on_titan_nightmare>mvm_on_titan_exp_nightmare",
+  "mvm_on_titan": "mvm_on_titan>mvm_on_titan_adv_default; mvm_on_titan_30wave>mvm_on_titan_adv_30wave; mvm_on_titan_chainsofcommand>mvm_on_titan_int_chainsofcommand; mvm_on_titan_nightmare>mvm_on_titan_exp_nightmare",
   "mvm_open_v2": "mvm_open_v2>mvm_open_v2_nor_default",
   "mvm_origins": "mvm_origins_expert>mvm_origins_exp_expert; mvm_origins_normal>mvm_origins_nor_normal",
   "mvm_outlands_rc2": "mvm_outlands_rc2_norm_outlying_ordeal>mvm_outlands_rc2_nor_outlying_ordeal",

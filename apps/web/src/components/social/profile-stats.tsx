@@ -78,7 +78,7 @@ function RankStat({
 				<p className="text-muted-foreground text-xs">{label}</p>
 				<p className="font-semibold text-lg tabular-nums">
 					#{formatNumberFull(rank.rank)}{" "}
-					<span className="font-normal text-muted-foreground text-xs">
+					<span className="whitespace-nowrap font-normal text-muted-foreground text-xs">
 						of <Num value={rank.total} />
 					</span>
 				</p>

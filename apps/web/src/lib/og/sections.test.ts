@@ -55,6 +55,9 @@ describe("section share cards", () => {
 		expect(sectionOf("/titan-2")).toBe("titan-2");
 		expect(sectionOf("/missions?map=mvm_decoy")).toBe("missions");
 		expect(sectionOf("/missions/runs")).toBe("missions");
+		expect(sectionOf("/pets?group=animals")).toBe("pets");
+		expect(sectionOf("/pets/stadiums/ctf_2fort")).toBe("pets");
+		expect(sectionOf("/bank/exchange")).toBe("bank");
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {

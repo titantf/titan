@@ -54,6 +54,7 @@ export const PRIMARY_NAV_HREFS: readonly string[] = [
 	"/battlepass",
 	"/inventory",
 	"/pets",
+	"/weapons",
 	"/loadout",
 	"/bank",
 	"/shop",

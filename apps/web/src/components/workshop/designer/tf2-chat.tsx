@@ -11,6 +11,7 @@ import type { TagSegment } from "@hype/contracts/workshop-tags";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { HeartText } from "@/components/social/heart-text";
 import {
 	type ChatTeam,
 	cssHex,
@@ -30,7 +31,15 @@ export function Ink({
 	color: string;
 	children: ReactNode;
 }) {
-	return <span style={{ color: cssHex(color, TF2_DEFAULT) }}>{children}</span>;
+	return (
+		<span style={{ color: cssHex(color, TF2_DEFAULT) }}>
+			{typeof children === "string" ? (
+				<HeartText>{children}</HeartText>
+			) : (
+				children
+			)}
+		</span>
+	);
 }
 
 /** What a player's items change about their chat lines. */

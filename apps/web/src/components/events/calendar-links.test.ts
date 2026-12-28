@@ -51,3 +51,20 @@ test("an event with a time keeps its times in UTC", () => {
 		"20261220T160000Z/20261220T180000Z"
 	);
 });
+
+test("long lines are cut between whole characters, at 75 bytes at most", () => {
+	for (const title of [
+		"a".repeat(200),
+		`${"a".repeat(61)}${"🎄".repeat(20)}`,
+		"冬のイベント".repeat(20),
+	]) {
+		const ics = icsFile({ ...ALL_DAY, title }, NOW, "UTC");
+		for (const line of ics.split("\r\n")) {
+			const bytes = new TextEncoder().encode(line);
+			expect(bytes.length).toBeLessThanOrEqual(75);
+			// Half a character would come back as another one.
+			expect(new TextDecoder().decode(bytes)).toBe(line);
+		}
+		expect(ics.replaceAll("\r\n ", "")).toContain(`SUMMARY:${title}\r\n`);
+	}
+});

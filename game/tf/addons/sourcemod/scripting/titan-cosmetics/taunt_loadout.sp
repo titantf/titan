@@ -64,7 +64,7 @@ void TauntLoadout_Remove(int client)
 	int entity = EntRefToEntIndex(s_iTauntEffect[client]);
 	if (entity > MaxClients && IsValidEntity(entity))
 	{
-		RemoveEntity(entity);
+		Titan_EndEffect(entity);
 	}
 	s_iTauntEffect[client] = INVALID_ENT_REFERENCE;
 }

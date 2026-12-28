@@ -179,6 +179,28 @@ async fn uninstall_leaves_the_players_pictures() {
 }
 
 #[tokio::test]
+async fn a_stopped_download_does_not_stay_forever() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    let part = player.folder().join(STAGING).join("2014/a.jpg.part");
+    write(&part, "half");
+    drop_unfinished(&player.state, |_| false).await;
+    assert!(part.is_file(), "the next try goes on with it");
+    drop_unfinished(&player.state, |_| true).await;
+    assert!(!player.folder().exists(), "nothing was installed");
+    assert!(!is_recorded(&player.state, "weare-titan").await);
+
+    // A stopped update: the pack itself stays.
+    let player = Player::new(&site);
+    publish(&site, "1", &[OLD]);
+    player.install(InstallMode::Install).await.expect("install");
+    write(&player.folder().join(STAGING).join("2014/a.jpg.part"), "half");
+    drop_unfinished(&player.state, |_| true).await;
+    assert!(player.has(OLD.0) && !player.folder().join(STAGING).exists());
+    assert!(is_recorded(&player.state, "weare-titan").await);
+}
+
+#[tokio::test]
 async fn listed_without_tf2() {
     let site = Site::start().await;
     let player = Player::new(&site);

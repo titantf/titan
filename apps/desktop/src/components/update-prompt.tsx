@@ -24,14 +24,14 @@ export function useRestartToUpdate() {
 
 /**
  * The small prompt shown once an update has downloaded in the background.
- * "Later" hides it for that version until the next start; Settings keeps
- * the restart button.
+ * "Later" hides it until the next start, also when a newer version takes the
+ * place of the one that waits; Settings keeps the restart button.
  */
 export function UpdatePrompt() {
 	const status = useUpdateStatus().data;
 	const restart = useRestartToUpdate();
-	const [dismissed, setDismissed] = useState<string | null>(null);
-	if (status?.phase !== "ready" || dismissed === status.version) {
+	const [dismissed, setDismissed] = useState(false);
+	if (status?.phase !== "ready" || dismissed) {
 		return null;
 	}
 	return (
@@ -51,11 +51,7 @@ export function UpdatePrompt() {
 					takes a few seconds.
 				</p>
 				<div className="mt-3 flex justify-end gap-2">
-					<Button
-						onClick={() => setDismissed(status.version)}
-						size="sm"
-						variant="ghost"
-					>
+					<Button onClick={() => setDismissed(true)} size="sm" variant="ghost">
 						Later
 					</Button>
 					<Button

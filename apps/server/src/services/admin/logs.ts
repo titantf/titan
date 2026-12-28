@@ -8,6 +8,7 @@ import {
 	type ReviewAction,
 	type ServerLogRow,
 } from "@hype/contracts/admin";
+import { plainPlayerName, stripNameTags } from "@hype/contracts/colour-codes";
 import type {
 	StaffContentKind,
 	StaffThreadPatch,
@@ -183,8 +184,8 @@ export function toServerLogDto(r: ServerLogDoc): ServerLogRow {
 		hostname: r.hostname ?? "",
 		id,
 		...(typeof r.legacyId === "number" ? { legacyId: r.legacyId } : {}),
-		message: r.message ?? "",
-		name: r.name ?? "",
+		message: stripNameTags(r.message),
+		name: plainPlayerName(r.name),
 		...(r.reviewedAt ? { reviewedAt: isoOrUndefined(r.reviewedAt) } : {}),
 		status: (r.status ?? "none") as ServerLogStatus,
 		steamId: r.steamId ?? "",

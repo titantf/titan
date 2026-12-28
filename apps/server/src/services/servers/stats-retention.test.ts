@@ -25,6 +25,7 @@ process.env.JOBS_ENABLED = "false";
 const {
 	DailyRaidModel,
 	EPHEMERAL_RETENTION_SECONDS,
+	GameServerModel,
 	HEARTBEAT_PLAYER_RETENTION_SECONDS,
 	HEARTBEAT_RETENTION_SECONDS,
 	HeartbeatPingModel,
@@ -104,8 +105,20 @@ describe("getDailyRaid", () => {
 describe("server stats rollup", () => {
 	const IP = "1.2.3.4:27015";
 	const NOW = Date.parse("2026-10-15T12:00:00Z");
-	const sample = (iso: string, players: number, bots = 0, ip = IP) =>
-		ServerStatModel.create({ bots, date: new Date(iso), ip, players });
+	const sample = (
+		iso: string,
+		players: number,
+		bots = 0,
+		ip = IP,
+		serverId?: InstanceType<typeof mongoose.Types.ObjectId>
+	) =>
+		ServerStatModel.create({
+			bots,
+			date: new Date(iso),
+			ip,
+			players,
+			serverId,
+		});
 
 	test("all-time peaks come from the rollup plus today's samples", async () => {
 		await sample("2026-10-13T01:00:00Z", 10, 2);
@@ -130,6 +143,40 @@ describe("server stats rollup", () => {
 		expect(rolled.map((r) => [r.day, r.peak])).toEqual([
 			["2026-10-13", 16],
 			["2026-10-14", 7],
+		]);
+	});
+
+	test("a server that moved keeps its history, and only its own", async () => {
+		const OLD = "1.2.3.5:27015";
+		const { _id: own } = await GameServerModel.create({ address: IP });
+		const other = new mongoose.Types.ObjectId();
+		// Before the samples named their server.
+		await sample("2026-10-12T05:00:00Z", 5, 0, OLD);
+		await sample("2026-10-13T05:00:00Z", 9, 0, OLD, own);
+		await sample("2026-10-14T19:00:00Z", 8, 0, OLD, own);
+		await sample("2026-10-14T21:00:00Z", 7, 0, IP, own);
+		await sample("2026-10-15T05:00:00Z", 11, 0, IP, own);
+		// Who had the new address before, and who has the old one now.
+		await sample("2026-10-12T05:00:00Z", 40, 0, IP, other);
+		await sample("2026-10-15T01:00:00Z", 30, 0, OLD, other);
+
+		const stats = await getServerStats(IP, NOW);
+		expect(stats.allTime).toEqual([
+			{ day: "2026-10-12", players: 5 },
+			{ day: "2026-10-13", players: 9 },
+			{ day: "2026-10-14", players: 8 },
+			{ day: "2026-10-15", players: 11 },
+		]);
+		expect(stats.last24h.map((point) => point.players)).toEqual([8, 7, 11]);
+	});
+
+	test("right after a move the chart has the old address", async () => {
+		const OLD = "1.2.3.5:27015";
+		const { _id: own } = await GameServerModel.create({ address: IP });
+		await sample("2026-10-14T05:00:00Z", 9, 0, OLD, own);
+		await sample("2026-10-13T05:00:00Z", 40);
+		expect((await getServerStats(IP, NOW)).allTime).toEqual([
+			{ day: "2026-10-14", players: 9 },
 		]);
 	});
 

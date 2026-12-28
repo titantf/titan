@@ -23,11 +23,11 @@ import {
 	type ForumTab,
 	feedHref,
 	type NavFeed,
+	tagHref,
 } from "@/config/forum-pages";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 
-import { hexColor } from "./author-chip";
-import { categoryHref } from "./tag-pill";
+import { tagDotColor } from "./tag-pill";
 import type { Category } from "./types";
 
 export const FEED_ITEMS: {
@@ -108,7 +108,7 @@ export function ForumNav({
 				</p>
 				<Link
 					className={itemClass(!onVotes && activeCategory === null)}
-					href="/forum"
+					href={tagHref(activeFeed, null)}
 				>
 					<HashIcon className="size-4" />
 					All
@@ -116,14 +116,14 @@ export function ForumNav({
 				{categories.map((c) => (
 					<Link
 						className={itemClass(activeCategory === c.id)}
-						href={categoryHref(c.id)}
+						href={tagHref(activeFeed, c.id)}
 						key={c.id}
 						prefetch={false}
 					>
 						<span
 							aria-hidden
 							className="ml-1 size-2 rounded-full bg-muted-foreground"
-							style={{ backgroundColor: hexColor(c.color) }}
+							style={{ backgroundColor: tagDotColor(c.color) }}
 						/>
 						<span className="ml-0.5 truncate">{c.name}</span>
 					</Link>

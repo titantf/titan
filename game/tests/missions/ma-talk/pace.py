@@ -226,6 +226,13 @@ class Pace:
             "mvm_" in self.m.ents[t].get("message", "").lower() for t in self.m.resolve(o["target"], i))}
         if len(tunes) > 1:
             windows.append((min(tunes), max(tunes)))
+        # A sound started and later stopped in one list keeps its length: a siren, a gas leak (#4680).
+        for a in outs:
+            if cat[id(a)] == "sound" and a["input"].lower() == "playsound":
+                stops = [o["delay"] for o in outs if o["target"].lower() == a["target"].lower()
+                         and o["input"].lower() == "stopsound" and o["delay"] > a["delay"]]
+                if stops:
+                    windows.append((a["delay"], min(stops)))
         nt = {}
         first = times[0]
         if first > 0 and any(self.is_line(o, i) for o in steps[first]):

@@ -33,6 +33,10 @@ static int Medal_CooldownLeft()
 /** Refusals before the consume: the Medal Shower is not spent. */
 bool Medal_CheckUsable(int client)
 {
+	if (Cons_RefusePayless(client, "Medal Shower"))
+	{
+		return false;
+	}
 	if (!IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You must be alive to use this. The item was not consumed.");

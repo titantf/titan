@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { CommentItem } from "@/components/social/comment-item";
 import {
 	type CommentsData,
 	commentsQuery,
+	readListsAgain,
 } from "@/components/social/comment-query";
 import { RemovedRow } from "@/components/social/comment-rows";
 import { countReplies } from "@/components/social/comment-threads";
@@ -49,13 +50,19 @@ const PageSubject = ({ href, title }: { href: Route; title: string }) => (
  */
 export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
 	const data = useOwnLikes(sent);
-	const { ancestors, following, post, replies, rules } = data;
+	const { ancestors, following, nextCursor, post, replies, rules } = data;
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const me = useMe();
 	const [comment, setComment] = useState(data.comment);
 	const [above, setAbove] = useState(ancestors);
 	const [postCount, setPostCount] = useState(post.commentCount);
-	const initialData: CommentsData = { following, items: replies, rules };
+	const initialData: CommentsData = {
+		following,
+		items: replies,
+		nextCursor,
+		rules,
+	};
 	// The same query as the replies under it: one request.
 	const below = useQuery({
 		...commentsQuery(post.id, comment.id),
@@ -74,8 +81,11 @@ export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
 	useStartAt(comment.id);
 
 	const openAbove = (c: FeedComment) => router.push(commentHref(c.id));
-	const removedAbove = (id: string) =>
+	const changed = () => readListsAgain(queryClient, post.id);
+	const removedAbove = (id: string) => {
 		setAbove((rows) => rows.map((a) => (a.id === id ? { id } : a)));
+		changed();
+	};
 	return (
 		<div className={cn(POST_BLEED, "space-y-4")}>
 			<div>
@@ -84,6 +94,7 @@ export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
 				) : (
 					<PostCard
 						className="hover:bg-transparent"
+						onDeleted={() => router.refresh()}
 						pageComments={{
 							count: postCount,
 							onOpen: () =>
@@ -101,13 +112,14 @@ export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
 								comment={c}
 								key={id}
 								onDeleted={() => removedAbove(id)}
-								onEdited={(edited) =>
+								onEdited={(edited) => {
 									setAbove((rows) =>
 										rows.map((a) =>
 											a.id === id ? { comment: { ...c, ...edited }, id } : a
 										)
-									)
-								}
+									);
+									changed();
+								}}
 								onReply={openAbove}
 								threaded
 							/>
@@ -122,8 +134,14 @@ export function ReplyDetail({ data: sent }: { data: ReplyThread }) {
 							commentCount: countReplies(below.data.items).get(comment.id) ?? 0,
 						}}
 						main
-						onDeleted={() => router.replace(threadHref(post))}
-						onEdited={(edited) => setComment((c) => ({ ...c, ...edited }))}
+						onDeleted={() => {
+							changed();
+							router.replace(threadHref(post));
+						}}
+						onEdited={(edited) => {
+							setComment((c) => ({ ...c, ...edited }));
+							changed();
+						}}
 						onReply={goToPageComments}
 					/>
 				</ul>

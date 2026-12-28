@@ -233,18 +233,19 @@ void NYFx_Load(NyShow show, char[] out, int maxlen)
 		NYFx_Budget(show), s_iNumbers[set][NYNum_Flares], s_iNumbers[set][NYNum_MostFlares], s_iNumbers[set][NYNum_Edicts], Fireworks_EdictsUsed(), Fireworks_EdictLimit());
 }
 
-/** The players within `range` of `pos`. */
-int NYFx_Near(const float pos[3], float range, int[] clients)
+/** The players within `range` of `pos`; with `only`, that player alone. */
+int NYFx_Near(const float pos[3], float range, int[] clients, int only = 0)
 {
 	int count = 0;
-	for (int client = 1; client <= MaxClients; client++)
+	int last = only != 0 ? only : MaxClients;
+	for (int client = only != 0 ? only : 1; client <= last; client++)
 	{
 		if (!Volley_Watches(client))
 		{
 			continue;
 		}
 		float eye[3];
-		GetClientEyePosition(client, eye);
+		Volley_Eyes(client, eye);
 		if (GetVectorDistance(eye, pos) <= range)
 		{
 			clients[count++] = client;
@@ -260,17 +261,17 @@ int NYFx_Near(const float pos[3], float range, int[] clients)
  */
 int NYFx_Seeing(const float pos[3], float range, int only, bool planned, int[] clients)
 {
-	int near = NYFx_Near(pos, range, clients);
+	int near = NYFx_Near(pos, range, clients, only);
 	int count = 0;
 	for (int i = 0; i < near; i++)
 	{
 		int client = clients[i];
-		if ((only != 0 && client != only) || (planned && NYFx_Ahead(client)))
+		if (planned && NYFx_Ahead(client))
 		{
 			continue;
 		}
 		float eye[3];
-		GetClientEyePosition(client, eye);
+		Volley_Eyes(client, eye);
 		TR_TraceRayFilter(eye, pos, MASK_SOLID_BRUSHONLY, RayType_EndPoint, NYFx_TraceView);
 		if (!TR_DidHit())
 		{

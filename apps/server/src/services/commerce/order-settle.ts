@@ -6,7 +6,7 @@
 import { StockModel } from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
 
-import { collectDebt } from "../tradebot/collect-debt";
+import { collectDebt, debtPaidText } from "../tradebot/collect-debt";
 import { SCRAP_PER_REFINED, WITHDRAW_GEMS_PER_REFINED } from "./constants";
 import type { ExchangeOrderLean } from "./exchange";
 import type { ClientSession } from "./types";
@@ -103,7 +103,7 @@ export async function settleUser(
 		{
 			message:
 				gems > 0
-					? `Your gems exchange order failed and ${gems.toLocaleString("en-US")} gems have been refunded to your account.${paid > 0 ? ` ${paid.toLocaleString("en-US")} of them paid what you still owed for a payment that was taken back.` : ""} Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.`
+					? `Your gems exchange order failed and ${gems.toLocaleString("en-US")} gems have been refunded to your account.${debtPaidText(paid)} Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.`
 					: "Your exchange order failed and has been marked as refunded. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.",
 			payload: { ...payload, gems },
 			recipientId: uid,

@@ -19,6 +19,7 @@ import {
 
 import { dayStart, utcDayKey } from "../advent/rules";
 import { bannersOf } from "../events/campaign-picture";
+import { effectiveEnd } from "../events/schedule";
 import { PUBLISHED } from "../social/content-common";
 import { hypeMajor } from "./classify";
 import { freeSlug } from "./slug";
@@ -83,7 +84,10 @@ async function blogRows(): Promise<Row[]> {
 	});
 }
 
-/** Events join the timeline when they start (the backstop sweep adds them). */
+/**
+ * Events join the timeline when they are over (the backstop sweep adds them):
+ * only the event history lists them, and one that still runs is on /events.
+ */
 async function eventRows(now: Date): Promise<Row[]> {
 	const [events, staff] = await Promise.all([
 		EventModel.find({
@@ -92,14 +96,17 @@ async function eventRows(now: Date): Promise<Row[]> {
 			pending: { $in: [false, null] },
 			startAt: { $lte: now },
 		})
-			.select("title description banner startAt hostId")
+			.select("title description banner startAt endAt hostId")
 			.lean(),
 		UserModel.find({ role: { $in: STAFF_ROLES } })
 			.select("_id")
 			.lean(),
 	]);
 	const staffIds = new Set(staff.map((u) => String(u._id)));
-	const own = events.filter((e) => !e.hostId || staffIds.has(String(e.hostId)));
+	const own = events.filter(
+		(e) =>
+			effectiveEnd(e) <= now && (!e.hostId || staffIds.has(String(e.hostId)))
+	);
 	const bannerOf = await bannersOf(own);
 	return own.map((e) => {
 		const id = String(e._id);

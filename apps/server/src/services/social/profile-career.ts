@@ -1,6 +1,7 @@
 // The profile's Statistics numbers (profiles.php Statistics tab): career,
 // combat, Mann vs. Machine, events and dodgeball, from the profile itself.
 import { hoursPlayed } from "@hype/contracts/achievements";
+import { playedDodgeballS2 } from "@hype/contracts/dodgeball-rating";
 
 import { type CareerLevel, careerLevel } from "../core/shown-level";
 import { contractsCompleted } from "../stats/contracts-done";
@@ -37,6 +38,19 @@ export type ProfileStats = CareerLevel & {
 	xp: number;
 };
 
+/** Season 2; the start rating of somebody who never played it is 0, no record. */
+function dodgeballS2(
+	stats: Partial<NonNullable<ProfileDocLean["stats"]>>
+): ProfileStats["dodgeball"]["s2"] {
+	const rating = stats.srDodgeballS2 ?? 0;
+	const seasonHigh = stats.shDodgeballS2 ?? 0;
+	return {
+		rating: playedDodgeballS2(rating, seasonHigh) ? rating : 0,
+		seasonHigh,
+		topSpeed: stats.speedDodgeballS2 ?? 0,
+	};
+}
+
 /** The profile's stats; `contractRuns`: its finished contract runs. */
 export function buildStats(
 	profile: ProfileDocLean,
@@ -56,11 +70,7 @@ export function buildStats(
 				rating: stats.srDodgeball ?? 0,
 				topSpeed: stats.speedDodgeball ?? 0,
 			},
-			s2: {
-				rating: stats.srDodgeballS2 ?? 0,
-				seasonHigh: stats.shDodgeballS2 ?? 0,
-				topSpeed: stats.speedDodgeballS2 ?? 0,
-			},
+			s2: dodgeballS2(stats),
 		},
 		events: {
 			killingCamp: stats.battlepassKillingCamp ?? 0,

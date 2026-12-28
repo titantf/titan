@@ -17,6 +17,10 @@ describe("read limits", () => {
 		expect(isLongRead("/api/seo/sitemap")).toBe(true);
 		expect(isLongRead("/api/seo/sitemap/items?page=2")).toBe(true);
 		expect(isLongRead("/api/commerce/ledger/csv?kind=trades")).toBe(true);
+		expect(
+			isLongRead("/api/core/account/export/64b000000000000000000001")
+		).toBe(true);
+		expect(isLongRead("/api/core/account")).toBe(false);
 		expect(isLongRead("/api/market/listings?sort=/csv")).toBe(false);
 		expect(isLongRead("/api/servers")).toBe(false);
 		expect(readLimitOf("/api/servers?region=eu")).toBe(PAGE_READ_LIMIT_MS);

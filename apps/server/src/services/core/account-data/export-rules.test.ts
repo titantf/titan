@@ -21,8 +21,11 @@ process.env.JOBS_ENABLED = "false";
 const {
 	BanAppealModel,
 	BlockModel,
+	ChatMessageModel,
 	FollowModel,
 	FortuneBoardModel,
+	InventoryItemModel,
+	ItemHistoryModel,
 	mongoose,
 	StrikeModel,
 	SupportTicketModel,
@@ -108,6 +111,39 @@ describe("an export", () => {
 		expect(file.collections.support_tickets?.rows[0]).not.toHaveProperty(
 			"priority"
 		);
+	});
+
+	test("has rows with only one of the player's two ids, and gifts they gave", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		const [me, them] = [oid(user.id), oid(other.id)];
+		const itemId = new mongoose.Types.ObjectId();
+		await InventoryItemModel.collection.insertMany([
+			{ itemId, quantity: 1, steamId: user.steamId, userId: me },
+			{ itemId, quantity: 1, steamId: user.steamId },
+			{ itemId, quantity: 1, steamId: other.steamId, userId: them },
+		]);
+		await ChatMessageModel.collection.insertMany([
+			{ channel: "global", message: "by steam", steamId: user.steamId },
+			{ channel: "global", message: "by account", steamId: null, userId: me },
+			{ channel: "global", message: "not mine", steamId: other.steamId },
+		]);
+		await ItemHistoryModel.collection.insertOne({
+			at: new Date(),
+			event: "traded",
+			fromUserId: me,
+			itemId,
+			location: "inventory",
+			seq: 0,
+			serial: 4579,
+			toUserId: them,
+			userIds: [me, them],
+		});
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		expect(file.collections.store_inventory?.count).toBe(2);
+		expect(file.collections.chat_messages?.count).toBe(2);
+		expect(file.collections.item_history?.count).toBe(1);
+		expect(JSON.stringify(file)).not.toContain(other.id);
 	});
 
 	test("does not give away a raid that still runs", async () => {

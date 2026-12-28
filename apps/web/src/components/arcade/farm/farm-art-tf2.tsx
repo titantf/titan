@@ -61,7 +61,9 @@ export function Tf2ItemArt({
  * drifting across the sky. CSS shows the plate that fits the theme; the
  * ground at the foot of the scene is a plain fill the plot stands on.
  *
- * Only the night plate, the one for the site's default theme, loads at once.
+ * Only the night plate, the one for the site's default theme, loads at once,
+ * and first: it is the largest thing a phone shows of the Arcade page, and
+ * without the priority its 20 KB came in after most scripts (3.3 s).
  * The rest waits for the layout (`loading="lazy"`): asked for at once, these
  * pictures shared a slow phone's line with the site's styles, and the page
  * stayed blank until those were in (#1459). A picture that CSS hides then
@@ -85,6 +87,7 @@ export function FarmLand() {
 						data-time={time}
 						decoding="async"
 						draggable={false}
+						fetchPriority={time === "night" ? "high" : undefined}
 						height={1080}
 						loading={time === "day" ? "lazy" : undefined}
 						sizes="(max-width: 767px) 100vw, 90vw"

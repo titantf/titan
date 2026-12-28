@@ -20,6 +20,7 @@
 #include <titan/common/tag>
 #include <titan/common/entity>
 #include <titan/common/particle>
+#include <titan/effect-end>
 #undef REQUIRE_PLUGIN
 #include <titan/api> // optional: what the player has equipped for their buildings (#1998)
 #include <titan/lowperf>
@@ -185,6 +186,18 @@ public void OnClientCookiesCached(int client)
 public void OnMapEnd()
 {
 	delete g_hParticleMenu;
+	Titan_EffectsLogMap();
+}
+
+/** A building goes: the effects on it end first, or their sparks stay (#4448). */
+public void OnEntityDestroyed(int entity)
+{
+	char classname[8];
+	if (entity > MaxClients && entity < MAX_BUILDINGS && GetEntityClassname(entity, classname, sizeof(classname))
+		&& strncmp(classname, "obj_", 4) == 0)
+	{
+		Titan_EndEffectsUnder(entity);
+	}
 }
 
 public void OnConVarChange(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -253,11 +266,7 @@ void KillHat(int building)
 
 void KillParticle(int building)
 {
-	if (IsValidEntity(g_particleEnt[building]))
-	{
-		AcceptEntityInput(g_particleEnt[building], "Stop");
-		AcceptEntityInput(g_particleEnt[building], "Kill");
-	}
+	Titan_EndEffect(EntRefToEntIndex(g_particleEnt[building]));
 	g_particleEnt[building] = INVALID_ENT_REFERENCE;
 }
 
@@ -483,10 +492,7 @@ public void Event_PickupObject(Event event, const char[] name, bool dontBroadcas
 	{
 		AcceptEntityInput(g_hatEnt[building], "TurnOff");
 	}
-	if (IsValidEntity(g_particleEnt[building]))
-	{
-		AcceptEntityInput(g_particleEnt[building], "Stop");
-	}
+	KillParticle(building); // Event_DropObject makes it again
 }
 
 public void Event_DropObject(Event event, const char[] name, bool dontBroadcast)
@@ -517,9 +523,9 @@ public void Event_DropObject(Event event, const char[] name, bool dontBroadcast)
 	{
 		AcceptEntityInput(g_hatEnt[building], "TurnOn");
 	}
-	if (IsValidEntity(g_particleEnt[building]))
+	if (IsValidEntity(g_hatEnt[building]) && !IsValidEntity(g_particleEnt[building]) && g_strParticle[building][0] != '\0')
 	{
-		AcceptEntityInput(g_particleEnt[building], "Start");
+		g_particleEnt[building] = SpawnParticle(building, kind, g_strParticle[building]);
 	}
 }
 

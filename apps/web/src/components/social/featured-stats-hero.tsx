@@ -39,7 +39,9 @@ export function FeaturedStatsHero({
 		return null;
 	}
 	return (
-		<div className="flex max-w-4xl items-start gap-2">
+		// The slot is how a profile's own layout moves the row
+		// (flair-theme-parts.css).
+		<div className="flex max-w-4xl items-start gap-2" data-slot="profile-stats">
 			<FeaturedStatTiles
 				className="min-w-0 flex-1 grid-cols-2 lg:grid-cols-6 min-[400px]:grid-cols-3"
 				steamId={steamId}

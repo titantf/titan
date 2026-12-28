@@ -181,3 +181,23 @@ updateEntrySchema.index(
 
 export const UpdateEntryModel = defineModel("UpdateEntry", updateEntrySchema);
 export type UpdateEntryDoc = InferSchemaType<typeof updateEntrySchema>;
+
+/**
+ * When players got a GitHub release (#4588, services/updates/live-releases.ts):
+ * the day's update names it on the day it went live. `_id` is its tag.
+ */
+const updateReleaseSchema = new Schema(
+	{
+		_id: { required: true, type: String },
+		/** Null: published, and not on the site or the game servers yet. */
+		liveAt: { default: null, type: Date },
+		publishedAt: { required: true, type: Date },
+	},
+	{ collection: "update_releases", versionKey: false }
+);
+updateReleaseSchema.index({ liveAt: 1, publishedAt: 1 });
+
+export const UpdateReleaseModel = defineModel(
+	"UpdateRelease",
+	updateReleaseSchema
+);

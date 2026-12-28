@@ -38,7 +38,7 @@ function TowardBonus({ every }: { every: boolean }) {
 		);
 	}
 	return (
-		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right sm:w-28">
+		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right @md:w-28">
 			<TrophyIcon
 				aria-hidden="true"
 				className="size-5 text-muted-foreground"
@@ -52,8 +52,8 @@ function TowardBonus({ every }: { every: boolean }) {
 }
 
 /**
- * A step's reward on its row: the first tile (40 px on phones, 44 px on
- * wide screens) and its words under it, "+2" for more. Never hidden: a step
+ * A step's reward on its row: the first tile (40 px in a narrow card,
+ * 44 px in a wide one) and its words under it, "+2" for more. Never hidden: a step
  * that pays nothing itself says it counts toward the bonus (#1329).
  */
 export function StepReward({
@@ -75,12 +75,12 @@ export function StepReward({
 	}
 	const more = rewards.length - 1;
 	return (
-		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right sm:w-28">
+		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right @md:w-28">
 			<span className="relative inline-flex">
-				<span className="sm:hidden">
+				<span className="@md:hidden">
 					<LaterRewardTile reward={first} size={40} tooltip={false} />
 				</span>
-				<span className="hidden sm:inline-flex">
+				<span className="hidden @md:inline-flex">
 					<LaterRewardTile reward={first} size={44} tooltip={false} />
 				</span>
 				{paid ? <Paid /> : null}

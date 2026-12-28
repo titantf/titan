@@ -1,6 +1,6 @@
 "use client";
 
-import type { Couple, CouplesResponse } from "@hype/contracts/chat";
+import type { ChatAuthor, Couple, CouplesResponse } from "@hype/contracts/chat";
 import {
 	Table,
 	TableBody,
@@ -13,6 +13,7 @@ import { HeartIcon } from "lucide-react";
 
 import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
+import { RowBadges } from "@/components/player/row-badges";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useEndless } from "@/components/site/use-endless";
@@ -23,7 +24,21 @@ import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { listHref } from "@/lib/search-query";
 
 /** One name fits its line; clipped sideways only, so hats still show above. */
-const NAME = "max-w-full overflow-x-clip text-ellipsis";
+const NAME = "min-w-0 max-w-full overflow-x-clip text-ellipsis";
+
+/** A partner on one line: the name, and the marks that fit after it. */
+function Partner({ author }: { author: ChatAuthor }) {
+	return (
+		<span className="flex min-w-0 items-center gap-1.5">
+			<AuthorName author={author} className={NAME} />
+			<RowBadges>
+				<RoleMarks player={author} />
+				<LevelPill author={author} />
+				<PlayerMarks player={author} />
+			</RowBadges>
+		</span>
+	);
+}
 
 function CouplesTable({ items }: { items: Couple[] }) {
 	return (
@@ -65,16 +80,13 @@ function CouplesTable({ items }: { items: Couple[] }) {
 											/>
 											<AuthorAvatar author={b} />
 										</div>
-										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-											<AuthorName author={a} className={NAME} />
-											<RoleMarks player={a} />
-											<LevelPill author={a} />
-											<PlayerMarks player={a} />
-											<span className="text-muted-foreground">&</span>
-											<AuthorName author={b} className={NAME} />
-											<RoleMarks player={b} />
-											<LevelPill author={b} />
-											<PlayerMarks player={b} />
+										{/* One below the other until both fit side by side. */}
+										<span className="flex min-w-0 flex-col lg:flex-row lg:items-center lg:gap-x-1.5">
+											<Partner author={a} />
+											<span className="text-muted-foreground max-lg:sr-only">
+												&
+											</span>
+											<Partner author={b} />
 										</span>
 									</div>
 								</TableCell>

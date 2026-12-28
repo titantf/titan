@@ -77,7 +77,8 @@ public Action Event_RatingDeath(Event event, const char[] name, bool dontBroadca
 		return Plugin_Continue;
 	}
 	// Local estimate (the server's result replaces it).
-	int diff = Db_EloDiff(g_iSr[attacker], g_iSr[victim]);
+	int attackerBefore = g_iSr[attacker], victimBefore = g_iSr[victim];
+	int diff = Db_EloDiff(attackerBefore, victimBefore);
 	g_iSr[attacker] += diff * 3;
 	if (g_iSr[attacker] > DB_MAX_SR)
 	{
@@ -92,14 +93,17 @@ public Action Event_RatingDeath(Event event, const char[] name, bool dontBroadca
 	{
 		g_iSeasonHigh[attacker] = g_iSr[attacker];
 	}
+	char line[32];
 	SetHudTextParams(-1.0, -1.0, 2.0, 255, 255, 255, 255, 0, 0.35, 0.0, 0.1);
 	if ((GetClientButtons(attacker) & IN_SCORE) == 0)
 	{
-		ShowSyncHudText(attacker, g_hSkillRatingHud, "+%d (%d SR)", diff * 3, g_iSr[attacker]);
+		Db_SrLine(line, sizeof(line), attackerBefore, g_iSr[attacker]);
+		ShowSyncHudText(attacker, g_hSkillRatingHud, "%s", line);
 	}
 	if ((GetClientButtons(victim) & IN_SCORE) == 0)
 	{
-		ShowSyncHudText(victim, g_hSkillRatingHud, "-%d (%d SR)", diff, g_iSr[victim]);
+		Db_SrLine(line, sizeof(line), victimBefore, g_iSr[victim]);
+		ShowSyncHudText(victim, g_hSkillRatingHud, "%s", line);
 	}
 	return Plugin_Continue;
 }

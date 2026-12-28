@@ -604,9 +604,9 @@ population
 			TotalCurrency	350
 			TotalCount	72
 			MaxActive	12
-			SpawnCount	12
+			SpawnCount	6
 			WaitBeforeStarting	0
-			WaitBetweenSpawns	12
+			WaitBetweenSpawns	6
 			Where	spawnbot_left
 			Where	spawnbot_right
 			Where	spawnbot_side
@@ -767,8 +767,8 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	144
-			MaxActive	12
-			SpawnCount	12
+			MaxActive	9
+			SpawnCount	9
 			WaitBeforeStarting	30
 			Support	1
 			RandomSpawn	1

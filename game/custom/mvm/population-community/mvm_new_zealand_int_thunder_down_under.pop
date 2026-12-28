@@ -473,6 +473,50 @@ population
 		}
 		WaveSpawn
 		{
+			Name	"Pirate Scout & Soldier"
+			TotalCurrency	300
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	2000
+					Name	"First Mate Jeremy"
+					Template	T_TFBot_Giant_Scout
+					ItemAttributes
+					{
+						ItemName	"the shortstop"
+						"damage bonus"	0.5
+						"fire rate bonus"	0.75
+					}
+					Item	"the shortstop"
+					Item	"b'aaarrgh-n-bicorne"
+					Item	"b'aaarrgh-n-britches"
+				}
+				TFBot
+				{
+					Health	4000
+					Name	"Gunner Doe"
+					Template	T_TFBot_Giant_Soldier_Extended_Concheror
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"damage bonus"	0.25
+						"Rocket specialist" 1
+					}
+					Item	"prinny machete"
+					Item	"fleet commander"
+					Item	"quizzical quetzal" // Body cosmetics don't work 
+				}
+			}
+		}
+		WaveSpawn
+		{
 			Name	"Captain Demo"
 			WaitForAllDead	"Pirate Scout & Soldier"
 			TotalCurrency	200
@@ -520,50 +564,6 @@ population
 					Item	"the scottish handshake"
 					Item	"the bolted bicorne"
 					Item	"the bolted bombardier"
-				}
-			}
-		}
-		WaveSpawn
-		{
-			Name	"Pirate Scout & Soldier"
-			TotalCurrency	300
-			TotalCount	2
-			MaxActive	2
-			SpawnCount	2
-			WaitBeforeStarting	0
-			WaitBetweenSpawns	10
-			Where	spawnbot
-			Squad
-			{
-				TFBot
-				{
-					Health	2000
-					Name	"First Mate Jeremy"
-					Template	T_TFBot_Giant_Scout
-					ItemAttributes
-					{
-						ItemName	"the shortstop"
-						"damage bonus"	0.5
-						"fire rate bonus"	0.75
-					}
-					Item	"the shortstop"
-					Item	"b'aaarrgh-n-bicorne"
-					Item	"b'aaarrgh-n-britches"
-				}
-				TFBot
-				{
-					Health	4000
-					Name	"Gunner Doe"
-					Template	T_TFBot_Giant_Soldier_Extended_Concheror
-					ItemAttributes
-					{
-						ItemName	tf_weapon_rocketlauncher
-						"damage bonus"	0.25
-						"Rocket specialist" 1
-					}
-					Item	"prinny machete"
-					Item	"fleet commander"
-					Item	"quizzical quetzal" // Body cosmetics don't work 
 				}
 			}
 		}

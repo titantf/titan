@@ -8,39 +8,30 @@ import {
 	type FeaturedItem,
 	type FeaturedItemsSettings,
 } from "@hype/contracts/featured-items";
-import { styledName } from "@hype/contracts/item-styles";
 import { normalizeQuality } from "@hype/contracts/items";
-import { strangePrefix } from "@hype/contracts/strange";
-import { unusualName } from "@hype/contracts/unusual-effects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { headLabel } from "@/components/bounty-heads/head-text";
 import { errorMessage } from "@/components/core/use-settings";
 import { ItemTile } from "@/components/items/item-tile";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import type { FeaturedOption } from "./featured-chosen";
+import { featuredItemLabel } from "./featured-item-label";
 import { FeaturedPicker } from "./featured-picker";
 
 const settingsKey = ["me", "featured-items"] as const;
 
 /** Items stand under their rarity, the bounty heads together. */
 function optionOf(item: FeaturedItem): FeaturedOption {
-	const { head } = item;
 	return {
 		art: <ItemTile item={item} preview={false} size={36} tooltip={false} />,
 		detail: item.type || undefined,
-		group: head
+		group: item.head
 			? "Bounty heads"
 			: (normalizeQuality(item.quality) ?? "Other items"),
 		id: item.id,
-		label: head
-			? headLabel(head)
-			: `${strangePrefix(item.strange, item.customName)}${unusualName(
-					item.unusual,
-					styledName(item.name, item.styles, item.customName)
-				)}`,
+		label: featuredItemLabel(item),
 	};
 }
 

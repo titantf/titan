@@ -16,6 +16,7 @@ import type {
 import { type MineHelperId, mineHits } from "@hype/contracts/mine-rules";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNewDay } from "@/components/arcade/new-day";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
@@ -54,12 +55,15 @@ export function useMine(initial: MineState) {
 		(state: MineState) => queryClient.setQueryData(MINE_KEY, state),
 		[queryClient]
 	);
+	const refresh = useCallback(() => {
+		queryClient.invalidateQueries({ queryKey: MINE_KEY });
+	}, [queryClient]);
 	const failed = useCallback(
 		(error: unknown) => {
 			toast.error(failureText(error));
-			queryClient.invalidateQueries({ queryKey: MINE_KEY });
+			refresh();
 		},
-		[queryClient]
+		[refresh]
 	);
 
 	const query = useQuery({
@@ -67,6 +71,7 @@ export function useMine(initial: MineState) {
 		queryFn: () => inLine(() => api.get<MineState>("/api/mine")),
 		queryKey: MINE_KEY,
 	});
+	useNewDay(query.data.now, query.dataUpdatedAt, refresh);
 
 	/** Sends the hits that wait. */
 	const flush = useCallback(() => {

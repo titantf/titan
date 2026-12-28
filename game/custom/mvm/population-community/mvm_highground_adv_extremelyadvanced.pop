@@ -1605,6 +1605,30 @@ population
 		}
 		WaveSpawn
 		{
+			Name	wave06
+			WaitForAllDead	wave05
+			TotalCurrency	200
+			TotalCount	64
+			MaxActive	16
+			SpawnCount	8
+			Where	spawnbot
+			WaitBeforeStarting	40
+			WaitBetweenSpawns	5
+			Squad
+			{
+				TFBot
+				{
+					Health	125
+					Name	Spy
+					Class	Spy
+					Skill	Expert
+					Item	"tf_weapon_revolver"
+					Item	"tf_weapon_knife"
+				}
+			}
+		}
+		WaveSpawn
+		{
 			Name	wave07
 			WaitForAllDead	wave06
 			TotalCurrency	1000
@@ -1630,30 +1654,6 @@ population
 						Target	boss_deploy_relay
 						Action	Trigger
 					}
-				}
-			}
-		}
-		WaveSpawn
-		{
-			Name	wave06
-			WaitForAllDead	wave05
-			TotalCurrency	200
-			TotalCount	64
-			MaxActive	16
-			SpawnCount	8
-			Where	spawnbot
-			WaitBeforeStarting	40
-			WaitBetweenSpawns	5
-			Squad
-			{
-				TFBot
-				{
-					Health	125
-					Name	Spy
-					Class	Spy
-					Skill	Expert
-					Item	"tf_weapon_revolver"
-					Item	"tf_weapon_knife"
 				}
 			}
 		}

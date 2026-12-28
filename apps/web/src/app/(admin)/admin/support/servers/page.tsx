@@ -64,12 +64,12 @@ export default async function AdminServersPage({
 				title="Sponsored servers"
 			/>
 			{res.ok && (narrowed || res.data.items.length > 0) ? (
-				<div className="space-y-2">
+				<div className="space-y-2 pb-3">
 					<ListToolbar
 						search={
 							<ListSearch
 								label="Search sponsored servers"
-								placeholder="Search by number, server, address, plan, sponsor or SteamID"
+								placeholder="Number, sponsor or SteamID"
 							/>
 						}
 					>

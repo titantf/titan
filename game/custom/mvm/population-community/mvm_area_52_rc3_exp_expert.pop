@@ -921,7 +921,7 @@ WaveSchedule
 			Where spawnbot_invasion
 			Name "wave04d"
 			TotalCount 40
-			MaxActive 8
+			MaxActive 6
 			SpawnCount 1
 			WaitForAllDead "wave04b"
 			WaitBeforeStarting 0

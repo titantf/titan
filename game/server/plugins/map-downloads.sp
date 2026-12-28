@@ -4,7 +4,8 @@
 // and sounds on the list are left to titan-mvm: it finds them in the popfiles by itself, and offers only those of the
 // missions in play (mission-files-offer.sp, #1690). This plugin put those of every mission of the map in the table.
 // It also sends materials/ma/: wall textures a Machine Attacks map names but does not hold (#2372), which no popfile
-// names.
+// names. A line with `map` between the map and the file is sent too: a model or texture the map itself names and does
+// not hold (#4696).
 //
 // The list is configs/map-downloads.txt, which game/server/setup-potato-memes.sh writes from
 // game/custom/mvm/potato-memes/content.txt: one file per line, tab separated, the map first and the file last
@@ -67,7 +68,8 @@ public void OnMapStart()
 		{
 			continue;
 		}
-		if (StrContains(path, "scripts/", false) != 0 && StrContains(path, "materials/ma/", false) != 0)
+		bool named = StrContains(line[tab], "\tmap\t") == 0;
+		if (!named && StrContains(path, "scripts/", false) != 0 && StrContains(path, "materials/ma/", false) != 0)
 		{
 			others++;
 			continue;

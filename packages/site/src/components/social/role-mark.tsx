@@ -23,6 +23,8 @@ import {
 	useState,
 } from "react";
 
+import { HEART_FONT } from "./heart-text";
+
 /** How long a tapped mark keeps its tooltip open on a touch screen (ms). */
 const TAP_TIP_MS = 2500;
 
@@ -37,7 +39,7 @@ function Glyph({ shape }: { shape: RoleMarkShape }) {
 				viewBox="0 0 24 24"
 			>
 				<text
-					className="font-normal not-italic tracking-normal [font-family:Titan_Heart,sans-serif] [font-variant-emoji:text]"
+					className={HEART_FONT}
 					fill="currentColor"
 					fontSize="24"
 					textAnchor="middle"

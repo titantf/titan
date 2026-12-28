@@ -26,6 +26,7 @@ void Settings_OnDisconnect(int client)
 	SettingsSearch_Clear(client);
 	SettingsNew_OnDisconnect(client);
 	g_iSettingsFirst[client] = 0;
+	g_bChanged[client] = false; // the next player in this slot changed nothing yet (#4457)
 }
 
 /** `!settings` is the list of pages; with a text it finds a page or a setting. */

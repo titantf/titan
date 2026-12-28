@@ -10,9 +10,10 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
+import { useAskBeforeClose } from "@/components/core/ask-before-close";
 import { toast } from "@/lib/toast";
 
-/** A new server key, shown once: a click beside it does not close it. */
+/** A new server key, shown once: a click beside it asks first. */
 export function TokenDialog({
 	token,
 	onClose,
@@ -20,13 +21,17 @@ export function TokenDialog({
 	token: string | null;
 	onClose: () => void;
 }) {
+	const ask = useAskBeforeClose({
+		always: true,
+		confirmLabel: "Close",
+		description: "The token is not shown again.",
+		onOpenChange: (open) => (open ? null : onClose()),
+		title: "Did you copy the token?",
+	});
 	return (
-		<Dialog
-			disablePointerDismissal
-			onOpenChange={(open) => (open ? null : onClose())}
-			open={token !== null}
-		>
+		<Dialog onOpenChange={ask.onOpenChange} open={token !== null}>
 			<DialogContent>
+				{ask.question}
 				<DialogHeader>
 					<DialogTitle>Plugin token</DialogTitle>
 					<DialogDescription>

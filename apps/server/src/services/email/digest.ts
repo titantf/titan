@@ -3,8 +3,8 @@
 // from 08:00 in their own time zone (UTC when none is saved), one mail with
 // the notifications they have not read since the digest of the day before (the
 // last 24 hours without one), one section per switch that is on: the same
-// switch the notification has in a browser and on a phone. Nothing unread, no
-// mail.
+// switch the notification has in a browser and on a phone. Nothing unread or
+// banned, no mail.
 // A run that misses 08:00 (a deploy, an outage) catches up until noon local.
 // One mail per player and local day (idempotency key
 // `daily-digest:<userId>:<yyyy-mm-dd>`).
@@ -18,6 +18,7 @@ import {
 
 import { localDate } from "../core/birthday";
 import { switchCategoryOf } from "../push/prefs";
+import { bannedUserIds } from "./banned";
 import { localHour } from "./birthdays";
 import { emailSendConfig } from "./config";
 import { enqueueEmail } from "./outbox";
@@ -138,11 +139,18 @@ export async function sendDailyDigests(
 	const zones = new Map(
 		profiles.map((p) => [String(p.userId), p.settings?.timezone ?? ""])
 	);
+	const banned = await bannedUserIds(
+		subscribers.map((s) => String(s.userId)),
+		now
+	);
 	for (const row of subscribers) {
 		if (options.signal?.aborted) {
 			break;
 		}
 		const userId = String(row.userId);
+		if (banned.has(userId)) {
+			continue;
+		}
 		const timezone = zones.get(userId) ?? "";
 		const hour = localHour(now, timezone);
 		if (hour < DIGEST_SEND_HOUR || hour >= DIGEST_LAST_HOUR) {

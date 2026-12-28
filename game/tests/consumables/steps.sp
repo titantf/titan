@@ -314,6 +314,8 @@ void Steps_MvM()
 	S("21 use 2 Item_MvMTourTicket no:item_rule - 0 0");
 	S("23 use 2 Item_ThanosSnap no - 0 0");
 	S("24 use 1 Item_DudNuke no - 0 0");
-	S("28 kick 2"); // the ticket was never spent
+	S("25 cmd tf_mvm_jump_to_wave 2");
+	S("27 use 2 Item_MvMTourTicket no:item_rule - 0 0"); // still armed after a jump (#4647)
+	S("29 kick 2"); // the ticket was never spent
 	S("45 count");
 }

@@ -309,7 +309,8 @@ public void Event_BreakthroughRoundWin(Event event, const char[] name, bool dont
 	int winner = event.GetInt("team");
 	if (s_iMode == BreakthroughMode_MvM)
 	{
-		// Some Machine Attacks maps end a lost wave themselves: the robots win the round.
+		// Some Machine Attacks maps end a lost wave themselves: the robots win the round. A lost wave is a
+		// round won for BLU also when the players are on BLU (#4155).
 		if (winner == blue)
 		{
 			Breakthroughs_WaveEnd(false);
@@ -353,7 +354,7 @@ public void Event_BreakthroughWaveLost(Event event, const char[] name, bool dont
 	Breakthroughs_WaveEnd(false);
 }
 
-/** The players defend as RED. */
+/** The players are RED, or BLU on Attack on Teufort (#4648). */
 static void Breakthroughs_WaveEnd(bool won)
 {
 	if (!s_bWave)
@@ -361,8 +362,8 @@ static void Breakthroughs_WaveEnd(bool won)
 		return;
 	}
 	s_bWave = false;
-	int red = view_as<int>(TFTeam_Red);
-	Breakthroughs_OnResult(won ? red : -1, won ? -1 : red);
+	int side = Titan_HumanTeam();
+	Breakthroughs_OnResult(won ? side : -1, won ? -1 : side);
 }
 
 /* ---------------------------------- notice --------------------------------- */

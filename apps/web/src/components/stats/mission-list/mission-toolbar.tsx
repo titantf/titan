@@ -65,7 +65,7 @@ const SORTS: readonly SortChoice[] = [
 ];
 
 const ownSorts = (whose: string): SortChoice[] => [
-	{ label: "Closest to the next star", value: "next" },
+	{ label: "Next star first", value: "next" },
 	{ label: `${whose} stars`, value: "stars" },
 	{ label: `${whose} rank`, value: "rank" },
 ];
@@ -111,7 +111,7 @@ function missionFilters(
 			value: state.mode,
 		},
 		{
-			anyLabel: "Any number of waves",
+			anyLabel: "Any waves",
 			display: (waves) => countLabel(Number(waves), "wave"),
 			facets: facets.waves,
 			label: "Waves",
@@ -119,7 +119,7 @@ function missionFilters(
 			value: state.waves,
 		},
 		{
-			anyLabel: "With or without times",
+			anyLabel: "Any record",
 			display: named(RECORD_NAMES),
 			facets: facets.records,
 			label: "Records",

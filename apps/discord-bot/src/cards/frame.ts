@@ -4,6 +4,7 @@
 import type { LeaderboardRow } from "../backend";
 import type { PlayerCard } from "../backend-player";
 import type { Board } from "../definitions";
+import { countryCode } from "../text";
 import { type CardNode, type Child, h, img } from "./h";
 import type { PanelSpec } from "./panel";
 import { COLORS, FONT, markSvg, svgDataUri, WORDMARK } from "./theme";
@@ -110,6 +111,25 @@ export function label(
 		},
 		text
 	);
+}
+
+/** Flags before the names of a list. */
+const LIST_FLAG = 24;
+
+/**
+ * Draws the flag before each name of a list. Once one line has a flag, a line
+ * without one keeps its place empty, so that all names start at one edge.
+ */
+export function listFlags(
+	assets: CardAssets,
+	countries: readonly (string | null | undefined)[]
+): (country: string | null | undefined) => CardNode | null {
+	const draw = (country: string | null | undefined) =>
+		flagImage(assets, countryCode(country), LIST_FLAG);
+	const none = countries.some((country) => draw(country) !== null)
+		? h({ flexShrink: 0, width: LIST_FLAG })
+		: null;
+	return (country) => draw(country) ?? none;
 }
 
 /** A flag the size of a line of text, or nothing when there is none. */

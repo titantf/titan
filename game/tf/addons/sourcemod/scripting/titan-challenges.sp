@@ -58,6 +58,7 @@
 #include <titan/hud>
 #define REQUIRE_PLUGIN
 
+#include "titan-challenges/row-pure.sp"
 #include "titan-challenges/globals.sp"
 #include "titan-challenges/objectives.sp"
 #include "titan-challenges/cache.sp"

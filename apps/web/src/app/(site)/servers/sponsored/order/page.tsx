@@ -5,12 +5,15 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { OrderForm } from "@/components/support/order-form";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description: "Place a new order for a sponsored server.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Order a TF2 server of your own, hosted by Titan: pick the size, the place and the plan. It is set up once the first invoice is paid.",
+	path: "/servers/sponsored/order",
 	title: "Order a sponsored server",
-};
+});
 
 export default async function OrderPage() {
 	const [meta, me] = await Promise.all([

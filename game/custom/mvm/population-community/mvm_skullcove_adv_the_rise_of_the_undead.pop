@@ -861,10 +861,10 @@ population
 		{
 			Name	2
 			WaitForAllDead	1
-			WaitBetweenSpawns	10
+			WaitBetweenSpawns	3
 			WaitBeforeStarting	0
 			Where	spawnbot
-			SpawnCount	15
+			SpawnCount	5
 			MaxActive	15
 			TotalCount	45
 			TotalCurrency	450
@@ -933,8 +933,8 @@ population
 			WaitBetweenSpawns	25
 			WaitBeforeStarting	25
 			Where	spawnbot
-			SpawnCount	5
-			MaxActive	5
+			SpawnCount	4
+			MaxActive	4
 			TotalCount	9999
 			TotalCurrency	0
 			Support	1
@@ -952,8 +952,8 @@ population
 			WaitBetweenSpawns	25
 			WaitBeforeStarting	25
 			Where	spawnbot_mission_sniper
-			SpawnCount	2
-			MaxActive	2
+			SpawnCount	1
+			MaxActive	1
 			TotalCount	9999
 			TotalCurrency	0
 			Support	1

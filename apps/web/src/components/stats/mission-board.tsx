@@ -49,6 +49,7 @@ import {
 	MissionTimesTable,
 	MissionWavesTable,
 } from "./mission-times-table";
+import { missionTitle } from "./mission-title";
 
 const CHIPS = "page-bleed flex gap-1.5 overflow-x-auto py-1";
 
@@ -305,7 +306,7 @@ export function MissionBoard({
 							won waves added up; breaks and lost tries do not count.
 						</>
 					}
-					title={mission.name}
+					title={missionTitle(mission.name)}
 				/>
 			</div>
 			<WantBlock

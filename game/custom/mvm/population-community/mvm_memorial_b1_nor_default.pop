@@ -344,7 +344,7 @@ Wave
 	{
 		Where spawnbot_mid
 		TotalCount 30
-		MaxActive 10
+		MaxActive 8
 		SpawnCount 2
 		RandomSpawn 1
 		WaitBetweenSpawns 5
@@ -365,7 +365,7 @@ Wave
 	{
 		Where spawnbot_mid
 		TotalCount 30
-		MaxActive 10
+		MaxActive 8
 		SpawnCount 2
 		RandomSpawn 1
 		WaitBetweenSpawns 4

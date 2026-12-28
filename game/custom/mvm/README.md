@@ -206,6 +206,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `map-cfg/mvm_decoyinvasion.cfg`, `map-cfg/mvm_open_v2.cfg` and `vscripts/titan_bomb_routes.nut`: the
   zones that close the routes not drawn were smaller than the walk areas there, so the bomb ignored
   the arrows (titantf/titan#3474). The script widens these zones at every round start.
+  It leaves a zone without a network slot alone: a write to it crashes the server (titantf/titan#4634).
 - `mission-vscripts/`: map scripts that missions of `population-community/` start by name, such as fog, decoration
   or a spawn place (titantf/titan#3991). `setup.sh` puts them in `tf/scripts/vscripts`. They have their own licence.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine

@@ -22,6 +22,8 @@ export interface SectionCard {
 }
 
 const SCENES = "/landing/scenes";
+/** Pictures put together from the site's own item art, 1120 x 1260. */
+const PANELS = "/og/panels";
 
 /** Keys are paths without the leading slash. */
 export const PAGE_CARDS = {
@@ -31,6 +33,13 @@ export const PAGE_CARDS = {
 		line: "Apply to be a Titan moderator, admin, Hero or card designer, and see how it works.",
 		picture: `${SCENES}/ammo-crate.webp`,
 		title: "Join the staff team",
+	},
+	bank: {
+		alt: "The bank on titan.tf",
+		kind: "Bank",
+		line: "Your credits, gems, lucky coins and reward tickets in one place: exchange them or send them to a friend.",
+		picture: `${PANELS}/bank.webp`,
+		title: "Bank",
 	},
 	bans: {
 		alt: "Titan's ban board",
@@ -109,6 +118,13 @@ export const PAGE_CARDS = {
 		line: "Every MvM mission on Titan with its fastest team, and your own stars, times and chests.",
 		picture: "/servers/covers/mvm.webp",
 		title: "MvM missions",
+	},
+	pets: {
+		alt: "Pets on titan.tf",
+		kind: "Pets",
+		line: "Every pet on Titan: the eggs it hatches from, how many there are, and the stadiums where pets fight.",
+		picture: `${PANELS}/pets.webp`,
+		title: "Pets",
 	},
 	plus: {
 		alt: "Titan+ Access Pass",

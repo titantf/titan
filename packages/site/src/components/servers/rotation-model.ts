@@ -3,6 +3,7 @@
  * filtered by a search, the time on the current map, and a map's display
  * name. Bun-tested in rotation-model.test.ts.
  */
+import { byText } from "@hype/contracts/list-options";
 import { mapNames, playedMapName } from "@hype/contracts/map-names";
 import type {
 	RotationGroup,
@@ -29,11 +30,13 @@ export function prettyMap(map: string): string {
 	return id ? `Workshop map ${id}` : playedMapName(map);
 }
 
-/** Maps to pick from in a list, by the names players know them by. */
+/** Maps to pick from in a list, by the names players know them by, A to Z. */
 export const mapOptions = (
 	maps: readonly string[]
 ): { label: string; value: string }[] =>
-	Array.from(mapNames(maps), ([value, label]) => ({ label, value }));
+	Array.from(mapNames(maps), ([value, label]) => ({ label, value })).sort(
+		byText(({ label }) => label)
+	);
 
 /**
  * How long the current map has been on: "under a minute", "12 min",

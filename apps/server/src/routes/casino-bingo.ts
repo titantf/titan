@@ -110,6 +110,7 @@ export const casinoBingoRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "CARD_LIMIT", status: 400 },
 				{ code: "INSUFFICIENT", status: 400 },
+				{ code: "CARDS_CHANGED", status: 409 },
 				{ code: "CLOSED", status: 409 },
 				{ code: "TABLE_FULL", status: 409 },
 			],

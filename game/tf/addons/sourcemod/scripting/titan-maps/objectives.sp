@@ -72,7 +72,8 @@ static int Objectives_FindCart(int team)
 
 public void Event_ObjectivePoint(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!Objectives_Counts())
+	// Jump maps: one player's end of a course, sent again after every class change, is no capture.
+	if (!Objectives_Counts() || Titan_MapStarts("jump_"))
 	{
 		return;
 	}

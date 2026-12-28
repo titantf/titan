@@ -65,9 +65,10 @@ function CommentActions({
 	postAuthor,
 	viewerIsPostAuthor,
 	canReply,
+	likesClosed,
 	onReply,
 	source,
-}: Pick<CommentItemProps, "actions" | "footer"> & {
+}: Pick<CommentItemProps, "actions" | "footer" | "likesClosed"> & {
 	comment: FeedComment;
 	postAuthor: AuthorSummary | null;
 	viewerIsPostAuthor: boolean;
@@ -99,6 +100,7 @@ function CommentActions({
 				like={{
 					asPostAuthor,
 					count: comment.likeCount,
+					disabled: likesClosed,
 					endpoint: `${source.address(comment.id)}/like`,
 					id: comment.id,
 					liked: comment.liked,
@@ -132,6 +134,8 @@ export interface CommentItemProps {
 	/** Under its buttons (a forum reply's reactions, #1235). */
 	footer?: ReactNode;
 	layout: CommentsLayout;
+	/** Its thread is archived: the likes stay as they are. */
+	likesClosed?: boolean;
 	/** The comment whose own page this is: it is not a link to itself. */
 	main?: boolean;
 	/** The link that was opened points at it. */
@@ -226,6 +230,7 @@ function PostedComment({
 	comment,
 	footer,
 	layout,
+	likesClosed = false,
 	main = false,
 	marked = false,
 	moreActions,
@@ -367,6 +372,7 @@ function PostedComment({
 						canReply={canReply}
 						comment={comment}
 						footer={footer}
+						likesClosed={likesClosed}
 						onReply={onReply}
 						postAuthor={postAuthor}
 						source={source}

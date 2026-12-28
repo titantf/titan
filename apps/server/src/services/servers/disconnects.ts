@@ -3,6 +3,7 @@
 // read walks the {createdAt: -1, _id: -1} index and is shared per TTL.
 import { ServerDisconnectModel } from "@hype/db";
 
+import { shownName } from "../core/user-cards";
 import { cached } from "../stats/cache";
 
 /** The game servers ended the session themselves: nobody left. */
@@ -43,7 +44,7 @@ export async function queryRecentDisconnects(): Promise<RecentDisconnect[]> {
 		hostname: r.hostname,
 		id: r.legacyId ?? String(r._id).slice(-6),
 		map: r.map,
-		name: r.name,
+		name: shownName(r.name),
 		reason: reasonWords(r.reason),
 	}));
 }

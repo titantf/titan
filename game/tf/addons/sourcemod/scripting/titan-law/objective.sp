@@ -46,6 +46,11 @@ public void Objective_PayloadPushed(Event event, const char[] name, bool dontBro
 /** Legacy awards a flat 2 points per escort score event. */
 public void Objective_EscortScore(Event event, const char[] name, bool dontBroadcast)
 {
+	// Jump maps have no payload: jse_scoreboard sends this event for each jump, to add to the scoreboard.
+	if (Titan_MapStarts("jump_"))
+	{
+		return;
+	}
 	Law_Fire(event.GetInt("player"), 0, LAW_ESCORT_SCORE, 2);
 }
 

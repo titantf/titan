@@ -195,7 +195,7 @@ bool Pinata_Apply(int client)
 	EmitGameSoundToAll(PARTY_HORN, pinata);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s hung a \x07E040A0Piñata\x01: break it open for %s!", name, PINATA_TOTAL);
+	Titan_PrintPlainAll("%s hung a \x07E040A0Piñata\x01: break it open%s!", name, TitanNoPay_Is() ? "" : " for " ... PINATA_TOTAL);
 	LogMessage("Piñata: %L hung one at %.0f %.0f %.0f", client, spot[0], spot[1], spot[2]);
 	return true;
 }
@@ -264,7 +264,8 @@ static void Pinata_Break(int breaker)
 	Cons_Particle(pos, PARTY_CONFETTI, 3.0);
 	EmitGameSoundToAll(PARTY_HORN, SOUND_FROM_WORLD, SND_NOFLAGS, -1, pos);
 	EmitSoundToAll(PINATA_BREAK_SOUND, SOUND_FROM_WORLD, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, SNDVOL_NORMAL, SNDPITCH_NORMAL, -1, pos);
-	bool spilled = Pinata_Available() && TitanSupply_SpillChestLoot(pos);
+	// pieces pay nobody where play pays nothing (#4500): there it all goes to the user, like after a round
+	bool spilled = !TitanNoPay_Is() && Pinata_Available() && TitanSupply_SpillChestLoot(pos);
 	if (Cons_IsValid(breaker))
 	{
 		char name[TITAN_CHAT_NAME_BYTES];

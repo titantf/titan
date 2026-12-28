@@ -6,7 +6,6 @@
 import { FORUM_DELETED, ForumThreadModel } from "@hype/db";
 
 import { ForumError } from "./errors";
-import type { ObjectId } from "./mongo";
 import { forumArchiveDays } from "./settings";
 
 /** Mongo filter for threads that are not archived. */
@@ -27,15 +26,6 @@ export const threadArchived = () =>
 /** Refuses a write on an archived thread. */
 export function assertNotArchived(thread: { archivedAt?: Date | null }): void {
 	if (isArchived(thread)) {
-		throw threadArchived();
-	}
-}
-
-/** Same check when only the thread id is at hand (comment likes). */
-export async function assertThreadNotArchived(
-	threadId: ObjectId
-): Promise<void> {
-	if (await ForumThreadModel.exists({ _id: threadId, ...ARCHIVED })) {
 		throw threadArchived();
 	}
 }

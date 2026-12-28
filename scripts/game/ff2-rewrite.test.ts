@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ff2BossList } from "../../apps/server/src/services/content/ff2-pack";
 
 const WEAPON_CFG = /loadout\.cfg"|weapons_\w+\.cfg"/u;
 const CFG_EXT = /\.cfg$/u;
@@ -17,6 +18,10 @@ const TEN_LIVES = /"lives"\s+"10"/u;
 const NO_MANA = /^\s*"nomana"/mu;
 const MANA_OFF = /^\s*"manarate"\s+"0\.0"/mu;
 const MULTI_MELEE = /"special_cbs_multimelee"\s*\{([^}]*)\}/u;
+const STUN = /\n\t"rage_stun"\s*\{([^}]*)\}/u;
+const DELAY = /"delay"\s+"([\d.]+)"/u;
+const SPECIAL = /^\t"special"\s+"(\d+)"/mu;
+const ROUND_TIME = /^tf_arena_round_time\s+"(\d+)"/mu;
 const NUMBERED = /^\s*"\d+"\s+"(\d+)"/gmu;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -184,6 +189,40 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			expect(weapons.filter((w) => w === weapon).length).toBeGreaterThan(1);
 		}
 	});
+	test("Seeman has his Seeldier on every map, drawn from those who chose Seeman", () => {
+		const list = read(`${SM}/data/freak_fortress_2/characters.cfg`);
+		expect(list).toContain(
+			'\t\t"seeldier"\n\t\t{\n\t\t\t"packload"\t"1"\n\t\t}\n'
+		);
+		const seeman = read(`${SM}/configs/freak_fortress_2/seeman.cfg`);
+		expect(topValue(seeman, "companion")).toBe("seeldier");
+		// FF2 counts the bosses of the list in sorted order.
+		const place = ff2BossList(list).sort().indexOf("seeman");
+		expect(Number(SPECIAL.exec(seeman)?.[1])).toBe(place);
+	});
+
+	test("the Gentle Spy's rage stuns after his teleport's 0.2 seconds of protection", () => {
+		const cfg = read(`${SM}/configs/freak_fortress_2/gentlespy.cfg`);
+		expect(cfg).toContain('"rage_instant_teleport"');
+		const stun = STUN.exec(cfg)?.[1] ?? "";
+		expect(Number(DELAY.exec(stun)?.[1])).toBeGreaterThan(0.25);
+	});
+
+	test("the Blitzkrieg has a level for every rank, so he never plays without one", () => {
+		const cfg = read(`${SM}/configs/freak_fortress_2/blitzkrieg.cfg`);
+		const levels = cfg.slice(cfg.indexOf('\n\t\t"difficulty"\n'));
+		for (let level = 0; level <= 9; level += 1) {
+			expect(levels).toContain(`\n\t\t\t"${level}"\n\t\t\t{\n`);
+		}
+	});
+
+	test("the control point opens before a full round ends in a draw", () => {
+		// ff2_game_capture_time is "n*15 + 60", and TF2 has 32 slots.
+		expect(Number(ROUND_TIME.exec(vsh)?.[1])).toBeGreaterThanOrEqual(
+			32 * 15 + 60 + 30
+		);
+	});
+
 	test("titan's boss configs go in after the release's", () => {
 		const release = addons.indexOf(
 			'"$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg'
@@ -197,9 +236,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 
 	test("the boss list names titan's ten bosses and the three packs, each with a config", () => {
 		const list = read(`${SM}/data/freak_fortress_2/characters.cfg`);
-		for (const boss of [...TITAN_BOSSES, ...PACK_BOSSES]) {
-			expect(list).toContain(`"${boss}"\t""`);
-		}
+		expect(ff2BossList(list).sort()).toEqual(
+			[...TITAN_BOSSES, ...PACK_BOSSES].sort()
+		);
 		const configs = readdirSync(join(GAME, SM, "configs/freak_fortress_2"))
 			.map((f) => f.replace(CFG_EXT, ""))
 			.sort();
@@ -312,6 +351,18 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 				"exec sourcemod/map-cfg/unload_gamemodes.cfg\nexec sourcemod/map-cfg/vsh/officialvsh.cfg"
 			);
 		}
+	});
+
+	test("a Medic's revive against Blitzkrieg counts: setup corrects the release's plugin (#4540)", () => {
+		const helper = read("server/dodgeball_maps.py");
+		expect(helper).toContain('(b"m_hHealingTarget\\0", 29,');
+		expect(helper).toContain("33, (EQ,), (NEQ,)),");
+		const release = addons.indexOf(
+			'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
+		);
+		const fix = addons.indexOf(" freakfortress/ff2r_danmaku_abilities; do");
+		expect(release).toBeGreaterThan(0);
+		expect(fix).toBeGreaterThan(release);
 	});
 
 	test("tf2items is the vendored build only: WarioWare no longer installs limetech's hg279", () => {

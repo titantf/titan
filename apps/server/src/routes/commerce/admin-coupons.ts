@@ -3,7 +3,7 @@
 //
 // GET   /coupons?q&state&page&limit        admin: list with search and state
 // PUT   /coupons/:id/disabled { disabled, reason }   admin: switch off / on
-// PATCH /coupons/:id { usesRemaining?, expiresAt?, reason }   root
+// PATCH /coupons/:id { usesRemaining?, seenUsesRemaining?, expiresAt?, reason }   root
 //
 // Switching a code off can only stop redemptions, so admins may do it.
 // Changing the uses left or the expiry can make a spent code pay again, so
@@ -94,6 +94,7 @@ export const couponAdminRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "COUPON_NOT_FOUND", status: 404 },
 				{ code: "COUPON_UNLIMITED", status: 400 },
+				{ code: "COUPON_CHANGED", status: 409 },
 			],
 			response: z.object({ coupon: couponResponse }),
 			summary: "Change the uses left or the expiry of a promo code (root)",

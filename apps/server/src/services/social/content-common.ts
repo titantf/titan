@@ -151,6 +151,47 @@ export async function createFeedPost(
 	return post?._id;
 }
 
+/** Marks a feed post as hidden by `showFeedPosts`, not removed by a person. */
+const HIDDEN = {
+	deleted: DELETED.author,
+	deletedReason: "The blog post is not published",
+};
+
+/**
+ * The feed posts of a blog post leave the feed while it is not published, and
+ * come back with it (#4503). Nothing is deleted, and one that staff removed
+ * stays removed. An imported blog post can have a second one, by its old id.
+ */
+export async function showFeedPosts(
+	blog: { _id: ObjectIdT; feedPostId?: ObjectIdT | null; legacyId?: unknown },
+	shown: boolean,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const refs: Record<string, unknown>[] = [{ refId: String(blog._id) }];
+	if (blog.feedPostId) {
+		refs.push({ _id: blog.feedPostId });
+	}
+	if (blog.legacyId) {
+		refs.push({ "payload.legacyBlogId": blog.legacyId });
+	}
+	if (shown) {
+		await PostModel.updateMany(
+			{ $or: refs, kind: "blog", ...HIDDEN },
+			{
+				$set: { deleted: DELETED.visible },
+				$unset: { deletedAt: 1, deletedReason: 1 },
+			},
+			{ session }
+		);
+		return;
+	}
+	await PostModel.updateMany(
+		{ $or: refs, deleted: DELETED.visible, kind: "blog" },
+		{ $set: { ...HIDDEN, deletedAt: new Date() } },
+		{ session }
+	);
+}
+
 export interface BlogCard {
 	banner: string;
 	id: string;

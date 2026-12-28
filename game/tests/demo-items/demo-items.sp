@@ -28,7 +28,7 @@
 
 // The items of one player: which entity is which.
 #define LETTERS 24     // TITAN_LETTERS_MAX
-#define PARTICLES 7    // titan-plus/lost.sp: six points. The seventh is an attribute there and one system here
+#define PARTICLES 7    // titan-plus/lost.sp: seven points
 #define SPRITES 2      // the item trail and the Titan+ trail
 #define PET_PROPS 3    // parts of a pet, and hats on it
 #define AT_TRAILS 24

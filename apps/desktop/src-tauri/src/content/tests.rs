@@ -346,3 +346,66 @@ async fn a_repair_works_without_titan_tf() {
     assert_eq!(installed(&player).await, ("1".to_owned(), "one".to_owned()));
     assert!(repair().await.expect("nothing to repair").up_to_date);
 }
+
+/// TF2 writes `sound/sound.cache` into packs, or over the pack's own. That is
+/// no damage, and a repair doesn't build a whole pack again for it.
+#[tokio::test]
+async fn what_tf2_writes_in_a_pack_is_no_damage() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    site.publish_as(&[("core", "1", &[("sound/ui/hit.wav", "one"), ("sound/sound.cache", "ours")])], "tf");
+    player.install("core").await.expect("install");
+    let pack = player.dir.path().join("tf/custom/titan-core");
+    let written = [pack.join("sound/sound.cache"), pack.join("sound/ui/sound.cache")];
+    for file in &written {
+        std::fs::write(file, "written by TF2").expect("write");
+    }
+    let app = tauri::test::mock_app();
+    let never = CancellationToken::new();
+    let report = verify::run_verify(app.handle(), &player.state, "core", &never).await.expect("check");
+    assert!(report.ok, "{report:?}");
+    let repair = || install_pack(app.handle(), &player.state, "core", InstallMode::Repair);
+    let report = repair().await.expect("repair");
+    assert!(report.up_to_date && report.downloaded_files == 0, "{report:?}");
+    for file in &written {
+        assert_eq!(std::fs::read_to_string(file).expect("left alone"), "written by TF2");
+    }
+
+    std::fs::write(sound(&player), "xxx").expect("break");
+    repair().await.expect("repair");
+    assert_eq!(installed(&player).await, ("1".to_owned(), "one".to_owned()));
+}
+
+/// Verify called every file that a newer version adds or changes damaged.
+#[tokio::test]
+async fn an_older_version_is_checked_against_its_own_files() {
+    let site = Site::start().await;
+    let player = one_behind(&site).await;
+    let app = tauri::test::mock_app();
+    let (handle, never) = (app.handle(), CancellationToken::new());
+    let check = || verify::run_verify(handle, &player.state, "core", &never);
+    let report = check().await.expect("check");
+    assert!(report.ok && report.checked == 1, "{report:?}");
+    std::fs::write(sound(&player), "xxx").expect("break");
+    assert_eq!(check().await.expect("check").corrupted, ["sound/ui/hit.wav"]);
+    player.install("core").await.expect("update");
+    assert!(check().await.expect("check").ok);
+}
+
+/// A repair ended at the very file it was asked to bring back.
+#[cfg(windows)]
+#[tokio::test]
+async fn a_scan_goes_on_after_a_file_that_cannot_be_read() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    for name in ["a", "b", "c"] {
+        std::fs::write(dir.path().join(name), name).expect("write");
+    }
+    let held = std::fs::File::options().read(true).share_mode(0).open(dir.path().join("b")).expect("open");
+    let files = scan_disk(dir.path().to_path_buf(), CancellationToken::new(), |_, _| {}).await.expect("scan");
+    let mut paths: Vec<_> = files.into_iter().map(|file| file.path).collect();
+    paths.sort();
+    assert_eq!(paths, ["a", "c"]);
+    drop(held);
+}

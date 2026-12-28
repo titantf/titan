@@ -18,7 +18,12 @@ import {
 } from "../../testing/db";
 import { createComment } from "./comments";
 import { listThreads } from "./feeds";
-import { excerptAround, rankHits, searchOffset } from "./search";
+import {
+	excerptAround,
+	rankHits,
+	SEARCH_CANDIDATES,
+	searchOffset,
+} from "./search";
 import type { Viewer } from "./shared";
 import { staffUpdateThread } from "./staff-actions";
 import { createThread } from "./threads";
@@ -258,6 +263,61 @@ describe("forum search", () => {
 		expect([...ids(first.items), ...ids(second.items)].sort()).toEqual(
 			[...made].sort()
 		);
+	});
+
+	test("replies the search may not show do not crowd out the others (#4475)", async () => {
+		const author = await makeUser();
+		const blocked = await makeUser();
+		const reader = await makeUser();
+		await BlockModel.create({ blockedId: blocked.id, blockerId: reader.id });
+		const maps = await ForumCategoryModel.create({ name: "Maps" });
+		const start = Date.now() - DAY_MS;
+		const reply = (threadId: string, at: number) => ({
+			authorId: new mongoose.Types.ObjectId(author.id),
+			createdAt: new Date(at),
+			message: "the quillwort shortcut",
+			steamId: author.steamId,
+			threadId: new mongoose.Types.ObjectId(threadId),
+		});
+		const thread = (by: Viewer & { steamId: string }, tagIds: string[] = []) =>
+			createThread(by, { message: "talk", tagIds, title: "Talk" });
+		const inMaps = await thread(author, [String(maps._id)]);
+		await ForumCommentModel.create(reply(inMaps.id, start));
+		const crowd = async (threadId: string) => {
+			await ForumCommentModel.insertMany(
+				Array.from({ length: SEARCH_CANDIDATES + 1 }, (_, i) =>
+					reply(threadId, start + 1000 + i)
+				)
+			);
+		};
+		const found = async (
+			opts: { category?: string; viewer?: Viewer } = {}
+		): Promise<string[]> =>
+			ids(
+				(
+					await listThreads({
+						feed: "search",
+						q: "quillwort",
+						sort: "newest",
+						...opts,
+					})
+				).items
+			);
+
+		const elsewhere = await thread(author);
+		await crowd(elsewhere.id);
+		expect(await found({ category: String(maps._id) })).toEqual([inMaps.id]);
+		expect(await found()).toContain(elsewhere.id);
+
+		await ForumThreadModel.updateOne(
+			{ _id: elsewhere.id },
+			{ $set: { deleted: 2 } }
+		);
+		expect(await found()).toEqual([inMaps.id]);
+
+		const byBlocked = await thread(blocked);
+		await crowd(byBlocked.id);
+		expect(await found({ viewer: reader })).toEqual([inMaps.id]);
 	});
 
 	test("finds a three-letter word", async () => {

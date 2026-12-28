@@ -8,6 +8,7 @@ import {
 	KeyPaymentModel,
 	LedgerEntryModel,
 	mongoose,
+	NotificationModel,
 	ServerLogModel,
 	StockModel,
 } from "@hype/db";
@@ -18,6 +19,7 @@ import { exchangeOverview, getStock, withdrawGems } from "./exchange";
 import { processOrders } from "./exchange-admin";
 import { cancelWithdrawal } from "./exchange-cancel";
 import { confirmMetalOrder } from "./metal-orders";
+import { actOnOrder } from "./supply/order-admin";
 import { buySupplyOffer, cancelSupplyOrder } from "./supply/orders";
 import { key, makeOffer } from "./supply/supply-fixtures";
 import {
@@ -312,6 +314,47 @@ describe("a payment that was taken back", () => {
 		expect(await partsOf(player)).toEqual([1500, 1500]);
 		const after = await owedBy([player]);
 		expect([after(player, "gems"), after(player, "credits")]).toEqual([0, 900]);
+	});
+
+	test("so do gems of a cancelled Supply Store order, once", async () => {
+		const player = await makePlayer(1000, 1000);
+		const price = { currency: "gems" as const, price: 700 };
+		const offerId = await makeOffer(price);
+		const { order } = await buySupplyOffer(player, offerId, price, key());
+		await owes(player, 500);
+		expect((await cancelSupplyOrder(player, order.id)).refunded).toBe(200);
+		expect((await cancelSupplyOrder(player, order.id)).refunded).toBe(0);
+		expect(await partsOf(player)).toEqual([500, 500]);
+		expect((await owedBy([player]))(player, "gems")).toBe(0);
+	});
+
+	test("and of one that staff refunded: the notice says so, a rest stays open", async () => {
+		const player = await makePlayer(1000, 1000);
+		const price = { currency: "gems" as const, price: 700 };
+		const offerId = await makeOffer(price);
+		const { order } = await buySupplyOffer(player, offerId, price, key());
+		await owes(player, 900);
+		await actOnOrder("refund", order.id, root, "out of stock");
+		expect(await partsOf(player)).toEqual([300, 300]);
+		expect((await owedBy([player]))(player, "gems")).toBe(200);
+		const notice = await NotificationModel.findOne({
+			recipientId: player,
+			type: "supply.refunded",
+		}).lean();
+		expect(notice?.message).toEndWith(
+			"700 gems went back to your balance. 700 gems of that paid what you still owed for a payment that was taken back."
+		);
+	});
+
+	test("an order paid in credits pays no gems that are owed", async () => {
+		const player = await makeUser({ credits: 500, gems: 50 });
+		const price = { currency: "credits" as const, price: 500 };
+		const offerId = await makeOffer(price);
+		const { order } = await buySupplyOffer(player, offerId, price, key());
+		await owes(player, 100);
+		expect((await cancelSupplyOrder(player, order.id)).refunded).toBe(500);
+		expect(await profileOf(player)).toMatchObject({ credits: 500, gems: 50 });
+		expect((await owedBy([player]))(player, "gems")).toBe(100);
 	});
 
 	test("a card payment that was refunded counts the same", async () => {

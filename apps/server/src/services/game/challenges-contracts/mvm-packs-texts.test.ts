@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { ChallengeModel } from "@hype/db";
 
 import { ensureMvmPacks } from "../../challenges/mvm-packs";
-import { MVM_SETS } from "../../challenges/mvm-packs-data";
+import { MVM_SETS, ofOneMission } from "../../challenges/mvm-packs-data";
 import {
 	OLD_SET_MAPS,
 	OLD_STEP_TEXTS,
@@ -66,6 +66,23 @@ describe("the maps of the packs (#2444)", () => {
 			expect(now.get(key)).toBeDefined();
 			expect(now.get(key)).not.toEqual(maps);
 		}
+	});
+});
+
+describe("the mission next to a goal in the game's lists (#3760)", () => {
+	test("every goal has one, but the milestones", () => {
+		expect(ofOneMission("wave30/on_titan/giant_hunter")).toBe(true);
+		expect(ofOneMission("ma/ep12b3/finish")).toBe(true);
+		expect(ofOneMission("wave30/milestones/wave_10")).toBe(false);
+		expect(ofOneMission("mode/dodgeball/deflect")).toBe(false);
+		expect(ofOneMission(null)).toBe(false);
+	});
+
+	test("a short form fits the row whole, and no two missions share one", () => {
+		// titan-challenges/row-pure.sp: 32 letters, "★ ", 11 of the goal, " () 0/1".
+		const short = MVM_SETS.map((set) => set.name.split(": ")[0] ?? "");
+		expect(short.filter((name) => name.length > 12)).toEqual([]);
+		expect(new Set(short).size).toBe(short.length);
 	});
 });
 

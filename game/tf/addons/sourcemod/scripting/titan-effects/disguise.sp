@@ -169,6 +169,7 @@ static void Disguise_RemoveEmote(int spy)
 	s_iAnchorCopy[spy] = INVALID_ENT_REFERENCE;
 	if (anchor > MaxClients && IsValidEntity(anchor))
 	{
+		Titan_EndEffectsUnder(anchor);
 		AcceptEntityInput(anchor, "KillHierarchy");
 	}
 }

@@ -4,6 +4,7 @@ import { HIRE_END_TEXT, type HireEnd } from "@hype/contracts/hire-rules";
 import { ProfileModel } from "@hype/db";
 
 import { notify } from "../core/notifications";
+import { debtPaidText } from "../tradebot/collect-debt";
 import { gemsText } from "./money";
 import type { Id, Session } from "./types";
 
@@ -19,6 +20,8 @@ export type HireNews =
 	| { kind: "declined" }
 	| {
 			as: "hirer" | "target";
+			/** How many of the hirer's gems paid what they still owed. */
+			debtPaid?: number;
 			gems: number;
 			kind: "ended";
 			minutes: number;
@@ -55,7 +58,7 @@ export function hireCopy(
 			const money =
 				news.as === "target"
 					? `You were paid ${gemsText(news.gems)}.`
-					: `${gemsText(news.gems)} came back to you.`;
+					: `${gemsText(news.gems)} came back to you.${debtPaidText(news.debtPaid ?? 0)}`;
 			return {
 				message: `${HIRE_END_TEXT[news.why]} Your job with ${other} ran for ${minutesText(news.minutes)}. ${money}`,
 				title: "Your job has ended",

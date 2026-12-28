@@ -13,6 +13,7 @@ import { useMySteamId } from "./leaderboard-tables";
 import { missionRunHref, modeLabel, unrankedText } from "./mission-runs";
 import { Earned, Stars, Team } from "./mission-team";
 import { missionTime } from "./mission-times";
+import { missionTitle } from "./mission-title";
 import { RunInvalid } from "./run-invalid";
 import { RunMarks } from "./run-marks";
 
@@ -27,7 +28,10 @@ const FIRST_RUNS = 5;
 const LATE_RUN =
 	"[contain-intrinsic-block-size:auto_14rem] [content-visibility:auto] [overflow-clip-margin:0.75rem]";
 
-/** With very large text (under 19rem) the picture and the time get own lines. */
+/**
+ * On a phone the team stands under the picture, over the whole card. With very
+ * large text (under 19rem) the picture and the time get own lines.
+ */
 function Run({
 	late,
 	me,
@@ -49,44 +53,44 @@ function Run({
 	return (
 		<li
 			className={cn(
-				"relative flex gap-3 rounded-xl bg-card p-3 transition-colors hover:bg-tint-strong has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring max-[19rem]:flex-col sm:gap-4",
+				"relative grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl bg-card p-3 transition-colors hover:bg-tint-strong has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring max-[19rem]:grid-cols-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-4",
 				status === "invalid" && "text-muted-foreground",
 				late && LATE_RUN
 			)}
 			data-late-row={late ? "" : undefined}
 		>
 			<MapPicture
-				className="aspect-[16/10] h-fit w-20 shrink-0 rounded-lg sm:w-32"
+				className="aspect-[16/10] h-fit w-20 rounded-lg sm:row-span-2 sm:w-32"
 				map={mission.map}
 			/>
-			<div className="min-w-0 flex-1 space-y-1.5">
-				<div className="flex items-start justify-between gap-3 max-[19rem]:flex-wrap">
-					<div className="min-w-0 space-y-1.5">
-						<h2 className="min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
-							<Link
-								className="outline-none after:absolute after:inset-0 focus-visible:underline"
-								href={missionRunHref(run.id)}
-							>
-								{mission.name}
-							</Link>
-						</h2>
-						<p className="text-muted-foreground text-xs">
-							{facts.join(", ")}
-							{" · "}
-							<RelativeTime date={run.completedAt} withTitle />
-							{why ? ` · ${why}` : null}
-						</p>
-					</div>
-					<span className="shrink-0 text-right text-sm">
-						{seconds === null ? null : (
-							<b className="block tabular-nums">
-								{missionTime(seconds, run.exact)}
-							</b>
-						)}
-						{stars === undefined ? null : <Stars stars={stars} />}
-						<RunMarks personalBest={run.personalBest} rank={run.rank} />
-					</span>
+			<div className="flex min-w-0 items-start justify-between gap-3 max-[19rem]:flex-wrap">
+				<div className="min-w-0 space-y-1.5">
+					<h2 className="min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
+						<Link
+							className="outline-none after:absolute after:inset-0 focus-visible:underline"
+							href={missionRunHref(run.id)}
+						>
+							{missionTitle(mission.name)}
+						</Link>
+					</h2>
+					<p className="text-muted-foreground text-xs">
+						{facts.join(", ")}
+						{" · "}
+						<RelativeTime date={run.completedAt} withTitle />
+						{why ? ` · ${why}` : null}
+					</p>
 				</div>
+				<span className="shrink-0 text-right text-sm">
+					{seconds === null ? null : (
+						<b className="block tabular-nums">
+							{missionTime(seconds, run.exact)}
+						</b>
+					)}
+					{stars === undefined ? null : <Stars stars={stars} />}
+					<RunMarks personalBest={run.personalBest} rank={run.rank} />
+				</span>
+			</div>
+			<div className="col-span-full min-w-0 space-y-1.5 sm:col-span-1 sm:col-start-2">
 				{status === "invalid" ? <RunInvalid invalid={run.invalid} /> : null}
 				<Earned rewards={run.rewards} />
 				{/* Over the link of the whole row, so the names open their profiles. */}

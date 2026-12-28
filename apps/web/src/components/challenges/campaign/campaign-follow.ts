@@ -8,6 +8,12 @@ import { type Campaign, hasBonus } from "./campaign-model";
 /** The compact bar's height, and how far under it a campaign is in view. */
 export const BAR_PX = 56;
 const VIEW_LINE = 100;
+/** The line is never closer than this to where a campaign lands. */
+const UNDER_LANDING = 28;
+
+/** The line, for campaigns that land `landsAt` pixels down the screen. */
+const viewLine = (landsAt: number) =>
+	Math.max(VIEW_LINE, landsAt + UNDER_LANDING);
 
 /**
  * The campaign in view: the last one whose top is over a line close to the
@@ -17,12 +23,20 @@ const VIEW_LINE = 100;
 export function campaignInView(
 	/** Each campaign's top edge on the screen, in order. */
 	tops: readonly number[],
-	/** The height of the screen, and how far the page can still scroll. */
-	{ height, left }: { height: number; left: number }
+	/**
+	 * The height of the screen, how far the page can still scroll, and where
+	 * on the screen a campaign lands.
+	 */
+	{
+		height,
+		landsAt = 0,
+		left,
+	}: { height: number; landsAt?: number; left: number }
 ): number {
-	const outOfReach = (tops.at(-1) ?? 0) - left > VIEW_LINE;
+	const near = viewLine(landsAt);
+	const outOfReach = (tops.at(-1) ?? 0) - left > near;
 	const down = Math.min(1, Math.max(0, 1 - left / height));
-	const line = outOfReach ? VIEW_LINE + (height - VIEW_LINE) * down : VIEW_LINE;
+	const line = outOfReach ? near + (height - near) * down : near;
 	return Math.max(
 		0,
 		tops.findLastIndex((top) => top <= line)
@@ -35,7 +49,9 @@ export function campaignInView(
  * last one, which stays in view below the list.
  */
 export const deepestIn = (next: number | null, landsAt: number): number =>
-	next === null ? Number.POSITIVE_INFINITY : next + landsAt - VIEW_LINE - 1;
+	next === null
+		? Number.POSITIVE_INFINITY
+		: next + landsAt - viewLine(landsAt) - 1;
 
 /**
  * The campaign that must not move while others get their steps: the first one

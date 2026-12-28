@@ -12,8 +12,11 @@ _COMMENT = re.compile(r"//[^\n]*")
 _INCLUDE = re.compile(r'^\s*"?include"?\s+"?([^"\n]+?)"?\s*$', re.I | re.M)
 # "srgb?$key" is a line only for graphics cards that blend in linear light,
 # which every one of today does. Lines for other machines ("360?", "!srgb?")
-# are left out.
-_PARAM = re.compile(r'^\s*"?(?:srgb\?)?(\$\w+)"?\s+(?:"([^"\n]*)"|([^\s{}"]+))', re.I | re.M)
+# are left out. The game also reads a key right behind the "{" of its block, and
+# a quoted value right behind its quoted key.
+_PARAM = re.compile(
+    r'(?:^|\{)[^\S\n]*"?(?:srgb\?)?(\$\w+)(?:"?\s+|"(?="))(?:"([^"\n]*)"|([^\s{}"]+))', re.I | re.M
+)
 _NUMBER = re.compile(r"-?\d*\.?\d+")
 
 # How deep an include may chain before it is taken for a loop.

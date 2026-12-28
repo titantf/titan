@@ -24,6 +24,7 @@ import {
 	NOT_PUBLISHED,
 	PUBLISHED,
 	recordView,
+	showFeedPosts,
 	toBlogCard,
 	validId,
 } from "./content-common";
@@ -254,6 +255,9 @@ export async function updateBlog(id: string, input: BlogInput) {
 			{ $set: set },
 			{ session }
 		);
+		if (Boolean(blog.visible) !== input.visible) {
+			await showFeedPosts(blog, input.visible, session);
+		}
 		return publishing;
 	});
 	if (published) {

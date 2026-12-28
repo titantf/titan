@@ -1142,7 +1142,7 @@ WaveSchedule
 			Where spawnbot_alt_B_1
 			Where spawnbot_alt_B_2
 			TotalCount 24
-			MaxActive 20
+			MaxActive 16
 			SpawnCount 2
 			WaitBetweenSpawns 4
 			WaitBeforeStarting 0

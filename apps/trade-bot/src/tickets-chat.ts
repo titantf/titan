@@ -98,6 +98,48 @@ export function parseCommand(
 		: null;
 }
 
+/**
+ * One round of passing staff answers on: fetch the waiting ones, send each,
+ * report each. An answer that is out but could not be reported comes back from
+ * the backend; it is then only reported, not sent again.
+ */
+export function answerRounds(deps: {
+	claim: () => Promise<z.infer<typeof relayList>["relays"]>;
+	logger: Logger;
+	report: (id: string, sent: boolean) => Promise<unknown>;
+	steam: Pick<SteamBot, "sendFriendMessage" | "status">;
+}): () => Promise<void> {
+	const { claim, logger, report, steam } = deps;
+	/** Sent, but the backend does not know it yet. */
+	const unreported = new Set<string>();
+	return async () => {
+		for (const { id, target, text } of await claim()) {
+			if (!steam.status.loggedOn) {
+				return; // The rest stays with the backend until Steam is back.
+			}
+			try {
+				const sent =
+					unreported.has(id) ||
+					// One after the other: Steam slows an account down that sends fast.
+					// biome-ignore lint/performance/noAwaitInLoops: see above
+					(await steam.sendFriendMessage(target, text));
+				if (sent) {
+					unreported.add(id);
+				}
+				await report(id, sent);
+				unreported.delete(id);
+			} catch (err) {
+				// Not reported: the backend hands it out again in a minute.
+				logger.warn({ err }, "staff answer not passed on");
+			}
+			const oldest = unreported.values().next().value;
+			if (unreported.size > MAX_TRACKED && oldest !== undefined) {
+				unreported.delete(oldest);
+			}
+		}
+	};
+}
+
 export function startTicketsChat(deps: TicketsChatDeps): void {
 	const { config, logger, steam } = deps;
 	if ((deps.env ?? process.env).STEAM_CHAT_TICKETS?.trim() !== "on") {
@@ -237,21 +279,12 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 		}
 	});
 
-	/** Pass waiting staff answers on, then report each one. */
-	async function passOn(): Promise<void> {
-		const { relays } = await post("/relays/claim", {}, relayList);
-		for (const { id, target, text } of relays) {
-			try {
-				// One after the other: Steam slows an account down that sends fast.
-				// biome-ignore lint/performance/noAwaitInLoops: see above
-				const sent = await steam.sendFriendMessage(target, text);
-				await post(`/relays/${id}`, { sent }, relayReport);
-			} catch (err) {
-				// Not reported: the backend hands it out again in a minute.
-				logger.warn({ err }, "staff answer not passed on");
-			}
-		}
-	}
+	const passOn = answerRounds({
+		claim: async () => (await post("/relays/claim", {}, relayList)).relays,
+		logger,
+		report: (id, sent) => post(`/relays/${id}`, { sent }, relayReport),
+		steam,
+	});
 
 	async function poll(): Promise<void> {
 		if (steam.isStopped()) {

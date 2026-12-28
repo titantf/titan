@@ -107,7 +107,8 @@ play() { # new or old: a server that plays every boss
 	rm -f $SM/logs/*.log
 	rm -rf $SM/configs/sf2
 	cp -r /tmp/$1/sf2 $SM/configs/
-	chown -R tf2:tf2 $SM/configs/sf2
+	cp /tmp/$1/slow.txt $SM/configs/slender-slow.txt
+	chown -R tf2:tf2 $SM/configs/{sf2,slender-slow.txt}
 	: >$LOG
 	(cd $SRV && setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map koth_viaduct" /dev/null <$FIFO >>$LOG 2>&1) &
 	local end=$((SECONDS + 60))

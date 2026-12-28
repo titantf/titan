@@ -107,6 +107,9 @@ regexes = [
   '''key: "[a-z-]+-20\d\d"''',
   # Cache keys of the TF2 HUD and trading routes, e.g. key: "tf2.hud.compile".
   '''key: "tf2\.[a-z.]+"''',
+  # Bosses of Slender Fortress by profile name, e.g. "key": "kf2_hans_halloween"
+  # (tools/tf-assets/lists/slender-heads.jsonl, contracts slender-heads.ts).
+  '''key"?: "kf2_?[a-z_]+"''',
 ]
 
 [[allowlists]]

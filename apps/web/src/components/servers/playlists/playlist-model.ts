@@ -204,6 +204,16 @@ export function playlistsOf(
 }
 
 /**
+ * The key to open on: the playlist a link names, until the player picks
+ * another (`left` is the link they left), else their own pick.
+ */
+export const wantedPlaylist = (
+	invited: string | null,
+	left: string | null,
+	picked: string | null
+): string | null => (invited !== null && invited !== left ? invited : picked);
+
+/**
  * The playlist on the stage: the player's pick while it is still up, else
  * the one they are in game on, else the busiest.
  */

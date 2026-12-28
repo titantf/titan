@@ -205,8 +205,6 @@ fd381e9eafc4f42c0849c96febe055d426644743	12472	models/palpatine/palpatine.mdl
 04201deee6d82685ef8d52b93c52d9a3e65f9f4b	17048	models/paranoia/paranoia.phy
 b20b3bae47e39d8f2bbcac3042324c42a255539c	27072	models/player/charliemjr/charlie_fix.mdl
 5d908eb3ca4766c07996bb97582948c370032226	16919	models/player/charliemjr/charlie_fix.phy
-9692925745cab90cd866935b61cc36985c020039	16000	models/player/hostgame/tinki.mdl
-e979567473af276e089dda12c18d7bee6da7bd6d	27389	models/player/hostgame/tinki.phy
 37d27b121e2bd2be1000a54543f8c7531766042d	92312	models/player/satori.mdl
 dc009af73be8ce2ae70e7aa11293a4e26a37f099	18708	models/player/satori.phy
 cb85cbca03d305be215b887c290c2927cde7810c	159400	models/player/woody/woody.mdl
@@ -231,8 +229,6 @@ a0cc1d5f486ac4b4f57c4dfb183ce7b419536ab7	4631	models/slender/sco/mistakemod/crim
 3e8f82b477f7a6f73399b38cb0c3e398143b1a6f	3617	models/slender/sco/mistakemod/mutantbrute.phy
 c1eee86fef8c8c774e910037746f736c2714c2d9	42412	models/slender/touhou/flandres3.mdl
 a0a76d1f7a00be6a816f8062d0ce165f4d422fda	22698	models/slender/touhou/flandres3.phy
-afda8d05da4ce999ca1e64c746622eb1a64c371e	16628	models/slendytubbies/tinkywinky.mdl
-db2b8a9242024d61f1b2f731e79128fe92502cf0	27436	models/slendytubbies/tinkywinky.phy
 56a9d11b142013e87db8d6fe6ba545f4c5291bcb	70132	models/the_gaben/aom/blackdog.mdl
 fe075143824da23d297ee8c09a067de5d02f16f7	4338	models/the_gaben/aom/blackdog.phy
 bddb1d14d35a3ea69aa160d48e05a7c8d5e679e4	30840	models/the_gaben/aom/wheelchair_monster.mdl
@@ -260,6 +256,10 @@ f1451c071b1d1712d55509a1592d203c7fd6ff58	9478	models/The_Sniper_9/DoctorWho/Extr
 203ad2012cf6b946a421f42bca0f7dfe257a7b20	9575	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelPoint.phy
 e2dd9c38bd4fe6276a0c2ff3bd0cc0c6c5af46a4	106300	models/titan/sf2/shrek/shrek.mdl
 6330c5d3c0204aadfe94dc05b71002788268edb9	7890	models/titan/sf2/shrek/shrek.phy
+cc00f35a8c9575d733235989dcd679c70f1928f5	16072	models/titan/sf2/slendytubbie/slendytubbie.mdl
+e979567473af276e089dda12c18d7bee6da7bd6d	27389	models/titan/sf2/slendytubbie/slendytubbie.phy
+05b323fe2660725637dfd7d85bffa441bc977456	16700	models/titan/sf2/tinkywinky/tinkywinky.mdl
+db2b8a9242024d61f1b2f731e79128fe92502cf0	27436	models/titan/sf2/tinkywinky/tinkywinky.phy
 cb85cbca03d305be215b887c290c2927cde7810c	159400	models/titan/sf2/woody/woody.mdl
 54f927a1585d2423b9f0321f997d529eaa92f9d1	32353	models/titan/sf2/woody/woody.phy
 3d1f9bc29e820bfc49a12d89cf2d29ef981db316	39124	models/trevor_henderson/cartoon_cat/cartoon_cat_fix2.mdl

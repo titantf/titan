@@ -97,6 +97,33 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 60,
 		sample: "/api/pets/dex/seal",
 	},
+	// The Weapondex (#4586).
+	{ path: "/api/weapons", revalidate: 60, sample: "/api/weapons" },
+	{
+		path: "/api/weapons/carried",
+		revalidate: 60,
+		sample: "/api/weapons/carried",
+	},
+	{
+		path: "/api/weapons/missions",
+		revalidate: 60,
+		sample: "/api/weapons/missions",
+	},
+	{
+		path: "/api/weapons/robots",
+		revalidate: 60,
+		sample: "/api/weapons/robots",
+	},
+	{
+		path: "/api/weapons/:slug",
+		revalidate: 60,
+		sample: "/api/weapons/scattergun",
+	},
+	{
+		path: "/api/weapons/:slug/robots",
+		revalidate: 60,
+		sample: "/api/weapons/scattergun/robots",
+	},
 	{
 		path: "/api/progression/seasons",
 		revalidate: 60,
@@ -270,8 +297,14 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 
 const PARAM_SEGMENT = /^:/;
 
-/** Staff reads that look like a public one ("admin" is no update's slug). */
-const NOT_PUBLIC: readonly string[] = ["/api/updates/admin"];
+/**
+ * Reads for staff or the viewer that look like a public one: "admin" is no
+ * update's slug, "found" no weapon's.
+ */
+const NOT_PUBLIC: readonly string[] = [
+	"/api/updates/admin",
+	"/api/weapons/found",
+];
 
 /** The registry entry for `path` (query string ignored), if any. */
 export function findPublicRead(path: string): PublicRead | undefined {

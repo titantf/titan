@@ -390,7 +390,7 @@ population
 			Name	w3_support
 			TotalCurrency	300
 			TotalCount	40
-			MaxActive	16
+			MaxActive	12
 			SpawnCount	4
 			Where	spawnbot_upper1
 			WaitBeforeStarting	0

@@ -3,14 +3,9 @@
 // banned and have not been sent this one yet. The outbox's unique key is what
 // stops a second mail; the check here only keeps the job from working on
 // players it is done with.
-import {
-	EmailAddressModel,
-	EmailOutboxModel,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
-import { userMirrorBanned } from "@hype/db/lib/bans";
+import { EmailAddressModel, EmailOutboxModel, ProfileModel } from "@hype/db";
 
+import { bannedUserIds } from "./banned";
 import { BIRTHDAY_SEND_HOUR, localHour } from "./birthdays";
 import { emailTargetOn } from "./prefs";
 import type { EmailCategory } from "./types";
@@ -79,7 +74,7 @@ export async function openRecapPlayers(
 	if (open.length === 0) {
 		return [];
 	}
-	const [profiles, bans] = await Promise.all([
+	const [profiles, banned] = await Promise.all([
 		ProfileModel.find({ userId: { $in: open } })
 			.select({
 				country: 1,
@@ -89,19 +84,8 @@ export async function openRecapPlayers(
 				userId: 1,
 			})
 			.lean<ProfileLean[]>(),
-		UserModel.find({ _id: { $in: open }, banned: true })
-			.select({ banExpires: 1, banned: 1 })
-			.lean<
-				{
-					_id: { toString: () => string };
-					banExpires?: Date | null;
-					banned?: boolean | null;
-				}[]
-			>(),
+		bannedUserIds(open, now),
 	]);
-	const banned = new Set(
-		bans.filter((u) => userMirrorBanned(u, now)).map((u) => String(u._id))
-	);
 	const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
 	return open.flatMap((userId) => {
 		const profile = byUser.get(userId);

@@ -1,5 +1,5 @@
-// GET /api/events/participated: removed events are not in the list, in the
-// total or in the pages (#3927).
+// GET /api/events/participated: removed and pending events are not in the
+// list, in the total or in the pages (#3927, #4504).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { EventModel, EventRegistrationModel, mongoose } from "@hype/db";
 import { parsePage } from "@hype/db/lib/pagination";
@@ -27,9 +27,13 @@ const viewer: Actor = { role: "user", steamId: null, userId: String(userId) };
 const START = Date.now() - 86_400_000;
 
 /** An event the viewer answered `minute` minutes after the start. */
-async function answered(title: string, minute: number, deleted = false) {
+async function answered(
+	title: string,
+	minute: number,
+	state: { deleted?: boolean; pending?: boolean } = {}
+) {
 	const event = await EventModel.create({
-		deleted,
+		...state,
 		hostId: new mongoose.Types.ObjectId(),
 		startAt: new Date(START),
 		title,
@@ -59,13 +63,28 @@ describe("participated events", () => {
 		await answered("Oldest", 1);
 		await answered("Middle", 2);
 		await answered("Newest", 3);
-		await answered("Removed 1", 4, true);
-		await answered("Removed 2", 5, true);
+		await answered("Removed 1", 4, { deleted: true });
+		await answered("Removed 2", 5, { deleted: true });
 		expect(await read(1)).toEqual({
 			pages: 2,
 			titles: ["Newest", "Middle"],
 			total: 3,
 		});
 		expect(await read(2)).toEqual({ pages: 2, titles: ["Oldest"], total: 3 });
+	});
+
+	test("an event waits for its approval outside the list and the total", async () => {
+		await answered("Edited", 6, { pending: true });
+		expect(await read(1)).toEqual({
+			pages: 2,
+			titles: ["Newest", "Middle"],
+			total: 3,
+		});
+		await EventModel.updateOne({ title: "Edited" }, { pending: false });
+		expect(await read(1)).toEqual({
+			pages: 2,
+			titles: ["Edited", "Newest"],
+			total: 4,
+		});
 	});
 });

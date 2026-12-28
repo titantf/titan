@@ -160,7 +160,7 @@
   "mvm_nox_b3": "mvm_nox_b3_int_noxville|intermediate|6|Noxville; mvm_nox_b3_adv_advanced1|advanced|7|Advanced 1; mvm_nox_b3_adv_advanced2|advanced|6|Advanced 2; mvm_nox_b3_exp_diode_decimation|expert|6|Diode Decimation",
   "mvm_oilrig_rc3": "mvm_oilrig_rc3_int_default|intermediate|8|Default; mvm_oilrig_rc3_int_obtaining_oil|intermediate|7|Obtaining Oil; mvm_oilrig_rc3_int_the_sixshot_sergeant|intermediate|6|The Sixshot Sergeant; mvm_oilrig_rc3_adv_advanced|advanced|6|Advanced",
   "mvm_oilrig_rc5d": "mvm_oilrig_rc5d_int_petrolleum_pandemonium|intermediate|7|Petrolleum Pandemonium",
-  "mvm_on_titan": "mvm_on_titan_exp_nightmare|expert|1|Nightmare",
+  "mvm_on_titan": "mvm_on_titan_adv_30wave|advanced|30|30wave; mvm_on_titan_exp_nightmare|expert|1|Nightmare",
   "mvm_open_v2": "mvm_open_v2_nor_default|normal|6|Default",
   "mvm_origins": "mvm_origins_nor_normal|normal|8|Normal; mvm_origins_exp_expert|expert|3|Expert",
   "mvm_outlands_rc2": "mvm_outlands_rc2_nor_outlying_ordeal|normal|8|Outlying Ordeal; mvm_outlands_rc2_int_backwoods_blockade|intermediate|7|Backwoods Blockade; mvm_outlands_rc2_int_rural_roadblock|intermediate|7|Rural Roadblock; mvm_outlands_rc2_adv_antecedent_sapience|advanced|7|Antecedent Sapience; mvm_outlands_rc2_adv_dead_of_night|advanced|7|Dead Of Night; mvm_outlands_rc2_adv_midnight_mutiny|advanced|7|Midnight Mutiny; mvm_outlands_rc2_exp_out_of_options|expert|5|Out Of Options",

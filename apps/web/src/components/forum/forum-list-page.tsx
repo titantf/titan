@@ -6,7 +6,6 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
 
-import { hexColor } from "./author-chip";
 import { CategoryWatchButton } from "./category-watch-button";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
 import { ForumNav } from "./forum-nav";
@@ -16,6 +15,7 @@ import {
 	type SearchQuery,
 	searchQuery,
 } from "./search-options";
+import { tagDotColor } from "./tag-pill";
 import { PinnedThreadCard } from "./thread-card";
 import { ThreadFeed } from "./thread-feed";
 import {
@@ -106,7 +106,7 @@ function HeaderTitle({ category }: { category: Category | null }) {
 				<span
 					aria-hidden
 					className="size-3 rounded-full bg-muted-foreground"
-					style={{ backgroundColor: hexColor(category.color) }}
+					style={{ backgroundColor: tagDotColor(category.color) }}
 				/>
 			) : null}
 			{category ? category.name : "Community Forum"}
@@ -198,7 +198,11 @@ export async function ForumListPage({
 				description={description}
 				title={<HeaderTitle category={category} />}
 			/>
-			<ForumMobileNav activeCategory={activeCategory} categories={categories} />
+			<ForumMobileNav
+				activeCategory={activeCategory}
+				activeFeed={activeFeed}
+				categories={categories}
+			/>
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
 				<aside className="hidden lg:sticky lg:top-16 lg:block lg:self-start">
 					<ForumNav

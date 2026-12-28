@@ -45,15 +45,20 @@ export const stripColourCodes = (text: string | null | undefined): string =>
 const NAME_TAG = /<#[0-9a-f]{6}(?:[0-9a-f]{2})?>/gi;
 
 /**
+ * A sentence with player names in it, such as a staff log line, without
+ * their `<#rrggbb>` tags. A bare "#123456" stays: it can be a number.
+ */
+export const stripNameTags = (text: string | null | undefined): string =>
+	(text ?? "").replace(NAME_TAG, "");
+
+/**
  * A player name as a reader sees it: `<#rrggbb>` tags, colour codes and
  * chat colour bytes removed, then trimmed. "" when nothing is left, so the
  * caller picks its placeholder. Names keep their `''` (that escape is only
  * in legacy item names).
  */
 export const plainPlayerName = (name: string | null | undefined): string =>
-	stripColourCodes(
-		(name ?? "").replace(NAME_TAG, "").replace(CHAT_BYTES, "")
-	).trim();
+	stripColourCodes(stripNameTags(name).replace(CHAT_BYTES, "")).trim();
 
 /**
  * The text a reader sees: every code removed, the legacy `''` un-doubled.

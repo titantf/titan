@@ -20,6 +20,7 @@ import {
 	fixRandomRewards,
 	hasFixedRewards,
 } from "../../challenges/fixed-rewards";
+import { ofOneMission } from "../../challenges/mvm-packs-data";
 import { countsAtTime } from "../../challenges/newyear-show";
 import { unescapeNewlines } from "../../challenges/rules";
 import { addGuildXp } from "../../guilds/xp";
@@ -92,6 +93,7 @@ export async function loadChallengesSection(
 					task: unescapeNewlines(law.description).replaceAll("\n", " "),
 				}),
 				...stepTexts.get(String(row._id)),
+				...(ofOneMission(challenge.stepKey) && { mission: true }),
 				filter: law.filter,
 				goal: Math.max(0, Math.floor(challenge.points)),
 				id: String(row._id),

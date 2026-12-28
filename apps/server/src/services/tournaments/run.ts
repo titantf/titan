@@ -11,6 +11,18 @@ import { cutRound, isCountable } from "./cut";
 import { fillRound, isDue, openRound } from "./open";
 import { payTournament, releasePlayers } from "./payout";
 
+/**
+ * After an outage the game servers send what they kept, a minute apart at
+ * most. No round is counted before the API was up this long (#4608).
+ */
+const COUNT_AFTER_UP_MS = 5 * 60_000;
+
+interface RunOptions {
+	signal?: AbortSignal;
+	/** How long the API has been up; long enough when left out. */
+	upMs?: number;
+}
+
 export interface TournamentRunResult {
 	/** Players told that their tournament was cancelled. */
 	cancelled: number;
@@ -33,7 +45,7 @@ async function step(
 	start: TournamentDoc,
 	now: Date,
 	result: TournamentRunResult,
-	signal?: AbortSignal
+	{ signal, upMs = COUNT_AFTER_UP_MS }: RunOptions
 ): Promise<void> {
 	let tournament = start;
 	// After a long stop several rounds can be due: one after the other.
@@ -55,7 +67,7 @@ async function step(
 		const filled = await fillRound(tournament, i, now, signal);
 		result.entered += filled.entered;
 		result.rows += filled.rows;
-		if (!isCountable(tournament, i, now)) {
+		if (upMs < COUNT_AFTER_UP_MS || !isCountable(tournament, i, now)) {
 			return;
 		}
 		const cut = await cutRound(tournament, i, now, signal);
@@ -101,8 +113,9 @@ async function release(signal?: AbortSignal): Promise<number> {
  */
 export async function runTournaments(
 	now = new Date(),
-	signal?: AbortSignal
+	options: RunOptions = {}
 ): Promise<TournamentRunResult> {
+	const { signal } = options;
 	const result: TournamentRunResult = {
 		cancelled: 0,
 		counted: 0,
@@ -126,7 +139,7 @@ export async function runTournaments(
 				action: "tournaments.step_failed",
 				tournamentId: String(tournament._id),
 			},
-			() => step(tournament, now, result, signal)
+			() => step(tournament, now, result, options)
 		);
 	}
 	const told = await failures.run(

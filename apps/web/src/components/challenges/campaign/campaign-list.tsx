@@ -30,7 +30,9 @@ import {
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
-interface ListProps {
+export interface ListProps {
+	/** The arrows only move the focus, and Enter picks (in the drawer). */
+	arrowsPick?: boolean;
 	/** One list in the player's order, with no group names. */
 	flat: boolean;
 	groups: readonly CampaignGroup[];
@@ -51,8 +53,8 @@ const ARROWS: Readonly<Record<string, number>> = {
 	ArrowUp: -1,
 };
 
-/** The arrows move the selection through the rows, and focus with it. */
-function arrowKeys(onSelect: (id: string) => void) {
+/** The arrows move the focus through the rows, and the selection with it. */
+function arrowKeys({ arrowsPick = true, onSelect }: EntryProps) {
 	return (event: KeyboardEvent<HTMLButtonElement>) => {
 		const step = ARROWS[event.key];
 		const list = event.currentTarget.closest("nav");
@@ -66,8 +68,10 @@ function arrowKeys(onSelect: (id: string) => void) {
 		}
 		event.preventDefault();
 		// The pick does the scrolling.
-		next.focus({ preventScroll: true });
-		onSelect(next.dataset.set ?? "");
+		next.focus({ preventScroll: arrowsPick });
+		if (arrowsPick) {
+			onSelect(next.dataset.set ?? "");
+		}
 	};
 }
 
@@ -160,16 +164,9 @@ interface EntryProps extends Omit<ListProps, "flat" | "groups"> {
 }
 
 /** One campaign of the wide list: a 64 px row, higher when its name is long. */
-function CampaignRow({
-	category,
-	newIds,
-	nowMs,
-	onSelect,
-	selected,
-	set,
-	show,
-	words,
-}: EntryProps) {
+function CampaignRow(entry: EntryProps) {
+	const { category, newIds, nowMs, onSelect, selected, set, show, words } =
+		entry;
 	const active = set.id === selected;
 	const lane = laneOf(set, show);
 	const mixed = show === "all";
@@ -187,7 +184,7 @@ function CampaignRow({
 				)}
 				data-set={set.id}
 				onClick={() => onSelect(set.id)}
-				onKeyDown={arrowKeys(onSelect)}
+				onKeyDown={arrowKeys(entry)}
 				type="button"
 			>
 				<CampaignThumb
@@ -224,12 +221,14 @@ function CampaignRow({
 }
 
 /**
- * The campaign list of wide screens: groups of rows, or one plain list when
- * the player chose an order (`flat`). Its own box scrolls to the open row.
+ * The campaign list of tablets and computers, and of the phone's drawer: groups
+ * of rows, or one plain list when the player chose an order (`flat`). Its own
+ * box opens at the open row, and scrolls along with it.
  */
 export function CampaignList({ flat, groups, ...entry }: ListProps) {
 	const { selected } = entry;
 	const list = useRef<HTMLElement>(null);
+	const placed = useRef(false);
 	useEffect(() => {
 		const row = list.current?.querySelector<HTMLElement>(
 			'[aria-current="true"]'
@@ -238,11 +237,13 @@ export function CampaignList({ flat, groups, ...entry }: ListProps) {
 		if (!(selected && row && box?.hasAttribute("data-campaign-list"))) {
 			return;
 		}
+		const behavior = placed.current ? scrollBehavior() : "instant";
+		placed.current = true;
 		const view = box.getBoundingClientRect();
 		const { bottom, height, top } = row.getBoundingClientRect();
 		if (top < view.top || bottom > view.bottom) {
 			box.scrollTo({
-				behavior: scrollBehavior(),
+				behavior,
 				top: box.scrollTop + top - view.top - (view.height - height) / 2,
 			});
 		}
@@ -270,16 +271,9 @@ export function CampaignList({ flat, groups, ...entry }: ListProps) {
 }
 
 /** One campaign of the phone strip: a 160 px card, all as high as the highest. */
-function CampaignCard({
-	category,
-	newIds,
-	nowMs,
-	onSelect,
-	selected,
-	set,
-	show,
-	words,
-}: EntryProps) {
+function CampaignCard(entry: EntryProps) {
+	const { category, newIds, nowMs, onSelect, selected, set, show, words } =
+		entry;
 	const active = set.id === selected;
 	const lane = laneOf(set, show);
 	const mixed = show === "all";
@@ -297,7 +291,7 @@ function CampaignCard({
 				)}
 				data-set={set.id}
 				onClick={() => onSelect(set.id)}
-				onKeyDown={arrowKeys(onSelect)}
+				onKeyDown={arrowKeys(entry)}
 				type="button"
 			>
 				<span className="relative block">

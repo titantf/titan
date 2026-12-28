@@ -88,6 +88,8 @@ export interface BoostedServer {
 /** GET /api/servers/boosts */
 export interface ServerBoostList {
 	servers: BoostedServer[];
+	/** False while the status check does not run: `players` null says nothing. */
+	statusKnown: boolean;
 }
 
 /** A server a boost can go on. Two can share a name, so it says where it is. */

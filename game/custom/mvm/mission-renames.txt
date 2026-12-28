@@ -650,6 +650,7 @@ mvm_oilrig_rc3_obtaining_oil	mvm_oilrig_rc3_int_obtaining_oil	// judged
 mvm_oilrig_rc3_the_sixshot_sergeant	mvm_oilrig_rc3_int_the_sixshot_sergeant	// judged
 mvm_oilrush	mvm_oilrush_nor_default	// judged
 mvm_on_titan	mvm_on_titan_adv_default	// judged
+mvm_on_titan_30wave	mvm_on_titan_adv_30wave	// judged
 mvm_on_titan_chainsofcommand	mvm_on_titan_int_chainsofcommand	// judged
 mvm_on_titan_nightmare	mvm_on_titan_exp_nightmare	// name
 mvm_open_v2	mvm_open_v2_nor_default	// judged

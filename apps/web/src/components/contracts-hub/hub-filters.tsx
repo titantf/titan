@@ -22,6 +22,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FilterChip } from "@/components/site/filter-chip";
 import { FiltersButton } from "@/components/site/filters-button";
 import { PickedChips, type PickedFilter } from "@/components/site/picked-chips";
+import { PinnedBar } from "@/components/site/pinned-bar";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SearchField, useTypedSearch } from "@/components/site/search-field";
 
@@ -192,6 +193,9 @@ const pickedOf = (
  * type and status too, opens from the Filters button in the shared sheet
  * from the bottom. `board` leaves the status out: the board's tabs show each
  * state in a place of its own (#1667). The view switch (#990) is at the end.
+ * The search, the sort and the button stay on screen (#4589), on a phone
+ * without the search unless it has the focus: put this straight into the box
+ * that holds the list.
  */
 export function HubFilters({
 	board = false,
@@ -224,159 +228,49 @@ export function HubFilters({
 	const allKinds = kinds.reduce((n, f) => n + f.count, 0);
 
 	return (
-		<div className="flex flex-col gap-3">
-			{/* The cards change without a word: say how many are left. */}
-			<p className="sr-only" role="status">
-				{shownLabel}
-			</p>
-			<div className="flex flex-wrap items-center gap-2">
-				<SearchBox onSearch={(q) => onChange({ ...view, q })} q={view.q} />
-				<div className="flex min-w-0 items-center gap-2 max-md:w-full">
-					<div className="min-w-0 max-md:flex-[3]">
-						<OptionSelect<HubSort>
-							aria-label="Sort"
-							className="md:w-44"
-							onValueChange={(sort) => onChange({ ...view, sort })}
-							options={SORT_OPTIONS}
-							value={view.sort}
-						/>
-					</div>
-					<HubLayoutSwitch
-						className="max-md:flex-[2]"
-						layout={view.layout}
-						onLayout={(layout) => onChange({ ...view, layout })}
-					/>
-					<FiltersButton
-						active={sheetOn}
-						className="shrink-0 md:hidden"
-						onClick={() => setSheetOpen(true)}
-					/>
-					<Button
-						aria-expanded={open}
-						className="max-md:hidden"
-						onClick={() => setOpen((on) => !on)}
-						variant="outline"
-					>
-						<SlidersHorizontalIcon aria-hidden="true" />
-						Filters
-						{panelOn > 0 ? (
-							<span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-primary-foreground text-xs tabular-nums">
-								{panelOn}
-							</span>
-						) : null}
-					</Button>
-				</div>
-			</div>
-
-			{/* One kind only (Daily): no type row to pick from. */}
-			<div
-				className={cn(
-					"max-md:hidden",
-					kinds.length < 2 && view.kind.length === 0 && "hidden"
-				)}
-			>
-				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row */}
-				<div aria-label="Type" className="flex flex-wrap gap-1.5" role="group">
-					<CountChip
-						count={allKinds}
-						onClick={() => onChange({ ...view, kind: [] })}
-						pressed={view.kind.length === 0}
-					>
-						All
-					</CountChip>
-					{kinds.map((f) => (
-						<CountChip
-							count={f.count}
-							key={f.value}
-							onClick={() => onChange(toggled(view, "kind", f.value))}
-							pressed={(view.kind as readonly string[]).includes(f.value)}
-						>
-							<span
-								aria-hidden="true"
-								className="size-2.5 rounded-[3px] bg-(--kind)"
-								style={kindVars(f.value as ContractKind)}
-							/>
-							{facetLabel("kind", f.value)}
-						</CountChip>
-					))}
-				</div>
-			</div>
-
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{statuses.length > 0 ? (
-					// biome-ignore lint/a11y/useSemanticElements: same as the type row
-					<div
-						aria-label="Status"
-						className="flex flex-wrap gap-1.5 max-md:hidden"
-						role="group"
-					>
-						{statuses.map((f) => (
-							<CountChip
-								count={f.count}
-								key={f.value}
-								onClick={() => onChange(toggled(view, "status", f.value))}
-								pressed={(view.status as readonly string[]).includes(f.value)}
-							>
-								{STATUS_WORDS[f.value as HubStatus] ?? f.value}
-							</CountChip>
-						))}
-					</div>
-				) : null}
-				{hub.syncedAt ? (
-					<p className="text-muted-foreground text-xs">
-						Progress from the game:{" "}
-						<RelativeTime date={hub.syncedAt} withTitle />
-					</p>
-				) : null}
-			</div>
-
-			{open ? (
-				<div className="grid gap-4 rounded-2xl bg-tint/60 p-4 max-md:hidden sm:grid-cols-2 lg:grid-cols-3">
-					{PANEL.map((facet) => (
-						<FacetGroup
-							facet={facet}
-							facets={facets}
-							key={facet}
-							onChange={onChange}
-							view={view}
-						/>
-					))}
-				</div>
-			) : null}
-
-			{anyOn ? (
+		<>
+			<PinnedBar className="max-md:top-[calc(env(safe-area-inset-top)-2.5rem)] max-md:has-[input:focus]:top-[env(safe-area-inset-top)]">
 				<div className="flex flex-wrap items-center gap-2">
-					<PickedChips picked={pickedOf(view, onChange)} />
-					<Button
-						onClick={(event) => {
-							keepFocusNear(event);
-							clear();
-						}}
-						size="sm"
-						variant="ghost"
-					>
-						Clear filters
-					</Button>
+					<SearchBox onSearch={(q) => onChange({ ...view, q })} q={view.q} />
+					<div className="flex min-w-0 items-center gap-2 max-md:w-full">
+						<div className="min-w-0 max-md:flex-[3]">
+							<OptionSelect<HubSort>
+								aria-label="Sort"
+								className="md:w-44"
+								onValueChange={(sort) => onChange({ ...view, sort })}
+								options={SORT_OPTIONS}
+								value={view.sort}
+							/>
+						</div>
+						<HubLayoutSwitch
+							className="max-md:flex-[2]"
+							layout={view.layout}
+							onLayout={(layout) => onChange({ ...view, layout })}
+						/>
+						<FiltersButton
+							active={sheetOn}
+							className="shrink-0 md:hidden"
+							onClick={() => setSheetOpen(true)}
+						/>
+						<Button
+							aria-expanded={open}
+							className="max-md:hidden"
+							onClick={() => setOpen((on) => !on)}
+							variant="outline"
+						>
+							<SlidersHorizontalIcon aria-hidden="true" />
+							Filters
+							{panelOn > 0 ? (
+								<span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-primary-foreground text-xs tabular-nums">
+									{panelOn}
+								</span>
+							) : null}
+						</Button>
+					</div>
 				</div>
-			) : null}
-
-			{sheetMounted ? (
-				<FilterSheet
-					canClear={sheetOn > 0}
-					onClear={() =>
-						onChange({
-							...DEFAULT_VIEW,
-							layout: view.layout,
-							q: view.q,
-							sort: view.sort,
-						})
-					}
-					onOpenChange={setSheetOpen}
-					open={sheetOpen}
-					showLabel={`Show ${shownLabel}`}
-				>
-					<div className="space-y-5 pb-2">
-						{sheet.map((facet) => (
+				{open ? (
+					<div className="mt-3 grid max-h-[50dvh] gap-4 overflow-y-auto overscroll-contain rounded-2xl bg-tint/60 p-4 max-md:hidden sm:grid-cols-2 lg:grid-cols-3">
+						{PANEL.map((facet) => (
 							<FacetGroup
 								facet={facet}
 								facets={facets}
@@ -386,8 +280,124 @@ export function HubFilters({
 							/>
 						))}
 					</div>
-				</FilterSheet>
-			) : null}
-		</div>
+				) : null}
+			</PinnedBar>
+			<div className="flex flex-col gap-3">
+				{/* The cards change without a word: say how many are left. */}
+				<p className="sr-only" role="status">
+					{shownLabel}
+				</p>
+				{/* One kind only (Daily): no type row to pick from. */}
+				<div
+					className={cn(
+						"max-md:hidden",
+						kinds.length < 2 && view.kind.length === 0 && "hidden"
+					)}
+				>
+					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row */}
+					<div
+						aria-label="Type"
+						className="flex flex-wrap gap-1.5"
+						role="group"
+					>
+						<CountChip
+							count={allKinds}
+							onClick={() => onChange({ ...view, kind: [] })}
+							pressed={view.kind.length === 0}
+						>
+							All
+						</CountChip>
+						{kinds.map((f) => (
+							<CountChip
+								count={f.count}
+								key={f.value}
+								onClick={() => onChange(toggled(view, "kind", f.value))}
+								pressed={(view.kind as readonly string[]).includes(f.value)}
+							>
+								<span
+									aria-hidden="true"
+									className="size-2.5 rounded-[3px] bg-(--kind)"
+									style={kindVars(f.value as ContractKind)}
+								/>
+								{facetLabel("kind", f.value)}
+							</CountChip>
+						))}
+					</div>
+				</div>
+
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+					{statuses.length > 0 ? (
+						// biome-ignore lint/a11y/useSemanticElements: same as the type row
+						<div
+							aria-label="Status"
+							className="flex flex-wrap gap-1.5 max-md:hidden"
+							role="group"
+						>
+							{statuses.map((f) => (
+								<CountChip
+									count={f.count}
+									key={f.value}
+									onClick={() => onChange(toggled(view, "status", f.value))}
+									pressed={(view.status as readonly string[]).includes(f.value)}
+								>
+									{STATUS_WORDS[f.value as HubStatus] ?? f.value}
+								</CountChip>
+							))}
+						</div>
+					) : null}
+					{hub.syncedAt ? (
+						<p className="text-muted-foreground text-xs">
+							Progress from the game:{" "}
+							<RelativeTime date={hub.syncedAt} withTitle />
+						</p>
+					) : null}
+				</div>
+
+				{anyOn ? (
+					<div className="flex flex-wrap items-center gap-2">
+						<PickedChips picked={pickedOf(view, onChange)} />
+						<Button
+							onClick={(event) => {
+								keepFocusNear(event);
+								clear();
+							}}
+							size="sm"
+							variant="ghost"
+						>
+							Clear filters
+						</Button>
+					</div>
+				) : null}
+
+				{sheetMounted ? (
+					<FilterSheet
+						canClear={sheetOn > 0}
+						onClear={() =>
+							onChange({
+								...DEFAULT_VIEW,
+								layout: view.layout,
+								q: view.q,
+								sort: view.sort,
+							})
+						}
+						onOpenChange={setSheetOpen}
+						open={sheetOpen}
+						showLabel={`Show ${shownLabel}`}
+					>
+						<div className="space-y-5 pb-2">
+							{sheet.map((facet) => (
+								<FacetGroup
+									facet={facet}
+									facets={facets}
+									key={facet}
+									onChange={onChange}
+									view={view}
+								/>
+							))}
+						</div>
+					</FilterSheet>
+				) : null}
+			</div>
+		</>
 	);
 }

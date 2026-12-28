@@ -106,6 +106,95 @@ describe("schedule", () => {
 		]);
 	});
 
+	describe("in the time zone of the series (#4508)", () => {
+		const starts = (
+			timeZone: string,
+			startAt: string,
+			interval: "day" | "month" | "week" | "year",
+			end: string
+		) =>
+			generateOccurrences(
+				{ endAt: null, startAt: d(startAt), timeZone },
+				interval,
+				d(end)
+			).map((o) => o.startAt.toISOString());
+
+		test("a weekly 20:00 in New York stays 20:00 when clocks change", () => {
+			// Clocks go forward on 14 March 2027, and back on 7 November.
+			expect(
+				starts(
+					"America/New_York",
+					"2027-03-05T01:00:00Z",
+					"week",
+					"2027-03-20T03:59:59Z"
+				)
+			).toEqual(["2027-03-12T01:00:00.000Z", "2027-03-19T00:00:00.000Z"]);
+			expect(
+				starts(
+					"America/New_York",
+					"2027-11-02T00:00:00Z",
+					"week",
+					"2027-11-10T04:59:59Z"
+				)
+			).toEqual(["2027-11-09T01:00:00.000Z"]);
+		});
+
+		test("a monthly date keeps its day of the month", () => {
+			// 1 March 2027, 01:00 in Singapore: still February in UTC.
+			expect(
+				starts(
+					"Asia/Singapore",
+					"2027-02-28T17:00:00Z",
+					"month",
+					"2027-06-01T15:59:59Z"
+				)
+			).toEqual([
+				"2027-03-31T17:00:00.000Z",
+				"2027-04-30T17:00:00.000Z",
+				"2027-05-31T17:00:00.000Z",
+			]);
+			// The 31st, 22:00 in New York: the last day of a short month.
+			expect(
+				starts(
+					"America/New_York",
+					"2027-02-01T03:00:00Z",
+					"month",
+					"2027-04-01T03:59:59Z"
+				)
+			).toEqual(["2027-03-01T03:00:00.000Z", "2027-04-01T02:00:00.000Z"]);
+		});
+
+		test("midnight stays midnight, on both sides of the change", () => {
+			expect(
+				starts(
+					"Europe/Berlin",
+					"2027-02-28T23:00:00Z",
+					"month",
+					"2027-05-01T21:59:59Z"
+				)
+			).toEqual(["2027-03-31T22:00:00.000Z", "2027-04-30T22:00:00.000Z"]);
+		});
+
+		test("a time that is skipped moves an hour later, on that day only", () => {
+			expect(
+				starts(
+					"America/New_York",
+					"2027-03-13T07:30:00Z",
+					"day",
+					"2027-03-16T03:59:59Z"
+				)
+			).toEqual(["2027-03-14T07:30:00.000Z", "2027-03-15T06:30:00.000Z"]);
+			expect(
+				starts(
+					"Europe/Berlin",
+					"2027-03-27T01:30:00Z",
+					"day",
+					"2027-03-29T21:59:59Z"
+				)
+			).toEqual(["2027-03-28T01:30:00.000Z", "2027-03-29T00:30:00.000Z"]);
+		});
+	});
+
 	test("recurrence is capped (no DB flooding)", () => {
 		const occ = generateOccurrences(
 			{ endAt: null, startAt: d("2026-01-01T00:00:00Z") },

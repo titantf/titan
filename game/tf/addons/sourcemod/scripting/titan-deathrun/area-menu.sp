@@ -147,7 +147,7 @@ public void AreaMenu_OnSaved(TitanEventStatus status, const char[] eventId, cons
 	bool saved = (status == TitanEvent_Applied || status == TitanEvent_Duplicate) && result != null;
 	if (saved)
 	{
-		Areas_Load();
+		Areas_Load(0); // the last answer is from before this save
 	}
 	if (client < 1)
 	{

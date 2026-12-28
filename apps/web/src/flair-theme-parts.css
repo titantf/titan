@@ -257,6 +257,28 @@
 		[data-profile-bio] > * {
 			margin-inline: var(--beside-start) var(--beside-end);
 		}
+		/* The featured stats: tiles of one width, so a row that is not full
+		   stands with the name. */
+		[data-slot="profile-stats"] {
+			margin-inline: var(--beside-start) var(--beside-end);
+			> dl {
+				--tile: calc(50% - 0.1875rem);
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: var(--at);
+				@media (min-width: 400px) {
+					--tile: calc(33.333% - 0.25rem);
+				}
+				@media (min-width: 640px) {
+					--tile: 8.5rem;
+					flex: 0 1 auto;
+				}
+				> div {
+					flex: none;
+					width: var(--tile);
+				}
+			}
+		}
 	}
 	&[data-theme-parts~="banner-none"] .theme-sheet {
 		[data-slot="profile-banner"] {

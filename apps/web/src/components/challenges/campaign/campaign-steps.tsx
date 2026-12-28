@@ -203,7 +203,7 @@ function StepRow({
 							<span className="min-w-0 font-semibold text-[15px] leading-5">
 								{c.name ?? "Hidden step"}
 							</span>
-							<span className="hidden shrink-0 text-sm sm:inline">
+							<span className="hidden shrink-0 text-sm @md:inline">
 								{status}
 							</span>
 						</span>
@@ -212,7 +212,7 @@ function StepRow({
 								{c.description.trim()}
 							</span>
 						) : null}
-						<span className="block text-[13px] sm:hidden">{status}</span>
+						<span className="block text-[13px] @md:hidden">{status}</span>
 						{current && step.goal > 1 ? (
 							<span className="block h-1 overflow-hidden rounded-full bg-tint-strong">
 								<span
@@ -243,7 +243,7 @@ function StepRow({
 
 /** One bonus reward: its picture with its name and amount under it. */
 const BONUS_REWARD =
-	"flex w-20 flex-col items-start gap-1 sm:w-28 sm:items-end sm:text-right";
+	"flex w-20 flex-col items-start gap-1 @md:w-28 @md:items-end @md:text-right";
 
 /**
  * The bonus, always last and set apart: what it needs and what it pays. On a
@@ -253,7 +253,7 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 	const earned = bonusEarned(campaign);
 	const { rewards, plusMonths } = campaign.set;
 	return (
-		<div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl px-1 py-2 sm:flex-nowrap">
+		<div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl px-1 py-2 @md:flex-nowrap">
 			<TrophyMark earned={earned} quality={rewards[0]?.quality ?? null} />
 			<div className="min-w-0 flex-1">
 				<p className="font-display font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
@@ -273,7 +273,7 @@ function BonusRow({ campaign }: { campaign: Campaign }) {
 			</div>
 			<ul
 				aria-label="Bonus rewards"
-				className="flex w-full flex-wrap items-start gap-x-1 gap-y-3 pl-10 sm:w-auto sm:max-w-[60%] sm:justify-end sm:gap-2 sm:pl-0"
+				className="flex w-full flex-wrap items-start gap-x-1 gap-y-3 pl-10 @md:w-auto @md:max-w-[60%] @md:justify-end @md:gap-2 @md:pl-0"
 			>
 				{rewards.map((r) => (
 					<li className={BONUS_REWARD} key={`${r.itemId}:${r.quantity}`}>

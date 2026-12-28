@@ -31,9 +31,12 @@ export interface Recipient {
  * Zero width stretched to full: a long row scrolls inside the list instead
  * of widening the dialog past its edges (#839).
  */
-/** The room on top is for a hat or a flame on the first player's picture. */
+/**
+ * The room on top is for a hat or a flame on the first player's picture. In a
+ * phone's drawer the drawer scrolls, so the list there has its full height.
+ */
 const LIST_CLASS =
-	"max-h-48 w-0 min-w-full overflow-y-auto rounded-lg border pt-2";
+	"max-h-48 w-0 min-w-full overflow-y-auto rounded-lg border pt-2 max-md:in-data-[slot=dialog-content]:max-h-none";
 
 /**
  * Gift recipient search (3+ characters, like the legacy dropdown); before

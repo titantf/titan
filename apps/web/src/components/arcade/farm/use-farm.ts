@@ -5,8 +5,8 @@ import { plainText } from "@hype/contracts/colour-codes";
 // Titan Farm data on the client: the farm and friends queries, one mutation
 // per action (each answered with the new farm, which replaces the cache) and
 // the seconds since the last answer for the drip countdowns. The countdowns
-// are display only: when one runs out, the farm is fetched again and the
-// server decides.
+// are display only: when one runs out or a new UTC day begins, the farm is
+// fetched again and the server decides.
 import type {
 	FarmCheckInResult,
 	FarmFriends,
@@ -32,6 +32,7 @@ import {
 import { farmSoil } from "@hype/contracts/farm-land";
 import type { FarmVisit } from "@hype/contracts/farm-world";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
@@ -40,6 +41,11 @@ import { sendAttempt, useAttemptKeys } from "@/lib/attempt-keys";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
+import {
+	askFarmAgainIn,
+	type FarmQueryState,
+	farmChangesIn,
+} from "./farm-refetch";
 
 export { countdown, useSecondsSince } from "@/hooks/use-countdown";
 
@@ -55,6 +61,25 @@ export function useFarmState(initial: FarmState) {
 		queryFn: () => api.get<FarmState>("/api/farm"),
 		queryKey: FARM_KEY,
 	});
+}
+
+/** Asks the server again when a drip timer runs out or a new UTC day begins. */
+export function useFarmRefetch(
+	farm: FarmState,
+	query: FarmQueryState,
+	elapsed: number
+) {
+	const queryClient = useQueryClient();
+	const wait = askFarmAgainIn(farmChangesIn(farm, elapsed), query);
+	useEffect(() => {
+		if (wait === null) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });
+		}, wait);
+		return () => clearTimeout(timer);
+	}, [wait, queryClient]);
 }
 
 export function useFarmFriends(enabled: boolean) {

@@ -195,10 +195,10 @@ static int Nuke_CreateInflictor(const float pos[3], int attacker, int team, int 
 	return nuke;
 }
 
-/** True when the nuke of `team` (launched by `attacker`) may hurt `victim`. */
+/** True when the nuke of `team` (launched by `attacker`) may hurt `victim`: never a player in a Showdown (#4605). */
 static bool Nuke_CanHit(int victim, int attacker, int team, bool everyone)
 {
-	if (victim == attacker)
+	if (victim == attacker || ShowGuard_Side(victim) != -1)
 	{
 		return false;
 	}

@@ -1,6 +1,7 @@
 // Work package: updates (the /updates hub). Scheduled jobs of this package.
 import { ENV } from "../env.server";
 import { syncGithubReleases } from "../services/updates/github-releases";
+import { writeHistoryOnce } from "../services/updates/history";
 import { syncHypeRecords } from "../services/updates/hype-sync";
 import { politeSteamFetch } from "../services/updates/steam-client";
 import { importSteamAnnouncements } from "../services/updates/steam-import";
@@ -75,8 +76,29 @@ export const updatesGithubJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * The updates since the first day of Titan 3, once (#4588). A run that cannot
+ * read a picture writes nothing, and the next one tries again.
+ */
+export const updatesHistoryJob = defineJob({
+	name: "updates-history",
+	async run(ctx) {
+		const result = await writeHistoryOnce({ signal: ctx.signal });
+		if (!result) {
+			return { done: true };
+		}
+		ctx.log("missing" in result ? "days not there" : "written", { ...result });
+		return "missing" in result
+			? { missing: result.missing.length }
+			: { ...result };
+	},
+	schedule: "*/20 * * * *",
+	timeoutMs: 15 * 60_000,
+});
+
 export const updatesJobs: Job[] = [
 	updatesSteamJob,
 	updatesHypeSyncJob,
 	updatesGithubJob,
+	updatesHistoryJob,
 ];

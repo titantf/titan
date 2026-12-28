@@ -81,12 +81,12 @@ export function AdminServerList({
 								<TableCell className="font-mono text-xs">#{s.number}</TableCell>
 								<TableCell className="w-full max-w-0">
 									<Link
-										className="block truncate font-medium hover:underline"
+										className="wrap-anywhere block whitespace-normal font-medium hover:underline"
 										href={`${PATH}/${s.number}` as Route}
 									>
 										{s.gamemode}
 									</Link>
-									<span className="block truncate text-muted-foreground text-xs">
+									<span className="wrap-anywhere block whitespace-normal text-muted-foreground text-xs">
 										{s.hostname || "No hostname"} · {s.region}
 										{s.live?.online
 											? ` · ${s.live.players}/${s.live.maxPlayers} on ${s.live.map}`

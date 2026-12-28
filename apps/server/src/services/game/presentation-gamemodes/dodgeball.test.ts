@@ -7,7 +7,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { ProfileModel } from "@hype/db";
+import { mongoose, ProfileModel } from "@hype/db";
 import {
 	type DodgeballKillResult,
 	type DodgeballLeaderboardResponse,
@@ -19,7 +19,11 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { resetDodgeballCaches } from "./dodgeball";
+import {
+	dodgeballLeaderboard,
+	dodgeballRecords,
+	resetDodgeballCaches,
+} from "./dodgeball";
 import {
 	A,
 	B,
@@ -237,5 +241,38 @@ describe("dodgeball", () => {
 			sections: { dodgeball: { worldRecord: { mph: number } | null } };
 		};
 		expect(boot.sections.dodgeball.worldRecord?.mph).toBe(200);
+	});
+
+	test("the start rating of players who never played is not ranked", async () => {
+		// Two above the start rating, three back on exactly it, two under it and
+		// two who never played.
+		const ratings = [1900, 1700, 1600, 1600, 1600, 1592, 300, 1600, 1600];
+		await ProfileModel.insertMany(
+			ratings.map((sr, i) => ({
+				name: `p${i}`,
+				stats: { shDodgeballS2: i < 5 ? 2000 : 0, srDodgeballS2: sr },
+				steamId: String(76_561_198_700_000_000n + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		const names = async (page: number) =>
+			(await dodgeballLeaderboard({ metric: "sr", page, season: 2 })).items.map(
+				(row) => `${row.rank} ${row.name}`
+			);
+		expect(await names(0)).toEqual([
+			"1 p0",
+			"2 p1",
+			"3 p2",
+			"4 p3",
+			"5 p4",
+			"6 p5",
+		]);
+		expect(await names(1)).toEqual(["7 p6"]);
+		expect(await names(2)).toEqual([]);
+
+		await ProfileModel.deleteMany({ name: { $nin: ["p6", "p7", "p8"] } });
+		resetDodgeballCaches();
+		expect(await names(0)).toEqual(["1 p6"]);
+		expect((await dodgeballRecords()).topSr?.sr).toBe(300);
 	});
 });

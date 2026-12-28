@@ -1,0 +1,216 @@
+[
+  {
+    "body": "[Secret Santa](/secret-santa) no longer has sign-up dates or a minimum number of players.\n\n- Put a gift in and you have joined. Matching happens as players arrive.\n- This year joining closed on 24 December at 23:00 UTC, and gifts opened on 25 December. Gifts left unopened are delivered after 30 days.\n- A card on Home shows where your gift is.\n\n![Secret Santa page with a wrapped present and the rules](pic:1)",
+    "date": "2026-12-18T14:46:00Z",
+    "id": "secret-santa",
+    "link": "/secret-santa",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Secret Santa page with a wrapped present and the rules",
+        "sha256": "a688bf9c0b213dee92af77ffbba877ed9af0360dede608d9d0a7355818bb7783",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/secret-santa.png"
+      }
+    ],
+    "summary": "No sign-up or confirmation: put a gift in and you are matched. Gifts open on 25 December.",
+    "title": "Secret Santa is open to everyone",
+    "type": "update"
+  },
+  {
+    "body": "The side panel on [Home](/) holds cards such as events, news, title holders and Secret Santa.\n\n- Use **Customise widgets** to show, hide and reorder them.\n- On phones and iPad the panel stays out of the way. Tap the button at the bottom right to open it.\n\n![Home side panel open on a phone, with chat and Legend Hunt cards](pic:1)",
+    "date": "2026-12-22T12:31:00Z",
+    "id": "home-side-panel",
+    "link": "/",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Home side panel open on a phone, with chat and Legend Hunt cards",
+        "sha256": "e97440efe25a6e436a2e44499a91e506f259f80b8d5a2b2cefdd257321ace577",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/home-side-panel-blurred.png"
+      }
+    ],
+    "summary": "Show, hide and reorder the Home widgets. On phones and iPad, open them from the button at the bottom right.",
+    "title": "Arrange the Home side panel your way",
+    "type": "update"
+  },
+  {
+    "body": "[Titles](/titles) has Daily and Weekly tabs.\n\n- See who holds each title now, who held it most, the race for next time and when it changes hands.\n- Seven regions have their own weekly owner title. The owner gets 15% more XP in game, after at least 5 hours of play.\n\n![Titles page with daily titles and the players holding earned titles](pic:1)",
+    "date": "2026-12-22T19:46:00Z",
+    "id": "titles-page",
+    "link": "/titles",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Titles page with daily titles and the players holding earned titles",
+        "sha256": "7dac524b489e51a5afcd21c20ff6cef5e798a9e26af07d20c08544f367af7e8d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/titles-page-blurred.png"
+      }
+    ],
+    "summary": "The Titles page shows who holds each daily and weekly title, who held it most and when it changes hands.",
+    "title": "See who holds every title",
+    "type": "new"
+  },
+  {
+    "body": "Your profile shows more of what you do, and you choose what comes first.\n\n- Pick up to 6 featured stats for the top of your profile. Every stat now has its own icon.\n- See your activity as a graph of days, and find your replies in a new Replies tab.\n- Open the item and card collector badges to see every rank, from Rookie to Archivist and Completionist.\n- On [Insights](/insights), see views, visitors, followers, countries and busy times for your own profile. Choose 7, 30 or 90 days or all time.\n\n![A profile with featured stats and a graph of the days played](pic:1)",
+    "date": "2026-12-23T17:15:00Z",
+    "id": "profiles",
+    "link": "/insights",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A profile with featured stats and a graph of the days played",
+        "sha256": "718e7240b0f55bf7c5bdbc33fd27ddf626461c45196be9b11ac800ac58011af8",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/profiles-blurred.png"
+      }
+    ],
+    "summary": "Feature up to 6 stats, show your activity graph and replies, and see your profile views on the new Insights page.",
+    "title": "Make your profile yours and see who visits",
+    "type": "new"
+  },
+  {
+    "body": "- Press `/` on [Settings](/settings) to search every tab, then jump straight to the setting.\n- Volume, radio volume and field of view are now sliders.\n- Settings that change how something looks show a live drawing beside them.\n\n![Settings page with a live preview drawing beside a look setting](pic:1)\n\n![Search box finding settings across every tab](pic:2)",
+    "date": "2026-12-23T19:14:00Z",
+    "id": "settings-preview",
+    "link": "/settings",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Settings page with a live preview drawing beside a look setting",
+        "sha256": "25ac78e74924e4194714227207722bacee9f733d27bf7dd3f3183402be8005a1",
+        "url": "https://gist.githubusercontent.com/jiaweing/8c0ed0ec197c531d636827eb3df20e64/raw/desktop.png"
+      },
+      {
+        "alt": "Search box finding settings across every tab",
+        "sha256": "96f4eb5d192cfd0ecc4075871ad7d40cf85cd93495878d74017f70375c2d940f",
+        "url": "https://gist.githubusercontent.com/jiaweing/314f56929547641abe1f4644285ba3a6/raw/740-search-1440-dark.png"
+      }
+    ],
+    "summary": "Search every settings tab, use new sliders and switches, and see a live preview beside settings that change your look.",
+    "title": "Settings are easier to find and preview",
+    "type": "update"
+  },
+  {
+    "body": "The [theme designer](/theme) for Titan+ now covers your whole profile.\n\n- 36 fonts, 29 moving effects and about 60 scenes, plus colours, card styles, layout and hover effects.\n- Preview on desktop, phone and player card, with undo and redo.\n- Start from a ready design or press **Surprise me**, and copy a link to share your design.\n\n![Theme designer with a preview of a profile](pic:1)",
+    "date": "2026-12-24T13:08:00Z",
+    "id": "theme-designer",
+    "link": "/theme",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Theme designer with a preview of a profile",
+        "sha256": "1f80a0719186654d7ba834ed5568bb0436237bab1884b335cbf5f5b6fab5ef5b",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/theme-designer.png"
+      }
+    ],
+    "summary": "Titan+ players can design their whole profile with fonts, moving effects, scenes, card styles and ready designs.",
+    "title": "A much bigger theme designer for Titan+",
+    "type": "update"
+  },
+  {
+    "body": "You can now install [titan.tf](/) from your browser, on desktop and phone. It opens in its own window with its own icon, and shows a simple offline page when you have no connection.\n\n![titan.tf on a phone](pic:1)",
+    "date": "2026-12-24T22:53:00Z",
+    "id": "install-titan",
+    "link": "/",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "titan.tf on a phone",
+        "sha256": "cec89f8e2506fa18d527befb64b7d3aac3ec0187d91d4f99d7f1b6177cd7631d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/install-titan.png"
+      }
+    ],
+    "summary": "Add titan.tf to your computer or phone from your browser and open it like any other app.",
+    "title": "Install titan.tf like an app",
+    "type": "new"
+  },
+  {
+    "body": "- Red comes from MvM, blue from PvP, green from community and events, and yellow from contracts.\n- You can earn up to 15 of each colour a day.\n- Each colour buys its own looks at a fixed price. Three of one colour change into one of another.\n- Coloured gems cannot become credits or normal gems.\n\nSee [Coloured gems](/bank/coloured-gems) or read the [help page](/docs/economy/coloured-gems).\n\n![Table of how you earn each colour of gem](pic:1)",
+    "date": "2026-12-24T23:43:00Z",
+    "id": "coloured-gems",
+    "link": "/bank/coloured-gems",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Table of how you earn each colour of gem",
+        "sha256": "c4a2fa4fd0a972755a06a54a0d52f4dce4378e078569b5848c6c5b7a10ccb766",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/coloured-gems.png"
+      }
+    ],
+    "summary": "Play to earn red, blue, green and yellow gems, then spend them on looks for your profile.",
+    "title": "Earn coloured gems and spend them on looks",
+    "type": "new"
+  },
+  {
+    "body": "- Profiles show who is online right now.\n- **Block** someone from the menu on their profile. You no longer see their posts, comments or chat, and they cannot follow, reply to, mention, gift or send trade offers to you. Manage the list in [Settings](/settings) under Privacy.\n- An amber dot shows **Away** players on server pages, profiles and chat.\n\n![Server player list with amber Away dots, names blurred](pic:1)",
+    "date": "2026-12-25T00:39:00Z",
+    "id": "follow-block-away",
+    "link": "/settings",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Server player list with amber Away dots, names blurred",
+        "sha256": "cc3dc9cbe3d7e2736af3f1559047a229c860816501a8abba2b3aea5509fb24ee",
+        "url": "https://gist.githubusercontent.com/jiaweing/25c753987e520b8d36fbac8ea6c43246/raw/200-server-page-away.png"
+      }
+    ],
+    "summary": "Block someone from their profile, and see an amber Away dot for players who are idle in game.",
+    "title": "Block players and see who is away",
+    "type": "new"
+  },
+  {
+    "body": "- [Australium Mine](/arcade/mine): dig, buy helpers and come back to the ore they collected. You can turn it into up to 60 bars a day. Credits count towards the weekly limit that arcade games share.\n- [Bingo](/arcade/bingo), for ages 18 and up: a shared draw every 30 minutes. Your first card is free, and you can check that each draw was fair.\n\n![Australium Mine with a gold rock and helpers to buy](pic:1)\n\n![Bingo page with the countdown to the next draw and a free card button](pic:2)",
+    "date": "2026-12-25T00:49:00Z",
+    "id": "mine-and-bingo",
+    "link": "/arcade/mine",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Australium Mine with a gold rock and helpers to buy",
+        "sha256": "f917d4e4bfc4a5d6016b0fa406b767b50eecfbbec769ad3bfaf7f15496c6e239",
+        "url": "https://gist.githubusercontent.com/jiaweing/57494aa4cb5ac7343de740d7b9e2647f/raw/mine-desktop.png"
+      },
+      {
+        "alt": "Bingo page with the countdown to the next draw and a free card button",
+        "sha256": "6479ca7b6bc0c8e31ff9f92cbf1b82f2ac89ab0b2c4ce3359f57af615e4de36e",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/mine-and-bingo-blurred.png"
+      }
+    ],
+    "summary": "Dig for Australium with helpers that work while you are away, or join a free bingo draw every half hour.",
+    "title": "Australium Mine and Bingo join the Arcade",
+    "type": "new"
+  },
+  {
+    "body": "The [We Are Titan](/weare) wall now takes videos as well as screenshots.\n\n- Send an mp4 of up to 1 GB and pick the year it was taken.\n- Staff check it before it shows.\n- If an upload stops, choose the same file again within 24 hours and it carries on.\n\n![Window for sending a screenshot or video to the wall](pic:1)",
+    "date": "2026-12-25T03:11:00Z",
+    "id": "photo-wall-videos",
+    "link": "/weare",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Window for sending a screenshot or video to the wall",
+        "sha256": "f8f830e2639209b7f5b0398eb5e46315f1b472d9f30748bb3f175dac39bd30bc",
+        "url": "https://gist.githubusercontent.com/jiaweing/8a1aed2f6ca025db4df89191059e7fa3/raw/1141-1-live-desktop.png"
+      }
+    ],
+    "summary": "Share a short mp4 video of your TF2 moments, next to screenshots, on the We Are Titan wall.",
+    "title": "Send videos to the We Are Titan wall",
+    "type": "update"
+  },
+  {
+    "body": "- A **!** in the menu means something is waiting in places like Guilds, Arcade, Forum, Market, Chat, Bank or Contracts. Follow the marks to find it.\n- A **New** mark points to new settings, features and pages.\n- Marks go away once you have seen what they point to.\n\n![Menu with marks on Market, Guilds, Arcade and Contracts](pic:1)",
+    "date": "2026-12-27T04:12:00Z",
+    "id": "new-marks",
+    "link": "/",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Menu with marks on Market, Guilds, Arcade and Contracts",
+        "sha256": "e36dcc6fe4b273103b9173061b654876f058245b4de1026e33e2d264d13f4c8e",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/new-marks.png"
+      }
+    ],
+    "summary": "A ! or New mark in the menu leads you to the tab or card with something new or waiting for you.",
+    "title": "Marks now show you what is new or waiting",
+    "type": "new"
+  }
+]

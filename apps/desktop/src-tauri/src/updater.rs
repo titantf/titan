@@ -2,9 +2,11 @@
 //!
 //! The app checks shortly after start and then every few hours. A new
 //! version downloads in the background (minisign verified) and waits in
-//! memory, and on disk for the next start (`saved`); the UI then shows a small "Restart to update" prompt. Restart
-//! runs the installer with no window where that needs no elevation (see
-//! `install_kind`) and opens the new version.
+//! memory, and on disk for the next start (`saved`); the UI then shows a small
+//! "Restart to update" prompt. A newer version that comes out before the
+//! restart takes its place, so one restart is enough (`pace`). Restart runs the
+//! installer with no window where that needs no elevation (see `install_kind`)
+//! and opens the new version.
 //!
 //! The update endpoint and minisign public key are baked in at build time:
 //! `TITAN_UPDATER_PUBKEY` (desktop.yml sets it to `plugins.updater.pubkey`
@@ -16,6 +18,7 @@
 //! signed with the same key, and replaces its exe in place (`portable`).
 
 pub mod install_kind;
+mod pace;
 pub mod portable;
 mod report;
 mod saved;
@@ -33,6 +36,7 @@ use crate::error::{AppError, AppResult};
 use crate::state::{describe_job, AppState};
 
 pub use install_kind::configure;
+use pace::{count_failures, next_check, Next};
 use trouble::{advice, download_step};
 
 /// Every change of [`UpdateStatus`], with the whole status as payload.
@@ -40,16 +44,6 @@ pub const EVENT_UPDATE_STATUS: &str = "updater://status";
 /// First check after start: late enough not to compete with the first
 /// screen's requests.
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(20);
-/// Background checks after the first one.
-const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
-/// Waits after a failed check or download, one per failure in a row; then
-/// `CHECK_INTERVAL` again, so a lasting fault costs few downloads.
-const RETRY_AFTER: [Duration; 4] = [
-    Duration::from_secs(60),
-    Duration::from_secs(5 * 60),
-    Duration::from_secs(15 * 60),
-    Duration::from_secs(60 * 60),
-];
 /// Download progress events at most this often.
 const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
@@ -142,6 +136,11 @@ impl UpdaterSlot {
     fn phase(&self) -> Phase {
         self.phase.lock().map(|p| p.clone()).unwrap_or_default()
     }
+
+    /// The version that waits for the restart.
+    fn waiting(&self) -> Option<String> {
+        self.ready.lock().ok()?.as_ref().map(|ready| ready.update.version.clone())
+    }
 }
 
 fn status<R: Runtime>(app: &AppHandle<R>, phase: Phase) -> UpdateStatus {
@@ -161,23 +160,23 @@ fn set_phase<R: Runtime>(app: &AppHandle<R>, phase: Phase) {
 }
 
 /// Checks and, when a new version exists, downloads it. Returns the phase
-/// it ended in. A finished download is never replaced: the restart
-/// installs it and the next run checks again.
+/// it ended in. While a finished download waits for the restart this happens
+/// out of sight: that one stays ready until a newer one takes its place.
 async fn check_and_download(app: &AppHandle) -> Phase {
     if pubkey().is_none() {
         return Phase::Idle;
     }
     let slot = app.state::<UpdaterSlot>();
-    if let ready @ Phase::Ready { .. } = slot.phase() {
-        return ready;
-    }
+    let out_of_sight = slot.waiting().is_some();
     // A try after a failed one is still the same attempt: reported once.
     if !matches!(slot.phase(), Phase::Error { .. }) {
         if let Ok(mut reported) = slot.reported.lock() {
             reported.clear();
         }
     }
-    set_phase(app, Phase::Checking);
+    if !out_of_sight {
+        set_phase(app, Phase::Checking);
+    }
     let checked = match updater(app) {
         Ok(updater) => match tokio::time::timeout(trouble::CHECK_LIMIT, updater.check()).await {
             Ok(checked) => checked.map_err(|e| e.to_string()),
@@ -185,14 +184,22 @@ async fn check_and_download(app: &AppHandle) -> Phase {
         },
         Err(e) => Err(e.to_string()),
     };
-    let update = match checked {
-        Ok(Some(update)) => update,
-        Ok(None) => {
+    let offered = match checked {
+        Ok(offered) => offered,
+        Err(message) => return fail(app, "check", message),
+    };
+    let next = Next::after(slot.waiting().as_deref(), offered.as_ref().map(|update| update.version.as_str()));
+    let update = match offered {
+        Some(_) if next == Next::Keep => return slot.phase(),
+        Some(update) => update,
+        None => {
+            if let Ok(mut ready) = slot.ready.lock() {
+                *ready = None;
+            }
             saved::clear(app).await;
             set_phase(app, Phase::UpToDate);
             return Phase::UpToDate;
         }
-        Err(message) => return fail(app, "check", message),
     };
     let version = update.version.clone();
     if let Some(bytes) = saved::load(app, &update).await {
@@ -200,7 +207,9 @@ async fn check_and_download(app: &AppHandle) -> Phase {
         return ready(app, update, bytes);
     }
     log::info!("update {version} found; downloading in the background");
-    set_phase(app, downloading(&version, 0, None));
+    if !out_of_sight {
+        set_phase(app, downloading(&version, 0, None));
+    }
     let mut downloaded = 0u64;
     let mut last = Instant::now();
     let progress = app.clone();
@@ -213,7 +222,7 @@ async fn check_and_download(app: &AppHandle) -> Phase {
                 *at = Instant::now();
             }
             downloaded += chunk as u64;
-            if last.elapsed() >= PROGRESS_EVERY {
+            if !out_of_sight && last.elapsed() >= PROGRESS_EVERY {
                 last = Instant::now();
                 set_phase(&progress, downloading(&progress_version, downloaded, total));
             }
@@ -267,6 +276,11 @@ fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: Stri
     if first {
         report::report_failure(app, step, &message);
     }
+    let slot = app.state::<UpdaterSlot>();
+    if slot.waiting().is_some() {
+        // Only the look for a newer one failed.
+        return slot.phase();
+    }
     let phase = Phase::Error { message: shown.into() };
     set_phase(app, phase.clone());
     phase
@@ -296,31 +310,9 @@ async fn run_check(app: &AppHandle) -> Option<Phase> {
     Some(phase)
 }
 
-/// Failures in a row after a check that ended in `phase`. `None` (the player's
-/// own check was running) counts as before.
-fn count_failures(before: usize, phase: Option<&Phase>) -> usize {
-    match phase {
-        Some(Phase::Error { .. }) => before + 1,
-        Some(_) => 0,
-        None => before,
-    }
-}
-
-/// The wait until the next background check. One that found the player's own
-/// check running looks again soon: that one may fail.
-fn next_check(failures: usize, was_busy: bool) -> Duration {
-    if was_busy {
-        return RETRY_AFTER[0];
-    }
-    failures
-        .checked_sub(1)
-        .and_then(|failed| RETRY_AFTER.get(failed).copied())
-        .unwrap_or(CHECK_INTERVAL)
-}
-
 /// The background loop: a first check after start, then one every
-/// `CHECK_INTERVAL`, sooner after a failure (`RETRY_AFTER`) and when titan.tf
-/// is back after an outage. Nothing runs in builds without an update key.
+/// few hours, sooner after a failure (`pace`) and when titan.tf is back
+/// after an outage. Nothing runs in builds without an update key.
 pub fn spawn_background_checks(app: &AppHandle) {
     if pubkey().is_none() {
         log::info!("updates are not configured for this build");
@@ -464,22 +456,6 @@ mod tests {
         assert_eq!(download_step(&bad), "signature");
         let offline = tauri_plugin_updater::Error::Network("timed out".into());
         assert_eq!(download_step(&offline), "download");
-    }
-
-    #[test]
-    fn a_failed_update_is_tried_again_soon_and_then_less_often() {
-        let failed = Phase::Error { message: "cut".into() };
-        let mut failures = 0;
-        let mut waits = Vec::new();
-        for _ in 0..6 {
-            failures = count_failures(failures, Some(&failed));
-            waits.push(next_check(failures, false).as_secs() / 60);
-        }
-        assert_eq!(waits, [1, 5, 15, 60, 360, 360]);
-        assert_eq!(count_failures(failures, None), failures);
-        assert_eq!(count_failures(failures, Some(&Phase::UpToDate)), 0);
-        assert_eq!(next_check(0, false), CHECK_INTERVAL);
-        assert_eq!(next_check(0, true), RETRY_AFTER[0]);
     }
 
     #[test]

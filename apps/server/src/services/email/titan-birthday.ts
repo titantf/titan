@@ -1,8 +1,8 @@
 // Titan's birthday email (templates/titan-birthday.ts). Titan was founded on
 // 10 November 2015 (@hype/contracts/flair-titan-birthday); in its birthday
 // week (10 to 16 November, UTC) the email-titan-birthday job gives every
-// player with a confirmed address and news mail on that year's Titan hat and
-// then the email. Outside the week, or in a year without a hat, it does
+// player with a confirmed address and news mail on, who is not banned, that
+// year's Titan hat and then the email. Outside the week, or in a year without a hat, it does
 // nothing: the first mail goes on 10 November 2027.
 //
 // When: from 09:00 local on 10 November (UTC when no time zone is saved), and
@@ -25,6 +25,7 @@ import { localDate } from "../core/birthday";
 import { joinDateOrNull } from "../core/join-date";
 import { giveTitanHat } from "../flair/titan-birthday";
 import { countryCode } from "../stats/countries";
+import { bannedUserIds } from "./banned";
 import { BIRTHDAY_SEND_HOUR, localHour } from "./birthdays";
 import { emailSendConfig } from "./config";
 import { enqueueEmail } from "./outbox";
@@ -160,9 +161,14 @@ export async function sendTitanBirthdayEmails(
 		})
 		.lean<Player[]>();
 	const byUser = new Map(players.map((p) => [String(p.userId), p]));
+	const banned = await bannedUserIds(
+		open.map((s) => String(s.userId)),
+		now
+	);
 	const due = open.flatMap((row) => {
 		const player = byUser.get(String(row.userId));
 		return player?.steamId &&
+			!banned.has(String(row.userId)) &&
 			titanBirthdayDue(now, year, player.settings?.timezone)
 			? [{ player, userId: String(row.userId) }]
 			: [];

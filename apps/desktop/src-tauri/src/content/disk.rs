@@ -124,8 +124,12 @@ pub(super) async fn scan_disk(
         }
         let total = paths.len() as u64;
         for (i, (path, full)) in paths.into_iter().enumerate() {
-            let (sha256, size) = download::hash_file_blocking_cancellable(&full, &cancel)?;
-            out.push(LocalFile { path, size, sha256 });
+            match download::hash_file_blocking_cancellable(&full, &cancel) {
+                Ok((sha256, size)) => out.push(LocalFile { path, size, sha256 }),
+                Err(AppError::Cancelled) => return Err(AppError::Cancelled),
+                // Left out like one that is gone, so a repair fetches it again.
+                Err(e) => log::warn!("{} can't be read: {e}", full.display()),
+            }
             progress(i as u64 + 1, total);
         }
         Ok(out)

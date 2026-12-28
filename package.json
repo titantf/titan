@@ -67,6 +67,7 @@
     "game:live": "bun scripts/game/live/index.ts",
     "game:missions": "bun scripts/game/gen-missions.ts",
     "game:modes": "bun scripts/game/gen-modes.ts",
+    "game:robot-weapons": "bun scripts/game/gen-robot-weapons.ts",
     "game:soak": "bun run --cwd apps/server game:soak",
     "game:soak:ci": "bun run --cwd apps/server game:soak:ci",
     "game:strange": "bun scripts/game/gen-strange.ts",

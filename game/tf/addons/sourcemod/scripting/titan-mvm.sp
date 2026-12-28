@@ -76,6 +76,7 @@
 #include <titan/events/presentation-gamemodes>
 #include <titan/staff-alert>
 #include <titan/spots>
+#include <titan/spots/spread>
 #include <titan/difficulty>
 #include <entitylump>
 #include <titan/giant>

@@ -9,12 +9,14 @@ import type { Run } from "@hype/contracts/chat-prefix-look";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
+import { HeartText } from "@/components/social/heart-text";
+
 /** Coloured runs of one line. */
 export function Runs({ runs }: { runs: readonly Run[] }) {
 	return runs.map((run, index) => (
 		// biome-ignore lint/suspicious/noArrayIndexKey: runs never reorder
 		<span key={index} style={{ color: run.color }}>
-			{run.text}
+			<HeartText>{run.text}</HeartText>
 		</span>
 	));
 }
@@ -53,7 +55,7 @@ function Hud({ at, text }: { at: [number, number]; text?: HudText }) {
 				opacity: text.opacity,
 			}}
 		>
-			{text.lines.join("\n")}
+			<HeartText>{text.lines.join("\n")}</HeartText>
 		</p>
 	);
 }

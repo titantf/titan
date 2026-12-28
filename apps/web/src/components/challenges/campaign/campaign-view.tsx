@@ -15,7 +15,9 @@ import {
 	type ShowChoice,
 } from "./campaign-model";
 import { CampaignSlot } from "./campaign-slot";
+import { CampaignSwitch } from "./campaign-switch";
 import { type Asked, useCampaignScroll } from "./use-campaign-scroll";
+import { useScrolledPast } from "./use-scrolled-past";
 
 const EMPTY: Record<ShowChoice, string> = {
 	all: "There are no campaigns to show right now.",
@@ -25,10 +27,12 @@ const EMPTY: Record<ShowChoice, string> = {
 };
 
 /**
- * The Campaign tab's two columns: the campaign list on the left (300 px and
- * sticky; a snap strip on phones) and on the right every listed campaign, one
- * under the other in the same order (titan#1860): its head, every step with
- * its reward, and the bonus (titan#1329). The list marks the one in view.
+ * The Campaign tab's two columns: the campaign list on the left, pinned to the
+ * end of the page, and on the right every listed campaign, one under the other
+ * in the same order (titan#1860): its head, every step with its reward, and
+ * the bonus (titan#1329). The list marks the one in view. A phone has a snap
+ * strip instead, and once that has scrolled away a bar that opens the list
+ * (titan#4589).
  */
 export function CampaignView({
 	asked,
@@ -61,11 +65,13 @@ export function CampaignView({
 	nowMs: number;
 	/** Opens the leaderboard of a whole campaign. */
 	onLeaderboard: (campaign: BoardCampaign) => void;
-	/** The questions, under both columns. */
+	/** The questions, under the campaigns. */
 	faq: ReactNode;
 }) {
 	const { drawn, pick, stack, viewed } = useCampaignScroll(campaigns, asked);
 	const questions = useRef<HTMLHeadingElement>(null);
+	const strip = useRef<HTMLDivElement>(null);
+	const past = useScrolledPast(strip);
 	const list = {
 		flat,
 		groups,
@@ -81,33 +87,49 @@ export function CampaignView({
 		questions.current?.scrollIntoView({ behavior: "instant" });
 		questions.current?.focus({ preventScroll: true });
 	};
-	const empty = campaigns.length === 0;
+	const nothing = filtered ? (
+		<NoMatches
+			clearHref={"/contracts/campaign" as Route}
+			query={query}
+			what="campaigns"
+		/>
+	) : (
+		<p className="py-10 text-center text-muted-foreground text-sm">
+			{EMPTY[show]}
+		</p>
+	);
 	return (
-		<div className="space-y-8">
-			<div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
-				<aside className="space-y-4 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col">
+		<div>
+			<CampaignSwitch
+				campaign={campaigns.find((c) => c.set.id === viewed) ?? null}
+				list={list}
+				nothing={nothing}
+				shown={past}
+			/>
+			<div className="space-y-4 md:grid md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4 md:space-y-0 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6">
+				<aside className="space-y-4 md:sticky md:top-[calc(1rem+env(safe-area-inset-top))] md:flex md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top))] md:flex-col">
 					<ListSearch
 						label="Search campaigns"
 						placeholder="Search steps, maps or rewards"
 					/>
 					<div
-						className="hidden min-h-0 overflow-y-auto lg:block lg:pr-1"
+						className="hidden min-h-0 overflow-y-auto md:block md:pr-1"
 						data-campaign-list
 					>
 						<CampaignList {...list} />
 					</div>
-					<div className="lg:hidden">
+					<div className="md:hidden" ref={strip}>
 						<CampaignStrip {...list} />
 					</div>
 					<button
-						className="shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline lg:px-2"
+						className="shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline md:px-2"
 						onClick={toQuestions}
 						type="button"
 					>
 						Questions about campaigns
 					</button>
 				</aside>
-				<div className="min-w-0">
+				<div className="min-w-0 space-y-8">
 					<div className="space-y-4 lg:space-y-6" ref={stack}>
 						{campaigns.map((campaign) => (
 							<CampaignSlot
@@ -120,34 +142,22 @@ export function CampaignView({
 							/>
 						))}
 					</div>
-					{empty ? (
-						<div className="rounded-2xl bg-card p-4 lg:p-6">
-							{filtered ? (
-								<NoMatches
-									clearHref={"/contracts/campaign" as Route}
-									query={query}
-									what="campaigns"
-								/>
-							) : (
-								<p className="py-10 text-center text-muted-foreground text-sm">
-									{EMPTY[show]}
-								</p>
-							)}
-						</div>
+					{campaigns.length === 0 ? (
+						<div className="rounded-2xl bg-card p-4 lg:p-6">{nothing}</div>
 					) : null}
+					<section aria-labelledby="campaign-faq" className="space-y-3">
+						<h2
+							className="scroll-mt-4 font-display font-semibold text-lg outline-none max-md:scroll-mt-[calc(4.5rem+env(safe-area-inset-top))]"
+							id="campaign-faq"
+							ref={questions}
+							tabIndex={-1}
+						>
+							Questions
+						</h2>
+						{faq}
+					</section>
 				</div>
 			</div>
-			<section aria-labelledby="campaign-faq" className="space-y-3">
-				<h2
-					className="scroll-mt-4 font-display font-semibold text-lg outline-none"
-					id="campaign-faq"
-					ref={questions}
-					tabIndex={-1}
-				>
-					Questions
-				</h2>
-				{faq}
-			</section>
 		</div>
 	);
 }

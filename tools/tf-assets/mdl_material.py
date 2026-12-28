@@ -221,16 +221,18 @@ class Textures:
             image = as_multiplied(image, over)
         if tint:
             image = as_tinted(image, *tint)
+        self.done[kept] = self.add(key.split("/")[-1], image, see_through)
+        return self.done[kept]
+
+    def add(self, name, image, see_through=False):
+        """Puts a picture in the file; the number of its texture."""
         mime, data, named = self._source(image, see_through)
         g = self.glb.gltf
-        g["images"].append(
-            {"bufferView": self.glb.view(data), "mimeType": mime, "name": key.split("/")[-1]}
-        )
+        g["images"].append({"bufferView": self.glb.view(data), "mimeType": mime, "name": name})
         g["textures"].append({**named(len(g["images"]) - 1), "sampler": 0})
         if self.web:
             g["extensionsUsed"] = g["extensionsRequired"] = ["EXT_texture_webp"]
-        self.done[kept] = len(g["textures"]) - 1
-        return self.done[kept]
+        return len(g["textures"]) - 1
 
 
 # How much of a pane of glass ($additive) is seen: its texture is opaque.

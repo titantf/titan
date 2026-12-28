@@ -8,6 +8,10 @@
 //
 // Attack on Teufort spawns the map's entities again at every restart of a wave or mission, so the
 // zones are set at each round start, and once more when a wave begins.
+//
+// The live servers take the network slot from entities that players never see
+// (sig_etc_entity_limit_manager_convert_server_entity). Such a zone has the number 0, and a write to one
+// of its networked properties crashes the server, so it stays as it is (titantf/titan#4634).
 
 if (!("TitanBombRoutes" in getroottable()))
 {
@@ -40,7 +44,7 @@ if (!("TitanBombRoutes" in getroottable()))
 				local zone = null
 				while (zone = Entities.FindByName(zone, name))
 				{
-					if (zone.GetClassname() != "func_nav_avoid"
+					if (zone.GetClassname() != "func_nav_avoid" || zone.entindex() == 0
 						|| NetProps.GetPropInt(zone, "m_Collision.m_nSolidType") == 2)
 						continue
 					// The game tests the walk areas against the zone's brush as long as it has one,

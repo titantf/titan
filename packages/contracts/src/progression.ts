@@ -196,6 +196,11 @@ export interface DailiesState {
 	 * days (#1206). One decimal, rounded down.
 	 */
 	weeklyHours: number;
+	/**
+	 * When the granted weekly tiers open again (Monday 00:00 UTC). Absent on
+	 * answers from before it (#4472).
+	 */
+	weeklyResetsAt?: string;
 }
 
 /**

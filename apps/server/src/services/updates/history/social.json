@@ -1,0 +1,211 @@
+[
+  {
+    "body": "A guild is a team that lasts longer than one match.\n\n- Create your own guild, or find one on the [Guilds page](/guilds). A guild has room for 25 players.\n- Each guild has its own page with its members and what they did.\n- Guilds are ranked by the XP of their members in the season.\n- A guild contract every week gives the whole team a goal.\n\n![Guilds page with the three best guilds on a podium](pic:1)",
+    "date": "2026-12-16T01:27:00Z",
+    "id": "guilds",
+    "link": "/guilds",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "Guilds page with the three best guilds on a podium",
+        "sha256": "bd559ba152b63d0cf03b1586e80d7dcdf563600cb14b4a57a6a86ee074792abd",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/guilds.png"
+      }
+    ],
+    "summary": "Play as a team of up to 25. Guilds have their own page, a place on the guild leaderboard and a contract each week.",
+    "title": "Start a guild or join one",
+    "type": "new"
+  },
+  {
+    "body": "The Titan Discord bot can now answer much more, with picture cards and buttons to the matching page.\n\n- `/profile`, `/season`, `/servers`, `/events`\n- `/contracts`, `/challenge`, `/guild`\n- `/item`, `/market`, and `/inventory` and `/wallet`, which only you can see\n- `/bug` and `/ticket` to ask for help, and `/help` for the full list\n\nSince 20 December, linked players of level 5 or higher can also earn a few credits by chatting. Since 23 December, the global game chat and the `#irc-chat` channel carry each other's messages.\n\n![Table of the commands of the Titan bot on Discord](pic:1)",
+    "date": "2026-12-17T17:49:00Z",
+    "id": "discord-bot",
+    "link": "/support",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Table of the commands of the Titan bot on Discord",
+        "sha256": "ec08f4958e8983854a9c1310c4ad57627d3579a8a1aa3c47ea01358b975a6687",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/discord-bot.png"
+      }
+    ],
+    "summary": "Check your profile, the season, live servers, contracts, your guild and the market without leaving Discord.",
+    "title": "The Discord bot has 19 commands",
+    "type": "update"
+  },
+  {
+    "body": "The [home feed](/feed) now has tabs. **For You** mixes the players, guilds, servers and modes you care about. **Trending** and **Recent** show what is popular and new, and **Guild** shows your guild's posts.\n\n- Add photos to your posts. Links show a preview card.\n- Press the plus button on any page to write a post.\n- Profile guestbook entries are now posts you can like and answer.\n\nThe filter button lets you choose any mix of post kinds, set a lowest rarity for drops, and see everyone, people you follow or your guild. Your choice is remembered. \"Show fewer like this\" hides one kind, with Undo.\n\n![The home feed with its filter menu open, with a switch for each kind of post](pic:1)",
+    "date": "2026-12-23T22:28:00Z",
+    "id": "home-feed",
+    "link": "/feed",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The home feed with its filter menu open, with a switch for each kind of post",
+        "sha256": "d386cc4319a4b898c44cafe48562efaa5e40be26c74b0dfec2bda7bbb7a7767e",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/home-feed-blurred.png"
+      }
+    ],
+    "summary": "See For You, Trending, Recent and Guild posts, add photos, and pick exactly which kinds of posts you want to see.",
+    "title": "A new home feed with tabs and filters",
+    "type": "new"
+  },
+  {
+    "body": "You can now ask a player to join your party, on the website or in game.\n\nThe player gets a notification with a \"Join on Steam\" button. If they are on a Titan server, a chat line tells them about the invite and they can type `!inbox` to join. Read more about [parties](/docs/community/lfg).\n\n![Inviting a player to a party from the list of parties](pic:1)",
+    "date": "2026-12-24T07:13:00Z",
+    "id": "party-invites",
+    "link": "/docs/community/lfg",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Inviting a player to a party from the list of parties",
+        "sha256": "deca2abd7e1433e63c97fb8e84811c3613c328255c809578d1a6781b5e6d293f",
+        "url": "https://gist.githubusercontent.com/jiaweing/92427814b764d9af09f18ad5c1fe2a44/raw/party-invite-dialog-desktop.png.png"
+      }
+    ],
+    "summary": "Send a party invite from the website or in game. The player gets a notification and can join you.",
+    "title": "Invite players to your party",
+    "type": "new"
+  },
+  {
+    "body": "- **Replies at any depth.** Each reply has its own page you can share.\n- **Comments in more places:** trade posts, events, votes, Workshop items, coinflips, jackpot and lottery rounds, maps and catalog items now have comments with likes and replies.\n- **Edit history.** Edited posts, comments and threads show \"Edited\", and you can read the older versions. Fixes made within 2 minutes show no label.\n- **Drafts.** Text you typed is still there after a reload, and your drafts are listed for you.\n\n![A long chain of replies under a post, example names](pic:1)",
+    "date": "2026-12-24T08:05:00Z",
+    "id": "comments-everywhere",
+    "link": "/feed",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A long chain of replies under a post, example names",
+        "sha256": "ecff2948178215c5cb6e7c7e668420ca614dd8a9b0d91aecc523c0ae8e1513cf",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/comments-everywhere.png"
+      }
+    ],
+    "summary": "Reply at any depth, comment on trade posts, events, maps and more, edit with a visible history, and keep your unfinished text.",
+    "title": "Deeper replies, comments in more places and saved drafts",
+    "type": "update"
+  },
+  {
+    "body": "The [forum](/forum) is easier to follow and to search.\n\n- Mark a reply as the answer, and filter for solved threads.\n- Quote a reply or just the text you select, react with emotes, and edit your own replies.\n- Set a thread to Watching, Normal or Muted. You can watch a whole category too.\n- See how many replies are new and jump to the first unread one.\n- Sort replies by oldest, newest or top. Search now finds text in replies.\n\nOld threads live in the [Archive](/forum/archive). You can read and search them. Threads with no reply for 90 days move there, and pinned threads stay.\n\n![Forum with the newest threads](pic:1)",
+    "date": "2026-12-24T17:34:00Z",
+    "id": "forum",
+    "link": "/forum",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Forum with the newest threads",
+        "sha256": "5efe8ea3a69fd27cd2881d4233ccfa2885bd53a8598e791ffd1587ea7d72b920",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/forum-blurred.png"
+      }
+    ],
+    "summary": "Mark answers, quote and react to replies, watch threads, jump to unread replies and search inside replies.",
+    "title": "The forum got a big upgrade",
+    "type": "update"
+  },
+  {
+    "body": "You can now talk away from the public chat. Your [messages](/messages) sit next to Chat.\n\n- **Private messages:** start one from a player's profile. Read ticks show sent and read, and you can turn them off. You choose who can write to you, and you can block or report.\n- **Guild chat:** every guild has one. New members see messages from the day they joined. Leaders and officers can remove messages and mute.\n- **Group chats:** up to 20 players, with a name and a picture.\n\nIn game, `!dm` sends a private message and `!r` answers the last one. Other players never see those lines.\n\n![A guild chat on titan.tf next to the list of chats](pic:1)\n\n![A group chat on titan.tf](pic:2)",
+    "date": "2026-12-24T23:23:00Z",
+    "id": "private-messages",
+    "link": "/messages",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "A guild chat on titan.tf next to the list of chats",
+        "sha256": "96e84939440eb7ac654ab6a959fe9b25b574317471576f7cd9c8f97e7fb5c4eb",
+        "url": "https://gist.githubusercontent.com/jiaweing/5709803383b093a54df526b99165b1ee/raw/guild-chat-dark-1440.png"
+      },
+      {
+        "alt": "A group chat on titan.tf",
+        "sha256": "b91150831ba524499da748548e262169fb33c206f886021d1b94d5eec4bee335",
+        "url": "https://gist.githubusercontent.com/jiaweing/5709803383b093a54df526b99165b1ee/raw/group-chat-dark-1440.png"
+      }
+    ],
+    "summary": "Write to a player, talk in your guild chat or start a group of up to 20, on titan.tf and in game.",
+    "title": "Private messages, guild chats and group chats",
+    "type": "new"
+  },
+  {
+    "body": "In [Settings](/settings) you decide what reaches you.\n\n- Switch emails on or off for each category.\n- Turn on **Daily digest** to get one email a day, sent from 08:00 your time.\n- Switch notifications for new votes and vote results on or off.\n\nIn game, type `!inbox` to open your notifications in a menu.\n\n![Notification settings with a switch for each kind](pic:1)",
+    "date": "2026-12-25T00:26:00Z",
+    "id": "notification-settings",
+    "link": "/settings",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Notification settings with a switch for each kind",
+        "sha256": "8dc4ca0dd672c54faa9d402434275e075c338db5d5a1b8e5c767a6125d5e6d1a",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/notification-settings.png"
+      }
+    ],
+    "summary": "Pick what notifies you, get one daily email instead of many, and open your inbox in game with !inbox.",
+    "title": "Choose your notifications, and read them in game",
+    "type": "update"
+  },
+  {
+    "body": "Your posts can do much more on the [feed](/feed).\n\n- **Repost and quote:** both are on the repost button. Authors can limit who replies and quotes.\n- **Polls:** press \"Add poll\", write the options and pick how long it runs.\n- **Mentions:** type @ to add a player, giveaway, contract, shop item, market listing, server, map, guild and more. A pasted titan.tf link turns into a card too.\n- **Insights:** as the author you can see how many people saw your post.\n\n![The new post window with mentions that show as live cards](pic:1)",
+    "date": "2026-12-25T08:57:00Z",
+    "id": "post-tools",
+    "link": "/feed",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The new post window with mentions that show as live cards",
+        "sha256": "dfa1b3de9f00a8532bf67054fab9d20980ee3f1e8ef03c759dbd667af2098b6f",
+        "url": "https://gist.githubusercontent.com/jiaweing/3faacc96fa2c99d5c64b65bee13611c5/raw/desktop-light.png"
+      }
+    ],
+    "summary": "Repost or quote a post, ask your followers in a poll, and drop giveaways, listings or servers into a post as live cards.",
+    "title": "Reposts, quote posts, polls and live cards in posts",
+    "type": "new"
+  },
+  {
+    "body": "- **Report player** is in the menu on a player's name and under \"More\" on a profile. The player is already filled in.\n- **[Ban board](/bans):** search bans, mutes and gags.\n- **Appeals:** if you are banned, the page you land on shows why and until when. You can send an appeal there, answer questions and see its status.\n- **Strikes:** you are told which strike you are on. The third strike is a permanent ban, and strikes can be removed on appeal.\n\n![A ban appeal with replies between the player and staff, example names](pic:1)",
+    "date": "2026-12-26T00:05:00Z",
+    "id": "reports-and-bans",
+    "link": "/bans",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A ban appeal with replies between the player and staff, example names",
+        "sha256": "946a7a23aa427005a78728be7b3168274d0f0bea573fb2c880be0beb7a263f40",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/reports-and-bans.png"
+      }
+    ],
+    "summary": "Report from a player's menu, check the public ban board, and follow your appeal on one page.",
+    "title": "Report a player in two clicks, and clearer bans and appeals",
+    "type": "update"
+  },
+  {
+    "body": "**Friends.** Press \"Add friend\" on a profile. When they accept, you follow each other. A Friends tab on profiles lists them, and you choose who can see it.\n\n**Bring a new player.** Type `!invite` in game, or share your invite link from [Referrals](/referrals). The link can take your friend straight to your server. A new player has 7 days from their first game to say you invited them.\n\nWhen they reach level 5 and 2 hours of active play within 30 days, you both get 5,000 gems. You can be paid for up to 5 friends in any 30 days and 25 in total.\n\n![Referrals page with the three steps to earn gems](pic:1)",
+    "date": "2026-12-26T00:30:00Z",
+    "id": "friends-and-invites",
+    "link": "/referrals",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Referrals page with the three steps to earn gems",
+        "sha256": "e991118e79208cfcf48778c8e2f4ff53c1bb682f672db26735e19dd120090f41",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/friends-and-invites.png"
+      }
+    ],
+    "summary": "Add friends on titan.tf, and bring a new player with !invite or your invite link so you both earn gems.",
+    "title": "Friends list, and invite friends for 5,000 gems each",
+    "type": "new"
+  },
+  {
+    "body": "Your [guild](/guilds) has more to do together.\n\n- **Invites:** search a player by name or share an invite link that you can limit and cancel. In game, type `!invites` to accept or decline.\n- **Guild posts:** write for your guild only or for everyone. Owners and officers can pin and remove posts.\n- **Guild log:** see who joined, left and was promoted, and which contracts were picked.\n- **More work:** there are new jobs and guild-only contracts.\n\nIn game, `!guild` shows members who are playing, lets you join their server and shows this week's contract progress.\n\n![A guild page with its members, rank and activity](pic:1)",
+    "date": "2026-12-26T07:22:00Z",
+    "id": "guilds-social",
+    "link": "/guilds",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A guild page with its members, rank and activity",
+        "sha256": "cbbbbcd40a60f4a46a3f63decf6ce372f470e215f0c58df1c9b0e3ad4eb3b836",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/guilds-social-blurred.png"
+      }
+    ],
+    "summary": "Invite players by name or link, post to your guild, follow its log, and see who is online with !guild.",
+    "title": "Guild invites, guild posts, a guild log and !guild in game",
+    "type": "update"
+  }
+]

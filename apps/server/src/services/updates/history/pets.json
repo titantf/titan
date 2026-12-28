@@ -1,0 +1,206 @@
+[
+  {
+    "body": "Pets got livelier. A Sentry Buster runs out, spins and pops while you rest. A Manhack buzzes around you. A Rollermine pulls out its spikes when an enemy is near, and a City Scanner takes a photo of your kills. It is all for show and never changes a fight.\n\n18 new pets joined, among them Lamarr, the Ichthyosaur, the Advisor, the Skeleton King, a macaw, an owl, a bumper car and Pebbles the Penguin. Pets also move more smoothly, and you do not need to download anything.\n\nSee them on the [Pets page](/pets).\n\n![New pets in the Petdex](pic:1)",
+    "date": "2026-12-23T09:29:00Z",
+    "id": "pet-tricks",
+    "link": "/pets",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "New pets in the Petdex",
+        "sha256": "e71dd0298421feb0debae476391fc17cab1b41920e498c65d655d88794fbb246",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/pet-tricks.png"
+      }
+    ],
+    "summary": "Some pets now act in game: they pop, roam, flash a camera, build or roll away when you kick them. 18 new creatures joined too.",
+    "title": "18 new pets, and pets that do things",
+    "type": "update"
+  },
+  {
+    "body": "A pet is an item of your own. Hatch it from a Pet Egg, put it in the Pet slot of your loadout, and it follows you in game.\n\n- Feed your pet, give it a name and raise it to level 10.\n- A pet you wear gives perks, such as extra XP, credits, contract XP, drop luck, MvM cash and a daily present.\n- Trade it or list it on the market. If you already had an adopted pet, it is now an item in your inventory.\n\nSee your pets on the [Pets page](/pets).\n\n![Your pets on titan.tf, each with its rarity and level](pic:1)",
+    "date": "2026-12-24T23:30:00Z",
+    "id": "pets",
+    "link": "/pets",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "Your pets on titan.tf, each with its rarity and level",
+        "sha256": "c705f193eb28a61230ff287d4170de5ff4568feea2420420686c1848fb150cd9",
+        "url": "https://gist.githubusercontent.com/jiaweing/420ad4080adb4079b558af707b508f76/raw/species-desktop-dark.png"
+      }
+    ],
+    "summary": "Hatch a pet from a Pet Egg, feed it, name it, level it up and wear it in game. You can trade it and sell it too.",
+    "title": "Pets are on titan.tf",
+    "type": "new"
+  },
+  {
+    "body": "- Some pets hatch Unusual, with one of hundreds of effects. It is for looks only.\n- Give a pet a Pet Title. Buy one in the [shop](/shop) or find one in a chest. A pet holds one title at a time, and you manage it with !pets title in game.\n- Some titles are earned: reach level 10, spend 100 hours with a pet, or hatch your first Mythic.\n\n![Pet Titles as coloured tags in the item catalog](pic:1)",
+    "date": "2026-12-25T03:38:00Z",
+    "id": "pet-unusual-titles",
+    "link": "/shop",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Pet Titles as coloured tags in the item catalog",
+        "sha256": "f4ce737c80d4706ebd3ecc61bffd3244c7ece15dd9e3961a971c335352da885d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/pet-unusual-titles.png"
+      }
+    ],
+    "summary": "A pet can now hatch Unusual with an effect around it, and you can give each pet a title to show off.",
+    "title": "Unusual pets and Pet Titles",
+    "type": "new"
+  },
+  {
+    "body": "There is one egg for each of the seven Legends, $6,666 in credits each in the [shop](/shop). You can hatch it at any time.\n\nA Legend that comes out of an egg drops no items.\n\n![The seven Legend Eggs in the item catalog](pic:1)",
+    "date": "2026-12-25T03:46:00Z",
+    "id": "legend-eggs",
+    "link": "/shop",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The seven Legend Eggs in the item catalog",
+        "sha256": "78a0c18092f17054730be08eeb3faf446acd4de25673b2491a27f7a5cd6a186c",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/legend-eggs.png"
+      }
+    ],
+    "summary": "Buy a Legend Egg for any of the seven Legends and set it loose on a server, even if that Legend was already beaten.",
+    "title": "All seven Legend Eggs hatch again",
+    "type": "update"
+  },
+  {
+    "body": "- Put up to three Mini Hats on your pet in the Pet Hat slots of your loadout, or type !loadout in game. Mini Hats can be Unusual.\n- Your Engineer buildings have three hat slots of their own.\n- Give any pet the look of a player skin with \"Change look\" on the [Pets page](/pets), or \"Change Look\" in !pets. Some looks are free and some need Titan+.\n\n![Three Pet Hat slots and three Building Hat slots](pic:1)",
+    "date": "2026-12-25T10:27:00Z",
+    "id": "pet-dress-up",
+    "link": "/pets",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Three Pet Hat slots and three Building Hat slots",
+        "sha256": "5b5d59f48e0b7ef003db6cd98d14cb4f142b8fe97156b0ad9b874229b1f84a37",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/pet-dress-up.png"
+      }
+    ],
+    "summary": "Put up to three Mini Hats on your pet or your Engineer buildings, or make any pet look like a player skin.",
+    "title": "Dress up your pet with hats and new looks",
+    "type": "new"
+  },
+  {
+    "body": "There are six Pet Eggs, Common to Mythic, and each one hatches its own set of pets. You can see the odds before you hatch.\n\n- Play on a team and an egg can drop. You can also find them in trash, from MvM bonus missions and from giant robots and Legends. You can find up to three a day. Idle and AFK time does not count.\n- Chat tells you when you find one. Everyone hears about a Legendary or Mythic egg.\n- Eggs can be traded. You can hatch many at once, or turn on \"Hatch Pet Eggs Automatically\" in your settings.\n\n![The page of a Mythic Pet Egg with the pets it can hatch](pic:1)",
+    "date": "2026-12-26T07:16:00Z",
+    "id": "pet-eggs",
+    "link": "/pets",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The page of a Mythic Pet Egg with the pets it can hatch",
+        "sha256": "ecb08e1537eda2079a13a4587f8f96e94701f6305f7c248b02b395661aa1f6bd",
+        "url": "https://gist.githubusercontent.com/jiaweing/e9eb92378118b2100c2b82fd57225cae/raw/egg-desktop.png"
+      }
+    ],
+    "summary": "Six egg rarities, from Common to Mythic. Find them by playing, see the odds before you hatch, and hatch many at once.",
+    "title": "Pet Eggs now drop while you play",
+    "type": "new"
+  },
+  {
+    "body": "Pick a female and a male on the [breeding page](/pets/breeding). Both must be grown, fed, rested and not related. You pay a price for each parent, and the egg is ready after three days.\n\nThe young is the species of its mother or father and takes traits from both, with a small chance of something new. It can even be Unusual. Before you pay, you can see which young are possible.\n\nEach pet has a limited number of litters and needs rest between them. You must be 18 or older to breed.\n\n![The breeding page on titan.tf](pic:1)",
+    "date": "2026-12-26T08:43:00Z",
+    "id": "pet-breeding",
+    "link": "/pets/breeding",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The breeding page on titan.tf",
+        "sha256": "97661c3ba400a4a7746650adf2f4356c964630c12be4cd83fe46359052b9ecc5",
+        "url": "https://gist.githubusercontent.com/jiaweing/420ad4080adb4079b558af707b508f76/raw/breeding-desktop-dark.png"
+      }
+    ],
+    "summary": "Pair two grown pets to get an egg. The young takes after its parents, and every pet has a family tree.",
+    "title": "Breed two pets and see the family grow",
+    "type": "new"
+  },
+  {
+    "body": "- Your pet book keeps the species, rarities, colours and Unusual effects you have found. A pet you sold or traded still counts.\n- The [pet leaderboards](/pets/leaderboards) show the highest levels, the most species and the rarest pets.\n- Pet Week runs from 2 January 16:00 UTC to 9 January 16:00 UTC 2027. Finish all four pet goals for 10,000 XP, 500 Gems and 2 Robo-Sandvich. One goal gives you a Common Pet Egg.\n\n![The events page with the Pet Week card](pic:1)",
+    "date": "2026-12-27T00:02:00Z",
+    "id": "pet-book",
+    "link": "/pets/leaderboards",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The events page with the Pet Week card",
+        "sha256": "06219a7b0b22a7f716b4336963b5b5f5e0c173863d932e8dc1b834c75389408c",
+        "url": "https://gist.githubusercontent.com/jiaweing/becf9fb3ede8f5936c36d7c3ed33e5e4/raw/petweek-1440.png"
+      }
+    ],
+    "summary": "Keep track of every pet you have found, compare with others, and get ready for Pet Week on 2 January.",
+    "title": "Pet book, pet leaderboards and Pet Week",
+    "type": "new"
+  },
+  {
+    "body": "The Petdex lists all 161 species by number. Filter and search to find the one you want. Your pet book sits on top.\n\nOpen a species to turn it in 3D and try its skins, colours and size. You also see how to get it and with what chance, its favourite food, how many have been hatched, who found it first and what is on the market.\n\nStart on the [Pets page](/pets).\n\n![The Petdex with numbered pets and filters](pic:1)",
+    "date": "2026-12-27T20:30:00Z",
+    "id": "petdex",
+    "link": "/pets",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Petdex with numbered pets and filters",
+        "sha256": "7298128ffdbe27d5712355a6586dac8ca28187d57ae88f9fd126f92e892c3298",
+        "url": "https://gist.githubusercontent.com/jiaweing/420ad4080adb4079b558af707b508f76/raw/petdex-desktop-dark.png"
+      }
+    ],
+    "summary": "Browse all 161 pets, turn them in 3D, and see how to get each one and what it likes to eat.",
+    "title": "The Petdex: every pet in one place",
+    "type": "new"
+  },
+  {
+    "body": "Now and then a stray pet shows up on a busy server. It stays for four minutes. Walk up to it and press your use key to give it food. Rarer pets are harder to win over, and its favourite food doubles your chance. You can win two a day.\n\nYou can also release a pet you no longer want. It keeps its name, level and family. A pet you wear, favourite, list or trade cannot be released.\n\nStrays do not visit Slender Fortress, idle or community servers. See what each species likes on the [Pets page](/pets).\n\n![Table of the chance to win over a stray pet by rarity](pic:1)",
+    "date": "2026-12-27T22:07:00Z",
+    "id": "stray-pets",
+    "link": "/pets",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Table of the chance to win over a stray pet by rarity",
+        "sha256": "4e407bb27a11bb6f7082fc8f8da35e3c070a08d39310184da68ede2dc1f54776",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/stray-pets.png"
+      }
+    ],
+    "summary": "Find a stray pet on a server and give it food for a chance to take it home. You can also release a pet of your own.",
+    "title": "Stray pets wander onto servers",
+    "type": "new"
+  },
+  {
+    "body": "Choose a map and a team of up to three pets on the [expeditions page](/pets/expeditions), or through !pets in game. Trips take 1, 4, 8 or 12 hours, and you can run two at once.\n\nNine maps range from 2Fort to Mannhattan. Harder maps need stronger pets. Every pet has Attack, Defence and Health, and you can sort your strongest first.\n\nA trip uses up food. Your pets always come home, but if you call them back early you get nothing.\n\n![Choosing pets for an expedition](pic:1)",
+    "date": "2026-12-28T00:15:00Z",
+    "id": "pet-expeditions",
+    "link": "/pets/expeditions",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Choosing pets for an expedition",
+        "sha256": "ea04a402451aaff1af24e19e085960fd4267f4f07776d88b57e0d1e0ae9682b5",
+        "url": "https://gist.githubusercontent.com/jiaweing/5a9a459d08e57cff6f2a6440bdc771d0/raw/picker-after-1440-dark.png"
+      }
+    ],
+    "summary": "Send up to three pets on a trip for 1 to 12 hours and get credits, XP, food or an egg back.",
+    "title": "Send your pets on expeditions",
+    "type": "new"
+  },
+  {
+    "body": "Each map has one stadium. While you play on that map, type !pets stadium to put a pet in or to challenge the holder with up to three pets.\n\n- Guild members can fill a stadium together with up to five pets.\n- A stadium you hold earns credits by the hour, up to $5.00 a day.\n- Fights and time use up food. Your pets come home when the food runs out or after three days. You never lose a pet.\n\nSee who holds what on the [stadiums page](/pets/stadiums).\n\n![A pet stadium page on titan.tf](pic:1)",
+    "date": "2026-12-28T00:15:00Z",
+    "id": "pet-stadiums",
+    "link": "/pets/stadiums",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A pet stadium page on titan.tf",
+        "sha256": "8c17572023d357f7feef7d8c59fb2ed4b759de8385248f7268e187905a696a10",
+        "url": "https://gist.githubusercontent.com/jiaweing/d397a02d40e944699d5e138f9b573b69/raw/b29-stadium-page-after.png"
+      }
+    ],
+    "summary": "Put your pets in the stadium of the map you are playing on, defend it and earn a little credit while you hold it.",
+    "title": "Fight for a map with pet stadiums",
+    "type": "new"
+  }
+]

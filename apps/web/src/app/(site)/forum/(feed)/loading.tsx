@@ -35,7 +35,11 @@ export default function ForumLoading() {
 					description="Discussions, guides, suggestions and announcements."
 					title="Community Forum"
 				/>
-				<ForumMobileNav activeCategory={null} categories={SAMPLE_CATEGORIES} />
+				<ForumMobileNav
+					activeCategory={null}
+					activeFeed="overview"
+					categories={SAMPLE_CATEGORIES}
+				/>
 				<div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
 					<aside className="hidden lg:block lg:self-start">
 						<ForumNav

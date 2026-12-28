@@ -29,6 +29,7 @@ import { GuildError } from "./errors";
 import {
 	addMember,
 	type GuildActor,
+	holdRank,
 	loadGuildByTag,
 	type ObjectId,
 	oid,
@@ -112,7 +113,7 @@ export async function createGuildLink(
 	const now = new Date();
 	const row = await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "invite", session);
+		await holdRank(guild, actor.id, "invite", session);
 		const open = await GuildInviteLinkModel.countDocuments(
 			{ guildId: guild._id, ...usable(now) },
 			{ session }

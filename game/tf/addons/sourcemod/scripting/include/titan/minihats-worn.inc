@@ -12,6 +12,7 @@
 #include <titan/api>
 #include <titan/common/entity>
 #include <titan/common/particle>
+#include <titan/effect-end>
 #include <titan/minihats>
 
 /** The engine's EF_NODRAW. */
@@ -155,8 +156,15 @@ stock void MiniHat_Remove(int &ref)
 	ref = INVALID_ENT_REFERENCE;
 }
 
-/** Draws a hat and plays its effect, or not. */
-stock void MiniHat_Show(int hat, int effect, bool show)
+/** As MiniHat_Remove, for an effect: its sparks go too (#4448). */
+stock void MiniHat_Dim(int &ref)
+{
+	Titan_EndEffect(MiniHat_Entity(ref));
+	ref = INVALID_ENT_REFERENCE;
+}
+
+/** Draws a hat, or not; then its effect ends, and its plugin makes a new one when the hat is drawn again. */
+stock void MiniHat_Show(int hat, int &effect, bool show)
 {
 	int entity = MiniHat_Entity(hat);
 	if (entity != -1)
@@ -164,9 +172,8 @@ stock void MiniHat_Show(int hat, int effect, bool show)
 		int effects = GetEntProp(entity, Prop_Send, "m_fEffects");
 		SetEntProp(entity, Prop_Send, "m_fEffects", show ? effects & ~MINIHAT_NODRAW : effects | MINIHAT_NODRAW);
 	}
-	entity = MiniHat_Entity(effect);
-	if (entity != -1)
+	if (!show)
 	{
-		AcceptEntityInput(entity, show ? "Start" : "Stop");
+		MiniHat_Dim(effect);
 	}
 }

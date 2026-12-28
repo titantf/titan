@@ -2153,7 +2153,7 @@ population
 			WaitForAllDead	w7_wave02
 			TotalCurrency	0
 			TotalCount	20
-			MaxActive	7
+			MaxActive	5
 			SpawnCount	1
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0
@@ -2170,7 +2170,7 @@ population
 			WaitForAllDead	w7_wave02
 			TotalCurrency	0
 			TotalCount	20
-			MaxActive	7
+			MaxActive	5
 			SpawnCount	1
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0
@@ -2187,7 +2187,7 @@ population
 			WaitForAllDead	w7_wave02
 			TotalCurrency	0
 			TotalCount	20
-			MaxActive	6
+			MaxActive	4
 			SpawnCount	1
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0

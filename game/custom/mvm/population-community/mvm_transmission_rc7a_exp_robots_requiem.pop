@@ -1458,7 +1458,7 @@ population
 		{
 			TotalCurrency	30
 			TotalCount	15
-			MaxActive	18
+			MaxActive	8
 			SpawnCount	1
 			Where Spawnbot_main0
 		    Where Spawnbot_upper1
@@ -1491,7 +1491,7 @@ population
 		{
 			TotalCurrency	0
 			TotalCount	15
-			MaxActive	22
+			MaxActive	10
 			SpawnCount	1
 			Where Spawnbot_flank0
 		    Where Spawnbot_main1

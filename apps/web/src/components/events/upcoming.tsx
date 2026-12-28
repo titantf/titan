@@ -14,11 +14,13 @@ import { QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { eventsRangeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { zonedFormat } from "@/lib/zone";
 
 import { EventGrid, EventGridSkeleton } from "./event-card";
 import {
@@ -30,6 +32,7 @@ import {
 import type { EventItem } from "./types";
 import {
 	addDays,
+	isOver,
 	listedOn,
 	QUARTERS,
 	type QuarterId,
@@ -43,11 +46,12 @@ type RangeId = "week" | QuarterId;
 const isRange = (v: string | null): v is RangeId =>
 	v === "week" || QUARTERS.some((q) => q.id === v);
 
-const dayHeading = new Intl.DateTimeFormat("en-GB", {
+// In the viewer's zone, as the dates on the cards.
+const dayHeading = zonedFormat("en-GB", {
 	day: "numeric",
 	month: "long",
 });
-const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" });
+const weekday = zonedFormat("en-US", { weekday: "long" });
 
 interface Group {
 	day: Date;
@@ -55,29 +59,34 @@ interface Group {
 	key: string;
 }
 
-function rangeFor(id: RangeId) {
+function rangeFor(id: RangeId, zone: string) {
 	if (id === "week") {
-		const from = startOfDay(new Date());
-		return { from, to: new Date(addDays(from, 7).getTime() - 1) };
+		const from = startOfDay(new Date(), zone);
+		return { from, to: new Date(addDays(from, 7, zone).getTime() - 1) };
 	}
-	return quarterRange(id);
+	return quarterRange(id, new Date(), zone);
 }
 
 /** Week: 7 day buckets, each event in one of them. Quarter: one bucket per distinct start date. */
-function groupEvents(id: RangeId, from: Date, events: EventItem[]): Group[] {
+function groupEvents(
+	id: RangeId,
+	from: Date,
+	events: EventItem[],
+	zone: string
+): Group[] {
 	if (id === "week") {
 		return Array.from({ length: 7 }, (_, i) => {
-			const day = addDays(from, i);
+			const day = addDays(from, i, zone);
 			return {
 				day,
-				events: events.filter((e) => listedOn(e, day, from)),
+				events: events.filter((e) => listedOn(e, day, from, zone)),
 				key: day.toISOString(),
 			};
 		});
 	}
 	const byDay = new Map<string, Group>();
 	for (const e of events) {
-		const day = startOfDay(new Date(e.startAt));
+		const day = startOfDay(new Date(e.startAt), zone);
 		const key = day.toISOString();
 		const group = byDay.get(key) ?? { day, events: [], key };
 		group.events.push(e);
@@ -96,7 +105,8 @@ export function Upcoming() {
 	const filters = useEventFilters();
 	const asked = filters.param("range");
 	const range: RangeId = isRange(asked) ? asked : "week";
-	const { from, to } = useMemo(() => rangeFor(range), [range]);
+	const zone = useViewerZone();
+	const { from, to } = useMemo(() => rangeFor(range, zone), [range, zone]);
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () =>
 			api.get<{ items: EventItem[] }>("/api/events/range", {
@@ -107,13 +117,22 @@ export function Upcoming() {
 		queryKey: eventsRangeKey(range, "all", from.toISOString()),
 		refetchInterval: livePoll(120_000),
 	});
-	const types = useMemo(() => eventTypes(data?.items ?? []), [data]);
-	const shown = applyFilters(data?.items ?? [], filters);
-	const groups = groupEvents(range, from, shown);
+	// The API sends the whole quarter; what is over in it is under Past (#4502).
+	const events = useMemo(() => {
+		const items = data?.items ?? [];
+		const now = Date.now();
+		return range === "week" ? items : items.filter((e) => !isOver(e, now));
+	}, [data, range]);
+	const types = useMemo(() => eventTypes(events), [events]);
+	const shown = applyFilters(events, filters);
+	const groups = groupEvents(range, from, shown, zone);
 	const nonEmpty = groups.filter((g) => g.events.length > 0);
 	const filtered = filters.going || !!filters.type;
 	const hydrated = useHydrated();
-	const strip = weekStrip(hydrated ? from : new Date(), !hydrated);
+	const strip = weekStrip(
+		hydrated ? from : new Date(),
+		hydrated ? zone : "UTC"
+	);
 
 	return (
 		<RememberedList

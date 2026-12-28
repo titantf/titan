@@ -8,7 +8,7 @@ import { ClassIcon } from "@/components/core/class-icon";
 import { countLabel } from "@/lib/format";
 
 import { afkText, isNamed, joinedMidway } from "./mission-times";
-import { PlayerCell, SteamName } from "./player-cell";
+import { PlayerCell, SteamName, YouPill } from "./player-cell";
 
 /** Icons that have room beside a name; more stand under it. */
 const FEW = 3;
@@ -41,6 +41,45 @@ export const UNDER_NAME = "pl-8";
 /** A line under a name. Table cells do not wrap, but its end must be read. */
 const NOTE = "block whitespace-normal text-muted-foreground text-xs";
 
+/** Picture and name, then "You" and, for a player with a page, `icons`. */
+function MemberName({
+	icons,
+	mine,
+	player,
+	steamId,
+}: Pick<MissionTimePlayer, "player" | "steamId"> & {
+	icons: ReactNode;
+	mine: boolean;
+}) {
+	const you = mine ? <YouPill /> : null;
+	if (player) {
+		return (
+			<PlayerCell
+				beside={
+					<>
+						{you}
+						{icons}
+					</>
+				}
+				player={player}
+				showLevel={false}
+			/>
+		);
+	}
+	return (
+		<>
+			<span className="min-w-0 truncate text-muted-foreground">
+				{isNamed({ player, steamId }) ? (
+					<SteamName name={steamId} steamId={steamId} />
+				) : (
+					"Unknown player"
+				)}
+			</span>
+			{you}
+		</>
+	);
+}
+
 /**
  * One player: picture and name, their classes, and under it time away and a
  * note. The classes go under the name too when they would take its room.
@@ -70,26 +109,30 @@ export function TeamMember({
 				)}
 			>
 				<div className="flex min-w-0 items-center gap-2">
-					{player ? <PlayerCell player={player} showLevel={false} /> : null}
-					{player ? null : (
-						<span className="min-w-0 truncate text-muted-foreground">
-							{isNamed({ player, steamId }) ? (
-								<SteamName name={steamId} steamId={steamId} />
-							) : (
-								"Unknown player"
-							)}
-						</span>
-					)}
-					{me === steamId ? (
-						<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
-							You
-						</span>
-					) : null}
+					<MemberName
+						icons={
+							many ? null : (
+								<ClassIcons
+									classes={classes}
+									className={cn(phoneUnder && "max-sm:hidden")}
+								/>
+							)
+						}
+						mine={me === steamId}
+						player={player}
+						steamId={steamId}
+					/>
 				</div>
-				<ClassIcons
-					classes={classes}
-					className={cn(many && under, phoneUnder && player && "max-sm:pl-8")}
-				/>
+				{/* Beside a known player's name they stand in the cell above. */}
+				{many || phoneUnder || !player ? (
+					<ClassIcons
+						classes={classes}
+						className={cn(
+							many && under,
+							phoneUnder && player && "pl-8 sm:hidden"
+						)}
+					/>
+				) : null}
 			</div>
 			{afk ? (
 				<span className={cn(NOTE, under)}>

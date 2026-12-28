@@ -793,7 +793,7 @@ WaveSchedule
 			Name "wave05e"
 			Where spawnbot
 			TotalCount 50
-			MaxActive 15
+			MaxActive 10
 			SpawnCount 5
 			WaitForAllSpawned "wave05a"
 			WaitBeforeStarting 40

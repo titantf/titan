@@ -30,6 +30,7 @@ enum struct ChallengeSlot
 	char setId[32];
 	char setName[64];
 	char categoryId[32];
+	bool mission;          // of one MvM mission, which gives the set its name (#3760)
 	int index;             // position in the snapshot array (hot path index)
 	int goal;              // with objectives: how many of them finish it
 	int progress;          // snapshot progress (pending counters come from titan-api)
@@ -219,15 +220,19 @@ void Challenges_TimeLine(const ChallengeSlot slot, char[] out, int maxlen)
 
 /**
  * "★ Payload Pro 3/10": one menu line of TITAN_MENU_WIDTH (#1269). The pack
- * and the time left are on the contract's own page (Menus_Actions).
+ * and the time left are on the contract's own page (Menus_Actions). With
+ * `missions` a goal of one MvM mission names it, for a list with goals of
+ * several: "Giant Hunter (On Titan) 0/1" (#3760).
  */
-void Challenges_FormatLine(int client, ChallengeSlot slot, char[] out, int maxlen)
+void Challenges_FormatLine(int client, ChallengeSlot slot, char[] out, int maxlen, bool missions = false)
 {
-	char progress[16], goal[16], count[40], name[64];
+	char progress[16], goal[16], count[40], mission[64];
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
 	FormatEx(count, sizeof(count), "%s/%s", progress, goal);
-	int width = TITAN_MENU_WIDTH - strlen(count) - (slot.pinned ? 3 : 1);
-	TitanMenu_Fit(name, sizeof(name), slot.name, width < 12 ? 12 : width);
-	FormatEx(out, maxlen, "%s%s %s", slot.pinned ? "★ " : "", name, count);
+	if (missions && slot.mission)
+	{
+		Cache_CatalogName(slot.setId, slot.setName, mission, sizeof(mission));
+	}
+	Row_Text(out, maxlen, slot.name, mission, count, slot.pinned);
 }

@@ -55,7 +55,7 @@ export function StaffTime({
 			</time>
 			{relative ? (
 				<RelativeTime
-					className="block text-[0.8125em] text-muted-foreground"
+					className="block text-[max(0.8125em,0.6875rem)] text-muted-foreground"
 					date={date}
 				/>
 			) : null}

@@ -23,7 +23,11 @@ import { useState } from "react";
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
 import { useIsSample } from "@/components/site/skullet";
-import { commentsQuery, pageThread } from "@/components/social/comment-query";
+import {
+	type CommentsData,
+	commentsQuery,
+	pageThread,
+} from "@/components/social/comment-query";
 import { PageThread } from "@/components/social/page-thread";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { outpostTradeHref } from "@/config/outpost-pages";
@@ -65,6 +69,10 @@ const wantedLines = (wants: Listing["wants"]) =>
 			? [{ price: want.item.price, quantity: want.quantity }]
 			: []
 	);
+
+/** How many comments the open list has; undefined while some are not in it. */
+const shownCount = (comments: CommentsData | undefined) =>
+	comments?.nextCursor ? undefined : comments?.items.length;
 
 /** Says that a trade is closed or hidden; nothing on an open one. */
 function StateChips({ listing }: { listing: Listing }) {
@@ -110,7 +118,7 @@ export function TradeRow({
 		...commentsQuery(pageThread("trade", listing.id)),
 		enabled: talking && !sample,
 	});
-	const commentCount = comments?.items.length ?? listing.commentCount;
+	const commentCount = shownCount(comments) ?? listing.commentCount;
 	// Only a link Steam itself wrote is ever offered as a link.
 	const offerUrl = tradeOfferPartner(listing.tradeOfferUrl)
 		? listing.tradeOfferUrl

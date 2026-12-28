@@ -313,6 +313,9 @@ pub async fn install<R: Runtime>(
         if available < needed {
             return Err(AppError::DiskSpace { needed, available });
         }
+        // Known before anything is downloaded, so what a stop leaves here is
+        // found again ([`drop_unfinished`]).
+        remember(state, key, Some(&dir)).await?;
         let fetched = fetch::download_pending(app, state, key, &pending, &staging, cancel).await;
         if fetched.as_ref().is_err_and(AppError::is_drive_full) {
             drop_staging(&staging).await;
@@ -350,6 +353,32 @@ pub async fn install<R: Runtime>(
         turned_off: Vec::new(),
         saved_edits: 0,
     })
+}
+
+/// Drops what stopped downloads left in the packs' folders, once it is `old`. A
+/// pack that was never installed is forgotten with it.
+pub async fn drop_unfinished(state: &AppState, old: fn(&Path) -> bool) {
+    let folders = state.settings.read().await.picture_packs.clone();
+    for (key, dir) in folders {
+        let Ok(_guard) = state.begin_job(&job_key(&key)) else { continue };
+        let staging = dir.join(STAGING);
+        let look = staging.clone();
+        if !tokio::task::spawn_blocking(move || look.is_dir() && old(&look)).await.unwrap_or(false) {
+            continue;
+        }
+        if let Err(e) = remove_dir_if_exists(&staging).await {
+            log::warn!("content {key}: a stopped download still takes space: {e}");
+            continue;
+        }
+        log::info!("content {key}: dropped a download that was stopped a week ago");
+        if !dir.join(STATE_FILE).exists() {
+            // Only succeeds when the folder is empty.
+            let _ = tokio::fs::remove_dir(&dir).await;
+            if let Err(e) = remember(state, &key, None).await {
+                log::warn!("content {key}: its folder is still remembered: {e}");
+            }
+        }
+    }
 }
 
 /// Removes the pack's own files; the folder goes too when nothing else is in it.

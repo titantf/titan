@@ -154,7 +154,7 @@ const closed = () =>
 /** The coins are taken and the cards are the player's, or nothing happens. */
 async function buy(
 	userId: ObjectId,
-	{ cards, round: number }: BuyBingoCardsInput,
+	{ cards, held: shown, round: number }: BuyBingoCardsInput,
 	now: Date,
 	session: Session
 ): Promise<void> {
@@ -180,6 +180,14 @@ async function buy(
 		.session(session)
 		.lean<BingoSeatRow>();
 	const held = seat?.bingo?.length ?? 0;
+	// The page said another price, or a free card that is taken already.
+	if (shown !== undefined && shown !== held) {
+		throw new CasinoError(
+			409,
+			"CARDS_CHANGED",
+			"Your cards in this draw have changed. Your coins were not taken. Check the price and try again."
+		);
+	}
 	if (held + cards > BINGO_MAX_CARDS) {
 		throw new CasinoError(
 			400,

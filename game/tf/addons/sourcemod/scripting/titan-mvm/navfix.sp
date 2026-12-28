@@ -16,11 +16,6 @@
 // corner beside the clip wall is a nav area of 25 by 50 units, and its middle is 32 units from that wall:
 // a robot of size 1.5 or more stops there. That way down goes; the wide drop right beside it stays.
 //
-// Rottenburg, its versions and Hellburg misspell the filter on the doors of RED's spawn (#4211): the
-// triggers ask for "filter_red_team", the filter is called "filter_redteam". So TF2 takes the doors as open
-// to both teams, robot Spies pick hiding spots inside RED's spawn, which they may not enter, and walk
-// against its walls. The name is put right before the map's entities exist.
-//
 // On Powerplant a doorway on the way to the hatch is 156 units high and the floor rises behind it
 // (#4225). A giant of size 1.9 stops under its lintel. The ways into the doorway go, and the tight cut
 // around the wall corner beside it; the wide opening there fits every size and leads to the same place.
@@ -28,11 +23,19 @@
 // On Copper the nav leads over the sill of a barred window (#4226). Each half of it is 40 units wide
 // and the smallest normal robot 48. The ways onto the sill go; both sides keep their other ways.
 //
-// titan-mvm.sp calls NavFix_OnMapInit and NavFix_OnMapStart.
+// On Uproar a solid crate that the nav does not know stands in the corner of a nav area, right in front of
+// the way out of it (#4580). Robots of every size aim for a point behind the crate and stop. That way goes, in
+// both directions; the open way beside the crate leads to the same place.
+//
+// navfix-doors.sp puts the doors of RED's spawn right (#4211), navfix-giants.sp keeps giants out of a low
+// tunnel (#4581).
+//
+// titan-mvm.sp calls NavFix_OnMapInit (navfix-doors.sp) and NavFix_OnMapStart.
+
+#include "titan-mvm/navfix-giants.sp"
+#include "titan-mvm/navfix-doors.sp"
 
 #define NAVFIX_DELAY 5.0 // the nav mesh and the map's entities are in by then
-#define NAVFIX_WRONG_FILTER "filter_red_team"
-#define NAVFIX_RIGHT_FILTER "filter_redteam"
 
 // The corner is found by its place and its size, so another version of the map with another nav is
 // left as it is. "tsn <ways into the corner that are gone>", -1 when the corner is not there.
@@ -111,53 +114,6 @@ static const char NAVFIX_ROTTENBURG[] =
 ... "}\n"
 ... "TitanNavFix_Rottenburg()\n";
 
-/** Before the map's entities exist: the doors of RED's spawn get the filter they ask for. */
-void NavFix_OnMapInit(const char[] map)
-{
-	if ((StrContains(map, "mvm_rottenburg", false) == -1 && StrContains(map, "mvm_hellburg", false) == -1)
-		|| NavFix_HasName(NAVFIX_WRONG_FILTER) || !NavFix_HasName(NAVFIX_RIGHT_FILTER))
-	{
-		return;
-	}
-	char value[64];
-	int changed = 0;
-	int entries = EntityLump.Length();
-	for (int i = 0; i < entries; i++)
-	{
-		EntityLumpEntry entry = EntityLump.Get(i);
-		int key = entry.FindKey("filtername");
-		if (key != -1)
-		{
-			entry.Get(key, _, _, value, sizeof(value));
-			if (StrEqual(value, NAVFIX_WRONG_FILTER, false))
-			{
-				entry.Update(key, NULL_STRING, NAVFIX_RIGHT_FILTER);
-				changed++;
-			}
-		}
-		delete entry;
-	}
-	if (changed > 0)
-	{
-		LogMessage("titan-mvm: %d door triggers of RED's spawn on %s are for RED only again (#4211)", changed, map);
-	}
-}
-
-/** Whether the map has an entity of this name. */
-static bool NavFix_HasName(const char[] name)
-{
-	char value[64];
-	bool found = false;
-	int entries = EntityLump.Length();
-	for (int i = 0; i < entries && !found; i++)
-	{
-		EntityLumpEntry entry = EntityLump.Get(i);
-		found = entry.GetNextKey("targetname", value, sizeof(value)) != -1 && StrEqual(value, name, false);
-		delete entry;
-	}
-	return found;
-}
-
 // "tsn <ways that are gone>", -1 when the doorway or the opening beside it is not there.
 static const char NAVFIX_POWERPLANT[] =
 	"function TitanNavFix_Powerplant() {\n"
@@ -204,8 +160,30 @@ static const char NAVFIX_COPPER[] =
 ... "}\n"
 ... "TitanNavFix_Copper()\n";
 
+// "tsn <ways that are gone>", -1 when the crate's area or the open way beside it is not there.
+static const char NAVFIX_UPROAR[] =
+	"function TitanNavFix_Uproar() {\n"
+... "	local crate = NavMesh.GetNavArea(Vector(-5250, 400, 70), 64.0), behind = NavMesh.GetNavArea(Vector(-5038, 288, 70), 64.0)\n"
+... "	local open = NavMesh.GetNavArea(Vector(-5375, -12, 70), 64.0), cut = -1\n"
+... "	if (crate != null && behind != null && open != null && crate != behind && crate != open && open != behind\n"
+... "		&& crate.GetSizeX() <= 210 && crate.GetSizeY() <= 210 && crate.IsConnected(open, 4) && open.IsConnected(crate, 4)\n"
+... "		&& open.IsConnected(behind, 4) && behind.IsConnected(open, 4)) {\n"
+... "		cut = 0\n"
+... "		foreach (w in [[crate, behind], [behind, crate]]) {\n"
+... "			if (w[0].IsConnected(w[1], 4)) {\n"
+... "				w[0].Disconnect(w[1])\n"
+... "				if (!w[0].IsConnected(w[1], 4))\n"
+... "					cut++\n"
+... "			}\n"
+... "		}\n"
+... "	}\n"
+... "	self.KeyValueFromString(\"targetname\", \"tsn \" + cut)\n"
+... "}\n"
+... "TitanNavFix_Uproar()\n";
+
 void NavFix_OnMapStart()
 {
+	NavFix_GiantsOnMapStart();
 	if (Mvm_MapContains("mvm_estate"))
 	{
 		CreateTimer(NAVFIX_DELAY, Timer_NavFix, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -229,6 +207,10 @@ void NavFix_OnMapStart()
 	else if (Mvm_MapContains("mvm_copper"))
 	{
 		CreateTimer(NAVFIX_DELAY, Timer_NavFixCopper, _, TIMER_FLAG_NO_MAPCHANGE);
+	}
+	else if (Mvm_MapContains("mvm_uproar"))
+	{
+		CreateTimer(NAVFIX_DELAY, Timer_NavFixUproar, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
 
@@ -337,5 +319,23 @@ public Action Timer_NavFixCopper(Handle timer)
 		return Plugin_Stop;
 	}
 	LogMessage("titan-mvm: Copper window closed to robots, %d ways removed (#4226)", cut);
+	return Plugin_Stop;
+}
+
+public Action Timer_NavFixUproar(Handle timer)
+{
+	char reply[32];
+	if (!TitanSpots_PathAsk(NAVFIX_UPROAR, reply, sizeof(reply)) || strncmp(reply, "tsn ", 4) != 0)
+	{
+		LogMessage("titan-mvm: Uproar crate not checked, the map script did not answer (#4580)");
+		return Plugin_Stop;
+	}
+	int cut = StringToInt(reply[4]);
+	if (cut < 0)
+	{
+		LogMessage("titan-mvm: Uproar crate not found in this map's nav, nothing changed (#4580)");
+		return Plugin_Stop;
+	}
+	LogMessage("titan-mvm: Uproar crate no longer in the way, %d ways removed (#4580)", cut);
 	return Plugin_Stop;
 }

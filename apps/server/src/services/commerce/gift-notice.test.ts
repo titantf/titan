@@ -1,8 +1,12 @@
 // The notice of a gift: "a" or "an" from the word that follows (#2293).
 import { expect, test } from "bun:test";
 
-import { NotificationModel } from "@hype/db";
-import { buyGiftCard } from "./shop";
+import {
+	FoundEntryModel,
+	InventoryItemModel,
+	NotificationModel,
+} from "@hype/db";
+import { buyGiftCard, buyPlusGift } from "./shop";
 import { makeItem, makeUser, setupTestDb } from "./test-helpers";
 
 setupTestDb("gift-notice");
@@ -28,4 +32,22 @@ test.each([
 		recipientId: friend,
 	}).lean();
 	expect(notice?.message).toEndWith(` has gifted you ${words}.`);
+});
+
+test.each([
+	["Item_Gift10", buyGiftCard],
+	["Item_Plus1", buyPlusGift],
+])("%s bought for yourself arrives without a gift notice", async (fn, buy) => {
+	const buyer = await makeUser({ credits: 2000, gems: 2000 });
+	const item = await makeItem({ function: fn, price: 1000 });
+	const requestId = key();
+	const bought = await buy(buyer, item, String(buyer), requestId);
+	expect(bought.recipient).toBeNull();
+	const again = await buy(buyer, item, String(buyer), requestId);
+	expect(again).toMatchObject({ recipient: null, replayed: true });
+	expect(await InventoryItemModel.countDocuments({ userId: buyer })).toBe(1);
+	expect(await NotificationModel.countDocuments({ recipientId: buyer })).toBe(
+		0
+	);
+	expect(await FoundEntryModel.countDocuments({ userId: buyer })).toBe(0);
 });

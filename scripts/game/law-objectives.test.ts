@@ -101,11 +101,25 @@ describe("Jump maps", () => {
 				"void Event_StatsPointCaptured",
 				"Progression_Stat",
 			],
+			[
+				"titan-maps/objectives.sp",
+				"void Event_ObjectivePoint",
+				"Events_Objective",
+			],
 		] as const) {
 			const text = functionBody(file, name);
 			expect(text.indexOf(jump)).toBeGreaterThan(-1);
 			expect(text.indexOf(jump)).toBeLessThan(text.indexOf(count));
 		}
+	});
+
+	test("a jump is no payload escort: jse_scoreboard sends that event for each one", () => {
+		const text = functionBody(
+			"titan-law/objective.sp",
+			"void Objective_EscortScore"
+		);
+		expect(text.indexOf(jump)).toBeGreaterThan(-1);
+		expect(text.indexOf(jump)).toBeLessThan(text.indexOf("LAW_ESCORT_SCORE"));
 	});
 
 	test("no contract asks for a capture there", () => {

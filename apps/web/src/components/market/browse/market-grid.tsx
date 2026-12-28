@@ -16,6 +16,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { PinnedBar } from "@/components/site/pinned-bar";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
@@ -53,7 +54,7 @@ function resultWords(
 /**
  * The grid of the market: one card per item with active listings, with the
  * shared bar above it. Everything is asked from GET /api/market/browse;
- * nothing is filtered in the browser. On a phone the bar stays on screen,
+ * nothing is filtered in the browser. The bar stays on screen, on a phone
  * with `phoneAction` (the Sell button) in it.
  */
 export function MarketGrid({
@@ -125,7 +126,7 @@ export function MarketGrid({
 			className="scroll-mt-16"
 			ref={top}
 		>
-			<div className="max-md:page-bleed max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-10 max-md:bg-background max-md:py-2">
+			<PinnedBar>
 				<MarketBar
 					action={phoneAction}
 					facets={data?.facets}
@@ -135,7 +136,7 @@ export function MarketGrid({
 					shown={total}
 					signedIn={signedIn}
 				/>
-			</div>
+			</PinnedBar>
 			<div className="py-2">
 				<ListLine
 					action={<RememberedReset />}

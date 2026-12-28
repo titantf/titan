@@ -305,6 +305,27 @@ describe("contract restock (legacy dailyjobs.php)", () => {
 		expect(result.purgedTasks).toBe(1);
 		expect(await ContractTaskModel.countDocuments({})).toBe(1); // template kept
 	});
+
+	test("a finished run of a disabled contract stays, an open one goes (#4606)", async () => {
+		const { _id: contractId } = await ContractModel.create({ enabled: false });
+		const [done, open] = await ContractRunModel.create([
+			{ completedAt: new Date(), contractId, status: "rewarded" },
+			{ contractId, status: "active" },
+		]);
+		await ContractTaskModel.create([
+			{ runId: done?._id },
+			{ runId: open?._id },
+		]);
+		expect(await restockContracts()).toMatchObject({
+			purgedRuns: 1,
+			purgedTasks: 1,
+		});
+		const left = await ContractRunModel.find({}).lean();
+		expect(left.map((run) => String(run._id))).toEqual([String(done?._id)]);
+		expect(await ContractTaskModel.countDocuments({ runId: done?._id })).toBe(
+			1
+		);
+	});
 });
 
 describe("reset-weekly-rewards job", () => {

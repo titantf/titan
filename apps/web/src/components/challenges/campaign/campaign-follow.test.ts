@@ -33,6 +33,13 @@ describe("the campaign in view (#1860)", () => {
 		expect(campaignInView([-2600, -1800, -1000], far)).toBe(2);
 	});
 
+	test("is the one that landed under a phone's bar and notch", () => {
+		// The bar and a notch of 59 px: a campaign lands 131 px down.
+		const phone = { height: 844, landsAt: 131, left: 5000 };
+		expect(campaignInView([-700, 131, 900], phone)).toBe(1);
+		expect(campaignInView([-700, 160, 900], phone)).toBe(0);
+	});
+
 	test("nothing listed gives the first place", () => {
 		expect(campaignInView([], far)).toBe(0);
 	});
@@ -62,6 +69,14 @@ describe("how deep in a campaign Back can land", () => {
 		expect(deepest).toBeGreaterThan(439);
 		expect(campaignInView(tops(deepest), far)).toBe(0);
 		expect(campaignInView(tops(deepest + 1), far)).toBe(1);
+	});
+
+	test("under a phone's bar too", () => {
+		const phone = { height: 844, landsAt: 131, left: 5000 };
+		const deepest = deepestIn(866, 131);
+		const tops = (offset: number) => [131 - offset, 131 - offset + 866];
+		expect(campaignInView(tops(deepest), phone)).toBe(0);
+		expect(campaignInView(tops(deepest + 1), phone)).toBe(1);
 	});
 
 	test("below the list it is still the last one", () => {

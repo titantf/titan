@@ -10,7 +10,8 @@ import { toViewerInput } from "@/lib/utc";
 import { viewerZone } from "@/lib/zone";
 
 const DAY_MS = 86_400_000;
-const FOLD = 73;
+/** The longest line of an .ics file, in bytes (RFC 5545). */
+const FOLD = 75;
 const NEWLINE_RE = /\r?\n/g;
 const FILE_NAME_UNSAFE_RE = /[^\w -]+/g;
 
@@ -101,16 +102,24 @@ const icsText = (value: string) =>
 		.replaceAll(",", "\\,")
 		.replaceAll(NEWLINE_RE, "\\n");
 
-/** Long lines folded as the format asks (a space starts each follow-on line). */
+/**
+ * Long lines folded as the format asks (a space starts each follow-on line).
+ * It counts bytes, and a character is never cut in two.
+ */
 function fold(line: string): string {
-	if (line.length <= FOLD) {
-		return line;
+	const encoder = new TextEncoder();
+	let folded = "";
+	let size = 0;
+	for (const char of line) {
+		const bytes = encoder.encode(char).length;
+		if (size + bytes > FOLD) {
+			folded += "\r\n ";
+			size = 1;
+		}
+		folded += char;
+		size += bytes;
 	}
-	const parts: string[] = [];
-	for (let at = 0; at < line.length; at += FOLD) {
-		parts.push((at === 0 ? "" : " ") + line.slice(at, at + FOLD));
-	}
-	return parts.join("\r\n");
+	return folded;
 }
 
 export function icsFile(

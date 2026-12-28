@@ -27,3 +27,14 @@ export function hasActivePlus(
 	const until = new Date(plusUntil).getTime();
 	return Number.isFinite(until) && until > now;
 }
+
+/** Lifetime Titan+ is stored as this far date; it is never shown to players. */
+const LIFETIME_FROM = Date.UTC(9999, 11, 31);
+
+/** Titan+ for life: say that it is active, not until when. */
+export function isLifetimePlus(plusUntil: string | null | undefined): boolean {
+	return (
+		typeof plusUntil === "string" &&
+		new Date(plusUntil).getTime() >= LIFETIME_FROM
+	);
+}

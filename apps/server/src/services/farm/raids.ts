@@ -265,7 +265,10 @@ export async function countRaidRun(
 	return outcome(after, added);
 }
 
-/** Damages the crop of one guild on a lost row and tells its officers. */
+/**
+ * Damages the crop of one guild on a lost row and tells its officers. Land
+ * the guild bought after the day began was not in the raid (`openRaids`).
+ */
 async function trample(
 	guildId: ObjectId,
 	raid: Raid,
@@ -278,7 +281,8 @@ async function trample(
 	if (
 		!(plot && crop) ||
 		isGuildCropRipe(crop) ||
-		crop.plantedAt.getTime() >= dayEnd
+		crop.plantedAt.getTime() >= dayEnd ||
+		plot.boughtAt.getTime() >= dayEnd - DAY_MS
 	) {
 		return;
 	}

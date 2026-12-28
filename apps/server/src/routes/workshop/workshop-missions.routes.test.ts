@@ -200,7 +200,7 @@ describe("the list", () => {
 			"/submissions?tiers=expert",
 			mod
 		);
-		expect(body.items[0]?.subtitle).toBe("mvm_mannworks, 6 waves, Expert");
+		expect(body.items[0]?.subtitle).toBe("Mannworks, 6 waves, Expert");
 		const text = JSON.stringify(body);
 		expect(text).not.toContain(POP_MARK);
 		expect(text).not.toContain(SLUG);

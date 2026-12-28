@@ -385,6 +385,54 @@ describe("Slender Fortress boss settings the plugin reads (#43)", () => {
 		});
 		expect(bad).toEqual([]);
 	});
+
+	test("the steps of a boss that walks are heard (#4383)", () => {
+		// sound_move is for statues; the plugin plays sound_footsteps, at the footstepinterval of the animation.
+		const bad = faults((nodes) => {
+			if (text(nodes, "type") !== "2") {
+				return [];
+			}
+			const files = (key: string) =>
+				inner(find(inner(find(nodes, key)), "paths")).length;
+			const steps = files("sound_footsteps") > 0;
+			const animations = inner(find(nodes, "animations"));
+			const timed = ["walk", "run"].some((kind) =>
+				inner(find(animations, kind)).some(
+					(animation) => highest(inner(animation), "footstepinterval") > 0
+				)
+			);
+			return [
+				...(files("sound_move") > 0 && !steps
+					? ["sound_move without sound_footsteps"]
+					: []),
+				...(steps && !timed
+					? ["sound_footsteps without footstepinterval"]
+					: []),
+			];
+		});
+		expect(bad).toEqual([]);
+	});
+
+	test("every boss has eyes above the floor (#4384)", () => {
+		const bad = faults((nodes) =>
+			Number(text(nodes, "eye_pos").trim().split(" ").at(-1)) > 0
+				? []
+				: ["no eye_pos"]
+		);
+		expect(bad).toEqual([]);
+	});
+
+	test("a boss that stuns on a hit has a kind of stun (#4482)", () => {
+		// Without player_stun_type the plugin shows the effect, but does not slow the player.
+		const bad = faults((nodes) =>
+			text(nodes, "player_stun_on_hit") === "1" &&
+			Number(text(nodes, "player_stun_type")) < 1
+				? ["player_stun_on_hit without player_stun_type"]
+				: []
+		);
+		expect(bad).toEqual([]);
+	});
+
 	test("companions are groups of bosses", () => {
 		const groups = BOSSES.flatMap(({ nodes }) =>
 			inner(find(nodes, "companions"))

@@ -19,6 +19,7 @@ void SideQuest_Init()
 	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
 	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|target|quiz|typeword|math|mathlong|class|taunt|build|killtype|pack|memory|seen|unseen|sentence|reverse|simon|goal|random|stop|menu> [red|blue]. Staff tests: goto moves you or the named players to the objective. A forced contract gives no reward. menu opens a menu.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
+	HookEvent("player_team", Helpers_OnPlayerTeam);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
 	SideQuestNoUpgrades_Init();
@@ -87,6 +88,7 @@ void SideQuest_OnClientDisconnect(int client)
 	SideQuestRole_OnClientDisconnect(client);
 	SideQuestBots_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
+	Helpers_Clear(client);
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
 }
@@ -102,6 +104,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bSqContributor[client] = false;
+		Helpers_Clear(client);
 	}
 	g_iSqTeam = team;
 	g_iSqKind = kind;

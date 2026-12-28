@@ -21,9 +21,11 @@ import {
 } from "@/components/streaks/streak-tiers";
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import { useInvalidateMe } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
 import { ApiError, api } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { qualityTextColor } from "@/lib/name-color";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { BattleStreakCard } from "./battle-streak";
 import { Section } from "./section";
@@ -36,11 +38,18 @@ import type {
 	DailyTaskKey,
 	WeeklyClaimResponse,
 } from "./types";
-import { DAILIES_KEY, useClaimAll, waitingRewards } from "./use-claim-all";
+import {
+	DAILIES_KEY,
+	resetPassed,
+	useClaimAll,
+	waitingRewards,
+} from "./use-claim-all";
 import { WeeklyPlaytime } from "./weekly-playtime";
 
 /** The site's own chest picture; the frame takes the colour of its quality. */
 const CHEST_IMAGE = "images/items/miscellaneous/chest.png";
+/** How often an open page looks for a reset, and asks for the new state after it. */
+const RESET_CHECK_MS = 30_000;
 
 function StreakPearls({ state }: { state: DailiesState }) {
 	return (
@@ -234,10 +243,15 @@ export function Dailies({
 }) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
+	const now = useNow(RESET_CHECK_MS);
 	const { data } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<DailiesState>("/api/progression/dailies"),
 		queryKey: DAILIES_KEY,
+		// The page stayed open past a reset: the Claim button comes with the answer.
+		refetchInterval: livePoll<DailiesState>((read) =>
+			read && resetPassed(read, now) ? RESET_CHECK_MS : false
+		),
 	});
 	const claim = useMutation({
 		mutationFn: (task: DailyTaskKey) =>

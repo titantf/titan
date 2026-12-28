@@ -4,9 +4,11 @@ import type { SellItemRequest } from "@hype/contracts/inventory-schemas";
 import { qualityName } from "@hype/contracts/quality-name";
 import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
+import type { QueryClient } from "@tanstack/react-query";
 import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
+import { whileOpening } from "./refresh-inventory";
 import type { FragmentOpenResult, InventoryRow } from "./types";
 
 export type ActionKind = "sell" | "delete" | "use" | "open-fragment";
@@ -53,3 +55,20 @@ export async function runAction(
 	);
 	return { message };
 }
+
+/**
+ * `runAction` with the copy left alone from the press on: each of these uses it
+ * up, and "New item" can refresh the page before the answer is here, which read
+ * a copy that was already gone (#2199). A refused action frees it again; after
+ * one that worked, the caller names it to `useInvalidateWithout`.
+ */
+export const runHeldAction = (
+	client: QueryClient,
+	...[kind, item, t, expectedPayout]: Parameters<typeof runAction>
+) =>
+	whileOpening(
+		client,
+		[item.id],
+		() => runAction(kind, item, t, expectedPayout),
+		() => []
+	);

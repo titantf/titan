@@ -33,6 +33,36 @@ Step damaged 'files that are gone or cut' {
 	$null = Invoke-Launcher 'update_settings' '{patch:{autoUpdateContent:false}}'
 }
 
+# Packs with nothing wrong: TF2 writes sound.cache into them (#4517), or a newer
+# version is out (#4518). Repair has nothing to do and Verify finds no fault.
+Step damaged 'packs with nothing wrong' {
+	$pack = 'mode-dodgeball'
+	$root = "$game\tf\custom\titan-$pack"
+	$null = Install-Pack $pack
+	$cache = "$root\sound\sound.cache"
+	New-Item -ItemType Directory -Force (Split-Path $cache) | Out-Null
+	[IO.File]::WriteAllText($cache, 'written by TF2')
+	$seen = Test-Pack $pack
+	$fixed = Invoke-Launcher 'install_content_pack' "{key:'$pack',mode:'repair'}" '({upToDate:a.upToDate,files:a.downloadedFiles,removed:a.removedFiles})'
+	$stays = (Test-Path $cache) -and (Get-Content $cache -Raw) -eq 'written by TF2'
+	Add-Note "TF2 wrote sound.cache: $(Show $seen), Repair: $(Show $fixed), the file stays: $stays"
+
+	Set-Older $game $pack
+	$whole = Test-Pack $pack
+	$first = (Get-Content "$root\.titan-pack.json" -Raw | ConvertFrom-Json).files[0].path
+	[IO.File]::WriteAllText("$root\$first", 'bad')
+	$hurt = Test-Pack $pack
+	Add-Note "an older version, whole: $(Show $whole); one file changed: $(Show $hurt)"
+	$null = Install-Pack $pack
+
+	$wrong = @(
+		if (-not ($seen.answer.ok -and $fixed.answer.upToDate -and $stays)) { 'a file of TF2 counts as damage' }
+		if (-not $whole.answer.ok) { 'an older version counts as damaged' }
+		if ($hurt.answer.changed -ne 1) { 'a changed file of an older version is not found' }
+	)
+	if ($wrong) { throw ($wrong -join '; ') }
+}
+
 # An antivirus looks at a file while it is downloaded (#3288).
 Step damaged 'a held download' {
 	$pack = 'mode-ff2'

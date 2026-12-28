@@ -14,10 +14,12 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Num } from "@/components/core/num";
+import { TEAM_FILL } from "@/components/map-db/detail/team";
 import { QueryView } from "@/components/site/query-state";
 import { SAMPLE_ANALYSIS } from "@/components/social/social-samples";
 import type {
@@ -55,7 +57,13 @@ const shortLabel = (label: string) => {
 	return label.slice(0, 3);
 };
 
-/** Accessible CSS bar chart (one series). */
+/** With more bars than this, a number over each would run into the next. */
+const FEW_BARS = 12;
+
+/**
+ * Accessible CSS bar chart (one series). A phone has no hover, so the numbers
+ * stand over the bars: over each one, or only over the highest of many.
+ */
 function Bars({
 	buckets,
 	value,
@@ -65,28 +73,46 @@ function Bars({
 	value: (b: AnalysisBucket) => number;
 	format: (n: number) => string;
 }) {
-	const max = Math.max(1, ...buckets.map(value));
+	const values = buckets.map(value);
+	const max = Math.max(1, ...values);
+	const many = buckets.length > FEW_BARS;
+	const highest = values.indexOf(Math.max(...values));
 	return (
-		<ul className="flex h-36 items-end gap-1">
-			{buckets.map((b) => {
+		<ul className="flex h-40 items-end gap-1">
+			{buckets.map((b, i) => {
 				const v = value(b);
+				const numbered = v > 0 && (!many || i === highest);
 				return (
 					<li
-						className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+						className="flex h-full min-w-0 flex-1 flex-col items-center gap-1"
 						key={b.label}
 						title={`${b.label}: ${format(v)}`}
 					>
 						<span className="sr-only">
 							{b.label}: {format(v)}
 						</span>
+						{/* The room at the top is for the number over a full bar. */}
 						<div
 							aria-hidden
-							className="w-full rounded-sm bg-foreground/80"
-							style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0 }}
-						/>
+							className="flex min-h-0 w-full flex-1 items-end pt-5"
+						>
+							<div
+								className="relative w-full rounded-sm bg-brand"
+								style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0 }}
+							>
+								{numbered ? (
+									<span className="absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap pb-0.5 text-[11px] tabular-nums">
+										{formatNumber(v)}
+									</span>
+								) : null}
+							</div>
+						</div>
 						<span
 							aria-hidden
-							className="font-mono text-[10px] text-muted-foreground"
+							className={cn(
+								"font-mono text-[10px] text-muted-foreground",
+								many && i % 2 === 1 && "invisible"
+							)}
 						>
 							{shortLabel(b.label)}
 						</span>
@@ -104,9 +130,13 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 		);
 	}
 	const rows = [
-		{ label: "BLU", seconds: playtime.blu },
-		{ label: "RED", seconds: playtime.red },
-		{ label: "Spectator", seconds: playtime.spectator },
+		{ fill: TEAM_FILL.blu, label: "BLU", seconds: playtime.blu },
+		{ fill: TEAM_FILL.red, label: "RED", seconds: playtime.red },
+		{
+			fill: "var(--muted-foreground)",
+			label: "Spectator",
+			seconds: playtime.spectator,
+		},
 	];
 	return (
 		<div className="space-y-2">
@@ -123,8 +153,11 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 					</div>
 					<div className="h-1.5 rounded-full bg-muted">
 						<div
-							className="h-full rounded-full bg-foreground/80"
-							style={{ width: `${(r.seconds / playtime.total) * 100}%` }}
+							className="h-full rounded-full"
+							style={{
+								background: r.fill,
+								width: `${(r.seconds / playtime.total) * 100}%`,
+							}}
 						/>
 					</div>
 				</div>
@@ -167,7 +200,7 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 			<QueryView
 				data={analysis.data}
 				empty={
-					<Empty className="border border-dashed">
+					<Empty className="bg-card">
 						<EmptyHeader>
 							<EmptyTitle>No sessions recorded</EmptyTitle>
 							<EmptyDescription>
@@ -231,7 +264,8 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 											>
 												<span className="truncate">{s.server}</span>
 												<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
-													<Num value={s.sessions} /> ·{" "}
+													<Num value={s.sessions} />{" "}
+													{s.sessions === 1 ? "session" : "sessions"} ·{" "}
 													<Num value={hours(s.seconds)} /> h
 												</span>
 											</li>

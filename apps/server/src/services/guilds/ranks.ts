@@ -17,7 +17,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { dropGuildPlots } from "../farm/guild-plots";
 import { guildLeavesStadiums } from "../inventory/pets/stadium-exits";
-import { guildChatDeleted } from "../social/groups/guild-hooks";
+import {
+	guildChatDeleted,
+	guildChatOwnerChanged,
+} from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
 import type { GuildLean, MemberLean } from "./dto";
@@ -124,6 +127,7 @@ export async function giveOwnership(
 	) {
 		throw guildChanged();
 	}
+	await guildChatOwnerChanged(guild._id, to.userId, session);
 	const by = byId ? { byId } : {};
 	await logGuildEvent(
 		guild._id,

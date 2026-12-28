@@ -261,9 +261,10 @@ export async function participatedEvents(viewer: Actor, page: PageParams) {
 	)
 		.sort({ respondedAt: -1, _id: -1 })
 		.lean<{ eventId: ObjectIdT }[]>();
-	// Removed events leave before the count and the page are made (#3927).
+	// Removed and pending events leave before the count and the page are made
+	// (#3927, #4504).
 	const kept = await EventModel.find(
-		{ _id: { $in: regs.map((r) => r.eventId) }, deleted: false },
+		{ _id: { $in: regs.map((r) => r.eventId) }, ...VISIBLE },
 		{ _id: 1 }
 	).lean<{ _id: ObjectIdT }[]>();
 	const keptIds = new Set(kept.map((e) => String(e._id)));
@@ -273,7 +274,7 @@ export async function participatedEvents(viewer: Actor, page: PageParams) {
 	const onPage = ids.slice(page.skip, page.skip + page.limit);
 	const events = await EventModel.find({
 		_id: { $in: onPage },
-		deleted: false,
+		...VISIBLE,
 	}).lean<EventLean[]>();
 	const byId = new Map(events.map((e) => [String(e._id), e]));
 	const ordered = onPage

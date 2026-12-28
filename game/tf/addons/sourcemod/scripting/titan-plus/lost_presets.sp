@@ -190,7 +190,6 @@ void Lost_LoadPreset(int client, int index)
 	{
 		return;
 	}
-	bool special = false;
 	JSONObject patch = new JSONObject();
 	for (int i = 0; i < LOST_POINTS; i++)
 	{
@@ -198,7 +197,6 @@ void Lost_LoadPreset(int client, int index)
 		{
 			continue;
 		}
-		special = i == LOST_POINTS - 1 && !StrEqual(g_sLost[client][i], trails[i]);
 		strcopy(g_sLost[client][i], LOST_VALUE_MAX, trails[i]);
 		patch.SetString(g_sLostKeys[i], trails[i]);
 	}
@@ -209,10 +207,6 @@ void Lost_LoadPreset(int client, int index)
 	if (locked != -1)
 	{
 		Plus_Reply(client, "The Titan+ effects of \"%s\" were left out. The rest is on.", name);
-	}
-	if (special)
-	{
-		Plus_Reply(client, "Special lost trails are only changed when you respawn.");
 	}
 }
 

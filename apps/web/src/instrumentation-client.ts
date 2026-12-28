@@ -24,5 +24,18 @@ const zodGlobal = globalThis as ZodGlobal;
 zodGlobal.__zod_globalConfig ??= {};
 zodGlobal.__zod_globalConfig.jitless = true;
 
-// A module (not a script) with nothing to import or export.
-export {};
+/**
+ * Next.js calls this at the start of every page change of its router: a link,
+ * `router.push` and `replace`, Back and Forward. It tells the page at once, so
+ * that a tap shows before the next page is there (components/site/
+ * navigation-watch.tsx, #4584). An event and no import: this file is in the
+ * first load of every route.
+ */
+export function onRouterTransitionStart(
+	url: string,
+	type: "push" | "replace" | "traverse"
+) {
+	window.dispatchEvent(
+		new CustomEvent("titan:navigate", { detail: { type, url } })
+	);
+}

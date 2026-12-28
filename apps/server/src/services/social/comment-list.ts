@@ -3,6 +3,12 @@
 import type { ReplyRules } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
 import { DELETED, mongoose, PendingReplyModel, ReplyModel } from "@hype/db";
+import {
+	cursorFilter,
+	cursorPage,
+	decodeCursor,
+	InvalidCursorError,
+} from "@hype/db/lib/pagination";
 import { type GuildPostScope, guildPostAccess } from "../guilds/post-access";
 import { withFolds } from "../support/reported-comments";
 import { blockedIdsOf, notByBlocked } from "./block-checks";
@@ -27,7 +33,7 @@ const { ObjectId } = mongoose.Types;
 type ListedPost = GuildPostScope & ReplyScope;
 type ListedComment = FeedComment & { fold?: CommentFold };
 
-/** The most comments one answer lists. */
+/** The most comments one answer lists; `nextCursor` reads the older ones. */
 const LIST_MAX = 500;
 /** The most rows of one conversation read to find what is above and below. */
 const CONVERSATION_MAX = 5000;
@@ -43,19 +49,53 @@ const listed = async (
 		viewer?.id ?? null
 	);
 
-/** Those by players the viewer blocked are left out (#216). */
-const visibleComments = async (post: ListedPost, viewer: Viewer | null) =>
-	listed(
-		await ReplyModel.find({
-			deleted: DELETED.visible,
-			postId: post._id,
-			...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
-		})
-			.sort("createdAt _id")
-			.limit(LIST_MAX)
-			.lean<CommentLean[]>(),
-		viewer
-	);
+const cursorOf = (row: CommentLean) => ({ id: row._id, v: row.createdAt });
+
+/** The comments `rows` answer that are not among them. */
+function answeredBy(rows: readonly CommentLean[]) {
+	const here = new Set(rows.map((row) => String(row._id)));
+	const missing = new Set<string>();
+	for (const row of rows) {
+		for (const id of [row.replyToId, row.inReplyToId]) {
+			if (id && !here.has(String(id))) {
+				missing.add(String(id));
+			}
+		}
+	}
+	return [...missing].map((id) => new ObjectId(id));
+}
+
+/**
+ * The newest comments, or the newest before `cursor`, oldest first (#4471).
+ * What they answer comes along, so no reply stands without its conversation.
+ * Those by players the viewer blocked are left out (#216).
+ */
+async function visibleComments(
+	post: ListedPost,
+	viewer: Viewer | null,
+	cursor?: string
+): Promise<{ items: ListedComment[]; nextCursor: string | null }> {
+	const shown = {
+		deleted: DELETED.visible,
+		postId: post._id,
+		...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
+	};
+	const newest = await ReplyModel.find({
+		...shown,
+		...cursorFilter(cursor, "createdAt"),
+	})
+		.sort({ createdAt: -1, _id: -1 })
+		.limit(LIST_MAX + 1)
+		.lean<CommentLean[]>();
+	const { items, nextCursor } = cursorPage(newest, LIST_MAX, cursorOf);
+	const rows = items.toReversed();
+	const answered = nextCursor
+		? await ReplyModel.find({ ...shown, _id: { $in: answeredBy(rows) } })
+				.sort("createdAt _id")
+				.lean<CommentLean[]>()
+		: [];
+	return { items: await listed([...answered, ...rows], viewer), nextCursor };
+}
 
 /** Held replies the viewer may see: all for the post's author, else their own. */
 async function heldRepliesOf(post: ListedPost, viewer: Viewer | null) {
@@ -97,18 +137,27 @@ async function pageRules(
 
 /** load_comments.php: visible comments, oldest first. */
 export async function listComments(postId: string, viewer: Viewer | null) {
-	return visibleComments(await getVisibleThread(postId, viewer), viewer);
+	const post = await getVisibleThread(postId, viewer);
+	return (await visibleComments(post, viewer)).items;
 }
 
-/** The comments under a post the viewer may read, as its page lists them. */
-export async function commentsPageOf(post: ListedPost, viewer: Viewer | null) {
-	const [items, held] = await Promise.all([
-		visibleComments(post, viewer),
-		heldRepliesOf(post, viewer),
+/**
+ * The comments under a post the viewer may read, as its page lists them; with
+ * a `cursor` the older ones. The held ones come with the newest.
+ */
+export async function commentsPageOf(
+	post: ListedPost,
+	viewer: Viewer | null,
+	cursor?: string
+) {
+	const [{ items, nextCursor }, held] = await Promise.all([
+		visibleComments(post, viewer, cursor),
+		cursor ? [] : heldRepliesOf(post, viewer),
 	]);
 	return {
 		...(await pageRules(post, viewer, items)),
 		items: [...items, ...held],
+		nextCursor,
 	};
 }
 
@@ -116,8 +165,13 @@ export async function commentsPageOf(post: ListedPost, viewer: Viewer | null) {
  * GET /posts/:id/comments: the comments, then the replies held for approval
  * that the viewer may see, and what the viewer may do there (#788).
  */
-export async function listCommentsPage(postId: string, viewer: Viewer | null) {
-	return await commentsPageOf(await getVisibleThread(postId, viewer), viewer);
+export async function listCommentsPage(
+	postId: string,
+	viewer: Viewer | null,
+	cursor?: string
+) {
+	const post = await getVisibleThread(postId, viewer);
+	return await commentsPageOf(post, viewer, cursor);
 }
 
 type Row = CommentLean & { deleted?: number };
@@ -128,8 +182,10 @@ export interface ReplyThread {
 	ancestors: { comment?: ListedComment; id: string }[];
 	comment: ListedComment;
 	following: string[];
+	/** Where the older replies go on; null: they are all here (#4471). */
+	nextCursor: string | null;
 	post: FeedPost;
-	/** Every reply below it at any depth, oldest first, then the held ones. */
+	/** The newest replies below it at any depth, oldest first, then the held. */
 	replies: ListedComment[];
 	rules: ReplyRules;
 }
@@ -152,10 +208,42 @@ function idsAbove(row: CommentLean, byId: ReadonlyMap<string, Row>): string[] {
 	return [...seen];
 }
 
-/** GET /comments/:id: the comment, its post, what it answers and its replies. */
+/**
+ * The newest of `rows` (oldest first), or the newest before `cursor`, with the
+ * rows between them and the comment they are below.
+ */
+function newestOf(
+	rows: Row[],
+	byId: ReadonlyMap<string, Row>,
+	cursor: string | undefined
+) {
+	const from = decodeCursor(cursor);
+	if (cursor && !from) {
+		throw new InvalidCursorError();
+	}
+	const older = (row: Row) => {
+		const gap = Number(row.createdAt) - Number(from?.value);
+		return gap < 0 || (gap === 0 && String(row._id) < String(from?.id));
+	};
+	const { items, nextCursor } = cursorPage(
+		(from ? rows.filter(older) : rows).toReversed(),
+		LIST_MAX,
+		cursorOf
+	);
+	const ids = new Set(
+		items.flatMap((row) => [String(row._id), ...idsAbove(row, byId)])
+	);
+	return { below: rows.filter((row) => ids.has(String(row._id))), nextCursor };
+}
+
+/**
+ * GET /comments/:id: the comment, its post, what it answers and its replies;
+ * with a `cursor` the older replies.
+ */
 export async function readReplyThread(
 	commentId: string,
-	viewer: Viewer | null
+	viewer: Viewer | null,
+	cursor?: string
 ): Promise<ReplyThread> {
 	const focus = isObjectIdString(commentId)
 		? await ReplyModel.findOne({
@@ -187,15 +275,16 @@ export async function readReplyThread(
 		!blocked.has(String(row.authorId));
 	const focusId = String(focus._id);
 	const above = idsAbove(focus, byId).reverse();
-	const below = rows
-		.filter((row) => shown(row) && idsAbove(row, byId).includes(focusId))
-		.slice(0, LIST_MAX);
+	const everyReply = rows.filter(
+		(row) => shown(row) && idsAbove(row, byId).includes(focusId)
+	);
+	const { below, nextCursor } = newestOf(everyReply, byId, cursor);
 	const [comments, held, [feedPost]] = await Promise.all([
 		listed(
 			[...above.map((id) => byId.get(id)).filter(shown), focus, ...below],
 			viewer
 		),
-		heldRepliesOf(post, viewer),
+		cursor ? [] : heldRepliesOf(post, viewer),
 		serializePosts([post], viewer),
 	]);
 	const seen = new Map(comments.map((c) => [c.id, c]));
@@ -203,12 +292,13 @@ export async function readReplyThread(
 	if (!(comment && feedPost)) {
 		throw socialNotFound("Comment not found");
 	}
-	const under = new Set([focusId, ...below.map((row) => String(row._id))]);
+	const under = new Set([focusId, ...everyReply.map((row) => String(row._id))]);
 	const replies = comments.slice(comments.indexOf(comment) + 1);
 	return {
 		...(await pageRules(post, viewer, comments)),
 		ancestors: above.map((id) => ({ comment: seen.get(id), id })),
 		comment,
+		nextCursor,
 		post: feedPost,
 		replies: [
 			...replies,

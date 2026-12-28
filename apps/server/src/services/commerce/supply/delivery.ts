@@ -23,6 +23,7 @@ import { grantItems, type ItemCause } from "../../inventory";
 import { gemHoldUntil } from "../../market/item-hold";
 import { transferBlocked } from "../../market/transfer-guard";
 import { eitherBlocked } from "../../social/block-checks";
+import { collectDebt, debtPaidText } from "../../tradebot/collect-debt";
 import { SELL_GEM_CREDIT_CENTS } from "../constants";
 import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
@@ -269,14 +270,16 @@ export async function deliverOrder(
  * credit, ref = the order), its stock unit to the offer, its copies to the
  * items sold in a limited number and its slot of the per-player limit. Call only after the order's status was moved out of
  * `queued` / `failed` by a conditional update in the same `session`: that
- * update is what makes this run once per order.
+ * update is what makes this run once per order. Gems pay what the buyer still
+ * owes first: `debtPaid` of the `amount` went there.
  */
 export async function refundAndRelease(
 	order: OrderLean,
 	session: ClientSession,
 	reason: "supply.cancel" | "supply.refund"
-): Promise<number> {
+): Promise<{ amount: number; debtPaid: number }> {
 	const amount = order.price;
+	let debtPaid = 0;
 	if (amount > 0) {
 		await credit(order.buyerId, order.currency, amount, {
 			meta: {
@@ -287,6 +290,9 @@ export async function refundAndRelease(
 			ref: { id: order._id, type: "SupplyOrder" },
 			session,
 		});
+		if (order.currency === "gems") {
+			debtPaid = await collectDebt(order.buyerId, amount, session);
+		}
 	}
 	if (order.stockTaken) {
 		await SupplyOfferModel.updateOne(
@@ -318,7 +324,7 @@ export async function refundAndRelease(
 		{ $inc: { count: -1 } },
 		{ session }
 	);
-	return amount;
+	return { amount, debtPaid };
 }
 
 /** Why an order can never arrive: for staff, and what its buyer reads. */
@@ -380,13 +386,17 @@ async function settleUndeliverable(
 		if (!(order && buyer)) {
 			return false;
 		}
-		const refunded = await refundAndRelease(order, session, "supply.refund");
+		const { amount, debtPaid } = await refundAndRelease(
+			order,
+			session,
+			"supply.refund"
+		);
 		await notify(
 			{
 				category: "store",
 				href: "/supply/orders",
-				message: `Your supply order could not be delivered: ${order.title ?? "Supply order"}. ${why.notice}, so you got the full price back.`,
-				payload: { orderId: String(order._id), refunded },
+				message: `Your supply order could not be delivered: ${order.title ?? "Supply order"}. ${why.notice}, so you got the full price back.${debtPaidText(debtPaid)}`,
+				payload: { orderId: String(order._id), refunded: amount },
 				recipientId: order.buyerId,
 				title: "Supply order refunded",
 				type: "supply.refunded",

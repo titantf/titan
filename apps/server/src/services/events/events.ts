@@ -130,6 +130,7 @@ export async function createEvent(
 		repeatInterval,
 		serverIp: input.serverIp,
 		tags: normalizeTags(raidTagPolicy(input.tags, staff)),
+		timeZone: input.timeZone || undefined,
 		title: input.title,
 	};
 
@@ -152,7 +153,7 @@ export async function createEvent(
 			throw new Error("Event insert failed");
 		}
 		const occurrences = generateOccurrences(
-			{ endAt, startAt },
+			{ endAt, startAt, timeZone: fields.timeZone },
 			repeatInterval,
 			repeatEnd
 		);
@@ -196,6 +197,23 @@ const sameSchedule = (a: Schedule, b: Schedule) =>
 	sameTime(a.repeatEnd, b.repeatEnd) &&
 	sameTime(a.startAt, b.startAt) &&
 	sameTime(a.endAt, b.endAt);
+
+/**
+ * The zone an edited event repeats in: the one its start was picked in, so an
+ * editor who lives elsewhere and leaves the start alone does not change it.
+ */
+function repeatZone(
+	root: EventLean,
+	next: Schedule,
+	picked: string | undefined
+): string | null | undefined {
+	if (sameSchedule(root, next)) {
+		return root.timeZone;
+	}
+	return sameTime(root.startAt, next.startAt)
+		? root.timeZone || picked
+		: picked || root.timeZone;
+}
 
 /** The event itself, or the series root when it is one of its occurrences. */
 async function mustLoadRoot(id: string, session: Session): Promise<EventLean> {
@@ -356,6 +374,13 @@ export async function updateEvent(
 			session
 		);
 		const removed = (await dateInReview(root, session)).deleted;
+		const schedule = {
+			endAt: input.endAt,
+			repeatEnd,
+			repeatInterval,
+			startAt: input.startAt,
+		};
+		const timeZone = repeatZone(root, schedule, input.timeZone);
 		const shared = {
 			banner: input.banner,
 			canRegister: input.canRegister,
@@ -371,16 +396,10 @@ export async function updateEvent(
 			serverIp: input.serverIp,
 			tags: normalizeTags(raidTagPolicy(input.tags, staff, root.tags)),
 			title: input.title,
+			...(timeZone ? { timeZone } : {}),
 			// Players' edits go back through review (legacy skipped re-review).
 			...(staff || removed ? {} : { pending: true }),
 		};
-
-		const scheduleChanged = !sameSchedule(root, {
-			endAt: input.endAt,
-			repeatEnd,
-			repeatInterval,
-			startAt: input.startAt,
-		});
 
 		const updated = await EventModel.findOneAndUpdate(
 			{ _id: root._id },
@@ -396,7 +415,7 @@ export async function updateEvent(
 			{ session }
 		);
 
-		if (scheduleChanged) {
+		if (!sameSchedule(root, schedule)) {
 			await moveSeries(updated, root.repeatInterval, session);
 		}
 

@@ -74,7 +74,7 @@ async function settleIn(
 	await notifyHire(
 		job._id,
 		{ other: job.targetId, recipient: job.hirerId },
-		{ ...news, as: "hirer", gems: refundedGems },
+		{ ...news, as: "hirer", debtPaid: paid.debtPaid, gems: refundedGems },
 		session
 	);
 	return job;

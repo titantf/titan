@@ -153,6 +153,10 @@ void Cache_Settings(int client)
 	}
 	if (TitanAPI_GetSetting(client, "hideEffects", value))
 	{
+		if (value != 0 && !g_Cache[client].hideEffects)
+		{
+			Unusual_HideFrom(client);
+		}
 		g_Cache[client].hideEffects = value != 0;
 	}
 	if (TitanAPI_GetSetting(client, "targetHud", value))

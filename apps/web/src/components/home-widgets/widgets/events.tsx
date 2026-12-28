@@ -17,6 +17,7 @@ import { announceJoin } from "@/components/servers/announce-join";
 import { durationLabel } from "@/components/supply/format";
 import { useMe } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
@@ -163,7 +164,8 @@ export function EventsWidget() {
 	const t = useT();
 	const signedIn = Boolean(useMe().data);
 	const now = useNow(1000);
-	const from = useMemo(() => startOfDay(new Date()), []);
+	const zone = useViewerZone();
+	const from = useMemo(() => startOfDay(new Date(), zone), [zone]);
 	const liveQuery = useQuery({
 		queryFn: () => api.get<LiveAndSoon>("/api/events"),
 		queryKey: EVENTS_LIVE_KEY,
@@ -174,7 +176,7 @@ export function EventsWidget() {
 			api.get<{ items: EventItem[] }>("/api/events/range", {
 				filter: "all",
 				from: from.toISOString(),
-				to: new Date(addDays(from, 7).getTime() - 1).toISOString(),
+				to: new Date(addDays(from, 7, zone).getTime() - 1).toISOString(),
 			}),
 		queryKey: eventsRangeKey("week", "all", from.toISOString()),
 		refetchInterval: livePoll(120_000),

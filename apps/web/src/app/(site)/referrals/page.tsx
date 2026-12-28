@@ -7,13 +7,16 @@ import type { Metadata } from "next";
 import { ReferralsView } from "@/components/core/referrals-view";
 import { ReferralsVisitor } from "@/components/core/referrals-visitor";
 import { apiGet, apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
+	...pageMetadata({
+		description:
+			"Invite a friend to Titan. You both get gems once they have played.",
+		path: "/referrals",
+		title: "Referrals",
+	}),
 	...NOINDEX,
-	description:
-		"Invite a friend to Titan. You both get gems once they have played.",
-	title: "Referrals",
 };
 
 export default async function ReferralsPage() {

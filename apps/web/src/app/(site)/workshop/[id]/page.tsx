@@ -65,7 +65,7 @@ export default async function SubmissionPage({ params }: Props) {
 	const { submission } = detail;
 	const crumbs = breadcrumbList([
 		{ name: "Workshop", path: "/workshop" },
-		{ name: submission.title, path: `/workshop/${submission.id}` },
+		{ name: plainText(submission.title), path: `/workshop/${submission.id}` },
 	]);
 	return (
 		<PageContainer className="max-w-7xl">

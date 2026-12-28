@@ -1,0 +1,241 @@
+[
+  {
+    "body": "The [Supply Store](/supply) now has a daily drop. At 00:00 UTC a new set of rare items appears, ones you can't normally buy: items that only drop or come from chests, event items and retired items.\n\n- Stock is small, and each player gets one.\n- A countdown shows how long today's set stays.\n- Nothing arrives at once. Delivery takes days, and the card tells you the date before you order.\n\nThere is also a shelf of daily deals that changes every day.\n\n![The daily drop with three rare items, their stock and arrival day](pic:1)",
+    "date": "2026-12-21T02:13:00Z",
+    "id": "supply-store",
+    "link": "/supply",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The daily drop with three rare items, their stock and arrival day",
+        "sha256": "29e3ec574aa22e3c95b959f38167873ec7dfd5697d5368ea2f737a61b047b198",
+        "url": "https://gist.githubusercontent.com/jiaweing/ae40baf8b035829f778189f38263f991/raw/daily-drop-2026-12-21.png"
+      }
+    ],
+    "summary": "Every day a small stock of rare items shows up in the Supply Store. Order one and it is delivered a few days later.",
+    "title": "Supply Store: a daily drop of rare items",
+    "type": "new"
+  },
+  {
+    "body": "Titles show next to your name and above your head in game.\n\n- Some titles now have moving or pulsing colour blends.\n- [Titles of the day](/titles) go to whoever topped that day, and you hold one for the whole of the next day.\n- Paint Cans colour your name tags and titles with TF2 paints, Titan paints or your own colour. You can remove the paint again.\n- The Title Resizer makes a title smaller or bigger, from 75% to 150%. Resetting it is free.\n\n![Paint cans in the shop](pic:1)",
+    "date": "2026-12-23T17:20:00Z",
+    "id": "titles-and-paint",
+    "link": "/titles",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Paint cans in the shop",
+        "sha256": "086a49dcb7ceadde6818333a90fff4051003fb66c2a16f564b409accd08ce191",
+        "url": "https://gist.githubusercontent.com/jiaweing/9901f3834be2d944885a21bb21c32567/raw/1357-desktop.png"
+      }
+    ],
+    "summary": "Wear colourful moving titles, paint your name tags and titles, change how big a title is, and win the titles of the day.",
+    "title": "Moving titles, paint cans and title sizes",
+    "type": "new"
+  },
+  {
+    "body": "Five site themes are on sale in the [Shop](/shop): Mann Co. Catalog, Drawing Board, Scream Fortress, Australium and Saturnrise. Each one changes the background, sidebar, cards and buttons on every page and in the launcher. Only you see it, and you can try one for 60 seconds first.\n\nYour [website look](/loadout/website) also lets you choose from TF2's Unusual effects and poses, with search and your own items first.\n\n![The home page in the five site themes, light and dark](pic:1)",
+    "date": "2026-12-24T17:52:00Z",
+    "id": "site-themes",
+    "link": "/loadout/website",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The home page in the five site themes, light and dark",
+        "sha256": "09596db193112bc32c999ca6ebd301cffc476a5bbdf033baa5d29ebe4701ea06",
+        "url": "https://gist.githubusercontent.com/jiaweing/0c494e063f3669608d8077533a6e2aac/raw/g-home-d.png"
+      }
+    ],
+    "summary": "Site themes change the colours and art of every page you see. You can also pick an Unusual effect and pose for your site look.",
+    "title": "Give the whole website a new look",
+    "type": "new"
+  },
+  {
+    "body": "New consumables in the [Shop](/shop):\n\n- **Chaos RTD** gives every player a different random effect. **Same RTD** gives everyone the same one.\n- **Necro Smash Everyone** smashes the whole server.\n- **Grand Finale** sends every living player up as fireworks.\n- **Fireworks Show** fills the sky for a minute. It is only for looks and sound.\n- **Random Teleport** takes you to another player, never one in spawn.\n- **Giant Yourself** makes you giant for 60 seconds.\n\nThe server-wide ones have a wait between uses.\n\n![Consumables in the shop, including Chaos RTD, Same RTD and Grand Finale](pic:1)",
+    "date": "2026-12-25T02:33:00Z",
+    "id": "server-party-items",
+    "link": "/shop",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Consumables in the shop, including Chaos RTD, Same RTD and Grand Finale",
+        "sha256": "7aee968c7b4032db2679d5ebc200c6795430c044c2cc334c5b9fb7c041cf1ee5",
+        "url": "https://gist.githubusercontent.com/jiaweing/69c29a00eafebdcf58a66dd47ecbd390/raw/1382-shop-desktop.png"
+      }
+    ],
+    "summary": "Roll the dice for everyone, launch every player into fireworks or light up the sky, plus a teleport and a giant potion.",
+    "title": "Shop items that hit the whole server",
+    "type": "new"
+  },
+  {
+    "body": "The custom weapons you keep from robots are more than trophies. Pick one in your [loadout](/loadout) and you get it in game, with its stats and its wear.\n\n- They work against players on Titan servers too, with only a limited set of stats there.\n- They are off in ranked and mixed matches, and in modes that bring their own weapons.\n- Every robot head now shows its own model. Heads and custom weapons can be traded, gifted and listed for sale.\n\n![The loadout page with a kept robot sniper rifle in the primary slot](pic:1)\n\n![Robot heads in the item catalog, each with its own model](pic:2)",
+    "date": "2026-12-25T02:34:00Z",
+    "id": "kept-weapons",
+    "link": "/loadout",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The loadout page with a kept robot sniper rifle in the primary slot",
+        "sha256": "b7c323b230063044296f5b4708b8e9809467f83c230310dc881dea3ec5e9e5b7",
+        "url": "https://gist.githubusercontent.com/jiaweing/de5392a48006ef8029c56c0634635fd9/raw/loadout-desktop-light.png"
+      },
+      {
+        "alt": "Robot heads in the item catalog, each with its own model",
+        "sha256": "25e61962bf8b0d4e47b143ec5a29ed62bef32ba0a9c1db4a16f64b524b694d90",
+        "url": "https://gist.githubusercontent.com/jiaweing/1fe4742d9e470439265682965a14561a/raw/1718-catalog-desktop.png"
+      }
+    ],
+    "summary": "Put weapons you kept from robots into your loadout and fight with them on Titan servers, in MvM and against players.",
+    "title": "Use the robot weapons you keep",
+    "type": "new"
+  },
+  {
+    "body": "- Press **Inspect** to open an item large. Drag to turn it and zoom in.\n- Trails, emotes, respawn effects and many other items now have a preview that shows how they look in game.\n- Every item in the [Item Catalog](/items) says **How to get it**, with links to the shop, chests, events and more. If you can't get it any more, it says where it came from.\n\n![Unusual Team Captain on a Soldier in a large 3D preview](pic:1)",
+    "date": "2026-12-25T11:38:00Z",
+    "id": "item-previews",
+    "link": "/items",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Unusual Team Captain on a Soldier in a large 3D preview",
+        "sha256": "c3fda98f3c9d78aae6503dfb8be5ba2108fc8055f1cdbe7121854c9db5b650ca",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/item-previews.png"
+      }
+    ],
+    "summary": "Open any hat, weapon or taunt large in 3D, and check on every item where it comes from.",
+    "title": "Inspect items in 3D and see how to get them",
+    "type": "new"
+  },
+  {
+    "body": "- **Mention Sounds:** hear a sound when someone mentions you, in game and on the site. Ten are free, and more are in the shop.\n- **Entrance Theme:** everyone hears it once when you join. **Join Location** adds a place to your join line.\n- **Music:** Spawn Music plays for you in spawn. Round Start Music and Round Music play around the round (not in MvM). Upgrade Station Music is for your ears only.\n- **Spray Sounds** and **Say Sounds** add noise to your sprays and chat.\n\nEquip them in your [loadout](/loadout) and turn sounds off in your [game settings](/settings/game).\n\n![Choosing a Mention Sound from the ten free ones](pic:1)\n\n![Game settings with switches and volume for sounds](pic:2)",
+    "date": "2026-12-25T13:01:00Z",
+    "id": "item-sounds",
+    "link": "/loadout",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Choosing a Mention Sound from the ten free ones",
+        "sha256": "1842f4776ec67b3c23e3b170da1537c0c37c1dd38a028a864b6db1a6977874e0",
+        "url": "https://gist.githubusercontent.com/jiaweing/20d07c61b2b19b9ff1e3a0f9e12f296d/raw/2013-slot-desktop.png"
+      },
+      {
+        "alt": "Game settings with switches and volume for sounds",
+        "sha256": "c4b7c5a4baed51454bb5de132d4ecffe83e111485e804427797dbbe0446faed1",
+        "url": "https://gist.githubusercontent.com/jiaweing/20d07c61b2b19b9ff1e3a0f9e12f296d/raw/2013-settings-desktop.png"
+      }
+    ],
+    "summary": "Choose the sound you hear when someone mentions you, and get items that play music when you join or spawn.",
+    "title": "Pick your sounds: mentions, entrances and more",
+    "type": "new"
+  },
+  {
+    "body": "**In game:** the [Shop](/shop) sells new dance taunts, such as Floss, Moonwalk, Charleston and Air Guitar. Every class has at least two.\n\nEach class has eight taunt slots in your [loadout](/loadout), for TF2 taunts and Titan ones. Type `!taunt` to open them, or `!taunt 3` to play the third.\n\n**On the site:** stances, taunt loops and animated avatars are now one kind of item, called Poses. Still poses hold one position, and Moving poses play over and over.\n\n![Moving poses in the shop](pic:1)",
+    "date": "2026-12-25T16:56:00Z",
+    "id": "taunts-and-poses",
+    "link": "/loadout",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Moving poses in the shop",
+        "sha256": "0a23b16f50c629c2e5a369d8dc7e20da1e3e25e31de0d0e918904f60a6ab5adf",
+        "url": "https://gist.githubusercontent.com/jiaweing/fdb1150f624280cb3cb0a969786c384b/raw/shop-moving-1440-dark.png"
+      }
+    ],
+    "summary": "Buy new dance taunts, fill eight taunt slots for each class, and choose a still or moving pose for your figure on the site.",
+    "title": "New dances, eight taunt slots and Poses",
+    "type": "new"
+  },
+  {
+    "body": "The [Outpost](/outpost) now has its own entry in the menu.\n\n- Set a quantity on any item you want, such as keys or metal, and ask for a certain Unusual effect.\n- Trades show a price under each item and a total for each side. TF2 prices come from backpack.tf. Some items have no price.\n- Keep up to 30 trades open, or 60 with Titan+, and bump them every 30 minutes.\n- A trade whose items are gone closes by itself.\n- Profiles have a Trades tab, which you can hide in your privacy settings.\n\n![Trade form with items to give and to get](pic:1)\n\n![A trade card with a price under each item and a total for each side](pic:2)",
+    "date": "2026-12-26T00:51:00Z",
+    "id": "outpost",
+    "link": "/outpost",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Trade form with items to give and to get",
+        "sha256": "4f7939912390e0c0c347556c546451a22ec62aceb3b244b0cfa026be28f3e1d4",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/outpost.png"
+      },
+      {
+        "alt": "A trade card with a price under each item and a total for each side",
+        "sha256": "de467cfa40eebb6d5700dd550fd7a2661fed7e6d95b5cf672a9ffdd020d8e1ce",
+        "url": "https://gist.githubusercontent.com/jiaweing/52c0536ec5b00214e0880fcb9b342277/raw/1375-desktop.png"
+      }
+    ],
+    "summary": "Trade Titan and TF2 items from one board, ask for exact amounts and Unusual effects, and see prices on every trade.",
+    "title": "The Outpost has its own place, with item prices",
+    "type": "update"
+  },
+  {
+    "body": "Your [Loadout](/loadout) now covers real TF2 gear. For all nine classes, pick your primary, secondary, melee, three cosmetics and taunts. Every TF2 item is free to pick, with quality, Unusual effect, paint, Halloween spells and killstreaks. Changes are worn from your next spawn.\n\n- **Presets:** make as many as you like, name them, tie one to a class, and switch in game with `!preset`.\n- **Random:** set a slot to Random to get something new each life, from everything or from your own picks.\n- **Shuffle:** shuffle a whole preset and lock the slots you want to keep.\n- **Share:** save a loadout under a name, send its link, or browse what others made.\n\n![The Loadout page with a Soldier preview, weapon and hat slots and taunt slots](pic:1)\n\n![Loadout slots set to Random next to the Soldier preview](pic:2)\n\n![A row of named loadout presets with a Shuffle button and a class picker](pic:3)",
+    "date": "2026-12-26T15:59:00Z",
+    "id": "tf2-loadouts",
+    "link": "/loadout",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "The Loadout page with a Soldier preview, weapon and hat slots and taunt slots",
+        "sha256": "3caf33fc0cc05f8d8018aaa84db4c3de184eee31b63eb9f88182b8662ccab02f",
+        "url": "https://gist.githubusercontent.com/jiaweing/7ac345e1e520bc81193cd4e5222d664b/raw/live-signed-out-1440.png"
+      },
+      {
+        "alt": "Loadout slots set to Random next to the Soldier preview",
+        "sha256": "b90a81c0267691b50d5205d1c2629edf3fa6b38e6e6a775cb7d152a5bf49085e",
+        "url": "https://gist.githubusercontent.com/jiaweing/ffc4fd74e1fe76f73fbd3ff3165f4579/raw/random-1440-dark-tiles.png"
+      },
+      {
+        "alt": "A row of named loadout presets with a Shuffle button and a class picker",
+        "sha256": "8e8948752222bf0bc9faa5df1c5e295855f2fc0e994e10dbfe6aa8b50c2fd8fa",
+        "url": "https://gist.githubusercontent.com/jiaweing/ce16f09c1f241e51c7c54ea915c01028/raw/desktop-list.png"
+      }
+    ],
+    "summary": "Pick weapons, hats and taunts for all nine classes, save as many presets as you like, and use them on Titan servers.",
+    "title": "Build your TF2 loadout on the site and wear it in game",
+    "type": "new"
+  },
+  {
+    "body": "A profile theme changes your whole profile at once: background, colours, banner, effects, frame, nameplate and name style. You can try one on before you buy.\n\n- Each theme is a bundle of six pieces. Wear the set, or mix pieces from different themes. Pieces you already own come off the bundle price.\n- Animated themes turn your profile into a moving scene. They stay still if you use low performance mode or reduced motion, and on phones only the banner moves.\n- With [Titan+](/plus) you can build your own in the [theme designer](/theme), keep up to five designs, and wear one on your profile, the whole site or both.\n\nFind them in the [Shop](/shop).\n\n![The Saturnrise bundle with a preview and its six pieces](pic:1)\n\n![The Lantern Creek Camp bundle shown on a profile and a player card](pic:2)",
+    "date": "2026-12-26T17:54:00Z",
+    "id": "profile-themes",
+    "link": "/shop",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Saturnrise bundle with a preview and its six pieces",
+        "sha256": "a4c235c99072bd8ecfabe597015724fac55567e07e36993c46d7273bfa466dd3",
+        "url": "https://gist.githubusercontent.com/jiaweing/742b5c15a1d8f773df828fa39f44798e/raw/bundle-1440-dark.png"
+      },
+      {
+        "alt": "The Lantern Creek Camp bundle shown on a profile and a player card",
+        "sha256": "90c5a651df1d96c9473cd27e227479e2e75e8b1a5982a58a3317996df7287cbb",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/profile-themes-blurred.png"
+      }
+    ],
+    "summary": "One theme restyles your whole profile. Some are moving scenes, and Titan+ members can design their own.",
+    "title": "Profile themes, including animated ones",
+    "type": "new"
+  },
+  {
+    "body": "Playing on Titan servers can now turn up a weapon with stats rolled just for that copy. You get a chance every 10 minutes of active play, up to five finds a day. Time spent AFK doesn't count. Plain chests can hold one too.\n\n- Most are Base quality, with a mix of good and bad stats. **Mythic** ones are much better. **Exotic** ones are the rarest and carry one special effect.\n- The name follows the stats.\n- Holding a Mythic or Exotic turns your class into a robot. Exotic ones also change your health, size and look.\n\nYou can use them in your [loadout](/loadout), trade them or sell them.\n\n![An Exotic sniper rifle card showing a giant robot Sniper in 3D and its stats](pic:1)\n\n![An Exotic Pain Train with its random stats and robot bonuses](pic:2)",
+    "date": "2026-12-27T03:12:00Z",
+    "id": "mythic-exotic-weapons",
+    "link": "/items",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "An Exotic sniper rifle card showing a giant robot Sniper in 3D and its stats",
+        "sha256": "b1874902a0dc3b7bb0aead839c244cd2b744eb5a9500c5a39b396225e601bff0",
+        "url": "https://gist.githubusercontent.com/jiaweing/38b129c21dec052b20c825d7df9802fc/raw/giant-1440-dark.png"
+      },
+      {
+        "alt": "An Exotic Pain Train with its random stats and robot bonuses",
+        "sha256": "b21a7eeec76765c3918462ddbf7cd1758a68e2ff6ba03b53972234771e00e635",
+        "url": "https://gist.githubusercontent.com/jiaweing/ee41b3fa7f5c8a5eb33e42c3d0a6edb5/raw/b4465b582d24bc8eced4d2a5538efb20f0dc4ddf/2929-popover-desktop.png"
+      }
+    ],
+    "summary": "Find weapons with their own random stats while you play. The rare Mythic and Exotic ones turn you into a Mann vs. Machine robot.",
+    "title": "Mythic and Exotic weapons with random stats",
+    "type": "new"
+  }
+]

@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { listHref, paramOf, searchQueryOf } from "./search-query";
+import { cutWords, listHref, paramOf, searchQueryOf } from "./search-query";
 
 describe("searchQueryOf", () => {
 	test("reads ?q= trimmed", () => {
@@ -21,6 +21,20 @@ describe("searchQueryOf", () => {
 
 	test("reads another key", () => {
 		expect(searchQueryOf({ find: "heavy", q: "x" }, "find")).toBe("heavy");
+	});
+});
+
+describe("cutWords", () => {
+	test("keeps short words and cuts long ones", () => {
+		expect(cutWords("medic", 64)).toBe("medic");
+		expect(cutWords("a".repeat(70), 64)).toBe("a".repeat(64));
+	});
+
+	test("never leaves half an emoji", () => {
+		const cut = cutWords(`${"a".repeat(63)}😀`, 64);
+		expect(cut).toBe("a".repeat(63));
+		expect(() => encodeURIComponent(cut)).not.toThrow();
+		expect(cutWords(`${"a".repeat(62)}😀b`, 64)).toBe(`${"a".repeat(62)}😀`);
 	});
 });
 

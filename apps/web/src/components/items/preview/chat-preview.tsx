@@ -6,6 +6,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { PaintedText } from "@/components/paint/paint-swatch";
+import { HeartText } from "@/components/social/heart-text";
 
 import { type ChatItem, type ChatRun, chatScene } from "./chat-lines";
 import { useViewerName } from "./viewer-name";
@@ -14,10 +15,12 @@ function Run({ run }: { run: ChatRun }) {
 	return run.gradient ? (
 		// The gradient is clipped to the letters: a shadow would cover it.
 		<PaintedText className="[text-shadow:none]" spec={run.gradient}>
-			{run.text}
+			<HeartText>{run.text}</HeartText>
 		</PaintedText>
 	) : (
-		<span style={{ color: run.color }}>{run.text}</span>
+		<span style={{ color: run.color }}>
+			<HeartText>{run.text}</HeartText>
+		</span>
 	);
 }
 

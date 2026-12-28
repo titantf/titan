@@ -166,6 +166,11 @@ export type CheckoutState = (typeof CHECKOUT_STATES)[number];
 
 /** GET /api/commerce/checkouts/:checkoutId (own checkouts only). */
 export const checkoutStatusSchema = z.object({
+	/**
+	 * A delivered gift card for a friend. `sent`: the friend got the code; else
+	 * it could not go to them any more and the buyer has it.
+	 */
+	friend: z.object({ name: z.string(), sent: z.boolean() }).optional(),
 	slug: z.enum([...CHECKOUT_SLUGS, "exchange"]),
 	state: z.enum(CHECKOUT_STATES),
 });

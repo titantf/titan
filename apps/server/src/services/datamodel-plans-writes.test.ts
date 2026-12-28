@@ -2,7 +2,12 @@
 // notification dedupe reads only the author's recent notifications, and
 // coupon codes are unique for new coupons (also against legacy rows).
 import { describe, expect, test } from "bun:test";
-import { CouponModel, ForumCommentModel, NotificationModel } from "@hype/db";
+import {
+	CouponModel,
+	ForumCommentModel,
+	ForumThreadModel,
+	NotificationModel,
+} from "@hype/db";
 
 import { profiledReads, readsOn } from "../testing/plan-checks";
 import { createCoupon } from "./commerce/coupons";
@@ -22,6 +27,12 @@ describe("forum comment-like notification dedupe", () => {
 			title: "old",
 			type: "forum.comment.reply",
 		}));
+		await ForumThreadModel.create({
+			_id: threadId,
+			authorId: author,
+			steamId: "76561198000000001",
+			title: "Thread",
+		});
 		const [comment] = await ForumCommentModel.create([
 			{
 				authorId: author,

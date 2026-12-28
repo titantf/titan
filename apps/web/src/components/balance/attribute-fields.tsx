@@ -15,6 +15,7 @@ import {
 	type BalanceAttribute,
 	type BalanceListId,
 } from "@hype/contracts/balance/lists";
+import { statLine } from "@hype/contracts/balance/stat-words";
 import {
 	ATTRIBUTES,
 	type AttributeInfo,
@@ -29,7 +30,6 @@ import { useId, useMemo, useState } from "react";
 import { SearchPicker } from "@/components/mvm/options/search-picker";
 import { StatLines } from "@/components/tf2/stat-lines";
 import { liveRow, takenOut } from "@/lib/balance/draft";
-import { statLine } from "@/lib/balance/stat-words";
 import { attributeStart } from "@/lib/mvm/attribute-names";
 
 const keyOf = (name: string) => name.trim().toLowerCase();

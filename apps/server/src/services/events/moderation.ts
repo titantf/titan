@@ -6,6 +6,7 @@ import { EventModel, mongoose, NotificationModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { debtPaidText } from "../tradebot/collect-debt";
 import {
 	type Actor,
 	canRemoveAsStaff,
@@ -17,7 +18,7 @@ import {
 	mustLoad,
 } from "./access";
 import { syncEventPack } from "./campaign-dates";
-import { refundEventFee } from "./fee";
+import { type FeeRefund, NO_REFUND, refundEventFee } from "./fee";
 import { dateInReview, datesOf, lastRemoved } from "./series-review";
 import type { ObjectIdT, Session } from "./types";
 
@@ -119,12 +120,12 @@ function assertWaiting(event: LoadedEvent): void {
 async function refundRejected(
 	root: LoadedEvent,
 	session: Session
-): Promise<number> {
+): Promise<FeeRefund> {
 	const left = await EventModel.exists({
 		...datesOf(root._id),
 		deleted: false,
 	}).session(session);
-	return left ? 0 : await refundEventFee(root, session);
+	return left ? NO_REFUND : await refundEventFee(root, session);
 }
 
 /** The host's notice and the staff log row of a removal by staff. */
@@ -136,21 +137,21 @@ async function reportStaffRemoval(
 		modifiedCount,
 		refunded,
 		waited,
-	}: { modifiedCount: number; refunded: number; waited: boolean },
+	}: { modifiedCount: number; refunded: FeeRefund; waited: boolean },
 	session: Session
 ) {
-	const gems = `${refunded} ${refunded === 1 ? "gem" : "gems"}`;
+	const gems = `${refunded.gems} ${refunded.gems === 1 ? "gem" : "gems"}`;
 	await notify(
 		event.hostId,
 		"event.rejected",
 		"Event Rejected",
-		`Event "${event.title}" has been reviewed and rejected by a moderator. (Reason: ${why})${refunded > 0 ? ` You got your ${gems} back.` : ""}`,
+		`Event "${event.title}" has been reviewed and rejected by a moderator. (Reason: ${why})${refunded.gems > 0 ? ` You got your ${gems} back.${debtPaidText(refunded.debtPaid)}` : ""}`,
 		event._id,
 		session
 	);
 	await logStaffAction(
 		staffActor(actor),
-		`${waited ? "rejected" : "removed"} ${label(event)} (${waited ? "pending" : "public"} -> removed${dates(modifiedCount)}${refunded > 0 ? `; ${gems} refunded` : ""}) reason: ${why}`,
+		`${waited ? "rejected" : "removed"} ${label(event)} (${waited ? "pending" : "public"} -> removed${dates(modifiedCount)}${refunded.gems > 0 ? `; ${gems} refunded` : ""}) reason: ${why}`,
 		{ session }
 	);
 }
@@ -238,7 +239,7 @@ export async function deleteEvent(
 				why,
 				{
 					modifiedCount: res.modifiedCount,
-					refunded: waited ? await refundRejected(root, session) : 0,
+					refunded: waited ? await refundRejected(root, session) : NO_REFUND,
 					waited: waited !== null,
 				},
 				session

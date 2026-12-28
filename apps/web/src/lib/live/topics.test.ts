@@ -128,6 +128,7 @@ const OWN_KEYS = new Set([
 	"components/market/live-trade/live-trade-start.tsx",
 	"components/market/market-browser.tsx",
 	"components/pets/stadiums/stadiums-api.ts",
+	"components/progression/dailies.tsx",
 	"components/secret-santa/use-santa.ts",
 	"components/security/two-step/use-two-step.ts",
 	"components/servers/challenge-now/use-challenge.ts",

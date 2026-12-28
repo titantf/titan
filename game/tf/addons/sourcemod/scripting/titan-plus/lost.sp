@@ -2,9 +2,10 @@
 // 171–172). The unusual hat effects are free for everyone, the taunt effects
 // and the special point need Titan+ (#1817, lost_pure.sp): checked when one is
 // picked and again at every spawn. A saved choice is never cleared: without
-// Titan+ it only does not show. Seven points: six particle systems parented to attachments (left
-// / right foot, left / right hand, back, head: #253) and a "special" unusual effect
-// applied with the `attach particle effect` attribute (changes on respawn).
+// Titan+ it only does not show. Seven points, each one particle system parented to the player: six on
+// attachments (left / right foot, left / right hand, back, head: #253) and a "special" unusual effect at
+// the feet. The special one was the `attach particle effect` attribute on the player: TF2 then drew it once
+// for every hat and shown weapon of the player, for everybody, also with `!effects` (#4622).
 // Values are a particle name / effect index, "Random" (a new pick on every
 // spawn) or "" (off). The menu writes one point (or "Apply To All": the six
 // particle points) with `plus.set`, `Copy` emits `plus.lostTrails.copy` for
@@ -12,7 +13,10 @@
 // in the menu picks one effect now and saves that effect, not "Random".
 //
 // The trails stay until death, team change, disconnect or while the player is
-// hidden (titan/hidden.inc; back after); each particle point is one entity, checked against the limit.
+// hidden (titan/hidden.inc; back after); each point is one entity, checked against the limit.
+//
+// One player shows at most titan_effects_player_max Unusual effects: their Unusual hats and weapon, then the
+// lost trails that still fit. The last points are left out first, and the player is told (#4622, lost_room.sp).
 //
 // The particle list (lost_data.sp, generated from the game's item schema by
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
@@ -20,13 +24,17 @@
 
 stock const char g_sLostAttachments[LOST_POINTS - 1][] = { "foot_L", "foot_R", "weapon_bone_L", "weapon_bone", "flag", "head" };
 
+#define LOST_TRIM_WAIT 2.0   // seconds after which the hats of a TF2 loadout are on too (titan-tf2loadout)
+
 ConVar g_cvLostMax;
+ConVar g_cvLostPlayerMax;
 StringMap g_LostIndex;                  // particle -> its place in g_sLostParticles
 bool g_bLostPlus[MAXPLAYERS + 1];       // Titan+ status the trails were last shown with
-bool g_bLostSpecial[MAXPLAYERS + 1];    // the special attribute on the player is ours
-bool g_bLostTold[MAXPLAYERS + 1];       // was told that the limit left points out
+bool g_bLostTold[MAXPLAYERS + 1];       // was told that titan_lost_points_max left points out
+bool g_bLostRoomTold[MAXPLAYERS + 1];   // was told that titan_effects_player_max left points out
+int g_iLostFull;                        // players told so this map
 int g_iLostPeak[2];                     // most particles at once this map, and their wearers
-int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS - 1];
+int g_iLostEntity[MAXPLAYERS + 1][LOST_POINTS];
 int g_iLostMenuPoint[MAXPLAYERS + 1];   // 0..6 = point, LOST_ALL = Apply To All
 int g_iLostMenuFirst[MAXPLAYERS + 1];   // row the list of points was at, for Back
 int g_iLostMenuGroup[MAXPLAYERS + 1];   // LOST_GROUP_HATS / LOST_GROUP_TAUNTS
@@ -41,7 +49,7 @@ void Lost_Init()
 {
 	for (int client = 0; client <= MaxClients; client++)
 	{
-		for (int i = 0; i < LOST_POINTS - 1; i++)
+		for (int i = 0; i < LOST_POINTS; i++)
 		{
 			g_iLostEntity[client][i] = INVALID_ENT_REFERENCE;
 		}
@@ -56,15 +64,32 @@ void Lost_Init()
 	RegConsoleCmd("sm_losttrail", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
 	RegConsoleCmd("sm_losttrails", Command_LostTrails, "Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]");
 	g_cvLostMax = CreateConVar("titan_lost_points_max", "100", "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their six points, at least one (0 = no limit)", _, true, 0.0);
+	g_cvLostPlayerMax = CreateConVar("titan_effects_player_max", "8", "Unusual effects that one player can show at once: their Unusual hats and weapon, then as many of their lost trail points as still fit (0 = no limit)", _, true, 0.0);
 	CreateTimer(60.0, Timer_LostStatus, _, TIMER_REPEAT);
+	HookEvent("teamplay_round_win", Event_LostRoundWin);
+}
+
+/** Lost trails go before the game removes them for the next round and leaves their sparks (#4448). */
+public void Event_LostRoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+	CreateTimer(Titan_EffectsRoundEnd(), Timer_LostRoundEnd, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_LostRoundEnd(Handle timer)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Lost_Remove(client);
+	}
+	return Plugin_Stop;
 }
 
 /** A new connection: nothing is known or shown yet. */
 void Lost_Reset(int client)
 {
 	g_bLostPlus[client] = false;
-	g_bLostSpecial[client] = false;
 	g_bLostTold[client] = false;
+	g_bLostRoomTold[client] = false;
 	g_iLostMenuFirst[client] = 0;
 	LostSearch_Reset(client);
 }
@@ -136,7 +161,7 @@ void Lost_CheckStatus(int client, bool first)
 	}
 }
 
-/** Titan+ can end between two loads of the account; also notes the most particles at once, for the log. */
+/** Titan+ can end between two loads of the account, and items can come; also notes the most particles at once, for the log. */
 public Action Timer_LostStatus(Handle timer)
 {
 	int particles = 0, wearers = 0;
@@ -147,11 +172,7 @@ public Action Timer_LostStatus(Handle timer)
 			continue;
 		}
 		Lost_CheckStatus(client, false);
-		int own = 0;
-		for (int i = 0; i < LOST_PARTICLE_POINTS; i++)
-		{
-			own += EntRefToEntIndex(g_iLostEntity[client][i]) > MaxClients ? 1 : 0;
-		}
+		int own = Lost_Trim(client);
 		particles += own;
 		wearers += own > 0 ? 1 : 0;
 	}
@@ -165,8 +186,8 @@ public Action Timer_LostStatus(Handle timer)
 
 void Lost_LogStart()
 {
-	LogMessage("lost trails: %d hat effects free for everyone, %d taunt effects and %d special effects need Titan+, titan_lost_points_max %d",
-		LOST_TAUNT_FROM, sizeof(g_sLostParticles) - LOST_TAUNT_FROM, sizeof(g_sLostSpecial), g_cvLostMax.IntValue);
+	LogMessage("lost trails: %d hat effects free for everyone, %d taunt effects and %d special effects need Titan+, titan_lost_points_max %d, at most %d Unusual effects on one player",
+		LOST_TAUNT_FROM, sizeof(g_sLostParticles) - LOST_TAUNT_FROM, sizeof(g_sLostSpecial), g_cvLostMax.IntValue, g_cvLostPlayerMax.IntValue);
 }
 
 void Lost_LogMap()
@@ -175,6 +196,11 @@ void Lost_LogMap()
 	{
 		LogMessage("lost trails: at most %d particles on %d players at once this map", g_iLostPeak[0], g_iLostPeak[1]);
 	}
+	if (g_iLostFull > 0)
+	{
+		LogMessage("lost trails: titan_effects_player_max left out points of %d players this map", g_iLostFull);
+	}
+	g_iLostFull = 0;
 	g_iLostPeak[0] = 0;
 	g_iLostPeak[1] = 0;
 }
@@ -267,14 +293,17 @@ void Lost_Spawn(int client)
 	{
 		return;
 	}
-	int share = plus ? LOST_PARTICLE_POINTS : Lost_PointShare(g_cvLostMax.IntValue, Lost_FreeWearers());
+	int share = plus ? LOST_POINTS : Lost_PointShare(g_cvLostMax.IntValue, Lost_FreeWearers());
+	int items = Lost_UnusualItems(client);
+	int room = Lost_PlayerRoom(g_cvLostPlayerMax.IntValue, items);
 	int shown = 0;
 	char particle[LOST_VALUE_MAX];
-	for (int i = 0; i < LOST_POINTS - 1; i++)
+	for (int i = 0; i < LOST_POINTS; i++)
 	{
+		bool special = i == LOST_POINTS - 1;
 		g_bLostOver[client][i] = false;
 		// A custom player model (skin) may lack the attachment: SetParentAttachment would fail.
-		if (g_sLost[client][i][0] == '\0' || LookupEntityAttachment(client, g_sLostAttachments[i]) == 0)
+		if (g_sLost[client][i][0] == '\0' || (!special && LookupEntityAttachment(client, g_sLostAttachments[i]) == 0))
 		{
 			continue;
 		}
@@ -282,47 +311,88 @@ void Lost_Spawn(int client)
 		{
 			continue;
 		}
-		if (shown >= share)
+		if (shown >= share || shown >= room)
 		{
 			g_bLostOver[client][i] = true;
-			Lost_TellShare(client, share);
+			if (shown >= room)
+			{
+				Lost_TellRoom(client, items, room);
+			}
+			else
+			{
+				Lost_TellShare(client, share);
+			}
 			continue;
 		}
-		if (StrEqual(g_sLost[client][i], "Random"))
+		strcopy(particle, sizeof(particle), g_sLost[client][i]);
+		if (StrEqual(particle, "Random"))
 		{
-			strcopy(particle, sizeof(particle), g_sLostParticles[Lost_Roll(client)]);
+			if (special)
+			{
+				strcopy(particle, sizeof(particle), g_sLostSpecial[GetRandomInt(0, sizeof(g_sLostSpecial) - 1)]);
+			}
+			else
+			{
+				strcopy(particle, sizeof(particle), g_sLostParticles[Lost_Roll(client)]);
+			}
 			strcopy(g_sLostPicked[client][i], LOST_VALUE_MAX, particle);
 		}
-		else
+		if (special)
 		{
-			strcopy(particle, sizeof(particle), g_sLost[client][i]);
+			char value[LOST_VALUE_MAX];
+			strcopy(value, sizeof(value), particle);
+			Lost_SpecialParticle(value, GetClientTeam(client), particle, sizeof(particle));
 		}
-		int entity = Lost_Create(client, particle);
-		if (entity == -1)
+		if (Lost_Attach(client, i, particle))
 		{
-			continue;
+			shown++;
 		}
-		SetVariantString(g_sLostAttachments[i]);
-		AcceptEntityInput(entity, "SetParentAttachment", entity, entity, 0);
-		g_iLostEntity[client][i] = EntIndexToEntRef(entity);
-		Effects_SetFlags(entity);
-		SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
-		shown++;
 	}
-	char special[LOST_VALUE_MAX];
-	strcopy(special, sizeof(special), g_sLost[client][LOST_POINTS - 1]);
-	if (special[0] != '\0' && g_bAttrib && Lost_MayWear(client, LOST_POINTS - 1, special))
+	if (shown > 0)
 	{
-		if (StrEqual(special, "Random"))
+		CreateTimer(LOST_TRIM_WAIT, Timer_LostTrim, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+/** `particle` at point `point` of `client`; false when there is no room for it. */
+static bool Lost_Attach(int client, int point, const char[] particle)
+{
+	int entity = particle[0] == '\0' ? -1 : Lost_Create(client, particle);
+	if (entity == -1)
+	{
+		return false;
+	}
+	if (point < LOST_POINTS - 1) // the special one stays at the feet
+	{
+		SetVariantString(g_sLostAttachments[point]);
+		AcceptEntityInput(entity, "SetParentAttachment", entity, entity, 0);
+	}
+	g_iLostEntity[client][point] = EntIndexToEntRef(entity);
+	Effects_SetFlags(entity);
+	SDKHook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
+	return true;
+}
+
+/** Every lost trail that shows ends, with its sparks, and the same one starts in its place. */
+void Lost_Renew()
+{
+	char particle[LOST_VALUE_MAX];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		for (int i = 0; i < LOST_POINTS; i++)
 		{
-			strcopy(special, sizeof(special), g_sLostSpecial[GetRandomInt(0, sizeof(g_sLostSpecial) - 1)]);
-		}
-		Address attrib = TF2Attrib_GetByName(client, "attach particle effect");
-		if (attrib == Address_Null || TF2Attrib_GetValue(attrib) < 1.0)
-		{
-			TF2Attrib_SetByName(client, "attach particle effect", StringToFloat(special));
-			g_bLostSpecial[client] = true;
-			strcopy(g_sLostPicked[client][LOST_POINTS - 1], LOST_VALUE_MAX, special);
+			int old = EntRefToEntIndex(g_iLostEntity[client][i]);
+			if (old <= MaxClients || !IsClientInGame(client))
+			{
+				continue;
+			}
+			GetEntPropString(old, Prop_Data, "m_iszEffectName", particle, sizeof(particle)); // not a new "Random" one
+			if (!Lost_Attach(client, i, particle))
+			{
+				return; // few entities are left: the old ones stay
+			}
+			SDKUnhook(old, SDKHook_SetTransmit, Hook_EffectTransmit);
+			Titan_EndEffect(old);
 		}
 	}
 }
@@ -368,19 +438,20 @@ void Lost_Remove(int client)
 	{
 		return;
 	}
-	for (int i = 0; i < LOST_POINTS - 1; i++)
+	for (int i = 0; i < LOST_POINTS; i++)
 	{
-		int entity = EntRefToEntIndex(g_iLostEntity[client][i]);
-		if (entity > MaxClients && IsValidEntity(entity))
-		{
-			SDKUnhook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
-			RemoveEntity(entity);
-		}
-		g_iLostEntity[client][i] = INVALID_ENT_REFERENCE;
+		Lost_End(client, i);
 	}
-	if (g_bLostSpecial[client] && g_bAttrib && IsClientInGame(client))
+}
+
+/** What shows at `point` ends, with its sparks. */
+void Lost_End(int client, int point)
+{
+	int entity = EntRefToEntIndex(g_iLostEntity[client][point]);
+	if (entity > MaxClients && IsValidEntity(entity))
 	{
-		TF2Attrib_RemoveByName(client, "attach particle effect");
+		SDKUnhook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
+		Titan_EndEffect(entity);
 	}
-	g_bLostSpecial[client] = false;
+	g_iLostEntity[client][point] = INVALID_ENT_REFERENCE;
 }

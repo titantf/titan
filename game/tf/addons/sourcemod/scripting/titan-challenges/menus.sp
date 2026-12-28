@@ -194,7 +194,8 @@ static void Menus_List(int client, int view)
 		bool listed = view == CHALLENGES_VIEW_PINNED ? slot.pinned : slot.local;
 		if (listed)
 		{
-			Challenges_FormatLine(client, slot, line, sizeof(line));
+			// All of this map are of the mission that runs.
+			Challenges_FormatLine(client, slot, line, sizeof(line), view == CHALLENGES_VIEW_PINNED);
 			menu.AddItem(slot.id, line);
 		}
 	}

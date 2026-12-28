@@ -11,6 +11,12 @@ import { BINGO_MAX_CARDS } from "./bingo-rules";
 
 export const buyBingoCardsSchema = z.strictObject({
 	cards: z.number().int().min(1).max(BINGO_MAX_CARDS),
+	/**
+	 * The cards the player was shown to have in this draw: they decide what the
+	 * order costs. With another number by now the answer is 409 `CARDS_CHANGED`
+	 * and nothing is taken.
+	 */
+	held: z.number().int().min(0).max(BINGO_MAX_CARDS).optional(),
 	/** The draw the player was shown: a later one is never bought by mistake. */
 	round: z.number().int().min(1),
 });

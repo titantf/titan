@@ -206,7 +206,7 @@ Mission // Spy - wave 5
 			Name "wave01bonk"
 			Where spawnbot
 			TotalCount 20
-			MaxActive 20
+			MaxActive 10
 			SpawnCount 10
 			WaitForAllDead "wave01a"
 			WaitBeforeStarting 0

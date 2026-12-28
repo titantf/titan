@@ -117,7 +117,7 @@ export function BingoBuy({
 						busy={buy.isPending}
 						className="h-10 px-4"
 						disabled={coins > balance}
-						onClick={() => buy.mutate({ cards, round: round.number })}
+						onClick={() => buy.mutate({ cards, held, round: round.number })}
 						size="lg"
 					>
 						{coins === 0 ? "Get my free card" : `Get ${what}`}

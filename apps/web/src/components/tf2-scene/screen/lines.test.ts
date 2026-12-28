@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { PLUS_HEART } from "@hype/contracts/role-marks";
 
 import {
 	chatNameRuns,
@@ -41,7 +42,7 @@ describe("chat line", () => {
 		expect(chatNameRuns(player)).toEqual([
 			{ color: "#B0C3D9", text: "Lvl 5 " },
 			{ color: "#FFFFFF", text: "| " },
-			{ color: "#EF4293", text: "❤" },
+			{ color: "#EF4293", text: PLUS_HEART },
 			{ color: "#FF8800", text: "Pyro Main " },
 			{ color: "#B8383B", text: "Ann" },
 		]);
@@ -67,7 +68,7 @@ describe("chat line", () => {
 	});
 	test("say line ends with a white divider and message", () => {
 		const runs = sayLineRuns({ ...player, prefix: -1 }, "gg");
-		expect(text(runs)).toBe("❤Pyro Main Ann : gg");
+		expect(text(runs)).toBe(`${PLUS_HEART}Pyro Main Ann : gg`);
 		expect(runs.at(-1)).toEqual({ color: "#FFFFFF", text: "gg" });
 	});
 	test("rainbow tag, name and message with Titan+ (#168), never the join message", () => {
@@ -80,7 +81,7 @@ describe("chat line", () => {
 			rainbowTag: true,
 		};
 		const runs = sayLineRuns(rainbow, "gg");
-		expect(text(runs)).toBe("❤Me Ann : gg");
+		expect(text(runs)).toBe(`${PLUS_HEART}Me Ann : gg`);
 		expect(runs.map((run) => run.color)).toEqual([
 			"#EF4293",
 			"#FF6B6B",
@@ -116,7 +117,7 @@ describe("chat line", () => {
 		const runs = joinMessageRuns(player, "Hide, {name} is here!");
 		expect(runs).toEqual([
 			{ color: "#FFFFFF", text: "Hide, " },
-			{ color: "#EF4293", text: "❤" },
+			{ color: "#EF4293", text: PLUS_HEART },
 			{ color: "#FF8800", text: "Pyro Main " },
 			{ color: "#FFFFFF", text: "Ann" },
 			{ color: "#FFFFFF", text: " is here!" },

@@ -182,12 +182,16 @@ export interface CouponEdit {
 	/** null = never expires; undefined = leave as it is. */
 	expiresAt?: Date | null;
 	reason: string;
+	/** The uses left that staff saw when they typed a new number. */
+	seenUsesRemaining?: number;
 	usesRemaining?: number;
 }
 
 /**
  * Change the uses left and/or the expiry of a code (root: this can make a
  * spent or expired code redeemable again). The log row holds before → after.
+ * Players redeem while the form is open: a new number typed on an old one is
+ * refused, else the uses taken since then are given out again.
  */
 export function editCoupon(
 	id: string,
@@ -210,6 +214,16 @@ export function editCoupon(
 					400,
 					"COUPON_UNLIMITED",
 					"This code has unlimited uses, so there is no number of uses left to change"
+				);
+			}
+			if (
+				edit.seenUsesRemaining !== undefined &&
+				edit.seenUsesRemaining !== before.usesRemaining
+			) {
+				throw new CommerceError(
+					409,
+					"COUPON_CHANGED",
+					`This code has ${before.usesRemaining} uses left now, not ${edit.seenUsesRemaining}. Nothing was saved. Open it again to check the number.`
 				);
 			}
 			$set.usesRemaining = edit.usesRemaining;

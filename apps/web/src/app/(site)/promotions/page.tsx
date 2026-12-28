@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 
 import { PromotionsView } from "@/components/commerce/promotions-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
+	...pageMetadata({
+		description: "Type in a promo code and get its reward on Titan.",
+		path: "/promotions",
+		title: "Promotions",
+	}),
 	...NOINDEX,
-	description: "Receive rewards from using a promo code.",
-	title: "Promotions",
 };
 
 export default function PromotionsPage() {

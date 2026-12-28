@@ -429,3 +429,13 @@ Step update 'a launcher update that waits' {
 		Add-Note "${start}: $($is | ConvertTo-Json -Compress) $took; kept: $(& $look); log: $(Get-Log 'update .*download')"
 	}
 }
+
+# A pack of thousands of pictures, which goes to Pictures and not into TF2: how
+# long the first install takes (#4516).
+Step pictures 'We Are Titan' {
+	$pack = 'weare-titan'
+	$ran = Install-Pack $pack
+	Add-Note "We Are Titan, first install: $(Show $ran), $(Get-Status $pack)"
+	if (-not $ran.ok) { throw 'it did not install' }
+	Add-Note "We Are Titan checks: $(Show (Test-Pack $pack))"
+}

@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 
+import { HeartText } from "../social/heart-text";
 import { runsStyle, themed } from "./tag-style";
 
 export { plainText } from "@hype/contracts/colour-codes";
@@ -55,7 +56,7 @@ export function ColouredRuns({
 						key={index}
 						style={color ? { color } : undefined}
 					>
-						{run.text}
+						<HeartText>{run.text}</HeartText>
 					</span>
 				);
 			})}
@@ -77,14 +78,14 @@ export function ColouredText({
 	text: string | null | undefined;
 }) {
 	if (!hasColourCodes(text)) {
-		return <>{plainText(text)}</>;
+		return <HeartText>{plainText(text)}</HeartText>;
 	}
 	const runs = colourRuns(text);
 	const lead = runs[0]?.color === "" ? runs[0] : null;
 	const coloured = lead ? runs.slice(1) : runs;
 	return (
 		<>
-			{lead?.text}
+			{lead ? <HeartText>{lead.text}</HeartText> : null}
 			{coloured.length > 0 ? (
 				<ColouredRuns className={className} runs={coloured} />
 			) : null}

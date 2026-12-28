@@ -181,6 +181,42 @@ describe("withdrawable gems", () => {
 	});
 });
 
+describe("a hirer who still owes gems", () => {
+	test("the unused time pays it first; the target is paid in full", async () => {
+		const deal = await openDeal({ now: NOW });
+		await LedgerEntryModel.create({
+			balanceAfter: 0,
+			currency: "gems",
+			delta: 0,
+			meta: { owed: 1000 },
+			reason: "exchange.card-refunded-owed",
+			userId: deal.hirer.userId,
+		});
+		const told: number[] = [];
+		await endJob(deal.hirer.userId, deal.job._id, {
+			gems: (steamId, gems) => {
+				if (steamId === deal.hirer.steamId) {
+					told.push(gems);
+				}
+			},
+			now: at(690),
+			worked: 690,
+		});
+		// 1,470 of the 1,800 held come back, 1,000 of them pay.
+		expect(await gemsOf(deal.hirer)).toBe(200 + 470);
+		expect(told).toEqual([200 + 470]);
+		expect(await gemsOf(deal.target)).toBe(297);
+		await expectBalanced(deal.job._id);
+		const notice = await NotificationModel.findOne({
+			recipientId: deal.hirer.userId,
+			type: "hire.ended",
+		}).lean();
+		expect(notice?.message).toEndWith(
+			"1,470 gems came back to you. 1,000 gems of that paid what you still owed for a payment that was taken back."
+		);
+	});
+});
+
 describe("ending early", () => {
 	for (const side of ["hirer", "target"] as const) {
 		test(`the ${side} ends it: worked minutes paid, the rest back`, async () => {

@@ -93,6 +93,7 @@ describe("editEventValues", () => {
 			endAt: saved.endAt,
 			repeatEnd: saved.repeatEnd,
 			startAt: saved.startAt,
+			timeZone: zone,
 		});
 	});
 

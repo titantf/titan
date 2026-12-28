@@ -13,8 +13,9 @@ use super::download::{self, Counters};
 use super::manifest::{join_safe, ManifestFile};
 use crate::error::{AppError, AppResult};
 
-/// Files below this size go on the small-file lane.
-pub const SMALL_FILE: u64 = 256 * 1024;
+/// Files below this size go on the small-file lane. We Are Titan's pictures are
+/// about 360 KB each: 4 at a time, their install was mostly waiting for answers.
+pub const SMALL_FILE: u64 = 1 << 20;
 /// Parallel requests on the small-file lane. It runs at the same time as the
 /// big files (which use the user's concurrency setting), so the speed no
 /// longer swings between a burst of big files and a crawl of tiny ones.
@@ -74,5 +75,13 @@ mod tests {
         let names = |v: Vec<&ManifestFile>| v.into_iter().map(|f| f.path.clone()).collect::<Vec<_>>();
         assert_eq!(names(small), ["a.vmt", "c.vtf"]);
         assert_eq!(names(large), ["b.mdl", "d.vpk"]);
+    }
+
+    #[test]
+    fn pictures_go_on_the_wide_lane() {
+        let files = vec![file("2021/2021-10-23 a.jpg", 360 * 1024), file("maps/a.bsp", 8 * 1024 * 1024)];
+        let (small, large) = split_by_size(&files);
+        assert_eq!((small.len(), large.len()), (1, 1));
+        assert_eq!(small[0].path, "2021/2021-10-23 a.jpg");
     }
 }

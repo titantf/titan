@@ -89,6 +89,8 @@ const eventSchema = new Schema(
 		serverIp: { default: "", type: String }, // ip (game server address ip:port)
 		startAt: { required: true, type: Date }, // start
 		tags: { default: [], type: [String] }, // tags (', ' separated string → array)
+		/** (new, #4508) IANA zone the start was picked in: a series repeats on its clock. */
+		timeZone: { type: String },
 		title: { required: true, trim: true, type: String }, // title
 		views: { default: 0, min: 0, type: Number }, // views
 	},

@@ -1,4 +1,5 @@
-// Part of ff2-bosses-test.sp (titantf/titan#3707): the weapons of a boss, and Epic Scout's second body.
+// Part of ff2-bosses-test.sp (titantf/titan#3707): the weapons of a boss, Epic Scout's second body, and
+// the Blitzkrieg's damage and rockets.
 //
 // With a normal weapon in hand he is hidden and wears his body as a tf_wearable, with his shield in hand he shows his own
 // model. FF2 leaves the wearable on him at each turn; titan-ff2-abilities takes it off (titantf/titan#4298).
@@ -119,4 +120,67 @@ int Bodies(int boss)
 		}
 	}
 	return count;
+}
+
+// The Blitzkrieg's config: "critmulti" "0.5", "damage" "1.4" when he loses a life, and a pattern for each launcher but one.
+#define BLITZ_BOSS "The Blitzkrieg"
+#define BLITZ_CRIT 0.5
+#define BLITZ_LIFE 1.4
+
+native void FF2R_DoBossSlot(int boss, int low, int high = -2147483647);
+native float TF2CustAttr_GetFloat(int entity, const char[] name, float normal = 0.0);
+
+enum struct Pattern
+{
+	int index;
+	char name[32];
+	float value;
+}
+
+float g_flHit; // the last damage to the lone player
+
+float Blitz_Hit(int boss, int player, int damagetype)
+{
+	g_flHit = 0.0;
+	SDKHooks_TakeDamage(player, boss, boss, 100.0, damagetype, -1, _, _, false);
+	SetEntityHealth(player, HEALTH);
+	return g_flHit;
+}
+
+void Blitz_Check(int boss, int player)
+{
+	Blitz_Pattern(boss);
+	float normal = Blitz_Hit(boss, player, DMG_BULLET);
+	float crit = Blitz_Hit(boss, player, DMG_BULLET | DMG_CRIT);
+	FF2R_DoBossSlot(boss, -1); // what he does when he loses a life
+	float life = Blitz_Hit(boss, player, DMG_BULLET);
+	float ratio = normal > 0.0 ? crit / normal : 0.0;
+	// TF2 makes a crit three times as strong, after or before this is measured.
+	Check(FloatAbs(ratio - BLITZ_CRIT) < 0.05 || FloatAbs(ratio - 3.0 * BLITZ_CRIT) < 0.05,
+		"%s: his crits do %.1f times the usual damage (%.0f, crit %.0f)", g_sName, BLITZ_CRIT, normal, crit);
+	Check(normal > 0.0 && FloatAbs(life / normal - BLITZ_LIFE) < 0.05, "%s: does %.1f times the damage after he loses a life (%.0f, then %.0f)",
+		g_sName, BLITZ_LIFE, normal, life);
+}
+
+void Blitz_Pattern(int boss)
+{
+	static const Pattern patterns[] = {
+		{ 127, "danmaku speedup", 1.5 }, { 237, "danmaku gravity", 1000.0 }, { 414, "danmaku clock", 360.0 },
+		{ 513, "danmaku ring", 360.0 }, { 730, "danmaku drunk", 10.0 }, { 1085, "danmaku split", 30.0 },
+		{ 1104, "danmaku deviation", 15.0 }
+	};
+	int weapon = GetPlayerWeaponSlot(boss, TFWeaponSlot_Primary);
+	int index = weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+	bool there = GetFeatureStatus(FeatureType_Native, "TF2CustAttr_GetFloat") == FeatureStatus_Available;
+	Check(there, "%s: FF2 has a place for his rocket patterns", g_sName);
+	for (int i = 0; i < sizeof(patterns); i++)
+	{
+		if (patterns[i].index == index)
+		{
+			float value = there ? TF2CustAttr_GetFloat(weapon, patterns[i].name, 0.0) : 0.0;
+			Check(value == patterns[i].value, "%s: launcher %d has \"%s\" %.1f (%.1f)", g_sName, index, patterns[i].name, patterns[i].value, value);
+			return;
+		}
+	}
+	LogMessage("BO look: %s: launcher %d has no pattern of its own", g_sName, index);
 }

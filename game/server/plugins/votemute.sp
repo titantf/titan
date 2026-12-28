@@ -154,7 +154,7 @@ bool CanStart(int client)
 	int delay = CheckVoteDelay();
 	if (delay > 0)
 	{
-		ReplyToCommand(client, "%sYou can start the next vote in %d seconds.", TITAN_TAG_PLAIN, delay);
+		ReplyToCommand(client, "%sYou can start the next vote in %d %s.", TITAN_TAG_PLAIN, delay, delay == 1 ? "second" : "seconds");
 		return false;
 	}
 	return true;

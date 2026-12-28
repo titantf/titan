@@ -112,7 +112,7 @@ const COLUMNS: Column<Placed>[] = [
 			r.topPlayer ? (
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={r.topPlayer.player} />
-					<span className="shrink-0 text-muted-foreground text-xs">
+					<span className="ms-auto shrink-0 text-muted-foreground text-xs">
 						<CurrencyAmount amount={r.topPlayer.score} currency="xp" />
 					</span>
 				</span>

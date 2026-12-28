@@ -128,7 +128,23 @@ void Unusual_Remove(int slot)
 	{
 		s_iSlotOf[effect] = 0;
 	}
-	RemoveEntity(effect);
+	Titan_EndEffect(effect);
+}
+
+/**
+ * `viewer` starts to hide effects: the ones on their screen end, as sparks that never fade would stay there (#4499).
+ * Unusual_Tick makes them again for the others; nothing makes the one of a gravestone again, so that one stays.
+ */
+void Unusual_HideFrom(int viewer)
+{
+	for (int slot = 1; slot < UNUSUAL_SLOTS; slot++)
+	{
+		if (s_bSeen[slot][viewer] && (slot < UNUSUAL_STONES || slot >= UNUSUAL_SPRITES))
+		{
+			Unusual_Remove(slot);
+		}
+		s_bSeen[slot][viewer] = false;
+	}
 }
 
 /** The effect `system` in `slot`, `height` above `parent` and parented to it. */
@@ -339,6 +355,10 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 		if (g_bOverheadShown[owner])
 		{
 			Unusual_Follow(owner);
+		}
+		else
+		{
+			Unusual_Remove(owner);
 		}
 		if (sprites && (viewer[owner] || Titan_DisguiseOn(owner)))
 		{

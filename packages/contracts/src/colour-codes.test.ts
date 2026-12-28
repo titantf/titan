@@ -8,6 +8,7 @@ import {
 	plainPlayerName,
 	plainText,
 	shownName,
+	stripNameTags,
 } from "./colour-codes";
 import { tagFromItem } from "./name-tags";
 
@@ -120,6 +121,13 @@ describe("colour codes", () => {
 		expect(plainPlayerName(null)).toBe("");
 		expect(plainPlayerName("<3 Medic #1 <#abc>")).toBe("<3 Medic #1 <#abc>");
 		expect(plainPlayerName("Don''t")).toBe("Don''t");
+	});
+
+	test("a staff log line loses the tags and keeps its numbers", () => {
+		expect(stripNameTags("banned <#ef8141>Poot Man, report #123456")).toBe(
+			"banned Poot Man, report #123456"
+		);
+		expect(stripNameTags(null)).toBe("");
 	});
 });
 

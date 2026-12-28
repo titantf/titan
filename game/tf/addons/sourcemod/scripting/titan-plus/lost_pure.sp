@@ -4,7 +4,7 @@
 // @hype/game-contract lost-trail-options.ts).
 // No game calls here, so tests/test-titan-plus.sp can include it.
 
-#define LOST_PARTICLE_POINTS 6 // the points that are one entity each; the seventh, "special", is an attribute
+#define LOST_PARTICLE_POINTS 6 // the points on the body; the seventh, "special", is at the feet
 
 /**
  * True when `value` needs Titan+. `special`: it is for the special point. `index` is its place in the particle
@@ -46,4 +46,18 @@ int Lost_PointShare(int limit, int wearers)
 		return 1;
 	}
 	return share > LOST_PARTICLE_POINTS ? LOST_PARTICLE_POINTS : share;
+}
+
+/**
+ * Lost trail points one player may show when `limit` Unusual effects fit on a player and their own Unusual
+ * items take `items` of them (#4622): none when the items fill it. A `limit` of 0 is no limit.
+ */
+int Lost_PlayerRoom(int limit, int items)
+{
+	int all = LOST_PARTICLE_POINTS + 1;
+	if (limit <= 0 || limit - items >= all)
+	{
+		return all;
+	}
+	return limit > items ? limit - items : 0;
 }

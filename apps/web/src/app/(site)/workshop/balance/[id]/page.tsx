@@ -6,6 +6,7 @@ import {
 	isTextList,
 	listItem,
 } from "@hype/contracts/balance/lists";
+import { changeLine } from "@hype/contracts/balance/stat-words";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTES_MIN,
@@ -37,7 +38,6 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PageThread } from "@/components/social/page-thread";
 import { apiGetOrNull } from "@/lib/api";
-import { changeLine } from "@/lib/balance/stat-words";
 import { describe, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 

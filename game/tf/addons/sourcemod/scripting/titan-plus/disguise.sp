@@ -4,8 +4,7 @@
 // include/titan/disguise.inc.
 //
 // - A "Random" point copies the effect that player has right now.
-// - The special point is an attribute that the game draws for everyone, so its
-//   copy is a particle at the Spy's feet: that is where the game has it.
+// - The copy of the special point stands at the Spy's feet, like the real one.
 // - Enemies see the model of the disguise class, and the attachment points have
 //   another number on each class: the copies take the number of that class.
 
@@ -89,35 +88,7 @@ static void Disguise_Particle(int target, int point, int team, char[] particle, 
 	{
 		char special[LOST_VALUE_MAX];
 		strcopy(special, sizeof(special), particle);
-		Disguise_Special(special, team, particle, maxlen);
-	}
-}
-
-/** The special point holds an effect number: its particle has the same name in lost_data.sp. */
-static void Disguise_Special(const char[] value, int team, char[] particle, int maxlen)
-{
-	particle[0] = '\0';
-	char name[LOST_VALUE_MAX];
-	for (int i = 0; i < sizeof(g_sLostSpecial); i++)
-	{
-		if (StrEqual(value, g_sLostSpecial[i]))
-		{
-			strcopy(name, sizeof(name), g_sLostSpecialNames[i]);
-			break;
-		}
-	}
-	if (name[0] == '\0')
-	{
-		return;
-	}
-	ReplaceString(name, sizeof(name), "(Team Colored)", team == view_as<int>(TFTeam_Blue) ? "(BLU)" : "(RED)");
-	for (int i = 0; i < sizeof(g_sLostNames); i++)
-	{
-		if (StrEqual(name, g_sLostNames[i]))
-		{
-			strcopy(particle, maxlen, g_sLostParticles[i]);
-			return;
-		}
+		Lost_SpecialParticle(special, team, particle, maxlen);
 	}
 }
 
@@ -266,8 +237,20 @@ static void Disguise_RemoveTrail(int spy)
 
 static void Disguise_RemoveLost(int spy, int point)
 {
-	Disguise_Kill(s_iLostCopy[spy][point]);
+	Titan_EndEffect(EntRefToEntIndex(s_iLostCopy[spy][point]));
 	s_iLostCopy[spy][point] = INVALID_ENT_REFERENCE;
+}
+
+/** Like Lost_Renew: every lost trail copy ends with its sparks, and Timer_Disguise draws it again. */
+void Disguise_RenewLost()
+{
+	for (int spy = 1; spy <= MaxClients; spy++)
+	{
+		for (int i = 0; i < LOST_POINTS; i++)
+		{
+			Disguise_RemoveLost(spy, i);
+		}
+	}
 }
 
 static void Disguise_Kill(int ref)

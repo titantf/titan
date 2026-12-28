@@ -176,6 +176,12 @@ public Action Admin_Respawn(int client, int args)
 
 #define JUMP_TELEPORT_PLUGIN "disabled/jump/jse_teleport.smx" // map-cfg/jump/jump_.cfg
 
+static bool AdminCommands_JumpTeleportRuns()
+{
+	Handle plugin = FindPluginByFile(JUMP_TELEPORT_PLUGIN);
+	return plugin != null && GetPluginStatus(plugin) == Plugin_Running;
+}
+
 /**
  * Jump maps: `!goto` is for everybody there, jse_teleport takes a player to a jump they reached.
  * Both commands would run, so SourceMod told players that it is for admins and staff got two
@@ -240,6 +246,11 @@ public bool AdminCommands_TraceWorld(int entity, int contentsMask)
 
 public Action Admin_Bring(int client, int args)
 {
+	// Jump maps: jse_teleport has `!bring` too and opens its player menu when no name is given.
+	if (args == 0 && Admin_IsHuman(client) && AdminCommands_JumpTeleportRuns())
+	{
+		return Plugin_Handled;
+	}
 	if (args != 1 || !Admin_IsHuman(client))
 	{
 		ReplyToCommand(client, "%sUsage: !bring <userid|name>", TITAN_TAG_PLAIN);

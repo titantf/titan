@@ -31,7 +31,8 @@ native void SF2_SpawnBoss(int bossIndex, const float position[3]);
 #define HEALTH 20000000 // some bosses do 99999 damage, times three
 #define SPEED 3.0 // of the game's clock, while the bosses play
 
-ArrayList g_Names; // of all bosses, then of those that did not hit at first
+ArrayList g_Names; // of all bosses, then of those that did not hit or slow at first
+ArrayList g_Slow; // the bosses whose electric hit has to slow
 int g_All, g_Next, g_Pass = 1, g_Bot, g_Alone, g_Rounds, g_Deaths;
 int g_Boss[BATCH] = { -1, ... }, g_Attacked[BATCH], g_Hits[BATCH], g_Chased[BATCH], g_Attacks[BATCH], g_Slowed[BATCH];
 char g_Name[BATCH][64];
@@ -41,6 +42,16 @@ bool g_Playing, g_Ready, g_Done;
 public void OnPluginStart()
 {
 	g_Names = new ArrayList(ByteCountToCells(64));
+	g_Slow = new ArrayList(ByteCountToCells(64));
+	char path[PLATFORM_MAX_PATH], line[64];
+	BuildPath(Path_SM, path, sizeof(path), "configs/slender-slow.txt");
+	File list = OpenFile(path, "r");
+	while (list != null && list.ReadLine(line, sizeof(line)))
+	{
+		TrimString(line);
+		if (line[0] != '\0') g_Slow.PushString(line);
+	}
+	delete list;
 	CreateTimer(0.5, Look, _, TIMER_REPEAT);
 }
 
@@ -325,7 +336,9 @@ void Remove(bool count)
 		g_Boss[i] = -1;
 		if (!count) continue;
 		LogMessage("Slender bosses test: boss %s pass %d attacks %d chased %d attacked %d slowed %d hits %d", g_Name[i], g_Pass, g_Attacks[i], g_Chased[i], g_Attacked[i], g_Slowed[i], g_Hits[i]);
-		if (g_Pass == 1 && g_Attacks[i] > 0 && g_Hits[i] == 0) g_Names.PushString(g_Name[i]);
+		// The electric hit can be one of several attacks, so 10 seconds may pass without it.
+		bool noSlow = g_Slowed[i] == 0 && g_Slow.FindString(g_Name[i]) != -1;
+		if (g_Pass == 1 && g_Attacks[i] > 0 && (g_Hits[i] == 0 || noSlow)) g_Names.PushString(g_Name[i]);
 	}
 	g_Playing = false;
 	if (count) Next(size);

@@ -1,6 +1,7 @@
 // Names in a mission that lead nowhere. TF2 says nothing about them: a group that waits for a name no group of its
 // wave has does not wait at all and comes at the start (titantf/titan#3458), and an output for a relay the map does
-// not have does nothing (titantf/titan#3459).
+// not have does nothing (titantf/titan#3459, #4542, #4544). So does a change to attributes that the robot does not
+// have (titantf/titan#4545).
 import { type PopNode, parsePopfile } from "./mvm-assets";
 
 const WAITS = new Set(["waitforallspawned", "waitforalldead"]);
@@ -25,6 +26,11 @@ const NOT_ON_MAP: [RegExp, string][] = [
 	[/^mvm_aeon_a16_/u, "botattributes1_relay"],
 	[/^mvm_aeon_a16_/u, "botattributes2_relay"],
 	[/^mvm_aeon_a16_/u, "botattributes3_relay"],
+	// nav_interface, RecomputeBlockers
+	[/^mvm_dockyard_rc7b_/u, "recomputeblockers"],
+	// wave_finished_relay
+	[/^mvm_skullcove_/u, "holograms_centerpath_relay"],
+	[/^mvm_skullcove_/u, "humans_win"],
 ];
 
 const blocks = (nodes: PopNode[], key: string): PopNode[][] =>
@@ -85,6 +91,33 @@ export function relaysNotOnMap(file: string, text: string): string[] {
 	return NOT_ON_MAP.filter(
 		([map, relay]) => map.test(file.toLowerCase()) && targets.has(relay)
 	).map(([, relay]) => relay);
+}
+
+/** The event names a robot's ChangeAttributes blocks call that its own EventChangeAttributes block does not have. */
+export function eventsNotDefined(text: string): string[] {
+	const missing: string[] = [];
+	const read = (nodes: PopNode[]) => {
+		const events = blocks(nodes, "eventchangeattributes").flat();
+		const names = new Set(events.map((event) => event.key.toLowerCase()));
+		for (const node of blocks(nodes, "changeattributes").flat()) {
+			const name = node.value?.toLowerCase();
+			// A robot without events of its own may have them from a template.
+			if (
+				names.size > 0 &&
+				node.key.toLowerCase() === "name" &&
+				name &&
+				name !== "default" &&
+				!names.has(name)
+			) {
+				missing.push(name);
+			}
+		}
+		for (const node of nodes) {
+			read(node.children ?? []);
+		}
+	};
+	read(parsePopfile(text));
+	return missing;
 }
 
 /** The waves of a popfile, from 1, whose start does not send this input to this entity of the map. */

@@ -144,6 +144,20 @@ describe("own theme", () => {
 		expect(names.filter((name) => !parts.includes(`~="${name}"`))).toEqual([]);
 	});
 
+	// With the name in the middle the featured stats stayed at the left.
+	test("the featured stats stand where the layout puts the name", () => {
+		const hero = readFileSync(
+			new URL("../social/featured-stats-hero.tsx", import.meta.url),
+			"utf8"
+		);
+		expect(hero).toContain('data-slot="profile-stats"');
+		const rule = parts.split('[data-slot="profile-stats"] {')[1] ?? "";
+		expect(rule).toContain(
+			"margin-inline: var(--beside-start) var(--beside-end);"
+		);
+		expect(rule).toContain("justify-content: var(--at);");
+	});
+
 	test("a design without cards, moves or layout is drawn as before", () => {
 		expect(dressing({})).toEqual({ tokens: undefined, vars: undefined });
 	});

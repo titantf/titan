@@ -8,6 +8,7 @@
 //  - once a change is under way the game's other asks are dropped, also the ones left over on the
 //    next map. A map change also loads plugin updates: a new titan-mapfetch reads from
 //    data/titan-map.txt that the old one left at the end of a game (titantf/titan#1862);
+//  - when somebody changes the map just after a vote, mapchooser's own ask for the winner is dropped;
 //  - the game's ask waits for a vote that still runs, a download or an admin's change, and then
 //    goes to the next map, never to the game's own pick.
 // A changelevel to any other name (sm_map, rcon, RTV, a plugin) is somebody's choice and passes.
@@ -53,6 +54,8 @@ char g_sAsked[MAP_LEN];    // what the game asked for instead (the next map of t
 char g_sRaw[MAP_LEN];      // the game's own pick, seen while a change is held (sm_nextmap is empty)
 int g_iNextAsks;           // asks for the next map since then
 Handle g_hLeave;
+char g_sWon[MAP_LEN];      // the last map vote's winner: mapchooser asks for it 2 s after an RTV vote
+float g_fWon;              // ... also when somebody changed the map in between (titantf/titan#4577)
 
 bool SameMap(const char[] a, const char[] b)
 {

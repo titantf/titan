@@ -34,17 +34,21 @@ export default async function SettingsLayout({
 	return (
 		<PageContainer>
 			<MoreMessages messages={{ ...settings, ...options }}>
-				<SettingsSubNav />
-				<PageHeader
-					description={<SettingsDescription />}
-					title={t("Settings")}
-				/>
-				<div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)]">
-					<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
-						<SettingsNav />
-					</aside>
-					<div className="min-w-0 space-y-4">
-						<SettingsSearch>{children}</SettingsSearch>
+				{/* The open side menu takes up to 288px of the window: the tabs stand
+				    beside the settings by the room there is, else above the title. */}
+				<div className="@container/settings">
+					<SettingsSubNav />
+					<PageHeader
+						description={<SettingsDescription />}
+						title={t("Settings")}
+					/>
+					<div className="grid grid-cols-1 gap-6 md:@min-[40rem]/settings:grid-cols-[180px_minmax(0,1fr)]">
+						<aside className="sticky top-16 hidden min-w-0 self-start md:@min-[40rem]/settings:block">
+							<SettingsNav />
+						</aside>
+						<div className="min-w-0 space-y-4">
+							<SettingsSearch>{children}</SettingsSearch>
+						</div>
 					</div>
 				</div>
 			</MoreMessages>

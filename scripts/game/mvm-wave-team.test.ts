@@ -34,3 +34,15 @@ describe("the team of a run", () => {
 		expect(read("wave-team")).toContain("if (wave <= 1 || newRun)");
 	});
 });
+
+test("a wave counts for Phantom Siege on the side the players are on (#4648)", () => {
+	const source = readFileSync(
+		join(MVM, "../titan-economy/breakthroughs.sp"),
+		"utf8"
+	);
+	const start = source.indexOf("static void Breakthroughs_WaveEnd(");
+	expect(start).toBeGreaterThan(0);
+	const end = source.slice(start, source.indexOf("\n}", start));
+	expect(end).toContain("int side = Titan_HumanTeam();");
+	expect(end).not.toContain("TFTeam_Red");
+});

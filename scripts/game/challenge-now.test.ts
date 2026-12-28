@@ -98,6 +98,18 @@ describe("the mission asked for", () => {
 		expect(server).not.toContain("GetGameTime()");
 	});
 
+	test("never loads Attack on Teufort's mission of the same short name (#4649)", () => {
+		const short = body(
+			read("titan-mvm/mission-wait.sp"),
+			"static bool Mission_ShortName("
+		);
+		const guard = short.indexOf("FileExists(path, true)");
+		expect(guard).toBeGreaterThan(0);
+		expect(guard).toBeLessThan(
+			short.indexOf("strcopy(name, maxlen, popfile[len + 1]);")
+		);
+	});
+
 	test("is reported again once it is loaded", () => {
 		const loaded = body(server, "public Action Timer_ChallengeLoaded(");
 		expect(loaded.indexOf("StrEqual(popfile, mission, false)")).toBeLessThan(

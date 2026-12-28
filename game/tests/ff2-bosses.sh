@@ -60,7 +60,7 @@ cp "$own"/configs/x10.{default,vshff2}.txt $SM/configs/
 cp "$own"/gamedata/tf2.titan.txt $SM/gamedata/
 # All bosses at once: the live server takes "limit" of them for each map.
 [[ $WHAT == maps ]] || sed '/"limit"/d' "$own/data/freak_fortress_2/characters.cfg" >$SM/data/freak_fortress_2/characters.cfg
-BOSSES=$(grep -cE '^[[:space:]]*"[a-z_]+"[[:space:]]+""' $SM/data/freak_fortress_2/characters.cfg)
+BOSSES=$(tr -d '\r' <$SM/data/freak_fortress_2/characters.cfg | grep -cE '^\s\s"[a-z_]+"(\s+""|$)') # a name with settings has them on the next lines
 [[ $WHAT == maps ]] || ((BOSSES >= 5)) || die "characters.cfg has $BOSSES bosses"
 cat >$TF/cfg/server.cfg <<CFG
 hostname "every boss"

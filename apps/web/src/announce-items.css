@@ -43,8 +43,10 @@
 	.ann[data-item][data-tier="banner"] .ann-copy {
 		padding-right: calc(var(--ann-tile) + 2.25rem);
 	}
+	/* A long name breaks before it reaches the item. */
 	.ann[data-item] .ann-title {
-		overflow-wrap: break-word;
+		max-width: 100%;
+		overflow-wrap: anywhere;
 	}
 	.ann-more {
 		position: relative;
@@ -102,6 +104,9 @@
 	@container ann (max-width: 27rem) {
 		.ann-item {
 			right: 1rem;
+		}
+		.ann[data-item][data-tier="banner"] .ann-title {
+			font-size: 1.125rem;
 		}
 		/* The whole strip is the link; the words need the button's room. */
 		.ann[data-item][data-tier="strip"] .ann-copy {

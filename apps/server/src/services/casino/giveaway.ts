@@ -37,6 +37,7 @@ import {
 } from "./common";
 import { CasinoError } from "./errors";
 import { dropEntrantsWhoCannotWin } from "./giveaway-entrants";
+import { giveawayEntryCounts } from "./giveaway-entry-counts";
 import { giveawayCommentCounts, giveawayPostId } from "./giveaway-post";
 import { awardRoundItems, holdItems, releaseGiveawayWin } from "./round-holds";
 import type { ObjectId, Session } from "./types";
@@ -333,7 +334,7 @@ async function itemsFor(ids: ObjectId[]) {
 const isoDate = (d: Date | string) => new Date(d).toISOString();
 
 async function toRows(docs: GiveawayDoc[]): Promise<GiveawayRow[]> {
-	const [users, items, comments] = await Promise.all([
+	const [users, items, comments, entries] = await Promise.all([
 		userSummaries(docs.flatMap((d) => [d.hostId, d.winnerId])),
 		itemsFor(docs.map((d) => d._id)),
 		giveawayCommentCounts(
@@ -342,12 +343,13 @@ async function toRows(docs: GiveawayDoc[]): Promise<GiveawayRow[]> {
 				startedAt: new Date(d.startedAt ?? d.endsAt),
 			}))
 		),
+		giveawayEntryCounts(docs),
 	]);
 	return docs.map((d) => ({
 		commentCount: comments.get(String(d._id)) ?? 0,
 		endedAt: d.endedAt ? isoDate(d.endedAt) : null,
 		endsAt: isoDate(d.endsAt),
-		entryCount: d.entryCount,
+		entryCount: entries.get(String(d._id)) ?? 0,
 		host: summaryOf(users, d.hostId),
 		id: String(d._id),
 		items: items.get(String(d._id)) ?? [],
@@ -415,11 +417,12 @@ export async function listEndedGiveaways(opts: {
 export async function giveawayStatuses(ids: string[]) {
 	const docs = await GiveawayModel.find(
 		{ _id: { $in: ids } },
-		{ endsAt: 1, entryCount: 1, status: 1 }
+		{ endsAt: 1, entryCount: 1, legacyId: 1, status: 1 }
 	).lean();
+	const entries = await giveawayEntryCounts(docs);
 	return docs.map((d) => ({
 		endsAt: d.endsAt,
-		entryCount: d.entryCount,
+		entryCount: entries.get(String(d._id)) ?? 0,
 		id: String(d._id),
 		status: d.status,
 	}));

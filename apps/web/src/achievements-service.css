@@ -66,6 +66,16 @@
 		border-radius: 9999px;
 		translate: -50% 0;
 	}
+	/* Tablets: the ladder under both, where its ten patches fit one row. */
+	@media (max-width: 72rem) {
+		.ach-service-patch,
+		.ach-service-text:last-child {
+			grid-row: 1;
+		}
+		.ach-service-ladder {
+			grid-column: 1 / -1;
+		}
+	}
 	/* Phones: the patch beside the title, the ladder in two rows of five. */
 	@media (max-width: 40rem) {
 		.ach-service {
@@ -74,15 +84,10 @@
 		}
 		.ach-service-patch {
 			--s: 84px !important;
-			grid-row: 1;
-		}
-		.ach-service-text:last-child {
-			grid-row: 1;
 		}
 		.ach-service-ladder {
 			display: grid;
 			grid-template-columns: repeat(5, 1fr);
-			grid-column: 1 / -1;
 			justify-items: center;
 		}
 	}

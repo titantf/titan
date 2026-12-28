@@ -19,8 +19,7 @@ import {
 import { authorFor } from "../../game/challenges-contracts/guild-author";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import type { GuildPick } from "../../guilds/guild-picks";
-import { playerRewardViews } from "../../player-contracts/rewards";
-import { itemImages } from "./hub-parts";
+import { playerRewardLists } from "../../player-contracts/rewards";
 import { type TaskRules, taskRules } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
@@ -71,20 +70,22 @@ async function campaignsOf(
 
 /**
  * What the Workshop contracts among these pay. They have no reward rows
- * (`contractRewardLists`): their author's pot pays, as the game shows it.
+ * (`contractRewardLists`): their author's pot pays, as the game shows it. The
+ * read needs only the ids, so it does not wait for the contracts (#3182).
  */
 async function workshopRewards(
-	infos: ReadonlyMap<string, ContractInfo>
+	contractIds: readonly Id[],
+	reading: CardReads["infos"]
 ): Promise<Pick<Lookups, "images" | "rewards">> {
+	const [{ images, rewards }, infos] = await Promise.all([
+		playerRewardLists(contractIds),
+		reading,
+	]);
 	const workshop = [...infos].filter(([, info]) => info.player);
-	const rewards = new Map(
-		await Promise.all(
-			workshop.map(
-				async ([id, info]) => [id, await playerRewardViews(info.id)] as const
-			)
-		)
-	);
-	return { images: await itemImages([...rewards.values()].flat()), rewards };
+	return {
+		images,
+		rewards: new Map(workshop.map(([id]) => [id, rewards.get(id) ?? []])),
+	};
 }
 
 /** The reads the cards start from; `cardData` waits for each on its own. */
@@ -128,7 +129,7 @@ export async function cardData(
 		reads.picks,
 		reads.infos.then(campaignsOf),
 		contractRewardLists(unique),
-		reads.infos.then(workshopRewards),
+		workshopRewards(unique, reads.infos),
 		reads.tasks.then((rows) => taskRules([...rows.values()].flat())),
 		authorFor(SIDE_CONTRACT_AUTHOR, userId),
 	]);

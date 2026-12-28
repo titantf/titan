@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 
@@ -9,11 +10,66 @@ import { LaneMark, lockWords } from "./campaign-list";
 import { type Campaign, type Show, segmentsOf } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
+/** The look of the bar at the top of the screen. */
+export const BAR_LOOK =
+	"rounded-b-2xl bg-card pt-[env(safe-area-inset-top)] shadow-md transition-opacity duration-150 motion-reduce:transition-none";
+
+/** A campaign in one line: its picture, its name and how far it is. */
+export function BarRow({
+	campaign,
+	children,
+	lane,
+	nowMs,
+}: {
+	campaign: Campaign;
+	/** At the end of the line. */
+	children?: ReactNode;
+	lane: Show;
+	nowMs: number;
+}) {
+	const { category, done, locked, set, steps } = campaign;
+	const total = steps.length;
+	return (
+		<span className="flex h-14 items-center gap-3 px-4 lg:px-6">
+			<CampaignThumb
+				className="size-9"
+				locked={locked}
+				src={artOf(category, set)}
+			/>
+			<span className="block min-w-0 flex-1 space-y-1.5">
+				<span className="flex items-baseline gap-3">
+					<span className="min-w-0 flex-1 truncate font-display font-semibold text-sm leading-5">
+						{set.name}
+					</span>
+					<LaneMark lane={lane} />
+					{total > 0 ? (
+						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+							{done} of {total}
+							<span className="hidden lg:inline">
+								{total === 1 ? " step" : " steps"}
+							</span>
+						</span>
+					) : null}
+				</span>
+				{locked ? (
+					<span className="block truncate text-muted-foreground text-xs">
+						<CurrencyText>{lockWords(set, nowMs)}</CurrencyText>
+					</span>
+				) : (
+					<SegmentBar label="" segments={segmentsOf(campaign)} thin />
+				)}
+			</span>
+			{children}
+		</span>
+	);
+}
+
 /**
  * The compact head of a campaign (titan#1860). It lies over its card and
  * sticks to the top of the screen until the card ends, so the next campaign
  * pushes it out. It takes no room of its own, and takes no clicks. Readers
- * have the full head, so it is hidden from them.
+ * have the full head, so it is hidden from them. A phone has one bar for all
+ * campaigns instead, which opens their list (`CampaignSwitch`).
  */
 export function CampaignBar({
 	campaign,
@@ -27,50 +83,20 @@ export function CampaignBar({
 	/** The full head has scrolled away. */
 	shown: boolean;
 }) {
-	const { category, done, locked, set, steps } = campaign;
-	const total = steps.length;
 	return (
 		<div
 			aria-hidden="true"
-			className="pointer-events-none absolute inset-0 z-10"
+			className="pointer-events-none absolute inset-0 z-10 max-md:hidden"
 		>
 			<div
 				className={cn(
-					"sticky top-0 rounded-b-2xl bg-card pt-[env(safe-area-inset-top)] shadow-md transition-opacity duration-150 motion-reduce:transition-none",
+					"sticky top-0",
+					BAR_LOOK,
 					!shown && "invisible opacity-0"
 				)}
 				data-campaign-bar={shown ? "shown" : "hidden"}
 			>
-				<div className="flex h-14 items-center gap-3 px-4 lg:px-6">
-					<CampaignThumb
-						className="size-9"
-						locked={locked}
-						src={artOf(category, set)}
-					/>
-					<div className="min-w-0 flex-1 space-y-1.5">
-						<div className="flex items-baseline gap-3">
-							<p className="min-w-0 flex-1 truncate font-display font-semibold text-sm leading-5">
-								{set.name}
-							</p>
-							<LaneMark lane={lane} />
-							{total > 0 ? (
-								<p className="shrink-0 text-muted-foreground text-xs tabular-nums">
-									{done} of {total}
-									<span className="hidden sm:inline">
-										{total === 1 ? " step" : " steps"}
-									</span>
-								</p>
-							) : null}
-						</div>
-						{locked ? (
-							<p className="truncate text-muted-foreground text-xs">
-								<CurrencyText>{lockWords(set, nowMs)}</CurrencyText>
-							</p>
-						) : (
-							<SegmentBar label="" segments={segmentsOf(campaign)} thin />
-						)}
-					</div>
-				</div>
+				<BarRow campaign={campaign} lane={lane} nowMs={nowMs} />
 			</div>
 		</div>
 	);

@@ -20,14 +20,18 @@ export const isAway = () => document.hidden || !document.hasFocus();
  * button's count).
  *
  * A message from someone else is unread when it arrives while the viewer is
- * not reading: the page is hidden or not focused, the list is scrolled up,
- * or the page was just shown again and the catch-up read is still filling
- * the gap. The divider goes above the first unread message and stays where
- * it is once read; the next unread batch moves it. Read up to the bottom,
- * the channel's mark (chat-reads.ts) moves on, so opening the channel later
- * puts the divider above what came in since.
+ * not reading: the page is hidden or not focused, the list is scrolled up or
+ * folded to the corner chat's pill, or the page was just shown again and the
+ * catch-up read is still filling the gap. The divider goes above the first
+ * unread message and stays where it is once read; the next unread batch moves
+ * it. Read up to the bottom, the channel's mark (chat-reads.ts) moves on, so
+ * opening the channel later puts the divider above what came in since.
  */
-export function useUnread(channelId: string, atBottom: () => boolean) {
+export function useUnread(
+	channelId: string,
+	atBottom: () => boolean,
+	folded: boolean
+) {
 	const [anchor, setAnchor] = useState<UnreadAnchor | null>(null);
 	const [count, setCount] = useState(0);
 	/** True from showing the page again until its catch-up read is in. */
@@ -41,13 +45,16 @@ export function useUnread(channelId: string, atBottom: () => boolean) {
 	const wasHidden = useRef<boolean>(false);
 	/**
 	 * Bring the divider into view instead of following the newest line: set
-	 * for what came in while the page was hidden and on opening the channel.
+	 * for what came in while the page was hidden or the chat folded, and on
+	 * opening the channel.
 	 * The view clears it once it scrolled there.
 	 */
 	const showDivider = useRef<boolean>(false);
 	const newest = useRef<string | null>(null);
 	const atBottomRef = useRef(atBottom);
 	atBottomRef.current = atBottom;
+	const foldedRef = useRef<boolean>(folded);
+	foldedRef.current = folded;
 
 	const place = useCallback((next: UnreadAnchor | null) => {
 		anchorRef.current = next;
@@ -55,7 +62,8 @@ export function useUnread(channelId: string, atBottom: () => boolean) {
 	}, []);
 
 	const reading = useCallback(
-		() => !(away.current || isAway()) && atBottomRef.current(),
+		() =>
+			!(away.current || foldedRef.current || isAway()) && atBottomRef.current(),
 		[]
 	);
 
@@ -106,7 +114,7 @@ export function useUnread(channelId: string, atBottom: () => boolean) {
 				caughtUp.current = false;
 				place(anchorOf(first));
 			}
-			if (document.hidden || wasHidden.current) {
+			if (document.hidden || wasHidden.current || foldedRef.current) {
 				showDivider.current = true;
 			}
 		},

@@ -16,7 +16,7 @@ function SupportTeam() {
 				<LifeBuoyIcon aria-hidden="true" className="size-4" />
 			</span>
 			<span className="truncate font-medium text-sm">Titan support</span>
-			<Badge className="h-4 px-1 text-[10px]" variant="secondary">
+			<Badge className="px-1.5 text-[0.6875rem]" variant="secondary">
 				Staff
 			</Badge>
 		</div>

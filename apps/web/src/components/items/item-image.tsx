@@ -40,7 +40,7 @@ import {
 	effectItemOf,
 	namedEffectArt,
 } from "./effect-art";
-import { GeneratedItemArt } from "./generated-art";
+import { EarlyDrawnArt, GeneratedItemArt } from "./generated-art";
 import { noPicture } from "./no-picture";
 import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
@@ -313,6 +313,7 @@ function useItemArt({
 	if (kind) {
 		return (
 			<span className={cn("block size-full select-none", className)}>
+				{priority ? <EarlyDrawnArt kind={kind} /> : null}
 				<GeneratedItemArt
 					color={tagColor}
 					kind={kind}

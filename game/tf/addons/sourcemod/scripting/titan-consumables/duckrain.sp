@@ -41,6 +41,10 @@ static bool DuckRain_Available()
 /** Refusals before the consume: the Duck Rain is not spent. */
 bool DuckRain_CheckUsable(int client)
 {
+	if (Cons_RefusePayless(client, "Duck Rain"))
+	{
+		return false;
+	}
 	int left = Conjure_CooldownLeft(s_iDuckAt, DUCKRAIN_COOLDOWN);
 	if (!DuckRain_Available())
 	{

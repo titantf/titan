@@ -4,9 +4,16 @@
 // rolled up incrementally on read, and only today's samples are scanned raw.
 // Days older than the raw keep period come from the hourly rollups
 // (../stats/samples.ts).
+// A server that moved keeps its chart: the samples name their server, so its
+// earlier addresses are read too, each for the time the server had it.
 // Results are memoised per address for a few minutes.
 import type { ServerStatsResponse } from "@hype/contracts/servers";
-import { ServerStatDailyModel, ServerStatModel } from "@hype/db";
+import {
+	GameServerModel,
+	ServerStatDailyModel,
+	ServerStatHourModel,
+	ServerStatModel,
+} from "@hype/db";
 
 import { aggregateSamples } from "../stats/samples";
 
@@ -63,36 +70,120 @@ export async function rollupServerStats(
 	return rows.length;
 }
 
+/** An address and the time a server had it: `from` inclusive, `to` exclusive. */
+interface Stay {
+	from?: Date;
+	ip: string;
+	to?: Date;
+}
+
+interface Seen {
+	_id: string;
+	first: Date;
+	last: Date;
+}
+
+/** First and last sample of a server at each address, by a time field. */
+const seenAt = (serverId: unknown, time: "$date" | "$hour") => [
+	{ $match: { serverId } },
+	{ $group: { _id: "$ip", first: { $min: time }, last: { $max: time } } },
+];
+
+/**
+ * The addresses of the server that is at `address` now. Somebody else may have
+ * had one before or after, so each counts for the server's own time only. The
+ * first has no start (old samples do not name their server), the last no end.
+ */
+async function staysOf(address: string, now: number): Promise<Stay[]> {
+	const server = await GameServerModel.findOne({ address })
+		.select({ _id: 1 })
+		.lean();
+	const rows = server
+		? (
+				await Promise.all([
+					ServerStatModel.aggregate<Seen>(seenAt(server._id, "$date")),
+					ServerStatHourModel.aggregate<Seen>(seenAt(server._id, "$hour")),
+				])
+			).flat()
+		: [];
+	if (rows.every((row) => row._id === address)) {
+		return [{ ip: address }];
+	}
+	const start = Math.min(...rows.map((row) => row.first.getTime()));
+	const stays = [...new Set(rows.map((row) => row._id))].map((ip): Stay => {
+		const own = rows.filter((row) => row._id === ip);
+		const first = Math.min(...own.map((row) => row.first.getTime()));
+		const last = Math.max(...own.map((row) => row.last.getTime()));
+		return {
+			from: first === start ? undefined : new Date(first),
+			ip,
+			to: ip === address ? undefined : new Date(last + 1),
+		};
+	});
+	// It moved a moment ago: no sample of its own here yet.
+	return stays.some(({ ip }) => ip === address)
+		? stays
+		: [...stays, { from: new Date(now), ip: address }];
+}
+
+const later = (a: Date, b?: Date) => (b && b > a ? b : a);
+
+const daysOf = ({ from, ip, to }: Stay) => ({
+	ip,
+	...(from || to
+		? {
+				day: {
+					...(from ? { $gte: dayKey(from) } : {}),
+					...(to ? { $lte: dayKey(to) } : {}),
+				},
+			}
+		: {}),
+});
+
+const samplesOf = ({ from, ip, to }: Stay, since: Date) => ({
+	date: { $gte: later(since, from), ...(to ? { $lt: to } : {}) },
+	ip,
+});
+
 async function computeServerStats(
 	address: string,
 	now: number
 ): Promise<ServerStatsResponse> {
-	await rollupServerStats(address, now);
+	const stays = await staysOf(address, now);
+	await Promise.all(stays.map(({ ip }) => rollupServerStats(ip, now)));
 	const today = utcDayStart(now);
-	const [days, todayPeak, recent] = await Promise.all([
-		ServerStatDailyModel.find({ ip: address })
-			.sort({ day: 1 })
+	const dayAgo = new Date(now - DAY_MS);
+	const [days, todayPeaks, recent] = await Promise.all([
+		ServerStatDailyModel.find({ $or: stays.map(daysOf) })
 			.select("day peak")
 			.lean(),
-		peakByDay(address, today),
+		Promise.all(
+			stays
+				.filter(({ to }) => !to || to > today)
+				.map(({ from, ip, to }) => peakByDay(ip, later(today, from), to))
+		),
 		ServerStatModel.find({
-			date: { $gte: new Date(now - DAY_MS) },
-			ip: address,
+			$or: stays.map((stay) => samplesOf(stay, dayAgo)),
 		})
 			.sort({ date: 1 })
 			.select("date players bots")
 			.lean(),
 	]);
-	const allTime = days.map((d) => ({
-		day: d.day,
-		players: Math.max(0, d.peak),
-	}));
-	const [current] = todayPeak;
-	if (current && current._id === dayKey(today)) {
-		allTime.push({ day: current._id, players: Math.max(0, current.peak) });
+	const peaks = new Map<string, number>();
+	const count = (day: string, peak: number) =>
+		peaks.set(day, Math.max(0, peak, peaks.get(day) ?? 0));
+	for (const { day, peak } of days) {
+		count(day, peak);
+	}
+	for (const { _id, peak } of todayPeaks.flat()) {
+		if (_id === dayKey(today)) {
+			count(_id, peak);
+		}
 	}
 	return {
-		allTime,
+		allTime: [...peaks]
+			.sort(([a], [b]) => (a < b ? -1 : 1))
+			.map(([day, players]) => ({ day, players })),
 		last24h: recent.map((r) => ({
 			date: r.date.toISOString(),
 			players: Math.max(0, r.players - r.bots),

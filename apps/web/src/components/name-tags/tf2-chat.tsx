@@ -9,6 +9,7 @@ import type {
 	NameTag,
 	NameTags,
 } from "@/components/name-tags/types";
+import { HeartText } from "@/components/social/heart-text";
 
 export type Team = "red" | "blu";
 
@@ -29,7 +30,15 @@ const PANEL =
 	"rounded-lg bg-[#27231f] px-3 py-2.5 font-bold text-[#fbeccb] text-[13px] leading-[1.6] [font-family:Verdana,Tahoma,Geneva,sans-serif] [text-shadow:1px_1px_0_#000]";
 
 function Ink({ children, hex }: { children: ReactNode; hex: string }) {
-	return <span style={{ color: `#${hex}` }}>{children}</span>;
+	return (
+		<span style={{ color: `#${hex}` }}>
+			{typeof children === "string" ? (
+				<HeartText>{children}</HeartText>
+			) : (
+				children
+			)}
+		</span>
+	);
 }
 
 /** The tag in its game colours, run by run (`runsOfTag`). */

@@ -159,13 +159,21 @@ function SponsorLine({ sponsor }: { sponsor: Row["server"]["sponsor"] }) {
  * under the name it had room for one or two words a line (#994). An idle
  * server plays no rounds: its round status ("Setup") would say nothing.
  */
-function MapLine({ className, row }: { className: string; row: Row }) {
+function MapLine({
+	className,
+	row,
+	statusKnown,
+}: {
+	className: string;
+	row: Row;
+	statusKnown: boolean;
+}) {
 	const { server } = row;
 	const s = server.state;
 	if (!s) {
 		return (
 			<p className={cn("wrap-anywhere min-w-0 text-xs", className)}>
-				Offline
+				{statusKnown ? "Offline" : "Status unknown"}
 				{server.lastHeartbeatAt ? (
 					<>
 						{" "}
@@ -288,7 +296,7 @@ export function ServerRow({
 						) : null}
 						{onPick && s ? (
 							<button
-								className="min-h-6 wrap-anywhere min-w-0 max-w-full rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								className="wrap-anywhere min-h-6 min-w-0 max-w-full rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => onPick(row)}
 								type="button"
 							>
@@ -307,10 +315,14 @@ export function ServerRow({
 							<PlaylistButton rotation={rotation} server={server} />
 						) : null}
 					</div>
-					<MapLine className="@md:block hidden" row={row} />
+					<MapLine
+						className="@md:block hidden"
+						row={row}
+						statusKnown={statusKnown}
+					/>
 				</div>
 			</div>
-			<MapLine className="@md:hidden" row={row} />
+			<MapLine className="@md:hidden" row={row} statusKnown={statusKnown} />
 
 			<div className="@3xl:order-4">
 				{dead ? null : (

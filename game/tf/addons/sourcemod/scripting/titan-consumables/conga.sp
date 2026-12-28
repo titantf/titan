@@ -232,8 +232,8 @@ static void Conga_CheckParty(int count)
 		}
 		s_bCongaParty = true;
 		EmitGameSoundToAll(PARTY_HORN);
-		Titan_PrintPlainAll("The \x07FF8C00Conga Line\x01 is %d dancers long! Confetti and XP for everyone in it. Type \x07FF8C00!conga\x01 to join them, %d s left.",
-			count, s_iCongaLeft);
+		Titan_PrintPlainAll("The \x07FF8C00Conga Line\x01 is %d dancers long! Confetti%s for everyone in it. Type \x07FF8C00!conga\x01 to join them, %d s left.",
+			count, TitanNoPay_Is() ? "" : " and XP", s_iCongaLeft);
 		LogMessage("Conga Line: reached %d dancers with %d s left", count, s_iCongaLeft);
 	}
 	for (int i = 1; i <= MaxClients; i++)
@@ -313,8 +313,8 @@ bool Conga_Apply(int client)
 	CreateTimer(1.0, Timer_CongaTick, s_iCongaSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s started a \x07FF8C00Conga Line\x01! Type \x07FF8C00!conga\x01 to join in the next %d seconds. With %d dancers everyone in it gets confetti and XP.",
-		name, CONGA_SECONDS, CONGA_PARTY_SIZE);
+	Titan_PrintPlainAll("%s started a \x07FF8C00Conga Line\x01! Type \x07FF8C00!conga\x01 to join in the next %d seconds. With %d dancers everyone in it gets confetti%s.",
+		name, CONGA_SECONDS, CONGA_PARTY_SIZE, TitanNoPay_Is() ? "" : " and XP"); // #4500
 	LogMessage("Conga Line: %L started it (%d s to join)", client, CONGA_SECONDS);
 	return true;
 }

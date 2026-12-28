@@ -16,6 +16,7 @@
 #include <tf2_stocks>
 #include <tf2attributes>
 #include <titan/skin-copy>
+#include <titan/effect-end>
 
 #define PARTS 40
 #define BITS 64          // 2048 edicts
@@ -32,6 +33,7 @@ enum struct Part
 	int kind;
 	int plugin;
 	int part;
+	bool ended;
 }
 
 char g_sWho[Who_Count][] = { "target", "spy", "enemy", "friend" };
@@ -357,7 +359,7 @@ Action Command_Cloak(int args)
 	return Plugin_Handled;
 }
 
-/** What each viewer reads when they aim at the Spy. */
+/** What each viewer reads when they aim at the Spy: the enemy the target, a teammate the Spy themselves. */
 Action Command_Aim(int args)
 {
 	for (int who = Who_Enemy; who <= Who_Friend; who++)
@@ -370,7 +372,7 @@ Action Command_Aim(int args)
 		Call_PushCell(sizeof(title));
 		Call_Finish(target);
 		int sees = GetClientAimTarget(g_iBot[who], true);
-		Judge(sees == g_iBot[Who_Spy] && target == g_iBot[Who_Target], "the %s aims at %s and reads %s, title \"%s\"", g_sWho[who],
+		Judge(sees == g_iBot[Who_Spy] && target == g_iBot[who == Who_Enemy ? Who_Target : Who_Spy], "the %s aims at %s and reads %s, title \"%s\"", g_sWho[who],
 			sees > 0 ? g_sNames[NameOf(sees)] : "nobody", target > 0 && target <= MaxClients ? g_sNames[NameOf(target)] : "nobody", title);
 	}
 	return Plugin_Handled;

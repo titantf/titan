@@ -161,6 +161,14 @@ describe("workshop", () => {
 		expect(schema.isHiddenSubmission(submission)).toBe(false);
 	});
 
+	test("a coloured title is plain in the node", () => {
+		const coloured = {
+			...submission,
+			submission: { ...submission.submission, title: "#ef8141Bonk hat" },
+		} as unknown as WorkshopDetail;
+		expect(schema.submissionNode(coloured, "").name).toBe("Bonk hat");
+	});
+
 	test("a mission says its map, waves and difficulty", () => {
 		const mission = {
 			...submission,
@@ -200,11 +208,11 @@ describe("workshop", () => {
 				createdAt: "2026-02-01T00:00:00.000Z",
 				favouriteCount: 1,
 				id: "c1",
-				title: "Hats",
+				title: "#ef8141Hats",
 				updatedAt: "2026-02-02T00:00:00.000Z",
 			},
 			items: [
-				{ hidden: false, submission: { id: "a", title: "A" } },
+				{ hidden: false, submission: { id: "a", title: "#ef8141A" } },
 				{ hidden: true, submission: { id: "b", title: "B" } },
 				{ hidden: false, submission: null },
 			],
@@ -215,6 +223,7 @@ describe("workshop", () => {
 		expect(schema.isHiddenCollection(detail)).toBe(false);
 		expect(schema.isHiddenCollection({ ...detail, items: [] })).toBe(true);
 		const node = schema.collectionPageNode(detail, "x");
+		expect(node.name).toBe("Hats");
 		expect(node.mainEntity).toMatchObject({
 			itemListElement: [
 				{ name: "A", position: 1, url: "https://titan.tf/workshop/a" },

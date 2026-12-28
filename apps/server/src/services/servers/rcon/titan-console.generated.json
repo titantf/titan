@@ -1119,7 +1119,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_,bhop_,slide,racing,hangout",
+			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_,bhop_,slide,racing,hangout,boss fight,minigame",
 			"description": "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.",
 			"max": null,
 			"min": null,
@@ -1812,6 +1812,14 @@
 			"max": null,
 			"min": "0",
 			"name": "titan_lost_points_max",
+			"plugin": "titan-plus"
+		},
+		{
+			"default": "8",
+			"description": "Unusual effects that one player can show at once: their Unusual hats and weapon, then as many of their lost trail points as still fit (0 = no limit)",
+			"max": null,
+			"min": "0",
+			"name": "titan_effects_player_max",
 			"plugin": "titan-plus"
 		},
 		{

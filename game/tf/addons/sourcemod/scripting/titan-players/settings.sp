@@ -327,12 +327,12 @@ static void Settings_Select(int client, const char[] key)
 		Players_Reply(client, Titan_IsContentOff(client) ? TITAN_CONTENTOFF_TEXT : TITAN_LOWPERF_TEXT);
 		return;
 	}
-	g_bChanged[client] = true;
 	if (StrEqual(key, "chatPrefix"))
 	{
-		FakeClientCommand(client, "sm_chatprefix");
+		FakeClientCommand(client, "sm_chatprefix"); // only opens its menu, which says itself what changed
 		return;
 	}
+	g_bChanged[client] = true;
 	if (StrEqual(key, "shortChatPrefix"))
 	{
 		FakeClientCommand(client, "sm_chatprefix short");

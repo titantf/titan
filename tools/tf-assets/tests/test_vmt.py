@@ -55,6 +55,13 @@ SpriteCard
             {"$addself": ".5", "$overbrightfactor": "5"},
         )
 
+    def test_keys_behind_a_bracket_and_values_behind_their_key(self):
+        text = 'VertexLitGeneric\n{ "$basetexture" "a/b"\n "$phong""1"\n $alphatest 1 }\n'
+        self.assertEqual(
+            vmt.params({"head": text}.get, "head"),
+            {"$basetexture": "a/b", "$phong": "1", "$alphatest": "1"},
+        )
+
     def test_texture_key(self):
         self.assertEqual(
             vmt.texture_key("Models\\Player\\Items\\Scout\\Cap_Red.vtf"),

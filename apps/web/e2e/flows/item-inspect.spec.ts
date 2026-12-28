@@ -250,11 +250,11 @@ test("an item without a model opens its moving preview large (#2037)", async ({
 });
 
 /** The Soldier with a red Burning Flames Team Captain and the Conga, and a
- * Rocket Launcher with a skin, which the 3D merc can't show. */
+ * Rocket Launcher in a skin. */
 const TF2_ITEMS =
 	"/loadout/builder?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&taunt=1118";
 
-test("TF2 items open on their class, one with a skin does not (#2037)", async ({
+test("TF2 items open on their class, a weapon in its skin too (#2037)", async ({
 	browser,
 }) => {
 	test.setTimeout(240_000);
@@ -264,7 +264,7 @@ test("TF2 items open on their class, one with a skin does not (#2037)", async ({
 	await page.goto(TF2_ITEMS);
 	const slotOf = (slot: RegExp) => page.getByRole("button", { name: slot });
 	const viewer = viewerOf(page);
-	for (const slot of [/^Cosmetic 1: /, /^Taunt 1: /]) {
+	for (const slot of [/^Cosmetic 1: /, /^Taunt 1: /, /^Primary: /]) {
 		await hoverTile(page, pictureOf(slotOf(slot)));
 		const spot = await scrollOf(page);
 		await pressInspect(page);
@@ -274,7 +274,5 @@ test("TF2 items open on their class, one with a skin does not (#2037)", async ({
 		await expect(viewer).toBeHidden(DRAWN);
 		expect(await scrollOf(page)).toBe(spot);
 	}
-	await hoverTile(page, pictureOf(slotOf(/^Primary: /)));
-	await expect(inspectIn(cardOf(page))).toHaveCount(0);
 	await context.close();
 });

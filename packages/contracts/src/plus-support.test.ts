@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { hasActivePlus, PLUS_SUPPORT, PLUS_SUPPORT_TEXT } from "./plus-support";
+import {
+	hasActivePlus,
+	isLifetimePlus,
+	PLUS_SUPPORT,
+	PLUS_SUPPORT_TEXT,
+} from "./plus-support";
 
 describe("Titan+ support line", () => {
 	test("is one honest sentence pair with the real page", () => {
@@ -18,5 +23,13 @@ describe("Titan+ support line", () => {
 		expect(hasActivePlus("2026-12-14T00:00:00.000Z", now)).toBe(false);
 		expect(hasActivePlus("2026-12-16T00:00:00.000Z", now)).toBe(true);
 		expect(hasActivePlus("9999-12-31T00:00:00.000Z", now)).toBe(true);
+	});
+
+	test("only the far date is lifetime Titan+", () => {
+		expect(isLifetimePlus(null)).toBe(false);
+		expect(isLifetimePlus(undefined)).toBe(false);
+		expect(isLifetimePlus("not a date")).toBe(false);
+		expect(isLifetimePlus("2036-12-16T00:00:00.000Z")).toBe(false);
+		expect(isLifetimePlus("9999-12-31T00:00:00.000Z")).toBe(true);
 	});
 });

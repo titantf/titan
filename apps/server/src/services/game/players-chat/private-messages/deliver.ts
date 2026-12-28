@@ -18,6 +18,7 @@ import {
 } from "@hype/game-contract";
 
 import { inGameName } from "../../../chat/mention-people";
+import { networkGaggedAmong } from "../../../chat/network-gags";
 import { digest, type HoldOptions, holdUntil } from "../../long-poll/hold";
 import { MESSAGE_WAKE_KEY } from "../../long-poll/wake";
 import { cutBytes, messageLine } from "./text";
@@ -60,13 +61,31 @@ async function receivers(serverId: ObjectId) {
 	return new Map(sessions.map((row) => [String(row.userId), row]));
 }
 
-/** Without messages they turned off in game or already read on the website. */
+/** The senders who are gagged or muted in game now, by user id. */
+async function gaggedSenders(rows: MessageRow[]): Promise<Set<string>> {
+	const senders = await ProfileModel.find(
+		{ userId: { $in: rows.map((row) => row.senderId) } },
+		{ steamId: 1, userId: 1 }
+	).lean<{ steamId: string; userId: ObjectId }[]>();
+	const gagged = await networkGaggedAmong(senders.map((row) => row.steamId));
+	return new Set(
+		senders.flatMap((row) =>
+			gagged.has(row.steamId) ? [String(row.userId)] : []
+		)
+	);
+}
+
+/**
+ * Without messages they turned off in game or already read on the website, and
+ * without those of a player who is gagged in game: they wait on the website
+ * (#4473).
+ */
 async function wanted(rows: MessageRow[]): Promise<MessageRow[]> {
 	if (rows.length === 0) {
 		return rows;
 	}
 	const to = rows.map((row) => row.recipientId);
-	const [off, sides] = await Promise.all([
+	const [off, sides, gagged] = await Promise.all([
 		ProfileModel.find(
 			{ "settings.privateMessagesInGame": false, userId: { $in: to } },
 			{ userId: 1 }
@@ -78,6 +97,7 @@ async function wanted(rows: MessageRow[]): Promise<MessageRow[]> {
 			},
 			{ partnerId: 1, readSeq: 1, userId: 1 }
 		).lean<{ partnerId: ObjectId; readSeq: number; userId: ObjectId }[]>(),
+		gaggedSenders(rows),
 	]);
 	const quiet = new Set(off.map((row) => String(row.userId)));
 	const read = new Map(
@@ -85,8 +105,9 @@ async function wanted(rows: MessageRow[]): Promise<MessageRow[]> {
 	);
 	return rows.filter(
 		(row) =>
-			!quiet.has(String(row.recipientId)) &&
-			row.seq > (read.get(side(row.recipientId, row.senderId)) ?? 0)
+			!(
+				quiet.has(String(row.recipientId)) || gagged.has(String(row.senderId))
+			) && row.seq > (read.get(side(row.recipientId, row.senderId)) ?? 0)
 	);
 }
 

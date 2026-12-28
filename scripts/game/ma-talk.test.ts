@@ -13,6 +13,8 @@ const GAME = join(import.meta.dir, "..", "..", "game");
 const FOLDER = "custom/mvm/ma-talk";
 const SECTION = /^\d+$/u;
 const DELAY = /^\d+(?:\.\d+)?$/u;
+// A sound started or stopped by an output: target, input, delay.
+const SOUND_STEP = /^([^,]+),(PlaySound|StopSound),[^,]*,([\d.]+),/u;
 const BLOB = /^[\da-f]{40}$/u;
 const MAP_TRACK =
 	/^ma_music_ep(?:9|14|15)\/ma_music_ep(?:9|14|15)[\d_]*\.wav$/u;
@@ -86,6 +88,43 @@ describe("titan-matalk (#715)", () => {
 		expect(guard("mvm_ma_ep14_3_v5", "2426264")).toBe(
 			"script,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthShow1(),0,-1"
 		);
+	});
+
+	test("a sound that a list starts and later stops keeps its length (#4680)", () => {
+		let pairs = 0;
+		for (const file of files) {
+			const root = parseKeyValues(read(`${FOLDER}/${file}`));
+			const edits = kvBlock(root, "ma_talk");
+			const starts = new Map<string, { now: number; old: number }>();
+			const stops: { at: string; now: number; old: number }[] = [];
+			for (const section of Object.keys(edits)) {
+				const block = kvBlock(edits, section);
+				const [, sound, input, old] =
+					SOUND_STEP.exec(kvString(block, "old") ?? "") ?? [];
+				const delay = kvString(block, "delay");
+				if (sound === undefined || delay === undefined) {
+					continue;
+				}
+				const at = `${file} ${kvString(block, "id")} ${kvString(block, "key")} ${sound}`;
+				const times = { now: Number(delay), old: Number(old) };
+				if (input === "PlaySound") {
+					starts.set(at, times);
+				} else {
+					stops.push({ at, ...times });
+				}
+			}
+			for (const stop of stops) {
+				const start = starts.get(stop.at);
+				if (start && stop.old > start.old) {
+					pairs += 1;
+					expect(stop.now - start.now, stop.at).toBeCloseTo(
+						stop.old - start.old,
+						1
+					);
+				}
+			}
+		}
+		expect(pairs).toBeGreaterThanOrEqual(3);
 	});
 
 	test("the distorted music plays from our own files, which setup-ma-talk.sh installs (#1882)", () => {

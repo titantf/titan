@@ -61,6 +61,7 @@ export function ChannelView({
 	aboveComposer,
 	channelId,
 	channel,
+	folded = false,
 	variant = "page",
 	onBack,
 }: {
@@ -68,6 +69,8 @@ export function ChannelView({
 	aboveComposer?: ReactNode;
 	channelId: string;
 	channel: ChatChannel | null;
+	/** Folded to its pill: the lines go on, but nobody reads them. */
+	folded?: boolean;
 	variant?: "page" | "mini";
 	onBack?: () => void;
 }) {
@@ -76,7 +79,7 @@ export function ChannelView({
 	const stickToBottom = useRef<boolean>(true);
 	const atBottom = useCallback(() => stickToBottom.current, []);
 
-	const feed = useChannelFeed(channelId, atBottom);
+	const feed = useChannelFeed(channelId, atBottom, folded);
 	const { entries, open, ready } = feed;
 	const { anchor, count } = feed.unread;
 	const size = variant === "mini" ? "compact" : "default";
@@ -85,7 +88,9 @@ export function ChannelView({
 	const view = useChannelScroll({
 		drawing,
 		stickToBottom,
-		unread: feed.unread,
+		// Folded, the list has no height to scroll: it finds its place when it
+		// opens, as after coming back to the page.
+		unread: { ...feed.unread, returning: feed.unread.returning || folded },
 	});
 
 	// Unread messages below the view, or scrolled well up: offer the way down.

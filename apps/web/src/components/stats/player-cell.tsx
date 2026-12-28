@@ -10,6 +10,15 @@ import { RowBadges } from "@/components/player/row-badges";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { PlayerLink } from "@/components/social/profile-hover";
 
+/** Marks the viewer's own row in a list. */
+export function YouPill() {
+	return (
+		<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
+			You
+		</span>
+	);
+}
+
 /**
  * Avatar, guild tag, coloured name (adjusted for contrast) and the badges,
  * linking to the profile. `showLevel` is off in a table with a level column of
@@ -21,13 +30,16 @@ import { PlayerLink } from "@/components/social/profile-hover";
  * keeps only its emblem.
  *
  * `picture` stands in the place of the avatar (the drawn head of a wanted
- * player, #52).
+ * player, #52). `beside` always shows, right after the name: `RowBadges` keeps
+ * the room of a badge it leaves out, so what stands after the cell drifts away.
  */
 export function PlayerCell({
+	beside,
 	picture,
 	player,
 	showLevel = true,
 }: {
+	beside?: ReactNode;
 	picture?: ReactNode;
 	player: PlayerRef;
 	showLevel?: boolean;
@@ -52,6 +64,7 @@ export function PlayerCell({
 					{player.name}
 				</PlayerName>
 			</PlayerLink>
+			{beside}
 			{/* Beside the link: a badge is a button, and a link cannot hold one. */}
 			<RowBadges>
 				<PlayerRole steamId={player.steamId} />

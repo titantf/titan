@@ -23,7 +23,7 @@ import {
 	useEventFilters,
 } from "./event-filters";
 import type { EventItem } from "./types";
-import { addDays, endTime, startOfDay } from "./utils";
+import { addDays, isOver, startOfDay } from "./utils";
 
 /** The range API allows 100 days; one day of slack for the zone. */
 const PAST_DAYS = 99;
@@ -50,7 +50,7 @@ export function PastEvents() {
 	const ended = useMemo(() => {
 		const now = Date.now();
 		return (data?.items ?? [])
-			.filter((e) => endTime(e) < now)
+			.filter((e) => isOver(e, now))
 			.sort((a, b) => b.startAt.localeCompare(a.startAt));
 	}, [data]);
 	const types = useMemo(() => eventTypes(ended), [ended]);

@@ -200,10 +200,14 @@ export function PlayerPicker({
 				onChange={setSearch}
 				value={search}
 			/>
+			<p className="text-muted-foreground text-xs" role="status">
+				{picked.length} of {max} picked
+			</p>
 			<section
 				aria-label={query ? "Players found" : "Your friends"}
 				// The room on top is for a hat or a flame on the first player's picture.
-				className="max-h-[36dvh] min-h-32 overflow-y-auto overscroll-contain pt-3"
+				// On a phone the drawer scrolls, not a list inside it.
+				className="max-h-[36dvh] min-h-32 overflow-y-auto overscroll-contain pt-3 max-md:max-h-none max-md:overflow-visible"
 			>
 				{query || !viewer ? (
 					<FoundRows {...rows} query={query} />
@@ -211,9 +215,6 @@ export function PlayerPicker({
 					<FriendRows {...rows} steamId={viewer} />
 				)}
 			</section>
-			<p className="text-muted-foreground text-xs" role="status">
-				{picked.length} of {max} picked
-			</p>
 		</div>
 	);
 }

@@ -87,6 +87,20 @@ describe("POST /dailies/:task/claim", () => {
 	});
 });
 
+describe("GET /dailies", () => {
+	test("says when the weekly rewards open again (#4472)", async () => {
+		const user = await makeUser();
+		const before = Date.now();
+		const res = await send("GET", "/dailies", user, null);
+		const { weeklyResetsAt } = (await res.json()) as DailiesState;
+		const resets = new Date(weeklyResetsAt ?? "");
+		expect(resets.getUTCDay()).toBe(1);
+		expect(resets.getTime() % 86_400_000).toBe(0);
+		expect(resets.getTime()).toBeGreaterThan(before);
+		expect(resets.getTime() - before).toBeLessThanOrEqual(7 * 86_400_000);
+	});
+});
+
 describe("Steam group reward (#154)", () => {
 	const STATE = "/dailies/steam-group";
 	const CLAIM = "/dailies/steamGroup/claim";

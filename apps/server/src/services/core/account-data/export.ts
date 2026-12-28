@@ -14,12 +14,12 @@ import {
 import { AccountExportModel, mongoose } from "@hype/db";
 import type { z } from "zod";
 
+import { exportFilter } from "./export-filter";
 import { EXPORT_HIDDEN } from "./export-rules";
 import {
 	accountPlans,
 	type CollectionPlan,
 	EXPORT_SKIP,
-	exportFilter,
 	type Subject,
 } from "./policy";
 import { type RedactContext, redactDocument } from "./redact";

@@ -1,7 +1,7 @@
 // What players still owe: gems or credits from a payment that was taken back
 // (a trade Steam reversed, a card payment that was refunded) after they were
 // spent. Each debt is a ledger row that changes no balance and says how much;
-// a debt staff cleared (./settle-debt.ts), or that gems of a withdrawal paid
+// a debt staff cleared (./settle-debt.ts), or that returned gems paid
 // (./collect-debt.ts), is named by a row of its own.
 import { LedgerEntryModel } from "@hype/db";
 

@@ -949,7 +949,7 @@ WaveSchedule
 			Where spawnbot_side
 			Name "w3_02_c"
 			TotalCount 12
-			MaxActive 7
+			MaxActive 5
 			SpawnCount 1
 			Support 1
 			WaitForAllSpawned "w3_01_c"

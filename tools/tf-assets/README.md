@@ -220,6 +220,10 @@ are made the same way into `heads/` with `--centre`, from `models/bots/gibs/<cla
 The Freak Fortress boss heads beside them (`boss-head-<boss>.glb`) come from the model in each boss's cfg,
 with `--centre --web --size 512 --bone bip_head --skins 1 --tinted` (Demopan is his shako, without `--bone`;
 Ninja Spy goes with `--without fez_red`), read from the game and from the files that the download server gives.
+The Slender Fortress ones (`boss-head-sf-<boss>.glb`) are made by `slender_heads.py`: `lists/slender-heads.jsonl`
+has the model of each boss, the bone or the box its head is cut out with, and its turn to the viewer. A boss
+that is plain black in the game has an `outline` there: a thin glowing edge, stored in the file. Queen Vanessa's
+is red, as in the game.
 The robots an Exotic weapon turns its holder into (`robots/<class>.glb` and
 `robots/<class>-giant.glb` in `/assets/tf`) are made with `--web` from
 `models/bots/<class>/bot_<class>.mdl` and `models/bots/<class>_boss/bot_<class>_boss.mdl`

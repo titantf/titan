@@ -2,7 +2,8 @@
 // written tie rule, let the best go on, and give the others their final
 // place. It is safe to stop half way and to run twice: who may not go on is
 // decided once (`checkedAt`), the order comes from rows that no longer
-// change, and a player is only written while they are still in the round.
+// change, and a player is only written while they are still in the round and
+// the tournament still runs (staff can cancel it meanwhile, #4596).
 import { advanceCount, TOURNAMENT_GRACE_MS } from "@hype/contracts/tournaments";
 import {
 	NotificationModel,
@@ -193,7 +194,7 @@ function changeOf(
 			};
 }
 
-/** Count round `i`. Null when it was counted, or the server is stopping. */
+/** Count round `i`. Null when it was counted or cancelled, or the server is stopping. */
 export async function cutRound(
 	tournament: TournamentDoc,
 	i: number,
@@ -214,13 +215,37 @@ export async function cutRound(
 	// One player left wins there and then: a round against nobody is no round.
 	const ended = last || advanced <= 1;
 	const outcome = { advanced, eligible, ended };
-	for (let from = 0; from < ranked.length; from += CHUNK) {
+	const winner = ended && advanced === 1 ? ranked[0] : undefined;
+	const closing = {
+		[`rounds.${i}.advanced`]: advanced,
+		[`rounds.${i}.cutAt`]: now,
+		[`rounds.${i}.entered`]: eligible,
+		...(ended
+			? {
+					endedAt: now,
+					status: "ended" as const,
+					winnerId: winner?.userId ?? null,
+				}
+			: {}),
+	};
+	// The last places first: the round closes with the news of the best.
+	const lastChunk = Math.floor(Math.max(ranked.length - 1, 0) / CHUNK) * CHUNK;
+	for (let from = lastChunk; from >= 0; from -= CHUNK) {
 		if (signal?.aborted) {
 			return null;
 		}
 		const part = ranked.slice(from, from + CHUNK);
 		// biome-ignore lint/performance/noAwaitInLoops: bounded transactions, in order
-		await withTransaction(async (session) => {
+		const written = await withTransaction(async (session) => {
+			// A write in every part, so a cancel at the same moment conflicts with it.
+			const { matchedCount } = await TournamentModel.updateOne(
+				{ _id: tournament._id, [`rounds.${i}.cutAt`]: null, status: "running" },
+				{ $set: from === 0 ? closing : { updatedAt: new Date() } },
+				{ session }
+			);
+			if (matchedCount === 0) {
+				return false;
+			}
 			const open = await TournamentPlayerModel.find(
 				{
 					_id: { $in: part.map((player) => player._id) },
@@ -235,7 +260,7 @@ export async function cutRound(
 				waiting.has(String(player._id)) ? [{ player, rank: from + at + 1 }] : []
 			);
 			if (todo.length === 0) {
-				return;
+				return true;
 			}
 			await TournamentPlayerModel.bulkWrite(
 				todo.map(({ player, rank }) => ({
@@ -253,21 +278,11 @@ export async function cutRound(
 			if (notices.length > 0) {
 				await NotificationModel.insertMany(notices, { session });
 			}
+			return true;
 		});
-	}
-	const winner = ended && advanced === 1 ? ranked[0] : undefined;
-	const { modifiedCount } = await TournamentModel.updateOne(
-		{ _id: tournament._id, [`rounds.${i}.cutAt`]: null, status: "running" },
-		{
-			$set: {
-				[`rounds.${i}.advanced`]: advanced,
-				[`rounds.${i}.cutAt`]: now,
-				[`rounds.${i}.entered`]: eligible,
-				...(ended
-					? { endedAt: now, status: "ended", winnerId: winner?.userId ?? null }
-					: {}),
-			},
+		if (!written) {
+			return null;
 		}
-	);
-	return modifiedCount === 1 ? { advanced, ended, entered: eligible } : null;
+	}
+	return { advanced, ended, entered: eligible };
 }

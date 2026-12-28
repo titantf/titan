@@ -96,6 +96,9 @@ const commentBody = contentBody(COMMENT_MAX_LENGTH).extend({
 	replyTo: objectId.optional(),
 });
 
+/** Comments older than the ones already read (#4471). */
+const olderQuery = cursorQuerySchema.pick({ cursor: true });
+
 /** A page of a post's Likes list. */
 const likesQuery = cursorQuerySchema.extend({
 	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(POST_LIKES_PAGE),
@@ -319,8 +322,18 @@ export const feedRoutes = new Hono<AppEnv>()
 		}
 	)
 	/** GET /posts/:id/comments (load_comments.php). */
-	.get("/posts/:id/comments", validate("param", idParam), async (c) =>
-		c.json(await listCommentsPage(c.req.valid("param").id, viewerOf(c)))
+	.get(
+		"/posts/:id/comments",
+		validate("param", idParam),
+		validate("query", olderQuery),
+		async (c) =>
+			c.json(
+				await listCommentsPage(
+					c.req.valid("param").id,
+					viewerOf(c),
+					c.req.valid("query").cursor
+				)
+			)
 	)
 	/** POST /posts/:id/comments { content, replyTo? } (post_comment.php). */
 	.post(
@@ -343,13 +356,15 @@ export const feedRoutes = new Hono<AppEnv>()
 	.get(
 		"/pages/:type/:id/comments",
 		validate("param", pageParam),
+		validate("query", olderQuery),
 		describe({
 			response: pageCommentsResponseSchema,
 			summary: "Comments of a page",
 		}),
 		async (c) => {
 			const { id, type } = c.req.valid("param");
-			return c.json(await listPageComments(type, id, viewerOf(c)));
+			const { cursor } = c.req.valid("query");
+			return c.json(await listPageComments(type, id, viewerOf(c), cursor));
 		}
 	)
 	/** POST /pages/:type/:id/comments { content, replyTo? }. */
@@ -384,8 +399,15 @@ export const feedRoutes = new Hono<AppEnv>()
 			tags: ["social"],
 		}),
 		validate("param", idParam),
+		validate("query", olderQuery),
 		async (c) =>
-			c.json(await readReplyThread(c.req.valid("param").id, viewerOf(c)))
+			c.json(
+				await readReplyThread(
+					c.req.valid("param").id,
+					viewerOf(c),
+					c.req.valid("query").cursor
+				)
+			)
 	)
 	/** DELETE /comments/:id (delete_comment.php; + moderator removal). */
 	.delete(

@@ -12,6 +12,7 @@ import {
 	TradeBanModel,
 } from "@hype/db";
 
+import { billingHistory } from "./billing";
 import { type PolarCheckoutParams, startCheckout } from "./checkout";
 import { redeemCoupon } from "./coupons";
 import { handleOrderPaid } from "./polar";
@@ -167,6 +168,14 @@ describe("a refunded gift card (#4434)", () => {
 				"The payment for a gift card you redeemed was refunded, so its $10.00 credits were taken back.",
 			],
 		]);
+	});
+
+	test("the buyer's Billing calls the card refunded, and an unused one unused", async () => {
+		const { order, u } = await sentCard();
+		const card = async () => (await billingHistory(u)).giftcards[0];
+		expect(await card()).toMatchObject({ redeemed: false, refunded: false });
+		await handleOrderRefunded({ ...order, refundedAmount: 500 });
+		expect(await card()).toMatchObject({ refunded: true });
 	});
 
 	test("a buyer who used the code is not told of their own refund", async () => {

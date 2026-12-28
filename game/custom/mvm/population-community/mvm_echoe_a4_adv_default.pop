@@ -812,7 +812,7 @@ WaveSchedule
 		{
 			Where spawnbot
 			TotalCount 24
-			MaxActive 12
+			MaxActive 10
 			SpawnCount 1
 			WaitBeforeStarting 0
 			WaitBetweenSpawns 0

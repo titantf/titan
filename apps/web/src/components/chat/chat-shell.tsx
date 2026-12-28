@@ -20,12 +20,16 @@ import { openChannel, useOpenChannel } from "./open-channel";
 import { CHAT_VIEW, CHAT_VIEW_OPEN } from "./page-skeletons";
 
 const LIST_PANE_ID = "chat-list";
-/** From `md`, where both panes show; a phone's list is the whole page. */
+/**
+ * Beside the conversation where the page has room for both (CHAT_VIEW); else,
+ * as on a phone, the list is the whole page.
+ */
 const LIST_PANE =
-	"relative min-h-0 w-full shrink-0 md:block md:rounded-3xl md:bg-card";
+	"relative min-h-0 w-full shrink-0 md:rounded-3xl md:bg-card md:@min-[40rem]/chat:block";
 /** Until the player drags the edge (the skeleton's width, ChatSkeleton). */
-const LIST_PANE_DEFAULT = "md:w-[340px] lg:w-[372px]";
-const LIST_PANE_CHOSEN = "md:w-(--chat-list-width)";
+const LIST_PANE_DEFAULT =
+	"md:@min-[40rem]/chat:w-[340px] lg:@min-[40rem]/chat:w-[372px]";
+const LIST_PANE_CHOSEN = "md:@min-[40rem]/chat:w-(--chat-list-width)";
 
 /** The list's card, as wide as the player dragged it (#1455). */
 function ListPane({
@@ -61,7 +65,7 @@ function ListPane({
 		>
 			{children}
 			<ResizeHandle
-				className="hidden md:block"
+				className="hidden md:@min-[40rem]/chat:block"
 				controls={LIST_PANE_ID}
 				label="Resize channel list"
 				placement="gap"
@@ -93,7 +97,8 @@ function refocusTarget(open: boolean, messages: boolean): string {
 /**
  * Chat and Messages (#249), laid out like X's chat: the channels and the
  * players on a card on the left, the open conversation (the page) beside it.
- * On a phone the list comes first and a conversation opens full screen. It
+ * On a phone, or beside an open side menu that leaves no room for both, the
+ * list comes first and a conversation takes its place. It
  * is an app view: one window tall, only its panes scroll (CHAT_VIEW).
  */
 export function ChatShell({
@@ -134,7 +139,7 @@ export function ChatShell({
 
 	return (
 		<div className={cn(CHAT_VIEW, open ? CHAT_VIEW_OPEN : null)} ref={rootRef}>
-			{/* Outside the panes: a phone shows one at a time. A conversation
+			{/* Outside the panes: a narrow page shows one at a time. A conversation
 			    in Messages brings its own. */}
 			{player || group ? null : (
 				<h1 className="sr-only">{messages ? "Messages" : "Chat"}</h1>
@@ -155,7 +160,7 @@ export function ChatShell({
 			<section
 				aria-label="Conversation"
 				className={cn(
-					"min-h-0 min-w-0 flex-1 flex-col md:flex",
+					"min-h-0 min-w-0 flex-1 flex-col md:@min-[40rem]/chat:flex",
 					open ? "flex" : "hidden"
 				)}
 			>

@@ -12,7 +12,11 @@ import {
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
-import { listComments, readReplyThread } from "./comment-list";
+import {
+	listComments,
+	listCommentsPage,
+	readReplyThread,
+} from "./comment-list";
 import { addComment, deleteComment, setCommentLike } from "./comments";
 import { setPostLike, setPostSubscription } from "./post-reactions";
 import { createPost } from "./posts";
@@ -169,6 +173,51 @@ describe("a comment on its own page", () => {
 		await expect(
 			readReplyThread(ids[0] as string, author)
 		).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe("a conversation longer than one answer (#4471)", () => {
+	test("the newest come first, the older ones page by page", async () => {
+		const author = await viewer("long-op");
+		const { postId } = await createPost(author, "long");
+		const { comment: top } = await addComment(author, postId, "top");
+		const from = Date.parse(top.createdAt) + 1000;
+		await ReplyModel.insertMany(
+			Array.from({ length: 504 }, (_, i) => ({
+				authorId: new mongoose.Types.ObjectId(author.id),
+				createdAt: new Date(from + i),
+				inReplyToId: new mongoose.Types.ObjectId(top.id),
+				message: `reply ${i}`,
+				postId: new mongoose.Types.ObjectId(postId),
+				replyToId: new mongoose.Types.ObjectId(top.id),
+			}))
+		);
+		const said = (rows: { message: string }[]) => rows.map((c) => c.message);
+		const replies = Array.from({ length: 504 }, (_, i) => `reply ${i}`);
+
+		// The comment they answer is older, and still stands above them.
+		const newest = await listCommentsPage(postId, author);
+		expect(said(newest.items)).toEqual(["top", ...replies.slice(4)]);
+		const older = await listCommentsPage(
+			postId,
+			author,
+			newest.nextCursor ?? ""
+		);
+		expect(said(older.items)).toEqual(["top", ...replies.slice(0, 4)]);
+		expect(older.nextCursor).toBeNull();
+
+		const page = await readReplyThread(top.id, author);
+		expect(said(page.replies)).toEqual(replies.slice(4));
+		const rest = await readReplyThread(top.id, author, page.nextCursor ?? "");
+		expect(said(rest.replies)).toEqual(replies.slice(0, 4));
+		expect(rest.nextCursor).toBeNull();
+
+		await expect(
+			readReplyThread(top.id, author, "nonsense")
+		).rejects.toMatchObject({ code: "INVALID_CURSOR", status: 400 });
+		await expect(
+			listCommentsPage(postId, author, "nonsense")
+		).rejects.toMatchObject({ code: "INVALID_CURSOR", status: 400 });
 	});
 });
 

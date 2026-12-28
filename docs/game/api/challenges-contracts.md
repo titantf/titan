@@ -3403,6 +3403,9 @@ Hot paths: `challenges.items.*.progress`, `challenges.items.*.objectives.*.progr
           "id": {
             "type": "string"
           },
+          "mission": {
+            "type": "boolean"
+          },
           "module": {
             "type": "string"
           },

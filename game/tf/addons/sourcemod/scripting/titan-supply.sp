@@ -54,6 +54,7 @@
 #include <titan/hud>
 #include <titan/law>
 #include <titan/spots>
+#include <titan/spots/spread>
 #include <titan/items>
 #include <titan/autoplay>
 #include <titan/slender>

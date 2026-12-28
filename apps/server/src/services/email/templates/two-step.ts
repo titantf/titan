@@ -30,6 +30,7 @@ export const twoStepSetup: Template = (data, ctx) => {
 		preheader: `Your one-time setup code. It works for ${d.expiresInMinutes} minutes.`,
 		reason: null,
 		subject: "Your two-step sign-in setup code",
-		title: "Set up two-step sign-in",
+		// A hyphen no line ends at: on a phone the title broke as "SIGN-" and "IN".
+		title: "Set up two-step sign\u2011in",
 	});
 };

@@ -92,7 +92,8 @@ void Version_OnClientDisconnect(int client)
 	// The leaving player still counts as connected here.
 	if (Server_CountConnectedHumans() <= 1)
 	{
-		LogMessage("The server is empty: installing the server patch (%s -> %s) in 30 seconds..", TITAN_VERSION, g_sVersionGlobal);
+		// Every map change disconnects all players too, and ends this timer: the log line waits
+		// until the server is really empty (titantf/titan#4578).
 		s_hVersionRestart = CreateTimer(30.0, Timer_VersionRestartMap, false, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
@@ -438,6 +439,10 @@ public Action Timer_VersionRestartMap(Handle timer, any ignorePlayers)
 	s_hVersionRestart = null;
 	if (view_as<bool>(ignorePlayers) || Server_CountConnectedHumans() == 0)
 	{
+		if (!view_as<bool>(ignorePlayers))
+		{
+			LogMessage("The server is empty: installing the server patch (%s -> %s).", TITAN_VERSION, g_sVersionGlobal);
+		}
 		strcopy(s_sVersionReloadedFor, sizeof(s_sVersionReloadedFor), g_sVersionGlobal);
 		char map[PLATFORM_MAX_PATH];
 		Idle_ReloadMap(map, sizeof(map));

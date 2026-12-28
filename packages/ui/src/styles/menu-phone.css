@@ -3,7 +3,8 @@
  * from the bottom of the screen like every other drawer (#1788), over the
  * dimmed page, at most half the screen high, its rows a finger high, with the
  * same handle on top that pulls it shut (menu-grip.tsx, #2887).
- * `.menu-on-phone` is on the positioner in dropdown-menu.tsx and select.tsx.
+ * `.menu-on-phone` is on the positioner in dropdown-menu.tsx, select.tsx and
+ * the item window's (item-preview-host.tsx, #4582).
  * `!important` because Base UI writes the place beside the button inline,
  * and each menu passes its own desktop width.
  */
@@ -45,6 +46,8 @@
 		/* Over the rows that pass under it, from edge to edge. */
 		.menu-on-phone .drawer-grip {
 			z-index: 12 !important;
+			/* Centred, it would shrink to the handle, its button with it. */
+			justify-self: stretch !important;
 			width: auto !important;
 			margin: 0 -0.5rem !important;
 			background-color: inherit;

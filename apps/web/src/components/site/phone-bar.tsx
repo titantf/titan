@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 export const PHONE_BAR_ITEM =
 	"group relative flex h-14 min-w-0 flex-1 items-center justify-center outline-none";
 export const PHONE_BAR_PILL =
-	"flex h-11 w-full max-w-16 items-center justify-center rounded-full transition-[background-color,scale] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-90";
+	"flex h-11 w-full max-w-16 items-center justify-center rounded-full transition-[background-color,scale] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-90 group-data-nav-pending:bg-background";
 
 /** The pill of a slot, lit on the open page; a dot can sit on its icon. */
 export function PhoneBarFace({
@@ -69,6 +69,8 @@ export function PhoneBar({
 				data-navbar-surface="bar"
 			>
 				{children}
+				{/* Fills while the next page loads (nav-progress.css). */}
+				<span aria-hidden="true" className="nav-progress" />
 			</div>
 		</nav>
 	);

@@ -132,7 +132,7 @@ function MemberRow({
 				sub={member.nickname || undefined}
 			/>
 			<RolePill role={member.role} />
-			<div className="min-w-0 flex-1 space-y-0.5">
+			<div className="min-w-0 flex-1 basis-64 space-y-0.5">
 				{email ? (
 					<>
 						<div className="flex flex-wrap items-center gap-2">
@@ -141,7 +141,7 @@ function MemberRow({
 							</span>
 							<EmailStatePill state={email.state} />
 						</div>
-						<p className="truncate text-muted-foreground text-xs">
+						<p className="wrap-anywhere text-muted-foreground text-xs">
 							to {email.destination}
 						</p>
 					</>

@@ -89,6 +89,20 @@ describe("reply bar: folding back", () => {
 		expect(s.status).toBe("idle");
 	});
 
+	test("a reply started while the last one was posted keeps the bar open", () => {
+		const s = run(
+			initialComposer(),
+			{ type: "open" },
+			{ has: true, type: "draft" },
+			{ type: "submit" },
+			{ has: false, type: "draft" },
+			{ has: true, type: "draft" },
+			{ type: "sent" }
+		);
+		expect(s.open).toBe(true);
+		expect(s.status).toBe("idle");
+	});
+
 	test("the same draft state twice changes nothing", () => {
 		const s = initialComposer();
 		expect(run(s, { has: false, type: "draft" })).toBe(s);

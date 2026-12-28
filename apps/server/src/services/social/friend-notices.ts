@@ -2,6 +2,7 @@
 // accepted. How often a pair may cause one is decided by the callers.
 import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
 
+import { markSeenElsewhere } from "../core/notifications-read";
 import { notify } from "./notify";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -48,11 +49,19 @@ export const noticeFriendRequest = (
 		type: FRIEND_REQUEST_NOTICE,
 	});
 
+/** `recipientId` answered the request of `senderId`: its notice is read (#4453). */
+export const clearFriendRequestBell = (
+	senderId: ObjectId,
+	recipientId: ObjectId
+): Promise<void> =>
+	markSeenElsewhere(recipientId, { senderId, type: FRIEND_REQUEST_NOTICE });
+
 /** Tells `recipientId` that `senderId` accepted their request. */
 export async function noticeFriendAccept(
 	senderId: ObjectId,
 	recipientId: ObjectId
 ): Promise<void> {
+	await clearFriendRequestBell(recipientId, senderId);
 	const recent = await NotificationModel.exists({
 		createdAt: { $gt: new Date(Date.now() - ACCEPT_NOTICE_GAP_MS) },
 		recipientId,

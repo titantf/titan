@@ -4,7 +4,7 @@
  * /arcade/farm: the player's own farm, from the server (`/api/farm` of
  * apps/server). Every rule and number is the server's: the page shows the
  * last answer, counts the drip timers down between answers and fetches the
- * farm again when one runs out.
+ * farm again when one runs out or a new UTC day begins.
  */
 import type { FarmState } from "@hype/contracts/farm";
 import {
@@ -13,9 +13,8 @@ import {
 	farmCrop,
 	isFarmBed,
 } from "@hype/contracts/farm-catalog";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PAGE_FLUSH } from "@/components/site/page-header";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
@@ -47,22 +46,12 @@ import { type FarmLandPending, FarmLandSheet } from "./farm-sheets-land";
 import { FarmDailySheet, FarmFriendsSheet } from "./farm-sheets-social";
 import {
 	countdown,
-	FARM_KEY,
 	useFarmActions,
 	useFarmFriends,
+	useFarmRefetch,
 	useFarmState,
 	useSecondsSince,
 } from "./use-farm";
-
-/** When a drip timer runs out, ask the server for the farm again. */
-function useRefetchAtZero(seconds: number | null, fetching: boolean) {
-	const queryClient = useQueryClient();
-	useEffect(() => {
-		if (seconds === 0 && !fetching) {
-			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });
-		}
-	}, [seconds, fetching, queryClient]);
-}
 
 /** The action in flight, which picks the moment the scene plays. */
 function pendingOf(actions: ReturnType<typeof useFarmActions>): FarmPending {
@@ -108,10 +97,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 	const [checkInSeed, setCheckInSeed] = useState<FarmCropId | null>(null);
 
 	const nextDrip = countdown(farm.nextDripInSeconds, elapsed);
-	useRefetchAtZero(
-		farm.nextDripInSeconds === null ? null : nextDrip,
-		farmQuery.isFetching
-	);
+	useFarmRefetch(farm, farmQuery, elapsed);
 
 	const pending = pendingOf(actions);
 	const beds = bedRows(farm);

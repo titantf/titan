@@ -32,6 +32,8 @@ import {
 	type CommentsData,
 	commentsPath,
 	commentsQuery,
+	loadOlder,
+	readListsAgain,
 } from "./comment-query";
 import { COMMENT_MAX_LENGTH, SOCIAL_COMMENTS } from "./comment-source";
 import {
@@ -44,7 +46,7 @@ import {
 	stopReply,
 	viewerAuthor,
 } from "./comment-threads";
-import { CommentsFrame, NoComments } from "./comments-frame";
+import { CommentsFrame, NoComments, OlderComments } from "./comments-frame";
 import { errorToast, rewardToast } from "./feedback";
 import { liveDrafts } from "./live-drafts";
 import { GatedComposer, gatePlace, heldNotice, replyGate } from "./reply-gate";
@@ -146,11 +148,20 @@ export function Comments({
 	const viewerId = me.data?.user.id;
 	const reply = replyTargetOf(replyId, items, viewerId);
 	const listId = focus?.id ?? postId;
+	const older = useMutation({
+		mutationFn: (until: string | null) =>
+			loadOlder(queryClient, postId, focus?.id, until),
+		onError: (error) => errorToast(error, "Couldn't load older comments."),
+	});
+	const partial = Boolean(comments.data?.nextCursor);
 	const { linked, marked } = useLinkedComment(
 		listId,
 		layout,
 		comments.data?.items,
-		() => comments.refetch({ cancelRefetch: false })
+		async (id) => {
+			await comments.refetch({ cancelRefetch: false });
+			older.mutate(id);
+		}
 	);
 	const setItems = (fn: (items: FeedComment[]) => FeedComment[]) =>
 		queryClient.setQueryData<CommentsData>(query.queryKey, (old) => ({
@@ -245,6 +256,7 @@ export function Comments({
 				);
 				return [...rest, comment];
 			});
+			readListsAgain(queryClient, postId);
 			setMine((s) => new Set(s).add(comment.id));
 			bar?.dispatch({ type: "sent" });
 			heldNotice(comment, onCountChange);
@@ -361,20 +373,25 @@ export function Comments({
 	const keep = (c: FeedComment) =>
 		keepPlace({ commentId: c.id, postId: listId });
 	const counts = countReplies(items);
+	// With older ones still to load, the server knows of more than are here.
+	const repliesTo = (c: FeedComment) =>
+		Math.max(counts.get(c.id) ?? 0, partial ? (c.commentCount ?? 0) : 0);
 	const row = (c: FeedComment, threaded: boolean) => (
 		<CommentItem
 			canReply={gate.canReply}
-			comment={{ ...c, commentCount: counts.get(c.id) ?? 0 }}
+			comment={{ ...c, commentCount: repliesTo(c) }}
 			key={c.id}
 			layout={layout}
 			marked={marked === `comment-${c.id}`}
 			onApproved={(approved) => {
 				setItems((prev) => [...prev.filter((x) => x.id !== c.id), approved]);
+				readListsAgain(queryClient, postId);
 				readCountsAgain(queryClient, [postId, c.inReplyTo ?? c.replyTo]);
 				onCountChange?.(1);
 			}}
 			onDeleted={() => {
 				setItems((prev) => prev.filter((x) => x.id !== c.id));
+				readListsAgain(queryClient, postId);
 				readCountsAgain(queryClient, [postId, c.inReplyTo ?? c.replyTo]);
 				// A held reply was never on the count.
 				onCountChange?.(c.awaitingApproval ? 0 : -1);
@@ -383,6 +400,7 @@ export function Comments({
 				setItems((prev) =>
 					prev.map((x) => (x.id === c.id ? { ...x, ...edited } : x))
 				);
+				readListsAgain(queryClient, postId);
 			}}
 			onOpen={keep}
 			onReply={replyTo}
@@ -407,16 +425,24 @@ export function Comments({
 			sample={SAMPLE_FEED_COMMENTS.slice(0, count)}
 		>
 			{(rows) => (
-				<CommentThreads
-					authorId={postAuthor?.id}
-					layout={layout}
-					linked={linked}
-					mine={mine}
-					onOpen={keep}
-					row={row}
-					source={SOCIAL_COMMENTS}
-					threads={arrange(rows)}
-				/>
+				<>
+					{partial ? (
+						<OlderComments
+							loading={older.isPending}
+							onLoad={() => older.mutate(null)}
+						/>
+					) : null}
+					<CommentThreads
+						authorId={postAuthor?.id}
+						layout={layout}
+						linked={linked}
+						mine={mine}
+						onOpen={keep}
+						row={row}
+						source={SOCIAL_COMMENTS}
+						threads={arrange(rows)}
+					/>
+				</>
 			)}
 		</QueryView>
 	);
@@ -429,6 +455,7 @@ export function Comments({
 			floats={place.floats}
 			layout={layout}
 			list={none ? null : list}
+			more={partial}
 			shownCount={items.filter((c) => !c.awaitingApproval).length}
 			title={focus ? "Replies" : "Comments"}
 		/>

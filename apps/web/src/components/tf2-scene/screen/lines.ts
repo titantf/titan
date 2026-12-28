@@ -20,6 +20,7 @@ import {
 } from "@hype/contracts/chat-prefix-look";
 import { rainbowRuns } from "@hype/contracts/chat-rainbow";
 import { tierOfXp } from "@hype/contracts/level-tiers";
+import { PLUS_HEART } from "@hype/contracts/role-marks";
 
 export type Team = "blu" | "red";
 
@@ -76,7 +77,7 @@ function paintedPrefix(player: ChatPlayer): Run[] {
 export function chatNameRuns(player: ChatPlayer): Run[] {
 	const runs = [...paintedPrefix(player)];
 	if (player.plus) {
-		runs.push({ color: PLUS_PINK, text: "❤" });
+		runs.push({ color: PLUS_PINK, text: PLUS_HEART });
 	}
 	const tag = (player.customTag ?? "").trim();
 	if (tag) {

@@ -177,6 +177,8 @@ export async function getThreadDetail(
 			excerpt: visible ? item.excerpt : "",
 			html: extras.html,
 			message: visible ? thread.message : "",
+			tags: visible ? item.tags : [],
+			title: visible ? item.title : "",
 		},
 		viewer: viewerFlags(thread, viewer, own),
 	};

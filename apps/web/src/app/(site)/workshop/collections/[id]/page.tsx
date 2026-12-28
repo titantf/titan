@@ -58,7 +58,10 @@ export default async function CollectionPage({ params }: Props) {
 	const crumbs = breadcrumbList([
 		{ name: "Workshop", path: "/workshop" },
 		{ name: "Workshop collections", path: "/workshop/collections" },
-		{ name: collection.title, path: `/workshop/collections/${collection.id}` },
+		{
+			name: plainText(collection.title),
+			path: `/workshop/collections/${collection.id}`,
+		},
 	]);
 	return (
 		<PageContainer className="max-w-7xl">

@@ -170,6 +170,12 @@ function SpriteEditor({
 
 	return (
 		<div className="grid gap-5">
+			{designer && lively ? (
+				<p className="font-medium text-sm" role="status">
+					This picture moves, but your item will not: it gets one still frame.
+					Choose the frame below.
+				</p>
+			) : null}
 			<CropBox
 				canvas={canvas}
 				crop={crop}

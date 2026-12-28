@@ -77,6 +77,7 @@ public void OnPluginEnd()
 			Strip(building);
 		}
 	}
+	Titan_EndEffectsNow();
 }
 
 public void OnAllPluginsLoaded()
@@ -376,7 +377,7 @@ static void Strip(int building)
 {
 	for (int n = 0; n < MINIHAT_LIMIT; n++)
 	{
-		MiniHat_Remove(g_SetShine[building * MINIHAT_LIMIT + n]);
+		MiniHat_Dim(g_SetShine[building * MINIHAT_LIMIT + n]);
 		MiniHat_Remove(g_SetHat[building * MINIHAT_LIMIT + n]);
 	}
 	s_Hidden[building] = false; // new ones are drawn

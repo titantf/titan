@@ -2,6 +2,7 @@
 // per kind for a whole page of posts. Used by ./posts.ts serializePosts.
 import { BlogPostModel, mongoose, PatchModel } from "@hype/db";
 
+import { PUBLISHED } from "./content-common";
 import { isObjectIdString } from "./ids";
 
 const { ObjectId } = mongoose.Types;
@@ -56,7 +57,10 @@ function indexByKey<T>(
 	return out;
 }
 
-/** Resolve blog / patch context for system posts of kind blog / patch. */
+/**
+ * Resolve blog / patch context for system posts of kind blog / patch. A blog
+ * post that is not published has none: its title is not public (#4503).
+ */
 export async function loadRefs(posts: readonly RefPost[]) {
 	const blogKeys: string[] = [];
 	const patchKeys: string[] = [];
@@ -68,7 +72,7 @@ export async function loadRefs(posts: readonly RefPost[]) {
 	}
 	const [blogs, patches] = await Promise.all([
 		blogKeys.length > 0
-			? BlogPostModel.find(splitKeys(blogKeys))
+			? BlogPostModel.find({ ...splitKeys(blogKeys), ...PUBLISHED })
 					.select("title banner legacyId")
 					.lean()
 			: Promise.resolve([]),

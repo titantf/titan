@@ -1093,7 +1093,7 @@ population
 			TotalCurrency	0
 			TotalCount	300
 			MaxActive	150
-			SpawnCount	15
+			SpawnCount	10
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	1
 			Where	spawnbot
@@ -3019,7 +3019,7 @@ population
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	0
 			Where	spawnbot
-			StartWaveWarningSound  "mvmthemes/kingpoundtheme.mp3"
+			StartWaveWarningSound  "mvmthemes/mvmthemes/kingpoundtheme.mp3"
 			FirstSpawnWarningSound "mvmthemes/Steelpound_Spawn.mp3"
 			Squad
 			{
@@ -3119,7 +3119,7 @@ population
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	0
 			Where	spawnbot
-			FirstSpawnWarningSound "mvmthemes/KingSteelpound_Spawn.mp3"
+			FirstSpawnWarningSound "mvmthemes/mvmthemes/KingSteelpound_Spawn.mp3"
 			Squad
 			{
 				TFBot
@@ -4647,7 +4647,7 @@ population
 			WaitBeforeStarting	35
 			WaitBetweenSpawns	0
 			Where	spawnbot
-			StartWaveWarningSound  "sound/commissartheme.mp3"
+			StartWaveWarningSound  "commissartheme.mp3"
 			FirstSpawnWarningSound "mvmthemes/ArtilleryTitan_Summon.wav"
 			Squad
 			{

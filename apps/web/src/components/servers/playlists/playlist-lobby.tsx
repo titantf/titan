@@ -40,6 +40,7 @@ import {
 	playlistsOf,
 	RAIL_TILES,
 	railPlaylists,
+	wantedPlaylist,
 } from "./playlist-model";
 import "@/servers-list.css";
 
@@ -97,7 +98,7 @@ export function usePlaylistLobby({
 			// Storage blocked: the pick lasts for this visit.
 		}
 	};
-	const wanted = invited === left ? picked : invited;
+	const wanted = wantedPlaylist(invited, left, picked);
 	return { current: pickPlaylist(list, wanted, playingOn), list, pick };
 }
 

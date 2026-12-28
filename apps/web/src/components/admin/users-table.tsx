@@ -198,7 +198,7 @@ export function UsersTable() {
 				<SearchField
 					label="Search players"
 					onChange={setText}
-					placeholder="Name, username, SteamID (any format) or user id"
+					placeholder="Name, SteamID or user id"
 					value={text}
 				/>
 				<FilterChips

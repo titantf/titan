@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager};
 use super::manifest::{is_valid_key, PackStatus, PACK_PREFIX};
 use super::mods::gamebanana::{self, is_own_folder, record::id_of};
 use super::queue::{push, Item, Queue};
-use super::{damage, job_key, list_content_packs_in, remove_dir_if_exists, PackPaths};
+use super::{damage, job_key, list_content_packs_in, pictures, remove_dir_if_exists, PackPaths};
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
 
@@ -86,27 +86,30 @@ pub(super) fn left_beside(dir: &Path) -> Vec<String> {
     packs.filter(|key| is_valid_key(key)).collect()
 }
 
+/// Whether nothing in `dir` changed for [`KEPT`].
+fn is_old(dir: &Path) -> bool {
+    walkdir::WalkDir::new(dir).into_iter().all(|entry| {
+        let changed = entry.ok().and_then(|entry| entry.metadata().ok()?.modified().ok());
+        changed.is_some_and(|at| at.elapsed().is_ok_and(|age| age > KEPT))
+    })
+}
+
 /// Packs whose install was stopped more than [`KEPT`] ago. GameBanana's look
 /// after their own here too.
 fn unfinished(staging: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(staging) else { return Vec::new() };
-    let old = |dir: &Path| {
-        walkdir::WalkDir::new(dir).into_iter().all(|entry| {
-            let changed = entry.ok().and_then(|entry| entry.metadata().ok()?.modified().ok());
-            changed.is_some_and(|at| at.elapsed().is_ok_and(|age| age > KEPT))
-        })
-    };
     entries
         .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .filter_map(|entry| Some((entry.file_name().to_str()?.to_owned(), entry.path())))
-        .filter(|(key, dir)| is_valid_key(key) && id_of(key).is_none() && old(dir))
+        .filter(|(key, dir)| is_valid_key(key) && id_of(key).is_none() && is_old(dir))
         .map(|(key, _)| key)
         .collect()
 }
 
 /// Drops what installs that nobody went on with have downloaded.
 async fn drop_unfinished(state: &AppState) {
+    pictures::drop_unfinished(state, is_old).await;
     let Ok(tf2) = state.tf2().await else { return };
     let staging = tf2.packs_staging_dir();
     let keys = tokio::task::spawn_blocking(move || unfinished(&staging)).await.unwrap_or_default();

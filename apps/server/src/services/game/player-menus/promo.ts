@@ -36,6 +36,7 @@ const USE_RE = /^use:([0-9a-f]{24})$/;
 const NOT_USABLE =
 	"This code does not work. Check how you typed it: capital letters count. Codes can also end or run out.";
 const USED = "You already used this code. It works once per account.";
+const FOR_LIFE = "You have Titan+ for life, so this code adds nothing for you.";
 
 interface CouponRow {
 	_id: ObjectId;
@@ -133,18 +134,16 @@ const messagePage = (...text: string[]): MenuScreen => ({
 	title: CODE_TITLE,
 });
 
-/** Titan+ for life can not get longer, but the code would still be used up. */
-async function plusNote(
+/** Titan+ for life can not get longer: `redeemCoupon` refuses the code. */
+async function addsNothing(
 	{ userId }: MenuPlayer,
 	{ rewardType }: CouponRow
-): Promise<string> {
+): Promise<boolean> {
 	if (rewardType !== "plus") {
-		return "";
+		return false;
 	}
 	const { plusUntil } = await getProfileByUserId(userId);
-	return isLifetime(plusUntil)
-		? "You have Titan+ for life, so this code adds nothing for you."
-		: "";
+	return isLifetime(plusUntil);
 }
 
 async function codePage(player: MenuPlayer, code: string): Promise<MenuScreen> {
@@ -160,14 +159,14 @@ async function codePage(player: MenuPlayer, code: string): Promise<MenuScreen> {
 		return messagePage(typed, used ? USED : NOT_USABLE);
 	}
 	const gift = giftText(rewardOf(coupon));
-	const note = await plusNote(player, coupon);
+	if (await addsNothing(player, coupon)) {
+		return messagePage(typed, `It gives you ${gift}.`, FOR_LIFE);
+	}
 	const { awayDays = 0 } = coupon;
 	return {
 		rows: [
 			{
-				confirm: [`You get ${gift}.`, note, "Use this code now?"]
-					.filter(Boolean)
-					.join(" "),
+				confirm: `You get ${gift}. Use this code now?`,
 				id: `use:${String(coupon._id)}`,
 				kind: "act",
 				text: "Use this code",
@@ -178,7 +177,6 @@ async function codePage(player: MenuPlayer, code: string): Promise<MenuScreen> {
 		text: [
 			typed,
 			`It gives you ${gift}.`,
-			note,
 			awayDays > 0
 				? `Only for players who come back after ${awayDays} days or more.`
 				: "",

@@ -4,13 +4,14 @@ import {
 	CouponModel,
 	type CouponRewardType,
 	PLUS_MONTH_MS,
+	ProfileModel,
 } from "@hype/db";
 import { randomHex } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas } from "@hype/db/lib/wallet";
 import { comebackBreak, usedComeback } from "./comeback";
 import { CommerceError, isDuplicateKey } from "./errors";
-import { extendPlus, notifyPlusRenewed } from "./plus";
+import { extendPlus, isLifetime, notifyPlusRenewed } from "./plus";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 
@@ -69,6 +70,7 @@ interface CouponDoc {
 	comments?: string;
 	disabledAt?: Date | null;
 	expiresAt?: Date | null;
+	kind?: string;
 	rewardAmount: number;
 	rewardText?: string;
 	rewardType: CouponRewardType;
@@ -83,7 +85,8 @@ export type RedeemErrorCode =
 	| "NO_USES_LEFT"
 	| "DISABLED"
 	| "NOT_AWAY"
-	| "COMEBACK_USED";
+	| "COMEBACK_USED"
+	| "PLUS_LIFETIME";
 
 const REDEEM_ERRORS: Record<
 	RedeemErrorCode,
@@ -106,6 +109,11 @@ const REDEEM_ERRORS: Record<
 	NO_USES_LEFT: {
 		message: "This promo code has no uses remaining.",
 		status: 400,
+	},
+	PLUS_LIFETIME: {
+		message:
+			"You already have lifetime Titan+, so this code adds nothing. It was not used.",
+		status: 409,
 	},
 };
 
@@ -133,6 +141,21 @@ async function assertComeback(
 	}
 	if (await usedComeback(userId, coupon._id, away, session)) {
 		throw refuse("COMEBACK_USED");
+	}
+}
+
+/** Lifetime Titan+ can not get longer: the code would be used up for nothing. */
+async function assertPlusAdds(
+	userId: Id,
+	session: ClientSession
+): Promise<void> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ plusUntil: 1 },
+		{ session }
+	).lean<{ plusUntil?: Date | null }>();
+	if (isLifetime(profile?.plusUntil)) {
+		throw refuse("PLUS_LIFETIME");
 	}
 }
 
@@ -205,6 +228,9 @@ async function tryRedeem(
 			}
 			if (live.expiresAt && now >= live.expiresAt) {
 				throw refuse("EXPIRED");
+			}
+			if (coupon.rewardType === "plus") {
+				await assertPlusAdds(userId, session);
 			}
 			if (coupon.uses > 0) {
 				const left = await CouponModel.findOneAndUpdate(
@@ -296,7 +322,9 @@ export async function redeemHistory(userId: Id, limit = 100) {
 		return {
 			claimedAt: c.claimedAt.toISOString(),
 			code: coupon?.code ?? "",
-			comments: coupon?.comments ?? "",
+			// On a promo code this is the note staff typed for themselves; on a
+			// gift card it is our own line about the card.
+			comments: coupon?.kind === "giftcard" ? (coupon.comments ?? "") : "",
 			id: String(c._id),
 			legacyId: typeof c.legacyId === "number" ? c.legacyId : null,
 			reward: coupon

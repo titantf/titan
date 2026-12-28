@@ -5,6 +5,7 @@ import {
 	filterRotation,
 	groupHas,
 	mapHref,
+	mapOptions,
 	mapTimeLabel,
 	prettyMap,
 } from "./rotation-model";
@@ -34,6 +35,16 @@ describe("prettyMap", () => {
 		);
 		expect(String(mapHref("SlideRace"))).toBe("/maps/SlideRace");
 	});
+});
+
+// By file name, "cp_degrootkeep" came before "mvm_bigrock".
+test("maps to pick from go by the name shown, not by the file", () => {
+	const maps = ["cp_zebra", "koth_mango", "mvm_apple"];
+	expect(mapOptions(maps)).toEqual([
+		{ label: "Apple", value: "mvm_apple" },
+		{ label: "Mango", value: "koth_mango" },
+		{ label: "Zebra", value: "cp_zebra" },
+	]);
 });
 
 describe("mapTimeLabel", () => {

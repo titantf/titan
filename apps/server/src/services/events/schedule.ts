@@ -3,6 +3,9 @@
 import { wholeDayNoon } from "@hype/contracts/utc-day";
 import type { EventRepeatInterval } from "@hype/db";
 
+import { zoneOffsetMinutes } from "../game/core/zone";
+
+const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 
@@ -87,15 +90,36 @@ function addInterval(
 	}
 }
 
+/** What clocks in `zone` show at `at`, written as a UTC date. */
+const clockIn = (at: Date, zone: string): Date =>
+	new Date(at.getTime() + zoneOffsetMinutes(zone, at.getTime()) * MINUTE_MS);
+
+/**
+ * The instant clocks in `zone` show `clock` (see `clockIn`). A time that is
+ * skipped when clocks go forward becomes the one an hour later.
+ */
+function instantOf(clock: Date, zone: string): Date {
+	const wall = clock.getTime();
+	const before = (ms: number) => wall - zoneOffsetMinutes(zone, ms) * MINUTE_MS;
+	const guess = before(wall);
+	const at = before(guess);
+	return new Date(
+		clockIn(new Date(at), zone).getTime() === wall ? at : Math.max(at, guess)
+	);
+}
+
 /**
  * Start/end of every child occurrence of a series (the root itself excluded).
  * Legacy iterated from "now" with PHP strtotime quirks; we iterate from the
  * root's start, keep the duration, stop at the end of the `repeatEnd` day and
- * cap at MAX_OCCURRENCES. A whole day counts its months from its noon: from its
- * midnight, 1 March in Singapore is still February in UTC.
+ * cap at MAX_OCCURRENCES. The dates are counted on the clock of the series' time
+ * zone, so 20:00 stays 20:00 when clocks change and a monthly date keeps its day
+ * (#4508). A series from before has no zone and counts in UTC; there a whole day
+ * counts its months from its noon: from its midnight, 1 March in Singapore is
+ * still February in UTC.
  */
 export function generateOccurrences(
-	root: { startAt: Date; endAt?: Date | null },
+	root: { startAt: Date; endAt?: Date | null; timeZone?: string | null },
 	interval: EventRepeatInterval,
 	repeatEnd: Date | null | undefined,
 	max = MAX_OCCURRENCES
@@ -110,11 +134,16 @@ export function generateOccurrences(
 		repeatEnd.getTime(),
 		root.startAt.getTime() + MAX_REPEAT_SPAN_MS
 	);
-	const base = isAllDay(root) ? wholeDayNoon(root.startAt) : root.startAt;
-	const shift = base.getTime() - root.startAt.getTime();
+	const { timeZone } = root;
+	const utcBase = isAllDay(root) ? wholeDayNoon(root.startAt) : root.startAt;
+	const shift = utcBase.getTime() - root.startAt.getTime();
+	const base = timeZone ? clockIn(root.startAt, timeZone) : utcBase;
 	const out: { startAt: Date; endAt: Date | null }[] = [];
 	for (let k = 1; out.length < max; k += 1) {
-		const startAt = new Date(addInterval(base, interval, k).getTime() - shift);
+		const date = addInterval(base, interval, k);
+		const startAt = timeZone
+			? instantOf(date, timeZone)
+			: new Date(date.getTime() - shift);
 		if (startAt.getTime() > limit) {
 			break;
 		}

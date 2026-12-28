@@ -115,6 +115,22 @@ describe("giveaways", () => {
 		expect(JSON.stringify(card)).toContain("Ended");
 	});
 
+	test("one from the old site shows the entries it has", async () => {
+		const { _id } = await giveaway({
+			entryCount: 0,
+			legacyId: 12,
+			status: "ended",
+		});
+		await GiveawayEntryModel.collection.insertMany([
+			{ giveawayId: _id, userId: new mongoose.Types.ObjectId() },
+			{ giveawayId: _id, userId: new mongoose.Types.ObjectId() },
+		]);
+		const card = await one(page, adult(await makeUser()));
+		expect(card).toMatchObject({
+			facts: expect.arrayContaining([{ label: "Entries", value: "2" }]),
+		});
+	});
+
 	test("18+: no card, no name and no search result without the answer", async () => {
 		await giveaway();
 		expect(await one(page, GUEST)).toEqual({ ...page, state: "closed" });

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	eventsNotDefined,
 	missionsWithoutSpawn,
 	relaysNotOnMap,
 	waitsForNobody,
@@ -189,5 +190,40 @@ describe("names that lead nowhere", () => {
 				wavesStartingWithout(text, "flag1_bomb", "enable"),
 			]).toEqual([file, []]);
 		}
+	});
+
+	// The map clears its route arrows, and on Boreal closes the forward upgrade station, only with this relay.
+	test("every wave of these missions calls the start relay", () => {
+		const names = [
+			"mvm_boreal_int_default.pop",
+			"mvm_processingv1_nor_dc.pop",
+			"mvm_totalwar_nor_decoy.pop",
+		];
+		const missions = popfiles.filter(({ file }) => names.includes(file));
+		expect(missions).toHaveLength(names.length);
+		for (const { file, text } of missions) {
+			expect([
+				file,
+				wavesStartingWithout(text, "wave_start_relay", "trigger"),
+			]).toEqual([file, []]);
+		}
+	});
+
+	test("finds a change to attributes that the robot does not have", () => {
+		const robot = (second: string) =>
+			`W { Templates { Medic {
+				ChangeAttributes { Delay 0 Name "Attr1" }
+				ChangeAttributes { Delay 5 Name "Attr2" }
+				EventChangeAttributes { Attr1 { Skill Hard } ${second} { Skill Hard } }
+			} } }`;
+		expect(eventsNotDefined(robot("attr2"))).toEqual([]);
+		expect(eventsNotDefined(robot("Attr1"))).toEqual(["attr2"]);
+	});
+
+	test("every robot of ours has the attributes it changes to", () => {
+		const faults = popfiles.flatMap(({ file, text }) =>
+			eventsNotDefined(text).map((name) => `${file}: ${name}`)
+		);
+		expect(faults).toEqual([]);
 	});
 });

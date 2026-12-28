@@ -173,10 +173,12 @@ export function ThreadCard({
 				{/* The counts share the title's line only, so the line with the name has the
 				    whole width of a phone. */}
 				<div className="flex items-start gap-3">
-					<h3 className="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-[15px] leading-snug">
+					{/* Two lines, as a phone fits few words in one; the icons stay beside
+					    the first. */}
+					<h3 className="flex min-w-0 flex-1 items-start gap-1.5 font-medium text-[15px] leading-snug [&>svg]:h-[1lh]">
 						<StateIcons thread={thread} />
 						<Link
-							className="truncate after:absolute after:inset-0"
+							className="wrap-anywhere line-clamp-2 min-w-0 after:absolute after:inset-0"
 							href={threadHref(thread.id)}
 							prefetch={false}
 						>

@@ -5,6 +5,7 @@ import type {
 	PlayerSettingsPatch,
 	PlayerSettingsResponse,
 } from "@hype/contracts/player-settings";
+import { isLifetimePlus } from "@hype/contracts/plus-support";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	InputGroup,
@@ -170,7 +171,7 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 		<form onSubmit={submit}>
 			<SettingsCard
 				description={
-					data.plus.plusUntil
+					data.plus.plusUntil && !isLifetimePlus(data.plus.plusUntil)
 						? t("Titan+ active until {date}.", {
 								date: formatDate(data.plus.plusUntil),
 							})

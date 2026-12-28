@@ -1,0 +1,233 @@
+[
+  {
+    "body": "The [Advent calendar](/advent) has a door for every day from 1 to 25 December (UTC). Play for 30 minutes on any Titan server that day to open it. Time spent AFK does not count.\n\n- A door you miss stays shut.\n- Doors from before the calendar started are snowed in. In its first 7 days you can dig them out, oldest first, one for each day you play 30 minutes.\n- Door 25 holds 1 month of Titan Plus.\n- Rewards other than credits need 5 hours of total play. Without that you get credits and $5.00 extra.\n\nThe calendar stays up until 15 January.\n\n![Advent calendar as a winter town with a door for each day](pic:1)",
+    "date": "2026-12-04T14:20:00Z",
+    "id": "advent-calendar",
+    "link": "/advent",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Advent calendar as a winter town with a door for each day",
+        "sha256": "e2b97b73105fca302761d48f4f8efc673348090043ec30317388a3500605561d",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/advent-calendar.png"
+      }
+    ],
+    "summary": "A winter town with 25 doors. Play 30 minutes on a Titan server each day in December to open that day's door.",
+    "title": "The Advent calendar is open",
+    "type": "new"
+  },
+  {
+    "body": "The [Arcade](/arcade) brings the games together. You can play coinflips and the Super Jackpot with items, buy lottery tickets, try to crack the safe, enter giveaways and open chests. Website games that pick a random winner are provably fair, so you can check the result.\n\n[Titan Farm](/arcade/farm) is not gambling. Grow crops, water them and harvest them for credits and XP, on the site or with `!farm` in game.\n\nThe casino, crates and arcade are for players 18 and older. You are asked once before your first game.\n\n![Arcade page with Titan Farm and the other games](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "arcade",
+    "link": "/arcade",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Arcade page with Titan Farm and the other games",
+        "sha256": "ffc5556f15c5dea7e453544e298b0a2edd41885c8b900b80416171f8e0207cff",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/arcade-blurred.png"
+      }
+    ],
+    "summary": "Coinflips, Super Jackpot, lottery, Break the Safe, giveaways, chests and Titan Farm, in one place. Gambling games are 18+.",
+    "title": "The Arcade and casino are on the new site",
+    "type": "new"
+  },
+  {
+    "body": "- [Contracts](/contracts) restock at 00:00 UTC. Take them on the site, or type `!contracts` in game.\n- [Daily tasks](/dailies) give you gems for things like visiting the site and posting.\n- The [battle pass](/battlepass) runs in campaigns. Every player takes part and there is nothing to buy. Quest, challenge and contract rewards give you battle pass XP, and each level can unlock items.\n\n![The Contracts page with jobs you can take](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "contracts-dailies-battlepass",
+    "link": "/contracts",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Contracts page with jobs you can take",
+        "sha256": "c9db7649be13510dca67cc0759b070859cef5265fa3fd6ae93bef67dd64b769e",
+        "url": "https://gist.githubusercontent.com/jiaweing/75c890d024c06fd47a3d210ba5c3c4cf/raw/pool-1440.png"
+      }
+    ],
+    "summary": "Take contracts that restock every day, collect gems from daily tasks and unlock items on the battle pass.",
+    "title": "Contracts, daily tasks and the battle pass",
+    "type": "new"
+  },
+  {
+    "body": "The [docs](/docs) explain how Titan works: getting started, rules, commands, the economy and more.\n\nThe [help center](/support) has articles you can search or browse by topic. Signed-in players can write their own. They show up after the moderation team approves them. If you still need help, open a support ticket.\n\n![The help center with its search box and topics](pic:1)\n\n![A docs page about the feed, with the docs menu on the side](pic:2)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "docs-and-help",
+    "link": "/docs",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The help center with its search box and topics",
+        "sha256": "0be54d6183795ecd7a1348f1068affa1646d5b31a644d0498ed736833a5e6674",
+        "url": "https://gist.githubusercontent.com/jiaweing/a33e845fbe92067e5d22ee3f1461610b/raw/537-c04-help-desktop-dark.png"
+      },
+      {
+        "alt": "A docs page about the feed, with the docs menu on the side",
+        "sha256": "42e0b50cd9dc83ca888b19dc8c108da4f28ec24050ccd1c18f19f7f192373657",
+        "url": "https://gist.githubusercontent.com/jiaweing/a33e845fbe92067e5d22ee3f1461610b/raw/537-c04-docs-feed-desktop-dark.png"
+      }
+    ],
+    "summary": "Guides, rules and commands in one place, a searchable help center, and support tickets when you need a person.",
+    "title": "New docs and help center",
+    "type": "new"
+  },
+  {
+    "body": "The [activity feed](/activity) is where you see what the community is up to. Write posts, comment, like, and subscribe to a post to hear about new comments. The Following tab shows only the people you follow.\n\nThe [forum](/forum) is now part of the new site, and the old threads were carried over. Old formatting still works.\n\n![The feed with giveaways, finds and a new guild](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "feed-and-forum",
+    "link": "/forum",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The feed with giveaways, finds and a new guild",
+        "sha256": "920640021c668601fd4fe342449126dcf28903141f387ae5d0287fa73ec92f73",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/feed-and-forum-blurred.png"
+      }
+    ],
+    "summary": "Post updates, like and comment, and follow threads. Old forum threads came over to the new forum.",
+    "title": "A new activity feed and forum",
+    "type": "new"
+  },
+  {
+    "body": "Flair changes how you look on the website: hats, frames, backdrops, nameplates, name styles, banners and profile effects. Some are bought with credits. Others you earn by playing. Players from Titan 2 have a legacy medal.\n\nThe Wardrobe adds stances, taunt loops, animated avatars and unusual effects, bought with credits. Pin one as your goal and see how many hours of play it takes.\n\nYou can save your looks in 8 presets. Find it all in your [Loadout](/loadout/website).\n\n![Profile backdrops in the item catalog](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "flair-and-wardrobe",
+    "link": "/loadout/website",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Profile backdrops in the item catalog",
+        "sha256": "0627e48cd03aaa719f8818ecd31384985b77d46d37f1fafd303278efa83b69ef",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/flair-and-wardrobe.png"
+      }
+    ],
+    "summary": "Hats, frames, backdrops, name styles, stances, taunt loops and animated avatars for your profile, saved as presets.",
+    "title": "Dress up your profile with Flair and Wardrobe",
+    "type": "new"
+  },
+  {
+    "body": "Your [inventory](/inventory) has no size limit. You can search, filter and sort it.\n\n- Favourite an item to protect it.\n- Quick modes let you sell, delete or favourite many items fast.\n- Selling to the shop gives you 60% of the price.\n\nIn the [Shop](/shop) you can buy one item right away or put up to 100 in a cart. You can also gift the whole cart to another player.\n\n![Shop page with today's deals](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "inventory-and-shop",
+    "link": "/inventory",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Shop page with today's deals",
+        "sha256": "9b9fa0b6d553fd41e2599e233f889e1841d9e530329e5d0b453344ee2c10f555",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/inventory-and-shop.png"
+      }
+    ],
+    "summary": "Search and sort your backpack, protect favourites, sell items quickly and fill a cart in the new shop.",
+    "title": "A new inventory and item shop",
+    "type": "new"
+  },
+  {
+    "body": "[Leaderboards](/leaderboards) cover overall score, activity, the casino, Dodgeball League and countries. Switch between Global, your region and your country.\n\n[Seasons](/leaderboards/seasons) last one calendar month. XP you earn counts for the season, and the top 100 players are listed.\n\n![The country leaderboard with total XP and player counts](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "leaderboards-and-seasons",
+    "link": "/leaderboards",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The country leaderboard with total XP and player counts",
+        "sha256": "1abae6333bbb4c43f1fcb128c0a99f0765d81eb2fc5c01e66bc5f2d5c7b9766f",
+        "url": "https://gist.githubusercontent.com/jiaweing/58aa1761eefd68f16fa2a4e5ab783150/raw/694-live-countries-desktop-light.png"
+      }
+    ],
+    "summary": "Compare yourself worldwide, in your region or your country, and climb a fresh season board each month.",
+    "title": "New leaderboards and monthly seasons",
+    "type": "new"
+  },
+  {
+    "body": "Browse the [Market](/market) even without an account. There are no fees.\n\n- Sell for credits or for other items, on your own shelves. You start with 5 and can have up to 30.\n- Old Backpack Expanders count: every 100 extra slots became one shelf.\n- Place buy orders that last 30 days.\n- Check price history over 7 days, 30 days or all time. Sales from before December 2026 are marked as approximate.\n\nTo deal with one player, send a [trade offer](/trading) with items, credits or gems. Offers expire after 14 days. You can also put up [trade posts](/market/posts).\n\n![Market page with items for sale](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "market-and-trading",
+    "link": "/market",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Market page with items for sale",
+        "sha256": "2afc58001cc2ca39919cc332ff2b2144aeceea48a0ec3f9d43fce75ebdd104eb",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/market-and-trading.png"
+      }
+    ],
+    "summary": "List items for credits or items, place buy orders, check price charts and send trade offers. The market has no fees.",
+    "title": "The Market replaces the Black Market",
+    "type": "new"
+  },
+  {
+    "body": "Your profile shows who you are on Titan, including your Overall, Region and Country ranks on the Statistics tab.\n\n- Follow a player from their profile. You can follow up to 1,000 players.\n- When you follow each other, you are friends.\n- You can keep your inventory private in your settings.\n\n![Profiles page with players who are online](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "profiles-and-follows",
+    "link": "/profiles",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Profiles page with players who are online",
+        "sha256": "dcb5a5803f0bea92495d266c65eeb91b3cf1840a6699653a0cd3ada85842f981",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/profiles-and-follows-blurred.png"
+      }
+    ],
+    "summary": "Every player has a new profile with stats and ranks. Follow people, see their posts and become friends.",
+    "title": "New profiles, follows and friends",
+    "type": "new"
+  },
+  {
+    "body": "The [server list](/servers) updates live. Each server shows its map and player count, and the site times your ping from your browser. Press Join, or use Quick join to get put somewhere good.\n\n- Invite friends into a party and join together.\n- Mark favourite servers.\n- Ask to be told when a quiet server starts filling.\n\n[Chat](/chat) has one Global channel and one for each server. Sign in to write. Your messages show up in game marked (Web).\n\n![The live server list with player counts and Join buttons](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "servers-and-chat",
+    "link": "/servers",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The live server list with player counts and Join buttons",
+        "sha256": "7233feec155b5a1955b71a6861867910fb7b4c49b220c773850293e03c332822",
+        "url": "https://gist.githubusercontent.com/jiaweing/2669a6f92ff67f2c63b87107079cd06f/raw/servers-desktop-light.png"
+      }
+    ],
+    "summary": "See who is playing, check your ping, party up and join in one click. You can also chat with our servers from the website.",
+    "title": "Pick a server and play from the new site",
+    "type": "new"
+  },
+  {
+    "body": "Titan 3 has taken over titan.tf. It is a new site built from the ground up. Work on it began on 22 October 2026. The update is called [Return of the Legends](/return-of-the-legends).\n\nYour account is your Steam account, and accounts from the old site were carried over. Old forum threads came across, past market sales show in price history, and items left in the old bank went back to your inventory.\n\nWhat changed from the old site:\n\n- The Black Market is now the [Market](/market), with buy orders and price charts.\n- The [Shop](/shop) has new art for its items and a cart.\n- [Leaderboards](/leaderboards) have a board for every region.\n- The [world map](/worldmap) is now a globe.\n- The battle pass was rebuilt. Tour of Destruction and Killing Camp are still there.\n- You pay for Titan Plus by card instead of PayPal.\n- New places include the [Arcade](/arcade), [Workshop](/workshop), [maps](/maps), daily tasks and [Titan Desktop](/downloads), a launcher for Windows and Mac.\n\n![The Christmas Season leaderboard on the new titan.tf](pic:1)",
+    "date": "2026-12-13T16:43:00Z",
+    "id": "titan3-live",
+    "link": "/return-of-the-legends",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "The Christmas Season leaderboard on the new titan.tf",
+        "sha256": "8f7db98bf0c61104730e848a4e0870cca5677f6b9bf63d6c35a6c843201b9a80",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/titan3-live-blurred.png"
+      }
+    ],
+    "summary": "The new titan.tf is here. Sign in with Steam and find a rebuilt site: servers, market, forum, leaderboards, arcade and much more.",
+    "title": "Titan 3 is live on titan.tf",
+    "type": "new"
+  },
+  {
+    "body": "## Game servers\n\n- A short note about Titan+ can show when you join, and a tip at most once per map.\n- First joins no longer stall for many minutes while the full content pack is sent through the game.\n- If you change your name in game with !name, your Steam name comes back when you rejoin.\n- Hong Kong servers are now listed as Hong Kong, not Southeast Asia.\n- Play is now one page, with your party, Titan Desktop and the server list together.\n- Server rows now say \"Ping unknown\" instead of showing a bare dash.\n\n## Titan Launcher\n\n- Large numbers are shortened, and hovering shows the exact amount. Long region names are cut off neatly.\n\n## Website\n\n- Wrap items from your inventory for a friend's [birthday](/inventory/gift). They unwrap the present on their profile.\n- Links across the site now point to titan.tf.\n- Pages now ride out site updates instead of failing to load.\n- Site notices now match the look of the rest of the site.\n- The docs now open inside the site, with the site menu and your colours.\n- The note about Titan+ keeping the servers running now shows once per page and no longer sits under the phone menu.\n- The Profile URL field in Settings keeps the start of the address in place.\n- The Return of the Legends page and the front page show the latest trailer.\n\n![A docs page about the feed, with the docs menu on the side](pic:1)\n\n![The live server list with player counts and Join buttons](pic:2)",
+    "date": "2026-12-14T20:00:00Z",
+    "id": "fixes-2026-12-14",
+    "link": "/play",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "A docs page about the feed, with the docs menu on the side",
+        "sha256": "42e0b50cd9dc83ca888b19dc8c108da4f28ec24050ccd1c18f19f7f192373657",
+        "url": "https://gist.githubusercontent.com/jiaweing/a33e845fbe92067e5d22ee3f1461610b/raw/537-c04-docs-feed-desktop-dark.png"
+      },
+      {
+        "alt": "The live server list with player counts and Join buttons",
+        "sha256": "7233feec155b5a1955b71a6861867910fb7b4c49b220c773850293e03c332822",
+        "url": "https://gist.githubusercontent.com/jiaweing/2669a6f92ff67f2c63b87107079cd06f/raw/servers-desktop-light.png"
+      }
+    ],
+    "summary": "One Play page, faster first joins, docs inside the site, and presents for a friend's birthday.",
+    "title": "The first fixes after the move to Titan 3",
+    "type": "fix"
+  }
+]

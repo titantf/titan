@@ -8,7 +8,7 @@
 # answer), slow (a stopped sound download, then titan.tf doesn't answer),
 # lists (a long filter list, a long chat), behind (TF2 in front) and hidden (what
 # it asks titan.tf while minimized or in the tray, and the slowest answers). Those of
-# launcher-packs.ps1: mvm, slender, disk, playing, many and update. Those of
+# launcher-packs.ps1: mvm, slender, disk, playing, many, update and pictures. Those of
 # launcher-repair.ps1: damaged and uninstall. That of launcher-idle.ps1: idle.
 # That of launcher-blocked.ps1: blocked.
 #
@@ -16,7 +16,7 @@
 param(
 	[Parameter(Mandatory)] [string] $Setup,
 	[Parameter(Mandatory)] [string] $Version,
-	[Parameter(Mandatory)] [ValidateSet('home', 'pack', 'outage', 'slow', 'lists', 'behind', 'hidden', 'mvm', 'slender', 'disk', 'playing', 'damaged', 'uninstall', 'many', 'update', 'idle', 'blocked')] [string] $Part,
+	[Parameter(Mandatory)] [ValidateSet('home', 'pack', 'outage', 'slow', 'lists', 'behind', 'hidden', 'mvm', 'slender', 'disk', 'playing', 'damaged', 'uninstall', 'many', 'update', 'pictures', 'idle', 'blocked')] [string] $Part,
 	[string] $Out = 'out'
 )
 $ErrorActionPreference = 'Stop'

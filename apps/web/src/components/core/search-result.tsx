@@ -12,6 +12,7 @@ import {
 	CalendarIcon,
 	CastleIcon,
 	CircleHelpIcon,
+	CrosshairIcon,
 	FileTextIcon,
 	GhostIcon,
 	GiftIcon,
@@ -69,6 +70,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 	titles: TagIcon,
 	trades: ArrowLeftRightIcon,
 	votes: VoteIcon,
+	weapons: CrosshairIcon,
 	workshop: HammerIcon,
 };
 /** Pictures with nothing behind them: shown whole, not cut to the square. */

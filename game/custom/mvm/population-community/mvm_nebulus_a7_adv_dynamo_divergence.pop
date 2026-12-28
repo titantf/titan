@@ -2895,27 +2895,6 @@ Templates
 				}
 		}
 
-		WaveSpawn
-		{
-			Name w3
-			Where spawnbot_tunnel_right										// Entity at which to spawn.
-			WaitForAllDead Tank
-			TotalCount 2								// The total number of individual bots that will spawn.
-			MaxActive 1									// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
-			SpawnCount 1										// Defines the number of bots to spawn at a time as a group. 
-	
-			WaitBeforeStarting 15								// Amount of time to wait before spawning the first bot.
-			WaitBetweenSpawns 25									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
-			
-			TotalCurrency 50									// Amount of money dropped by all of the bots in the WaveSpawn. Money is divided equally between each bot.
-				
-				TFBot
-				{
-					Template T_TFBot_Giant_Soldier_Crit
-					Tag bot_giant
-					Skill Hard 								// Skill level of bot. options are Easy, Normal, Hard, Expert in ascending difficulty.
-				}
-		}
 
 		WaveSpawn
 		{
@@ -3009,6 +2988,27 @@ Templates
 					Action Trigger
 				}
 			}
+		}
+		WaveSpawn
+		{
+			Name w3
+			Where spawnbot_tunnel_right										// Entity at which to spawn.
+			WaitForAllDead Tank
+			TotalCount 2								// The total number of individual bots that will spawn.
+			MaxActive 1									// The maximum number of bots, from this WaveSpawn, that can be alive in the world at any moment.
+			SpawnCount 1										// Defines the number of bots to spawn at a time as a group. 
+	
+			WaitBeforeStarting 15								// Amount of time to wait before spawning the first bot.
+			WaitBetweenSpawns 25									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
+			
+			TotalCurrency 50									// Amount of money dropped by all of the bots in the WaveSpawn. Money is divided equally between each bot.
+				
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Crit
+					Tag bot_giant
+					Skill Hard 								// Skill level of bot. options are Easy, Normal, Hard, Expert in ascending difficulty.
+				}
 		}
 	}	
 

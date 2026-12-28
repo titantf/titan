@@ -99,6 +99,7 @@ import { tugOfWarRoutes } from "./tug-of-war";
 import { updatesRoutes } from "./updates";
 import { versionRoutes } from "./version";
 import { wardrobeRoutes } from "./wardrobe";
+import { weaponRoutes } from "./weapons";
 import { winRunRoutes } from "./win-run";
 import { workshopRoutes } from "./workshop";
 import { wornLookRoutes } from "./worn-look";
@@ -174,6 +175,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/pets", petsExpeditionsRoutes)
 	.route("/pets", petsStadiumsRoutes)
 	.route("/pets", petsRoutes)
+	.route("/weapons", weaponRoutes)
 	// Login with Titan and the public API for registered apps (#539).
 	.route("/oauth-apps", oauthAppsRoutes)
 	.route("/v1", publicApiV1Routes)

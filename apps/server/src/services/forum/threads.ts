@@ -34,6 +34,7 @@ import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
 import { createPoll, type PollInput } from "./poll-store";
+import { withoutQuotes } from "./quoted";
 import {
 	forumDeleteAction,
 	forumDeletedFields,
@@ -171,8 +172,9 @@ export async function createThread(
 
 /**
  * Players a thread mentions hear about it once (#770): when it is posted,
- * and after an edit only the ones the edit adds. The forum is public, so
- * anyone mentioned may read it. Returns who was told.
+ * and after an edit only the ones the edit adds. A name in a quoted line is
+ * not a mention by the author (#4476). The forum is public, so anyone
+ * mentioned may read it. Returns who was told.
  */
 async function notifyThreadMentions(opts: {
 	authorId: ObjectId;
@@ -181,7 +183,10 @@ async function notifyThreadMentions(opts: {
 	text: string;
 	threadId: ObjectId | string;
 }): Promise<ObjectId[]> {
-	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
+	const ids = await newlyMentionedUserIds(
+		withoutQuotes(opts.text),
+		withoutQuotes(opts.previous ?? "")
+	);
 	// Nobody who blocked the author is told (#216).
 	const blockers = await blockersAmong(opts.authorId, ids);
 	const recipients = ids.filter(

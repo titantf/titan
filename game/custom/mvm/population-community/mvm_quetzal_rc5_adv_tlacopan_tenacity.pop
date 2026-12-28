@@ -1439,51 +1439,6 @@ WaveSchedule
 		}
 		WaveSpawn
 		{
-			Name "wave06b"
-			Where spawnbot
-			TotalCount 4
-			MaxActive 4
-			SpawnCount 2
-			WaitBeforeStarting 0
-			WaitBetweenSpawns 20
-			WaitForAllDead "wave06tanks_a"
-			TotalCurrency 200		
-		
-			Squad
-			{
-				TFBot
-				{
-					Template T_TFBot_Giant_Demo_Burst
-					Item "The War Eagle"
-					Item "The Bolted Bombardier"
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Medic_Kritzkrieg_MM
-				}
-			}
-		}
-		WaveSpawn
-		{
-			Name "wave06c"
-			Where spawnbot
-			TotalCount 6
-			MaxActive 4
-			SpawnCount 1
-			WaitBeforeStarting 0
-			WaitBetweenSpawns 9
-			WaitForAllDead "wave06b"
-			TotalCurrency 100		
-		
-			TFBot
-			{
-				Template T_TFBot_Giant_Scout_Fast
-				Skill Expert
-				//Attributes AlwaysCrit
-			}
-		}
-		WaveSpawn
-		{
 			Where spawnbot
 			TotalCount 15
 			MaxActive 3
@@ -1543,6 +1498,51 @@ WaveSchedule
 					Target boss_deploy_relay 
 					Action Trigger                         
 				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06b"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 20
+			WaitForAllDead "wave06tanks_a"
+			TotalCurrency 200		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Demo_Burst
+					Item "The War Eagle"
+					Item "The Bolted Bombardier"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic_Kritzkrieg_MM
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06c"
+			Where spawnbot
+			TotalCount 6
+			MaxActive 4
+			SpawnCount 1
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 9
+			WaitForAllDead "wave06b"
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast
+				Skill Expert
+				//Attributes AlwaysCrit
 			}
 		}
 		WaveSpawn

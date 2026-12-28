@@ -110,7 +110,7 @@ static void Search_Draw(int client, const int[] hits, int count)
 	{
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(hits[i], slot, sizeof(slot));
-		Challenges_FormatLine(client, slot, line, sizeof(line));
+		Challenges_FormatLine(client, slot, line, sizeof(line), true);
 		menu.AddItem(slot.id, line);
 	}
 	menu.ExitBackButton = true;

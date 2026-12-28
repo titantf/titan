@@ -1,14 +1,16 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
 	allSwitches,
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
-import { EventRows } from "./event-table";
-import type { EventItem } from "./types";
+import { EventRows, EventTable } from "./event-table";
+import type { EventItem, EventPage } from "./types";
+import { formatEventRange } from "./utils";
 
 const TITLE = "Freak Fortress: World Domination on every map we have";
 
@@ -65,5 +67,43 @@ describe("EventRows", () => {
 		expect(full).toContain("titan.tf");
 		expect(full).toContain('aria-label="Going"');
 		expect(full).toContain('href="/events/e1/edit"');
+	});
+});
+
+describe("EventTable", () => {
+	const endpoint = "/api/events/mine";
+	const table = (item: EventItem) => {
+		const page: EventPage = {
+			items: [item],
+			limit: 20,
+			page: 1,
+			pages: 1,
+			total: 1,
+		};
+		const client = new QueryClient();
+		client.setQueryData(["events", "table", endpoint, undefined, "list"], {
+			pageParams: [1],
+			pages: [page],
+		});
+		return renderWithSwitches(
+			<QueryClientProvider client={client}>
+				<EventTable
+					empty={{ description: "", title: "No events" }}
+					endpoint={endpoint}
+				/>
+			</QueryClientProvider>,
+			allSwitches(true)
+		);
+	};
+
+	test("the table shows the same dates as the rows on a phone", () => {
+		for (const item of [
+			event,
+			{ ...event, allDay: true, endAt: null },
+			{ ...event, endAt: null },
+		]) {
+			// Once in the rows, once in the table.
+			expect(table(item).split(formatEventRange(item))).toHaveLength(3);
+		}
 	});
 });

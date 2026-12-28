@@ -12,8 +12,10 @@ const {
 	EmailAddressModel,
 	EmailOutboxModel,
 	FlairUnlockModel,
+	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
+	UserModel,
 } = await import("@hype/db");
 const { makeUser, setupTestDb } = await import("../commerce/test-helpers");
 const { giveTitanHatNow } = await import("../flair/titan-birthday");
@@ -151,6 +153,19 @@ describe("Titan birthday email job", () => {
 		const later = at("2027-11-12T12:00:00Z");
 		expect(await sendTitanBirthdayEmails({ now: later })).toEqual(NONE);
 		expect(await mails()).toHaveLength(1);
+	});
+
+	test("a banned player: no mail and no hat from the job", async () => {
+		const p = await player();
+		await UserModel.create({
+			_id: new mongoose.Types.ObjectId(p.userId),
+			banned: true,
+			email: "banned@example.test",
+			name: "Banned",
+		});
+		expect(await sendTitanBirthdayEmails({ now: NINE_UTC })).toEqual(NONE);
+		expect(await mails()).toHaveLength(0);
+		expect(await hats(p.steamId)).toHaveLength(0);
 	});
 
 	test("news mail off: no mail and no hat from the job", async () => {

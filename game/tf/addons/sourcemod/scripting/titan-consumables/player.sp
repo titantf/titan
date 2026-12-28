@@ -2,7 +2,7 @@
 // {saxxy,glowingdust,inflatable,spacewarp}.sp, titan/stock/
 // {light,zoom}.sp and the spawn/frame glue of titan/event.sp). The Deflator
 // (deflator.sp) writes its tiny heads through Player_OnGameFrame.
-
+#include <titan/effect-end>
 #define LIGHT_BRIGHTNESS 5
 #define LIGHT_DISTANCE 160.0
 #define SOUND_CHARGE "misc/doomsday_missile_launch.wav"
@@ -337,7 +337,7 @@ bool Player_SpaceWarp(int client, const char[] eventId)
 	GetClientAbsOrigin(client, pos);
 	pos[2] += 45.0;
 	TF2_StunPlayer(client, 99999.0, _, TF_STUNFLAG_BONKSTUCK | TF_STUNFLAG_NOSOUNDOREFFECT);
-	Cons_Particle(pos, PRTCL_CHARGE, 4.5);
+	Titan_EndEffectIn(Titan_CreateParticleAt(PRTCL_CHARGE, pos, 6.5), 4.5); // its sparks never fade (#4448)
 	EmitAmbientSound(SOUND_CHARGE, pos, client, _, _, _, 150);
 	CreateTimer(3.376 + 1.024, Timer_WarpVanish, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	return true;

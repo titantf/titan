@@ -9,6 +9,17 @@ import type { CategoryLite } from "./types";
 
 export const categoryHref = (id: string) => `/forum/category/${id}` as Route;
 
+/**
+ * The colour of a tag's dot, mixed with the text colour: staff pick any
+ * colour, also near black or white, and it must show on both themes.
+ */
+export const tagDotColor = (hex: string | null | undefined) => {
+	const color = hexColor(hex);
+	return color
+		? `color-mix(in oklab, ${color} 65%, var(--foreground))`
+		: undefined;
+};
+
 export function TagPill({
 	tag,
 	className,
@@ -16,7 +27,6 @@ export function TagPill({
 	tag: CategoryLite;
 	className?: string;
 }) {
-	const color = hexColor(tag.color);
 	return (
 		<Link
 			className={cn(
@@ -30,12 +40,7 @@ export function TagPill({
 			<span
 				aria-hidden
 				className="size-1.5 rounded-full bg-muted-foreground"
-				// Part text colour: staff pick any colour, also near black or white.
-				style={{
-					backgroundColor: color
-						? `color-mix(in oklab, ${color} 65%, var(--foreground))`
-						: undefined,
-				}}
+				style={{ backgroundColor: tagDotColor(tag.color) }}
 			/>
 			{tag.name}
 		</Link>

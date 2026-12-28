@@ -19,6 +19,8 @@
 //   float spots[3][3];
 //   TitanSpotSource src[3];
 //   int n = TitanSpots_Find(spots, src, opt);
+// A search during play that can wait a moment uses titan/spots/spread, which
+// looks at a few candidates at a time.
 // The staff command of the plugin that owns it calls TitanSpots_Show().
 #if defined _titan_spots_included
  #endinput
@@ -368,17 +370,23 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 	}
 	if (opt.remember)
 	{
-		for (int i = 0; i < found; i++)
-		{
-			g_flTitanSpotsRecent[g_iTitanSpotsRecentNext] = spots[i];
-			g_iTitanSpotsRecentNext = (g_iTitanSpotsRecentNext + 1) % TITAN_SPOTS_RECENT;
-			if (g_iTitanSpotsRecentCount < TITAN_SPOTS_RECENT)
-			{
-				g_iTitanSpotsRecentCount++;
-			}
-		}
+		TitanSpots_Remember(spots, found);
 	}
 	return found;
+}
+
+/** The next searches keep away from these. */
+stock void TitanSpots_Remember(const float spots[][3], int found)
+{
+	for (int i = 0; i < found; i++)
+	{
+		g_flTitanSpotsRecent[g_iTitanSpotsRecentNext] = spots[i];
+		g_iTitanSpotsRecentNext = (g_iTitanSpotsRecentNext + 1) % TITAN_SPOTS_RECENT;
+		if (g_iTitanSpotsRecentCount < TITAN_SPOTS_RECENT)
+		{
+			g_iTitanSpotsRecentCount++;
+		}
+	}
 }
 
 stock void TitanSpots_ClearRejects()

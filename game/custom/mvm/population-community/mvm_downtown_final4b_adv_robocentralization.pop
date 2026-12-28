@@ -441,7 +441,7 @@ population
 			SpawnCount 2
 			WaitBeforeStarting 	2
 			WaitBetweenSpawns	20
-			TotalCurrency 50
+			TotalCurrency 100
 			squad
 			{
 				TFBot
@@ -468,7 +468,7 @@ population
 			SpawnCount 3
 			WaitBeforeStarting 	2
 			WaitBetweenSpawns	3
-			TotalCurrency 50
+			TotalCurrency 0
 			Support 1
 			RandomChoice
 			{

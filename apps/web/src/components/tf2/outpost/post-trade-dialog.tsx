@@ -42,8 +42,8 @@ function PostTradeSteps({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * Post an Outpost trade without leaving the page (#1525). A click beside the
- * dialog does not close it: the forms are long and would be lost.
+ * Post an Outpost trade without leaving the page (#1525). Both forms keep
+ * their draft for the session, so a tap outside loses nothing.
  */
 export function PostTradeDialog({
 	open,
@@ -53,7 +53,7 @@ export function PostTradeDialog({
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
-		<Dialog disablePointerDismissal onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-4xl">
 				<DialogHeader>
 					<DialogTitle>Post a trade</DialogTitle>

@@ -8,6 +8,8 @@
 /** A stickybomb this close to the middle of a pile belongs to it. */
 #define DROPGROUP_PILE_RADIUS 256.0
 #define DROPGROUP_PILES 32
+/** Games that crash while they load a map: some load faster than others, so "together" is wider there. */
+#define DROPLOADING_WINDOW 30.0
 
 enum DropGroupStep
 {
@@ -44,6 +46,44 @@ DropGroupStep DropGroup_Step(const float[] silent, int count, float newest, floa
 bool DropGroup_Has(float silent, float newest)
 {
 	return silent != 0.0 && FloatAbs(newest - silent) <= DROPGROUP_WINDOW;
+}
+
+/** Is a last packet at `silent` (0 = answers, or an empty place) near the one at `noted`? */
+bool DropLoading_Has(float silent, float noted)
+{
+	return silent != 0.0 && FloatAbs(noted - silent) <= DROPLOADING_WINDOW;
+}
+
+/** How many last packets in `gone` lie near `noted`, and the first and the last of them. */
+int DropLoading_Together(const float[] gone, int count, float noted, float &first, float &last)
+{
+	int together = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (!DropLoading_Has(gone[i], noted))
+		{
+			continue;
+		}
+		first = together == 0 || gone[i] < first ? gone[i] : first;
+		last = together == 0 || gone[i] > last ? gone[i] : last;
+		together++;
+	}
+	return together;
+}
+
+/**
+ * A game that loaded a map is given up, with the last packet at `newest` (in `gone` already). True when this one makes
+ * a new group. They are not given up in the order of their last packets, so `newest` can be older than `noted`.
+ */
+bool DropLoading_Step(const float[] gone, int count, float newest, float &noted)
+{
+	float first, last;
+	if (DropLoading_Has(noted, newest) || DropLoading_Together(gone, count, newest, first, last) < DROPGROUP_MIN)
+	{
+		return false;
+	}
+	noted = newest;
+	return true;
 }
 
 /** Puts a stickybomb in the pile it lies in, or starts a new one. Returns how many piles there are now. */

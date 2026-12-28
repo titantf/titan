@@ -22,6 +22,7 @@ import { livePoll } from "@/lib/query-policy";
 import { playSfx } from "@/lib/sfx";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { putView } from "../tables/put-view";
 import { useRoundClock } from "../tables/use-round-clock";
 
 const DRAW_KEY = [...BINGO_KEY, "draw"] as const;
@@ -68,7 +69,7 @@ export function useBuyCards(onBought: () => void) {
 		},
 		onSuccess: (view) => {
 			attempt.reset();
-			queryClient.setQueryData(DRAW_KEY, view);
+			putView(queryClient, DRAW_KEY, view);
 			playSfx("coin");
 			onBought();
 			invalidateMe();

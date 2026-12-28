@@ -329,7 +329,6 @@ void Lost_Select(int client, const char[] value, const char[] name)
 	}
 	else if (point == LOST_POINTS - 1)
 	{
-		Plus_Reply(client, "Special lost trails are only changed when you respawn.");
 		PrintHintText(client, "Updated special lost trail to \"%s\".", name);
 	}
 	else

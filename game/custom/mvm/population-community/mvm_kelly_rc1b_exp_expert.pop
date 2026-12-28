@@ -943,7 +943,7 @@ population
 			Name	6A-1
 			TotalCurrency	100
 			TotalCount	50
-			MaxActive	20
+			MaxActive	16
 			SpawnCount	4
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	5

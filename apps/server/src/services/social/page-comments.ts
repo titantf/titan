@@ -34,7 +34,8 @@ async function readablePage(
 export async function listPageComments(
 	type: CommentPageType,
 	id: string,
-	viewer: Viewer | null
+	viewer: Viewer | null,
+	cursor?: string
 ) {
 	const page = await readablePage(type, id, viewer);
 	const thread = await PostModel.findOne(
@@ -50,7 +51,8 @@ export async function listPageComments(
 			pageId: page.id,
 			pageType: type,
 		},
-		viewer
+		viewer,
+		cursor
 	);
 }
 

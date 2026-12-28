@@ -221,8 +221,7 @@ export function EventTable({
 									</div>
 								</TableCell>
 								<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
-									{formatDateTime(e.startAt)} →{" "}
-									{e.endAt ? formatDateTime(e.endAt) : "-"}
+									<EventRange event={e} />
 								</TableCell>
 								<TableCell
 									className="whitespace-nowrap text-muted-foreground text-xs"

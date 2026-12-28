@@ -26,6 +26,7 @@ import { narrowedChoice } from "./feed-choice";
 import { FeedEnd } from "./feed-end";
 import { useHideInFeed } from "./feed-hide";
 import {
+	dropPost,
 	FIRST_PAGE,
 	isShortRead,
 	newestOf,
@@ -296,23 +297,10 @@ export function ActivityFeed({
 		);
 	};
 
-	const drop = (id: string) =>
-		queryClient.setQueryData<InfiniteData<FeedPage>>(key, (old) =>
-			old
-				? {
-						...old,
-						pages: old.pages.map((p) => ({
-							...p,
-							items: p.items.filter((x) => x.id !== id),
-							pinned: p.pinned?.filter((x) => x.id !== id),
-						})),
-					}
-				: old
-		);
+	const drop = (id: string) => dropPost(queryClient, id);
 	const renderPost = (post: FeedPost) => (
 		<PostCard
 			key={post.id}
-			onDeleted={drop}
 			post={post}
 			strip={
 				guildOf(post) ? <GuildPostStrip onRemoved={drop} post={post} /> : null

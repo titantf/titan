@@ -6,7 +6,8 @@ import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-	description: "Meet the top couples.",
+	description:
+		"The players married the longest on Titan and the couples with the most time together.",
 	path: COUPLES_HREF,
 	title: "Couple leaderboards",
 });

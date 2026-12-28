@@ -24,6 +24,9 @@ on the Play page (generator "titan mdl2glb spike", apps/web worn-look):
 a robot's head, which turns on the spot in the viewer.
 
 --bone keeps only what hangs on one bone, such as the head of a player model.
+--box keeps only what is inside a box, for a model without such a bone, and
+--turn turns the model (degrees around x, y and z, z first).
+--outline draws the edge of a model that is all black, as the game does.
 --tinted puts the colour the game gives a hat without paint into its texture.
 --skins gives more skins than the first their textures in a --web file, and
 --without leaves out what has a material with one of these words in its name.
@@ -56,6 +59,8 @@ sys.path.insert(0, HERE)
 import mdl  # noqa: E402
 import mdl_anim  # noqa: E402
 import mdl_mesh  # noqa: E402
+import mdl_outline  # noqa: E402
+import mdl_turn  # noqa: E402
 from mdl_material import Textures, material_of  # noqa: E402
 
 GENERATOR = "titan mdl2glb spike"
@@ -167,10 +172,16 @@ class Look:
     skins: tuple = ()
     # The bodygroups that are on with a skin: (skin number, names).
     skin_groups: tuple = ()
+    # Degrees around x, y and z (z first) that stand the model up. None: as it is.
+    turn: tuple | None = None
     # The bodygroup number: only these choices, always shown. None: all of them.
     body: int | None = None
     # Only the triangles on this bone and those under it. None: all of them.
     bone: str | None = None
+    # Only what is inside this box: its low and its high corner. None: all of it.
+    box: tuple | None = None
+    # A glowing outline around it: its colour and its width in inches. None: none.
+    outline: tuple | None = None
     # The colour textures have the tint of the game in them, for a picture.
     tinted: bool = False
     # The sequence whose first frame the bones stand in. None: at rest.
@@ -348,6 +359,8 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
     root = {"name": "source_root", "scale": [INCH * look.scale] * 3, "children": []}
     if look.rotation:
         root["rotation"] = list(look.rotation)
+    if look.turn:
+        root["rotation"] = mdl_turn.turned(look.turn)
     g["nodes"].append(root)
 
     table, groups, attachments, known = [], [], [], {}
@@ -358,6 +371,8 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
             model.bodygroups = _chosen(model.bodygroups, look.body if path == model_path else 0)
         if look.bone:
             mdl_mesh.keep_bone(model, look.bone)
+        if look.box:
+            mdl_mesh.keep_box(model, look.box)
         nodes = _add_bones(glb, model, _pose(read, path, data, sequence) if sequence else {}, known)
         # As in the game, a part hangs on the model alone: the two tracks of a
         # tank have links of the same names, each its own.
@@ -382,6 +397,12 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
             )
             for number, name in enumerate(names)
         ]
+        if look.outline:
+            # Seen through a cut, such as a neck, the inside is black, not the shell.
+            for material in g["materials"][first:]:
+                material["doubleSided"] = True
+            mdl_outline.add(g, textures, model.bodygroups, *look.outline, material=len(names))
+            skins = [[*row, len(names)] for row in skins]
         _add_meshes(glb, model.bodygroups, first, look.body is not None)
         table = _join_skins(table, skins)
         groups += [
@@ -391,7 +412,8 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
         attachments += model.attachments
 
     if centre:
-        g["nodes"][0]["translation"] = [-middle * INCH for middle in _centre(g)]
+        middle = [part * INCH * look.scale for part in _centre(g)]
+        root["translation"] = [-part for part in mdl_turn.rotated(root.get("rotation"), middle)]
     g["extras"] = {
         "source": model_path[len("models/") :] if model_path.startswith("models/") else model_path,
         "skins": table,
@@ -438,6 +460,10 @@ def main(argv=None):
     parser.add_argument("--centre", action="store_true", help="the middle of the model on the origin")
     parser.add_argument("--web", action="store_true", help="only what the site's 3D stage draws, as WebP")
     parser.add_argument("--bone", help="only what hangs on this bone, such as bip_head")
+    parser.add_argument("--box", type=float, nargs=6, help="only what is inside: its low and its high corner")
+    parser.add_argument("--turn", type=float, nargs=3, help="degrees around x, y and z, z first")
+    parser.add_argument("--outline", help="a glowing outline of this colour, such as #ff0000")
+    parser.add_argument("--outline-width", type=float, default=0.3, help="how wide, in inches")
     parser.add_argument("--skins", type=int, nargs="+", default=[], help="skins that get textures too")
     parser.add_argument("--tinted", action="store_true", help="the tint of the game in the textures")
     parser.add_argument("--without", nargs="+", default=[], help="words of materials to leave out")
@@ -447,7 +473,13 @@ def main(argv=None):
     read = _reader(args.game, args.vpk)
     os.makedirs(args.out, exist_ok=True)
     look = Look(
-        skins=tuple(args.skins), bone=args.bone, tinted=args.tinted, without=tuple(args.without)
+        skins=tuple(args.skins),
+        bone=args.bone,
+        box=tuple(args.box) if args.box else None,
+        turn=tuple(args.turn) if args.turn else None,
+        outline=(args.outline, args.outline_width) if args.outline else None,
+        tinted=args.tinted,
+        without=tuple(args.without),
     )
     for path in args.models:
         glb, warnings = convert(read, path, args.size, args.centre, args.web, look)

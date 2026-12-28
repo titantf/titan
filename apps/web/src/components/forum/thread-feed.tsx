@@ -14,6 +14,7 @@ import { api } from "@/lib/api-client";
 import { forumNewThreadsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import { FEED_EMPTY_TEXT } from "./feed-empty";
 import type { SearchQuery } from "./search-options";
 import { ThreadCard } from "./thread-card";
 import type {
@@ -25,12 +26,6 @@ import type {
 
 /** Legacy auto-refresh every 10 s; now only while the live stream is down. */
 const LIVE_INTERVAL_MS = 10_000;
-
-/** Why a feed is empty; the others ask for a first thread. */
-const EMPTY_TEXT: Partial<Record<Feed, string>> = {
-	search: "No threads or replies match. Try other words or filters.",
-	solved: "Threads with a reply marked as the answer show here.",
-};
 
 const newestId = (items: ThreadListItem[]) =>
 	items.reduce<string | null>(
@@ -168,9 +163,7 @@ export function ThreadFeed({
 				<Empty className="border border-dashed">
 					<EmptyHeader>
 						<EmptyTitle>No threads found</EmptyTitle>
-						<EmptyDescription>
-							{EMPTY_TEXT[feed] ?? "Be the first to start a discussion."}
-						</EmptyDescription>
+						<EmptyDescription>{FEED_EMPTY_TEXT[feed]}</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
 			</>

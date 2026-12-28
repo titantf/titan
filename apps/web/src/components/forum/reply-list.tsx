@@ -16,10 +16,12 @@ import { replyAuthor, replySource } from "./reply-source";
 import type { ForumAuthor } from "./types";
 import type { ThreadReplies } from "./use-thread-replies";
 
-/** The thread's author and answer, for the marks on its replies (#529, #1238). */
+/** What a thread says about its replies: author, answer (#529, #1238), archived. */
 export interface ReplyMarks {
 	/** The reply marked as the answer. */
 	answerId: string | null;
+	/** Read-only (#451): its replies take no more likes. */
+	archived: boolean;
 	author: ForumAuthor;
 	/** Marks a reply as the answer (null: none); absent: the viewer may not. */
 	onAnswer?: (id: string | null) => void;
@@ -36,6 +38,7 @@ export const replyRow = (
 	({
 		canReply,
 		layout: "page",
+		likesClosed: marks.archived,
 		postAuthor: replyAuthor(marks.author),
 		showLevel: "read",
 		source: replySource(threadId),

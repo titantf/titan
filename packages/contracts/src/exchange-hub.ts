@@ -135,6 +135,8 @@ export const couponEditSchema = z
 		/** null = never expires. */
 		expiresAt: isoDateTimeSchema.nullable().optional(),
 		reason,
+		/** The uses left on the page: refused when players redeemed since then. */
+		seenUsesRemaining: z.number().int().min(0).optional(),
 		usesRemaining: z.number().int().min(0).max(1_000_000).optional(),
 	})
 	.refine((v) => v.expiresAt !== undefined || v.usesRemaining !== undefined, {

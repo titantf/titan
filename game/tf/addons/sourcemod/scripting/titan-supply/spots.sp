@@ -4,7 +4,7 @@
 // pack, each checked for ground, room, spawn rooms, hurt triggers, objectives,
 // players, spacing and team fairness. Positions are picked every 30-40 s and
 // used when the event fires; a slot keeps its last point when no spot passes.
-// The oddities are searched a second after the rest: both in one frame held the server up (#2204).
+// Both searches take a few tries at a time, the oddities after the rest: in one frame they held the server up (#2204, #4630).
 // A supply drop picks a fresh spot when it fires instead, away from the last
 // few drops (#1042). Staff see fresh picks with sm_spots. Loot thrown out of a
 // drop, faucet, chest or player lands on a reachable floor point (#1295).
@@ -57,39 +57,37 @@ public Action Timer_SavePositions(Handle timer)
 	TitanSpotOptions opt;
 	opt.Init();
 	opt.count = SPOTS_SUPPLY;
-	float spots[TITAN_SPOTS_MAX][3];
-	TitanSpotSource sources[TITAN_SPOTS_MAX];
-	int found = TitanSpots_Find(spots, sources, opt);
-	Spots_Log(found, opt.count, sources, "supply");
-	int next = 0;
-	Spots_Take(spots, found, next, g_flPosSupplyDrop);
-	Spots_Take(spots, found, next, g_flPosVault);
-	Spots_Take(spots, found, next, g_flPosFaucet);
-	for (int i = 0; i < 3; i++)
-	{
-		Spots_Take(spots, found, next, g_flPosSupplyChest[i]);
-		Spots_Take(spots, found, next, g_flPosItemDrop[i]);
-	}
-	CreateTimer(1.0, Timer_SaveOddityPositions, _, TIMER_FLAG_NO_MAPCHANGE);
+	TitanSpots_FindSpread(opt, Spots_SupplyFound);
 	return Plugin_Continue;
 }
 
-public Action Timer_SaveOddityPositions(Handle timer)
+static void Spots_SupplyFound(int found)
 {
+	Spots_Log(found, SPOTS_SUPPLY, g_nTitanSpotsSpread, "supply");
+	int next = 0;
+	Spots_Take(found, next, g_flPosSupplyDrop);
+	Spots_Take(found, next, g_flPosVault);
+	Spots_Take(found, next, g_flPosFaucet);
+	for (int i = 0; i < 3; i++)
+	{
+		Spots_Take(found, next, g_flPosSupplyChest[i]);
+		Spots_Take(found, next, g_flPosItemDrop[i]);
+	}
 	TitanSpotOptions opt;
 	opt.Init();
 	opt.count = sizeof(g_flPosOddity);
 	opt.minSpacing = 384.0;
-	float spots[TITAN_SPOTS_MAX][3];
-	TitanSpotSource sources[TITAN_SPOTS_MAX];
-	int found = TitanSpots_Find(spots, sources, opt);
-	Spots_Log(found, opt.count, sources, "oddity");
+	TitanSpots_FindSpread(opt, Spots_OddityFound);
+}
+
+static void Spots_OddityFound(int found)
+{
+	Spots_Log(found, sizeof(g_flPosOddity), g_nTitanSpotsSpread, "oddity");
 	int next = 0;
 	for (int i = 0; i < sizeof(g_flPosOddity); i++)
 	{
-		Spots_Take(spots, found, next, g_flPosOddity[i]);
+		Spots_Take(found, next, g_flPosOddity[i]);
 	}
-	return Plugin_Stop;
 }
 
 /** A new map or schedule: no last drops to keep away from. */
@@ -249,11 +247,12 @@ void Spots_LootThrow(const float from[3], float vel[3])
 	vel[2] = up;
 }
 
-static void Spots_Take(const float spots[][3], int found, int &next, float slot[3])
+/** The next spot of the search that just ended; the slot keeps its last one when there is none. */
+static void Spots_Take(int found, int &next, float slot[3])
 {
 	if (next < found)
 	{
-		slot = spots[next++];
+		slot = g_flTitanSpotsSpread[next++];
 	}
 }
 

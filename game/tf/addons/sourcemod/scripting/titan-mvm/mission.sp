@@ -19,11 +19,11 @@
 
 #include <titan/common/map-trial>
 #include "challenge.sp"   // the mission of a "Challenge now" request (#1894)
-#include "mission-wait.sp" // a mission asked for in the first seconds of a map
 
 #define POPULATION_PATH "scripts/population/"
 #define PULLED_PATH "configs/missions-pulled.txt"
 
+#include "mission-wait.sp"  // a mission asked for in the first seconds of a map
 #include "mission-title.sp" // a mission that wrote a title over its file name (#1981)
 
 StringMap g_hPopfiles;   // map name → ArrayList of popfile names

@@ -18,6 +18,12 @@ bool StopChange(const char[] map)
 		LogMessage("dropped a leftover map change to %s: %s stays", map, g_sCurrent);
 		return true;
 	}
+	if (GetGameTime() < LEFTOVER_SECONDS && SameMap(map, g_sWon))
+	{
+		LogMessage("dropped the old map's vote change to %s: %s stays", map, g_sCurrent);
+		g_sWon[0] = '\0'; // mapchooser asks once
+		return true;
+	}
 	if (!GameOver())
 	{
 		return g_sVoted[0] != '\0' && StrEqual(map, g_sVoted, false) && HoldChange();
@@ -208,6 +214,15 @@ void NextmapMapStart()
 	g_bHeld = false;
 	g_bReleased = false;
 	g_fMapVote = 0.0;
+	if (g_sWon[0] != '\0' && GetEngineTime() - g_fWon > VOTE_SECONDS)
+	{
+		g_sWon[0] = '\0';
+	}
+	// The old map's vote announced its winner: here that change would throw everybody out again.
+	if (SameMap(g_sWon, g_sDirect))
+	{
+		g_sDirect[0] = '\0';
+	}
 	if (!g_bLeftovers)
 	{
 		g_sAsked[0] = '\0';

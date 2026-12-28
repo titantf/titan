@@ -128,7 +128,8 @@ public Action MaBonus_Tick(Handle timer)
 			g_bMaBonusSupply = MaBonus_SupplyOut();
 			if (!g_bMaBonusSupply)
 			{
-				g_fMaBonusNext = now + (MaBonus_Spawn() ? g_cvMaBonusEvery.FloatValue : MA_BONUS_RETRY);
+				g_fMaBonusNext = now + MA_BONUS_RETRY; // MaBonus_SpotsFound puts it later
+				MaBonus_FindSpots();
 			}
 		}
 		case MaBonusStep_Take:
@@ -221,8 +222,8 @@ static void MaBonus_Give(int taker)
 	LogMessage("Buff briefcase (#1792): taken, buff %d for %.0f s, %d defenders", g_iMaBonusType, seconds, given);
 }
 
-/** Of a few free spots, the one nearest a living defender; false when there is none. */
-static bool MaBonus_FindSpot(float out[3])
+/** A few free spots to choose from, a few tries at a time: in one frame the search held the server up (#4631). */
+static void MaBonus_FindSpots()
 {
 	TitanSpotOptions opt;
 	opt.Init();
@@ -230,9 +231,22 @@ static bool MaBonus_FindSpot(float out[3])
 	opt.minSpacing = 256.0;
 	opt.remember = false;
 	opt.side = TitanSpotSide_Any;
-	float spots[MA_BONUS_CANDIDATES][3];
-	TitanSpotSource sources[MA_BONUS_CANDIDATES];
-	int found = TitanSpots_Find(spots, sources, opt);
+	TitanSpots_FindSpread(opt, MaBonus_SpotsFound);
+}
+
+/** The wave may be over by now, or the supply quest's briefcase out. */
+static void MaBonus_SpotsFound(int found)
+{
+	float spot[3];
+	if (g_hMaBonusTimer != null && MaBonus_WaveRuns() && !MaBonus_SupplyOut() && MaBonus_Nearest(found, spot) && MaBonus_Spawn(spot))
+	{
+		g_fMaBonusNext = GetGameTime() + g_cvMaBonusEvery.FloatValue;
+	}
+}
+
+/** Of the spots found, the one nearest a living defender; false when there is none. */
+static bool MaBonus_Nearest(int found, float out[3])
+{
 	float best = -1.0, pos[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -243,13 +257,11 @@ static bool MaBonus_FindSpot(float out[3])
 		GetClientAbsOrigin(client, pos);
 		for (int i = 0; i < found; i++)
 		{
-			float distance = GetVectorDistance(spots[i], pos);
+			float distance = GetVectorDistance(g_flTitanSpotsSpread[i], pos);
 			if (best < 0.0 || distance < best)
 			{
 				best = distance;
-				out[0] = spots[i][0];
-				out[1] = spots[i][1];
-				out[2] = spots[i][2];
+				out = g_flTitanSpotsSpread[i];
 			}
 		}
 	}
@@ -277,10 +289,9 @@ static bool MaBonus_SupplyOut()
 	return false;
 }
 
-static bool MaBonus_Spawn()
+static bool MaBonus_Spawn(const float spot[3])
 {
-	float spot[3];
-	if (!Titan_CanSpawnEntity() || !MaBonus_FindSpot(spot))
+	if (!Titan_CanSpawnEntity())
 	{
 		return false;
 	}
@@ -319,8 +330,10 @@ static bool MaBonus_Spawn()
 	return true;
 }
 
+/** The briefcase goes, and the search for the next one's spot. */
 static void MaBonus_Remove()
 {
+	TitanSpots_StopSpread();
 	int entity = EntRefToEntIndex(g_iMaBonusGlow);
 	if (entity > MaxClients && IsValidEntity(entity))
 	{

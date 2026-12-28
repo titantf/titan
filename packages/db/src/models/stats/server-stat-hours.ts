@@ -37,6 +37,8 @@ const serverStatHourSchema = new Schema(
 serverStatHourSchema.index({ ip: 1, hour: 1, map: 1 }, { unique: true });
 serverStatHourSchema.index({ map: 1, hour: 1 });
 serverStatHourSchema.index({ hour: 1 });
+// The addresses a server has had (its chart goes on when it moves).
+serverStatHourSchema.index({ serverId: 1, ip: 1, hour: -1 });
 
 export const ServerStatHourModel = defineModel(
 	"ServerStatHour",

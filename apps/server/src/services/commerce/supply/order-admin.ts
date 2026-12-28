@@ -29,6 +29,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { notify } from "../../core/notifications";
 import { caseInsensitivePrefix } from "../../core/text-search";
+import { debtPaidText } from "../../tradebot/collect-debt";
 import { CommerceError } from "../errors";
 import { sortBy } from "../sort";
 import type { ClientSession } from "../types";
@@ -183,12 +184,16 @@ async function refundOrder(
 	if (!order) {
 		return null;
 	}
-	const refunded = await refundAndRelease(order, session, "supply.refund");
+	const { amount: refunded, debtPaid } = await refundAndRelease(
+		order,
+		session,
+		"supply.refund"
+	);
 	await notify(
 		{
 			category: "store",
 			href: "/supply/orders",
-			message: `Your supply order was refunded: ${order.title ?? "Supply order"}. ${amountText(order)} went back to your balance.`,
+			message: `Your supply order was refunded: ${order.title ?? "Supply order"}. ${amountText(order)} went back to your balance.${debtPaidText(debtPaid)}`,
 			payload: { orderId: String(order._id), refunded },
 			recipientId: order.buyerId,
 			title: "Supply order refunded",

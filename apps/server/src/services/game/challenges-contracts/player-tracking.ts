@@ -11,6 +11,7 @@
 // this list. Finished or dropped items fall off the list on their own.
 
 import {
+	ChallengeSetModel,
 	ContractRunModel,
 	type mongoose,
 	PlayerQuestModel,
@@ -23,6 +24,7 @@ import {
 	type TrackingSection,
 } from "@hype/game-contract";
 
+import { isLive } from "../../challenges/rules";
 import type { EventCtx, SectionLoadCtx } from "../core/registry";
 import { notOver } from "../quests-law/quest-expiry";
 
@@ -52,6 +54,34 @@ interface Tracking {
 	stored: boolean;
 }
 
+/**
+ * The player's open challenges whose pack is shown now. A pack that is hidden
+ * with its mission (#4456) or over takes its goals off the tracked list, as it
+ * does off every other list. What the player did in it stays.
+ */
+async function openChallenges(userId: Id, session: Session) {
+	const rows = await UserChallengeModel.find(
+		{ status: "active", userId },
+		{ setId: 1 },
+		opt(session)
+	)
+		.sort({ _id: 1 })
+		.lean<{ _id: Id; setId: Id }[]>();
+	if (rows.length === 0) {
+		return [];
+	}
+	const sets = await ChallengeSetModel.find(
+		{ _id: { $in: [...new Set(rows.map((r) => String(r.setId)))] } },
+		{ enabled: 1, expiresAt: 1, unlockAt: 1 },
+		opt(session)
+	).lean();
+	const now = new Date();
+	const live = new Set(
+		sets.filter((s) => isLive(s, now)).map((s) => String(s._id))
+	);
+	return rows.filter((r) => live.has(String(r.setId)));
+}
+
 /** Ids of the player's open items of each kind (to drop closed ones). */
 async function openIds(userId: Id, steamId: string | null, session: Session) {
 	const live = { ...notOver(new Date()), status: QUEST_ACTIVE };
@@ -69,13 +99,7 @@ async function openIds(userId: Id, steamId: string | null, session: Session) {
 		PlayerQuestModel.find(quest, { _id: 1 }, opt(session)).lean<
 			{ _id: Id }[]
 		>(),
-		UserChallengeModel.find(
-			{ status: "active", userId },
-			{ _id: 1 },
-			opt(session)
-		)
-			.sort({ _id: 1 })
-			.lean<{ _id: Id }[]>(),
+		openChallenges(userId, session),
 	]);
 	return { challenges, quests, runs };
 }

@@ -14,9 +14,11 @@ const {
 	EmailOutboxModel,
 	FlairUnlockModel,
 	MapPlayerStatModel,
+	mongoose,
 	NotificationModel,
 	ProfileModel,
 	ServerPlaytimeModel,
+	UserModel,
 } = await import("@hype/db");
 const { makeUser, setupTestDb } = await import("../commerce/test-helpers");
 const { shownLevel } = await import("../core/shown-level");
@@ -220,6 +222,26 @@ describe("birthday email job", () => {
 			payload: { href: "/loadout/website#look" },
 			title: "Happy birthday, here is your hat",
 		});
+	});
+
+	test("a banned player: the hat, no mail; a ban that ended does not count", async () => {
+		const p = await player();
+		await UserModel.create({
+			_id: new mongoose.Types.ObjectId(p.userId),
+			banned: true,
+			email: "banned@example.test",
+			name: "Banned",
+		});
+		const stats = await sendBirthdayEmails({ now: SG_NINE });
+		expect(stats).toEqual({ due: 1, hats: 1, queued: 0, skipped: 1 });
+		expect(await mails()).toHaveLength(0);
+
+		await UserModel.updateOne(
+			{ _id: p.userId },
+			{ $set: { banExpires: SG_NINE } }
+		);
+		const later = await sendBirthdayEmails({ now: SG_NINE });
+		expect(later).toEqual({ due: 1, hats: 0, queued: 1, skipped: 0 });
 	});
 
 	test("no mail provider: the hat still comes", async () => {

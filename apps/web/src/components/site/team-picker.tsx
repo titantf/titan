@@ -70,10 +70,10 @@ export function TeamPicker({
 							)}
 						/>
 						{all ? (
-							<span className="min-w-0 truncate">
-								{name}{" "}
+							<span className="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-tight">
+								<span className="min-w-0 truncate">{name}</span>
 								{option.team ? (
-									<span className="ml-1.5 font-bold text-[10px] text-muted-foreground tracking-wider">
+									<span className="font-bold text-[10px] text-muted-foreground tracking-wider">
 										{option.team}
 									</span>
 								) : null}

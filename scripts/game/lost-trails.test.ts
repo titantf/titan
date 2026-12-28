@@ -19,10 +19,13 @@ const read = (rel: string) =>
 
 const PLUGIN = "game/tf/addons/sourcemod/scripting/titan-plus";
 const LOST = read(`${PLUGIN}/lost.sp`);
+const ROOM = read(`${PLUGIN}/lost_room.sp`);
 const MENU = read(`${PLUGIN}/lost_menu.sp`);
 const DISGUISE = read(`${PLUGIN}/disguise.sp`);
 /** A saved choice that is written in lost.sp. */
 const SAVED_WRITE = /g_sLost\[[^\n]*\] = /u;
+/** The default of titan_effects_player_max. */
+const PLAYER_MAX = /"titan_effects_player_max", "(\d+)"/u;
 /** The body of a SourcePawn function, from its signature to the closing brace. */
 const body = (source: string, signature: string): string => {
 	const start = source.indexOf(`\n${signature}\n{`);
@@ -104,9 +107,9 @@ describe("titan-plus lost trails (#1817)", () => {
 		expectOrder(
 			spawn,
 			"if (!Lost_MayWear(client, i, g_sLost[client][i]))",
-			"Lost_Create(client, particle)"
+			"Lost_Attach(client, i, particle)"
 		);
-		expect(spawn).toContain("Lost_MayWear(client, LOST_POINTS - 1, special)");
+		expect(spawn).toContain("for (int i = 0; i < LOST_POINTS; i++)"); // the special point too
 		expect(spawn).toContain("g_sLostParticles[Lost_Roll(client)]");
 		expect(LOST).not.toContain("strcopy(g_sLost[");
 		expect(LOST).not.toMatch(SAVED_WRITE);
@@ -133,6 +136,60 @@ describe("titan-plus lost trails (#1817)", () => {
 		expect(
 			read("apps/server/src/services/game/presentation-gamemodes/plus.ts")
 		).toContain("lostTrailNeedsPlus(");
+	});
+});
+
+describe("Unusual effects on one player (#4622)", () => {
+	const trim = body(ROOM, "int Lost_Trim(int client)");
+
+	test("no attribute on the player: TF2 drew it once for every hat and weapon", () => {
+		for (const source of [LOST, ROOM, DISGUISE, MENU, read(`${PLUGIN}.sp`)]) {
+			expect(source).not.toContain("TF2Attrib_");
+		}
+	});
+
+	test("the special point is one effect at the feet", () => {
+		expectOrder(
+			body(LOST, "void Lost_Spawn(int client)"),
+			"Lost_SpecialParticle(value, GetClientTeam(client), particle, sizeof(particle));",
+			"Lost_Attach(client, i, particle)"
+		);
+		expect(
+			body(
+				LOST,
+				"static bool Lost_Attach(int client, int point, const char[] particle)"
+			)
+		).toContain("if (point < LOST_POINTS - 1)");
+	});
+
+	test("a spawn leaves out what does not fit, and says so", () => {
+		const spawn = body(LOST, "void Lost_Spawn(int client)");
+		expectOrder(
+			spawn,
+			"if (shown >= share || shown >= room)",
+			"Lost_Attach(client, i, particle)"
+		);
+		expect(spawn).toContain("Lost_TellRoom(client, items, room);");
+		expect(spawn).toContain("CreateTimer(LOST_TRIM_WAIT, Timer_LostTrim");
+	});
+
+	test("hats that come later take the room of the last points", () => {
+		expect(trim).toContain(
+			"for (int i = LOST_POINTS - 1; i >= 0 && shown > room; i--)"
+		);
+		expect(trim).toContain("g_bLostOver[client][i] = true;");
+		expect(trim).toContain("Lost_TellRoom(client, items, room);");
+		expect(
+			body(LOST, "public Action Timer_LostStatus(Handle timer)")
+		).toContain("Lost_Trim(client)");
+	});
+
+	test("the docs name the limit of the plugin", () => {
+		const limit = LOST.match(PLAYER_MAX)?.[1];
+		expect(limit).toBeDefined();
+		expect(read("apps/fumadocs/content/docs/economy/titan-plus.mdx")).toContain(
+			`One player can show ${limit} Unusual effects at once`
+		);
 	});
 });
 

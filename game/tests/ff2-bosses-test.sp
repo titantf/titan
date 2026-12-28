@@ -4,7 +4,9 @@
 // One bot outside the quota stands for the player, tf_bot_quota adds the other one, as on the live server. Both stand
 // still. In each round the boss gets a full rage and uses it with the voice command that players use; what changes in
 // the next seconds is written down. The boss must be open to damage again after it. Then one of the two dies, in turns,
-// and the round must end. Epic Scout first takes out his shield a few times (ff2-bosses-weapons.sp). It logs
+// and the round must end. The Gentle Spy must stun the player, and Seeman, who uses a second rage in the middle of the
+// first one, must walk again after it. The Blitzkrieg's damage settings and
+// rocket pattern must work. Epic Scout first takes out his shield a few times (ff2-bosses-weapons.sp). It logs
 // "BO ok: <check>", "BO FAILED: <check>" and "BO look: <fact>", and "BO done" at the end.
 //
 // With bo_maps 1 it plays one round with the first boss on each map that the server loads: the round starts, both live for
@@ -63,9 +65,11 @@ int g_iMost;
 int g_iHurt;
 int g_iVoice;     // how often the voice command was used
 int g_iMaps;
+bool g_bSecond;   // Seeman has used his second rage
 ConVar g_cvMaps;
 
 #include "ff2-bosses-conditions.sp"
+#include "ff2-bosses-rage.sp"
 #include "ff2-bosses-weapons.sp"
 
 public Plugin myinfo =
@@ -76,6 +80,12 @@ public Plugin myinfo =
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int length)
+{
+	MarkNativeAsOptional("TF2CustAttr_GetFloat");
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -242,6 +252,10 @@ Action Timer_Step(Handle timer)
 			int index = FF2_GetBossIndex(boss);
 			if (g_iVoice == 0)
 			{
+				if (StrEqual(g_sName, BLITZ_BOSS))
+				{
+					Blitz_Check(boss, player);
+				}
 				Snapshot(boss, player);
 				if (FF2_GetBossRageDamage(index) < 0)
 				{
@@ -284,6 +298,10 @@ Action Timer_Step(Handle timer)
 			if (boss != 0 && player != 0)
 			{
 				Watch(boss, player);
+				if (StrEqual(g_sName, "Seeman"))
+				{
+					SecondRage(boss, player);
+				}
 			}
 			if (Waited() > RAGE_WAIT || boss == 0 || player == 0 || !IsPlayerAlive(boss) || !IsPlayerAlive(player))
 			{
@@ -296,6 +314,10 @@ Action Timer_Step(Handle timer)
 					Note("%d damage to the player", g_iHurt);
 				}
 				LogMessage("BO look: %s: the rage does: %s", g_sName, g_sRage[0] == '\0' ? "nothing that this test sees" : g_sRage);
+				if (StrEqual(g_sName, "GentleSpy"))
+				{
+					Check(g_bHad[1][TFCond_Dazed], "%s: the rage stuns the player", g_sName);
+				}
 				Go(Phase_Open);
 			}
 		}
@@ -311,6 +333,8 @@ Action Timer_Step(Handle timer)
 			if (open || Waited() > OPEN_WAIT)
 			{
 				Check(open, "%s: takes damage after the rage (m_takedamage %d, %s)", g_sName, takes, Protected(boss) ? "protected" : "not protected");
+				MoveType moves = GetEntityMoveType(boss);
+				Check(moves == MOVETYPE_WALK, "%s: can walk after the rage%s (move type %d)", g_sName, g_bSecond ? " and a second one" : "", moves);
 				Go(Phase_End);
 			}
 		}
@@ -368,6 +392,7 @@ void Begin(int boss, int player)
 		return;
 	}
 	g_iVoice = 0;
+	g_bSecond = false;
 	FF2_GetBossSpecial(FF2_GetBossIndex(boss), g_sName, sizeof(g_sName), 0);
 	char wanted[64], model[PLATFORM_MAX_PATH];
 	FF2_GetBossSpecial(g_iNumber, wanted, sizeof(wanted), 1);
@@ -419,57 +444,9 @@ bool Filter_NoPlayers(int entity, int mask)
 	return entity < 1 || entity > MaxClients;
 }
 
-void Snapshot(int boss, int player)
-{
-	g_sRage[0] = '\0';
-	g_iHurt = 0;
-	for (int i = 0; i < CONDITIONS; i++)
-	{
-		g_bHad[0][i] = TF2_IsPlayerInCondition(boss, view_as<TFCond>(i));
-		g_bHad[1][i] = TF2_IsPlayerInCondition(player, view_as<TFCond>(i));
-	}
-	g_iWeapon = Held(boss);
-	g_iEntities = GetEntityCount();
-	g_iMost = g_iEntities;
-}
-
-void Watch(int boss, int player)
-{
-	for (int i = 0; i < CONDITIONS; i++)
-	{
-		if (!g_bHad[0][i] && TF2_IsPlayerInCondition(boss, view_as<TFCond>(i)))
-		{
-			g_bHad[0][i] = true;
-			Note("boss in condition %d", i);
-		}
-		if (!g_bHad[1][i] && TF2_IsPlayerInCondition(player, view_as<TFCond>(i)))
-		{
-			g_bHad[1][i] = true;
-			Note("player in condition %d", i);
-		}
-	}
-	int held = Held(boss);
-	if (held != g_iWeapon)
-	{
-		g_iWeapon = held;
-		Note("boss holds weapon %d", held);
-	}
-	int entities = GetEntityCount();
-	if (entities > g_iMost)
-	{
-		g_iMost = entities;
-	}
-}
-
-void Note(const char[] format, any ...)
-{
-	char text[80];
-	VFormat(text, sizeof(text), format, 2);
-	Format(g_sRage, sizeof(g_sRage), "%s%s%s", g_sRage, g_sRage[0] == '\0' ? "" : ", ", text);
-}
-
 public void OnHurt(int victim, int attacker, int inflictor, float damage, int damagetype)
 {
+	g_flHit = damage;
 	if (g_iPhase == Phase_Rage || (g_iPhase == Phase_Stand && g_iVoice > 0))
 	{
 		g_iHurt += RoundFloat(damage);

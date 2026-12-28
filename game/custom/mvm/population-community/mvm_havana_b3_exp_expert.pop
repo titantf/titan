@@ -556,7 +556,7 @@ population
 			WaitForAllDead	pyro
 			TotalCurrency	100
 			TotalCount	10
-			MaxActive	4
+			MaxActive	2
 			SpawnCount	2
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10

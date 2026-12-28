@@ -38,12 +38,15 @@ describe("Join on a row", () => {
 	test("says Down on a server that is down", () => {
 		const row = html({ offline: true });
 		expect(row).toContain('aria-label="Down, ');
+		expect(row).toContain("Offline");
 		expect(row).not.toContain("steam://");
 	});
 
 	test("stays while the status is unknown: the server may be up", () => {
 		const row = html({ offline: true }, { statusKnown: false });
 		expect(row).toContain('href="steam://');
+		expect(row).toContain("Status unknown");
+		expect(row).not.toContain("Offline");
 	});
 });
 

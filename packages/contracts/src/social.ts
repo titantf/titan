@@ -117,7 +117,8 @@ const commentRowSchema = z.looseObject({
 /**
  * GET /api/social/comments/:id (#1416): one comment as its own page shows it,
  * with the post it is under, what it answers (from the top-level comment
- * down; without `comment` when that one was removed) and every reply below it.
+ * down; without `comment` when that one was removed) and the newest replies
+ * below it; `nextCursor` reads the older ones.
  */
 export const replyThreadResponseSchema = z.object({
 	ancestors: z.array(
@@ -125,15 +126,20 @@ export const replyThreadResponseSchema = z.object({
 	),
 	comment: commentRowSchema,
 	following: z.array(z.string()),
+	nextCursor: z.string().nullable(),
 	post: z.looseObject({ createdAt: z.string(), id: z.string() }),
 	replies: z.array(commentRowSchema),
 	rules: z.looseObject({ canReply: z.boolean() }),
 });
 
-/** GET /api/social/pages/:type/:id/comments (#1636): a page's comments. */
+/**
+ * GET /api/social/pages/:type/:id/comments (#1636): a page's newest comments,
+ * oldest first; `nextCursor` reads the older ones.
+ */
 export const pageCommentsResponseSchema = z.object({
 	following: z.array(z.string()),
 	items: z.array(commentRowSchema),
+	nextCursor: z.string().nullable(),
 	rules: z.looseObject({ canReply: z.boolean() }),
 });
 

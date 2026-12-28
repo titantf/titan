@@ -12,6 +12,7 @@ import {
 	listItemName,
 	listTitle,
 } from "@hype/contracts/balance/lists";
+import { changeLine } from "@hype/contracts/balance/stat-words";
 import {
 	type BalanceLive,
 	type BalanceSuggestion,
@@ -21,7 +22,6 @@ import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 
 import { modeCover } from "@/components/servers/modes";
 import { balanceOverview } from "@/lib/balance/overview";
-import { changeLine } from "@/lib/balance/stat-words";
 import { weaponPicture } from "@/lib/balance/weapon-picture";
 
 import type { DetailCardModel } from "./detail-card";

@@ -29,6 +29,7 @@ import {
 
 import type { App } from "../../../app";
 import { setValueStakesForTests } from "../../../lib/value-stakes";
+import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { credits, join, luckycoins, ok, run } from "./casino-test-helpers";
@@ -38,6 +39,7 @@ import { rowBombs } from "./towers";
 const A = "76561198000004321";
 const B = "76561198000000001";
 const POOR = { code: "NOT_ENOUGH_LUCKY_COINS", status: "rejected" };
+const LIMIT = { code: "P2P_DAILY_LIMIT", status: "rejected" };
 
 let app: App;
 
@@ -197,12 +199,43 @@ test("duel: the coins one player can lose in a day are capped", async () => {
 		await challenge(sim, "rock", P2P_DAILY_LOSS_COINS)
 	);
 	ok(await answer(sim, "paper", big.duelId));
-	const over = ok<DuelCreateResult>(await challenge(sim, "rock", 1));
-	expect(await answer(sim, "paper", over.duelId)).toMatchObject({
-		code: "P2P_DAILY_LIMIT",
-		status: "rejected",
+	expect(await challenge(sim, "rock", 1)).toMatchObject(LIMIT);
+
+	// Challenged by somebody else, the answer is no whatever they choose (#4594).
+	const back = ok<DuelCreateResult>(
+		await run(sim, "casino.duel.create", B, {
+			choice: "rock",
+			game: "rps",
+			opponentSteamId: A,
+			stakeCoins: 1,
+		})
+	);
+	for (const choice of ["paper", "scissors", "rock"]) {
+		expect(
+			// biome-ignore lint/performance/noAwaitInLoops: one event at a time
+			await run(sim, "casino.duel.accept", A, {
+				challengerSteamId: B,
+				choice,
+				duelId: back.duelId,
+			})
+		).toMatchObject(LIMIT);
+	}
+	expect(await luckycoins(A)).toBe(P2P_DAILY_LOSS_COINS);
+	expect(await luckycoins(B)).toBe(P2P_DAILY_LOSS_COINS * 2 - 1);
+});
+
+test("duel: a challenger who reached the limit since cannot win either (#4594)", async () => {
+	const sim = await createSimServer(app);
+	await join(sim, [A, B]);
+	const duel = ok<DuelCreateResult>(await challenge(sim, "rock", 10));
+	await bumpWindowCount(`p2p:coins:${A}`, windowStart(new Date(), DAY_MS), {
+		amount: P2P_DAILY_LOSS_COINS,
+		keepMs: 2 * DAY_MS,
 	});
-	expect(await luckycoins(B)).toBe(P2P_DAILY_LOSS_COINS * 2);
+	expect(await answer(sim, "scissors", duel.duelId)).toMatchObject(LIMIT);
+	expect(await answer(sim, "paper", duel.duelId)).toMatchObject(LIMIT);
+	expect(await luckycoins(A)).toBe(90);
+	expect(await luckycoins(B)).toBe(100);
 });
 
 const start = (sim: SimServer, difficulty: TowersDifficulty) =>

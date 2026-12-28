@@ -10,6 +10,7 @@
 # this list lacks.
 materials/hud/leaderboard_class_2c_idiot_1.vmt	core
 materials/hud/leaderboard_class_2c_idiot_2.vmt	core
+materials/hud/leaderboard_class_30waves_copyplayer.vmt	core
 materials/hud/leaderboard_class_aeon_bomb_extra.vmt	map
 materials/hud/leaderboard_class_aeon_oceanlevel_height_1.vmt	map
 materials/hud/leaderboard_class_aeon_oceanlevel_height_2.vmt	map
@@ -50,10 +51,12 @@ materials/hud/leaderboard_class_boss_barrage_titanium.vmt	core
 materials/hud/leaderboard_class_boss_captain_campaign_crasher.vmt	core
 materials/hud/leaderboard_class_boss_constable_crocket.vmt	core
 materials/hud/leaderboard_class_boss_crash.vmt	core
+materials/hud/leaderboard_class_boss_demo_prototype.vmt	core
 materials/hud/leaderboard_class_boss_demoexcavation.vmt	core
 materials/hud/leaderboard_class_boss_eoc.vmt	potato-memes
 materials/hud/leaderboard_class_boss_eoc_phase2.vmt	potato-memes
 materials/hud/leaderboard_class_boss_eye_minion.vmt	potato-memes
+materials/hud/leaderboard_class_boss_fortress.vmt	core
 materials/hud/leaderboard_class_boss_goliath.vmt	core
 materials/hud/leaderboard_class_boss_gust.vmt	core
 materials/hud/leaderboard_class_boss_hatman.vmt	core
@@ -65,6 +68,7 @@ materials/hud/leaderboard_class_boss_ironbomb.vmt	core
 materials/hud/leaderboard_class_boss_ironhelm.vmt	core
 materials/hud/leaderboard_class_boss_king_nukesalot_chili.vmt	core
 materials/hud/leaderboard_class_boss_king_slime.vmt	potato-memes
+materials/hud/leaderboard_class_boss_kingpound.vmt	core
 materials/hud/leaderboard_class_boss_medicbro_1.vmt	core
 materials/hud/leaderboard_class_boss_medicbro_2.vmt	core
 materials/hud/leaderboard_class_boss_medicbro_3.vmt	core
@@ -81,6 +85,7 @@ materials/hud/leaderboard_class_boss_soldierexcavation.vmt	core
 materials/hud/leaderboard_class_boss_star_sentinel.vmt	core
 materials/hud/leaderboard_class_boss_xenotron.vmt	core
 materials/hud/leaderboard_class_boss_yetimachine.vmt	core
+materials/hud/leaderboard_class_boss_zengai.vmt	core
 materials/hud/leaderboard_class_brickhead.vmt	core
 materials/hud/leaderboard_class_buckethead.vmt	core
 materials/hud/leaderboard_class_buckethead_zombie.vmt	mode-mvm
@@ -265,6 +270,7 @@ materials/hud/leaderboard_class_demoknight_d.vmt	core
 materials/hud/leaderboard_class_demoknight_fire.vmt	core
 materials/hud/leaderboard_class_demoknight_giant.vmt	stock
 materials/hud/leaderboard_class_demoknight_giant_caustic.vmt	core
+materials/hud/leaderboard_class_demoknight_gold.vmt	core
 materials/hud/leaderboard_class_demoknight_gold_giant.vmt	core
 materials/hud/leaderboard_class_demoknight_hat.vmt	core
 materials/hud/leaderboard_class_demoknight_headtaker_nys.vmt	mode-mvm
@@ -835,6 +841,7 @@ materials/hud/leaderboard_class_minecraft_sword.vmt	core
 materials/hud/leaderboard_class_mini_sentry.vmt	core
 materials/hud/leaderboard_class_muddy_boss.vmt	map
 materials/hud/leaderboard_class_multiplebombs.vmt	core
+materials/hud/leaderboard_class_mystery.vmt	core
 materials/hud/leaderboard_class_newbe_reaper.vmt	fastdl
 materials/hud/leaderboard_class_newspaper.vmt	core
 materials/hud/leaderboard_class_nuke_animate.vmt	core
@@ -866,6 +873,7 @@ materials/hud/leaderboard_class_puff_spy.vmt	core
 materials/hud/leaderboard_class_purehell.vmt	potato-memes
 materials/hud/leaderboard_class_purehell_support.vmt	potato-memes
 materials/hud/leaderboard_class_pyro.vmt	stock
+materials/hud/leaderboard_class_pyro_abomination.vmt	core
 materials/hud/leaderboard_class_pyro_airblast.vmt	core
 materials/hud/leaderboard_class_pyro_ambush.vmt	core
 materials/hud/leaderboard_class_pyro_ambush_teleport.vmt	core
@@ -877,6 +885,7 @@ materials/hud/leaderboard_class_pyro_axtinguisher.vmt	core
 materials/hud/leaderboard_class_pyro_backburner.vmt	core
 materials/hud/leaderboard_class_pyro_backburner_nys.vmt	core
 materials/hud/leaderboard_class_pyro_backburner_nys_giant.vmt	core
+materials/hud/leaderboard_class_pyro_backscratcher.vmt	mode-mvm
 materials/hud/leaderboard_class_pyro_backscratcher_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_pyro_bigcrit.vmt	map
 materials/hud/leaderboard_class_pyro_bigfire.vmt	mode-mvm
@@ -1201,7 +1210,9 @@ materials/hud/leaderboard_class_scout_publicenemy_push.vmt	core
 materials/hud/leaderboard_class_scout_publicenemy_push_giant.vmt	core
 materials/hud/leaderboard_class_scout_rapidfire.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_rocket.vmt	core
+materials/hud/leaderboard_class_scout_rocket_giant.vmt	core
 materials/hud/leaderboard_class_scout_rosalina.vmt	potato-memes
+materials/hud/leaderboard_class_scout_salty.vmt	core
 materials/hud/leaderboard_class_scout_scallops_blue.vmt	map
 materials/hud/leaderboard_class_scout_scallops_mix.vmt	map
 materials/hud/leaderboard_class_scout_scallops_red.vmt	map
@@ -1224,6 +1235,7 @@ materials/hud/leaderboard_class_scout_stun_chili.vmt	core
 materials/hud/leaderboard_class_scout_stun_giant.vmt	stock
 materials/hud/leaderboard_class_scout_stun_giant_armored.vmt	stock
 materials/hud/leaderboard_class_scout_stun_giant_crit.vmt	map
+materials/hud/leaderboard_class_scout_stun_hyper.vmt	core
 materials/hud/leaderboard_class_scout_stun_spammer.vmt	core
 materials/hud/leaderboard_class_scout_sunstick.vmt	core
 materials/hud/leaderboard_class_scout_sunstick_giant.vmt	core
@@ -1276,6 +1288,7 @@ materials/hud/leaderboard_class_shotgun_giant.vmt	core
 materials/hud/leaderboard_class_shotgun_nys.vmt	core
 materials/hud/leaderboard_class_shotgun_nys_giant.vmt	core
 materials/hud/leaderboard_class_shotgun_plasma.vmt	core
+materials/hud/leaderboard_class_shotgun_ranged.vmt	core
 materials/hud/leaderboard_class_sign.vmt	core
 materials/hud/leaderboard_class_sign_a.vmt	core
 materials/hud/leaderboard_class_sign_b.vmt	core
@@ -1295,6 +1308,7 @@ materials/hud/leaderboard_class_skeleton_armored.vmt	map
 materials/hud/leaderboard_class_skeleton_giant.vmt	core
 materials/hud/leaderboard_class_skeletron_prime.vmt	potato-memes
 materials/hud/leaderboard_class_skeletron_prime_part.vmt	potato-memes
+materials/hud/leaderboard_class_skull.vmt	mode-mvm
 materials/hud/leaderboard_class_slime.vmt	map
 materials/hud/leaderboard_class_slime_blue.vmt	potato-memes
 materials/hud/leaderboard_class_slime_giant.vmt	map
@@ -1361,6 +1375,7 @@ materials/hud/leaderboard_class_sniper_bow_penetrate.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_penetrator.vmt	core
 materials/hud/leaderboard_class_sniper_bow_penetrator_giant.vmt	core
 materials/hud/leaderboard_class_sniper_bow_penetrator_hyper.vmt	mode-mvm
+materials/hud/leaderboard_class_sniper_bow_salty.vmt	core
 materials/hud/leaderboard_class_sniper_bow_scallops_blue.vmt	map
 materials/hud/leaderboard_class_sniper_bow_spammer.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_titanium.vmt	core
@@ -1646,6 +1661,7 @@ materials/hud/leaderboard_class_soldier_jug_buffwhip.vmt	core
 materials/hud/leaderboard_class_soldier_jug_halfzatoichi.vmt	core
 materials/hud/leaderboard_class_soldier_jug_halfzatoichi_giant.vmt	core
 materials/hud/leaderboard_class_soldier_jug_samurai.vmt	core
+materials/hud/leaderboard_class_soldier_krieg.vmt	core
 materials/hud/leaderboard_class_soldier_libertylauncher.vmt	stock
 materials/hud/leaderboard_class_soldier_libertylauncher_crit.vmt	core
 materials/hud/leaderboard_class_soldier_libertylauncher_giant.vmt	stock
@@ -1694,6 +1710,7 @@ materials/hud/leaderboard_class_soldier_rocketrain_missing.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_rocketshotgun.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_rocketwall.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_sakura.vmt	core
+materials/hud/leaderboard_class_soldier_samurai.vmt	core
 materials/hud/leaderboard_class_soldier_samurai_conch.vmt	core
 materials/hud/leaderboard_class_soldier_samurai_conch_giant.vmt	core
 materials/hud/leaderboard_class_soldier_scallops_blue.vmt	map
@@ -1712,6 +1729,7 @@ materials/hud/leaderboard_class_soldier_spammer.vmt	stock
 materials/hud/leaderboard_class_soldier_spammer_armored.vmt	core
 materials/hud/leaderboard_class_soldier_spammer_armored_backup.vmt	core
 materials/hud/leaderboard_class_soldier_spammer_armored_backup_crit.vmt	mode-mvm
+materials/hud/leaderboard_class_soldier_spammer_boost.vmt	core
 materials/hud/leaderboard_class_soldier_spammer_burstfire.vmt	core
 materials/hud/leaderboard_class_soldier_spammer_burstfire_giant.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_spammer_crit.vmt	stock
@@ -1757,6 +1775,8 @@ materials/hud/leaderboard_class_special_burstwave.vmt	core
 materials/hud/leaderboard_class_special_doomoclock.vmt	core
 materials/hud/leaderboard_class_special_hellfire.vmt	core
 materials/hud/leaderboard_class_special_oilslick.vmt	core
+materials/hud/leaderboard_class_special_steelpound.vmt	core
+materials/hud/leaderboard_class_special_steelpound_giant.vmt	core
 materials/hud/leaderboard_class_spellbook_lite_giant.vmt	mode-mvm
 materials/hud/leaderboard_class_spider.vmt	map
 materials/hud/leaderboard_class_spider_giant.vmt	map
@@ -2161,9 +2181,12 @@ sound/bogos_sage_activate.wav	potato-memes
 sound/bogos_siren_death.mp3	potato-memes
 sound/bogos_terraria_boss_roar.mp3	potato-memes
 sound/bomberbosstheme.mp3	core
+sound/boss songs/deathmachinextheme.mp3	core
+sound/boss songs/sergeanthardhittheme.mp3	core
 sound/coach/coach_attack_here.wav	stock
 sound/coach/coach_defend_here.wav	stock
 sound/collective_consciousness.mp3	potato-memes
+sound/commissartheme.mp3	core
 sound/crin_ss_fortnitecard1.mp3	potato-memes
 sound/crin_ss_fortnitecard2.mp3	potato-memes
 sound/crin_ss_wave1_cyberpunk2077_spoiler.mp3	potato-memes
@@ -2454,21 +2477,37 @@ sound/mvm_radio/jakamoan.mp3	map
 sound/mvm_radio/pufferfish.mp3	core
 sound/mvmthemes/annihilator_summon.wav	core
 sound/mvmthemes/annihilatorfight.mp3	core
+sound/mvmthemes/artillerytitan_summon.wav	core
+sound/mvmthemes/awakeningoftheenglish.mp3	core
 sound/mvmthemes/beast_summon.wav	core
 sound/mvmthemes/beastattack.mp3	core
 sound/mvmthemes/behemoth_summon1.wav	core
+sound/mvmthemes/bigbandit_summon.wav	core
 sound/mvmthemes/boss_executioner_summon1.wav	core
 sound/mvmthemes/boss_superdrillsarge_summon.wav	core
+sound/mvmthemes/bozo_fight.mp3	core
 sound/mvmthemes/computercolossus_summon.wav	core
+sound/mvmthemes/crocketbosstheme.mp3	core
+sound/mvmthemes/destroyer_summon.wav	core
 sound/mvmthemes/extremefight.mp3	core
 sound/mvmthemes/goliath_ambience.mp3	core
 sound/mvmthemes/goliath_entrance.wav	core
 sound/mvmthemes/goliath_summon.wav	core
 sound/mvmthemes/hellstorm_summon.wav	core
 sound/mvmthemes/hellstormtheme.mp3	core
+sound/mvmthemes/kingtitaniumheavy_summon.wav	core
 sound/mvmthemes/kriegsarzt_appear.wav	core
 sound/mvmthemes/kriegsarzt_summon.wav	core
 sound/mvmthemes/monstrosityfight.mp3	core
+sound/mvmthemes/mvmthemes/kingpoundtheme.mp3	core
+sound/mvmthemes/mvmthemes/kingsteelpound_spawn.mp3	core
+sound/mvmthemes/reaperknighttheme.mp3	core
+sound/mvmthemes/rustbeast_summon.wav	core
+sound/mvmthemes/rusttitan_roar_wtf.mp3	core
+sound/mvmthemes/rustyexcavator_summon.mp3	core
+sound/mvmthemes/steelpound_spawn.mp3	core
+sound/mvmthemes/stormbreather_summon.wav	core
+sound/mvmthemes/supercommiefight.mp3	core
 sound/mvmthemes/superdrillsargetheme.mp3	core
 sound/mvmthemes/titaniumassault_full.mp3	core
 sound/mvmthemes/titaniumassaulttheme.mp3	core
@@ -2482,6 +2521,9 @@ sound/mvmthemes/wardocfight.mp3	core
 sound/mvmthemes/warlord_spawncall.mp3	core
 sound/mvmthemes/warlord_spawnentrance.mp3	core
 sound/mvmthemes/warlordtheme.mp3	core
+sound/mvmthemes/weirdmachine_fight.mp3	core
+sound/mvmthemes/weirdmachine_summon.wav	core
+sound/mvmthemes/zengaitheme.mp3	core
 sound/npc/combine_gunship/gunship_moan.wav	stock
 sound/npc/combine_gunship/ping_patrol.wav	stock
 sound/npc/dog/dog_scared1.wav	stock

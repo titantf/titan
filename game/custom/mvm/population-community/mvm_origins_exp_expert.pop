@@ -133,7 +133,7 @@ WaveSchedule
                 {
                         Where spawnbot                                                  
                         TotalCount 15                                                                           // For a support WaveSpawn, this number is used to divide the currency. In this case, only the first 4 support bots will drop currency, yet an infinite number of bots may be spawned.                                  
-                        MaxActive 16                                                                                     
+                        MaxActive 6                                                                                     
                         SpawnCount 3                                                                   
         
                         WaitBeforeStarting 3                                                            
@@ -189,7 +189,7 @@ WaveSchedule
                 {
                         Where spawnbot                                                  
                         TotalCount 6                                                                           // For a support WaveSpawn, this number is used to divide the currency. In this case, only the first 4 support bots will drop currency, yet an infinite number of bots may be spawned.                                  
-                        MaxActive 16                                                                                     
+                        MaxActive 10                                                                                     
                         SpawnCount 2                                                                   
         
                         WaitBeforeStarting 3                                                            
@@ -271,7 +271,7 @@ WaveSchedule
                 {
                         Where spawnbot                                                  
                         TotalCount 4                                                                           // For a support WaveSpawn, this number is used to divide the currency. In this case, only the first 4 support bots will drop currency, yet an infinite number of bots may be spawned.                                  
-                        MaxActive 16                                                                                     
+                        MaxActive 10                                                                                     
                         SpawnCount 2                                                                   
         
                         WaitBeforeStarting 3                                                            

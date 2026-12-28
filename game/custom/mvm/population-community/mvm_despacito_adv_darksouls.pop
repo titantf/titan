@@ -368,22 +368,6 @@ WaveSchedule
 		}
 	//STAGE 07 //Currency 1200 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-		WaveSpawn //WAVE 07a: [TANK]  
-		{
-			Name "wave07"
-			TotalCount 4
-			WaitForAllDead "wave06"
-			WaitBeforeStarting 10
-			WaitBetweenSpawns 30
-			TotalCurrency 0 // titan.tf: no tank comes here, so its 1000 is with the spies below (#3992)
-			
-			FirstSpawnOutput                                                                                                                                                            
-			{
-				 Target boss_spawn_relay                                            
-				 Action Trigger                         
-			}
-
-		}
 		WaveSpawn //WAVE 07b: 64 total, 16 active, Spy 
 		{
 			Name "wave06"
@@ -402,6 +386,22 @@ WaveSchedule
 				Name "Mischa - CyberVodkaBaguette"
 				Skill Expert
 			}
+		}
+		WaveSpawn //WAVE 07a: [TANK]  
+		{
+			Name "wave07"
+			TotalCount 4
+			WaitForAllDead "wave06"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 30
+			TotalCurrency 0 // titan.tf: no tank comes here, so its 1000 is with the spies below (#3992)
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
 		}
 	//STAGE 08 //Currency `00 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 

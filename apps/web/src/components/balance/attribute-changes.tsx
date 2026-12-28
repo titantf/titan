@@ -6,13 +6,16 @@ import {
 	LINE_TEXT,
 	lineText,
 } from "@hype/contracts/balance/lists";
+import {
+	type StatChange,
+	statChange,
+} from "@hype/contracts/balance/stat-words";
 import type { ItemStat } from "@hype/contracts/item-details";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 
 import { StatText } from "@/components/tf2/stat-lines";
 import { STAT_PANEL } from "@/components/tf2/stat-panel";
-import { type StatChange, statChange } from "@/lib/balance/stat-words";
 import { countLabel } from "@/lib/format";
 
 /** One value of a stat, or that there is none. */

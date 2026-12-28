@@ -29,6 +29,7 @@ import { api } from "@/lib/api-client";
 import { useInstantSave } from "@/lib/instant-save";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
+import { dropPost } from "./feed-posts";
 import { errorToast } from "./feedback";
 import { useHideKind } from "./hide-kind";
 import { useHighlightMenu } from "./highlight";
@@ -228,6 +229,7 @@ export function PostMenu({
 		},
 		onSuccess: () => {
 			toast.success(asStaff ? "Post removed" : "Post deleted");
+			dropPost(queryClient, post.id);
 			onDeleted?.(post.id);
 		},
 	});

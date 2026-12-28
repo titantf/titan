@@ -11472,6 +11472,7 @@
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COUPON_UNLIMITED`","x-error-codes":["COUPON_UNLIMITED"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COUPON_NOT_FOUND`","x-error-codes":["COUPON_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`COUPON_CHANGED`","x-error-codes":["COUPON_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
@@ -11487,6 +11488,7 @@
 										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
 									},
 									"reason": {"type":"string","minLength":3,"maxLength":500},
+									"seenUsesRemaining": {"type":"integer","minimum":0,"maximum":9007199254740991},
 									"usesRemaining": {"type":"integer","minimum":0,"maximum":1000000}
 								},
 								"required": ["reason"]
@@ -14333,7 +14335,11 @@
 		"/api/commerce/checkouts/{checkoutId}": {
 			"get": {
 				"operationId": "get_api_commerce_checkouts_checkoutId",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"slug":{"type":"string","enum":["titan-plus","giftcard","exp-pack","gem-pack","exchange"]},"state":{"type":"string","enum":["waiting","paid","delivered","failed","refunded"]}},"required":["slug","state"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHECKOUT_NOT_FOUND`","x-error-codes":["CHECKOUT_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"friend":{"type":"object","properties":{"name":{"type":"string"},"sent":{"type":"boolean"}},"required":["name","sent"],"additionalProperties":false},"slug":{"type":"string","enum":["titan-plus","giftcard","exp-pack","gem-pack","exchange"]},"state":{"type":"string","enum":["waiting","paid","delivered","failed","refunded"]}},"required":["slug","state"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CHECKOUT_NOT_FOUND`","x-error-codes":["CHECKOUT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["commerce"],
 				"summary": "Status of your card checkout",
 				"description": "Where one of your own card checkouts stands, by the checkout id in the return address. waiting: the payment has not reached us yet. paid: a TF2 order is paid and staff still send the items. delivered, failed and refunded are final.",
@@ -20008,6 +20014,7 @@
 									"startAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"system": {"default":false,"type":"boolean"},
 									"tags": {"default":[],"maxItems":10,"type":"array","items":{"type":"string","pattern":"^[\\p{L}\\p{N} _.#&+-]{1,24}$"}},
+									"timeZone": {"type":"string","maxLength":64},
 									"title": {"type":"string","minLength":1,"maxLength":120}
 								},
 								"required": ["endAt","startAt","title"]
@@ -20165,6 +20172,7 @@
 									"startAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
 									"system": {"default":false,"type":"boolean"},
 									"tags": {"default":[],"maxItems":10,"type":"array","items":{"type":"string","pattern":"^[\\p{L}\\p{N} _.#&+-]{1,24}$"}},
+									"timeZone": {"type":"string","maxLength":64},
 									"title": {"type":"string","minLength":1,"maxLength":120}
 								},
 								"required": ["endAt","startAt","title"]
@@ -56510,9 +56518,10 @@
 												"required": ["boosts","map","name","players","region","serverId","slots","xpEndsAt"],
 												"additionalProperties": false
 											}
-										}
+										},
+										"statusKnown": {"type":"boolean"}
 									},
-									"required": ["servers"],
+									"required": ["servers","statusKnown"],
 									"additionalProperties": false
 								}
 							}
@@ -59711,11 +59720,12 @@
 										"ancestors": {"type":"array","items":{"type":"object","properties":{"comment":{"type":"object","properties":{"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},"required":["createdAt","html","id","message","postId"],"additionalProperties":{}},"id":{"type":"string"}},"required":["id"],"additionalProperties":false}},
 										"comment": {"type":"object","properties":{"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},"required":["createdAt","html","id","message","postId"],"additionalProperties":{}},
 										"following": {"type":"array","items":{"type":"string"}},
+										"nextCursor": {"type":["string","null"]},
 										"post": {"type":"object","properties":{"createdAt":{"type":"string"},"id":{"type":"string"}},"required":["createdAt","id"],"additionalProperties":{}},
 										"replies": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},"required":["createdAt","html","id","message","postId"],"additionalProperties":{}}},
 										"rules": {"type":"object","properties":{"canReply":{"type":"boolean"}},"required":["canReply"],"additionalProperties":{}}
 									},
-									"required": ["ancestors","comment","following","post","replies","rules"],
+									"required": ["ancestors","comment","following","nextCursor","post","replies","rules"],
 									"additionalProperties": false
 								}
 							}
@@ -59727,7 +59737,7 @@
 				},
 				"tags": ["social"],
 				"summary": "One comment with its post, what it answers and its replies",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}}]
 			},
 			"patch": {
 				"operationId": "patch_api_social_comments_id",
@@ -61055,10 +61065,13 @@
 		"/api/social/pages/{type}/{id}/comments": {
 			"get": {
 				"operationId": "get_api_social_pages_type_id_comments",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"following":{"type":"array","items":{"type":"string"}},"items":{"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},"required":["createdAt","html","id","message","postId"],"additionalProperties":{}}},"rules":{"type":"object","properties":{"canReply":{"type":"boolean"}},"required":["canReply"],"additionalProperties":{}}},"required":["following","items","rules"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"following":{"type":"array","items":{"type":"string"}},"items":{"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},"required":["createdAt","html","id","message","postId"],"additionalProperties":{}}},"nextCursor":{"type":["string","null"]},"rules":{"type":"object","properties":{"canReply":{"type":"boolean"}},"required":["canReply"],"additionalProperties":{}}},"required":["following","items","nextCursor","rules"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["social"],
 				"summary": "Comments of a page",
-				"parameters": [{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["trade","event","vote","workshop","collection","contract","coinflip","jackpot","lottery","map","item","balance","topic"]}},{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}]
+				"parameters": [{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["trade","event","vote","workshop","collection","contract","coinflip","jackpot","lottery","map","item","balance","topic"]}},{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}}]
 			},
 			"post": {
 				"operationId": "post_api_social_pages_type_id_comments",
@@ -61216,7 +61229,7 @@
 			}
 		},
 		"/api/social/posts/{id}/comments": {
-			"get": {"operationId":"get_api_social_posts_id_comments","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["social"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]},
+			"get": {"operationId":"get_api_social_posts_id_comments","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["social"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}}]},
 			"post": {
 				"operationId": "post_api_social_posts_id_comments",
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
@@ -75861,6 +75874,183 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/weapons": {
+			"get": {
+				"operationId": "get_api_weapons",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"weapons": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"number"},
+													"name": {"type":"string"},
+													"obtainable": {"type":"boolean"},
+													"places": {"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"slot":{"type":"string","enum":["primary","secondary","melee","building","pda","pda2"]}},"required":["cls","slot"],"additionalProperties":false}},
+													"robots": {"anyOf":[{"type":"object","properties":{"custom":{"type":"number"},"maps":{"type":"number"},"missions":{"type":"number"},"robots":{"type":"number"}},"required":["custom","maps","missions","robots"],"additionalProperties":false},{"type":"null"}]},
+													"slug": {"type":"string"},
+													"sources": {"type":"array","items":{"type":"string","enum":["finds","robots"]}},
+													"tiers": {"type":"array","items":{"type":"string","enum":["base","mythic","exotic"]}}
+												},
+												"required": ["id","name","obtainable","places","robots","slug","sources","tiers"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["weapons"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "The Weapondex",
+				"description": "Every weapon that can be found, unboxed or that a robot of a mission in play carries, once each, by TF2's number of it. `obtainable` is false for a weapon that only robots have and none can drop."
+			}
+		},
+		"/api/weapons/{slug}": {
+			"get": {
+				"operationId": "get_api_weapons_slug",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {"type":"number"},
+										"name": {"type":"string"},
+										"obtainable": {"type":"boolean"},
+										"places": {"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"slot":{"type":"string","enum":["primary","secondary","melee","building","pda","pda2"]}},"required":["cls","slot"],"additionalProperties":false}},
+										"robots": {"anyOf":[{"type":"object","properties":{"custom":{"type":"number"},"maps":{"type":"number"},"missions":{"type":"number"},"robots":{"type":"number"}},"required":["custom","maps","missions","robots"],"additionalProperties":false},{"type":"null"}]},
+										"slug": {"type":"string"},
+										"sources": {"type":"array","items":{"type":"string","enum":["finds","robots"]}},
+										"tiers": {"type":"array","items":{"type":"string","enum":["base","mythic","exotic"]}},
+										"chests": {"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"href":{"type":"string"},"name":{"type":"string"},"picture":{"type":["string","null"]},"quality":{"type":"string"},"tiers":{"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"tier":{"type":"string","enum":["base","mythic","exotic"]}},"required":["chancePct","tier"],"additionalProperties":false}}},"required":["chancePct","href","name","picture","quality","tiers"],"additionalProperties":false}},
+										"find": {"anyOf":[{"type":"object","properties":{"chancePct":{"type":"number"},"everySeconds":{"type":"number"},"perDay":{"type":"number"},"tiers":{"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"tier":{"type":"string","enum":["base","mythic","exotic"]}},"required":["chancePct","tier"],"additionalProperties":false}}},"required":["chancePct","everySeconds","perDay","tiers"],"additionalProperties":false},{"type":"null"}]},
+										"forSale": {"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string"},"listed":{"type":"number"},"lowest":{"type":"number"},"name":{"type":"string"},"rarity":{"type":"string"}},"required":["itemId","listed","lowest","name","rarity"],"additionalProperties":false}},
+										"mvm": {"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"giantChancePct":{"type":"number"},"mode":{"type":"string","enum":["normal","overclocked","australium","cursed"]},"tiers":{"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"tier":{"type":"string","enum":["base","mythic","exotic"]}},"required":["chancePct","tier"],"additionalProperties":false}}},"required":["chancePct","giantChancePct","mode","tiers"],"additionalProperties":false}},
+										"random": {
+											"anyOf": [
+												{"type":"object","properties":{"badChancePct":{"type":"number"},"stats":{"type":"array","items":{"type":"object","properties":{"good":{"type":"boolean"},"key":{"type":"string"},"special":{"type":"boolean"},"text":{"type":"string"}},"required":["good","key","special","text"],"additionalProperties":false}},"tiers":{"type":"array","items":{"type":"object","properties":{"goodStats":{"type":"object","properties":{"max":{"type":"number"},"min":{"type":"number"}},"required":["max","min"],"additionalProperties":false},"robots":{"type":"array","items":{"type":"string"}},"tier":{"type":"string","enum":["base","mythic","exotic"]}},"required":["goodStats","robots","tier"],"additionalProperties":false}}},"required":["badChancePct","stats","tiers"],"additionalProperties":false},
+												{"type":"null"}
+											]
+										},
+										"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}}
+									},
+									"required": ["id","name","obtainable","places","robots","slug","sources","tiers","chests","find","forSale","mvm","random","stats"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "One weapon of the Weapondex",
+				"description": "One weapon: its stats, the random stats it can have with their ranges, every way to get it with its chance, and what the Market has. `slug` is its name in small letters with dashes.",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}]
+			}
+		},
+		"/api/weapons/{slug}/mine": {
+			"get": {
+				"operationId": "get_api_weapons_slug_mine",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"total":{"type":"number"},"weapons":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":["string","null"]},"rarity":{"type":"string"},"serial":{"type":["number","null"]},"tier":{"anyOf":[{"type":"string","enum":["base","mythic","exotic"]},{"type":"null"}]},"title":{"type":"string"}},"required":["id","image","rarity","serial","tier","title"],"additionalProperties":false}}},"required":["total","weapons"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Your copies of a weapon",
+				"description": "Your own copies of a weapon, the newest first, at most 60.",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/weapons/{slug}/robots": {
+			"get": {
+				"operationId": "get_api_weapons_slug_robots",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"robots": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"chancePct": {"type":["number","null"]},
+													"cls": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+													"giant": {"type":"boolean"},
+													"map": {"type":"object","properties":{"id":{"type":"string"},"name":{"type":["string","null"]},"title":{"type":"string"}},"required":["id","name","title"],"additionalProperties":false},
+													"mission": {"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
+													"name": {"type":"string"},
+													"noDrop": {"anyOf":[{"type":"string","enum":["buster","use","weapon"]},{"type":"null"}]},
+													"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+													"title": {"type":["string","null"]},
+													"use": {"type":"string","enum":["main","beside","later"]},
+													"waves": {"type":"string"}
+												},
+												"required": ["chancePct","cls","giant","map","mission","name","noDrop","stats","title","use","waves"],
+												"additionalProperties": false
+											}
+										},
+										"total": {"type":"number"}
+									},
+									"required": ["page","pages","robots","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Mission robots with a weapon",
+				"description": "The robots of the missions in play that carry a weapon, 24 on a page, with its stats on them, the waves they come in and the chance that they drop it. `drops=yes` leaves out the ones that never do.",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"in":"query","name":"map","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"mission","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"robot","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"drops","required":false,"schema":{"type":"string","const":"yes"}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}}]
+			}
+		},
+		"/api/weapons/carried": {
+			"get": {
+				"operationId": "get_api_weapons_carried",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"type":"array","items":{"type":"number"}}},"required":["ids"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Weapons some mission robots carry",
+				"description": "The numbers of the weapons carried by the robots of a `map` or `mission` (their `id` in /api/weapons/missions), or by the robots with a name. More than one of them: robots that match all.",
+				"parameters": [{"in":"query","name":"map","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"mission","required":false,"schema":{"type":"string","maxLength":128}},{"in":"query","name":"robot","required":false,"schema":{"type":"string","maxLength":128}}]
+			}
+		},
+		"/api/weapons/found": {"get":{"operationId":"get_api_weapons_found","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"type":"array","items":{"type":"number"}}},"required":["ids"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Weapons you have found","description":"The numbers of the weapons you have had at some time, sold or traded away or not.","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/weapons/missions": {
+			"get": {
+				"operationId": "get_api_weapons_missions",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"maps":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"}},"required":["id","title"],"additionalProperties":false}},"missions":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"}},"required":["id","map","name"],"additionalProperties":false}}},"required":["maps","missions"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Missions of the Weapondex",
+				"description": "The missions in play whose robots the Weapondex knows, and their maps. Missions the servers do not play are left out."
+			}
+		},
+		"/api/weapons/robots": {"get":{"operationId":"get_api_weapons_robots","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"names":{"type":"array","items":{"type":"string"}}},"required":["names"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Find a mission robot by name","description":"Names of mission robots with `q` in them, at most 30; those that start with it come first.","parameters":[{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}]}},
 		"/api/win-run": {
 			"get": {
 				"operationId": "get_api_win_run",

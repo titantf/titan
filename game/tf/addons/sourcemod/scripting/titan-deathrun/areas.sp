@@ -53,8 +53,8 @@ void Areas_ClearRecords()
 	}
 }
 
-/** Asks for the areas and records of this map; an answer from the last half minute is used again. */
-void Areas_Load()
+/** Asks for the areas and records of this map; an answer younger than `fresh` seconds is used again, 0 for a new one. */
+void Areas_Load(int fresh = 30)
 {
 	if (!g_bApi || !g_bDrMode)
 	{
@@ -65,7 +65,7 @@ void Areas_Load()
 	StringMap query = new StringMap();
 	query.SetString("map", g_sDrMap);
 	query.SetString("group", group);
-	TitanAPI_Get("/deathrun/map", query, Areas_OnMap, ++s_iAreasAsk, 86400, 0, 30);
+	TitanAPI_Get("/deathrun/map", query, Areas_OnMap, ++s_iAreasAsk, 86400, 0, fresh);
 	delete query;
 }
 

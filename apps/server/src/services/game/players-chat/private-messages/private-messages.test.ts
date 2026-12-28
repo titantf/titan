@@ -307,6 +307,16 @@ describe("the website's rules hold in game", () => {
 		expect((await list(sim, A)).unread).toBe(1);
 	});
 
+	test("a gagged player's website message waits on the website (#4473)", async () => {
+		const sim = await together();
+		const { cursor } = await poll(sim);
+		await markNetworkGag(A, { marks: ["gag"], on: true });
+		await fromSite(A, B, "from the website");
+		await fromSite(B, A, "from the other one");
+		expect(texts(await poll(sim, cursor))).toEqual([[A, "from the other one"]]);
+		expect((await onSite(B, A)).unread).toBe(1);
+	});
+
 	test("yourself and unknown players", async () => {
 		const sim = await together();
 		await refused(sim, "yourself", { to: A });

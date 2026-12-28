@@ -2,12 +2,17 @@
 // Hook_Effects). The particles are hidden from viewers with `hideEffects`, from their owner in
 // first person, and while the owner is dead or hidden (titan/hidden.inc). The viewer's
 // settings are cached (no getter on the SetTransmit hot path), and so is the owner's
-// state for one tick: a full server asks for up to 32 x 6 points x 32 viewers (#1817).
+// state for one tick: a full server asks for up to 32 x 7 points x 32 viewers (#1817).
 
 bool g_bHideEffects[MAXPLAYERS + 1];
 bool g_bLowPerformance[MAXPLAYERS + 1];
 static int g_iOwnerTick[MAXPLAYERS + 1] = { -1, ... };
 static bool g_bOwnerShown[MAXPLAYERS + 1];
+
+/** Seconds between two times that the lost trails start again for players who hide them. */
+#define EFFECTS_CLEAR_EVERY 10.0
+static float s_flCleared = -EFFECTS_CLEAR_EVERY;
+static bool s_bClearWaits;
 
 void Effects_LoadSettings(int client)
 {
@@ -18,6 +23,33 @@ void Effects_LoadSettings(int client)
 	int value = 0;
 	g_bHideEffects[client] = TitanAPI_GetSetting(client, "hideEffects", value) && value != 0;
 	g_bLowPerformance[client] = Titan_ChoseLowPerformance(client);
+}
+
+/** The settings of a player in game changed: `!effects`, a menu or the site. */
+void Effects_OnSettings(int client)
+{
+	bool hid = g_bHideEffects[client];
+	Effects_LoadSettings(client);
+	// Outdated content hides them too, on every join: nothing of ours was on that screen for long.
+	if (g_bHideEffects[client] && !hid && !Titan_IsContentOff(client) && !s_bClearWaits)
+	{
+		s_bClearWaits = true;
+		float wait = s_flCleared + EFFECTS_CLEAR_EVERY - GetEngineTime();
+		CreateTimer(wait > 0.1 ? wait : 0.1, Timer_ClearEffects);
+	}
+}
+
+/**
+ * The hook only stops sending an effect: sparks that never fade stay on the screen of the player who hides it
+ * (#4448). They go when the effect ends, so each lost trail ends and starts again (#4499).
+ */
+public Action Timer_ClearEffects(Handle timer)
+{
+	s_bClearWaits = false;
+	s_flCleared = GetEngineTime();
+	Lost_Renew();
+	Disguise_RenewLost();
+	return Plugin_Stop;
 }
 
 /** Legacy SetFlags: let the SetTransmit hook decide (drop FL_EDICT_ALWAYS). */
@@ -36,7 +68,7 @@ void Effects_SetFlags(int edict)
  * setting) set m_nForceTauntCam, taunts use the taunt camera. A cached copy of
  * the setting was used before; it was read once per connect and !tp / !fp do not
  * refresh it, so a player who turned third person on never saw their own lost
- * trails (the special point, an attribute drawn by the game, still showed).
+ * trails.
  */
 bool Effects_InThirdPerson(int client)
 {

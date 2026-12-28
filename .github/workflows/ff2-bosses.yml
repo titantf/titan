@@ -3,14 +3,21 @@
 # of the group "Freak Fortress", with the maps and path files that FastDL serves. The runner is the server: bots, no players,
 # gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when these files change, or by hand.
 # Steps: game/tests/ff2-bosses.sh.
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh), without the maps: -f patch=<base commit>:<blob>
 name: Every boss on a server
 
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
       - game/tests/ff2-bosses*
+      - game/server/plugins/titan-ff2-abilities**
       - game/tf/addons/sourcemod/configs/freak_fortress_2/**
       - game/tf/addons/sourcemod/data/freak_fortress_2/**
       - .github/workflows/ff2-bosses.yml
@@ -19,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ff2-bosses
+  group: ff2-bosses${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   bosses:
@@ -32,6 +39,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: A round and a rage of every boss
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/ff2-bosses.sh "$RUNNER_TEMP/ff2-bosses"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -41,7 +54,9 @@ jobs:
           path: ${{ runner.temp }}/ff2-bosses
           retention-days: 14
   maps:
-    concurrency: { group: game-server-tests-2, queue: max }
+    if: ${{ inputs.patch == '' }}
+    # More than an hour: with the long measurements, not in front of the short tests (#2980).
+    concurrency: { group: game-server-tests-long, queue: max }
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     steps:

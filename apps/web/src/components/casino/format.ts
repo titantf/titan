@@ -1,3 +1,5 @@
+import type { BuyTicketsResult } from "@hype/contracts/casino";
+import { formatNumber } from "@/lib/format";
 import { UNKNOWN_DATE, validDate } from "@/lib/utc";
 import { zonedFormat, zoneLabel } from "@/lib/zone";
 
@@ -18,6 +20,26 @@ export const maxTicketPurchase = (luckycoins: number, maxBatch: number) =>
 /** 42 → "00000042" */
 export const padTicket = (ticket: number): string =>
 	String(ticket).padStart(8, "0");
+
+/** What a purchase of `amount` numbers from `start` bought; `bought` is false when all were taken. */
+export function ticketsMessage(
+	{ amount, start }: { amount: number; start: number },
+	{ purchased, taken }: Pick<BuyTicketsResult, "purchased" | "taken">
+): { bought: boolean; text: string } {
+	const bought = purchased.length > 0;
+	if (amount === 1) {
+		return {
+			bought,
+			text: `Ticket ${padTicket(start)} ${bought ? "purchased" : "was already purchased"}.`,
+		};
+	}
+	return {
+		bought,
+		text: bought
+			? `${formatNumber(purchased.length)} lottery ${purchased.length === 1 ? "ticket" : "tickets"} purchased (${formatNumber(taken.length)} failed)`
+			: `All ${formatNumber(taken.length)} tickets were already purchased. Nothing was bought.`,
+	};
+}
 
 export function ordinal(n: number): string {
 	const mod100 = n % 100;

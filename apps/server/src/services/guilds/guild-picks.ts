@@ -49,11 +49,11 @@ export async function guildPicksOf(
 /**
  * How often the player took each of these contracts in the guild week of `at`
  * (#4303), whichever guild they were in. A run given up or out of time paid
- * nothing and is not counted.
+ * nothing and is not counted. "all": every contract they took that week.
  */
 export async function guildTakes(
 	userId: Id,
-	contractIds: readonly Id[],
+	contractIds: readonly Id[] | "all",
 	at: Date,
 	session?: Session
 ): Promise<Map<string, number>> {
@@ -65,7 +65,9 @@ export async function guildTakes(
 	const runs = await ContractRunModel.find(
 		{
 			acceptedAt: { $gte: new Date(start), $lt: new Date(start + WEEK_MS) },
-			contractId: { $in: [...contractIds] },
+			...(contractIds === "all"
+				? {}
+				: { contractId: { $in: [...contractIds] } }),
 			status: { $in: [...COUNTED_STATUSES] },
 			userId,
 		},
@@ -84,12 +86,11 @@ export async function guildPicksTaken(
 	userId: Id,
 	at: Date
 ): Promise<(GuildPick & { taken: number })[]> {
-	const picks = await guildPicksOf(userId, at);
-	const taken = await guildTakes(
-		userId,
-		picks.map((p) => p.contractId),
-		at
-	);
+	// All takes of the week: they need not wait for the picks (#3182).
+	const [picks, taken] = await Promise.all([
+		guildPicksOf(userId, at),
+		guildTakes(userId, "all", at),
+	]);
 	return picks.map((pick) => ({
 		...pick,
 		taken: taken.get(String(pick.contractId)) ?? 0,

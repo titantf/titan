@@ -116,16 +116,16 @@ function Composer(props: ComposerProps) {
 		barDispatch?.({ has: hasDraft, type: "draft" });
 	}, [barDispatch, hasDraft]);
 	const post = useMutation({
-		mutationFn: () => {
-			const body = { content, replyTo: answeredId ?? focusId };
-			return api.post<CreateCommentResponse>(commentsUrl(threadId), body, {
+		mutationFn: (body: { content: string; replyTo: string | null }) =>
+			api.post<CreateCommentResponse>(commentsUrl(threadId), body, {
 				idempotencyKey: attempt.keyFor({ body, threadId }),
-			});
-		},
-		onError: (error) => {
-			if (session) {
-				session.sending(false);
-				liveDrafts.putBack(session);
+			}),
+		onError: (error, _body, sent) => {
+			// Back in the box, unless a new one was started: then it is kept for
+			// the next time.
+			if (sent) {
+				sent.sending(false);
+				liveDrafts.putBack(sent);
 			}
 			if (bar) {
 				bar.dispatch({ error: errorMessage(error), type: "failed" });
@@ -133,18 +133,20 @@ function Composer(props: ComposerProps) {
 				toast.error(errorMessage(error));
 			}
 		},
+		// The box is empty at once, for the next reply.
 		onMutate: () => {
-			session?.sending(true);
-			bar?.dispatch({ type: "submit" });
-		},
-		onSuccess: (r) => {
-			attempt.reset();
-			bar?.dispatch({ type: "sent" });
 			if (session) {
-				session.posted().catch(() => undefined);
+				session.sending(true);
 				liveDrafts.fresh(session);
 			}
 			onCancelReply();
+			bar?.dispatch({ type: "submit" });
+			return session;
+		},
+		onSuccess: (r, _body, sent) => {
+			attempt.reset();
+			bar?.dispatch({ type: "sent" });
+			sent?.posted().catch(() => undefined);
 			onPosted(r.comment);
 			const reward = rewardMessage(r.reward);
 			if (reward) {
@@ -173,7 +175,12 @@ function Composer(props: ComposerProps) {
 			<form
 				noValidate
 				onSubmit={form.onSubmit(
-					() => post.mutate(),
+					() => {
+						// Ctrl+Enter gets here while the button is off.
+						if (!post.isPending) {
+							post.mutate({ content, replyTo: answeredId ?? focusId });
+						}
+					},
 					() => ({
 						[REPLY_INPUT_ID]: textProblem(
 							content,

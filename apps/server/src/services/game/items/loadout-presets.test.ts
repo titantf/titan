@@ -215,6 +215,24 @@ describe("a pick per class", () => {
 		expect(await names()).toEqual(["Red", "Blue", undefined]);
 		await call("POST", "/presets/undo", { undoId }, 404);
 	});
+
+	test("Undo of a copy to a class switches the picks per class off again (#4450)", async () => {
+		const { call, sim } = await setup();
+		await call("PUT", `/0/${DYE}`, { inventoryId: await dye("Red") });
+		// A pick of Medic from a time the switch was on.
+		await call("PUT", `/${loadoutLayer(0, MEDIC)}/${DYE}`, {
+			inventoryId: await dye("Blue"),
+		});
+		const { undoId } = await call<PresetUndo>("POST", "/presets/copy", {
+			from: 0,
+			to: [loadoutLayer(0, 1)],
+		});
+		expect((await inGame(sim)).classes?.["7"]?.chatdye?.name).toBe("Blue");
+		await call("POST", "/presets/undo", { undoId });
+		const { presets } = await call<LoadoutPresetsResponse>("GET", "/presets");
+		expect(presets[0]?.perClass).toBe(false);
+		expect((await inGame(sim)).classes).toBeUndefined();
+	});
 });
 
 describe("duplicate, clear and delete", () => {

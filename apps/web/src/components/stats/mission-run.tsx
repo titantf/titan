@@ -19,6 +19,7 @@ import { RunPlayers, RunWaveList } from "./mission-run-waves";
 import { missionRunHref, unrankedText } from "./mission-runs";
 import { MissionServers } from "./mission-servers";
 import { missionTimesHref } from "./mission-times";
+import { missionTitle } from "./mission-title";
 
 const LINK = "underline underline-offset-2";
 
@@ -97,7 +98,7 @@ export function MissionRun({
 									: "The time is the won waves added up; breaks and lost tries do not count."}
 							</>
 						}
-						title={mission.name}
+						title={missionTitle(mission.name)}
 					/>
 				</div>
 			</div>

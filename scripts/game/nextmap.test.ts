@@ -314,6 +314,29 @@ describe("titan-mapfetch keeps the chosen map", () => {
 		);
 	});
 
+	// Staff changed the map while a rock-the-vote vote was open: mapchooser's own change came 2 s
+	// later on the new map and loaded it again, which threw out everybody who was joining.
+	test("a vote's winner is not loaded again after somebody changed the map (#4577)", () => {
+		const won = fn(picks, "static void VoteWon(const char[] map)");
+		const noted = won.indexOf("strcopy(g_sWon, sizeof(g_sWon), map);");
+		expect(noted).toBeGreaterThan(-1);
+		expect(noted).toBeLessThan(won.indexOf("return;"));
+		const start = fn(change, "void NextmapMapStart()");
+		expect(start).toContain("GetEngineTime() - g_fWon > VOTE_SECONDS");
+		// The vote's announcement would let the change through before the check below.
+		expect(start).toContain("if (SameMap(g_sWon, g_sDirect))");
+		const stop = fn(change, "bool StopChange(const char[] map)");
+		const guard = stop.indexOf(
+			"if (GetGameTime() < LEFTOVER_SECONDS && SameMap(map, g_sWon))"
+		);
+		// Not on the old map (the change is still under way there), and after an admin's change.
+		expect(guard).toBeGreaterThan(stop.indexOf("if (g_bLeaving)"));
+		expect(guard).toBeGreaterThan(
+			stop.indexOf("if (DirectComing() && SameMap(map, g_sDirect))")
+		);
+		expect(guard).toBeLessThan(stop.indexOf("if (!GameOver())"));
+	});
+
 	// boot-map.sh and titan-episodes start the names in data/titan-map.txt.
 	test("data/titan-map.txt gets only map names, and the reason on one line", () => {
 		const write = fn(state, "void WriteState(");

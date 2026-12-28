@@ -23,6 +23,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 
 import { CustomPaintEditor } from "@/components/paint/custom-paint-editor";
+import { HeartText } from "@/components/social/heart-text";
 
 import { ColorField, type Swatch } from "./color-field";
 import {
@@ -112,7 +113,7 @@ function SymbolPicker({
 					type="button"
 					variant="secondary"
 				>
-					{symbol}
+					<HeartText>{symbol}</HeartText>
 				</Button>
 			))}
 			<Button

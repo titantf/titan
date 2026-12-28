@@ -94,12 +94,13 @@ async function mine(res: Response | Promise<Response>) {
 const readMine = (user: TestUser) =>
 	mine(call("GET", "/servers/boosts/me", { user }));
 
-async function list() {
+async function page() {
 	forget();
 	const res = await call("GET", "/servers/boosts");
 	expect(res.status).toBe(200);
-	return ((await res.json()) as ServerBoostList).servers;
+	return (await res.json()) as ServerBoostList;
 }
+const list = async () => (await page()).servers;
 
 /** As if everything this member placed was placed `ms` earlier. */
 async function backdate(user: TestUser, ms: number) {
@@ -303,6 +304,17 @@ describe("boosts that stop counting", () => {
 			[String(on), true],
 			[String(off), false],
 		]);
+	});
+
+	test("the page tells a server that is down from a check that stopped", async () => {
+		const [server, other] = [await makeServer(), await makeServer()];
+		await mine(put(await makeMember(), 1, server));
+		await ServerLiveModel.deleteMany({ serverId: server });
+		const down = await page();
+		expect(down.servers[0]?.players).toBeNull();
+		expect(down.statusKnown).toBe(true);
+		await ServerLiveModel.deleteMany({ serverId: other });
+		expect((await page()).statusKnown).toBe(false);
 	});
 
 	test("a hidden or removed server: no boost, and the slot is free", async () => {

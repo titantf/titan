@@ -33,9 +33,15 @@ static int s_iVolleyTick;
 static int s_iNextViewer;                 // whose turn it is
 static int s_iBigs;                       // big bursts aimed at players so far
 
+// Who watches and where their eyes are, looked up once a tick: every burst asks for all of them (#4632).
+static bool s_bRound;                     // a tick is at work: the lists below hold
+static bool s_bWatching[MAXPLAYERS + 1];
+static float s_flEyes[MAXPLAYERS + 1][3];
+
 /** Nothing is climbing and nobody is owed a burst: a show starts or ends, or the map does. */
 void Volley_Reset()
 {
+	s_bRound = false;
 	for (int i = 0; i < VOLLEY_SHELLS; i++)
 	{
 		s_iShellFlight[i] = 0;
@@ -52,13 +58,52 @@ void Volley_Reset()
 /** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). With outdated content they get all of it: every effect and sound is TF2's own. Bots only in a test on an empty server (NY_Watches). */
 bool Volley_Watches(int client)
 {
-	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	if (client <= 0 || client > MaxClients)
+	{
+		return false;
+	}
+	if (s_bRound)
+	{
+		return s_bWatching[client];
+	}
+	if (!IsClientInGame(client))
 	{
 		return false;
 	}
 	bool human = !IsFakeClient(client);
 	bool test = !human && (Fireworks_Testing() || NYShow_Testing());
 	return NY_Watches(human, g_bNoFireworks[client], test && !IsClientSourceTV(client) && IsPlayerAlive(client), test, test ? Volley_Humans() : 0);
+}
+
+/** Where the eyes of a player who watches are. */
+void Volley_Eyes(int client, float eye[3])
+{
+	if (s_bRound)
+	{
+		eye = s_flEyes[client];
+		return;
+	}
+	GetClientEyePosition(client, eye);
+}
+
+/** A tick, or a second of the countdown, begins: nobody joins, leaves or moves until Volley_EndRound. */
+void Volley_BeginRound()
+{
+	s_bRound = false;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_bWatching[client] = Volley_Watches(client);
+		if (s_bWatching[client])
+		{
+			GetClientEyePosition(client, s_flEyes[client]);
+		}
+	}
+	s_bRound = true;
+}
+
+void Volley_EndRound()
+{
+	s_bRound = false;
 }
 
 /** The humans on the server, the ones still joining too. */
@@ -80,6 +125,7 @@ bool Volley_Tick(NyShow show, NyStage stage)
 		Volley_Reset();
 		return false;
 	}
+	Volley_BeginRound();
 	int tick = s_iVolleyTick++;
 	int due = NY_Due(NY_PlanBursts(show, stage), tick);
 	int bigDue = NY_Due(NY_PlanHeavy(show, stage), tick);
@@ -134,6 +180,7 @@ bool Volley_Tick(NyShow show, NyStage stage)
 		}
 	}
 	NYFx_Count();
+	Volley_EndRound();
 	return true;
 }
 

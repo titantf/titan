@@ -85,7 +85,7 @@ bool World_ThanosSnap(int client)
 }
 
 /**
- * Lightning strikes everyone, the user included (legacy `sm_smite @all`, a
+ * Lightning strikes everyone but a Showdown's two, the user included (legacy `sm_smite @all`, a
  * command of a plugin that is not on every server). Enemies are kills of the user.
  */
 public Action Timer_ThanosSnap(Handle timer, int userid)
@@ -97,6 +97,10 @@ public Action Timer_ThanosSnap(Handle timer, int userid)
 		if (!Cons_IsValid(i) || !IsPlayerAlive(i))
 		{
 			continue;
+		}
+		if (ShowGuard_Side(i) != -1)
+		{
+			continue; // #4605: two players in a Showdown fight alone
 		}
 		World_Lightning(i);
 		if (user != 0 && GetClientTeam(i) != team)

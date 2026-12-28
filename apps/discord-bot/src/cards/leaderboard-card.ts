@@ -1,13 +1,13 @@
 // The /leaderboard card: the top rows of one board, as on the website.
 import type { LeaderboardRow } from "../backend";
 import { BOARD_TITLES, type Board } from "../definitions";
-import { cleanName, countryCode, levelText, num } from "../text";
+import { cleanName, levelText, num } from "../text";
 import {
 	type CardAssets,
 	type CardSpec,
-	flagImage,
 	header,
 	label,
+	listFlags,
 	page,
 } from "./frame";
 import { type CardNode, h } from "./h";
@@ -59,7 +59,7 @@ function row(
 	board: Board,
 	r: LeaderboardRow,
 	index: number,
-	assets: CardAssets
+	flag: CardNode | null
 ): CardNode {
 	const [first, ...rest] = COLUMNS[board];
 	return h(
@@ -74,7 +74,7 @@ function row(
 		rankCell(r.rank, RANK_WIDTH),
 		h(
 			{ alignItems: "center", flexGrow: 1, gap: 12, minWidth: 0 },
-			flagImage(assets, countryCode(r.countryCode), 24),
+			flag,
 			h(
 				{
 					color: COLORS.foreground,
@@ -106,6 +106,10 @@ export function leaderboardCard(
 	assets: CardAssets
 ): CardNode {
 	const { board, rows } = spec;
+	const flagOf = listFlags(
+		assets,
+		rows.map((r) => r.countryCode)
+	);
 	return page(
 		leaderboardHeight(rows.length),
 		header(label(spec.site, { letterSpacing: 0.5, textTransform: "none" })),
@@ -120,7 +124,7 @@ export function leaderboardCard(
 		),
 		h(
 			{ flexDirection: "column" },
-			...rows.map((r, index) => row(board, r, index, assets))
+			...rows.map((r, index) => row(board, r, index, flagOf(r.countryCode)))
 		)
 	);
 }

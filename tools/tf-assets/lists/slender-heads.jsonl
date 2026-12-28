@@ -1,0 +1,146 @@
+{"key": "anathema", "model": "models/alphonse/anathema_reform.mdl", "turn": [-90, 0, 0], "box": [-11, -30, 74, 11, 13, 96], "outline": ["#8b95a7", 0.21]}
+{"key": "angelo", "model": "models/the_gaben/underhell/angelo.mdl", "turn": [-50, 0, 0], "box": [-5, -7, 62, 5, 10, 71]}
+{"key": "ao_oni", "model": "models/llfredbearll/ao_oni/ao_oni.mdl", "turn": [-90, 0, 0], "bone": "joint13"}
+{"key": "aom_blackdog", "model": "models/the_gaben/aom/blackdog.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "aom_wheelchair_monster", "model": "models/the_gaben/aom/wheelchair_monster.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head"}
+{"key": "argonitegiant_boxing", "model": "models/mentrillum/tera_creatures/argonitegiant.mdl", "turn": [-90, 0, 0], "bone": "Bip01-Head"}
+{"key": "argonitemagician_boxing", "model": "models/mentrillum/tera_creatures/argonitemagician.mdl", "turn": [-90, 0, 0], "box": [-13, -22, 84, 13, -4, 122]}
+{"key": "armless", "model": "models/monsters/armless.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1", "outline": ["#8b95a7", 0.1]}
+{"key": "astolfobean", "model": "models/mistberg/astolfov2.mdl", "turn": [-90, 0, 5]}
+{"key": "athese", "model": "models/alphonse/athese.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "badbatter", "model": "models/alphonse/offgame/update/badbatteur_v2fix.mdl", "turn": [-65, 0, 0], "box": [-16.9, -15.9, 92.6, 15.9, 16.9, 117]}
+{"key": "beast_bendy", "model": "models/llfredbearll/inkbendy/beast_bendy.mdl", "turn": [-90, 0, 0], "bone": "BN_Head001", "outline": ["#8b95a7", 0.45]}
+{"key": "ben", "model": "models/mm3d/empty/link/emptylink4.mdl", "turn": [-90, 0, 0], "box": [-15, -18, 53, 15, 20, 82]}
+{"key": "bill_cipher", "model": "models/nameless_sf2/lrg/bill_cipher/bill_cipher_fix3.mdl", "turn": [-90, 0, 0], "box": [-15.5, -9, 13, 15.5, 7, 57]}
+{"key": "bombinomicon", "model": "models/vince_sf/bombinomicon/bombinomicon.mdl", "turn": [0, 0, 0]}
+{"key": "brute", "model": "models/predatorcz/amnesia/special.mdl", "turn": [-90, 0, 0], "box": [-6, -10, 62.5, 6, 8, 76]}
+{"key": "bulldozer", "model": "models/mark2580/payday2/pd2_bulldozer_sf2v2_fix.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "bunny", "model": "models/slender/bunnyman/t_bunnyc.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "cartoon_cat", "model": "models/trevor_henderson/cartoon_cat/cartoon_cat_fix2.mdl", "turn": [-90, 0, 0], "bone": "head", "outline": ["#8b95a7", 0.33]}
+{"key": "cb_ci", "model": "models/painkiller_76/sf2/cisoldier/ci_soldier_fix3.mdl", "turn": [-90, 0, 0], "bone": "NeckHead"}
+{"key": "cb_mtf", "model": "models/mtf_guard/mtf_guard.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "charlie", "model": "models/player/charliemjr/charlie_fix.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "chesiresmile", "model": "models/scp-087-b/smile.mdl", "turn": [-90, 0, 0]}
+{"key": "chriswalker", "model": "models/vince_sf/chriswalker/chriswalker_v4.mdl", "turn": [-90, 0, 0], "bone": "NPCLarge-Head"}
+{"key": "clcampaign_drek_boxing", "model": "models/the_gaben/clcampaign/shrek.mdl", "turn": [-90, 0, 0], "box": [-19, -20, 91, 13, 19, 117], "skin": 1}
+{"key": "clcampaign_shrek_boxing", "model": "models/the_gaben/clcampaign/shrek.mdl", "turn": [-90, 0, 0], "box": [-19, -20, 91, 13, 19, 117]}
+{"key": "clothwander", "model": "models/llfredbearll/scp087bextended/clothwander.mdl", "turn": [-90, 0, 0], "bone": "Model::head"}
+{"key": "corruptedjessie", "model": "models/painkiller_76/sf2/corruptedjessie/new/cjessie.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "corruptedwoodyredux", "model": "models/painkiller_76/sf2/white_bear/corruptedwoody4/new/corruptedwoody4_fix.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "cosmicsnatcher", "model": "models/mentrillum/ahatintime/cosmicsnatcher.mdl", "turn": [-90, 0, 0], "box": [-22, -33, 221, 22, 33, 268], "outline": ["#8b95a7", 0.66]}
+{"key": "craig", "model": "models/cof/craig/craigv3.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head"}
+{"key": "crimsonmutant", "model": "models/slender/sco/mistakemod/crimson_mutant.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head"}
+{"key": "deathclaw", "model": "models/fallout/deathclaw_alphamale_v2.mdl", "turn": [-90, 0, 180], "bone": "Bip01 Head"}
+{"key": "deatheggrobo", "model": "models/apocmodels/sonicgenerations/newdeatheggrobo_fix.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "drtrager", "model": "models/mentrillum/outlast/drtrager.mdl", "turn": [-90, 0, 0], "bone": "NPCMedium-Head"}
+{"key": "emily", "model": "models/humans/demily/demily.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "ethrealphonse", "model": "models/alphonse/ethre/ethre_fix4.mdl", "turn": [-90, 0, 0], "box": [-17.4, -20.9, 105, 17.4, 13.9, 127], "outline": ["#8b95a7", 0.22]}
+{"key": "eyekiller", "model": "models/llfredbearll/scp087bextended/eyekiller.mdl", "turn": [-90, 0, 0], "bone": "Model::head", "outline": ["#8b95a7", 0.11]}
+{"key": "fiddlesticks_christmas", "model": "models/diviously/lol/fiddlesticks/fiddlesticks_christmas_v2.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "flandre", "model": "models/slender/touhou/flandres3.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "flesher", "model": "models/nameless_sf2/soma/flesher.mdl", "turn": [-90, 0, 0], "bone": "Bip001_Head"}
+{"key": "fleshpound", "model": "models/vince_sf/fleshpound/fleshpound_v5_2.mdl", "turn": [-90, 0, 0], "bone": "CHR_Head"}
+{"key": "fleshpound_circus", "model": "models/the_gaben/killingfloor/fleshclown.mdl", "turn": [-90, 0, 0], "bone": "CHR_Head", "box": [-6, -40, 0, 40, 40, 200]}
+{"key": "fnaf1_bonnie", "model": "models/i6nis/bonnie/bonnie.mdl", "turn": [-90, 0, 0], "bone": "HEAD1"}
+{"key": "fnaf1_chica", "model": "models/i6nis/chica/chica.mdl", "turn": [-90, 0, 0], "bone": "HEAD"}
+{"key": "fnaf1_foxy", "model": "models/i6nis/foxy/foxy_02.mdl", "turn": [-90, 0, -90], "bone": "HEAD"}
+{"key": "fnaf1_freddy", "model": "models/i6nis/freddy/freddy_far.mdl", "turn": [-90, 0, 0], "bone": "HEAD1"}
+{"key": "fnaf1_goldenfreddy", "model": "models/i6nis/freddy/freddy_gold.mdl", "turn": [-90, 27, 0], "bone": "HEAD1"}
+{"key": "fnaf2_bboy", "model": "models/i6nis_2/bboy/bboy.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "fnaf2_bonnie", "model": "models/i6nis_2/toybonnie/toybonnie.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped_Bip01_Head1"}
+{"key": "fnaf2_chica", "model": "models/i6nis_2/toychica/toychica.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped_Bip01_Head1"}
+{"key": "fnaf2_freddy", "model": "models/i6nis_2/toyfreddy/toyfreddy.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped_Bip01_Neck1"}
+{"key": "fnaf2_mangle", "model": "models/i6nis_2/mangle/mangle.mdl", "turn": [-90, 0, 0], "bone": "M_Head"}
+{"key": "fnaf2_puppet", "model": "models/i6nis_2/puppet/puppet.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped_Bip01_Head1"}
+{"key": "frank", "model": "models/vince_sf/frank/frank_v3.mdl", "turn": [-90, 0, 0], "bone": "NPCMedium-Head"}
+{"key": "freddykrueger", "model": "models/vince_sf/freddykrueger/freddykrueger.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "garg", "model": "models/xenians/garr.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "gaster", "model": "models/alphonse/undertale/wdgaster_a.mdl", "turn": [-90, 0, 0], "box": [-14.1, -15.6, 87, 15.1, 13.6, 105]}
+{"key": "grunt", "model": "models/predatorcz/amnesia/grunt.mdl", "turn": [-90, 0, 0], "box": [-6, -18, 56, 6, 0, 71]}
+{"key": "guardian", "model": "models/doom/guardian/guardianv2.mdl", "turn": [-90, 0, -90], "bone": "head"}
+{"key": "guilt", "model": "models/the_gaben/underhell/guilt_v5.mdl", "turn": [-90, 0, 0], "box": [-6, -12, 61.5, 5, 9, 74]}
+{"key": "handsome_jack", "model": "models/noobis/handsome_jack/demo.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "heavyclone", "model": "models/the_gaben/underhell/marcus_v2.mdl", "turn": [-90, 0, 180], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "hellknight", "model": "models/doom/hellknight.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "hhh", "model": "models/nameless_sf2/hhh/hhh_fix4.mdl", "turn": [0, 0, 0], "bone": "bip_head"}
+{"key": "hl2_dog", "model": "models/nameless_sf2/hl2/d0g.mdl", "turn": [-90, 0, 0], "bone": "Dog_Model.Eye"}
+{"key": "horror", "model": "models/horror/zm_f4zt.mdl", "turn": [-90, 0, 0], "box": [-9, -12, 61, 9, 8, 73]}
+{"key": "hypersnatcher", "model": "models/mentrillum/ahatintime/hypersnatcher.mdl", "turn": [-90, 0, 0], "box": [-22, -33, 221, 22, 33, 268]}
+{"key": "insanity", "model": "models/llfredbearll/outsidein/stylizedinsanity_2.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "jaraxxus", "model": "models/mentrillum/wow/jaraxxus.mdl", "turn": [-90, 0, 0], "box": [-8.6, -24, 107.5, 8.15, -4, 128]}
+{"key": "jhin", "model": "models/diviously/lol/jhin/jhin_v2.mdl", "turn": [-90, 0, 180], "bone": "Head"}
+{"key": "kf2_hans", "model": "models/the_gaben/kf2/hans_v2.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "kf2_hans_halloween", "model": "models/mentrillum/kf2/halloween/hans.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "kf2_patriarch", "model": "models/mentrillum/kf2patriarch/kf2patriarch.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "kf2_patriarch_halloween", "model": "models/mentrillum/kf2/halloween/patriarch.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "kf2kingfleshpound", "model": "models/mentrillum/kf2/kingfleshpound.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "kf2kingfleshpound_halloween", "model": "models/mentrillum/kf2/halloween/kingfleshpound.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "king_eggman", "model": "models/llfredbearll/sonicatbk/king_eggman_fix.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "kuro_oni", "model": "models/llfredbearll/kuro_oni/kuro_oni.mdl", "turn": [-90, 0, 0], "bone": "bip_head"}
+{"key": "lewis_alt", "model": "models/lewis/lewis.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "luigi", "model": "models/omibox/green/green.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "luigidoll", "model": "models/marioparty/luigidoll.mdl", "turn": [-90, 0, 0], "box": [-7, -7, 10.8, 7, 9, 23]}
+{"key": "maskedman", "model": "models/llfredbearll/scp087bextended/mental.mdl", "turn": [-90, 0, 0], "bone": "Model::head", "outline": ["#8b95a7", 0.11]}
+{"key": "meem", "model": "models/props_training/target_medic.mdl", "turn": [-90, 0, -90]}
+{"key": "memphis_tennessee", "model": "models/diviously/osjinx/memphis/memphisv2.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "merasmus", "model": "models/merasmus/merasmus.mdl", "turn": [0, 0, 0], "bone": "bip_head"}
+{"key": "moarg", "model": "models/vince_sf/moarg/moargvar02.mdl", "turn": [-90, 0, 0], "box": [-12, -36, 89, 12, 0, 124]}
+{"key": "mutantbrute", "model": "models/slender/sco/mistakemod/mutantbrute.mdl", "turn": [-90, 0, 0], "box": [-5.2, -8, 62, 4.5, 10, 74]}
+{"key": "neighbor", "model": "models/mentrillum/hello_neighbor/the_neighbor.mdl", "turn": [-90, 0, 0], "bone": "DEF-head"}
+{"key": "newbigsmoke", "model": "models/painkiller_76/sf2/chili/newbigsmoke/fix/bigsmoke_fix.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "paranoia", "model": "models/paranoia/paranoia.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "patriarch", "model": "models/vince_sf/patriarch/patriarch_v4_2.mdl", "turn": [-90, 0, 0], "bone": "CHR_Head"}
+{"key": "proxykate", "model": "models/vince_sf/kate/v2/chaserv3.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "pyramidhead_dbd", "model": "models/dbd/pyramidhead_ref.mdl", "turn": [-90, 0, 0], "bone": "joint_Head_01"}
+{"key": "pyromeem", "model": "models/props_training/target_pyro.mdl", "turn": [-90, 0, -90]}
+{"key": "quadralex", "model": "models/sin/quadralex.mdl", "turn": [-90, 0, 0], "bone": "Quadralex_head"}
+{"key": "queenvanessa", "model": "models/mentrillum/ahatintime/queenvanessav3.mdl", "turn": [-90, 0, 0], "box": [-20, -45, 104, 20, 14, 160], "outline": ["#ff0000", 0.5]}
+{"key": "rage_sniper", "model": "models/freak_fortress_2/pootvich/ragesniper/ragingsniper_sf2_v2.mdl", "turn": [0, 0, 0], "bone": "bip_head"}
+{"key": "rake", "model": "models/painkiller_76/sf2/rake/new/rakev2.mdl", "turn": [0, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "redmonster", "model": "models/llfredbearll/scp087bextended/redmonster.mdl", "turn": [-90, 0, 0], "bone": "Model::head", "outline": ["#8b95a7", 0.11]}
+{"key": "reinforcedbloodgolem", "model": "models/llfredbearll/tera_creatures/reinforcedbloodgolemboss.mdl", "turn": [-90, 0, -90], "bone": "Object04", "sequence": "wait"}
+{"key": "russian_palpatine", "model": "models/palpatine/palpatine.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1", "without": ["torso_label", "body", "arms", "hands"], "outline": ["#8b95a7", 0.17]}
+{"key": "saladfingers", "model": "models/alphonse/saladfingers.mdl", "turn": [-90, 0, 0], "box": [-12.5, -12.0, 75.4, 13.5, 14.0, 95]}
+{"key": "satori", "model": "models/player/satori.mdl", "turn": [-90, 0, 0], "bone": "bip_head"}
+{"key": "sawcrazy", "model": "models/cof/sawcrazy.mdl", "turn": [-145, 0, 0], "bone": "Bip01 Head", "box": [-12, -34, 64, 12, 7, 90]}
+{"key": "sawrunner", "model": "models/cof/sawrunnerfix.mdl", "turn": [-90, 0, -90], "bone": "Bip01 Head"}
+{"key": "scp-173", "model": "models/new173/new173.mdl", "turn": [-90, 0, 180], "box": [-14.9, -10.9, 78, 13.9, 17.9, 103]}
+{"key": "scp049", "model": "models/vinrax/player/scp049_player.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "scp096", "model": "models/the_gaben/scp_096/scp_096.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "scp106", "model": "models/the_gaben/scp/106.mdl", "turn": [-90, 0, 0], "box": [-6, -16, 79, 6, 9, 94]}
+{"key": "sett", "model": "models/diviously/lol/sett/sett_v2.mdl", "turn": [-90, 0, 0], "bone": "Head"}
+{"key": "sha_of_doubt", "model": "models/llfredbearll/sha_of_doubt/sha_of_doubt.mdl", "turn": [-90, 0, -85]}
+{"key": "shrek", "model": "models/titan/sf2/shrek/shrek.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "simon", "model": "models/cof/simon.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head"}
+{"key": "skeleton", "model": "models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl", "turn": [0, 0, 0], "bone": "bip_head", "skin": 2}
+{"key": "skulldozer", "model": "models/mark2580/payday2/pd2_skulldozer_sf2_fix.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "slenderman", "model": "models/arrival/slenderman.mdl", "turn": [-90, 0, -90], "box": [-5, -4.5, 67.3, 11, 4.5, 79]}
+{"key": "slendyclaws", "model": "models/arrival/slendyclaws.mdl", "turn": [-90, 0, -90], "box": [-12.2, -11.2, 67, 10.2, 11.2, 81]}
+{"key": "slendytubbie", "model": "models/titan/sf2/slendytubbie/slendytubbie.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "Slowerno", "model": "models/cof/slowernofix.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head", "box": [-14, -14, 62, 16, 8, 80]}
+{"key": "smiley1", "model": "models/manhunt/smileys/smiley2.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "smiley2", "model": "models/manhunt/smileys/smiley4.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "smiley_barry", "model": "models/manhunt/smileys/smiley1.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1", "skin": 2}
+{"key": "smiley_fug", "model": "models/manhunt/smileys/smiley3.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1", "skin": 2}
+{"key": "snatcher", "model": "models/mentrillum/ahatintime/snatcher.mdl", "turn": [-90, 0, 0], "box": [-19, -34, 220, 19, 34, 270], "outline": ["#8b95a7", 0.67]}
+{"key": "snipermeem", "model": "models/props_training/target_sniper.mdl", "turn": [-90, 0, -90]}
+{"key": "spymeem", "model": "models/props_training/target_spy.mdl", "turn": [-90, 0, -90]}
+{"key": "suicidesquidward2", "model": "models/painkiller_76/sf2/lrg/boss/rm_squid/new/rm_squid.mdl", "turn": [-90, 0, 0], "bone": "bip_head"}
+{"key": "suitor", "model": "models/predatorcz/amnesia/justine.mdl", "turn": [-90, 0, 0], "box": [-4.6, -5.5, 63.5, 4.6, 3.8, 74]}
+{"key": "tank", "model": "models/vince_sf/tank/tank.mdl", "turn": [0, 0, 0], "bone": "ValveBiped.Bip01_Head"}
+{"key": "team_killer", "model": "models/nameless_sf2/teamkiller/teamkiller.mdl", "turn": [-90, 0, 0], "bone": "bip_head"}
+{"key": "tf2ghost", "model": "models/props_halloween/ghost.mdl", "turn": [0, 0, 0]}
+{"key": "theovermind", "model": "models/player/heavy.mdl", "turn": [0, 0, 0], "bone": "bip_head"}
+{"key": "tinkywinky", "model": "models/titan/sf2/tinkywinky/tinkywinky.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "trypo", "model": "models/trypophobia/trypophobia.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "untitled", "model": "models/alphonse/untitled_mons.mdl", "turn": [-90, 0, 0], "box": [-13.7, -15.7, 75.2, 12.7, 10.7, 95], "outline": ["#8b95a7", 0.2]}
+{"key": "villager", "model": "models/lrg/villager/villager.mdl", "turn": [-90, 0, 0], "bone": "head"}
+{"key": "villar", "model": "models/alphonse/slender/villar.mdl", "turn": [-90, 0, 180], "box": [-11.5, -10, 42, 10.5, 15, 62], "outline": ["#8b95a7", 0.2]}
+{"key": "walkingmask", "model": "models/alphonse/walkingmask.mdl", "turn": [-90, 0, 0], "box": [-16.8, -17.8, 96.0, 16.8, 15.8, 121], "outline": ["#8b95a7", 0.25]}
+{"key": "wd_doll", "model": "models/dookster/spookys_dollhouse/woormy.mdl", "turn": [-90, 0, 0], "bone": "HEAD"}
+{"key": "weepingangel", "model": "models/the_sniper_9/doctorwho/extras/angels/angelidle.mdl", "turn": [-90, 0, -90], "box": [-20, -7, 61, 2, 7, 74]}
+{"key": "witch", "model": "models/vince_sf/witch/witch.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "woody", "model": "models/titan/sf2/woody/woody.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "yuantipirateboss", "model": "models/llfredbearll/tera_creatures/yuantipirateboss_fix.mdl", "turn": [-90, 0, 0], "bone": "Bip02-Head", "box": [-22, -200, 100, 22, 200, 193]}
+{"key": "zombieguard", "model": "models/zombies/zombie_guard.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
+{"key": "zombiesci", "model": "models/zombies/zombie_sci.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}

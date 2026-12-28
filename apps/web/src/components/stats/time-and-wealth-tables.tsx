@@ -5,7 +5,7 @@ import { Credits } from "@/components/core/num";
 import { type Column, DataTable } from "./data-table";
 import { formatHours } from "./format";
 import { mine, num, player, rank, useMySteamId } from "./leaderboard-tables";
-import { PlayerCell, SteamName } from "./player-cell";
+import { PlayerCell, SteamName, YouPill } from "./player-cell";
 
 /* ------------------------------ time played ------------------------------- */
 
@@ -21,15 +21,11 @@ function PlaytimePlayer({ me, row }: { me: string | null; row: PlaytimeRow }) {
 			</span>
 		);
 	}
-	return me === row.steamId ? (
-		<span className="flex min-w-0 items-center gap-2">
-			<PlayerCell player={row.player} />
-			<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
-				You
-			</span>
-		</span>
-	) : (
-		<PlayerCell player={row.player} />
+	return (
+		<PlayerCell
+			beside={me === row.steamId ? <YouPill /> : null}
+			player={row.player}
+		/>
 	);
 }
 

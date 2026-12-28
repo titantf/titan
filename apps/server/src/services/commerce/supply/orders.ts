@@ -206,7 +206,8 @@ const NOT_CANCELLABLE: Record<string, string> = {
  * POST /commerce/supply/orders/:id/cancel: the buyer takes back a queued
  * order. Full price back, stock unit and limit slot returned, once: the
  * refund follows a `queued → cancelled` update that only one caller wins. A
- * repeat by the buyer returns the cancelled order with `refunded: 0`.
+ * repeat by the buyer returns the cancelled order with `refunded: 0`. Gems that
+ * paid what the buyer still owed are not in `refunded`.
  */
 export async function cancelSupplyOrder(
 	userId: Id,
@@ -251,10 +252,12 @@ export async function cancelSupplyOrder(
 				{ details: { status: current.status } }
 			);
 		}
-		return {
-			order: cancelled,
-			refunded: await refundAndRelease(cancelled, session, "supply.cancel"),
-		};
+		const { amount, debtPaid } = await refundAndRelease(
+			cancelled,
+			session,
+			"supply.cancel"
+		);
+		return { order: cancelled, refunded: amount - debtPaid };
 	});
 	const [dto] = await serializeOrders([order]);
 	if (!dto) {

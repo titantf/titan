@@ -13,6 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { useAskBeforeClose } from "@/components/core/ask-before-close";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
@@ -145,10 +146,18 @@ export function SendItemDialog({
 	onSent: () => void;
 	open: boolean;
 }) {
+	const t = useT();
+	const ask = useAskBeforeClose({
+		confirmLabel: t("Leave"),
+		description: t("What you put in the offer is not kept."),
+		onOpenChange,
+		title: t("Leave without sending?"),
+	});
 	return (
-		<Dialog disablePointerDismissal onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-5xl">
+		<Dialog onOpenChange={ask.onOpenChange} open={open}>
+			<DialogContent className="sm:max-w-5xl" {...ask.inside}>
 				<SendItemSteps inventoryItemId={inventoryItemId} onSent={onSent} />
+				{ask.question}
 			</DialogContent>
 		</Dialog>
 	);

@@ -11,6 +11,7 @@ void Test_PvpOff()
 	AssertEq("Slender Fortress", Pvp_OffFor(false, "slender-fortress", false, false, false), PvpOff_Mode);
 	AssertEq("Freak Fortress", Pvp_OffFor(false, "freakfortress", false, false, false), PvpOff_Mode);
 	AssertEq("Saxton Hale", Pvp_OffFor(false, "official-vsh", false, false, false), PvpOff_Mode);
+	AssertEq("MW2 (arena_mw2_ maps, in the Minigames vote)", Pvp_OffFor(false, "mw2", false, false, false), PvpOff_Mode);
 	AssertEq("Randomizer", Pvp_OffFor(false, "randomizer", false, false, false), PvpOff_Mode);
 	AssertEq("a mode with the players' own weapons", Pvp_OffFor(false, "class-wars", false, false, false), PvpOff_None);
 	AssertEq("a ranked or mixed match", Pvp_OffFor(false, "", true, false, false), PvpOff_Match);

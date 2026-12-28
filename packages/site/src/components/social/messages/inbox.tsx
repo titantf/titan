@@ -43,7 +43,7 @@ function PlayerRow({
 		<ChatRow
 			active={active}
 			at={last.at}
-			avatar={<AuthorAvatar author={player} className="size-11" size="lg" />}
+			avatar={<AuthorAvatar author={player} className="size-11" />}
 			href={`/messages/${player.steamId}`}
 			marks={<RoleMarks player={player} />}
 			menu={{

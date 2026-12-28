@@ -4,6 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { GiveawayEntryModel, GiveawayItemModel, GiveawayModel } from "@hype/db";
 
 import { groupedItemViews, type ItemView } from "../../casino/common";
+import { giveawayEntryCounts } from "../../casino/giveaway-entry-counts";
 import { searchSection } from "../../core/search";
 import { plainCredits } from "../../market/trade-post-text";
 import {
@@ -22,6 +23,7 @@ const loadGiveaways = (refs: readonly string[]) =>
 			entryCount: 1,
 			hostId: 1,
 			itemCount: 1,
+			legacyId: 1,
 			maxEntries: 1,
 			number: 1,
 			pot: 1,
@@ -43,6 +45,7 @@ function prizeOf(items: readonly ItemView[], total: number): string {
 function bodyOf(
 	row: GiveawayRow,
 	items: readonly ItemView[],
+	entryCount: number,
 	entered: boolean,
 	viewer: PageViewer
 ): PageBody {
@@ -51,7 +54,7 @@ function bodyOf(
 	const [top] = items;
 	const total = row.itemCount ?? items.length;
 	const pot = row.pot ?? 0;
-	const entries = count(row.entryCount ?? 0);
+	const entries = count(entryCount);
 	const status = open ? "You are in" : "Ended";
 	return {
 		action: open && !entered && !own ? "Enter" : "View",
@@ -104,11 +107,12 @@ async function enteredBy(
 export const giveawayPages: PageSource = {
 	cards: async (refs, viewer) => {
 		const rows = await loadGiveaways(refs);
-		const [prizes, entered] = await Promise.all([
+		const [prizes, entered, entries] = await Promise.all([
 			GiveawayItemModel.find({ giveawayId: { $in: rows.map((r) => r._id) } })
 				.select({ bankItemId: 1, giveawayId: 1, price: 1 })
 				.lean(),
 			enteredBy(rows, viewer),
+			giveawayEntryCounts(rows),
 		]);
 		const items = await groupedItemViews(
 			prizes.map(({ bankItemId, giveawayId, price }) => ({
@@ -120,7 +124,13 @@ export const giveawayPages: PageSource = {
 		return new Map(
 			rows.flatMap((row): [string, PageBody][] => {
 				const id = String(row._id);
-				const body = bodyOf(row, items.get(id) ?? [], entered.has(id), viewer);
+				const body = bodyOf(
+					row,
+					items.get(id) ?? [],
+					entries.get(id) ?? 0,
+					entered.has(id),
+					viewer
+				);
 				return [
 					[id, body],
 					[String(row.number), body],

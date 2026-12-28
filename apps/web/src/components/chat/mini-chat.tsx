@@ -229,6 +229,7 @@ function ChatPanel({
 					<ChannelView
 						channel={listed}
 						channelId={channelId}
+						folded={dock === "collapsed"}
 						key={channelId}
 						variant="mini"
 					/>

@@ -126,6 +126,15 @@ describe("challenges", () => {
 		);
 	});
 
+	test("the tracked list and the search name a goal's mission (#3760)", () => {
+		expect(fn(menus, "Menus_List")).toContain(
+			"line, sizeof(line), view == CHALLENGES_VIEW_PINNED);"
+		);
+		expect(fn(read("titan-challenges/search.sp"), "Search_Draw")).toContain(
+			"Challenges_FormatLine(client, slot, line, sizeof(line), true);"
+		);
+	});
+
 	test("a refused card action shows the card again", () => {
 		const cards = read("titan-challenges/cards_actions.sp");
 		for (const name of ["OnStarted", "OnStopped", "OnRated", "OnDeleted"]) {

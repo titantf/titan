@@ -407,24 +407,6 @@ population
 		}
 		WaveSpawn
 		{
-			Name	wave07
-			WaitForAllDead	wave06
-			TotalCurrency	1000
-			TotalCount	4
-			WaitBeforeStarting	10
-			WaitBetweenSpawns	30
-			Where	spawnbot
-			Squad
-			{
-				TFBot
-				{
-					Health	35000
-					Template	T_TFBot_Chief_Soldier_SlowCrit
-				}
-			}
-		}
-		WaveSpawn
-		{
 			Name	wave06
 			WaitForAllDead	wave05
 			TotalCurrency	200
@@ -443,6 +425,24 @@ population
 					Name	Spy
 					Class	Spy
 					Skill	Expert
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	wave07
+			WaitForAllDead	wave06
+			TotalCurrency	1000
+			TotalCount	4
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	30
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	35000
+					Template	T_TFBot_Chief_Soldier_SlowCrit
 				}
 			}
 		}

@@ -6,8 +6,9 @@ import { SectionTabs } from "./section-tabs";
 // `cqw`: with the sidebar open an iPad's page is narrower than its window says,
 // and "Leaderboards" would split. The least size stays in the window too, or
 // "Inventory" splits with large text; from 320px up it is the rem size.
-const TITLE =
-	"text-balance font-display font-extrabold uppercase leading-[0.95]";
+const TITLE = "text-balance font-display font-extrabold uppercase";
+/** Capitals with accents ("SÉRÉNADE") need room, or they touch the line above. */
+const ACCENTS = /[\u00c0-\u024f\u1e00-\u1eff]/;
 const TITLE_SIZE = "text-[clamp(min(1.75rem,8.75vw),min(8.6vw,11cqw),2.5rem)]";
 /** A word like "Announcements" is wider than a phone at the usual size. */
 const LONG_WORD = /\S{13}/;
@@ -39,7 +40,12 @@ export function PageHeader({
 	path?: string;
 }) {
 	const long = typeof title === "string" && LONG_WORD.test(title);
-	const titleClass = cn(long ? LONG_WORD_SIZE : TITLE_SIZE, TITLE);
+	const accents = typeof title === "string" && ACCENTS.test(title);
+	const titleClass = cn(
+		long ? LONG_WORD_SIZE : TITLE_SIZE,
+		TITLE,
+		accents ? "leading-[1.12]" : "leading-[0.95]"
+	);
 	return (
 		<>
 			<SectionTabs path={path} />

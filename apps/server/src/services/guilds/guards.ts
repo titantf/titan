@@ -239,6 +239,29 @@ export async function requireRank(
 	return member;
 }
 
+/**
+ * `requireRank` for a write that lets others in (a link, an invite). It also
+ * writes the actor's row, so a kick or a lower rank at the same moment
+ * conflicts with it instead of missing the new link or invite (#4597).
+ */
+export async function holdRank(
+	guild: GuildLean,
+	userId: string,
+	action: GuildAction,
+	session: Session
+): Promise<MemberLean> {
+	const member = await requireRank(guild, userId, action, session);
+	const held = await GuildMemberModel.updateOne(
+		{ _id: member._id, rank: member.rank },
+		{ $set: { updatedAt: new Date() } },
+		opts(session)
+	);
+	if (held.matchedCount === 0) {
+		throw guildChanged();
+	}
+	return member;
+}
+
 /** A member of `guild` the actor acts on, or 404 MEMBER_NOT_FOUND. */
 export async function targetMember(
 	guild: GuildLean,

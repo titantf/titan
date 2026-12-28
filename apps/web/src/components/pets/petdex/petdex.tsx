@@ -10,6 +10,7 @@ import {
 	NoMatch,
 } from "@/components/items/picker/list-bar";
 import { sortList } from "@/components/items/picker/list-sort";
+import { PinnedBar } from "@/components/site/pinned-bar";
 import { QueryError } from "@/components/site/query-state";
 import {
 	RememberedList,
@@ -172,32 +173,34 @@ export function Petdex({
 						onAll={() => setFilters({ ...NO_DEX_FILTERS, isNew: true })}
 					/>
 				)}
-				<ListBar
-					action={<RememberedReset />}
-					filters={filterMenus(filters, set, signedIn)}
-					noun="pets"
-					onClear={clear}
-					pills={[
-						{
-							label: "New",
-							on: filters.isNew,
-							onChange: (isNew) => set({ isNew }),
-						},
-					]}
-					search={{
-						label: "Search the Petdex",
-						max: DEX_SEARCH_MAX,
-						onChange: (text) => set({ q: text.slice(0, DEX_SEARCH_MAX) }),
-						placeholder: "Name or number",
-						value: filters.q,
-					}}
-					shown={shown.length}
-					sort={{
-						...SORTS,
-						onChange: (sort) => set({ sort: sort as DexFilters["sort"] }),
-						value: filters.sort,
-					}}
-				/>
+				<PinnedBar>
+					<ListBar
+						action={<RememberedReset />}
+						filters={filterMenus(filters, set, signedIn)}
+						noun="pets"
+						onClear={clear}
+						pills={[
+							{
+								label: "New",
+								on: filters.isNew,
+								onChange: (isNew) => set({ isNew }),
+							},
+						]}
+						search={{
+							label: "Search the Petdex",
+							max: DEX_SEARCH_MAX,
+							onChange: (text) => set({ q: text.slice(0, DEX_SEARCH_MAX) }),
+							placeholder: "Name or number",
+							value: filters.q,
+						}}
+						shown={shown.length}
+						sort={{
+							...SORTS,
+							onChange: (sort) => set({ sort: sort as DexFilters["sort"] }),
+							value: filters.sort,
+						}}
+					/>
+				</PinnedBar>
 				<section aria-labelledby="petdex-list-title" className="space-y-4">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 						<h2

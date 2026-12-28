@@ -209,6 +209,8 @@ export interface EventFormValues {
 	startAt: string;
 	system: boolean;
 	tags: string[];
+	/** The zone the times were picked in: a series repeats on its clock. */
+	timeZone?: string;
 	title: string;
 }
 

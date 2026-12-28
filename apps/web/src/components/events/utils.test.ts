@@ -4,15 +4,18 @@ import { describe, expect, test } from "bun:test";
 
 import type { EventItem } from "./types";
 import {
+	addDays,
 	formatDate,
 	formatEventRange,
 	formatLongDay,
 	formatShortDay,
+	isOver,
 	joinLine,
 	listedOn,
 	onDay,
 	onEveryServer,
 	quarterRange,
+	startOfDay,
 	weekStrip,
 	whenLines,
 } from "./utils";
@@ -60,6 +63,26 @@ describe("listedOn", () => {
 
 	test("an event that is over is named nowhere", () => {
 		expect(listed(event(midnight(1), midnight(20)))).toEqual([]);
+	});
+});
+
+describe("isOver", () => {
+	const at = (day: number, hour = 0) => new Date(2026, 11, day, hour).getTime();
+
+	test("an event that runs or is still to come is not over", () => {
+		const e = event(midnight(25), midnight(28));
+		expect(isOver(e, at(24))).toBe(false);
+		expect(isOver(e, at(27))).toBe(false);
+		expect(isOver(e, at(28, 1))).toBe(true);
+	});
+
+	test("an all-day event is over after its day, one with no end once it started", () => {
+		const allDay = event(midnight(25), null, true);
+		expect(isOver(allDay, at(25, 12))).toBe(false);
+		expect(isOver(allDay, at(26))).toBe(true);
+		const open = event(midnight(25), null);
+		expect(isOver(open, at(24, 23))).toBe(false);
+		expect(isOver(open, at(25, 1))).toBe(true);
 	});
 });
 
@@ -151,8 +174,8 @@ describe("weekStrip", () => {
 	test("the first render shows the server's UTC days in every time zone", () => {
 		const early = new Date("2026-12-26T00:00:00.000Z");
 		const late = new Date("2026-12-26T23:59:59.000Z");
-		expect(text(weekStrip(early, true))).toEqual(week);
-		expect(text(weekStrip(late, true))).toEqual(week);
+		expect(text(weekStrip(early, "UTC"))).toEqual(week);
+		expect(text(weekStrip(late, "UTC"))).toEqual(week);
 	});
 
 	test("after that it shows the viewer's own days", () => {
@@ -177,5 +200,57 @@ describe("quarterRange", () => {
 		const newYear = new Date(2027, 0, 1);
 		expect(quarterRange("Q1", newYear).from).toEqual(newYear);
 		expect(quarterRange("Q4", newYear).from).toEqual(new Date(2027, 9, 1));
+	});
+});
+
+// The zone picked in Settings, whatever the zone of this machine (#4506).
+describe("the days of a picked zone", () => {
+	const NEW_YORK = "America/New_York";
+	const SINGAPORE = "Asia/Singapore";
+	/** 11:00 on 31 December in New York, midnight on 1 January in Singapore. */
+	const turn = new Date("2026-12-31T16:00:00.000Z");
+	const iso = (d: Date) => d.toISOString();
+
+	test("a day starts at midnight there, also across New Year", () => {
+		expect(iso(startOfDay(turn, NEW_YORK))).toBe("2026-12-31T05:00:00.000Z");
+		expect(iso(addDays(turn, 1, NEW_YORK))).toBe("2027-01-01T05:00:00.000Z");
+		expect(iso(startOfDay(turn, SINGAPORE))).toBe("2026-12-31T16:00:00.000Z");
+		expect(iso(addDays(turn, -1, SINGAPORE))).toBe("2026-12-30T16:00:00.000Z");
+	});
+
+	test("a day is as long as the clocks make it", () => {
+		const change = startOfDay(new Date("2026-03-08T12:00:00.000Z"), NEW_YORK);
+		expect(iso(change)).toBe("2026-03-08T05:00:00.000Z");
+		expect(iso(addDays(change, 1, NEW_YORK))).toBe("2026-03-09T04:00:00.000Z");
+		// No midnight on this day in Santiago: 23:59 is followed by 01:00.
+		const skipped = new Date("2026-09-06T12:00:00.000Z");
+		expect(iso(startOfDay(skipped, "America/Santiago"))).toBe(
+			"2026-09-06T04:00:00.000Z"
+		);
+	});
+
+	test("an event is listed on the day it starts there", () => {
+		const e = event(turn, null);
+		const listed = (zone: string) => {
+			const from = startOfDay(new Date("2026-12-30T12:00:00.000Z"), zone);
+			return weekStrip(from, zone)
+				.filter((_, i) => listedOn(e, addDays(from, i, zone), from, zone))
+				.map((d) => `${d.weekday} ${d.day}`);
+		};
+		expect(listed(NEW_YORK)).toEqual(["Thu 31"]);
+		expect(listed(SINGAPORE)).toEqual(["Fri 1"]);
+	});
+
+	test("a quarter starts and ends at midnight there", () => {
+		expect(quarterRange("Q4", turn, NEW_YORK)).toEqual({
+			from: new Date("2026-10-01T04:00:00.000Z"),
+			to: new Date("2027-01-01T04:59:59.000Z"),
+		});
+		// It is 2027 in Singapore already: Q4 is the one at the end of that year.
+		expect(quarterRange("Q4", turn, SINGAPORE)).toEqual({
+			from: new Date("2027-09-30T16:00:00.000Z"),
+			to: new Date("2027-12-31T15:59:59.000Z"),
+		});
+		expect(quarterRange("Q1", turn, SINGAPORE).from).toEqual(turn);
 	});
 });

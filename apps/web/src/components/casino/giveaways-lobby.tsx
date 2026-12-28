@@ -19,11 +19,11 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Credits, Num } from "@/components/core/num";
 import { pressRowLink } from "@/components/core/row-link";
 import { ItemStrip } from "@/components/items/item-tile";
@@ -33,10 +33,14 @@ import { useMe } from "@/hooks/use-me";
 import { newFirst } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
-import { GIVEAWAYS_ACTIVE_KEY, GIVEAWAYS_KEY } from "@/lib/live/query-keys";
+import { GIVEAWAYS_ACTIVE_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { Countdown } from "./countdown";
 import { useCursorList } from "./cursor-list";
+import {
+	GIVEAWAYS_ENDED_KEY,
+	refreshEndedGiveaways,
+} from "./giveaways-refresh";
 import { JoinGiveawayButton } from "./join-giveaway-button";
 import { NewGiveawayDialog } from "./new-giveaway-dialog";
 import { QueryState, SkeletonList } from "./query-state";
@@ -190,9 +194,16 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 	});
 	const { items: endedRows, query: ended } = useCursorList<GiveawayRow>({
 		path: "/api/casino/giveaways/ended",
-		queryKey: [...GIVEAWAYS_KEY, "ended"],
+		queryKey: GIVEAWAYS_ENDED_KEY,
 	});
-	const activeRows = active.data?.items ?? [];
+	const queryClient = useQueryClient();
+	const lastActive = useRef<GiveawayRow[]>(undefined);
+	const openNow = active.data?.items;
+	useEffect(() => {
+		refreshEndedGiveaways(queryClient, lastActive.current, openNow);
+		lastActive.current = openNow;
+	}, [openNow, queryClient]);
+	const activeRows = openNow ?? [];
 	return (
 		<div className="space-y-4">
 			<Card>

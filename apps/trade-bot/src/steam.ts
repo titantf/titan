@@ -103,6 +103,8 @@ export class SteamBot implements SteamPort {
 	private webRefreshTimer: ReturnType<typeof setInterval> | null = null;
 	private lastWebLogOn = 0;
 	private stopped = false;
+	/** steam-user empties its friends list on every sign-on and sign-off. */
+	private friendsLoaded = false;
 	/** The game shown; the idle seat (idle-seat.ts) takes it off for work. */
 	readonly playing: PlayingStatus;
 
@@ -260,6 +262,7 @@ export class SteamBot implements SteamPort {
 				return;
 			}
 			this.logon.succeeded();
+			this.friendsLoaded = false;
 			this.status.loggedOn = true;
 			const steamId = client.steamID?.getSteamID64();
 			if (steamId !== this.config.BOT_STEAM_ID) {
@@ -277,6 +280,10 @@ export class SteamBot implements SteamPort {
 				this.log.warn({ err: error }, "could not set the persona state");
 			}
 			this.playing.loggedOn();
+		});
+
+		client.on("friendsList", () => {
+			this.friendsLoaded = true;
 		});
 
 		client.on("playingState", (blocked: boolean, playingApp: number) => {
@@ -310,6 +317,7 @@ export class SteamBot implements SteamPort {
 		});
 
 		client.on("disconnected", (eresult, msg) => {
+			this.friendsLoaded = false;
 			this.status.loggedOn = false;
 			// steam-user reconnects by itself (autoRelogin) for non-fatal disconnects.
 			this.log.warn({ eresult, msg }, "disconnected from Steam");
@@ -377,9 +385,15 @@ export class SteamBot implements SteamPort {
 		});
 	}
 
-	/** Send a chat message. False when the account is not a friend, so it cannot get one. */
+	/**
+	 * Send a chat message. False when the account is not a friend, so it cannot
+	 * get one. Throws while the friends list is not loaded: nobody can tell then.
+	 */
 	async sendFriendMessage(steamId: string, text: string): Promise<boolean> {
 		const { client } = this;
+		if (!(this.status.loggedOn && this.friendsLoaded)) {
+			throw new Error("the Steam friends list is not loaded");
+		}
 		if (client.myFriends[steamId] !== SteamUser.EFriendRelationship.Friend) {
 			return false;
 		}

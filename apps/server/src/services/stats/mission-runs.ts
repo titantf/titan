@@ -36,8 +36,6 @@ type Id = mongoose.Types.ObjectId;
 
 /** Runs on a page. */
 export const MISSION_RUN_ROWS = 25;
-/** The newest completion rows read (one per player of a run). */
-const MAX_ROWS = 5000;
 const LIST_CACHE_MS = 60_000;
 
 export interface RunsWanted {
@@ -156,29 +154,66 @@ const ORDERS: Record<MissionRunSort, Record<string, 1 | -1>> = {
 	stars: { invalid: 1, stars: -1, completedAt: -1 },
 };
 
-/** The games of the wanted runs, in their order. */
+const pagesOf = (total: number): number =>
+	Math.max(1, Math.ceil(total / MISSION_RUN_ROWS));
+
+/** One page of the wanted runs' games, in their order, and how many there are. */
+async function gamesOn(
+	page: number,
+	match: Record<string, unknown>,
+	sort: MissionRunSort
+): Promise<{ games: Id[]; total: number }> {
+	const order = ORDERS[sort];
+	const [found] = await NovusMissionCompletionModel.aggregate<{
+		games: { _id: Id }[];
+		total: { runs: number }[];
+	}>([
+		// -1: nobody saved its time.
+		{ $match: sort === "fastest" ? { ...match, time: { $gt: 0 } } : match },
+		{ $sort: order },
+		{
+			$group: {
+				_id: "$sessionId",
+				...Object.fromEntries(
+					Object.keys(order).map((field) => [field, { $first: `$${field}` }])
+				),
+			},
+		},
+		// The id last: two runs of one moment never change places between pages.
+		{ $sort: { ...order, _id: -1 } },
+		{
+			$facet: {
+				games: [
+					{ $skip: (page - 1) * MISSION_RUN_ROWS },
+					{ $limit: MISSION_RUN_ROWS },
+					{ $project: { _id: 1 } },
+				],
+				total: [{ $count: "runs" }],
+			},
+		},
+	]);
+	return {
+		games: found?.games.map(({ _id }) => _id) ?? [],
+		total: found?.total[0]?.runs ?? 0,
+	};
+}
+
+/** The games of the wanted page; of the last one when there are fewer. */
 async function gamesOf(
 	wanted: RunsWanted,
 	own: PlayerRuns | null
-): Promise<Id[]> {
+): Promise<{ games: Id[]; page: number; total: number }> {
 	const match = await matchOf(wanted, own);
 	if (!match) {
-		return [];
+		return { games: [], page: 1, total: 0 };
 	}
 	const sort = sortOf(wanted);
-	const rows = await NovusMissionCompletionModel.find(
-		// -1: nobody saved its time.
-		sort === "fastest" ? { ...match, time: { $gt: 0 } } : match,
-		{ _id: 0, sessionId: 1 }
-	)
-		.sort(ORDERS[sort])
-		.limit(MAX_ROWS)
-		.lean<{ sessionId: Id }[]>();
-	return [
-		...new Map(
-			rows.map((row) => [String(row.sessionId), row.sessionId])
-		).values(),
-	];
+	const asked = wanted.page ?? 1;
+	const found = await gamesOn(asked, match, sort);
+	const last = pagesOf(found.total);
+	return asked > last
+		? { ...(await gamesOn(last, match, sort)), page: last }
+		: { ...found, page: asked };
 }
 
 async function readPage(
@@ -186,17 +221,13 @@ async function readPage(
 	own: PlayerRuns | null,
 	decorate: (players: PlayerRef[]) => Promise<unknown>
 ): Promise<Omit<MissionRunList, "maps" | "missions" | "servers" | "teams">> {
-	const [games, servers, places] = await Promise.all([
+	const [{ games, page, total }, servers, places] = await Promise.all([
 		gamesOf(wanted, own),
 		runServers(),
 		boardPlaces(),
 	]);
 	const personalBests = new Set(own?.best.map(String));
-	const pages = Math.max(1, Math.ceil(games.length / MISSION_RUN_ROWS));
-	const page = Math.min(wanted.page ?? 1, pages);
-	const runs = await runRows(
-		games.slice((page - 1) * MISSION_RUN_ROWS, page * MISSION_RUN_ROWS)
-	);
+	const runs = await runRows(games);
 	const [cards, missions] = await Promise.all([
 		playerCards(new Set(runs.flat().map((row) => row.steamId))),
 		Promise.all(runs.map(([first]) => missionOfRun(first))),
@@ -232,8 +263,8 @@ async function readPage(
 			];
 		}),
 		page,
-		pages,
-		total: games.length,
+		pages: pagesOf(total),
+		total,
 	};
 }
 

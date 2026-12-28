@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { type ReactNode, useEffect, useRef } from "react";
+import { closeOnBack } from "../lib/drawer-back";
 import { PHONE_QUERY } from "../lib/phone";
 import {
 	KEYBOARD_MIN,
@@ -18,8 +19,8 @@ import { sheetTypingHeight } from "../lib/sheet-snap";
  * enough closes the dialog, like a native sheet. Hidden from the phone width
  * (lib/phone.ts) up.
  *
- * `onDismiss` closes the dialog; without it (alert dialogs, which must be
- * answered) the handle only shows and nothing can be swiped away.
+ * `onDismiss` closes the dialog, also for Back on an Android phone
+ * (lib/drawer-back.ts). A tap outside is the window's own (#4582).
  *
  * `children` (the dialog's close button) sit at the handle's right end: the
  * handle stays pinned while the drawer's content scrolls, so they stay in
@@ -34,7 +35,7 @@ export function DrawerGrip({
 	className,
 }: {
 	/** Gets the drawer it pulled. */
-	onDismiss?: (popup: HTMLElement) => void;
+	onDismiss: (popup: HTMLElement) => void;
 	children?: ReactNode;
 	className?: string;
 }) {
@@ -57,10 +58,16 @@ export function DrawerGrip({
 
 	useEffect(() => {
 		const popup = grip.current?.parentElement;
-		if (!(popup && dismiss.current)) {
+		if (!popup) {
 			return;
 		}
-		return attachSwipe(popup, grip.current, () => dismiss.current?.(popup));
+		const close = () => dismiss.current(popup);
+		const offSwipe = attachSwipe(popup, grip.current, close);
+		const offBack = closeOnBack(popup, close);
+		return () => {
+			offSwipe();
+			offBack();
+		};
 	}, []);
 
 	useEffect(() => {
@@ -72,7 +79,6 @@ export function DrawerGrip({
 		<div
 			className={cn(
 				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 md:hidden",
-				!onDismiss && "cursor-default touch-auto",
 				className
 			)}
 			ref={grip}

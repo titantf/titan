@@ -329,6 +329,25 @@ describe("decline and remove", () => {
 	});
 });
 
+test("an answered request is read in the bell, an open one is not (#4453)", async () => {
+	const [[ana, ben], [cat, dan], [eve, fay]] = await Promise.all([
+		pair(),
+		pair(),
+		pair(),
+	]);
+	await Promise.all([ana, cat, dan, eve, fay].map((one) => request(one, ben)));
+	await accept(ben, cat);
+	await decline(ben, dan);
+	await request(ben, eve);
+	await follow(ben, fay);
+	const unread = await NotificationModel.distinct("senderId", {
+		read: false,
+		recipientId: ben.userId,
+		type: REQUEST,
+	});
+	expect(unread.map(String)).toEqual([String(ana.userId)]);
+});
+
 describe("blocks", () => {
 	const block = async (who: Player, target: Player, blocked = true) => {
 		const res = await send("PUT", `/blocks/${target.steamId}`, who, {

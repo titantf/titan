@@ -372,7 +372,7 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
   (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
   the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
   player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
-  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298).
+  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298), lets Seeman walk after two rages in a row (#4536), and gives the Blitzkrieg his damage settings (#4538) and rocket patterns (#4539) without two more add-ons.
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
   `vshbots_logic` in its subfolder; the archive's build never did; `freerun.sp` goes into `deathrun/`. Valve's own `vsh_maul` and
   `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.

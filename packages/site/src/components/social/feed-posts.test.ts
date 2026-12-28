@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { type InfiniteData, QueryClient } from "@tanstack/react-query";
 
 import {
+	dropPost,
 	FIRST_PAGE,
 	isShortRead,
 	newestOf,
@@ -35,6 +37,30 @@ test("a post in two pages keeps its first place, a pinned one is on top only", (
 	expect(ids(posts)).toEqual(["a", "b", "c"]);
 	expect(posts[0]?.repost?.by.id).toBe("ana");
 	expect(postsOf(undefined, [])).toEqual([]);
+});
+
+test("a deleted post leaves every loaded feed, not only the open tab", () => {
+	const client = new QueryClient();
+	const recent = ["social", "feed", "all", "all", ""];
+	const trending = ["social", "feed", "all", "trending", ""];
+	const asked = ["social", "fresh", "all", "all", "", "a"];
+	client.setQueryData(recent, {
+		pageParams: [undefined],
+		pages: [{ ...page([post("a"), post("b")]), pinned: [post("p")] }],
+	});
+	client.setQueryData(trending, {
+		pageParams: [undefined, "next"],
+		pages: [page([post("b")]), page([post("c"), post("p")])],
+	});
+	client.setQueryData(asked, page([post("b")]));
+	dropPost(client, "b");
+	dropPost(client, "p");
+	const shown = (key: string[]) =>
+		client.getQueryData<InfiniteData<FeedPage>>(key)?.pages ?? [];
+	expect(shown(recent).map((p) => ids(p.items))).toEqual([["a"]]);
+	expect(shown(recent)[0]?.pinned).toEqual([]);
+	expect(shown(trending).map((p) => ids(p.items))).toEqual([[], ["c"]]);
+	expect(client.getQueryData<FeedPage>(asked)?.items).toHaveLength(1);
 });
 
 test("a reposted post stands at its repost, and polling goes on from there", () => {

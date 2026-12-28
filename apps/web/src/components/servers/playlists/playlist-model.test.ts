@@ -11,6 +11,7 @@ import {
 	playlistName,
 	playlistsOf,
 	railPlaylists,
+	wantedPlaylist,
 } from "./playlist-model";
 
 const rows = (servers: ServerView[]) =>
@@ -40,6 +41,19 @@ describe("playlistName", () => {
 		expect(nameOf(server(1, { map: "koth_harvest", name: "" }))).toBe(
 			"King of the Hill"
 		);
+	});
+});
+
+describe("wantedPlaylist", () => {
+	test("a link opens its playlist until another is picked", () => {
+		expect(wantedPlaylist("x1000", null, "chill")).toBe("x1000");
+		expect(wantedPlaylist("x1000", "x1000", "chill")).toBe("chill");
+		expect(wantedPlaylist("mvm", "x1000", "chill")).toBe("mvm");
+	});
+	test("the pick stays when the link is gone from the address", () => {
+		expect(wantedPlaylist(null, "x1000", "chill")).toBe("chill");
+		expect(wantedPlaylist(null, null, "chill")).toBe("chill");
+		expect(wantedPlaylist(null, null, null)).toBeNull();
 	});
 });
 

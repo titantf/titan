@@ -211,15 +211,36 @@ def keep_bone(model, name):
             choice.parts = [part for part in (_on_bones(part, on) for part in choice.parts) if part.indices]
 
 
+def keep_box(model, box):
+    """Leaves only what is inside a box (x, y and z of its low corner, then of its
+    high one, in the model's inches): the head of a model without a head bone."""
+    for _, choices in model.bodygroups:
+        for choice in choices:
+            for low, high, axis in zip(box[:3], box[3:], range(3)):
+                for side, sign in ((low, 1), (high, -1)):
+                    choice.parts = [_cut(part, _beside(part, axis, side, sign)) for part in choice.parts]
+            choice.parts = [part for part in choice.parts if part.indices]
+
+
+def _beside(part, axis, side, sign):
+    """How far each vertex is on the kept side of one side of a box; 0.5 is on it."""
+    return [0.5 + sign * (position[axis] - side) for position in part.positions]
+
+
 def _on_bones(part, on):
-    """The triangles of a part that hang on these bones, with only their vertices.
-    One that hangs on them in part is cut where the weight is half: with only
-    whole triangles, the edge of a neck has teeth."""
-    out = Part(material=part.material, iris=[] if part.iris else None)
+    """The triangles of a part that hang on these bones, with only their vertices."""
     held = [
         sum(weight for joint, weight in zip(joints, weights) if joint in on)
         for joints, weights in zip(part.joints, part.weights)
     ]
+    return _cut(part, held)
+
+
+def _cut(part, held):
+    """The triangles whose corners are held more than half, with only their vertices.
+    One that is held in part is cut where it is half: with only whole triangles, the
+    edge of a neck has teeth."""
+    out = Part(material=part.material, iris=[] if part.iris else None)
     place = {}
 
     def corner(at, to, share):

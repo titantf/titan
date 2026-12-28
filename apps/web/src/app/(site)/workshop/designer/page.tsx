@@ -4,12 +4,14 @@ import Link from "next/link";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ItemDesigner } from "@/components/workshop/designer/designer";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Make a Titan name tag, title, paint, sound, trail, emote or badge, see and hear it as the game will, then download it or submit it to the workshop.",
+	path: "/workshop/designer",
 	title: "Item Designer",
-};
+});
 
 /** Anyone may design and download; submitting needs a sign-in (the last step says so). */
 export default async function ItemDesignerPage({

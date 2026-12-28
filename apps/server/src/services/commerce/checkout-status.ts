@@ -2,12 +2,14 @@
 // and for Billing. The CheckoutIntent written when the checkout was made
 // (./checkout) names its owner, and the payment that came in for it is noted
 // on it by ./payment-outcome.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { CheckoutState, CheckoutStatus } from "@hype/contracts/commerce";
 import {
 	CheckoutIntentModel,
 	ExchangeOrderModel,
 	PaymentOrderModel,
 	type PaymentOrderStatus,
+	ProfileModel,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { CommerceError } from "./errors";
@@ -21,6 +23,8 @@ interface IntentRow {
 	exchangeOrderId?: ObjectId | null;
 	paymentOrderId?: ObjectId | null;
 	polarCheckoutId: string;
+	/** Gift cards: the friend picked at the checkout. */
+	recipientId?: ObjectId | null;
 	slug: Slug;
 }
 
@@ -57,6 +61,26 @@ async function stateOf(intent: IntentRow): Promise<CheckoutState> {
 	return TF2_STATE_OF[order?.status ?? ""] ?? "paid";
 }
 
+/** The friend a delivered gift card was for, and whether they got the code. */
+async function friendOf(intent: IntentRow): Promise<CheckoutStatus["friend"]> {
+	if (!intent.recipientId) {
+		return;
+	}
+	const [payment, profile] = await Promise.all([
+		PaymentOrderModel.findById(intent.paymentOrderId, {
+			fulfilment: 1,
+		}).lean<{ fulfilment?: { recipientId?: unknown } | null }>(),
+		ProfileModel.findOne({ userId: intent.recipientId }, "name").lean<{
+			name?: string | null;
+		}>(),
+	]);
+	return {
+		name: plainPlayerName(profile?.name),
+		// Only noted when the code went to the friend (./polar-fulfil).
+		sent: Boolean(payment?.fulfilment?.recipientId),
+	};
+}
+
 /**
  * The state of the player's own checkout. Someone else's checkout is "not
  * found", like one that does not exist.
@@ -76,7 +100,9 @@ export async function checkoutStatus(
 			"This checkout is not on your account"
 		);
 	}
-	return { slug: intent.slug, state: await stateOf(intent) };
+	const state = await stateOf(intent);
+	const friend = state === "delivered" ? await friendOf(intent) : undefined;
+	return { ...(friend ? { friend } : {}), slug: intent.slug, state };
 }
 
 /**

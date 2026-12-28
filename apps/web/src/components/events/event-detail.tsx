@@ -157,6 +157,7 @@ function RegisterCard({
 				<RsvpButtons
 					eventId={event.id}
 					initial={event.myRsvp}
+					live={event.live}
 					signedIn={signedIn}
 				/>
 			) : null}

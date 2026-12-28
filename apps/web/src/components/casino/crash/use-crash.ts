@@ -17,6 +17,7 @@ import { CRASH_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { putView } from "../tables/put-view";
 import { useRoundClock } from "../tables/use-round-clock";
 
 const tableKey = (table: CrashTable) => [...CRASH_KEY, "table", table] as const;
@@ -64,7 +65,7 @@ function useCrashAction<Body>(path: string, onDone: (view: CrashView) => void) {
 		},
 		onSuccess: (view) => {
 			attempt.reset();
-			queryClient.setQueryData(tableKey(view.table), view);
+			putView(queryClient, tableKey(view.table), view);
 			onDone(view);
 			invalidateMe();
 		},

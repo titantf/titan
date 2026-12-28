@@ -84,7 +84,7 @@ function RoundCard({
 			<p className="text-muted-foreground text-xs">
 				{entered === null
 					? cutWords(keep, last)
-					: `${countLabel(entered, "player")} played, ${last ? "1 won" : `${formatNumber(advanced ?? 0)} went on`}`}
+					: `${countLabel(entered, "player")} played, ${formatNumber(advanced ?? 0)} ${last ? "won" : "went on"}`}
 			</p>
 		</li>
 	);
@@ -132,9 +132,22 @@ export function TournamentView({
 	children?: ReactNode;
 	tournament: Tournament;
 }) {
-	const { currentRound, description, leaders, name, rewards, rounds, winner } =
-		tournament;
-	const last = rounds.length - 1;
+	const {
+		currentRound,
+		description,
+		leaders,
+		name,
+		rewards,
+		rounds,
+		status,
+		winner,
+	} = tournament;
+	// One that ended early never played its later rounds (#4451).
+	const shown =
+		status === "ended"
+			? rounds.filter(({ state }) => state !== "upcoming")
+			: rounds;
+	const last = shown.length - 1;
 	return (
 		<div className="space-y-6">
 			<div className="space-y-1">
@@ -168,7 +181,7 @@ export function TournamentView({
 			) : null}
 			<Part title="Rounds">
 				<ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-					{rounds.map((round, i) => (
+					{shown.map((round, i) => (
 						<RoundCard
 							current={i === currentRound}
 							key={round.startsAt}

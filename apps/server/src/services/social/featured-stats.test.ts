@@ -11,7 +11,7 @@ import {
 } from "@hype/contracts/featured-stats";
 
 import { DomainError } from "../../lib/errors";
-import { levelValues, streakToday } from "./featured-stats";
+import { levelValues, profileValues, streakToday } from "./featured-stats";
 import { checkFeaturedPick } from "./featured-stats-pick";
 
 const PUBLIC = { privateInventory: false };
@@ -132,6 +132,22 @@ describe("default set", () => {
 		expect(featuredKeysOf([], PRIVATE_INVENTORY).keys).toEqual([
 			...FEATURED_STATS_DEFAULT,
 		]);
+	});
+});
+
+describe("Dodgeball rating", () => {
+	const ratingOf = (stats: Record<string, number>) =>
+		profileValues({ stats } as unknown as Parameters<typeof profileValues>[0])
+			.dodgeballRating;
+
+	test("the start rating of a player who never played is no value", () => {
+		expect(ratingOf({ shDodgeballS2: 0, srDodgeballS2: 1600 })).toBeNull();
+		expect(ratingOf({})).toBeNull();
+	});
+
+	test("a rating from play is shown", () => {
+		expect(ratingOf({ shDodgeballS2: 1712, srDodgeballS2: 1600 })).toBe(1600);
+		expect(ratingOf({ shDodgeballS2: 0, srDodgeballS2: 1592 })).toBe(1592);
 	});
 });
 

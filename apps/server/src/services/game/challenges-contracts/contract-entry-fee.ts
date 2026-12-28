@@ -10,6 +10,7 @@ import { EntryFeeSchema } from "@hype/contracts/contract-entry-fee";
 import { ContractRunModel, type mongoose, NotificationModel } from "@hype/db";
 import { credit, debit, formatCredits } from "@hype/db/lib/wallet";
 
+import { collectDebt, debtPaidText } from "../../tradebot/collect-debt";
 import type { EventCtx } from "../core/registry";
 
 type Id = mongoose.Types.ObjectId;
@@ -133,12 +134,16 @@ export async function returnEntryFee(
 		ref: refOf(run._id),
 		session,
 	});
+	const debtPaid =
+		fee.currency === "gems"
+			? await collectDebt(run.userId, fee.amount, session)
+			: 0;
 	await NotificationModel.create(
 		[
 			{
 				category: "system",
 				createdAt: now,
-				message: `You got ${entryFeeText(fee)} back. ${why}`,
+				message: `You got ${entryFeeText(fee)} back.${debtPaidText(debtPaid)} ${why}`,
 				payload: { href: "/contracts", runId },
 				recipientId: run.userId,
 				title: "Contract entry fee returned",

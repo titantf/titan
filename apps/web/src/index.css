@@ -64,6 +64,7 @@
 @import "./mention.css";
 @import "./components/site/judged.css";
 @import "./components/site/rest-off-screen.css";
+@import "./components/site/nav-progress.css";
 /* Low performance mode (#1646), last: it calms everything above. */
 @import "./lite.css";
 

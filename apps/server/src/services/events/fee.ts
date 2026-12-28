@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit, getBalances } from "@hype/db/lib/wallet";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { collectDebt } from "../tradebot/collect-debt";
 import { type Actor, EventError, type EventLean, isStaff } from "./access";
 import type { ObjectIdT, Session } from "./types";
 
@@ -113,6 +114,14 @@ export async function chargeEventFee(
 	return { feeGems: gems, feePaidBy: new ObjectId(actor.userId) };
 }
 
+export interface FeeRefund {
+	/** How many of the gems paid what the player still owed. */
+	debtPaid: number;
+	gems: number;
+}
+
+export const NO_REFUND: FeeRefund = { debtPaid: 0, gems: 0 };
+
 /**
  * Gives the fee of a rejected event back to whoever paid it. Returns the gems
  * that went back: 0 when nothing was paid, when it was refunded before, or
@@ -121,10 +130,10 @@ export async function chargeEventFee(
 export async function refundEventFee(
 	event: Pick<EventLean, "_id" | "feeGems" | "feePaidBy">,
 	session: Session
-): Promise<number> {
+): Promise<FeeRefund> {
 	const { _id, feeGems, feePaidBy } = event;
 	if (!(feeGems && feePaidBy)) {
-		return 0;
+		return NO_REFUND;
 	}
 	const claimed = await EventModel.updateOne(
 		{ _id, feeRefundedAt: null },
@@ -132,15 +141,18 @@ export async function refundEventFee(
 		{ session }
 	);
 	if (claimed.modifiedCount === 0) {
-		return 0;
+		return NO_REFUND;
 	}
 	if (!(await getBalances(feePaidBy, session))) {
-		return 0;
+		return NO_REFUND;
 	}
 	await credit(feePaidBy, "gems", feeGems, {
 		reason: "event.refund",
 		ref: ref(_id),
 		session,
 	});
-	return feeGems;
+	return {
+		debtPaid: await collectDebt(feePaidBy, feeGems, session),
+		gems: feeGems,
+	};
 }

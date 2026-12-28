@@ -61,8 +61,8 @@ export function BookTotals({
 }) {
 	const empty = totals.missions.done + extraFinished === 0;
 	return (
-		<div className="space-y-3">
-			<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+		<div className="@container space-y-3">
+			<div className="grid gap-2 @md:grid-cols-2 @5xl:grid-cols-4">
 				{PARTS.map(({ id, label }) => (
 					<BookBar
 						className="rounded-lg bg-tint p-3"

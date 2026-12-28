@@ -7,8 +7,8 @@
 // up later the same local day.
 //
 // The hat: every player with a saved birthday, once a year (#532). The mail:
-// only with a confirmed address and recap mail on; everyone else is told about
-// the hat by a notification. No saved birthday, nothing: we never guess one.
+// only with a confirmed address and recap mail on, and not while banned;
+// everyone else is told about the hat by a notification. No saved birthday, nothing: we never guess one.
 // The hat is given first, so it really is theirs when the mail lands, and the
 // mail goes only when the year has a hat. One mail per player and local year
 // (idempotency key `birthday:<userId>:<year>`).
@@ -27,6 +27,7 @@ import {
 import { joinDateOrNull } from "../core/join-date";
 import { SHOWN_LEVEL_FIELDS, type ShownLevelSource } from "../core/shown-level";
 import { giveBirthdayHat } from "../flair/birthday";
+import { bannedUserIds } from "./banned";
 import { birthdayStats } from "./birthday-stats";
 import { emailSendingEnabled } from "./config";
 import { deliveryAddress, enqueueEmail } from "./outbox";
@@ -181,9 +182,12 @@ export async function sendBirthdayEmails(
 }
 
 /** True when this player can get the birthday email. */
-async function takesMail(userId: string): Promise<boolean> {
+async function takesMail(userId: string, now: Date): Promise<boolean> {
 	const target = await deliveryAddress(userId);
-	return target.ok && !target.optOut.includes(KIND_CATEGORY.birthday);
+	if (!target.ok || target.optOut.includes(KIND_CATEGORY.birthday)) {
+		return false;
+	}
+	return !(await bannedUserIds([userId], now)).has(userId);
 }
 
 /** One player's hat, then the email or, without one, the notification. */
@@ -202,7 +206,7 @@ async function celebrate(
 	if (await EmailOutboxModel.exists({ idempotencyKey })) {
 		return { hat: hat.isNew, mail: false };
 	}
-	if (!(mailOn && (await takesMail(userId)))) {
+	if (!(mailOn && (await takesMail(userId, now)))) {
 		if (hat.isNew) {
 			await birthdayNotify([birthdayHatNotice(userId, { hatName, year })]);
 		}

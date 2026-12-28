@@ -86,7 +86,7 @@ const footLink =
  * The rest, in one quiet line at the bottom: the hop timer (random servers on
  * a timer) folds open in place, the others are links.
  */
-function PlayFooter() {
+function PlayFooter({ rows }: { rows: readonly Row[] }) {
 	return (
 		<div className="space-y-3 border-border border-t pt-4">
 			<nav
@@ -118,7 +118,7 @@ function PlayFooter() {
 					Hop servers on a timer
 				</summary>
 				<div className="max-w-xl pt-3">
-					<RandomJoin />
+					<RandomJoin rows={rows} />
 				</div>
 			</details>
 		</div>
@@ -376,7 +376,7 @@ export function PlayView({
 			</section>
 			<ServerCostsSection />
 			<LauncherBanner />
-			<PlayFooter />
+			<PlayFooter rows={scoped} />
 		</div>
 	);
 }

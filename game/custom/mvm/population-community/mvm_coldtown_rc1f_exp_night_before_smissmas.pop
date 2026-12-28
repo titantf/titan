@@ -396,7 +396,7 @@ population
 		{
 			TotalCurrency	100
 			TotalCount	10
-			MaxActive	6
+			MaxActive	3
 			SpawnCount	3
 			WaitBeforeStarting	8
 			WaitBetweenSpawns	18

@@ -111,26 +111,20 @@ function ServerFacts({ server }: { server: ServerView }) {
 						}
 					/>
 					<Fact label="Bots" value={s?.bots ?? "-"} />
-					<Fact
-						label="Wave"
-						value={
-							s && (s.currentWave || s.totalWaves)
-								? `${s.currentWave} / ${s.totalWaves}`
-								: "-"
-						}
-					/>
-					<Fact
-						label="Mission"
-						value={
-							s?.mission ? (
+					{/* Only Mann vs. Machine has waves and a mission. */}
+					{s && (s.currentWave || s.totalWaves) ? (
+						<Fact label="Wave" value={`${s.currentWave} / ${s.totalWaves}`} />
+					) : null}
+					{s?.mission ? (
+						<Fact
+							label="Mission"
+							value={
 								<Link className="hover:underline" href={missionMapHref(s.map)}>
 									{s.missionName}
 								</Link>
-							) : (
-								"-"
-							)
-						}
-					/>
+							}
+						/>
+					) : null}
 					<Fact label="Status" value={s?.status || "-"} />
 					<Fact label="Location" value={placeText(server)} />
 					<Fact label="Host" value={server.host || "-"} />
@@ -254,16 +248,20 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												<PlayerPicture player={p} size="sm" />
 												<Flag code={p.country} />
 												<span className="truncate">{p.name}</span>
-												<PlayerRole marks steamId={p.steamId} />
-												{p.away ? <AwayMark /> : null}
+												<span className="contents max-sm:hidden">
+													<PlayerRole marks steamId={p.steamId} />
+													{p.away ? <AwayMark /> : null}
+												</span>
 											</PlayerLink>
-											{/* A phone has no room for these two columns. */}
-											<span className="mt-1 flex items-center gap-2 text-muted-foreground text-xs sm:hidden">
+											{/* A phone has no room for these columns, nor for marks by a name. */}
+											<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs sm:hidden">
 												{teamName(p.team)}
 												<CareerLevelChip
 													level={p.level}
 													rebirths={p.rebirths}
 												/>
+												<PlayerRole marks steamId={p.steamId} />
+												{p.away ? <AwayMark /> : null}
 											</span>
 										</TableCell>
 										<TableCell className="hidden sm:table-cell">

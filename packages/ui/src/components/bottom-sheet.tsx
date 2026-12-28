@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { closeOnBack } from "@hype/ui/lib/drawer-back";
 import {
 	KEYBOARD_MIN,
 	readViewport,
@@ -227,7 +228,8 @@ export function BottomSheet({
 			return;
 		}
 		el.style.height = px(live.current.rest);
-		detach.current = attachGestures(
+		const offBack = closeOnBack(el, () => closeRef.current());
+		const offGestures = attachGestures(
 			el,
 			() => live.current,
 			(to) => {
@@ -242,6 +244,10 @@ export function BottomSheet({
 				setStop(to);
 			}
 		);
+		detach.current = () => {
+			offBack();
+			offGestures();
+		};
 	}, []);
 
 	useLayoutEffect(() => {
@@ -260,6 +266,8 @@ export function BottomSheet({
 				<DialogPrimitive.Backdrop
 					className="motion-backdrop fixed inset-0 isolate z-50 bg-black/40"
 					data-slot="sheet-backdrop"
+					// Over another window too: only its own backdrop closes a window.
+					forceRender
 				/>
 				<DialogPrimitive.Popup
 					className={cn(

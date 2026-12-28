@@ -1,4 +1,4 @@
-// Tests of titan-server/mapprops-pure.sp (#3709, #3887, #4200, #4344): which props, pickups, skies and points of a map change, and which files players get.
+// Tests of titan-server/mapprops-pure.sp (#3709, #3887, #4200, #4344, #4696): which props, pickups, skies and points of a map change, and which files players get.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -21,6 +21,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-server-mapprops");
 	Tests_Run("MapProps_Find takes a prop out or gives it a model", Test_Find);
 	Tests_Run("MapProps_Find leaves other props and maps", Test_Other);
+	Tests_Run("MapProps_Model swaps or drops a model nobody has", Test_Model);
 	Tests_Run("MapProps_Pickup gives a pack the game's model", Test_Pickup);
 	Tests_Run("MapProps_Sky names the sky a map means", Test_Sky);
 	Tests_Run("MapProps_NextPoint gives a teleporter its way out", Test_Points);
@@ -44,6 +45,20 @@ void Test_Other()
 	AssertFalse("another prop", MapProps_Find("slender_midas_v5", "793919", model, sizeof(model)));
 	AssertFalse("another map", MapProps_Find("slender_forest", "1005147", model, sizeof(model)));
 	AssertFalse("not listed", MapProps_Listed("slender_forest"));
+}
+
+void Test_Model()
+{
+	char model[PLATFORM_MAX_PATH] = "models/rocks/rock007scale3.mdl", scale[8];
+	AssertTrue("listed map", MapProps_Listed("mvm_desert_fort"));
+	AssertFalse("another map", MapProps_Model("mvm_wizardry", model, sizeof(model), scale, sizeof(scale)));
+	AssertTrue("missing rock", MapProps_Model("mvm_desert_fort", model, sizeof(model), scale, sizeof(scale)));
+	AssertTrue("the game's rock", StrEqual(model, "models/props_mining/rock007.mdl"));
+	AssertTrue("three times its size", StrEqual(scale, "3"));
+	AssertFalse("a model that is there", MapProps_Model("mvm_desert_fort", model, sizeof(model), scale, sizeof(scale)));
+	strcopy(model, sizeof(model), "models/custom/player/gaben/pyro.mdl");
+	AssertTrue("missing figure", MapProps_Model("mvm_winter_b5", model, sizeof(model), scale, sizeof(scale)));
+	AssertTrue("goes", model[0] == '\0' && scale[0] == '\0');
 }
 
 void Test_Pickup()

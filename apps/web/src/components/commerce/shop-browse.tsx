@@ -9,6 +9,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ListBar, ListLine } from "@/components/items/picker/list-bar";
 import { sortList } from "@/components/items/picker/list-sort";
 import { InfiniteEnd } from "@/components/site/infinite-list";
+import { PinnedBar } from "@/components/site/pinned-bar";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SectionTitle } from "@/components/supply/section-title";
 import { FullListLink } from "@/components/wardrobe/full-list-link";
@@ -208,34 +209,36 @@ export function ShopBrowse({
 
 	return (
 		<BrowseSection titled={titled}>
-			<div className="hidden md:block">
-				<ShopChips {...chipProps} />
-			</div>
-			<ListBar
-				extra={(inDrawer) =>
-					inDrawer ? <ShopChips {...chipProps} wrap /> : null
-				}
-				extraOn={shopFiltersOn(category, favouritesOnly)}
-				filters={[]}
-				onClear={() => {
-					onChange({
-						category: DEFAULT_SHOP_FILTERS.category,
-						chosen: false,
-						favourites: false,
-						kind: null,
-						page: 1,
-					});
-				}}
-				sort={
-					perksOnly
-						? undefined
-						: {
-								...SORTS,
-								onChange: (next) => onChange({ order: next, page: 1 }),
-								value: order,
-							}
-				}
-			/>
+			<PinnedBar>
+				<div className="-m-1 mb-1 hidden max-h-[40dvh] overflow-y-auto p-1 md:block">
+					<ShopChips {...chipProps} />
+				</div>
+				<ListBar
+					extra={(inDrawer) =>
+						inDrawer ? <ShopChips {...chipProps} wrap /> : null
+					}
+					extraOn={shopFiltersOn(category, favouritesOnly)}
+					filters={[]}
+					onClear={() => {
+						onChange({
+							category: DEFAULT_SHOP_FILTERS.category,
+							chosen: false,
+							favourites: false,
+							kind: null,
+							page: 1,
+						});
+					}}
+					sort={
+						perksOnly
+							? undefined
+							: {
+									...SORTS,
+									onChange: (next) => onChange({ order: next, page: 1 }),
+									value: order,
+								}
+					}
+				/>
+			</PinnedBar>
 			<ListLine
 				action={<RememberedReset />}
 				status={shopSummary({

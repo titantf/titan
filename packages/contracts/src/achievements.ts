@@ -28,7 +28,7 @@ export const ACHIEVEMENT_GROUPS: {
 	name: string;
 }[] = [
 	{
-		blurb: "Kills, robots, rounds, contracts and the hours you put in.",
+		blurb: "Kills, robots, rounds, contracts and hours played.",
 		id: "field",
 		name: "In the field",
 	},
@@ -38,7 +38,7 @@ export const ACHIEVEMENT_GROUPS: {
 		name: "Community",
 	},
 	{
-		blurb: "Coinflips, jackpots, safes and lotteries that went your way.",
+		blurb: "Coinflips, jackpots, safes and lotteries won.",
 		id: "fortune",
 		name: "Fortune",
 	},

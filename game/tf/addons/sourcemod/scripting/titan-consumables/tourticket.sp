@@ -7,7 +7,8 @@
 // back in the result, results.sp). A mission restart or change, a map change,
 // leaving the server, not being on that side at the win or a bot playing for the
 // AFK player at that moment (#1417) drops the ticket: it was never spent, so it
-// simply stays in the inventory. One armed ticket per player.
+// simply stays in the inventory. A jump to another wave keeps it armed (#4647). One armed ticket
+// per player.
 //
 // The redeem goes through the durable outbox with no deadline, so a short
 // titan.tf outage at the win delays the bonus instead of losing it.
@@ -16,12 +17,14 @@
 
 static ConsumePending s_Armed[MAXPLAYERS + 1]; // userid 0 = nothing armed
 static int s_iWaveWonTick = -1;                // the tick of the last mvm_wave_complete
+static int s_iJumpTick = -1;                   // the tick of the last jump to another wave
 
 void TourTicket_Init()
 {
 	HookEvent("mvm_mission_complete", TourTicket_OnMissionComplete, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_wave_complete", TourTicket_OnWaveWon, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_reset_stats", TourTicket_OnResetStats, EventHookMode_PostNoCopy);
+	AddCommandListener(TourTicket_OnJump, "tf_mvm_jump_to_wave");
 }
 
 static bool TourTicket_IsArmed(int client)
@@ -138,13 +141,22 @@ public void TourTicket_OnWaveWon(Event event, const char[] name, bool dontBroadc
 	s_iWaveWonTick = GetGameTickCount();
 }
 
+/** A jump to another wave, by a vote or staff: TF2 sends mvm_reset_stats for it in the same tick. */
+public Action TourTicket_OnJump(int client, const char[] command, int args)
+{
+	s_iJumpTick = GetGameTickCount();
+	return Plugin_Continue;
+}
+
 /**
- * mvm_reset_stats: the mission was reset (restarted or changed) before a win. Not in the tick of a won wave:
- * there Attack on Teufort jumps to the next wave of the same mission, for players on BLU.
+ * mvm_reset_stats: the mission was reset (restarted or changed) before a win. Not in the tick of a jump to
+ * another wave (#4647) or of a won wave: there Attack on Teufort jumps to the next wave of the same mission,
+ * for players on BLU.
  */
 public void TourTicket_OnResetStats(Event event, const char[] name, bool dontBroadcast)
 {
-	if (s_iWaveWonTick == GetGameTickCount())
+	int tick = GetGameTickCount();
+	if (s_iWaveWonTick == tick || s_iJumpTick == tick)
 	{
 		return;
 	}

@@ -1,0 +1,155 @@
+[
+  {
+    "body": "Home has Play and Quick connect, live servers with your ping and favourites first, and your downloads.\n\nIt grew since then. You can also see the daily raid, the community goal, the next Overcharge Storm, the next limited event and the latest updates.\n\n![Launcher Home with Play, the next storm and the community goal](pic:1)",
+    "date": "2026-12-16T07:17:19Z",
+    "id": "launcher-home",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Launcher Home with Play, the next storm and the community goal",
+        "sha256": "f5434287fdbef8f6e705a0d5ac7b003196bca86e57966e0faa3336f00658f109",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/launcher-home.png"
+      }
+    ],
+    "summary": "The launcher opens on Home: start TF2, join a live server and see what is on right now.",
+    "title": "A Home page that shows what to play",
+    "type": "new"
+  },
+  {
+    "body": "The Downloads page of [Titan Launcher](/launcher) puts what a server needs into TF2 for you.\n\n- Install, update and uninstall each pack, or use Install all and Update all. Cancel all stops every download.\n- Collections put a game mode's maps, models and sounds on one card. Install gets only the parts you are missing.\n- HUDs and mods install right in the launcher too, and every download lists its files.\n\n![The Freak Fortress collection in the launcher with one of two parts installed](pic:1)",
+    "date": "2026-12-16T07:17:19Z",
+    "id": "launcher-downloads",
+    "link": "/launcher",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "The Freak Fortress collection in the launcher with one of two parts installed",
+        "sha256": "8322287eeefbc4e8e753bdd303c65323b078d20d209baf518b6b1ae6dba3f6c0",
+        "url": "https://gist.githubusercontent.com/jiaweing/575930d0b441d34da4551e58f3085d0c/raw/1542-partly-dark.png"
+      }
+    ],
+    "summary": "Titan Launcher installs, updates and removes the maps and files for Titan servers, one pack at a time or a whole game mode.",
+    "title": "Get Titan maps and game mode packs from the launcher",
+    "type": "new"
+  },
+  {
+    "body": "On Windows, unzip the portable launcher anywhere and run it. It keeps everything in its own folder and updates itself there.\n\nOn Mac, the launcher finds TF2 that you installed with CrossOver, Whisky or another Wine app, and Play and Connect work with it.\n\nBoth are on the [download page](/launcher).\n\n![Titan Launcher on a Mac with TF2 found in Wine](pic:1)",
+    "date": "2026-12-19T19:43:14Z",
+    "id": "launcher-platforms",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Titan Launcher on a Mac with TF2 found in Wine",
+        "sha256": "e2420839156baeef78282bc2e5085789fb1b9548c3257a17d7e4233c4f407c00",
+        "url": "https://gist.githubusercontent.com/jiaweing/fc1c3c630e14adc07e0b60e82b34f247/raw/1-window.png"
+      }
+    ],
+    "summary": "A portable Windows version needs no install, and the Mac launcher finds TF2 inside CrossOver, Whisky and other Wine apps.",
+    "title": "Run the launcher from a USB stick, or on Mac with CrossOver",
+    "type": "new"
+  },
+  {
+    "body": "The launcher opens as usual and shows the servers, downloads and account it last knew, with a banner that says how old they are. You can still start TF2 and check or switch your packs.\n\nIt keeps trying in the background and comes back by itself. Error messages are now one plain sentence, with Retry where that helps.\n\n![The launcher Home page while offline, with a Retry button](pic:1)",
+    "date": "2026-12-22T19:11:14Z",
+    "id": "launcher-offline",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The launcher Home page while offline, with a Retry button",
+        "sha256": "02569b7d8ca09b632dfa00a75912acbd1e4d0ffc2f64c19c1e012e077f763333",
+        "url": "https://gist.githubusercontent.com/jiaweing/47547759f92916a267dd83de180c99e8/raw/offline-home-dark.png"
+      }
+    ],
+    "summary": "When you or titan.tf are offline, the launcher still opens, starts TF2 and lets you manage the packs you have.",
+    "title": "The launcher works without internet",
+    "type": "new"
+  },
+  {
+    "body": "Open Downloads, then Browse GameBanana. One click puts a mod into TF2.\n\nThe launcher asks first when a mod has several versions, clashes with a mod you have or replaces your HUD. The Installations page shows what you have, and lets you update, turn off or delete each mod.\n\n![TF2 mods from GameBanana in the launcher](pic:1)",
+    "date": "2026-12-23T17:47:41Z",
+    "id": "launcher-gamebanana",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "TF2 mods from GameBanana in the launcher",
+        "sha256": "7efb496fff92532cc10bacdbe90eda1bff9aae299e840d96cd32a083573e04d2",
+        "url": "https://gist.githubusercontent.com/jiaweing/00160db0c1aa500fb2bd56486d9aee44/raw/mods-list-dark.png"
+      }
+    ],
+    "summary": "Search GameBanana inside Titan Launcher and add, update, turn off or delete mods. No GameBanana account needed.",
+    "title": "Install any TF2 mod from GameBanana in one click",
+    "type": "new"
+  },
+  {
+    "body": "Press the arrow on the Play button and choose Idle mode. Pick a server and press Start. TF2 joins it, runs small and quiet, and lets your other programs go first. Press Stop when you are back.\n\nChoose Auto when you are signed in, and you are moved to the server that needs players the most. You count as AFK while you idle.\n\n![Idle mode in the launcher menu, with example servers to pick from](pic:1)",
+    "date": "2026-12-23T17:47:41Z",
+    "id": "launcher-idle",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Idle mode in the launcher menu, with example servers to pick from",
+        "sha256": "9b8a6c9b36e5cc79c6993a2b01b52d9324444f9a5fbeb8f2ac71c9d53dcf98cd",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/launcher-idle.png"
+      }
+    ],
+    "summary": "Keep TF2 on a Titan server while you are away, without sound and out of your way. Auto picks the server that needs players.",
+    "title": "Idle mode, with a choice to go where players are needed",
+    "type": "new"
+  },
+  {
+    "body": "Downloads has three new tools:\n\n- **Hit and kill sounds:** listen to sounds from GameBanana and use one. You can go back to TF2's own at any time.\n- **Game settings:** change common TF2 settings and undo them one by one.\n- **Key prices:** see what a key trades for in refined metal.\n\n![Hit and kill sounds to pick from in the launcher](pic:1)",
+    "date": "2026-12-23T22:57:23Z",
+    "id": "launcher-tf2-tools",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Hit and kill sounds to pick from in the launcher",
+        "sha256": "5d02e531dc6db245168610df40528968c7952e49c85bcd5a5062a2f613e80c12",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/launcher-tf2-tools.png"
+      }
+    ],
+    "summary": "Pick your own hit and kill sounds, change TF2 settings you can undo one by one, and check what a key trades for.",
+    "title": "Hit sounds, game settings and key prices in the launcher",
+    "type": "new"
+  },
+  {
+    "body": "The HUDs page shows the HUD TF2 uses now and the ones you keep for later. Switching never deletes a HUD, and the launcher checks that TF2 is closed first.\n\nOpen Builder to make your own. Move, size and colour each part, pick fonts, and see it on a preview for each class. The last step installs it in TF2.\n\n![The HUD builder with a preview of the game and colour settings](pic:1)",
+    "date": "2026-12-24T10:13:12Z",
+    "id": "launcher-huds",
+    "link": "/launcher",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The HUD builder with a preview of the game and colour settings",
+        "sha256": "faba3d20daf89f277ffbc58be41971ec0288449d87c4b069e51ab1def68e0aa5",
+        "url": "https://gist.githubusercontent.com/jiaweing/07d9e362229ff7cc032a9d11d0f3b966/raw/look-dark.png"
+      }
+    ],
+    "summary": "Switch between HUDs without losing one, or move, size and colour every part of your own HUD and put it in TF2.",
+    "title": "Manage your HUDs and build your own",
+    "type": "new"
+  },
+  {
+    "body": "Open the We Are Titan download in the launcher and press Send a screenshot. Staff look at each one first, and you can see what they said about yours.\n\nThe download saves every picture on the [We Are Titan](/we-are-titan) wall to your Pictures folder, and nothing goes into TF2. It updates when pictures are added or removed.\n\n![The We Are Titan download page with a Send a screenshot button](pic:1)",
+    "date": "2026-12-25T02:24:43Z",
+    "id": "launcher-we-are-titan",
+    "link": "/we-are-titan",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The We Are Titan download page with a Send a screenshot button",
+        "sha256": "d2e831ab829954efc0962778a2a48b5a861f0cff97f4051aca8d5a01e7222421",
+        "url": "https://gist.githubusercontent.com/jiaweing/7cb43db17b557fdb9fd1733ad59c7d0e/raw/572-dark.png"
+      }
+    ],
+    "summary": "Add your own picture to the We Are Titan wall, and save the whole wall to your computer with one download.",
+    "title": "Send your screenshots to We Are Titan",
+    "type": "new"
+  }
+]

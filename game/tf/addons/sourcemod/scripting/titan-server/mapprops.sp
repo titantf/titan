@@ -1,5 +1,5 @@
 // titan-server: props and pickups of a map whose model nobody ever shipped show a big ERROR sign (titantf/titan#3709,
-// titantf/titan#3887), and a sky that does not exist draws as nothing (titantf/titan#4200). A teleporter to a point that
+// titantf/titan#3887, titantf/titan#4696), and a sky that does not exist draws as nothing (titantf/titan#4200). A teleporter to a point that
 // the map does not have moves nobody (titantf/titan#4344).
 // They are changed before the map's entities exist. The lists are in mapprops-pure.sp.
 
@@ -9,7 +9,7 @@ void MapProps_OnMapInit(const char[] map)
 	{
 		return;
 	}
-	char id[16], model[PLATFORM_MAX_PATH], sky[64];
+	char id[16], model[PLATFORM_MAX_PATH], sky[64], scale[8];
 	bool newSky = MapProps_Sky(map, sky, sizeof(sky));
 	int changed = 0;
 	for (int i = EntityLump.Length() - 1; i >= 0; i--)
@@ -17,13 +17,28 @@ void MapProps_OnMapInit(const char[] map)
 		EntityLumpEntry entry = EntityLump.Get(i);
 		model[0] = '\0';
 		bool found = entry.GetNextKey("hammerid", id, sizeof(id)) != -1 && MapProps_Find(map, id, model, sizeof(model));
-		bool gone = found && model[0] == '\0';
-		if (found && !gone)
+		int key = entry.FindKey("model");
+		scale[0] = '\0';
+		if (!found && key != -1)
 		{
-			int key = entry.FindKey("model");
-			if (key != -1)
+			entry.Get(key, _, _, model, sizeof(model));
+			found = MapProps_Model(map, model, sizeof(model), scale, sizeof(scale));
+		}
+		bool gone = found && model[0] == '\0';
+		if (found && !gone && key != -1)
+		{
+			entry.Update(key, NULL_STRING, model);
+		}
+		if (scale[0] != '\0')
+		{
+			int size = entry.FindKey("modelscale");
+			if (size != -1)
 			{
-				entry.Update(key, NULL_STRING, model);
+				entry.Update(size, NULL_STRING, scale);
+			}
+			else
+			{
+				entry.Append("modelscale", scale);
 			}
 		}
 		int pickup = entry.FindKey("powerup_model");

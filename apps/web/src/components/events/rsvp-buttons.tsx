@@ -37,6 +37,10 @@ const ANSWERED: Record<
 	},
 };
 
+/** The reminder goes out before the start, so a live event has none (#4452). */
+const noteOf = (answer: RsvpResponse, live: boolean) =>
+	live && answer !== "no" ? "It is on now." : ANSWERED[answer].note;
+
 const ORDER: RsvpResponse[] = ["yes", "maybe", "no"];
 
 /**
@@ -47,10 +51,13 @@ const ORDER: RsvpResponse[] = ["yes", "maybe", "no"];
 export function RsvpButtons({
 	eventId,
 	initial,
+	live,
 	signedIn,
 }: {
 	eventId: string;
 	initial: RsvpResponse | null;
+	/** The event has started. */
+	live: boolean;
 	signedIn: boolean;
 }) {
 	const router = useRouter();
@@ -127,7 +134,9 @@ export function RsvpButtons({
 				</span>
 				<div className="min-w-0">
 					<p className="font-semibold leading-tight">{answer.title}</p>
-					<p className="text-muted-foreground text-xs">{answer.note}</p>
+					<p className="text-muted-foreground text-xs">
+						{noteOf(current, live)}
+					</p>
 				</div>
 			</div>
 			<div className="flex flex-wrap gap-2">

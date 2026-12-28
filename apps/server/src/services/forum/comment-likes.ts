@@ -9,12 +9,12 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { blockersAmong } from "../social/block-checks";
-import { assertThreadNotArchived } from "./archive";
+import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { commentNotFound, isDuplicateKey } from "./errors";
 import { type ObjectId, Types } from "./mongo";
 import { notifyForum, quote } from "./notify";
-import { idFilter, type Viewer } from "./shared";
+import { findThread, idFilter, type Viewer } from "./shared";
 
 type CommentDoc = ForumComment & { _id: ObjectId };
 
@@ -51,7 +51,8 @@ export async function isShown(comment: CommentDoc): Promise<boolean> {
 /**
  * Toggle a like (legacy 'liked' | 'disliked'), or set an explicit state when
  * `desired` is given (PUT — safe to retry). The author is notified at most
- * once per (liker, comment), so like/unlike toggling cannot spam.
+ * once per (liker, comment), so like/unlike toggling cannot spam. A comment
+ * nobody sees takes no likes (#4477).
  */
 export async function toggleCommentLike(
 	viewer: Viewer,
@@ -59,7 +60,10 @@ export async function toggleCommentLike(
 	desired?: boolean
 ): Promise<{ liked: boolean; likes: number }> {
 	const comment = await findComment(id);
-	await assertThreadNotArchived(comment.threadId);
+	if (!(await isShown(comment))) {
+		throw commentNotFound();
+	}
+	assertNotArchived(await findThread(String(comment.threadId)));
 	const userId = new Types.ObjectId(viewer.id);
 	const key = { commentId: comment._id, userId };
 	const liked = await withTransaction(async (session) => {

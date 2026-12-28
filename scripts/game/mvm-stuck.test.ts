@@ -27,6 +27,8 @@ const walls = read("titan-mvm/walls.sp");
 const charge = read("titan-mvm/charge.sp");
 const chargePure = read("titan-mvm/charge-pure.sp");
 const navfix = read("titan-mvm/navfix.sp");
+const doors = read("titan-mvm/navfix-doors.sp");
+const giants = read("titan-mvm/navfix-giants.sp");
 const guide = read("titan-mvm/guide.sp");
 
 const LEAVE = 0;
@@ -71,6 +73,8 @@ function body(source: string, head: string) {
 	expect(start).toBeGreaterThanOrEqual(0);
 	return source.slice(start, source.indexOf("\n}\n", start));
 }
+
+const BOMB_TAG = /NAVFIX_GIANT_BOMB_TAG "\w*bomb_carrier"/;
 
 describe("stuck MvM robots (#1543)", () => {
 	const { boss, decide, known, moves, near, rooted } = loadRules();
@@ -253,18 +257,52 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(navfix).toContain("ledge.IsConnected(under, 4)");
 	});
 
-	test("robot Spies do not hide in RED's spawn where the map misspells the door filter (#4211)", () => {
+	test("robot Spies do not hide in RED's spawn where the map misses the door filter (#4211, #4571)", () => {
 		expect(body(main, "public void OnMapInit(")).toContain(
 			"NavFix_OnMapInit(mapName);"
 		);
-		expect(navfix).toContain('NAVFIX_WRONG_FILTER "filter_red_team"');
-		expect(navfix).toContain('NAVFIX_RIGHT_FILTER "filter_redteam"');
-		const init = body(navfix, "void NavFix_OnMapInit(");
-		// A map that has the filter it asks for stays as it is.
-		expect(init).toContain("NavFix_HasName(NAVFIX_WRONG_FILTER)");
-		expect(init).toContain("!NavFix_HasName(NAVFIX_RIGHT_FILTER)");
+		expect(navfix).toContain('#include "titan-mvm/navfix-doors.sp"');
+		const init = body(doors, "void NavFix_OnMapInit(");
+		// Only triggers that open a door, and only when the filter they ask for is not there.
+		expect(init).toContain("NavFix_OpensDoor(entry)");
+		expect(init).toContain("!NavFix_HasName(name)");
 		expect(init).toContain(
-			"entry.Update(key, NULL_STRING, NAVFIX_RIGHT_FILTER);"
+			"entry.Update(key, NULL_STRING, NAVFIX_RED_FILTER);"
+		);
+		expect(init).toContain('"classname", "filter_activator_tfteam"');
+		expect(init).toContain('"targetname", NAVFIX_RED_FILTER');
+		expect(init).toContain('"TeamNum", "2"');
+	});
+
+	test("Uproar's robots are not sent into the crate (#4580)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_uproar")');
+		expect(navfix).toContain(
+			"foreach (w in [[crate, behind], [behind, crate]])"
+		);
+		// Only where the open way beside the crate is there to take instead.
+		for (const way of [
+			"crate.IsConnected(open, 4)",
+			"open.IsConnected(crate, 4)",
+			"open.IsConnected(behind, 4)",
+			"behind.IsConnected(open, 4)",
+		]) {
+			expect(navfix).toContain(way);
+		}
+	});
+
+	test("Citytower's giants keep out of the low tunnel, with the bomb too (#4581)", () => {
+		expect(navfix).toContain('#include "titan-mvm/navfix-giants.sp"');
+		expect(body(navfix, "void NavFix_OnMapStart(")).toContain(
+			"NavFix_GiantsOnMapStart();"
+		);
+		expect(body(doors, "void NavFix_OnMapInit(")).toContain(
+			"NavFix_GiantsOnMapInit(map);"
+		);
+		// TF2 shows a robot with the bomb only tags with this word in them.
+		expect(giants).toMatch(BOMB_TAG);
+		expect(giants).toContain("#define NAVFIX_GIANT_OVER 1.5 ");
+		expect(body(giants, "public Action Timer_NavFixGiants(")).toContain(
+			'"m_flModelScale") <= NAVFIX_GIANT_OVER'
 		);
 	});
 

@@ -138,6 +138,9 @@ describe("switches off", () => {
 		expect(paths).toContain("/leaderboards/career");
 		expect(paths).toContain("/drops");
 		expect(paths).toContain("/missions");
+		// Public, under a menu entry that needs a sign-in (#4524).
+		expect(paths).toContain("/blueprints");
+		expect(paths).not.toContain("/inventory");
 		expect(paths.filter((path) => SWITCHED.test(path))).toEqual([]);
 	});
 

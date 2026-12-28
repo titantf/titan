@@ -117,3 +117,20 @@ export async function isNetworkGagged(
 	).lean();
 	return row !== null;
 }
+
+/** The players of `steamIds` who are gagged or muted now. */
+export async function networkGaggedAmong(
+	steamIds: readonly string[],
+	now = new Date()
+): Promise<Set<string>> {
+	const owners = new Map(
+		steamIds.flatMap((steamId) =>
+			MARKS.map((mark) => [markKey(mark, steamId), steamId] as const)
+		)
+	);
+	const rows = await RateLimitModel.find(
+		{ key: { $in: [...owners.keys()] }, resetAt: { $gt: now } },
+		{ key: 1 }
+	).lean<{ key: string }[]>();
+	return new Set(rows.flatMap((row) => owners.get(row.key) ?? []));
+}

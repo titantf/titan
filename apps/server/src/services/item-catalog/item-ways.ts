@@ -286,7 +286,7 @@ const RANDOM_WEAPON_KEY = "random:";
 const KEPT_FROM = /kept from (.+?) in Mann vs\. Machine/i;
 
 /** Items given with something a player earned, by the key they carry. */
-function earnedWays(doc: CatalogDoc): CatalogWay[] {
+function earnedWays(doc: CatalogDoc, page: string | null): CatalogWay[] {
 	const ways: CatalogWay[] = [];
 	if (doc.titleKey) {
 		ways.push(
@@ -304,19 +304,21 @@ function earnedWays(doc: CatalogDoc): CatalogWay[] {
 		);
 	}
 	if (doc.weaponKey?.startsWith(RANDOM_WEAPON_KEY)) {
+		// Its page has the chances (#4586).
+		const detail = page ? "Chances in the Weapondex" : RANDOM;
 		ways.push(
 			makeWay("drop", "Found while playing", {
-				detail: RANDOM,
-				href: "/drops",
+				detail,
+				href: page ?? "/drops",
 			}),
-			makeWay("chest", "Unboxed from any plain chest", { detail: RANDOM })
+			makeWay("chest", "Unboxed from any plain chest", { detail, href: page })
 		);
 	} else if (doc.weaponKey) {
 		const from = KEPT_FROM.exec(doc.description ?? "")?.[1];
 		ways.push(
 			makeWay("drop", "Kept from Mann vs. Machine", {
 				detail: from ? `From ${from}` : "",
-				href: "/drops",
+				href: page ?? "/drops",
 			})
 		);
 	}
@@ -455,10 +457,17 @@ const retiredWay = (way: CatalogWay): CatalogWay => ({
 	state: "past",
 });
 
-/** Every way the definition itself tells. A retired item is given by none. */
-export function itemWays(doc: CatalogDoc, now: Date): ItemWays {
+/**
+ * Every way the definition itself tells. A retired item is given by none.
+ * `weaponPage`: the page of a weapon in the Weapondex (./weapon-pages).
+ */
+export function itemWays(
+	doc: CatalogDoc,
+	now: Date,
+	weaponPage: string | null = null
+): ItemWays {
 	const look = lookWays(doc, now);
-	const byKey = [...fixedWays(doc), ...earnedWays(doc)];
+	const byKey = [...fixedWays(doc), ...earnedWays(doc, weaponPage)];
 	return {
 		// Its first sale is still to come (#312).
 		planned: look.planned || saleStateOf(doc, now.getTime()) === "soon",

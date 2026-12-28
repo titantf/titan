@@ -95,7 +95,7 @@ export function OrderFilterBar({
 				<SearchField
 					label="Search orders"
 					onChange={setText}
-					placeholder="Player name, SteamID or profile link"
+					placeholder="Name, SteamID or link"
 					value={text}
 				/>
 			) : null}

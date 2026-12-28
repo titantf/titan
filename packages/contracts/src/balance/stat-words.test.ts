@@ -1,12 +1,7 @@
 import { expect, test } from "bun:test";
-import { balanceBase } from "@hype/contracts/balance/base";
-import {
-	BALANCE_LIST_IDS,
-	BAN,
-	isTextList,
-	LINE_TEXT,
-} from "@hype/contracts/balance/lists";
 
+import { balanceBase } from "./base";
+import { BALANCE_LIST_IDS, BAN, isTextList, LINE_TEXT } from "./lists";
 import { changeLine, statLine, statLines, statWords } from "./stat-words";
 
 /** "−100%", "+299900%", or four digits in a row. */
@@ -117,6 +112,17 @@ test("a change says the old and the new value", () => {
 	const line = changeLine({ after: "2", before: "1.5", name: "damage bonus" });
 	expect(line).toContain("50%");
 	expect(line).toContain("100%");
+});
+
+test("a change that makes shots slower does not say they fly faster", () => {
+	const line = changeLine({
+		after: "2",
+		before: "200",
+		name: "Projectile speed increased",
+	});
+	expect(line).toBe(
+		"Projectile speed: 200× projectile speed to 2× projectile speed"
+	);
 });
 
 test("old and new count the same way once one of them is many times", () => {

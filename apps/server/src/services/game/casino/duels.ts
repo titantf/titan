@@ -38,6 +38,7 @@ import {
 	requireMaySendCredits,
 	requireMayTrade,
 	requireOpenStakes,
+	requireP2pLossRoom,
 	takeStake,
 	unix,
 } from "./common";
@@ -109,6 +110,7 @@ export async function applyDuelCreate(
 	const duelId = newObjectId();
 	const s = eventSettlement(ctx, { duelId: String(duelId), game: p.game });
 	await requireCoins(ctx, me, stakeCoins);
+	await requireP2pLossRoom(ctx, [me], stakeCents, stakeCoins);
 	const balances = await takeStake(s, me, stakeCents, stakeCoins);
 	const expiresAt = new Date(
 		ctx.occurredAt.getTime() + DUEL_EXPIRE_SECONDS * 1000
@@ -252,13 +254,14 @@ export async function applyDuelAccept(
 	const challengerChoice = duel.challengerChoice as DuelChoice;
 	const s = eventSettlement(ctx, { duelId: p.duelId, game: duel.game });
 	await requireCoins(ctx, me, stakeCoins);
-	await takeStake(s, me, stakeCents, stakeCoins);
-
-	const { flip, outcome } = settle(duel.game, duel, challengerChoice, p.choice);
 	const challenger: Player = {
 		steamId: duel.challengerSteamId,
 		userId: duel.challengerUserId,
 	};
+	await requireP2pLossRoom(ctx, [challenger, me], stakeCents, stakeCoins);
+	await takeStake(s, me, stakeCents, stakeCoins);
+
+	const { flip, outcome } = settle(duel.game, duel, challengerChoice, p.choice);
 	const draw = outcome === "draw";
 	const winner = outcome === "challenger" ? challenger : me;
 	const loser = outcome === "challenger" ? me : challenger;

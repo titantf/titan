@@ -1,0 +1,231 @@
+[
+  {
+    "body": "Reach level 150 and you can [rebirth](/rebirth): your level starts over and you earn career XP faster from then on. Your lifetime XP is never lost.\n\n- The first rebirth gives 1.5x career XP. Later ones need level 225, 300, 375 and then 450, and go up to 3x.\n- You keep your rebirth badges, and more rebirths unlock perks.\n- Use the page or type `!rebirth` in game.\n\n![Rebirth page with the levels, badges and perks](pic:1)",
+    "date": "2026-12-17T12:00:00Z",
+    "id": "rebirth",
+    "link": "/rebirth",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Rebirth page with the levels, badges and perks",
+        "sha256": "afd4ea623a734288de6db995ed767cde0492e2b46dac2b3fccca72d449b9e605",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/rebirth.png"
+      }
+    ],
+    "summary": "At level 150 you can rebirth for 1.5x career XP, a badge to keep and more perks each time, up to 3x XP.",
+    "title": "Rebirth: start your level again for more XP",
+    "type": "new"
+  },
+  {
+    "body": "The [season leaderboard](/leaderboards/seasons) is no longer only about XP. Pick a stat and the top three and the table follow it.\n\n- Look at the whole world or just your country.\n- Leaderboards now open on the season. The all-time board is called [Career](/leaderboards/career).\n- In game, `!around` shows the players ranked next to you.\n\n![The season leaderboard with its list of stats to rank by and a podium of the top three](pic:1)",
+    "date": "2026-12-20T19:57:00Z",
+    "id": "leaderboards",
+    "link": "/leaderboards/seasons",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The season leaderboard with its list of stats to rank by and a podium of the top three",
+        "sha256": "dbb5b7ad58ba9407bcff8fe72aba817885414326182b00d986884729c149c729",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/leaderboards-blurred.png"
+      }
+    ],
+    "summary": "See who leads in kills, robots destroyed, healing, captures, time played and more, worldwide or in your country.",
+    "title": "Season leaderboards you can sort by any stat",
+    "type": "new"
+  },
+  {
+    "body": "- [Inventory, Medals](/inventory/medals) shows every badge and medal in 3D. Filter by earned or not earned.\n- Open a badge on a profile to see the career, season and rebirth ladders, where you are and what comes next.\n\n![The Medals page with career badges and a tick on each earned one](pic:1)\n\n![The badge window with career tiers, your current grade and the levels to the next one](pic:2)",
+    "date": "2026-12-21T05:11:00Z",
+    "id": "badges-3d",
+    "link": "/inventory/medals",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Medals page with career badges and a tick on each earned one",
+        "sha256": "a34b1a5b97803cd3b20636fea4b352be787724cf95bb8e7af44065f06a384c28",
+        "url": "https://gist.githubusercontent.com/jiaweing/3e07417e49e6a99747bf18fb3ce005bd/raw/450-medals-desktop-dark.png"
+      },
+      {
+        "alt": "The badge window with career tiers, your current grade and the levels to the next one",
+        "sha256": "a6e8754207bf1dfda0bea1ead2a248c02bcc14af0d9ca8ca2270fc609589388e",
+        "url": "https://gist.githubusercontent.com/jiaweing/3e07417e49e6a99747bf18fb3ce005bd/raw/773-career-desktop-dark.png"
+      }
+    ],
+    "summary": "Browse all badges and medals in your inventory, see which you have earned and how far the next one is.",
+    "title": "See every badge and medal in 3D",
+    "type": "new"
+  },
+  {
+    "body": "- The [Advent calendar](/advent) is a fireplace room with 25 wrapped presents. Open one and the reward rises out of the box in 3D.\n- Missed a day? You can still open that door, one at a time, after an hour of play.\n\n![Advent calendar room with a fireplace, a tree and wrapped presents](pic:1)",
+    "date": "2026-12-21T05:41:00Z",
+    "id": "advent-secret-santa",
+    "link": "/advent",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Advent calendar room with a fireplace, a tree and wrapped presents",
+        "sha256": "acf4d3deab5c4558c9c982809eb595d599db539248b814e8cbc9167f560ec705",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/advent-secret-santa.png"
+      }
+    ],
+    "summary": "Unwrap a present for each day until 25 December, and catch up on the ones you missed.",
+    "title": "The Advent calendar is now a room full of presents",
+    "type": "new"
+  },
+  {
+    "body": "The [Campaign tab](/contracts/campaign) has new packs to work through.\n\n- **Machine Attacks:** 61 challenges across every episode.\n- **30 Waves:** 32 challenges.\n- **Hellburg:** 8 goals. Finish them for the title Hellwalker, 500 gems and 10,000 XP.\n- **Defeat the Legends** and **Special Robots** for the hunters.\n\n![The Campaign page with the list of challenge packs, among them Legends and Machine Attacks, next to an open pack](pic:1)",
+    "date": "2026-12-21T17:54:00Z",
+    "id": "challenge-packs",
+    "link": "/contracts/campaign",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Campaign page with the list of challenge packs, among them Legends and Machine Attacks, next to an open pack",
+        "sha256": "ab62e62ee1bf46b90546835154b2b8ffc3f546c57cfa3264c24a858aaefec87b",
+        "url": "https://gist.githubusercontent.com/jiaweing/5cb27c1fcb3e827a19d235bbf177515c/raw/1751-pack-1440.png"
+      }
+    ],
+    "summary": "Work through challenge packs for Machine Attacks, 30 Waves, Hellburg and more, each step with its own reward.",
+    "title": "New challenge packs for MvM, Legends and special robots",
+    "type": "new"
+  },
+  {
+    "body": "[Mission Maker](/studio/missions) lets you build MvM missions without editing text files.\n\n- Start blank, or with your own copy of any of the 30 Valve missions. Add waves, squads, ready-made robots and support missions.\n- Change a robot's health, size, skill, weapons and cosmetics, and see it in 3D.\n- Undo and redo, check your mission for problems and download the file.\n- Send it in for review. Approved missions can be played on Titan servers with your name on them.\n\n![Mission Maker with a wave timeline, robots alive, credits, templates and support missions](pic:1)\n\n![Settings for a giant Heavy robot with health, size, skill and a 3D preview](pic:2)\n\n![Choosing a blank mission or a copy of a Valve mission to start from](pic:3)",
+    "date": "2026-12-23T06:48:00Z",
+    "id": "mission-maker",
+    "link": "/studio/missions",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Mission Maker with a wave timeline, robots alive, credits, templates and support missions",
+        "sha256": "a53e659fd8eb5cdc2282cb349068d321c98a88ec26a8f82f9b86d80aa45820a1",
+        "url": "https://gist.githubusercontent.com/jiaweing/ddfa7ae2ce5a60aacdcda94c9b86d119/raw/after-1440-dark.png"
+      },
+      {
+        "alt": "Settings for a giant Heavy robot with health, size, skill and a 3D preview",
+        "sha256": "0f19dc317fcdd5dee471e02b8248ad3f49972a1d02e168f8539d491536b102a0",
+        "url": "https://gist.githubusercontent.com/jiaweing/f7ab26ff3e16e154f3081acc7376f932/raw/1440-dark-giant.png"
+      },
+      {
+        "alt": "Choosing a blank mission or a copy of a Valve mission to start from",
+        "sha256": "1b5c77f2d1a4a6ec71c1a6c947a48fe0e8579e8bdab943cf13064cb90242c3d1",
+        "url": "https://gist.githubusercontent.com/jiaweing/b9f00182105594870402876402385c57/raw/7bbc253f6a28b4ce9135fa8be7a32fecfb1cd0ee/i1436-picker-1440-dark-picker.png"
+      }
+    ],
+    "summary": "Build an MvM mission in your browser, start from a Valve mission, preview robots in 3D and send it in to be played.",
+    "title": "Mission Maker: build your own MvM missions",
+    "type": "new"
+  },
+  {
+    "body": "Servers start a Team Contract on their own while a match is on, on MvM and on normal servers. You see it on your screen when it begins.\n\n- Escort the Civilian, protect the Engineers, race your cart, defend a spot, take out a target and much more.\n- Rewards go from 500 XP for an Easy one to 3,500 XP and a random item for an Epic one, before boosts.\n- If your team fails, you only miss the reward.\n\nSee [what can start and what is running now](/contracts/team).\n\n![Team Contracts page with easy, normal, hard and epic contracts](pic:1)",
+    "date": "2026-12-23T13:46:00Z",
+    "id": "team-contracts",
+    "link": "/contracts/team",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Team Contracts page with easy, normal, hard and epic contracts",
+        "sha256": "d86228805a364ab0b475392f9d68a693ce63fa8de3c025dd1a041bcdc9efa452",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/team-contracts.png"
+      }
+    ],
+    "summary": "Escort, defend, race, hunt or answer a quiz with your team. Everyone who helped the winning team gets paid.",
+    "title": "Team Contracts start in the middle of your match",
+    "type": "new"
+  },
+  {
+    "body": "The Smissmas season runs from 1 December 2026 to 28 February 2027. It is on the [Events page](/events).\n\n- Finish all five steps of the [Smissmas 2026 challenges](/contracts/campaign) to get the Santa Hat 2026 and 1 year of Titan+.\n- From 24 to 31 December (09:00 UTC) every server has a winter twilight, and non-MvM servers get heavy snow.\n- The site plays Christmas music, with a switch to turn it off.\n\n![The Events page with Smissmas 2026, its dates and its rewards](pic:1)\n\n![The Smissmas 2026 challenge pack with five steps and the Santa Hat 2026 as a reward](pic:2)",
+    "date": "2026-12-23T18:57:00Z",
+    "id": "smissmas",
+    "link": "/events",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Events page with Smissmas 2026, its dates and its rewards",
+        "sha256": "34cc5e1a5b6f3eccc5852e1558d5cec92b5ef273245812a9913072c35487b337",
+        "url": "https://gist.githubusercontent.com/jiaweing/5a9a1649fb01117f8883156510955614/raw/events-1440-dark.png"
+      },
+      {
+        "alt": "The Smissmas 2026 challenge pack with five steps and the Santa Hat 2026 as a reward",
+        "sha256": "ab62e62ee1bf46b90546835154b2b8ffc3f546c57cfa3264c24a858aaefec87b",
+        "url": "https://gist.githubusercontent.com/jiaweing/5cb27c1fcb3e827a19d235bbf177515c/raw/1751-pack-1440.png"
+      }
+    ],
+    "summary": "Finish all five Smissmas goals for the Santa Hat 2026 and 1 year of Titan+, with snow and music along the way.",
+    "title": "Smissmas 2026: win a Santa Hat and a year of Titan+",
+    "type": "new"
+  },
+  {
+    "body": "Everything that pays you for playing is on the [Contracts page](/contracts), with one set of names: Daily, Campaign, Community, Team and Market.\n\n- Hold up to 3 contracts at once, or 5 with Titan+. They sit in **Your contracts** at the top of the page. Daily contracts keep their own places.\n- The [Community goal](/contracts/community) has its own page, with the reward for each place and the results of past weeks.\n- When the weekly goal is reached, **Overtime** starts. It has five more stages with Uncommon to Legendary chests. One point in Overtime is enough to get every stage that is reached.\n- Press **Challenge now** to start a contract or mission on an empty server.\n\n![The weekly Community goal reached at 100%, with the Overtime bar below it](pic:1)",
+    "date": "2026-12-24T10:56:00Z",
+    "id": "contracts",
+    "link": "/contracts",
+    "major": true,
+    "pictures": [
+      {
+        "alt": "The weekly Community goal reached at 100%, with the Overtime bar below it",
+        "sha256": "31b5d656d572efb1ed3ad4c836a08e6513db8f3630672b00db44974e0b9ee785",
+        "url": "https://gist.githubusercontent.com/jiaweing/f655d2b4cb3160205975e6833cc1508d/raw/overtime-desktop-dark.png"
+      }
+    ],
+    "summary": "Hold 3 contracts at once (5 with Titan+), follow them at the top of the page and join the weekly Community goal.",
+    "title": "Contracts: one page, and three of your own at once",
+    "type": "new"
+  },
+  {
+    "body": "Every MvM mission has [records](/leaderboards/missions) for the whole run and for each wave. Only won waves count toward your time.\n\n- Each win gets 1 to 5 stars for speed and a grade for the credits you picked up, with bonus XP.\n- A new personal record, passing other players and first-time star ratings pay extra.\n- A world record pays double XP, a good item drop and the title Record Holder. The weekly top 10 is rewarded too.\n- Type `!records` in game to see them without leaving your match.\n\n![Fastest teams and best time per wave for one MvM mission](pic:1)\n\n![A finished run with its stars and the rewards of each player](pic:2)",
+    "date": "2026-12-24T22:18:00Z",
+    "id": "mvm-records-rewards",
+    "link": "/leaderboards/missions",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Fastest teams and best time per wave for one MvM mission",
+        "sha256": "5cf94440b5a866e39a66b023dd02fc4daa71663fe383c91eb733345aa3033dc0",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c17a52c2489f2d83ac9498a1befaa17/raw/1443-desktop-dark.png"
+      },
+      {
+        "alt": "A finished run with its stars and the rewards of each player",
+        "sha256": "730f7f751ca3a35ba8e87a0c14ea2355bf444289ee44ad25fb7dd62536b7386a",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/mvm-records-rewards-blurred.png"
+      }
+    ],
+    "summary": "Your won waves are timed and rated from 1 to 5 stars. Beat your best, pass other players or take the world record.",
+    "title": "MvM runs now have records, stars and rewards",
+    "type": "new"
+  },
+  {
+    "body": "A [win run](/win-run) counts your wins until you lose 3 times, reach 10 wins or end it yourself.\n\n- Rounds and MvM missions count.\n- There are 10 reward steps. Ten wins pay 5,000 XP, 125 gems and a Rare Chest.\n- You get 3 runs a week. Type `!winrun` in game to see your wins and losses left.\n\n![Table of the reward for each win in a win run](pic:1)",
+    "date": "2026-12-25T06:30:00Z",
+    "id": "win-runs",
+    "link": "/win-run",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "Table of the reward for each win in a win run",
+        "sha256": "6eea28a4ff56976cc0e86adb5c7ac2069b2bd96c2b076cee97e5b516a276b32a",
+        "url": "https://gist.githubusercontent.com/jiaweing/2c8dbc7e79ce5fd923634d9c865c6e9f/raw/win-runs.png"
+      }
+    ],
+    "summary": "Start a run, win rounds or MvM missions and collect a bigger reward with every step, up to 10 wins.",
+    "title": "Win runs: how far can you get before 3 losses?",
+    "type": "new"
+  },
+  {
+    "body": "Nine class cards are hidden one at a time on Titan servers. Walk into a card to pick it up. Clues on [The Hunt page](/hunt) get sharper the longer it stays hidden.\n\n- You can trade or sell cards, so you do not have to find them all yourself.\n- Be the first to hold all nine and claim the win: an Iconic item, 2,000 gems and the title Hunt Winner.\n- A hunt lasts up to 28 days. If nobody gets all nine, the most cards wins. The next one starts 7 days later.\n\n![The Hunt page with nine class cards, the current clue and the prize](pic:1)",
+    "date": "2026-12-25T11:39:00Z",
+    "id": "the-hunt",
+    "link": "/hunt",
+    "major": false,
+    "pictures": [
+      {
+        "alt": "The Hunt page with nine class cards, the current clue and the prize",
+        "sha256": "d6a550add03b9209bab32bdf898e24529b8c548d076e4a15abd0b4aff9a73c1a",
+        "url": "https://gist.githubusercontent.com/jiaweing/fd6ff27cfc95343c7964612a2e32a488/raw/hunt-desktop-2027.png"
+      }
+    ],
+    "summary": "Follow clues, pick up the nine class cards and claim an Iconic item, 2,000 gems and a title. A new hunt follows.",
+    "title": "The Hunt: find nine hidden cards on our servers",
+    "type": "new"
+  }
+]

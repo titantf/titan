@@ -9,6 +9,7 @@ import Link from "next/link";
 import {
 	CHECKOUT_TEXT,
 	type CheckoutView,
+	checkoutDescription,
 } from "@/components/commerce/checkout-text";
 import { PageHeader } from "@/components/site/page-header";
 import { ApiError, api } from "@/lib/api-client";
@@ -65,7 +66,7 @@ export function CheckoutResult({
 		},
 	});
 	const view = viewOf(checkoutId, data, error);
-	const { description, title } = CHECKOUT_TEXT[view];
+	const { title } = CHECKOUT_TEXT[view];
 	const received = view === "delivered" || view === "paid";
 	const announced = view === "unknown" ? null : title;
 
@@ -97,7 +98,7 @@ export function CheckoutResult({
 					</>
 				}
 				badge={view === "waiting" ? <Spinner aria-hidden="true" /> : undefined}
-				description={description}
+				description={checkoutDescription(view, data?.friend)}
 				title={
 					received ? (
 						<SuccessMoment checkoutId={checkoutId}>{title}</SuccessMoment>

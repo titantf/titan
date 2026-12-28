@@ -34,6 +34,7 @@ import { toast } from "@/lib/toast";
 
 import { BillingCardPayments } from "./billing-card-payments";
 import { BillingSection, billingDate } from "./billing-section";
+import { giftCardStatus } from "./checkout-text";
 import { SAMPLE_BILLING } from "./commerce-sample";
 import { billingAction, formatUsd, subscriptionText } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
@@ -208,25 +209,28 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 										</TableRow>
 									</TableHeader>
 									<TableBody>
-										{billing.giftcards.map((g) => (
-											<TableRow key={g.id}>
-												<TableCell>
-													<CopyCode code={g.code} />
-												</TableCell>
-												<TableCell>
-													<CurrencyAmount
-														amount={g.creditsCents}
-														currency="credits"
-													/>
-												</TableCell>
-												<TableCell>{billingDate(g.createdAt)}</TableCell>
-												<TableCell className="text-right">
-													<Badge variant={g.redeemed ? "outline" : "default"}>
-														{g.redeemed ? "Redeemed" : "Unused"}
-													</Badge>
-												</TableCell>
-											</TableRow>
-										))}
+										{billing.giftcards.map((g) => {
+											const status = giftCardStatus(g);
+											return (
+												<TableRow key={g.id}>
+													<TableCell>
+														<CopyCode code={g.code} />
+													</TableCell>
+													<TableCell>
+														<CurrencyAmount
+															amount={g.creditsCents}
+															currency="credits"
+														/>
+													</TableCell>
+													<TableCell>{billingDate(g.createdAt)}</TableCell>
+													<TableCell className="text-right">
+														<Badge variant={status.variant}>
+															{status.label}
+														</Badge>
+													</TableCell>
+												</TableRow>
+											);
+										})}
 									</TableBody>
 								</Table>
 							</BillingSection>

@@ -23,7 +23,11 @@ import {
 	settleFriends,
 	userBySteamId,
 } from "./follows";
-import { noticeFriendAccept, noticeFriendRequest } from "./friend-notices";
+import {
+	clearFriendRequestBell,
+	noticeFriendAccept,
+	noticeFriendRequest,
+} from "./friend-notices";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -248,6 +252,7 @@ export async function declineFriend(
 			declineKey(target.userId, viewerId),
 			FRIEND_DECLINE_DAYS * DAY_MS
 		);
+		await quietly(clearFriendRequestBell(target.userId, viewerId));
 	}
 	return await statusWith(viewerId, target);
 }

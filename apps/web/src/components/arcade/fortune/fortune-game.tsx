@@ -29,6 +29,7 @@ import {
 } from "@hype/contracts/fortune-catalog";
 import { useState } from "react";
 
+import type { FarmQueryState } from "@/components/arcade/farm/farm-refetch";
 import { PAGE_TOP_DESKTOP } from "@/components/site/page-header";
 import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { fortuneSymbolSrc } from "./fortune-art";
@@ -43,6 +44,7 @@ import { FortuneMachine, type FortuneMachineResult } from "./fortune-machine";
 import { FortuneAttack, FortuneMapDone } from "./fortune-moments";
 import { FortuneHomePin } from "./fortune-pin";
 import { FortuneRaid } from "./fortune-raid";
+import { secondsUntil } from "./fortune-refetch";
 import {
 	FortuneBoardSheet,
 	FortuneHitsSheet,
@@ -141,10 +143,6 @@ const lockedLine = (
 	return mapDone ? `${mapDone.mapName} is finished.` : null;
 };
 
-/** Seconds from the server's clock to an ISO time. */
-const secondsUntil = (iso: string, serverTime: string) =>
-	Math.max(0, Math.round((Date.parse(iso) - Date.parse(serverTime)) / 1000));
-
 /**
  * The spin countdowns and the one to the next UTC day, ticking from the last
  * answer. While a spin plays, the spin clocks hold still and ask for nothing.
@@ -153,7 +151,7 @@ function useFortuneClocks(
 	view: FortuneState | undefined,
 	held: boolean,
 	elapsed: number,
-	fetching: boolean
+	query: FarmQueryState
 ) {
 	const spinElapsed = held ? 0 : elapsed;
 	const nextSpin = view
@@ -162,8 +160,8 @@ function useFortuneClocks(
 	const dayLeft = view
 		? countdown(secondsUntil(view.checkIn.nextAt, view.serverTime), elapsed)
 		: null;
-	useRefetchAtZero(held ? null : nextSpin, fetching);
-	useRefetchAtZero(dayLeft, fetching);
+	useRefetchAtZero(held ? null : nextSpin, query);
+	useRefetchAtZero(dayLeft, query);
 	return {
 		dayLeft,
 		fullIn: view ? countdown(view.spins.fullInSeconds, spinElapsed) : 0,
@@ -223,16 +221,16 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 		secondsLeft: momentLeft,
 	} = useFortuneMoment({
 		actions,
-		fetching: query.isFetching,
 		held: held !== null,
 		live: game?.pending ?? null,
+		query,
 		reduced,
 	});
 	const { dayLeft, fullIn, nextSpin } = useFortuneClocks(
 		view,
 		held !== null,
 		elapsed,
-		query.isFetching
+		query
 	);
 
 	const raidTarget = useFortunePlayer(

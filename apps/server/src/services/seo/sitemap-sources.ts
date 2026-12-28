@@ -31,6 +31,7 @@ import { mapKey } from "../maps/keys";
 import { allTimePlay } from "../maps/list";
 import { loadLibrary } from "../maps/list-sources";
 import { marketBlockReason, type TradableDef } from "../market/tradable";
+import { listedCampaigns } from "../progression/battlepass";
 import { LISTED_SERVERS } from "../servers/servers-live";
 import { missionId, RANKED, type SavedAs } from "../stats/mission-records";
 import { newestDate } from "./sitemap-dates";
@@ -144,13 +145,14 @@ async function servers(): Promise<SourceRow[]> {
 	}));
 }
 
-/** Enabled battle passes by slug; one changes again when it starts. */
+/** Listed battle passes by slug; one changes again when it starts. */
 async function battlepasses(): Promise<SourceRow[]> {
 	const now = new Date();
-	const rows = await CampaignModel.find(
-		{ enabled: true },
-		{ ...TIMESTAMPS, slug: 1, startsAt: 1 }
-	)
+	const rows = await CampaignModel.find(listedCampaigns(now), {
+		...TIMESTAMPS,
+		slug: 1,
+		startsAt: 1,
+	})
 		.sort({ _id: 1 })
 		.lean<(Dated & { slug?: string | null; startsAt?: Date | null })[]>();
 	return rows.flatMap((r) =>

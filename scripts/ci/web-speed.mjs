@@ -1,8 +1,10 @@
 // Speed numbers of live titan.tf pages (the Web speed workflow,
 // .github/workflows/web-speed.yml), signed out, on two slow devices: a phone
 // (6x slower processor, slow 4G) and a weak PC (4x slower processor, 10
-// Mbit/s). No graphics card in either: the browser draws in software. Runs in
-// the Playwright image, no repo install.
+// Mbit/s). No graphics card in either: the browser draws in software. The slow
+// line is a proxy (web-speed-line.mjs): numbers from before 28 Dec 2026 came
+// from Chrome's own and do not compare. Runs in the Playwright image, no repo
+// install.
 //
 // `SPEED_PAGES`: paths on titan.tf or full ma.titan.tf addresses, split by
 // spaces. `SPEED_MODES`: the low performance modes to load them in (#1646):
@@ -22,6 +24,7 @@ import { cpus } from "node:os";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
+import { slowLine } from "./web-speed-line.mjs";
 import { watchLoad, watchStyles } from "./web-speed-why.mjs";
 
 const WORDS = /[\s,]+/;
@@ -93,9 +96,12 @@ const DEVICES = [
 const PRESSES = 3;
 /** How long the page is watched after its load: once still, once scrolled. */
 const WATCH_MS = 5000;
+const NO_PAINT = { at: 0, what: "" };
 
 /**
- * In the page, before its own code: the largest paint, the long tasks, the
+ * In the page, before its own code: every paint that was the largest so far
+ * (`spoken`: inside a live region, such as a merchant's remark seconds after
+ * the page is there, which is not the page's own load), the long tasks, the
  * layout shift (CLS: the worst burst of shifts, at most 5 s long with less
  * than 1 s between two) and the slowest answer to a key press. Shifts from the
  * first key on (`pressAt`) count apart: Tab opens the rail and the page gives
@@ -105,7 +111,7 @@ const WATCH_MS = 5000;
 function recordPaints() {
 	const seen = {
 		blocked: 0,
-		lcp: 0,
+		paints: [],
 		press: 0,
 		pressAt: Number.MAX_VALUE,
 		pressShift: 0,
@@ -115,7 +121,17 @@ function recordPaints() {
 	window.__speed = seen;
 	new PerformanceObserver((list) => {
 		for (const entry of list.getEntries()) {
-			seen.lcp = entry.startTime;
+			const { localName, textContent } = entry.element ?? {};
+			// Not className: an SVG element has an object there.
+			const [name] = (entry.element?.getAttribute("class") ?? "").split(" ");
+			const file = entry.url.split("?")[0].split("/").at(-1);
+			seen.paints.push({
+				at: entry.startTime,
+				size: entry.size,
+				spoken: Boolean(entry.element?.closest("[role=status], [aria-live]")),
+				text: file ? "" : (textContent ?? "").trim().slice(0, 40),
+				what: [localName, name, file].filter(Boolean).join(" "),
+			});
 		}
 	}).observe({ buffered: true, type: "largest-contentful-paint" });
 	new PerformanceObserver((list) => {
@@ -174,14 +190,17 @@ function countFrames({ ms, scroll }) {
 
 /** A fresh browser session on the slow `device`, as `use` needs it. */
 async function onDevice(browser, device, mode, use) {
-	const context = await browser.newContext({
-		colorScheme: "dark",
-		deviceScaleFactor: device.phone ? 2 : 1,
-		hasTouch: device.phone,
-		isMobile: device.phone,
-		viewport: { height: device.height, width: device.width },
-	});
+	const line = await slowLine(device);
+	let context;
 	try {
+		context = await browser.newContext({
+			colorScheme: "dark",
+			deviceScaleFactor: device.phone ? 2 : 1,
+			hasTouch: device.phone,
+			isMobile: device.phone,
+			proxy: { server: line.server },
+			viewport: { height: device.height, width: device.width },
+		});
 		await context.addCookies([
 			{
 				name: "titan-look",
@@ -201,16 +220,11 @@ async function onDevice(browser, device, mode, use) {
 		if (without.length > 0) {
 			await cdp.send("Network.setBlockedURLs", { urls: without });
 		}
-		await cdp.send("Network.emulateNetworkConditions", {
-			downloadThroughput: device.down,
-			latency: device.latency,
-			offline: false,
-			uploadThroughput: device.down / 2,
-		});
 		await cdp.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
 		return await use(page, cdp);
 	} finally {
-		await context.close();
+		await context?.close();
+		line.close();
 	}
 }
 
@@ -226,12 +240,14 @@ async function visit(page, path) {
 		ms: WATCH_MS,
 		scroll: false,
 	});
-	const lcp = await page.evaluate(() => window.__speed?.lcp ?? 0);
+	const paints = await page.evaluate(() => window.__speed?.paints ?? []);
+	const largest =
+		paints.findLast(({ spoken }) => !spoken) ?? paints.at(-1) ?? NO_PAINT;
 	const scrolled = await page.evaluate(countFrames, {
 		ms: WATCH_MS,
 		scroll: true,
 	});
-	return { lcp, scrolled, still };
+	return { lcp: largest.at, paints, scrolled, still, what: largest.what };
 }
 
 /**
@@ -271,7 +287,13 @@ const load = (browser, device, path, mode, extra) =>
 			bytes += event.encodedDataLength;
 			requests += 1;
 		});
-		const { lcp, scrolled, still } = await visit(page, path);
+		const {
+			lcp,
+			paints: steps,
+			scrolled,
+			still,
+			what,
+		} = await visit(page, path);
 		await pressKeys(page);
 		const paints = await page.evaluate(() => ({
 			...window.__speed,
@@ -291,7 +313,9 @@ const load = (browser, device, path, mode, extra) =>
 			scrolled,
 			shift: paints.shift,
 			size: bytes / 1_048_576,
+			steps,
 			still,
+			what,
 		};
 	});
 
@@ -330,12 +354,26 @@ const COLUMNS = [
 ];
 const median = (values) =>
 	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+/** Every load's largest paint and what it was: "1.8 s h1, 1.9 s img hero". */
+const paintsOf = (results) =>
+	results
+		.map(({ lcp, what }) => `${(lcp / 1000).toFixed(1)} s ${what}`)
+		.join(", ")
+		.replaceAll("|", "\\|");
+/** For the log: how one load got to its largest paint, step by step. */
+const stepsOf = ({ steps }) =>
+	steps
+		.map(
+			({ at, size, spoken, text, what }) =>
+				`${(at / 1000).toFixed(1)} s ${what} ${size} px${text ? ` "${text}"` : ""}${spoken ? " (spoken, left out)" : ""}`
+		)
+		.join(" > ");
 
 const lines = [
 	...(without.length > 0 ? [`Without: \`${without.join(" ")}\``, ""] : []),
 	...(style ? ["`+ style`: with the CSS to try.", ""] : []),
-	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} |`,
-	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
+	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} | Largest paint of each load |`,
+	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} | --- |`,
 ];
 const reasons = [];
 let failed = 0;
@@ -366,8 +404,11 @@ for (const device of DEVICES) {
 					show(median(results[index].map((result) => result[key])))
 				);
 				const name = extra ? `${mode} + style` : mode;
-				const line = `| ${device.name} | \`${path}\` | ${name} | ${cells.join(" | ")} |`;
+				const line = `| ${device.name} | \`${path}\` | ${name} | ${cells.join(" | ")} | ${paintsOf(results[index])} |`;
 				console.log(line);
+				for (const result of results[index]) {
+					console.log(`  ${stepsOf(result)}`);
+				}
 				lines.push(line);
 			}
 			if (process.env.SPEED_WHY === "1") {

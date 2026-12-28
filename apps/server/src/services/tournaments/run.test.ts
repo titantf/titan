@@ -38,8 +38,10 @@ import {
 } from "../../testing/db";
 import { failOnCall } from "../market/testing/failpoint";
 import { tournamentOf } from "./common";
+import { cutRound } from "./cut";
 import { runTournaments } from "./run";
 import { cancelTournament, createTournament, startTournament } from "./staff";
+import { tournamentDetail } from "./views";
 
 setDefaultTimeout(60_000);
 
@@ -266,6 +268,11 @@ describe("the first round", () => {
 		});
 		expect(await stateOf(id, a)).toMatchObject({ place: 1, status: "winner" });
 		expect(await ChallengeSetModel.countDocuments({})).toBe(1);
+		// The page shows when it really ended, not the end of the final (#4451).
+		expect(await tournamentDetail(id, null, countedAt(0))).toMatchObject({
+			endsAt: countedAt(0).toISOString(),
+			status: "ended",
+		});
 	});
 });
 
@@ -425,4 +432,36 @@ test("a cancelled tournament closes its round, tells its players once and pays n
 	expect(await notices("tournament.cancelled")).toBe(2);
 	expect(await creditsOf(a)).toBe(0);
 	expect(await stateOf(id, b)).toMatchObject({ place: null, status: "out" });
+});
+
+test("a tournament cancelled while its round is counted tells nobody that they go on (#4596)", async () => {
+	const [a, b] = [await online(), await online()];
+	const id = await started();
+	await runTournaments(START);
+	await score(id, 0, a, 20, at(1));
+	await score(id, 0, b, 20, at(2));
+	const running = await tournamentOf(id);
+	await cancelTournament(staff, id, "Wrong task", at(ROUND_HOURS));
+	expect(await cutRound(running, 0, countedAt(0))).toBeNull();
+	expect(await stateOf(id, a)).toMatchObject({ round: 0, status: "playing" });
+	expect(await notices("tournament.advanced")).toBe(0);
+	expect(await runTournaments(countedAt(0))).toEqual({
+		...NOTHING,
+		cancelled: 2,
+	});
+	expect(await notices("tournament.cancelled")).toBe(2);
+});
+
+test("a round waits for late progress when the API has only just started (#4608)", async () => {
+	const [a, b] = [await online(), await online()];
+	const id = await started();
+	await runTournaments(START);
+	await score(id, 0, a, 5);
+	expect(await runTournaments(countedAt(0), { upMs: 1000 })).toEqual(NOTHING);
+	await score(id, 0, b, 20, at(23));
+	expect(await runTournaments(countedAt(0), { upMs: HOUR_MS })).toMatchObject({
+		counted: 1,
+	});
+	const [round] = (await tournamentOf(id)).rounds;
+	expect(round).toMatchObject({ entered: 2 });
 });

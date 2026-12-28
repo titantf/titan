@@ -6,6 +6,7 @@
 // Ratings stay on `Profile.stats` (legacy columns already imported there):
 // season 2 `srDodgeballS2` / `shDodgeballS2` / `speedDodgeballS2`, season 1
 // `srDodgeball` / `speedDodgeball` (read-only history).
+import { DODGEBALL_START_RATING } from "@hype/contracts/dodgeball-rating";
 import { ProfileModel } from "@hype/db";
 import {
 	DODGEBALL_RULES,
@@ -153,9 +154,55 @@ const leaderboardCache = new Map<
 	{ at: number; value: DodgeballLeaderboardResponse }
 >();
 
+interface BoardDoc {
+	_id: unknown;
+	name?: string;
+	stats?: Record<string, unknown>;
+	steamId: string;
+}
+
+/** One page of the players with a value in `sortField`, the highest first. */
+async function boardPage(
+	sortField: string,
+	fields: Record<string, 1>,
+	skip: number
+): Promise<BoardDoc[]> {
+	if (sortField !== SR) {
+		return ProfileModel.find({ [sortField]: { $gt: 0 } }, fields)
+			.sort({ [sortField]: -1, _id: 1 })
+			.skip(skip)
+			.limit(LEADERBOARD_PAGE_SIZE)
+			.lean<BoardDoc[]>();
+	}
+	// The start rating without a season high is no result: imported players who
+	// never played have it. The index can only jump over that rating as a whole,
+	// so the few players who came back to exactly it are read apart and put in
+	// their place: they move the others at most `atStart.length` rows down.
+	const atStart = await ProfileModel.find(
+		{ [HIGH]: { $gt: 0 }, [SR]: DODGEBALL_START_RATING },
+		fields
+	).lean<BoardDoc[]>();
+	const from = Math.max(0, skip - atStart.length);
+	const others = await ProfileModel.find(
+		{ [SR]: { $gt: 0, $ne: DODGEBALL_START_RATING } },
+		fields
+	)
+		.sort({ [SR]: -1, _id: 1 })
+		.skip(from)
+		.limit(skip - from + LEADERBOARD_PAGE_SIZE)
+		.lean<BoardDoc[]>();
+	return [...others, ...atStart]
+		.sort(
+			(a, b) =>
+				int(b.stats?.srDodgeballS2) - int(a.stats?.srDodgeballS2) ||
+				(String(a._id) < String(b._id) ? -1 : 1)
+		)
+		.slice(skip - from, skip - from + LEADERBOARD_PAGE_SIZE);
+}
+
 /**
  * Top players by SR, record speed or season high (legacy top.sp, 6 per page).
- * Only players with a non-zero value are ranked; cached for a minute.
+ * Only players who set the value are ranked; cached for a minute.
  */
 export async function dodgeballLeaderboard(q: {
 	metric: Metric;
@@ -170,22 +217,17 @@ export async function dodgeballLeaderboard(q: {
 	}
 	const f = FIELDS[season];
 	const sortField = `stats.${f[q.metric]}`;
-	const docs = await ProfileModel.find(
-		{ [sortField]: { $gt: 0 } },
+	const docs = await boardPage(
+		sortField,
 		{
 			name: 1,
 			[`stats.${f.high}`]: 1,
 			[`stats.${f.speed}`]: 1,
 			[`stats.${f.sr}`]: 1,
 			steamId: 1,
-		}
-	)
-		.sort({ [sortField]: -1, _id: 1 })
-		.skip(q.page * LEADERBOARD_PAGE_SIZE)
-		.limit(LEADERBOARD_PAGE_SIZE)
-		.lean<
-			{ name?: string; stats?: Record<string, unknown>; steamId: string }[]
-		>();
+		},
+		q.page * LEADERBOARD_PAGE_SIZE
+	);
 	const value: DodgeballLeaderboardResponse = {
 		items: docs.map((d, i) => ({
 			high: int(d.stats?.[f.high]),
@@ -228,10 +270,14 @@ export async function dodgeballRecords(): Promise<DodgeballRecordsResponse> {
 	if (recordsCache && Date.now() - recordsCache.at < CACHE_MS) {
 		return recordsCache.value;
 	}
-	const [speed, sr] = await Promise.all([topBy(SPEED), topBy(SR)]);
+	const [speed, board] = await Promise.all([
+		topBy(SPEED),
+		dodgeballLeaderboard({ metric: "sr", page: 0, season: 2 }),
+	]);
+	const [sr] = board.items;
 	const value: DodgeballRecordsResponse = {
 		season: DODGEBALL_RULES.season,
-		topSr: sr && { name: sr.name, sr: sr.value, steamId: sr.steamId },
+		topSr: sr ? { name: sr.name, sr: sr.sr, steamId: sr.steamId } : null,
 		worldRecord: speed && {
 			mph: speed.value,
 			name: speed.name,

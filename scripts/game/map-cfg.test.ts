@@ -72,7 +72,7 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		expect(s.cvars.get("tf_grapplinghook_enable")).toBe("0");
 		expect(s.cvars.get("tf_bot_quota")).toBe("2");
 		expect(s.cvars.get("mp_timelimit")).toBe("60");
-		expect(s.cvars.get("tf_arena_round_time")).toBe("450");
+		expect(s.cvars.get("tf_arena_round_time")).toBe("600");
 	});
 
 	test("Freak Fortress -> Dodgeball: FF2 off, its round time and team names back", () => {

@@ -1666,7 +1666,7 @@ These field names are the **cross-domain contract**. Other plugins read them by 
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `groupQuests` | quests-law | private | `day, items[{id, mine, mineRed, mineBlue, party, paid, reward}], partyEndsAt` (the player's own part of the group contracts, #196) |
 | `cards` | challenges-contracts | private | `items[{id, cardId, name, module, goal, progress, filter}]` (challenge cards being played, up to 3) |
-| `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
+| `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, mission?, categoryId, goal, progress, pinned, expiresAt, filter}]` |
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
 | `bounty` | casino | private | `openCents` |

@@ -1,0 +1,42 @@
+# Puts the proof pictures of closed issues into the plugin and launcher releases players
+# can see a change in (#4588, scripts/ci/release-pictures.ts). Every hour for the last days;
+# safe to run again: a release that has its pictures is not touched.
+#   gh workflow run release-pictures.yml -f days=20
+name: Release pictures
+
+on:
+  schedule:
+    - cron: "9 * * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: How many days back (1 to 60)
+        default: "4"
+
+permissions:
+  contents: write # the notes of a release
+  issues: read
+
+concurrency:
+  group: release-pictures
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commits between two releases
+          fetch-tags: true
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/release-pictures.ts "$DAYS"
+        env:
+          DAYS: ${{ inputs.days || '4' }}
+          GITHUB_TOKEN: ${{ github.token }}

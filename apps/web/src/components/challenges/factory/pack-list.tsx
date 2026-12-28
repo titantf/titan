@@ -67,9 +67,12 @@ export function PackList({ options }: { options: FactoryOptions }) {
 		<>
 			<ul className="divide-y rounded-lg bg-tint">
 				{options.sets.map((s) => (
-					<li className="flex items-center gap-3 px-3 py-2" key={s.id}>
-						<div className="min-w-0 flex-1">
-							<p className="truncate font-medium text-sm">
+					<li
+						className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+						key={s.id}
+					>
+						<div className="min-w-0 flex-1 basis-60">
+							<p className="wrap-anywhere font-medium text-sm">
 								{s.name}{" "}
 								<span className="text-muted-foreground text-xs">
 									{s.categoryName}
@@ -77,36 +80,38 @@ export function PackList({ options }: { options: FactoryOptions }) {
 							</p>
 							<PackDetails pack={s} />
 						</div>
-						{s.newPlayersOnly ? (
-							<Badge variant="outline">New players</Badge>
-						) : null}
-						{s.code ? (
-							<Badge className="font-mono" variant="outline">
-								{s.code}
-							</Badge>
-						) : null}
-						<Button
-							aria-label={`Edit ${s.name}`}
-							onClick={() => setEditing({ id: s.id, name: s.name })}
-							size="sm"
-							type="button"
-							variant="ghost"
-						>
-							Edit
-						</Button>
-						{options.isRoot ? (
-							<Switch
-								aria-label={`Enable ${s.name}`}
-								checked={s.enabled}
-								onCheckedChange={(enabled) =>
-									toggle.mutate({ enabled, id: s.id, name: s.name })
-								}
-							/>
-						) : (
-							<Badge variant={s.enabled ? "default" : "secondary"}>
-								{s.enabled ? "Live" : "Disabled"}
-							</Badge>
-						)}
+						<div className="ms-auto flex flex-wrap items-center gap-3">
+							{s.newPlayersOnly ? (
+								<Badge variant="outline">New players</Badge>
+							) : null}
+							{s.code ? (
+								<Badge className="font-mono" variant="outline">
+									{s.code}
+								</Badge>
+							) : null}
+							<Button
+								aria-label={`Edit ${s.name}`}
+								onClick={() => setEditing({ id: s.id, name: s.name })}
+								size="sm"
+								type="button"
+								variant="ghost"
+							>
+								Edit
+							</Button>
+							{options.isRoot ? (
+								<Switch
+									aria-label={`Enable ${s.name}`}
+									checked={s.enabled}
+									onCheckedChange={(enabled) =>
+										toggle.mutate({ enabled, id: s.id, name: s.name })
+									}
+								/>
+							) : (
+								<Badge variant={s.enabled ? "default" : "secondary"}>
+									{s.enabled ? "Live" : "Disabled"}
+								</Badge>
+							)}
+						</div>
 					</li>
 				))}
 			</ul>

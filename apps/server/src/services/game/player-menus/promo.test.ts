@@ -197,18 +197,26 @@ describe("the pages", () => {
 		);
 	});
 
-	test("a player with Titan+ for life is told that more adds nothing", async () => {
-		await coupon("PLUS", { reward: { amount: 1, type: "plus" } });
+	test("a player with Titan+ for life is told that more adds nothing, and keeps the code", async () => {
+		const made = await coupon("PLUS", {
+			reward: { amount: 1, type: "plus" },
+			uses: 1,
+		});
 		await ProfileModel.updateOne(
 			{ steamId: A },
 			{ $set: { plusUntil: PLUS_LIFETIME } }
 		);
 		const screen = await read("find:PLUS");
-		const note = "You have Titan+ for life, so this code adds nothing for you.";
-		expect(partsOf(screen)).toContain(note);
-		expect(screen.rows[0]?.confirm).toBe(
-			`You get 1 month of Titan+. ${note} Use this code now?`
-		);
+		expect(partsOf(screen)).toEqual([
+			"Code: PLUS",
+			"It gives you 1 month of Titan+.",
+			"You have Titan+ for life, so this code adds nothing for you.",
+		]);
+		expect(screen.rows).toEqual([]);
+		// A confirm from before the Titan+ for life is refused too.
+		const old = await pick("PLUS", `use:${String(made?._id)}`);
+		expect(await codeOf(old)).toBe("409 PLUS_LIFETIME");
+		expect(await claims()).toBe(0);
 	});
 
 	test("an unknown page is not there", async () => {

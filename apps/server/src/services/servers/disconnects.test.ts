@@ -27,7 +27,8 @@ test("the list has the players who left, not those of a server update", async ()
 			createdAt: new Date(Date.UTC(2026, 11, 27, 9, 30 - i)),
 			hostname: "titan.tf SG | MvM",
 			map: "mvm_decoy",
-			name: `P${i}`,
+			// As the game stores it: a coloured name has its code in front.
+			name: i === 2 ? "<#ef8141>P2" : `P${i}`,
 			reason,
 			steamId: `7656119800000000${i}`,
 		}))

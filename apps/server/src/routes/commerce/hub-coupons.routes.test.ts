@@ -228,6 +228,35 @@ describe("PATCH /admin/coupons/:id", () => {
 		expect(logs.some((m) => m.includes(`expiry never → ${until}`))).toBe(true);
 	});
 
+	test("uses left typed on an old number are refused, and nothing is saved", async () => {
+		const [root, player] = [await makeUser(), await makeUser()];
+		const { code, id } = await makeCode({ uses: 5 });
+		// The page shows 5 left; then a player redeems.
+		expect((await redeem(player, code)).status).toBe(200);
+		const body = { reason: "Five more for the event", usesRemaining: 10 };
+		const until = new Date(Date.now() + 86_400_000).toISOString();
+		const old = await edit(id, root, "root", {
+			...body,
+			expiresAt: until,
+			seenUsesRemaining: 5,
+		});
+		expect(old.status).toBe(409);
+		expect(await errorCode(old)).toBe("COUPON_CHANGED");
+		const row = await CouponModel.findById(id).lean();
+		expect(row).toMatchObject({ expiresAt: null, uses: 5, usesRemaining: 4 });
+		expect(await logsOf(root)).toEqual([]);
+
+		const fresh = await edit(id, root, "root", {
+			...body,
+			seenUsesRemaining: 4,
+		});
+		expect(fresh.status).toBe(200);
+		expect((await json<{ coupon: AdminCoupon }>(fresh)).coupon).toMatchObject({
+			uses: 10,
+			usesRemaining: 10,
+		});
+	});
+
 	test("an unlimited code has no uses to edit; unknown ids are 404", async () => {
 		const root = await makeUser();
 		const { id } = await makeCode({ uses: 0 });

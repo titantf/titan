@@ -6,6 +6,7 @@
 // Everything else on the page is the live one.
 
 import { petAt } from "./web-shots-breeding.mjs";
+import { weapondex } from "./web-shots-weapons.mjs";
 
 /** How many species hatched from eggs when this was written. */
 const SPECIES = 161;
@@ -58,4 +59,10 @@ export const petdex = (viewer) => () => ({
 		"/api/pets/dex/seal/mine": () => mineOf("seal"),
 	},
 	writes: [],
+});
+
+/** The sets of the Petdex and of the Weapondex. */
+export const dexSets = (viewer) => ({
+	petdex: petdex(viewer),
+	weapondex: weapondex(viewer),
 });

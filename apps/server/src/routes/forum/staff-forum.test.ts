@@ -50,7 +50,7 @@ beforeAll(async () => {
 afterAll(tearDown, 60_000);
 
 interface PublicThread {
-	thread: { deleted: number; message: string };
+	thread: { deleted: number; message: string; tags: unknown[]; title: string };
 }
 interface Ids {
 	items: { id: string }[];
@@ -163,10 +163,16 @@ describe("threads: remove and restore", () => {
 		expect(doc?.deletedReason).toBe("scam offer");
 		expect(doc?.deletedAt).toBeInstanceOf(Date);
 
-		// Public: the text is hidden and the feed does not list the thread.
+		// Public: the text, the title and the tags are hidden (#4474) and the
+		// feed does not list the thread.
 		const publicPath = `/api/forum/threads/${threadId}`;
 		const hidden = await getJson<PublicThread>(publicPath, alice);
-		expect(hidden.thread).toMatchObject({ deleted: 2, message: "" });
+		expect(hidden.thread).toMatchObject({
+			deleted: 2,
+			message: "",
+			tags: [],
+			title: "",
+		});
 		expect(await inFeed(threadId)).toBe(false);
 
 		// Staff still read the whole thread.
@@ -199,7 +205,11 @@ describe("threads: remove and restore", () => {
 			state: "visible",
 		});
 		const shown = await getJson<PublicThread>(publicPath, alice);
-		expect(shown.thread).toMatchObject({ deleted: 0, message: THREAD_BODY });
+		expect(shown.thread).toMatchObject({
+			deleted: 0,
+			message: THREAD_BODY,
+			title: "Selling hats",
+		});
 		expect(await inFeed(threadId)).toBe(true);
 		const restoredLog = new RegExp(
 			`restored forum thread ${threadId}.*reason: it was fine`

@@ -80,7 +80,7 @@ export default async function DisconnectsPage() {
 										<span className="block whitespace-normal text-pretty text-muted-foreground text-xs md:hidden">
 											{d.reason}
 										</span>
-										<span className="block truncate text-muted-foreground text-xs md:hidden">
+										<span className="block whitespace-normal text-pretty text-muted-foreground text-xs md:hidden">
 											{placedServerName(d.hostname)}, {playedMapName(d.map)}
 										</span>
 									</TableCell>

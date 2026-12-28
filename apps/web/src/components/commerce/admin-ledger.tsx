@@ -112,7 +112,7 @@ export function LedgerPlayerSearch() {
 				autoFocus
 				label="Find a player by name or SteamID"
 				onChange={setText}
-				placeholder="Name, [U:1:39738593], STEAM_0:1:19869296 or 7656119…"
+				placeholder="Name or any SteamID"
 				value={text}
 			/>
 			{q.length >= MIN_QUERY_LENGTH ? (

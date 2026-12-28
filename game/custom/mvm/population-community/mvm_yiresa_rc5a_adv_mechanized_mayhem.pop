@@ -792,9 +792,9 @@ WaveSchedule
 				}
 			}
 		}
-		WaveSpawn // Heater Giant Heavy FINAL | 50
+		WaveSpawn // Heater Giant Heavy FINAL | 100
 		{
-			TotalCurrency 50
+			TotalCurrency 100
 			Name "w3_heater_giant_final_resistance"
 			WaitForAllDead "w3_heater_giant_final"
 			Where spawnbot_front_left
@@ -927,9 +927,9 @@ WaveSchedule
 				}
 			}
 		}
-		WaveSpawn // FOS Support Resist Fire | 50
+		WaveSpawn // FOS Support Resist Fire | 0
 		{
-			TotalCurrency 50
+			TotalCurrency 0
 			WaitForAllDead "w3_fakesupport"
 			Name "w3_fakesupport"
 			Where spawnbot_front_left
@@ -1184,6 +1184,7 @@ WaveSchedule
 			TotalCurrency 50
 			Name "w4_heavys_support"
 			WaitForAllDead "w4_heavys"
+			WaitForAllSpawned "w4_giant_heavy_finale"
 			Where spawnbot_front_left
 			Where spawnbot_front_right
 			Where spawnbot_left
@@ -1726,7 +1727,7 @@ WaveSchedule
 			Where spawnbot_front_right
 			Where spawnbot_left
 			Where spawnbot_right
-			MaxActive 6
+			MaxActive 3
 			SpawnCount 3
 			WaitBetweenSpawns 15
 			WaitBeforeStarting 0
@@ -1806,7 +1807,7 @@ WaveSchedule
 			Where spawnbot_front_right
 			Where spawnbot_left
 			Where spawnbot_right
-			MaxActive 2
+			MaxActive 1
 			SpawnCount 1
 			WaitBetweenSpawns 15
 			WaitBeforeStarting 0
@@ -1864,7 +1865,7 @@ WaveSchedule
 			Where spawnbot_front_right
 			Where spawnbot_left
 			Where spawnbot_right
-			MaxActive 6
+			MaxActive 3
 			SpawnCount 3
 			WaitBetweenSpawns 2
 			WaitBeforeStarting 0
@@ -1936,7 +1937,7 @@ WaveSchedule
 			Where spawnbot_front_right
 			Where spawnbot_left
 			Where spawnbot_right
-			MaxActive 4
+			MaxActive 2
 			SpawnCount 2
 			WaitBetweenSpawns 15
 			WaitBeforeStarting 0
@@ -2000,7 +2001,7 @@ WaveSchedule
 			Where spawnbot_front_right
 			Where spawnbot_left
 			Where spawnbot_right
-			MaxActive 4
+			MaxActive 2
 			SpawnCount 2
 			WaitBetweenSpawns 15
 			WaitBeforeStarting 0
@@ -2116,6 +2117,7 @@ WaveSchedule
 			TotalCurrency 100
 			Name "w6_all_support"
 			WaitForAllDead "w6_tank_end"
+			WaitForAllSpawned "w6_pyro_giant"
 			Where spawnbot_front_left
 			Where spawnbot_front_right
 			Where spawnbot_left
@@ -2123,7 +2125,7 @@ WaveSchedule
 			MaxActive 12
 			SpawnCount 2
 			WaitBetweenSpawns 0
-			WaitBeforeStarting 5
+			WaitBeforeStarting 3
 			
 			RandomSpawn 1
 			Support 1

@@ -63,6 +63,15 @@ describe("itemWays", () => {
 		expect(statusOf(ways)).toBe("now");
 	});
 
+	test("a weapon leads to its page in the Weapondex (#4586)", () => {
+		const page = "/weapons/rocket-launcher";
+		for (const weaponKey of ["random:18:Rare", "robot:18:Soldier:Common"]) {
+			const { ways } = itemWays(doc({ weaponKey }), NOW, page);
+			expect(ways.length).toBeGreaterThan(0);
+			expect(new Set(ways.map((way) => way.href))).toEqual(new Set([page]));
+		}
+	});
+
 	test("a pet comes from an egg or its parents, never from a chest (#3608)", () => {
 		const pet = itemWays(doc({ type: "Pet" }), NOW).ways;
 		expect(pet.map((way) => way.label)).toEqual(["Pet Eggs", "Pet breeding"]);

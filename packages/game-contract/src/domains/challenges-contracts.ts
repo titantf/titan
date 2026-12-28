@@ -324,6 +324,8 @@ export const ChallengeItemSchema = z.object({
 	goal: z.number().int().min(0),
 	/** User challenge id (the `challenge:<id>` counter key). */
 	id: z.string(),
+	/** Of one MvM mission, named by `setName`: a list row shows it (#3760). */
+	mission: z.boolean().optional(),
 	/** LAW module code it tracks (`LAW_*`); "" when it has `objectives`. */
 	module: z.string(),
 	name: z.string(),

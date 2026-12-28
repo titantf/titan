@@ -156,6 +156,7 @@ void Cache_Load(int client)
 		Cache_GetString(client, i, "setId", slot.setId, sizeof(slot.setId));
 		Cache_GetString(client, i, "setName", slot.setName, sizeof(slot.setName));
 		Cache_GetString(client, i, "categoryId", slot.categoryId, sizeof(slot.categoryId));
+		slot.mission = Cache_GetBool(client, i, "mission");
 		slot.index = i;
 		slot.goal = Cache_GetInt(client, i, "goal");
 		slot.progress = Cache_GetInt(client, i, "progress");

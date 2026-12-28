@@ -142,14 +142,19 @@ export async function deleteCategory(
 
 /* ------------------------------ staff console ----------------------------- */
 
-/** Categories in display order with the number of threads that carry each. */
+/**
+ * Categories in display order with the number of threads that carry each,
+ * removed threads left out (#4480).
+ */
 export async function listStaffCategories(): Promise<StaffForumCategory[]> {
 	const [docs, counts] = await Promise.all([
 		ForumCategoryModel.find()
 			.sort({ priority: 1, name: 1 })
 			.lean<CategoryDoc[]>(),
-		ForumTagModel.aggregate<{ _id: ObjectId; n: number }>([
-			{ $group: { _id: "$categoryId", n: { $sum: 1 } } },
+		ForumThreadModel.aggregate<{ _id: ObjectId; n: number }>([
+			{ $match: { deleted: FORUM_DELETED.none } },
+			{ $unwind: "$tagIds" },
+			{ $group: { _id: "$tagIds", n: { $sum: 1 } } },
 		]),
 	]);
 	const byId = new Map(counts.map((c) => [String(c._id), c.n]));

@@ -5,6 +5,7 @@ import {
 	BriefcaseBusinessIcon,
 	CalendarCheckIcon,
 	CirclePlusIcon,
+	CrosshairIcon,
 	CrownIcon,
 	EggIcon,
 	FlagIcon,
@@ -319,6 +320,12 @@ export const economyNavGroup: NavGroup = {
 			icon: PawPrintIcon,
 			keywords: ["pets", "pet book", "species", "pet eggs", "new pets"],
 			title: "Petdex",
+		},
+		{
+			href: "/weapons",
+			icon: CrosshairIcon,
+			keywords: ["weapons", "guns", "weapon stats", "robot weapons"],
+			title: "Weapondex",
 		},
 		{
 			auth: true,

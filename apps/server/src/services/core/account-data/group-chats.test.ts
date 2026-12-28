@@ -28,7 +28,8 @@ const { ACCOUNT_DELETION_WAIT_DAYS } = await import(
 const { createProfileUser } = await import("../../../testing/session-users");
 const { createGroup } = await import("../../social/groups/manage");
 const { sendGroupMessage } = await import("../../social/groups/send");
-const { accountPlans, exportFilter } = await import("./policy");
+const { exportFilter } = await import("./export-filter");
+const { accountPlans } = await import("./policy");
 const { requestDeletion, runDueDeletions } = await import("./requests");
 
 setDefaultTimeout(60_000);

@@ -147,7 +147,7 @@ export function SubmissionCard({
 				</div>
 			</div>
 			<div className="min-w-0 flex-1 space-y-1 px-3 pt-3">
-				<h2 className="truncate font-medium text-sm">
+				<h2 className="wrap-anywhere line-clamp-2 font-medium text-sm">
 					<Link
 						className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
 						href={`/workshop/${item.id}` as Route}
@@ -155,11 +155,11 @@ export function SubmissionCard({
 						{item.title}
 					</Link>
 				</h2>
-				<p className="truncate text-muted-foreground text-xs">
+				<p className="wrap-anywhere line-clamp-2 text-muted-foreground text-xs">
 					{item.type}
 					{item.subtitle ? `, ${itemTypeName(item.subtitle)}` : ""}
 				</p>
-				<p className="truncate text-muted-foreground text-xs">
+				<p className="wrap-anywhere line-clamp-2 text-muted-foreground text-xs">
 					by {item.author.name}
 				</p>
 			</div>

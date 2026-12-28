@@ -14434,8 +14434,8 @@ WaveSchedule
 		}
 		DoneOutput					
 		{
-			Target humans_win
-			Action RoundWin
+			Target wave_finished_relay
+			Action Trigger
 		}
 		WaitWhenDone 65
 		Checkpoint Yes	
@@ -26479,7 +26479,7 @@ WaveSchedule
 		}
 		DoneOutput
 		{
-			Target holograms_centerpath_relay
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // scout FAN support
@@ -26705,7 +26705,7 @@ WaveSchedule
 		}
 		DoneOutput
 		{
-			Target holograms_centerpath_relay
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // scouts melee support

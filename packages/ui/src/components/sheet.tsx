@@ -3,10 +3,11 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@hype/ui/components/button";
 import { DrawerGrip } from "@hype/ui/components/drawer-grip";
+import { closeOnBack } from "@hype/ui/lib/drawer-back";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -32,7 +33,26 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 				className
 			)}
 			data-slot="sheet-overlay"
+			// Over another window too: only its own backdrop closes a window.
+			forceRender
 			{...props}
+		/>
+	);
+}
+
+/** A sheet at a side has no handle: this closes it for Back on a phone. */
+function CloseOnBack() {
+	const close = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		const popup = close.current?.parentElement;
+		return popup ? closeOnBack(popup, () => close.current?.click()) : undefined;
+	}, []);
+	return (
+		<SheetPrimitive.Close
+			aria-hidden="true"
+			className="hidden"
+			ref={close}
+			tabIndex={-1}
 		/>
 	);
 }
@@ -88,7 +108,9 @@ function SheetContent({
 							tabIndex={-1}
 						/>
 					</>
-				) : null}
+				) : (
+					<CloseOnBack />
+				)}
 				{children}
 				{showCloseButton && (
 					<SheetPrimitive.Close

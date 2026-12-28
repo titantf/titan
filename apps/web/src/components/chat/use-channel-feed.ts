@@ -75,9 +75,14 @@ const eventsOnly = (events: MessagesResponse["events"]): MessagesResponse => ({
  * while the stream is down), the catch-up read after the page was away or
  * the stream reconnected, history paging, the unread divider, who is typing
  * and who is playing. `atBottom` tells whether the viewer has the newest
- * line in view.
+ * line in view; `folded` that the channel is off the screen (the corner chat's
+ * pill), where nothing is read.
  */
-export function useChannelFeed(channelId: string, atBottom: () => boolean) {
+export function useChannelFeed(
+	channelId: string,
+	atBottom: () => boolean,
+	folded = false
+) {
 	const { data: me } = useMe();
 	const selfSteamId = me?.user.steamId ?? null;
 	const [entries, setEntries] = useState<Entry[]>([]);
@@ -91,7 +96,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	const [typists, setTypists] = useState<Typist[]>([]);
 	/** Players blocked while the channel is open: their lines leave it. */
 	const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-	const unread = useUnread(channelId, atBottom);
+	const unread = useUnread(channelId, atBottom, folded);
 	const { arrived, back, dismiss, leave, opened } = unread;
 
 	const seen = useRef(new Set<string>());

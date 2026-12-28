@@ -16,7 +16,12 @@ import {
 	holdText,
 	NEW_ACCOUNT_HOLD,
 } from "../../welcome-boost/hold";
-import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
+import {
+	bumpWindowCount,
+	DAY_MS,
+	readWindowCounts,
+	windowStart,
+} from "../core/rate-windows";
 import type { EventCtx } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 
@@ -264,6 +269,44 @@ const bumpDaily = (
 		session: ctx.session,
 	});
 
+const centsLostKey = (steamId: string) => `p2p:loss:${steamId}`;
+const coinsLostKey = (steamId: string) => `p2p:coins:${steamId}`;
+
+const overDailyLoss = (ctx: EventCtx): never =>
+	ctx.reject(
+		"P2P_DAILY_LIMIT",
+		"Daily limit for player-to-player losses reached"
+	);
+
+/**
+ * Refuse a duel one of `players` could not lose under the daily caps. Asked
+ * before it starts, so the answer never depends on who would win.
+ */
+export async function requireP2pLossRoom(
+	ctx: EventCtx,
+	players: readonly Pick<Player, "steamId">[],
+	cents: number,
+	coins: number
+): Promise<void> {
+	if (cents <= 0 && coins <= 0) {
+		return;
+	}
+	const lost = await readWindowCounts(
+		players.flatMap((p) => [centsLostKey(p.steamId), coinsLostKey(p.steamId)]),
+		windowStart(ctx.occurredAt, DAY_MS),
+		ctx.session
+	);
+	const over = players.some(
+		({ steamId }) =>
+			(cents > 0 &&
+				lost(centsLostKey(steamId)) + cents > P2P_DAILY_LOSS_CENTS) ||
+			(coins > 0 && lost(coinsLostKey(steamId)) + coins > P2P_DAILY_LOSS_COINS)
+	);
+	if (over) {
+		overDailyLoss(ctx);
+	}
+}
+
 /** Count what `steamId` lost today (duel loss, bounty placed); rejects above the caps. */
 export async function meterP2pLoss(
 	ctx: EventCtx,
@@ -273,16 +316,13 @@ export async function meterP2pLoss(
 ): Promise<void> {
 	const over =
 		(cents > 0 &&
-			(await bumpDaily(ctx, `p2p:loss:${steamId}`, cents)) >
+			(await bumpDaily(ctx, centsLostKey(steamId), cents)) >
 				P2P_DAILY_LOSS_CENTS) ||
 		(coins > 0 &&
-			(await bumpDaily(ctx, `p2p:coins:${steamId}`, coins)) >
+			(await bumpDaily(ctx, coinsLostKey(steamId), coins)) >
 				P2P_DAILY_LOSS_COINS);
 	if (over) {
-		ctx.reject(
-			"P2P_DAILY_LIMIT",
-			"Daily limit for player-to-player losses reached"
-		);
+		overDailyLoss(ctx);
 	}
 }
 

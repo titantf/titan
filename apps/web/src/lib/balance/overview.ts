@@ -3,10 +3,10 @@
 // catalogue.
 import { balanceWeapons } from "@hype/contracts/balance/changes";
 import type { BalanceListId } from "@hype/contracts/balance/lists";
+import { statLines } from "@hype/contracts/balance/stat-words";
 import type { BalanceLive } from "@hype/contracts/balance/suggestions";
 import type { ItemStat } from "@hype/contracts/item-details";
 
-import { statLines } from "./stat-words";
 import classes from "./weapon-classes.json";
 
 const FITS: Readonly<Record<string, readonly string[]>> = classes;

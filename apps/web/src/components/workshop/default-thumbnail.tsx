@@ -72,7 +72,7 @@ export function DefaultThumbnail({
 			<span className="font-bold font-display text-3xl leading-none tracking-wide [text-shadow:0_2px_10px_rgb(0_0_0/0.45)] sm:text-4xl">
 				{initialsOf(title)}
 			</span>
-			<span className="max-w-[85%] truncate font-medium text-[0.65rem] text-white/80 uppercase tracking-widest">
+			<span className="line-clamp-2 max-w-[90%] text-center font-medium text-[0.6875rem] text-white/80 uppercase leading-snug tracking-wider">
 				{label}
 			</span>
 		</div>

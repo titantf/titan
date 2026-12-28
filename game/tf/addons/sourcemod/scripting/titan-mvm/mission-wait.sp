@@ -4,7 +4,8 @@
 // the server, so on an empty one those ten seconds never end: the mission loaded
 // only when somebody joined, and "Challenge now" gave up before that. The short
 // name of a mission ("intermediate" of mvm_decoy_intermediate) is one rafmod
-// takes at any time, because it is on its list of votes for this map.
+// takes at any time, because it is on its list of votes for this map. Not when
+// Attack on Teufort has a mission of that name: TF2 would load that one (#4649).
 
 #define RAFMOD_VOTE_WINDOW 10.5
 
@@ -48,7 +49,11 @@ Action Mission_LoadWaiting(Handle timer)
 	return Plugin_Stop;
 }
 
-/** A mission of this map without the map's name; the map's own mission keeps its name. False for one of another map. */
+/**
+ * A mission of this map without the map's name; the map's own mission keeps its name. False for one of another
+ * map, and for a short name that is a file of its own: TF2 loads scripts/population/<short>.pop before the map's
+ * mission, and Attack on Teufort's are there (#959, #4649). The full name then waits until somebody joins.
+ */
 static bool Mission_ShortName(const char[] popfile, char[] name, int maxlen)
 {
 	char map[PLATFORM_MAX_PATH];
@@ -63,8 +68,14 @@ static bool Mission_ShortName(const char[] popfile, char[] name, int maxlen)
 		strcopy(name, maxlen, popfile);
 		return true;
 	}
+	char path[PLATFORM_MAX_PATH];
+	Format(path, sizeof(path), "%s%s.pop", POPULATION_PATH, popfile[len + 1]);
+	if (popfile[len + 1] == '\0' || FileExists(path, true))
+	{
+		return false;
+	}
 	strcopy(name, maxlen, popfile[len + 1]);
-	return name[0] != '\0';
+	return true;
 }
 
 void MissionWait_OnMapEnd()

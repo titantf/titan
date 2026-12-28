@@ -314,4 +314,32 @@ describe("return of the entry fee", () => {
 		expect(await profile()).toMatchObject({ gems: 100, gemsWithdrawable: 100 });
 		expect(await rows(RETURNED)).toBe(1);
 	});
+
+	test("gems that come back pay what the player still owes first", async () => {
+		await join({ gems: 100, gemsWithdrawable: 100 });
+		const { contractId, offerIds } = await seed(GEMS);
+		await taken(offerIds[0], GEMS);
+		await LedgerEntryModel.create({
+			balanceAfter: 0,
+			currency: "gems",
+			delta: 0,
+			meta: { owed: 10 },
+			reason: "exchange.card-refunded-owed",
+			userId: (await profile())?.userId,
+		});
+		await ContractModel.updateOne(
+			{ _id: contractId },
+			{ $set: { enabled: false } }
+		);
+		await purgeDisabledRuns();
+		await purgeDisabledRuns();
+		expect(await profile()).toMatchObject({ gems: 90, gemsWithdrawable: 90 });
+		expect(await rows("exchange.owed-paid")).toBe(1);
+		const notice = await NotificationModel.findOne({
+			type: "contracts.feeReturned",
+		}).lean();
+		expect(notice?.message).toStartWith(
+			"You got 30 gems back. 10 gems of that paid what you still owed"
+		);
+	});
 });

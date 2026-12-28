@@ -7,7 +7,11 @@ import {
 	defenceDay,
 	defenceDayEndsAt,
 } from "@hype/contracts/farm-defence-rules";
-import { GUILD_LAND, guildCrop } from "@hype/contracts/farm-guild-land-rules";
+import {
+	GUILD_LAND,
+	GUILD_UPKEEP_MS,
+	guildCrop,
+} from "@hype/contracts/farm-guild-land-rules";
 import { RAID, raidDamage, raidSeed } from "@hype/contracts/farm-raid-rules";
 import {
 	FarmDefenceBestModel,
@@ -316,6 +320,32 @@ describe("a row that does not hold", () => {
 		await FarmGuildPlotModel.deleteMany({});
 		await FarmRaidModel.deleteMany({});
 		expect((await lost(100, DAY_END)).water).toBe(100);
+	});
+
+	test("spares the crop on land bought again that day (#4623)", async () => {
+		const { guild, officer, owner } = await guildCrew(
+			2 * GUILD_LAND.priceCents
+		);
+		await buyGuildPlot(owner.id, 3, opts(T0));
+		// The raid opens while the land is still paid for; then it runs out.
+		const lapsed = at(GUILD_UPKEEP_MS);
+		expect(await runFarmRaids(new Date(lapsed.getTime() - 1))).toMatchObject({
+			opened: 1,
+		});
+		await buyGuildPlot(owner.id, 9, opts(lapsed));
+		await plantGuildCrop(officer.id, "corn", opts(lapsed));
+		await FarmGuildPlotModel.updateOne(
+			{ guildId: guild._id },
+			{ $set: { "crop.water": 100 } }
+		);
+		const after = new Date(defenceDayEndsAt(lapsed).getTime() + RAID.graceMs);
+		expect((await runFarmRaids(after)).settled).toBe(1);
+		const plot = await FarmGuildPlotModel.findOne({
+			guildId: guild._id,
+		}).lean();
+		expect(plot?.number).toBe(9);
+		expect(plot?.crop?.water).toBe(100);
+		expect(await notesOf(officer, "guild.raid_lost")).toBe(0);
 	});
 
 	test("one that cannot be settled stops neither the others nor today's raids (#4031)", async () => {

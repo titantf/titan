@@ -3,6 +3,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ff2BossList } from "../../apps/server/src/services/content/ff2-pack";
 import {
 	BOSS_HEADS,
 	BOSS_HEADS_PER_DAY,
@@ -18,7 +19,6 @@ const SM = "game/tf/addons/sourcemod/";
 const read = (path: string) =>
 	readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
 
-const LISTED_BOSS = /^\t\t"(\w+)"\t""$/gmu;
 const ROW = /^\t\{ "([^"]+)", "([^"]+)", "([^"]+)" \},?$/gmu;
 const CFG_NAME = /^\t"name"\s+"([^"]+)"/mu;
 const CFG_MODEL = /^\t"model"\s+"([^"]+)"/mu;
@@ -30,9 +30,7 @@ const plugin = [
 ].map(([, name, key, model]) => ({ key, model, name }));
 
 test("every boss that can load has a head", () => {
-	const listed = [
-		...read(`${SM}data/freak_fortress_2/characters.cfg`).matchAll(LISTED_BOSS),
-	].map(([, key]) => key);
+	const listed = ff2BossList(read(`${SM}data/freak_fortress_2/characters.cfg`));
 	expect(listed.length).toBeGreaterThan(0);
 	expect(BOSS_HEADS.map(({ key }) => key).sort()).toEqual(listed.sort());
 });

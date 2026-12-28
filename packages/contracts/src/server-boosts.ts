@@ -51,6 +51,7 @@ export const serverBoostListSchema = z.object({
 			xpEndsAt: z.string().nullable(),
 		})
 	),
+	statusKnown: z.boolean(),
 });
 
 const boostServer = z.object({

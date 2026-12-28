@@ -11,7 +11,8 @@
 //     {{AOT}}   Attack on Teufort        {{MA}}   Machine Attacks maps (mvm_ma_)
 //     {{BLU}}   Attack on Teufort while the players are on BLU (#3560)
 //     {{SF2}}   Slender Fortress         {{x10}}  server type with x10
-//     {{MINI}}  minigame servers (Minigames, TF2 Ware, Wario Ware, Slide)
+//     {{MINI}}  minigame servers (Minigames, TF2 Ware, Wario Ware, Slide; only goal
+//               contracts there too, see {{DR}})
 //     {{IDLE}}  Idle servers: the tips about that server (#1815)
 //     {{TFDB}}  Dodgeball servers (no supply drops or statues there)
 //     {{DR}}    Deathrun servers (of the Team Contracts only goal contracts start there
@@ -90,7 +91,7 @@ char g_sTips[][] =
 	"{{MINI}}Want another minigame or mode? `/hop` lists every Titan server by mode and region.",
 	"{{cmd:sm_sounds}}Type a say sound's word in chat and everyone on the server hears it. `/sounds` lists every sound.",
 	"Pick the sound you hear when somebody mentions you with `@`: open the Mention Sound slot of your loadout at `titan.tf`.",
-	"{{REG}}{{MINI}}{{cmd:sm_conga}}Is a conga line going? Type `/conga` to join it: once 5 players dance together, everyone in the line gets a little XP.",
+	"{{not:IDLE}}{{REG}}{{MINI}}{{cmd:sm_conga}}Is a conga line going? Type `/conga` to join it: once 5 players dance together, everyone in the line gets a little XP.",
 	"{{cmd:sm_floss}}Play Scout? Type `/floss` to dance the Floss. Press your taunt key to stop.",
 	"{{cmd:sm_hidechat}}Want a quiet game? Type `/hidechat` to hide other players' chat, and again to show it.",
 	"You get a new daily contract every 3 hours, up to 5 at once (8 with Titan+). Type `/quests` to see them.",
@@ -135,7 +136,7 @@ char g_sTips[][] =
 	"{{cmd:sm_account}}Level or items missing? Type `/account` to see if your account has loaded, and to load it again.",
 	"%ARCADE%",
 	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones. Pick what the timer on your screen shows with `/settings`.",
-	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
+	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{REG}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
 	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset` and its name or letter.",
 	"Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_commands}}Looking for a command? Search them all with `/commands (words)`.",
@@ -153,7 +154,7 @@ char g_sTips[][] =
 	"{{cmd:sm_posts}}Looking for a trade? `/posts` opens the trade posts of other players, and `/market` the Market.",
 	"Reach level 150 to rebirth for a permanent career XP boost, up to 3x. Type `/rebirth` or visit `titan.tf/rebirth`.",
 	"Type `/rank` for your level and rank, `/top` for the leaderboards, `/around` for the players near you.",
-	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
+	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{not:MINI}}{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
 	"{{cmd:sm_glow}}Type `/glow` for a rainbow outline around you, and again to turn it off.",
 	"{{IDLE}}{{cmd:sm_rtd}}Feeling lucky? Type `/rtd` to roll the dice for a random effect. Only you feel it.",
 	"{{cmd:sm_ks}}Type `/ks (0-100)` to set the killstreak you spawn with, and `/sheen` to pick its sheen and killstreaker.",

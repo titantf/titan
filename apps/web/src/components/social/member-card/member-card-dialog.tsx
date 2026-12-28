@@ -49,10 +49,14 @@ export function MemberCardDialog({
 	const share = `https://x.com/intent/post?${new URLSearchParams({ text, url })}`;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-5 sm:max-w-lg" phone="own">
-				{/* The whole top of the dialog tilts the card, not just the card. */}
-				<div className="-mx-4 -mt-4 px-6 pt-10 pb-2 sm:px-10" data-bc-host="">
-					<MemberCard card={card} />
+			<DialogContent className="gap-5 sm:max-w-lg">
+				{/* The whole top of the dialog tilts the card, not just the card.
+				    On a phone the card is smaller: the drawer is half the screen. */}
+				<div
+					className="-mx-4 -mt-4 px-6 pt-4 pb-1 md:px-10 md:pt-10 md:pb-2"
+					data-bc-host=""
+				>
+					<MemberCard card={card} className="mx-auto max-w-56 md:max-w-none" />
 				</div>
 				<div className="space-y-1 text-center">
 					<DialogDescription className="font-medium text-muted-foreground text-xs uppercase tracking-[0.18em]">
@@ -67,7 +71,7 @@ export function MemberCardDialog({
 						</p>
 					) : null}
 				</div>
-				<DialogFooter className="gap-2 sm:justify-center">
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1 sm:justify-center">
 					<Button
 						nativeButton={false}
 						render={

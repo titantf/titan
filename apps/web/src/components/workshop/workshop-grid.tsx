@@ -57,6 +57,8 @@ export function WorkshopGrid({
 								<img
 									alt=""
 									className="size-full object-cover"
+									// Next to loading="eager": without it they wait behind the scripts.
+									fetchPriority={index < FIRST_SCREEN ? "high" : undefined}
 									height={200}
 									loading={index < FIRST_SCREEN ? "eager" : "lazy"}
 									src={item.thumbnail}
@@ -86,13 +88,15 @@ export function WorkshopGrid({
 							</div>
 						</div>
 						<div className="space-y-1 p-3">
-							<h2 className="truncate font-medium text-sm">{item.title}</h2>
+							<h2 className="wrap-anywhere line-clamp-2 font-medium text-sm">
+								{item.title}
+							</h2>
 							<Stars stars={item.rating.stars} />
-							<p className="truncate text-muted-foreground text-xs">
+							<p className="wrap-anywhere line-clamp-2 text-muted-foreground text-xs">
 								{item.type}
 								{item.subtitle ? `, ${itemTypeName(item.subtitle)}` : ""}
 							</p>
-							<p className="truncate text-muted-foreground text-xs">
+							<p className="wrap-anywhere line-clamp-2 text-muted-foreground text-xs">
 								by {item.author.name}
 							</p>
 						</div>

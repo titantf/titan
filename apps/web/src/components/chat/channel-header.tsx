@@ -23,8 +23,8 @@ import {
 /**
  * The open conversation's header, like X's: the round avatar, the name in
  * bold with the region beside it where it fits, the map under it where X shows
- * the handle, and icon buttons on the right (players, details). Phones get
- * "Back to channels" first.
+ * the handle, and icon buttons on the right (players, details). Where the list
+ * is not beside it (CHAT_VIEW), "Back to channels" comes first.
  */
 export function ChannelHeader({
 	channel,
@@ -44,7 +44,7 @@ export function ChannelHeader({
 			{onBack ? (
 				<Button
 					aria-label="Back to channels"
-					className="rounded-full md:hidden"
+					className="rounded-full md:hidden md:@max-[40rem]/chat:inline-flex"
 					onClick={onBack}
 					size="icon-lg"
 					variant="ghost"

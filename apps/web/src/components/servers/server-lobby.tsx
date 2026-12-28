@@ -11,7 +11,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { LiveStatus } from "@/components/live/live-status";
 import { announceJoin } from "@/components/servers/announce-join";
@@ -25,14 +25,12 @@ import { useLauncherPings } from "@/lib/launcher-pings";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
-import { steamConnectUrl } from "@/lib/steam-connect";
 import { pingTargets, type Row, toRows } from "./browser-model";
+import { linkedServer, withoutJoin } from "./linked-server";
 import type { LobbyMe } from "./lobby/you-figure";
 import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
 import { useListFavorites } from "./use-favorites";
-
-const CONNECT_RE = /^[\w.-]+:\d{1,5}$/u;
 
 /**
  * The Play page's ONE data container: every request the page makes for the
@@ -76,14 +74,21 @@ export function ServerLobby({
 	const favorites = useListFavorites(profile !== null);
 	const thumbnails = useMapThumbnails();
 
-	// Discord seed links: /servers?connect=<host:port> opens Steam.
-	useEffect(() => {
-		if (connect && CONNECT_RE.test(connect) && announceJoin()) {
-			window.location.href = steamConnectUrl(connect);
-		}
-	}, [connect]);
-
 	const servers = browser.data?.servers;
+	// Discord seed links: /servers?connect=<host:port> opens Steam, once.
+	const joined = useRef(false);
+	useEffect(() => {
+		if (!(connect && servers) || joined.current) {
+			return;
+		}
+		joined.current = true;
+		window.history.replaceState(null, "", withoutJoin(window.location.href));
+		const server = linkedServer(servers, connect);
+		if (server && announceJoin()) {
+			window.location.href = server.connectUrl;
+		}
+	}, [connect, servers]);
+
 	const targets = useMemo(() => pingTargets(servers ?? []), [servers]);
 	const { readings } = usePings(targets);
 	const launcher = useLauncherPings();

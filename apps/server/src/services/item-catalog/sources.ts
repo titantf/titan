@@ -26,6 +26,7 @@ import {
 	tidyWays,
 	type WayTable,
 } from "./ways";
+import { loadWeaponPages, type WeaponPageOf } from "./weapon-pages";
 
 /** The ways of each item, tidied, by its id. */
 export interface ItemSources {
@@ -34,11 +35,15 @@ export interface ItemSources {
 	ways: ReadonlyMap<string, CatalogWay[]>;
 }
 
-function definitionWays(docs: readonly CatalogDoc[], now: Date): WayTable {
+function definitionWays(
+	docs: readonly CatalogDoc[],
+	now: Date,
+	weaponPage: WeaponPageOf
+): WayTable {
 	const table = newWayTable();
 	for (const doc of docs) {
 		const id = String(doc._id);
-		const { planned, ways } = itemWays(doc, now);
+		const { planned, ways } = itemWays(doc, now, weaponPage(doc.weaponKey));
 		if (planned) {
 			table.planned.add(id);
 		}
@@ -79,9 +84,10 @@ export async function loadItemSources(
 	history?: HistoryReader
 ): Promise<ItemSources> {
 	const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
-	const [containers, fromSupply, ...tables] = await Promise.all([
+	const [containers, fromSupply, weaponPage, ...tables] = await Promise.all([
 		loadContainers(docs),
 		supplySold(),
+		loadWeaponPages(),
 		passWays(now),
 		campaignWays(now),
 		contractWays(now),
@@ -92,7 +98,7 @@ export async function loadItemSources(
 	]);
 	const shopDocs = withShopSales(docs, fromSupply);
 	const direct = joinTables([
-		definitionWays(shopDocs, now),
+		definitionWays(shopDocs, now, weaponPage),
 		givenWays(shopDocs, now),
 		...tables,
 	]);

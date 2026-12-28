@@ -126,19 +126,17 @@ void Slender_SpeedUp(int client, float seconds)
 /** The mode sets the gravity to 1.0 each time somebody presses or lets go of jump or duck. What an item holds low stays low. */
 void Slender_KeepGravity(int client)
 {
-	if (!Gamemode_IsSF2() || GetEntityGravity(client) != 1.0 || !IsPlayerAlive(client) || SF2_IsClientInGhostMode(client))
-	{
-		return;
-	}
 	float held = Aoe_HeldGravity(client);
 	if (held == 0.0)
 	{
 		held = MoonBoots_HeldGravity(client);
 	}
-	if (held > 0.0)
+	// Asked for each player in each frame: nearly always no item holds anything, so that comes first.
+	if (held <= 0.0 || !Gamemode_IsSF2() || GetEntityGravity(client) != 1.0 || !IsPlayerAlive(client) || SF2_IsClientInGhostMode(client))
 	{
-		SetEntityGravity(client, held);
+		return;
 	}
+	SetEntityGravity(client, held);
 }
 
 /** The other players who are still in the round and did not get out. */

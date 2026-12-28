@@ -46,7 +46,6 @@ mvm_coaltown_survival_objectiveless // its only wave stuck; the map has no bombp
 mvm_decoy_click_expert1 // wave 8 stuck (a tank left); unknown templates
 mvm_goldpit_rc3_expert // wave 5 stuck
 mvm_mannworks_boss // its only wave stuck; the map has no boss relays
-mvm_on_titan_30wave // wave 6 stuck (290 robots never came); the other 29 waves pass
 mvm_silentsky_rc4_exp_the_beasts_return // the boss never leaves its spawn; each wave ends within 26 seconds
 mvm_totalwar_adv_its_war // missing braces: 9 of its 10 waves are never read, so it is won after wave 1 (titantf/titan#1790)
 

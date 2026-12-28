@@ -189,6 +189,14 @@ async function seedOthers() {
 	await db.CampaignModel.collection.insertMany([
 		{ enabled: true, slug: "season-1", startsAt: at("2025-07-01"), ...stamp },
 		{ enabled: false, slug: "season-0", startsAt: at("2024-01-01"), ...stamp },
+		// The next season's pass, made before its start.
+		{
+			enabled: true,
+			seasonNumber: 2,
+			slug: "season-2",
+			startsAt: at("2999-01-01"),
+			...stamp,
+		},
 	]);
 	await db.NewMapModel.collection.insertMany([
 		{ addedAt: at("2025-02-01"), map: "cp_Badlands " },

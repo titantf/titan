@@ -79,7 +79,7 @@ export default async function AdminInvoicesPage({
 							search={
 								<ListSearch
 									label="Search invoices"
-									placeholder="Search by number, bill, transaction, sponsor or SteamID"
+									placeholder="Number, sponsor or SteamID"
 								/>
 							}
 						>

@@ -13,7 +13,6 @@
 
 bool g_bApi;
 bool g_bChat;
-bool g_bAttrib;
 
 /** Cached values of the snapshot (profile.plus.active + section `plus`). */
 enum struct PlusState
@@ -35,7 +34,7 @@ PlusState g_Plus[MAXPLAYERS + 1];
 char g_sLost[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
 /** The last pick of a "Random" point (lost.sp), for a Spy who copies this player (disguise.sp). */
 char g_sLostPicked[MAXPLAYERS + 1][LOST_POINTS][LOST_VALUE_MAX];
-/** Lost trail points that titan_lost_points_max left out at the last spawn: a disguise does not copy them. */
+/** Lost trail points that a limit left out since the last spawn (lost.sp): a disguise does not copy them. */
 bool g_bLostOver[MAXPLAYERS + 1][LOST_POINTS];
 
 /** Contract keys of the points (`plus.lostTrails.<key>`, `plus.set {point}`). */

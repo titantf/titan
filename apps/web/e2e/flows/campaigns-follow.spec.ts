@@ -1,6 +1,8 @@
 // The campaigns follow each other in one scroll (#1860): a compact bar stays
 // while a campaign's steps scroll, the next one takes over, and the list and
 // the address go along. Picks, links and Back all get to the right campaign.
+// The list is always in reach (#4589): beside the campaigns, on a phone behind
+// the bar.
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { forceTheme, type Theme } from "../fixtures";
@@ -20,6 +22,11 @@ const slot = (page: Page, id: string) =>
 	page.locator(`[data-campaign="${id}"]`);
 const bar = (page: Page, id: string) =>
 	slot(page, id).locator("[data-campaign-bar]");
+/** The phone's bar, which opens the list. */
+const phoneBar = (page: Page) => page.locator("[data-campaign-switch]");
+const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+/** Where a picked campaign lands: under the bar on a phone. */
+const landsAt = (page: Page) => (onPhone(page) ? 72 : 16);
 const topOf = (page: Page, id: string) =>
 	slot(page, id).evaluate((el) => Math.round(el.getBoundingClientRect().top));
 const named = (page: Page) => new URL(page.url()).searchParams.get("set");
@@ -68,9 +75,53 @@ const pastHead = (page: Page, id: string) =>
 /** The bar is at the very top of the screen, and only this one. */
 async function expectPinned(page: Page, id: string) {
 	await expect(bar(page, id)).toHaveAttribute("data-campaign-bar", "shown");
+	const pinned = onPhone(page) ? phoneBar(page) : bar(page, id);
+	if (onPhone(page)) {
+		await expect(pinned).toHaveAttribute("data-campaign-switch", "shown");
+		await expect(pinned).toHaveAttribute("data-viewed", id);
+		await expect(bar(page, id)).toBeHidden();
+	}
 	await expect(async () => {
-		expect((await bar(page, id).boundingBox())?.y).toBeCloseTo(0, 0);
+		expect((await pinned.boundingBox())?.y).toBeCloseTo(0, 0);
 	}).toPass({ timeout: 5000 });
+}
+
+const drawer = (page: Page) => page.getByRole("dialog", { name: "Campaigns" });
+
+/** The page is at its very end. */
+async function toEnd(page: Page) {
+	await expect(async () => {
+		await page.mouse.wheel(0, 5000);
+		await page.waitForTimeout(250);
+		const left = await page.evaluate(
+			() =>
+				document.documentElement.scrollHeight -
+				window.innerHeight -
+				window.scrollY
+		);
+		expect(left).toBeLessThanOrEqual(2);
+	}).toPass({ timeout: 40_000 });
+}
+
+/**
+ * Picks a campaign from where the page is: one click in the list, which is
+ * beside the campaigns, or on a phone two taps, the bar and the campaign.
+ */
+async function pick(page: Page, id: string) {
+	const row = `nav [data-set="${id}"]`;
+	if (onPhone(page)) {
+		await expect(phoneBar(page)).toBeInViewport();
+		await phoneBar(page).click();
+		await expect(
+			drawer(page).locator('[data-set][aria-current="true"]')
+		).toBeInViewport();
+		await drawer(page).locator(row).click();
+		await expect(drawer(page)).toBeHidden();
+		return;
+	}
+	const wide = page.locator(row).filter({ visible: true });
+	await expect(page.locator("[data-campaign-list]")).toBeInViewport();
+	await wide.click();
 }
 
 /** The list and the address name the campaign. */
@@ -140,18 +191,30 @@ for (const size of SIZES) {
 		expect(await page.evaluate(() => window.history.length)).toBe(steps);
 
 		// A pick in the list goes there.
-		await page
-			.locator(`nav [data-set="${last}"]`)
-			.filter({ visible: true })
-			.click();
+		await pick(page, last);
 		await expectAt(page, last);
 		await expect(slot(page, last)).toBeInViewport();
 		expect(await page.evaluate(() => window.history.length)).toBe(steps);
 
+		// Another one is as close from the very end of the page.
+		await page.waitForTimeout(1200);
+		await toEnd(page);
+		await expectAt(page, last);
+		await pick(page, two);
+		await expect
+			.poll(async () => Math.abs((await topOf(page, two)) - landsAt(page)))
+			.toBeLessThanOrEqual(2);
+		await expectAt(page, two);
+		expect(await page.evaluate(() => window.history.length)).toBe(steps);
+
 		// A shared link opens its campaign, and Back returns to the same place.
 		await page.goto(`/contracts/campaign?show=all&set=${two}`);
-		await expect.poll(() => topOf(page, two), OPEN).toBeLessThanOrEqual(17);
-		await expect.poll(() => topOf(page, two)).toBeGreaterThanOrEqual(0);
+		await expect
+			.poll(
+				async () => Math.abs((await topOf(page, two)) - landsAt(page)),
+				OPEN
+			)
+			.toBeLessThanOrEqual(2);
 		await expectAt(page, two);
 		// The landing holds for a second, then the wheel is the viewer's. Its end
 		// is up the screen, with the next campaign under it.
@@ -185,11 +248,12 @@ for (const size of SIZES) {
 		await expectAt(page, two);
 		await page.goto("/leaderboards/career");
 		const setSpeed = await speedOf(page);
-		await setSpeed(20_000);
+		// The code of the page, about 900 KB, does not come from the cache here.
+		await setSpeed(40_000);
 		await page.goBack({ waitUntil: "commit" });
 		await expect
 			.poll(async () => Math.abs((await topOf(page, two)) - deep), {
-				timeout: 40_000,
+				timeout: 60_000,
 			})
 			.toBeLessThanOrEqual(4);
 		await expectAt(page, two);
@@ -218,7 +282,69 @@ for (const size of SIZES) {
 			await wheelTo(view, two, () => pastHead(view, two));
 			await expectPinned(view, two);
 			await shoot(view, info, `next-${size.width}-${theme}`);
+			await toEnd(view);
+			await shoot(view, info, `end-${size.width}-${theme}`);
+			if (onPhone(view)) {
+				await phoneBar(view).click();
+				await expect(drawer(view)).toBeVisible();
+				await shoot(view, info, `drawer-${size.width}-${theme}`);
+			}
 			await context.close();
 		}
 	});
 }
+
+test("the phone's list opens at the campaign in view and keeps its search", async ({
+	browser,
+}) => {
+	test.setTimeout(180_000);
+	const { api, page } = await openSession(browser, "user", { touch: true });
+	await clearRewards(api);
+	await page.setViewportSize({ height: 844, width: 390 });
+	await page.goto(PATH);
+	await expect.poll(() => listed(page).count(), OPEN).toBeGreaterThan(2);
+	const [one = "", two = ""] = await listed(page).evaluateAll((all) =>
+		all.map((el) => (el as HTMLElement).dataset.campaign ?? "")
+	);
+	// While the strip is there, there is no second way beside it.
+	await expect(phoneBar(page)).toHaveAttribute(
+		"data-campaign-switch",
+		"hidden"
+	);
+	await wheelTo(page, two, 40);
+	await expect(phoneBar(page)).toHaveAttribute("data-viewed", two);
+
+	// A tap opens it with the focus on the campaign in view, not in the search,
+	// where it would bring up the keyboard. The page stays where it is.
+	const top = await topOf(page, two);
+	await phoneBar(page).tap();
+	const row = (id: string) => drawer(page).locator(`[data-set="${id}"]`);
+	await expect(row(two)).toHaveAttribute("aria-current", "true");
+	await expect(row(two)).toBeFocused();
+	expect(await topOf(page, two)).toBe(top);
+	// The arrows only move the focus.
+	await page.keyboard.press("ArrowUp");
+	await expect(row(one)).toBeFocused();
+	expect(await topOf(page, two)).toBe(top);
+
+	// Outside the drawer a tap closes it, and nothing has moved.
+	await page.touchscreen.tap(195, 120);
+	await expect(drawer(page)).toBeHidden();
+	expect(await topOf(page, two)).toBe(top);
+	expect(named(page)).toBe(two);
+
+	// The search in it finds the campaign, goes there, and is still on after.
+	const name = (await slot(page, two).getAttribute("aria-label")) ?? "";
+	await phoneBar(page).tap();
+	const search = drawer(page).getByRole("searchbox");
+	await search.fill(name);
+	await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe(name);
+	await expect(row(two)).toBeVisible();
+	await row(two).tap();
+	await expect(drawer(page)).toBeHidden();
+	await expect
+		.poll(async () => (await slot(page, two).boundingBox())?.y ?? -1)
+		.toBeGreaterThanOrEqual(56);
+	expect(new URL(page.url()).searchParams.get("q")).toBe(name);
+	await expect(page.getByRole("searchbox").first()).toHaveValue(name);
+});

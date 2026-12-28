@@ -44,6 +44,11 @@ def judge(lines):
     ):
         if int(stuck):
             faults.append(f"{stuck} of {count} players stuck ({where}): {what}")
+    for name, *numbers in (
+        m.groups() for m in (re.fullmatch(r"movements (\w+) idle (\d+) walk (\d+) run (\d+)", x) for x in lines) if m
+    ):
+        if "0" in numbers or len(set(numbers)) < 3:
+            faults.append(f"{name} has no legs that move: idle, walk and run are {', '.join(numbers)}")
     if "boss none" in lines:
         faults.append("no boss")
     if "boss not on the map, also when put there" in lines:

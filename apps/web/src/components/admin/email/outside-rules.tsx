@@ -213,7 +213,7 @@ function RuleRow({
 	);
 	return (
 		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-tint p-3">
-			<div className="min-w-0 flex-1 space-y-0.5">
+			<div className="min-w-0 flex-1 basis-64 space-y-0.5">
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="break-all font-medium font-mono">
 						{rule.address}
@@ -224,7 +224,9 @@ function RuleRow({
 					)}
 				</div>
 				<p className="text-muted-foreground text-sm">{actionLine(rule)}</p>
-				<p className="truncate text-muted-foreground text-xs">{rule.name}</p>
+				<p className="wrap-anywhere text-muted-foreground text-xs">
+					{rule.name}
+				</p>
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
 				{rule.linkable && suggestion ? (

@@ -2,6 +2,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	CouponClaimModel,
+	CouponModel,
 	DonationModel,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
@@ -18,6 +20,7 @@ import {
 	createCoupon,
 	parseCouponReward,
 	redeemCoupon,
+	redeemHistory,
 } from "./coupons";
 import {
 	claimFreeTrial,
@@ -146,6 +149,42 @@ describe("redeem", () => {
 		const until = (await profileOf(u))?.plusUntil?.getTime() ?? 0;
 		expect(until - before).toBeGreaterThanOrEqual(2 * PLUS_MONTH_MS - 5000);
 		expect(until - before).toBeLessThanOrEqual(2 * PLUS_MONTH_MS + 5000);
+	});
+
+	test("a Titan+ code is refused with lifetime Titan+, and is not used up", async () => {
+		const made = await coupon("PLUSLIFE", {
+			reward: { amount: 1, type: "plus" },
+			uses: 1,
+		});
+		const u = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		await expect(redeemCoupon(u, "PLUSLIFE")).rejects.toMatchObject({
+			code: "PLUS_LIFETIME",
+			status: 409,
+		});
+		expect(await CouponClaimModel.countDocuments({ userId: u })).toBe(0);
+		const kept = await CouponModel.findById(made?._id).lean();
+		expect(kept?.usesRemaining).toBe(1);
+		// Gems are worth the same to a lifetime member.
+		await coupon("GEMSLIFE");
+		await redeemCoupon(u, "GEMSLIFE");
+		expect((await profileOf(u))?.gems).toBe(400);
+		// The code still works for somebody it adds to.
+		const friend = await makeUser();
+		await redeemCoupon(friend, "PLUSLIFE");
+		expect((await profileOf(friend))?.plusUntil).toBeInstanceOf(Date);
+	});
+
+	test("the history leaves out the note staff typed, and keeps the gift card line", async () => {
+		const u = await makeUser();
+		await coupon("NOTED", { comments: "For the winner of the event" });
+		await coupon("CARD", { comments: "Gift card ($5)", kind: "giftcard" });
+		await redeemCoupon(u, "NOTED");
+		await redeemCoupon(u, "CARD");
+		const rows = await redeemHistory(u);
+		expect(rows.map(({ code, comments }) => [code, comments])).toEqual([
+			["CARD", "Gift card ($5)"],
+			["NOTED", ""],
+		]);
 	});
 });
 

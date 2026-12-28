@@ -121,6 +121,8 @@ function giftPurchase(
 		// Legacy charges the base price for gifts (sale ignored).
 		const price = item.price ?? 0;
 		assertShownPrice(price, expectedPrice, currency);
+		// "Send to myself" is a plain purchase, like a cart: nobody is told of a gift.
+		const toSelf = String(recipient.userId) === String(buyer.userId);
 		return executePurchase(buyer, req, {
 			currency,
 			kind,
@@ -133,7 +135,7 @@ function giftPurchase(
 				type: kind === "plus" ? "shop.gift.plus" : "shop.gift.giftcard",
 			}),
 			reason: kind === "plus" ? "shop.gift.plus" : "shop.gift.giftcard",
-			recipient,
+			recipient: toSelf ? null : recipient,
 		});
 	});
 }

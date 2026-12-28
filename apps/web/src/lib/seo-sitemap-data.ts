@@ -9,6 +9,11 @@ import type {
 	SeoSitemapIndex,
 	SeoSitemapPage,
 } from "@hype/contracts/seo-sitemap";
+import {
+	WEAPONDEX_PATH,
+	type WeaponDexResponse,
+	weaponPagePath,
+} from "@hype/contracts/weapons/dex";
 
 import { HELP_URL } from "@/components/core/docs-link";
 import { updatesSitemap } from "@/components/updates/sitemap-entries";
@@ -79,14 +84,19 @@ export interface SitemapState {
 /** Everything the index needs; throws when the API cannot answer. */
 export async function loadSitemap(): Promise<SitemapState> {
 	const base = siteBase();
-	const [switches, flags, index, updates] = await Promise.all([
+	const [switches, flags, index, updates, dex] = await Promise.all([
 		getFeatureSwitches(),
 		getFeatureFlags(),
 		apiGetPublic<SeoSitemapIndex>("/api/seo/sitemap"),
 		updatesSitemap(base),
+		apiGetPublic<WeaponDexResponse>("/api/weapons"),
 	]);
-	const paths = sectionPaths(sitemapPaths(switches, flags));
-	const listed = new Set(paths);
+	const pages = sectionPaths(sitemapPaths(switches, flags));
+	const listed = new Set(pages);
+	// The page of every weapon (#4586) goes with the list of them.
+	const paths = listed.has(WEAPONDEX_PATH)
+		? [...pages, ...dex.weapons.map(weaponPagePath)]
+		: pages;
 	const chunks = index.chunks.filter((c) => collectionListed(c.type, listed));
 	const built = builtAt();
 	const sections = datedSections(paths, chunks, newestOf(updates), built).map(

@@ -15,7 +15,7 @@ on:
   push:
     branches: [main]
     paths:
-      - game/server/plugins/titan-ff2-abilities.sp
+      - game/server/plugins/titan-ff2-abilities**
       - game/tests/ff2-abilities*
       - .github/workflows/ff2-abilities.yml
 

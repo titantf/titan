@@ -236,6 +236,9 @@ async fn install_files<R: Runtime>(
         }
     };
     let mut plan = manifest::plan(&manifest, &local_files);
+    if mode == InstallMode::Repair {
+        damage::leave_rewritten(&mut plan, &local_files);
+    }
     // The saved list can't say that there is nothing newer (#3581).
     if let Some(e) = stale.filter(|_| mode != InstallMode::Repair && plan.is_noop() && target.is_dir()) {
         return Err(e);
@@ -457,7 +460,7 @@ pub struct VerifyReport {
     pub extra: Vec<String>,
 }
 
-/// Read-only integrity check of an installed pack against the server manifest.
+/// Read-only integrity check of an installed pack (see [`verify::run_verify`]).
 /// Like installs, it always ends with a done / failed / cancelled event.
 #[tauri::command]
 pub async fn verify_content_pack(

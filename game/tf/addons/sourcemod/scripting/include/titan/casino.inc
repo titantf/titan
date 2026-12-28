@@ -300,6 +300,18 @@ stock void Casino_FailureText(TitanEventStatus status, const char[] code, char[]
 	{
 		strcopy(out, maxlen, "Bets with money are closed for now. You were not charged.");
 	}
+	else if (StrEqual(code, "NEW_ACCOUNT_HOLD"))
+	{
+		strcopy(out, maxlen, "New accounts can spend credits but not send or trade them yet. You were not charged.");
+	}
+	else if (StrEqual(code, "TRADE_BANNED"))
+	{
+		strcopy(out, maxlen, "You have a trade ban. You can do this again when it ends.");
+	}
+	else if (StrEqual(code, "PARTNER_BANNED"))
+	{
+		strcopy(out, maxlen, "The other player cannot trade right now. You were not charged.");
+	}
 	else if (StrEqual(code, "FORBIDDEN_TYPE"))
 	{
 		strcopy(out, maxlen, "The arcade is only available on official servers.");

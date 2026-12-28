@@ -17,7 +17,11 @@
 //       duration 3.75    seconds that it lasts
 //       speed 800.0      the boss's speed, 0 for no change
 //
-// It also takes off the second body that FF2's rage_weapon_steal leaves on Epic Scout (titantf/titan#4298).
+// It also mends four things of FF2 1.3.319 that a config cannot:
+//   Epic Scout: takes off the second body that rage_weapon_steal leaves on him (titantf/titan#4298)
+//   Seeman: walks again after two rages in a row (titantf/titan#4536)
+//   The Blitzkrieg: "critmulti" and the "damage" of his abilities work without the tf_ontakedamage add-on (titantf/titan#4538)
+//   The Blitzkrieg: his rockets bounce, turn and split without the Custom Attributes add-on (titantf/titan#4539)
 //
 // setup-addons.sh builds it into plugins/disabled/freakfortress, map-cfg/freakfortress/vsh_.cfg loads it.
 #pragma semicolon 1
@@ -64,6 +68,8 @@ float g_flStrikeDamage[MAXPLAYERS + 1];
 float g_flDodgeUntil[MAXPLAYERS + 1]; // game time, 0 for no dodge
 float g_flDodgeSpeed[MAXPLAYERS + 1];
 
+#include "titan-ff2-abilities/blitzkrieg.sp"
+
 public Plugin myinfo =
 {
 	name = "Titan FF2 Abilities",
@@ -75,12 +81,25 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		ResetDamage(client);
+		if (IsClientInGame(client))
+		{
+			OnClientPutInServer(client);
+		}
+	}
 	HookEvent("teamplay_round_win", OnRoundWin, EventHookMode_PostNoCopy);
 }
 
 public void OnPluginEnd()
 {
 	EndAll();
+}
+
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 }
 
 public void OnMapStart()
@@ -91,6 +110,7 @@ public void OnMapStart()
 
 public void OnClientDisconnect(int client)
 {
+	ResetDamage(client);
 	EndStrike(client, false);
 	EndDodge(client, false);
 }
@@ -117,11 +137,17 @@ public void FF2R_OnBossCreated(int client, StringMap boss, bool setup)
 	{
 		SDKHook(client, SDKHook_WeaponSwitchPost, OnStealerSwitch);
 	}
+	ConfigValue soul;
+	if (boss.GetArray("special_danmaku_soul", soul, sizeof(soul)) && soul.section != null)
+	{
+		g_flCritMulti[client] = Setting(view_as<StringMap>(soul.section), "critmulti", 1.0);
+	}
 }
 
 /** FF2 calls this. The client can be gone already. */
 public void FF2R_OnBossRemoved(int client)
 {
+	ResetDamage(client);
 	EndStrike(client, false);
 	EndDodge(client, false);
 	if (IsClientInGame(client))
@@ -158,6 +184,29 @@ void Frame_RemoveOldBody(int userid)
 			TF2_RemoveWearable(client, entity);
 		}
 	}
+}
+
+/**
+ * FF2 calls this before each ability, of any plugin. rage_explosive_dance holds the boss in place and keeps how they moved before for
+ * its end, 4.35 seconds later. A second rage in that time kept "in place" (ff2r_default_abilities.sp, 1.3.319), and
+ * Seeman stood there for the rest of the round. Now it finds him walking.
+ */
+public Action FF2R_OnAbilityPre(int client, const char[] ability, StringMap cfg, bool &result)
+{
+	if (!result || !IsClientInGame(client))
+	{
+		return Plugin_Continue;
+	}
+	if (StrContains(ability, "rage_explosive_dance", false) == 0 && IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
+	{
+		SetEntityMoveType(client, MOVETYPE_WALK);
+	}
+	else if (StrContains(ability, "rage_danmaku_condition", false) == 0)
+	{
+		g_flDamageMulti[client] = Setting(cfg, "damage", 1.0);
+		g_flDamageUntil[client] = GetGameTime() + Setting(cfg, "duration", 0.0);
+	}
+	return Plugin_Continue;
 }
 
 /** FF2 calls this for each ability with our plugin_name. */

@@ -12,7 +12,9 @@ use std::time::{Duration, Instant};
 
 use super::disk::disk_name;
 use super::listing::PackView;
-use super::manifest::{join_safe, pack_dir_name, LocalFile, LocalPack, PackStatus, PackSummary, PackTarget, STATE_FILE};
+use super::manifest::{
+    join_safe, pack_dir_name, LocalFile, LocalPack, PackStatus, PackSummary, PackTarget, Plan, STATE_FILE,
+};
 use super::{job_key, mods};
 use crate::state::AppState;
 use crate::tf2::Tf2Install;
@@ -21,9 +23,21 @@ use crate::tf2::Tf2Install;
 const LOOK_LIMIT: Duration = Duration::from_secs(2);
 
 /// Files that TF2 or Windows writes anew by itself.
-fn rewritten(path: &str) -> bool {
+pub(super) fn rewritten(path: &str) -> bool {
     let path = path.to_ascii_lowercase();
     path.ends_with(".cache") || path.ends_with(".db")
+}
+
+/// Takes the [`rewritten`] files that are in the pack out of a repair's work.
+/// TF2 puts its `sound/sound.cache` back at the next start, so one of those
+/// alone made every repair build the whole pack again.
+pub(super) fn leave_rewritten(plan: &mut Plan, on_disk: &[LocalFile]) {
+    plan.remove.retain(|path| !rewritten(path));
+    let there: HashSet<&str> = on_disk.iter().map(|file| file.path.as_str()).filter(|path| rewritten(path)).collect();
+    let (keep, download): (Vec<_>, Vec<_>) =
+        std::mem::take(&mut plan.download).into_iter().partition(|file| there.contains(file.path.as_str()));
+    plan.keep.extend(keep);
+    plan.download = download;
 }
 
 /// Every file in `dir` with its size; `None` past `until`.

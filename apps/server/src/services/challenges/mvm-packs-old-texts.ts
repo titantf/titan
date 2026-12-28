@@ -172,6 +172,7 @@ export const OLD_STEP_TEXTS: ReadonlyMap<string, string> = new Map([
 	["wave30/milestones/wave_20", "Reach wave 20 from wave 1."],
 	["wave30/milestones/wave_30", "Reach wave 30 from wave 1."],
 	["wave30/on_titan/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/on_titan/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/on_titan/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",

@@ -8,6 +8,8 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 
+import { useAskBeforeClose } from "@/components/core/ask-before-close";
+
 import { ClipStudio } from "./clip-studio";
 import { SpriteStudio } from "./sprite-studio";
 import type { StudioResult, StudioTool } from "./studio-types";
@@ -39,9 +41,16 @@ export function StudioDialog({
 	tool: StudioTool;
 }) {
 	const about = ABOUT[tool];
+	const ask = useAskBeforeClose({
+		confirmLabel: "Leave",
+		description: "What you made here is not kept.",
+		onOpenChange,
+		title: "Leave without using it?",
+	});
 	return (
-		<Dialog disablePointerDismissal onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-3xl">
+		<Dialog onOpenChange={ask.onOpenChange} open={open}>
+			<DialogContent className="sm:max-w-3xl" {...ask.inside}>
+				{ask.question}
 				<DialogHeader>
 					<DialogTitle>{about.title}</DialogTitle>
 					<DialogDescription>{about.lead}</DialogDescription>

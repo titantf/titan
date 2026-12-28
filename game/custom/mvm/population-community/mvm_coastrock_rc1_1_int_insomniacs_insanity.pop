@@ -2743,7 +2743,7 @@ WaveSchedule
 			WaitBeforeStarting 149
 			WaitBetweenSpawns 5
 			TotalCount 50
-			MaxActive 15
+			MaxActive 10
 			SpawnCount 5
 			TotalCurrency 110
 			FirstSpawnWarningSound "meme/ii_ani_lazer_6.mp3"

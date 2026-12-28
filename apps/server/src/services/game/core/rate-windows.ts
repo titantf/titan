@@ -22,6 +22,21 @@ async function readWindowCount(key: string, window: Date): Promise<number> {
 	return doc?.count ?? 0;
 }
 
+/** Counts of several keys in one window, as this transaction sees them (0 when missing). */
+export async function readWindowCounts(
+	keys: readonly string[],
+	window: Date,
+	session: mongoose.ClientSession
+): Promise<(key: string) => number> {
+	const docs = await GameRateWindowModel.find(
+		{ key: { $in: keys }, window },
+		{ count: 1, key: 1 },
+		{ session }
+	).lean();
+	const counts = new Map(docs.map((doc) => [doc.key, doc.count]));
+	return (key) => counts.get(key) ?? 0;
+}
+
 interface WindowBump {
 	/** Added to the count (default 1). */
 	amount?: number;

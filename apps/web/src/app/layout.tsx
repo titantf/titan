@@ -13,6 +13,7 @@ import "../index.css";
 import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
 import { ListMemoryScript } from "@/components/site/list-memory-script";
+import { NavigationWatch } from "@/components/site/navigation-watch";
 import { PageThemeScript } from "@/components/site/page-theme-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { WornSiteTheme } from "@/components/site-themes/worn-site-theme";
@@ -87,6 +88,7 @@ function SiteShell({
 			{/* The menus' language (#223). The pages are English, so `lang` on
 			    <html> stays "en" and translated parts name their own. */}
 			<I18nProvider value={i18n}>
+				<NavigationWatch />
 				<Providers
 					initialMe={initialMe}
 					initialSwitches={initialSwitches}

@@ -5,6 +5,7 @@ import type {
 	SteamGroupStatus,
 	WeeklyClaimResponse,
 } from "@hype/contracts/progression";
+import { utcWeekResetsAt } from "@hype/contracts/utc-day";
 import { ProfileModel } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 import { Hono } from "hono";
@@ -133,6 +134,7 @@ async function loadState(userId: string): Promise<DailiesState> {
 			};
 		}),
 		weeklyHours: hoursOf(weekSeconds),
+		weeklyResetsAt: utcWeekResetsAt(now).toISOString(),
 	};
 }
 

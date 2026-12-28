@@ -11,6 +11,7 @@ import {
 	type PastEventContractsResult,
 } from "@hype/contracts/events";
 import { playerContractSummarySchema } from "@hype/contracts/player-contracts";
+import { timeZoneSchema } from "@hype/contracts/push";
 import { EVENT_REPEAT_INTERVALS, EVENT_RSVP_RESPONSES } from "@hype/db";
 import { z } from "zod";
 
@@ -95,6 +96,8 @@ export const eventInputSchema = z
 			.array(z.string().trim().regex(TAG_RE, "Invalid tag"))
 			.max(10)
 			.default([]),
+		/** The zone the start was picked in: a series repeats on its clock. */
+		timeZone: timeZoneSchema.optional(),
 		title: z.string().trim().min(1).max(120),
 	})
 	.refine((v) => v.endAt.getTime() >= v.startAt.getTime(), {

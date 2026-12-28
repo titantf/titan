@@ -81,7 +81,8 @@ export function editEventValues(
 }
 
 /**
- * The request body: times typed in `zone` as ISO strings, the repeat end as
+ * The request body: times typed in `zone` as ISO strings and the zone itself
+ * (a repeating event keeps its local time there), the repeat end as
  * the last second of its day, and no repeat end when the event does not
  * repeat. A start or end that is no date is sent empty, and the API refuses it.
  */
@@ -97,6 +98,7 @@ export function eventRequestBody(
 				? fromViewerInput(`${values.repeatEnd}T23:59:59`, zone)
 				: null,
 		startAt: fromViewerInput(values.startAt, zone) ?? "",
+		timeZone: zone,
 	};
 }
 

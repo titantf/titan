@@ -8,6 +8,20 @@ static const char MAPPROPS_LIST[][][] =
 	{ "slender_fright_yard_b1f", "793919", "models/props_well_event/pumpkin_01.mdl" },
 };
 
+/**
+ * Map, a model that props name and nobody has, the game's own one ("" takes those props out) and its size (#4696).
+ * The rocks of Desert Fort are the game's rock at three times its size.
+ */
+static const char MAPPROPS_MODELS[][][] =
+{
+	{ "mvm_desert_fort", "models/rocks/rock007scale3.mdl", "models/props_mining/rock007.mdl", "3" },
+	{ "mvm_hangtown_v1_3", "models/props_movies/sniper_mug/sniper_mug.mdl", "models/props_powerhouse/powerhouse_mug.mdl", "1" },
+	{ "mvm_hangtown_v1_3", "models/props_movies/oldgeezer/oldgeezer.mdl", "", "" },
+	{ "mvm_decoyinvasion", "models/props_facemovie/gun_bracket/gun_bracket.mdl", "", "" },
+	{ "mvm_wizardry", "models/player/items/all_class/xms_soldier_beard.mdl", "", "" },
+	{ "mvm_winter_b5", "models/custom/player/gaben/pyro.mdl", "", "" },
+};
+
 /** Map, the model that its ammo and health packs ask for and nobody has, and the game's own one (#3887). */
 static const char MAPPROPS_PICKUPS[][][] =
 {
@@ -68,6 +82,13 @@ bool MapProps_Listed(const char[] map)
 			return true;
 		}
 	}
+	for (int i = 0; i < sizeof(MAPPROPS_MODELS); i++)
+	{
+		if (StrEqual(map, MAPPROPS_MODELS[i][0], false))
+		{
+			return true;
+		}
+	}
 	for (int i = 0; i < sizeof(MAPPROPS_PICKUPS); i++)
 	{
 		if (StrEqual(map, MAPPROPS_PICKUPS[i][0], false))
@@ -120,6 +141,21 @@ bool MapProps_Find(const char[] map, const char[] hammerId, char[] model, int ma
 		if (StrEqual(map, MAPPROPS_LIST[i][0], false) && StrEqual(hammerId, MAPPROPS_LIST[i][1]))
 		{
 			strcopy(model, maxlen, MAPPROPS_LIST[i][2]);
+			return true;
+		}
+	}
+	return false;
+}
+
+/** True for a prop that names a model nobody has; `model` is the one it names, then the one it gets, or "" when it goes. */
+bool MapProps_Model(const char[] map, char[] model, int maxlen, char[] scale, int scaleLen)
+{
+	for (int i = 0; i < sizeof(MAPPROPS_MODELS); i++)
+	{
+		if (StrEqual(map, MAPPROPS_MODELS[i][0], false) && StrEqual(model, MAPPROPS_MODELS[i][1], false))
+		{
+			strcopy(model, maxlen, MAPPROPS_MODELS[i][2]);
+			strcopy(scale, scaleLen, MAPPROPS_MODELS[i][3]);
 			return true;
 		}
 	}

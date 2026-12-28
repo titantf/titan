@@ -75,6 +75,8 @@ export interface EventLean {
 	serverIp: string;
 	startAt: Date;
 	tags: string[];
+	/** The zone a series repeats in; unset on events from before (#4508). */
+	timeZone?: string | null;
 	title: string;
 	updatedAt: Date;
 	views: number;

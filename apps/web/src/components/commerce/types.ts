@@ -314,6 +314,8 @@ export interface BillingHistory {
 		creditsCents: number;
 		id: string;
 		redeemed: boolean;
+		/** Its payment was refunded. Missing from an API older than this page. */
+		refunded?: boolean;
 	}[];
 	payments: {
 		amountCents: number;

@@ -15,7 +15,12 @@ const ADVENTURE_EPISODES = ["ep1", "ep2", "ep3", "ep4", "ep5"] as const;
  */
 const missionChallenges = {
 	finish: { desc: "Finish the mission from wave 1.", name: "Thirty Strong" },
-	giant_hunter: { desc: "Kill 40 giants.", name: "Giant Hunter" },
+	// On Titan's: the Adventure missions have their own below. It names its
+	// mission, as a list can show it beside theirs (#3760).
+	giant_hunter: {
+		desc: "Kill 40 giants in the On Titan mission.",
+		name: "Giant Hunter",
+	},
 	iron_wall: {
 		desc: "Finish the mission from wave 1 without a failed wave.",
 		name: "Iron Wall",
@@ -91,7 +96,7 @@ export const WAVE30_MISSIONS = {
 		name: "Milestones",
 		popfile: "30wave",
 	},
-	// mvm_on_titan with its 30-wave popfile only (mvm_on_titan_30wave).
+	// mvm_on_titan with its 30-wave popfile only (mvm_on_titan_adv_30wave).
 	on_titan: {
 		challenges: {
 			...missionChallenges,

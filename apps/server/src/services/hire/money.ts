@@ -4,12 +4,14 @@
 //   hire.hold     hirer -> held, when the job is accepted
 //   hire.payout   held -> target, minus the fee, when it ends
 //   hire.refund   held -> hirer, the minutes nobody worked, when it ends
+// A refund pays what the hirer still owes first (../tradebot/collect-debt.ts).
 // The fee has no row of its own: it is the part of the hold that is never
 // paid out, and the job keeps it in `feeGems`. No gems are made here.
 import { type HireSplit, hireSplit } from "@hype/contracts/hire-rules";
 import type { mongoose } from "@hype/db";
 import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { collectDebt } from "../tradebot/collect-debt";
 import { hireError } from "./errors";
 
 type Id = mongoose.Types.ObjectId;
@@ -53,6 +55,8 @@ export async function holdGems(
 
 /** Balances after a settlement, for the players whose gems changed. */
 export interface Paid {
+	/** How many of the refunded gems paid what the hirer still owed. */
+	debtPaid: number;
 	hirerGems: number | null;
 	split: HireSplit;
 	targetGems: number | null;
@@ -77,6 +81,7 @@ export async function shareGems(
 	const meta = { feeGems: split.feeGems, minutes: split.workedMinutes };
 	let targetGems: number | null = null;
 	let hirerGems: number | null = null;
+	let debtPaid = 0;
 	if (split.paidGems > 0) {
 		const after = await applyDeltas(
 			job.targetId,
@@ -91,7 +96,8 @@ export async function shareGems(
 			{ gems: split.refundedGems },
 			{ meta, reason: HIRE_LEDGER.refund, ref: ref(job._id), session }
 		);
-		hirerGems = after.gems;
+		debtPaid = await collectDebt(job.hirerId, split.refundedGems, session);
+		hirerGems = after.gems - debtPaid;
 	}
-	return { hirerGems, split, targetGems };
+	return { debtPaid, hirerGems, split, targetGems };
 }

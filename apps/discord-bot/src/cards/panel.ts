@@ -4,7 +4,14 @@
 // follow from them, so a new command needs no drawing code.
 import { cleanName, countryCode } from "../text";
 import { type CardCurrency, withIcon } from "./currency";
-import { type CardAssets, flagImage, header, label, page } from "./frame";
+import {
+	type CardAssets,
+	flagImage,
+	header,
+	label,
+	listFlags,
+	page,
+} from "./frame";
 import { type CardNode, h, type Style } from "./h";
 import {
 	bar,
@@ -141,7 +148,12 @@ const valueCell = (value: string, style: Style, currency?: CardCurrency) =>
 		withIcon(currency, ROW_FONT, h({ whiteSpace: "nowrap", ...style }, value))
 	);
 
-function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
+function row(
+	r: PanelRow,
+	index: number,
+	assets: CardAssets,
+	flag: CardNode | null
+): CardNode {
 	const last = (r.values?.length ?? 0) - 1;
 	return h(
 		{
@@ -166,7 +178,7 @@ function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
 				r.picture === undefined
 					? null
 					: picture(assets.image(r.picture), r.text, PICTURE, "contain"),
-				flagImage(assets, countryCode(r.flag), 24),
+				flag,
 				h(
 					{
 						flexBasis: 0,
@@ -281,12 +293,17 @@ function block(b: PanelBlock, assets: CardAssets): CardNode {
 				bar(b.share),
 				b.note ? oneLine(b.note, { ...MUTED, fontSize: 15 }) : null
 			);
-		case "rows":
+		case "rows": {
+			const flagOf = listFlags(
+				assets,
+				b.rows.map((r) => r.flag)
+			);
 			return h(
 				{ flexDirection: "column" },
 				b.head ? label(b.head, { height: HEAD }) : null,
-				...b.rows.map((r, index) => row(r, index, assets))
+				...b.rows.map((r, index) => row(r, index, assets, flagOf(r.flag)))
 			);
+		}
 		case "text":
 			return oneLine(b.text, MUTED);
 		default:

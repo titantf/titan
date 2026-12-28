@@ -5,16 +5,19 @@ import { ExpeditionsView } from "@/components/pets/expeditions/expeditions-view"
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const DESCRIPTION =
 	"Send your pets out to a map. They come home with credits, XP and sometimes an egg.";
 
 export const metadata: Metadata = {
+	...pageMetadata({
+		description: DESCRIPTION,
+		path: "/pets/expeditions",
+		title: "Pet expeditions",
+	}),
 	...NOINDEX,
-	description: DESCRIPTION,
-	title: "Pet expeditions",
 };
 
 const PET_ID = /^[0-9a-f]{24}$/i;

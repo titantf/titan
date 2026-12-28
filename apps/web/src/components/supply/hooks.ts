@@ -168,7 +168,7 @@ export function useCancelOrder() {
 			toast.success(
 				res.refunded > 0
 					? `Order cancelled. ${chargeLabel(res.order.currency, res.refunded)} went back to your balance.`
-					: "This order was already cancelled.",
+					: "This order is cancelled.",
 				{
 					icon:
 						res.refunded > 0 && res.order.currency === "credits"

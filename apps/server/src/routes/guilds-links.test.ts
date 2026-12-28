@@ -2,7 +2,7 @@
 // make, see and cancel links, what an ended, used up or cancelled link
 // answers, the race for the last use and the last seat, and what the search
 // says about each player.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	GUILD_MAX_OPEN_LINKS,
 	type GuildInviteSearch,
@@ -27,7 +27,9 @@ const {
 	FollowModel,
 	GuildEventModel,
 	GuildInviteLinkModel,
+	GuildMemberModel,
 	GuildModel,
+	GuildPendingModel,
 	ProfileModel,
 } = db;
 
@@ -129,6 +131,51 @@ describe("invite links: permissions", () => {
 		expect((await call("GET", `/invite-links/${kept.code}`, null)).status).toBe(
 			200
 		);
+	});
+
+	test("an officer demoted at the same moment makes no link and no invite (#4597)", async () => {
+		const outsider = await makeUser();
+		const attempts = [
+			{ body: { days: 7, maxUses: null }, path: "links" },
+			{ body: { steamId: outsider.steamId }, path: "invites" },
+		];
+		for (const { body, path } of attempts) {
+			// biome-ignore lint/performance/noAwaitInLoops: one spy at a time
+			const { guild, officer, owner } = await crew();
+			const original = GuildMemberModel.updateOne as unknown as (
+				...args: unknown[]
+			) => unknown;
+			let demoted = 0;
+			// After the officer's rank was read, before their row is written.
+			const spy = spyOn(GuildMemberModel, "updateOne").mockImplementation(
+				(async (...args: unknown[]) => {
+					if (demoted === 0) {
+						demoted = -1;
+						const res = await call(
+							"PUT",
+							`/${guild.tag}/members/${officer.id}/rank`,
+							owner,
+							{ body: { rank: "member" } }
+						);
+						demoted = res.status;
+					}
+					return await original.apply(GuildMemberModel, args);
+				}) as never
+			);
+			try {
+				const res = await call("POST", `/${guild.tag}/${path}`, officer, {
+					body,
+				});
+				expect(demoted).toBe(200);
+				expect(res.status).toBe(403);
+			} finally {
+				spy.mockRestore();
+			}
+			expect(await rankOf(officer)).toBe("member");
+			const mine = { byId: officer.id };
+			expect(await GuildInviteLinkModel.countDocuments(mine)).toBe(0);
+			expect(await GuildPendingModel.countDocuments(mine)).toBe(0);
+		}
 	});
 
 	test("only the offered lengths and a sane use limit; open links are capped", async () => {

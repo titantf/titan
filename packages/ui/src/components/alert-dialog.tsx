@@ -3,8 +3,10 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { Button } from "@hype/ui/components/button";
 import { DrawerGrip } from "@hype/ui/components/drawer-grip";
+import { PHONE_QUERY } from "@hype/ui/lib/phone";
 import { cn } from "cn";
 import type * as React from "react";
+import { useRef } from "react";
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
 	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
@@ -48,11 +50,19 @@ function AlertDialogContent({
 }: AlertDialogPrimitive.Popup.Props & {
 	size?: "default" | "sm";
 }) {
-	// Phones: a drawer from the bottom, like every dialog. It shows the handle
-	// but cannot be swiped away: an alert waits for an answer.
+	// Phones: a drawer from the bottom that closes like every other: a tap
+	// outside, a pull and Back all answer Cancel (#4582). On desktop an alert
+	// waits for a button.
+	const cancel = useRef<HTMLButtonElement>(null);
 	return (
 		<AlertDialogPortal>
-			<AlertDialogOverlay />
+			<AlertDialogOverlay
+				onClick={() => {
+					if (window.matchMedia(PHONE_QUERY).matches) {
+						cancel.current?.click();
+					}
+				}}
+			/>
 			<AlertDialogPrimitive.Popup
 				className={cn(
 					"group/alert-dialog-content motion-modal drawer-on-phone scroll-fade fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-popover-foreground outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
@@ -62,7 +72,13 @@ function AlertDialogContent({
 				data-slot="alert-dialog-content"
 				{...props}
 			>
-				<DrawerGrip />
+				<DrawerGrip onDismiss={() => cancel.current?.click()} />
+				<AlertDialogPrimitive.Close
+					aria-hidden="true"
+					className="hidden"
+					ref={cancel}
+					tabIndex={-1}
+				/>
 				{children}
 			</AlertDialogPrimitive.Popup>
 		</AlertDialogPortal>

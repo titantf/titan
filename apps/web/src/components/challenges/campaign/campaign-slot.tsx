@@ -1,33 +1,14 @@
 "use client";
 
-import { memo, type RefObject, useEffect, useRef, useState } from "react";
+import { memo, useRef } from "react";
 
 import { CampaignBar } from "./campaign-bar";
-import { BAR_PX, reservedHeight } from "./campaign-follow";
+import { reservedHeight } from "./campaign-follow";
 import { CampaignHeader } from "./campaign-header";
 import type { BoardCampaign } from "./campaign-leaderboard";
 import type { Campaign, Show } from "./campaign-model";
 import { CampaignSteps } from "./campaign-steps";
-
-/** The element has scrolled away over the top, under the bar's place. */
-function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
-	const [past, setPast] = useState(false);
-	useEffect(() => {
-		const element = ref.current;
-		if (!element || typeof IntersectionObserver === "undefined") {
-			return;
-		}
-		// All that is lower counts as on screen, so a jump past it is seen too.
-		// A busy page hands over several changes at once: the last one is now.
-		const seen = new IntersectionObserver(
-			(entries) => setPast(entries.at(-1)?.isIntersecting === false),
-			{ rootMargin: `-${BAR_PX}px 0px 1000000px 0px` }
-		);
-		seen.observe(element);
-		return () => seen.disconnect();
-	}, [ref]);
-	return past;
-}
+import { useScrolledPast } from "./use-scrolled-past";
 
 /** A campaign's head, its steps, and the bar that stays while they scroll. */
 function CampaignBody({
@@ -46,7 +27,7 @@ function CampaignBody({
 	return (
 		<>
 			<CampaignBar campaign={campaign} lane={lane} nowMs={nowMs} shown={past} />
-			<div className="space-y-6">
+			<div className="@container space-y-6">
 				<div ref={head}>
 					<CampaignHeader
 						campaign={campaign}
@@ -63,7 +44,8 @@ function CampaignBody({
 /**
  * One campaign of the scroll (titan#1860). Until it comes near the screen it
  * is its name in a card of about the right height. The scroll margins keep
- * the campaign and its buttons clear of the notch and of the bar.
+ * the campaign and its buttons clear of the notch and of the bar, which on a
+ * phone is always there (titan#4589).
  */
 function Slot({
 	campaign,
@@ -80,7 +62,7 @@ function Slot({
 	return (
 		<section
 			aria-label={name}
-			className="relative scroll-mt-[calc(1rem+env(safe-area-inset-top))] rounded-2xl bg-card p-4 lg:p-6 [&_button]:scroll-mt-[calc(env(safe-area-inset-top)+0.25rem)]"
+			className="relative scroll-mt-[calc(1rem+env(safe-area-inset-top))] rounded-2xl bg-card p-4 max-md:scroll-mt-[calc(4.5rem+env(safe-area-inset-top))] lg:p-6 [&_button]:scroll-mt-[calc(env(safe-area-inset-top)+0.25rem)] max-md:[&_button]:scroll-mt-[calc(4rem+env(safe-area-inset-top))]"
 			data-blank={drawn ? undefined : ""}
 			data-campaign={id}
 			style={drawn ? undefined : { minHeight: reservedHeight(campaign) }}

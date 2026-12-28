@@ -273,7 +273,7 @@ WaveSchedule
 			Name "wave02a"
 			Where spawnbot
 			TotalCount 42
-			MaxActive 14
+			MaxActive 7
 			SpawnCount 7
 			WaitBeforeStarting 0
 			WaitBetweenSpawns 10
@@ -526,7 +526,7 @@ WaveSchedule
 			Name "wave04b"
 			Where spawnbot
 			TotalCount 27
-			MaxActive 6
+			MaxActive 3
 			SpawnCount 3
 			WaitBeforeStarting 10
 			WaitBetweenSpawns 10

@@ -205,7 +205,7 @@ function MetalList({
 						<SearchField
 							label="Search metal orders"
 							onChange={setText}
-							placeholder="Player name, SteamID or profile link"
+							placeholder="Name, SteamID or link"
 							value={text}
 						/>
 						<SortSelect

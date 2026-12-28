@@ -204,6 +204,31 @@ describe("a rejected event", () => {
 		]);
 	});
 
+	test("pays what the host still owes first, and says so", async () => {
+		const host = await person(100);
+		const { event } = await createEvent(host, input(100));
+		await LedgerEntryModel.create({
+			balanceAfter: 0,
+			currency: "gems",
+			delta: 0,
+			meta: { owed: 60 },
+			reason: "exchange.card-refunded-owed",
+			userId: host.userId,
+		});
+		await reject(mod, event._id);
+		expect(await gemsOf(host)).toBe(40);
+		expect((await ledgerOf(host)).slice(2)).toEqual([
+			["event.refund", 100],
+			["exchange.owed-paid", -60],
+		]);
+		const note = await NotificationModel.findOne({
+			recipientId: host.userId,
+		}).lean();
+		expect(note?.message).toEndWith(
+			"You got your 100 gems back. 60 gems of that paid what you still owed for a payment that was taken back."
+		);
+	});
+
 	test("two staff members at once refund it once", async () => {
 		const host = await person(100);
 		const { event } = await createEvent(host, input(100));

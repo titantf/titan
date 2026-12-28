@@ -440,6 +440,7 @@ void Emote_Remove(int client, bool discard)
 		GetClientAbsOrigin(client, origin);
 		Emote_Particle(client, origin, "ExplosionCore_MidAir");
 	}
+	Titan_EndEffectsUnder(anchor);
 	AcceptEntityInput(anchor, "KillHierarchy");
 }
 

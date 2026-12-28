@@ -14,8 +14,8 @@ import { ApiError, newIdempotencyKey } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { SLEIGH_BOARD_KEY, startRun } from "./sleigh-api";
-import { isSending, sendSleigh } from "./sleigh-send";
-import { keepUnsent, readUnsent } from "./sleigh-unsent";
+import { isSending, sendSleigh, statusOf } from "./sleigh-send";
+import { keepUnsent, readUnsent, type UnsentSleigh } from "./sleigh-unsent";
 
 /** A free run waits this long for the server's route, then flies one of its
  * own that is not saved. */
@@ -84,6 +84,8 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 	const issued = useRef<Promise<Issued> | null>(null);
 	/** Counts runs, so an old run's answer never lands on a new one. */
 	const count = useRef(0);
+	/** The run the result panel is about, once it was sent. */
+	const onPanel = useRef<string | null>(null);
 	const [status, setStatus] = useState<SaveStatus | null>(null);
 	const refreshBoard = useCallback(() => {
 		queryClient
@@ -95,6 +97,7 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 	const open = useCallback(
 		async (input: SleighStartInput): Promise<SleighRunView | null> => {
 			count.current += 1;
+			onPanel.current = null;
 			setStatus(null);
 			if (!signedIn) {
 				issued.current = null;
@@ -149,18 +152,15 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 				runId: run.id,
 				startedAt: run.startedAt,
 			};
+			if (count.current === mine) {
+				onPanel.current = run.id;
+			}
 			keepUnsent(flown);
 			const sent = await sendSleigh(flown);
-			if (sent.kind === "refused" || sent.kind === "waiting") {
-				land({
-					kept: sent.kind === "waiting",
-					kind: "unsaved",
-					why: unsavedReason(sent.error),
-				});
-				return;
+			land(statusOf(sent, unsavedReason));
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refreshBoard();
 			}
-			land(sent);
-			refreshBoard();
 		},
 		[refreshBoard, signedIn]
 	);
@@ -170,18 +170,29 @@ export function useSleighSave(signedIn: boolean, onClosed: () => void) {
 		if (!signedIn) {
 			return;
 		}
+		const sendAgain = async (left: UnsentSleigh) => {
+			if (onPanel.current === left.runId) {
+				setStatus({ kind: "saving" });
+			}
+			const sent = await sendSleigh(left);
+			if (onPanel.current === left.runId) {
+				setStatus(statusOf(sent, unsavedReason));
+			} else if (sent.kind === "saved") {
+				toast.success(
+					`Your earlier run of ${formatNumberFull(sent.result.score)} points is saved.`
+				);
+			} else if (sent.kind === "refused") {
+				toast.error(
+					`Your earlier run was not saved. ${unsavedReason(sent.error)}`
+				);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refreshBoard();
+			}
+		};
 		const resend = () => {
 			for (const left of readUnsent().filter((f) => !isSending(f.runId))) {
-				sendSleigh(left)
-					.then((sent) => {
-						if (sent.kind === "saved") {
-							toast.success(
-								`Your earlier run of ${formatNumberFull(sent.result.score)} points is saved.`
-							);
-							refreshBoard();
-						}
-					})
-					.catch(() => undefined);
+				sendAgain(left).catch(() => undefined);
 			}
 		};
 		resend();

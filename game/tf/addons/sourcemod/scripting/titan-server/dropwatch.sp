@@ -21,7 +21,8 @@
 // the item numbers of the weapons, * = in the hands: a Scout's game can hang
 // right after the spawn, and only some weapons seem to do it (#2073).
 // cl_ragdoll_physics_enable=0 is the setting of the game that crashed while it
-// made a dead body (#1453). Three or more players at once also get one "[Drop] group:" line (dropgroup.sp).
+// made a dead body (#1453). Three or more players at once also get one "[Drop] group:" line (dropgroup.sp),
+// and those who crash while they load a map one "[Drop] loading group:" line (droploading.sp).
 
 #define DROPWATCH_TICK 1.0
 // CNetChan::IsTimingOut: the engine's own limit for "connection problem".
@@ -59,11 +60,13 @@ void DropWatch_OnMapStart()
 {
 	s_fDropRound = 0.0;
 	s_fDropWave = 0.0;
+	DropLoading_OnMapStart();
 }
 
 void DropWatch_OnClientConnected(int client)
 {
 	s_fDropPage[client] = 0.0;
+	DropLoading_OnClientConnected(client);
 }
 
 /** The welcome page is opening in this player's game (join.sp). */
@@ -74,6 +77,7 @@ void DropWatch_OnWelcomePage(int client)
 
 void DropWatch_OnClientPutInServer(int client)
 {
+	DropLoading_OnClientPutInServer(client);
 	s_fDropEntered[client] = GetEngineTime();
 	s_fDropSilent[client] = 0.0;
 	s_fDropSpawn[client] = 0.0;
@@ -153,22 +157,29 @@ public Action Timer_DropWatch(Handle timer)
 		DropGroup_OnSilent(s_fDropSilent, now - DROPWATCH_QUIET, now);
 	}
 	DropGroup_Tick(now);
+	DropLoading_Tick(s_fDropSilent, now, DROPWATCH_QUIET);
 	return Plugin_Continue;
 }
 
 public Action Event_DropWatchDisconnect(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client < 1 || s_fDropSilent[client] == 0.0 || IsFakeClient(client))
+	if (client < 1)
 	{
 		return Plugin_Continue;
 	}
 	// The reason can hold the player's name: only the kind is logged.
 	char reason[128], id[32];
 	event.GetString("reason", reason, sizeof(reason));
+	bool timedOut = StrContains(reason, "timed out") != -1;
+	DropLoading_OnDisconnect(client, timedOut);
+	if (s_fDropSilent[client] == 0.0 || IsFakeClient(client))
+	{
+		return Plugin_Continue;
+	}
 	DropWatch_Id(client, id, sizeof(id));
 	LogMessage("[Drop] %s gone after %ds: %s", id, RoundToFloor(GetEngineTime() - s_fDropSilent[client]),
-		StrContains(reason, "timed out") != -1 ? "timed out" : "other");
+		timedOut ? "timed out" : "other");
 	s_fDropSilent[client] = 0.0;
 	return Plugin_Continue;
 }

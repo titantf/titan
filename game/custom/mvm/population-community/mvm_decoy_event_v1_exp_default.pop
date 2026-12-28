@@ -423,6 +423,24 @@ WaveSchedule
 		}
 	//STAGE 07 //Currency 1200 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+		WaveSpawn //WAVE 06a: 64 total, 16 active, Spy 
+		{
+			Name "wave06"
+			Where spawnbot
+			TotalCount 64
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllDead "wave05"
+			WaitBeforeStarting 40
+			WaitBetweenSpawns 5
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Class Spy
+				Skill Expert
+			}
+		}
 		WaveSpawn //WAVE 07a: [TANK]  
 		{
 			Name "wave07"
@@ -456,24 +474,6 @@ WaveSchedule
 					Target boss_deploy_relay 
 					Action Trigger                         
 				}
-			}
-		}
-		WaveSpawn //WAVE 06a: 64 total, 16 active, Spy 
-		{
-			Name "wave06"
-			Where spawnbot
-			TotalCount 64
-			MaxActive 16
-			SpawnCount 8
-			WaitForAllDead "wave05"
-			WaitBeforeStarting 40
-			WaitBetweenSpawns 5
-			TotalCurrency 200		
-		
-			TFBot
-			{
-				Class Spy
-				Skill Expert
 			}
 		}
 	//STAGE 08 //Currency `00 ///////////////////////////////////////////////////////////////////////////////////////////////////////

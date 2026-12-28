@@ -42,7 +42,9 @@ import {
 	withTestDatabase,
 } from "./group-chats-test-kit";
 
-const { kickMember, leaveGuild } = await import("../../services/guilds/ranks");
+const { kickMember, leaveGuild, transferOwnership } = await import(
+	"../../services/guilds/ranks"
+);
 
 setDefaultTimeout(60_000);
 withTestDatabase();
@@ -185,6 +187,24 @@ describe("a player who is no longer in a guild", () => {
 		await joinGuild(second.tag, ben);
 		await say(two, "guild", "in the second");
 		expect(await textsOf(ben, "guild")).toEqual(["in the second"]);
+	});
+});
+
+describe("a silenced member", () => {
+	test("who becomes the owner of the guild writes again (#4481)", async () => {
+		const [owner, ben] = await Promise.all([player(), player()]);
+		const guild = await guildOf(owner);
+		await joinGuild(guild.tag, ben);
+		await say(ben, "guild", "hi");
+		await call("PUT", `/guild/members/${ben.steamId}/silenced`, owner, {
+			silenced: true,
+		});
+		expect((await read(ben, "guild")).silenced).toBe(true);
+
+		await transferOwnership(guildActor(owner), guild.tag, ben.id);
+		expect((await read(ben, "guild")).silenced).toBe(false);
+		await say(ben, "guild", "the owner speaks");
+		expect(await textsOf(owner, "guild")).toContain("the owner speaks");
 	});
 });
 

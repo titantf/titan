@@ -5,6 +5,7 @@ import {
 	layersOf,
 	PRESET_ID_MAX,
 	type PresetUndo,
+	presetOfLayer,
 } from "@hype/contracts/loadout-presets";
 import {
 	GameLoadoutRollModel,
@@ -74,7 +75,10 @@ interface UndoState {
 	deleted: DeletedPreset | null;
 	layers: number[];
 	looks: LookRow[];
-	/** Whether the classes of these presets had picks of their own. */
+	/**
+	 * Whether the classes of these presets had picks of their own. A copy to a
+	 * class switches that on, so its preset is here too (#4450).
+	 */
 	perClass: { id: number; perClass: boolean }[];
 	rolls: RollRow[];
 	slots: SlotRow[];
@@ -99,6 +103,7 @@ export async function keepForUndo(
 ): Promise<PresetUndo> {
 	const { userId } = owner;
 	const presets = presetsIn(layers);
+	const touched = new Set(layers.map(presetOfLayer));
 	const slots = await LoadoutSlotModel.find(
 		{ preset: { $in: layers }, userId },
 		{ _id: 0, inventoryId: 1, itemId: 1, preset: 1, slot: 1 },
@@ -119,7 +124,7 @@ export async function keepForUndo(
 		layers: [...layers],
 		looks,
 		perClass: list.presets
-			.filter(({ id }) => presets.includes(id))
+			.filter(({ id }) => touched.has(id))
 			.map(({ id, perClass }) => ({ id, perClass })),
 		rolls,
 		slots,

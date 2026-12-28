@@ -59,6 +59,23 @@ export const guildChatMemberChanged = (
 ): Promise<void> =>
 	signalMembers({ _id: guildId, kind: "guild" }, session, [userId]);
 
+/**
+ * A member became the owner. Nobody may silence or unsilence an owner, so a
+ * silence from before ends here (#4481).
+ */
+export async function guildChatOwnerChanged(
+	guildId: ObjectId,
+	userId: ObjectId,
+	session: Session
+): Promise<void> {
+	await GroupChatMemberModel.updateOne(
+		{ chatId: guildId, userId },
+		{ $set: { silencedAt: null } },
+		{ session }
+	);
+	await guildChatMemberChanged(guildId, userId, session);
+}
+
 /** A player left or was kicked. */
 export async function guildChatMemberLeft(
 	guildId: ObjectId,

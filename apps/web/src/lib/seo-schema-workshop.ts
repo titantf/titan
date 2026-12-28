@@ -293,7 +293,7 @@ export function submissionNode(
 			ViewAction: submission.views,
 		},
 		keywords: missionKeywords(mission),
-		name: submission.title,
+		name: plainText(submission.title),
 		path: `/workshop/${submission.id}`,
 	});
 }
@@ -343,13 +343,13 @@ export function collectionPageNode(
 			"@type": "ItemList",
 			itemListElement: items.map((item, index) => ({
 				"@type": "ListItem",
-				name: item.title,
+				name: plainText(item.title),
 				position: index + 1,
 				url: absoluteUrl(`/workshop/${item.id}`),
 			})),
 			numberOfItems: items.length,
 		},
-		name: collection.title,
+		name: plainText(collection.title),
 		url,
 	});
 }

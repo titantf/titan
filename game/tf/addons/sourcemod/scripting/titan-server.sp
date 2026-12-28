@@ -26,7 +26,8 @@
 // player whose game has no copy of the map what to do (#1584). idle.sp makes this
 // an idle server (#1530) and idle-bots.sp keeps its bots off AFK players;
 // idle-name.sp gives one of them the name of the titan Steam bot while that is idle (#1332). dropwatch.sp
-// logs the moment a player's game goes silent before a "timed out" (#1453), dropgroup.sp the scene when three or more do together.
+// logs the moment a player's game goes silent before a "timed out" (#1453), dropgroup.sp the scene when three or more do together,
+// droploading.sp when three or more do while they load a map.
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 // door.sp lets only signed-up players in for the first minutes of an event (#385).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
@@ -128,6 +129,7 @@
 #include "titan-server/launcherlog.sp"
 #include "titan-server/dropgroup-pure.sp"
 #include "titan-server/dropgroup.sp"
+#include "titan-server/droploading.sp"
 #include "titan-server/dropwatch.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"

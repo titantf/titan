@@ -5,6 +5,7 @@
 // words. A switch for on and off, a slider for a multiplier, a colour, a
 // condition, steps for a plain number.
 
+import { statLine } from "@hype/contracts/balance/stat-words";
 import { attributeInfo } from "@hype/contracts/mvm/catalog/attributes";
 import { namedStat } from "@hype/contracts/stats/named-stats";
 import { Button } from "@hype/ui/components/button";
@@ -14,7 +15,6 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { StatLines } from "@/components/tf2/stat-lines";
-import { statLine } from "@/lib/balance/stat-words";
 import {
 	type AttributeInput,
 	attributeInput,

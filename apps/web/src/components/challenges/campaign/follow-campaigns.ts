@@ -94,6 +94,7 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 			all[
 				campaignInView(all.map(topOf), {
 					height: window.innerHeight,
+					landsAt: all[0] ? landsAt(all[0]) : 0,
 					left: lowest() - window.scrollY,
 				})
 			]

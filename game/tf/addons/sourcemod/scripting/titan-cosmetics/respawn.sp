@@ -12,6 +12,34 @@ float g_flRespawnReadyAt[MAXPLAYERS + 1];
 void Respawn_Init()
 {
 	RegConsoleCmd("sm_re", Command_RespawnEffects, "Pick your respawn effect: sm_re [name]");
+	HookEvent("teamplay_round_win", Event_RespawnRoundWin);
+}
+
+void Respawn_OnPluginEnd()
+{
+	Respawn_RemoveAll();
+	Titan_EndEffectsNow();
+}
+
+/** Respawn and taunt effects go before the game removes them for the next round and leaves their sparks (#4448). */
+public void Event_RespawnRoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+	CreateTimer(Titan_EffectsRoundEnd(), Timer_RespawnRoundEnd, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RespawnRoundEnd(Handle timer)
+{
+	Respawn_RemoveAll();
+	return Plugin_Stop;
+}
+
+static void Respawn_RemoveAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Respawn_Remove(client);
+		TauntLoadout_Remove(client);
+	}
 }
 
 void Respawn_OnMapStart()
@@ -353,7 +381,7 @@ void Respawn_Remove(int client)
 	if (entity > MaxClients && IsValidEntity(entity))
 	{
 		SDKUnhook(entity, SDKHook_SetTransmit, Hook_EffectTransmit);
-		RemoveEntity(entity);
+		Titan_EndEffect(entity);
 	}
 	g_iRespawnEffect[client] = INVALID_ENT_REFERENCE;
 }

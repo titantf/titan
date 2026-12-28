@@ -15,6 +15,7 @@ import { ROULETTE_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
+import { putView } from "../tables/put-view";
 import { useRoundClock } from "../tables/use-round-clock";
 
 /** How long the wheel turns; the same as in roulette.css. */
@@ -67,7 +68,7 @@ export function usePlaceBets(onPlaced: () => void) {
 		},
 		onSuccess: (view) => {
 			attempt.reset();
-			queryClient.setQueryData(tableKey(view.table), view);
+			putView(queryClient, tableKey(view.table), view);
 			onPlaced();
 			invalidateMe();
 		},

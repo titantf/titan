@@ -22,7 +22,7 @@ import {
 	useInvalidateInventory,
 	useInvalidateWithout,
 } from "./hooks";
-import { runAction } from "./item-action";
+import { runHeldAction } from "./item-action";
 import { type ItemWish, takeWish, wishEnded } from "./item-now";
 import { redeemReveal } from "./redeem-reveal";
 import type { InspectResult, InventoryRow } from "./types";
@@ -81,7 +81,7 @@ async function carryOut(
 	if (press === "open") {
 		return { chest: found.item };
 	}
-	const { message } = await runAction(press, found.item, t);
+	const { message } = await runHeldAction(client, press, found.item, t);
 	return { message, used: found.item };
 }
 

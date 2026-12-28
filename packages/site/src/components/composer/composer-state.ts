@@ -65,8 +65,14 @@ export function composerReducer(
 		case "submit":
 			return { ...state, error: null, status: "sending" };
 		case "sent":
-			// Posted: the bar folds back to the pill, as in Threads.
-			return { ...state, error: null, open: false, status: "idle" };
+			// Posted: the bar folds back to the pill, as in Threads, unless the
+			// next reply was started meanwhile.
+			return {
+				...state,
+				error: null,
+				open: state.open && state.hasDraft,
+				status: "idle",
+			};
 		case "failed":
 			// The error belongs to the reply: open the box to show it there.
 			return { ...state, error: action.error, open: true, status: "error" };

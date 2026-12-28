@@ -31,6 +31,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
+#include <titan/common/mapname>
 #include <titan/common/tf2>
 #include <titan/events/maps>
 #include <titan/nopay>

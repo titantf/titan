@@ -73,9 +73,14 @@ public void OnGameFrame()
 	}
 	for (int i = g_hParts.Length - 1; i >= 0; i--)
 	{
-		if (EntRefToEntIndex(g_hParts.Get(i, Part::ref)) <= MaxClients)
+		int entity = EntRefToEntIndex(g_hParts.Get(i, Part::ref));
+		if (entity <= MaxClients)
 		{
 			g_hParts.Erase(i);
+		}
+		else if (Ended(entity))
+		{
+			g_hParts.Set(i, true, Part::ended);
 		}
 	}
 	for (int plugin = 0; plugin < PLUGINS; plugin++)
@@ -128,6 +133,7 @@ void Know(int ref, int kind, int plugin, int part)
 	known.kind = kind;
 	known.plugin = plugin;
 	known.part = part < 7 ? part : 6;
+	known.ended = false;
 	g_hParts.PushArray(known);
 }
 
@@ -149,9 +155,18 @@ void Read(int who)
 		{
 			continue;
 		}
-		g_iSent[who][part.kind][part.plugin][part.part]++;
 		char name[64];
 		FormatEx(name, sizeof(name), "%s %s", g_sPlugins[part.plugin], g_sParts[part.plugin][part.part]);
+		if (part.ended || Ended(entity))
+		{
+			// The game takes the name away when the effect is removed, one tick before the entity goes.
+			if (!Ended(entity) && g_hTold.SetValue("removed", 1, false))
+			{
+				LogMessage("DSG info %s had just been removed when this snapshot was read", name);
+			}
+			continue;
+		}
+		g_iSent[who][part.kind][part.plugin][part.part]++;
 		if (part.kind == Kind_Own && (g_bNothing || g_bWas[who]) && Undrawn(entity))
 		{
 			if (g_hTold.SetValue(name, 1, false))
@@ -210,6 +225,14 @@ bool Edge(int who, const char[] name)
 		LogMessage("DSG info %s still sent to %s, %d ticks after the switch %s a disguise", name, g_sWho[who], g_iSince[who], g_bWas[who] ? "to" : "from");
 	}
 	return true;
+}
+
+/** An effect in the second half of its end (titan/effect-end.inc): it is sent stopped to everybody, so its sparks go. */
+bool Ended(int entity)
+{
+	char name[32];
+	GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
+	return StrEqual(name, EFFECT_END_NAME) && GetEntProp(entity, Prop_Send, "m_bActive") == 0;
 }
 
 /** A light that is off, or an entity that no client draws. */

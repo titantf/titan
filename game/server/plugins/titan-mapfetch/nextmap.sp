@@ -214,6 +214,8 @@ public Action OnLogAction(Handle source, Identity ident, int client, int target,
 
 static void VoteWon(const char[] map)
 {
+	strcopy(g_sWon, sizeof(g_sWon), map);
+	g_fWon = GetEngineTime();
 	if (HeldAt(map) != -1)
 	{
 		return;

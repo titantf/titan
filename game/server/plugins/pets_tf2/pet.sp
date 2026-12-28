@@ -155,11 +155,16 @@ static void PetHide(int client, int pet, bool hide)
 	g_PetHidden[client] = hide;
 	int effects = GetEntProp(pet, Prop_Send, "m_fEffects");
 	SetEntProp(pet, Prop_Send, "m_fEffects", hide ? effects | PET_EF_NODRAW : effects & ~PET_EF_NODRAW);
-	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
-	if (particle > MaxClients)
-		AcceptEntityInput(particle, hide ? "Stop" : "Start");
 	if (hide)
+	{
+		int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
+		if (particle > MaxClients)
+			Titan_EndEffect(particle);
+		g_ParticleRef[client] = INVALID_ENT_REFERENCE;
 		Title_Unsee(client);
+	}
+	else if (Copy_Type(client) == 0)
+		Mood(client, pet, true); // its effect, again
 	Acts_Hide(client, hide);
 	Hats_Hide(client, hide);
 }
@@ -417,7 +422,7 @@ void DropEffect(int client)
 {
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)
-		AcceptEntityInput(particle, "Kill");
+		Titan_EndEffect(particle);
 	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
 	Title_Remove(client);
 }

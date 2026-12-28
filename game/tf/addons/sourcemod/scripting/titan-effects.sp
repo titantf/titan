@@ -36,6 +36,7 @@
 #include <titan/common/contentfile>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/effect-end>
 #include <titan/common/hudplace>
 #include <titan/common/particle>
 #include <titan/common/shimmer>
@@ -198,6 +199,7 @@ public void OnPluginEnd()
 	RoundMusic_StopAll();
 	UberMusic_StopAll();
 	Worn_Save();
+	Titan_EndEffectsNow();
 }
 
 public void OnMapStart()
@@ -229,6 +231,7 @@ public void OnMapEnd()
 	BattleCall_OnMapEnd();
 	UberMusic_OnMapEnd();
 	Worn_OnMapEnd();
+	Titan_EffectsLogMap();
 }
 
 public void OnEntityDestroyed(int entity)

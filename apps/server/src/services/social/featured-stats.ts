@@ -2,6 +2,7 @@
 // the choice is stored (Profile.settings.featuredStats); every value is read
 // here from the live stats each time, so a tile is never a stale copy.
 // Shapes, the list of stats and the default set: @hype/contracts/featured-stats.
+import { playedDodgeballS2 } from "@hype/contracts/dodgeball-rating";
 import {
 	FEATURED_STAT_KEYS,
 	FEATURED_STATS,
@@ -126,6 +127,11 @@ export function profileValues(profile: FeaturedProfile): Values {
 			const value = whole(stats[def.field]);
 			values[def.key] = "record" in def ? record(value) : value;
 		}
+	}
+	if (
+		!playedDodgeballS2(whole(stats.srDodgeballS2), whole(stats.shDodgeballS2))
+	) {
+		values.dodgeballRating = null;
 	}
 	const kills = whole(stats.kills);
 	// As the profile's KDR: kills / max(deaths, 1), here 2 dp.

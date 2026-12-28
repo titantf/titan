@@ -88,9 +88,13 @@ export function TablePageSkeleton({
  * `--page-top` is the gap <main> keeps above every page. `dvh` follows a
  * phone's address bar as it hides. The clip is a guard: nothing a pane
  * holds may make the page taller than the window.
+ *
+ * `@container/chat`: the open side menu takes up to 288px of the window, so the
+ * list and the conversation stand side by side by the room they have, not by
+ * the window's width. Under 40rem one shows at a time, as on a phone.
  */
 export const CHAT_VIEW =
-	"flex h-[calc(100dvh-var(--shell-chrome,0rem)-var(--page-top,0rem))] min-h-0 gap-3 overflow-y-clip md:pb-3";
+	"@container/chat flex h-[calc(100dvh-var(--shell-chrome,0rem)-var(--page-top,0rem))] min-h-0 gap-3 overflow-y-clip md:pb-3";
 
 /**
  * A channel open on a phone fills the screen from the top, like a chat app:
@@ -153,7 +157,7 @@ export function ChatSkeleton() {
 	return (
 		<SampleSkeleton id="chat" label="Loading the chat">
 			<div className={CHAT_VIEW}>
-				<div className="w-full shrink-0 space-y-3 px-4 md:w-[340px] md:rounded-3xl md:bg-card md:pt-5 lg:w-[372px]">
+				<div className="w-full shrink-0 space-y-3 px-4 md:rounded-3xl md:bg-card md:pt-5 md:@min-[40rem]/chat:w-[340px] lg:@min-[40rem]/chat:w-[372px]">
 					<p className="font-semibold text-xl">Chat</p>
 					<div className="h-10 w-full rounded-full" {...SKULLET_BLOCK} />
 					<ul className="space-y-1">
@@ -176,7 +180,7 @@ export function ChatSkeleton() {
 						))}
 					</ul>
 				</div>
-				<div className="hidden flex-1 md:flex">
+				<div className="hidden flex-1 md:@min-[40rem]/chat:flex">
 					<ChannelSample />
 				</div>
 			</div>

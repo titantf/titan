@@ -828,8 +828,8 @@ population
 			}
 			FirstSpawnOutput
 			{
-				Target RecomputeBlockers
-				Action Enable
+				Target nav_interface
+				Action RecomputeBlockers
 			}
 			LastSpawnOutput
 			{

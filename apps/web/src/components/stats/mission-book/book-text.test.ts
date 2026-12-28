@@ -3,9 +3,21 @@
 import { describe, expect, test } from "bun:test";
 import type { BookMine } from "@hype/contracts/mission-book";
 
-import { bestLine, chestNotes, mapChestLine, nextLine } from "./book-text";
+import {
+	bestLine,
+	CHESTS_ABOUT,
+	chestNotes,
+	mapChestLine,
+	nextLine,
+} from "./book-text";
 
 const PLAIN = { extended: false, x1000: false };
+
+test("which stars pay which chest", () => {
+	expect(CHESTS_ABOUT).toBe(
+		"The first 2 stars on a mission pay a Common Chest, 3 an Uncommon, 4 a Rare and 5 an Epic."
+	);
+});
 
 describe("times", () => {
 	test("the best time says how it was played", () => {

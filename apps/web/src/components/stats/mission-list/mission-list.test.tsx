@@ -46,6 +46,13 @@ describe("signed out", () => {
 		expect(html).toContain("Difficulty");
 		expect(html).not.toContain("Progress");
 	});
+
+	test("what a menu says before a choice is short enough for its box", () => {
+		const html = toolbar(true);
+		for (const label of ["Any waves", "Any record", "All missions"]) {
+			expect(html, label).toContain(label);
+		}
+	});
 });
 
 describe("signed in", () => {

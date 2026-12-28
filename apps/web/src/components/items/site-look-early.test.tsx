@@ -87,3 +87,22 @@ test("only the item picture with priority asks early", async () => {
 	expect(asked(picture(true))).toEqual(early(banner));
 	expect(asked(picture(false))).toEqual([]);
 });
+
+test("a drawn item with priority asks for its picture and its paint", () => {
+	const drawn = (image: string, priority: boolean) =>
+		asked(
+			<ItemImg
+				alt="Veteran"
+				image={image}
+				preview={false}
+				priority={priority}
+			/>
+		);
+	const title = drawn("images/items/name_tag.png", true);
+	expect(title).toEqual(["/art/drawn/tag.webp", "/art/drawn/tag-a.webp"]);
+	// A name dye is two cans, each with its own paint.
+	const dye = drawn("images/items/name_paint.png", true);
+	expect(dye).toHaveLength(3);
+	expect([...title, ...dye].every(inPublic)).toBe(true);
+	expect(drawn("images/items/name_tag.png", false)).toEqual([]);
+});

@@ -3,17 +3,16 @@
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import type { NewsSection } from "@hype/contracts/whats-new";
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { ContractsHubView } from "./contracts-hub-view";
-import { type ContractsTab, savedView, TAB_HREF } from "./hub-tabs";
-import { viewHref, viewToQuery } from "./hub-url";
+import { useHubAddress } from "./hub-address";
+import { type ContractsTab, savedView } from "./hub-tabs";
+import { viewToQuery } from "./hub-url";
 import type { HubView } from "./types";
 import { HUB, useHubActions } from "./use-hub-actions";
 
@@ -58,7 +57,6 @@ export function ContractsHubPage({
 	still?: boolean;
 	tab: ContractsTab;
 }) {
-	const router = useRouter();
 	const newIds = useSectionVisit(SECTION[tab]);
 	const [view, setView] = useState(initialView);
 	const viewRef = useRef(initialView);
@@ -75,20 +73,16 @@ export function ContractsHubPage({
 	});
 	const signedIn = Boolean(hub.viewer);
 
-	// A bare tab (or a bare /contracts) opened the saved view: show the tab
-	// and the view in the address bar. Only on this tab's own address: while a
-	// click to another tab loads, this page is still mounted, and replacing
-	// the new address sent every tab link back here (#1336).
-	useEffect(() => {
-		const { pathname, search } = window.location;
-		const href = viewHref(initialView, tab);
-		const bare =
-			pathname === "/contracts" ||
-			(pathname === TAB_HREF[tab] && search === "");
-		if (bare && `${pathname}${search}` !== href) {
-			router.replace(href as Route, { scroll: false });
-		}
-	}, [initialView, router, tab]);
+	const show = useCallback((next: HubView) => {
+		viewRef.current = next;
+		setView(next);
+	}, []);
+	const writeAddress = useHubAddress({
+		initialView,
+		off: still,
+		onView: show,
+		tab,
+	});
 
 	// Remember the view for the player once it rests. A shared link opened
 	// as is does not overwrite it; only a change made here does.
@@ -109,9 +103,8 @@ export function ContractsHubPage({
 	}, [view, signedIn, tab]);
 
 	function changeView(next: HubView) {
-		viewRef.current = next;
-		setView(next);
-		router.replace(viewHref(next, tab) as Route, { scroll: false });
+		show(next);
+		writeAddress(next);
 		refetch().catch(() => undefined);
 	}
 

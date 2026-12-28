@@ -1,5 +1,6 @@
-// What the site search finds by name in the game: items, pets, maps, missions,
-// campaigns, battle passes, chat commands and titles (./search-names.ts).
+// What the site search finds by name in the game: items, weapons, pets, maps,
+// missions, campaigns, battle passes, chat commands and titles
+// (./search-names.ts).
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemImageUrl } from "@hype/contracts/items";
 import { contractWords } from "@hype/contracts/law-words";
@@ -12,6 +13,7 @@ import {
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { SLENDER_BOSSES } from "@hype/contracts/slender-bosses.generated";
 import { ALL_TITLES } from "@hype/contracts/titles-catalog";
+import { weaponDexNumber, weaponPagePath } from "@hype/contracts/weapons/dex";
 import {
 	CampaignModel,
 	ChallengeCategoryModel,
@@ -23,7 +25,9 @@ import { playableSetIds } from "../challenges/campaign-steps";
 import { isLive } from "../challenges/rules";
 import { catalogNames } from "../item-catalog";
 import { mapCardGroups } from "../maps/list";
+import { listedCampaigns } from "../progression/battlepass";
 import { missionRecords } from "../stats/mission-records";
+import { weaponDexCards } from "../weapondex/cards";
 import { dayOf, type NamedRow, registerNameSource } from "./search-names";
 
 /** Several aliases of one command stand in one field. */
@@ -84,7 +88,7 @@ async function campaigns(): Promise<NamedRow[]> {
 }
 
 async function battlePasses(): Promise<NamedRow[]> {
-	const passes = await CampaignModel.find({ enabled: true })
+	const passes = await CampaignModel.find(listedCampaigns())
 		.select({ banner: 1, name: 1, slug: 1, startsAt: 1 })
 		.sort({ startsAt: -1 })
 		.lean();
@@ -162,6 +166,19 @@ registerNameSource({
 		),
 	order: 29,
 	title: "Pets",
+});
+registerNameSource({
+	cost: 6,
+	key: "weapons",
+	load: async () =>
+		(await weaponDexCards()).map((weapon) => ({
+			description: `Weapon ${weaponDexNumber(weapon.id)}`,
+			href: weaponPagePath(weapon),
+			id: String(weapon.id),
+			name: weapon.name,
+		})),
+	order: 28,
+	title: "Weapons",
 });
 registerNameSource({
 	cost: 5,

@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("three, but not together", Test_Apart);
 	Tests_Run("one group, one line", Test_Once);
 	Tests_Run("a second group later", Test_Again);
+	Tests_Run("games that crash while they load", Test_Loading);
 	Tests_Run("piles", Test_Piles);
 	Tests_Run("more piles than room", Test_ManyPiles);
 	Tests_Run("DropGroup_Append", Test_Append);
@@ -97,8 +98,33 @@ void Test_Again()
 	AssertTrue("three", DropGroup_Step(silent, sizeof(silent), 202.0, noted) == DropGroup_New);
 }
 
-void Test_Piles()
+void Test_Loading()
 {
+	float gone[8], noted, first, last;
+	gone[0] = 100.0;
+	AssertFalse("one", DropLoading_Step(gone, sizeof(gone), 100.0, noted));
+	gone[1] = 112.0;
+	AssertFalse("two", DropLoading_Step(gone, sizeof(gone), 112.0, noted));
+	gone[2] = 40.0;
+	AssertFalse("the third is from a minute before", DropLoading_Step(gone, sizeof(gone), 40.0, noted));
+	AssertTrue("nothing noted", noted == 0.0);
+	gone[3] = 95.0;
+	AssertTrue("three, not in the order of their last packets", DropLoading_Step(gone, sizeof(gone), 95.0, noted));
+	AssertTrue("noted", noted == 95.0);
+	gone[4] = 90.0;
+	AssertFalse("one more of the same group", DropLoading_Step(gone, sizeof(gone), 90.0, noted));
+	AssertEq("how many", DropLoading_Together(gone, sizeof(gone), noted, first, last), 4);
+	AssertTrue("the first", first == 90.0);
+	AssertTrue("the last", last == 112.0);
+	AssertFalse("a game that answers is not in it", DropLoading_Has(0.0, 10.0));
+	gone[5] = 500.0;
+	gone[6] = 501.0;
+	AssertFalse("two of a later group", DropLoading_Step(gone, sizeof(gone), 501.0, noted));
+	gone[7] = 502.0;
+	AssertTrue("a later group", DropLoading_Step(gone, sizeof(gone), 502.0, noted));
+}
+
+void Test_Piles(){
 	float piles[DROPGROUP_PILES][3], distance;
 	int sizes[DROPGROUP_PILES];
 	float a[3] = { 0.0, 0.0, 0.0 }, b[3] = { 100.0, 0.0, 0.0 }, c[3] = { 1000.0, 0.0, 0.0 };

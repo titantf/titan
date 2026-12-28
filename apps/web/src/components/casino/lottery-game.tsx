@@ -33,13 +33,13 @@ import { ItemTile } from "@/components/items/item-tile";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatCreditsFull, formatNumber } from "@/lib/format";
+import { formatCredits, formatCreditsFull } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { TAP_TALL } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
-import { countLabel, padTicket } from "./format";
+import { countLabel, padTicket, ticketsMessage } from "./format";
 import { AutoBuyDialog, useRandomTickets } from "./lottery-auto-buy";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
 import { QuickItemPick } from "./quick-stake-bar";
@@ -158,20 +158,14 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 			),
 		onError: (error) => toast.error(error.message),
 		onSuccess: (res, input) => {
-			if (input.amount === 1) {
-				if (res.purchased.length === 1) {
-					toast.success(`Ticket ${padTicket(input.start)} purchased.`);
-				} else {
-					toast.error(
-						`Ticket ${padTicket(input.start)} was already purchased.`
-					);
-				}
+			const { bought, text } = ticketsMessage(input, res);
+			if (bought) {
+				toast.success(text);
 			} else {
-				toast.success(
-					`${formatNumber(res.purchased.length)} lottery ${res.purchased.length === 1 ? "ticket" : "tickets"} purchased (${formatNumber(res.taken.length)} failed)`
-				);
-				setAutoOpen(false);
+				toast.error(text);
 			}
+			// Also after one ticket: a second press would buy the next number.
+			setAutoOpen(false);
 			queryClient.invalidateQueries({ queryKey: LOTTERY_KEY });
 			invalidateMe();
 		},

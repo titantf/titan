@@ -201,7 +201,7 @@ void Hats_Remove(int client, int from = 0)
 {
 	for (int n = from; n < MINIHAT_LIMIT; n++)
 	{
-		MiniHat_Remove(s_Shine[client * MINIHAT_LIMIT + n]);
+		MiniHat_Dim(s_Shine[client * MINIHAT_LIMIT + n]);
 		MiniHat_Remove(s_Hat[client * MINIHAT_LIMIT + n]);
 	}
 	s_Over[client] = 0.0;

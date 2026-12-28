@@ -57,15 +57,16 @@ const useSettingsTabs = () =>
 
 /**
  * Settings on desktop: a side rail in SubNav's type and colours, the
- * current tab marked by an accent bar on its left. Phones get
- * `SettingsSubNav` above the title instead.
+ * current tab marked by an accent bar on its left. Phones, and a page made
+ * narrow by the open side menu, get `SettingsSubNav` above the title instead
+ * (the settings layout decides).
  */
 export function SettingsNav() {
 	const t = useT();
 	const tabs = useSettingsTabs();
 	const pathname = usePathname();
 	return (
-		<nav aria-label={t("Settings")} className="hidden flex-col gap-0.5 md:flex">
+		<nav aria-label={t("Settings")} className="flex flex-col gap-0.5">
 			{tabs.map((tab) => {
 				const active = pathname === tab.href;
 				return (
@@ -87,13 +88,13 @@ export function SettingsNav() {
 	);
 }
 
-/** Settings on phones: the site's SubNav, above the title. */
+/** Settings without room for the side rail: the site's SubNav. */
 export function SettingsSubNav() {
 	const t = useT();
 	const tabs = useSettingsTabs();
 	return (
 		<SubNav
-			className="md:hidden"
+			className="md:@min-[40rem]/settings:hidden"
 			items={tabs.map((tab) => ({
 				exact: true,
 				href: tab.href,

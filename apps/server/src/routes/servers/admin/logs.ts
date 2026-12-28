@@ -1,4 +1,5 @@
 // Staff logs: seed requests (heartbeat_seed) and the connect log.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	GameServerModel,
 	HeartbeatSeedModel,
@@ -38,7 +39,7 @@ export const logsRoutes = new Hono<AppEnv>()
 				broadcasted: s.broadcasted,
 				createdAt: s.createdAt,
 				id: String(s._id),
-				name: nameBySteam.get(s.steamId) ?? "",
+				name: plainPlayerName(nameBySteam.get(s.steamId)),
 				server: serverById.get(String(s.serverId))?.address ?? null,
 				steamId: s.steamId,
 			})),

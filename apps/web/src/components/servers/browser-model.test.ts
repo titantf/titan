@@ -326,6 +326,13 @@ describe("filters", () => {
 		expect(ids(visibleRows(rows, { ...all, kind: "new" }))).toEqual(["2"]);
 	});
 
+	test("the picked kind keeps its tab without a server (#4454)", () => {
+		const base = withoutKind(rows, { ...all, region: "SEA" });
+		const kinds = kindsPresent(base, "new").map((k) => [k.key, k.count]);
+		expect(kinds).toContainEqual(["new", 0]);
+		expect(kindsPresent(base, "featured")).toEqual(kindsPresent(base));
+	});
+
 	test("the idle server has its own tab", () => {
 		const idle = toRows(
 			[server(1, { map: "achievement_engineer", tags: ["idle"] })],

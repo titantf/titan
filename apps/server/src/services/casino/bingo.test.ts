@@ -117,6 +117,34 @@ describe("getting cards", () => {
 		expect((await ensureBingoRound()).seatCount).toBe(2);
 	});
 
+	test("an order from a page that is behind takes nothing (#4600)", async () => {
+		const user = await makeUser({ luckycoins: 100 });
+		const { number } = await ensureBingoRound();
+		const free = { cards: 1, held: 0, round: number };
+		expect(await codeOf(buyBingoCards(user.id, free))).toBe("OK");
+		// A second tab still shows the free card.
+		expect(await codeOf(buyBingoCards(user.id, free))).toBe("CARDS_CHANGED");
+		expect(await coinsOf(user)).toBe(100);
+		expect((await getBingo(user.id)).mine?.cards).toHaveLength(1);
+		expect(await codeOf(buyBingoCards(user.id, { ...free, held: 1 }))).toBe(
+			"OK"
+		);
+		expect(await coinsOf(user)).toBe(100 - BINGO_CARD_COINS);
+	});
+
+	test("two tabs at the same moment get the free card once and pay nothing", async () => {
+		const user = await makeUser({ luckycoins: 100 });
+		const { number } = await ensureBingoRound();
+		const free = { cards: 1, held: 0, round: number };
+		const codes = await Promise.all([
+			codeOf(buyBingoCards(user.id, free)),
+			codeOf(buyBingoCards(user.id, free)),
+		]);
+		expect(codes.sort()).toEqual(["CARDS_CHANGED", "OK"]);
+		expect(await coinsOf(user)).toBe(100);
+		expect((await getBingo(user.id)).mine?.cards).toHaveLength(1);
+	});
+
 	test("a short balance changes nothing", async () => {
 		const user = await makeUser({ luckycoins: BINGO_CARD_COINS - 1 });
 		expect(await codeOf(buy(user, 2))).toBe("INSUFFICIENT");

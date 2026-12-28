@@ -1,3 +1,4 @@
+import { Button } from "@hype/ui/components/button";
 import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -22,12 +23,30 @@ export function NoComments({ layout }: { layout: CommentsLayout }) {
 	);
 }
 
+/** Above a list that starts with the newest page of a long conversation. */
+export function OlderComments({
+	loading,
+	onLoad,
+}: {
+	loading: boolean;
+	onLoad: () => void;
+}) {
+	return (
+		<div className="flex justify-center py-2">
+			<Button disabled={loading} onClick={onLoad} size="sm" variant="outline">
+				{loading ? "Loading…" : "Show older comments"}
+			</Button>
+		</div>
+	);
+}
+
 /** Where the comments and their composer go in each layout. */
 export function CommentsFrame({
 	composer,
 	floats,
 	layout,
 	list,
+	more,
 	shownCount,
 	title,
 }: {
@@ -36,6 +55,8 @@ export function CommentsFrame({
 	floats: boolean;
 	layout: CommentsLayout;
 	list: ReactNode;
+	/** Older ones are not in the list yet. */
+	more: boolean;
 	shownCount: number;
 	title: string;
 }) {
@@ -77,6 +98,7 @@ export function CommentsFrame({
 				{shownCount > 0 ? (
 					<span className="font-semibold text-muted-foreground text-sm tabular-nums">
 						{shownCount}
+						{more ? "+" : null}
 					</span>
 				) : null}
 			</h2>

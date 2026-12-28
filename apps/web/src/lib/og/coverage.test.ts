@@ -41,7 +41,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"outpost/[id]": "a trade closes within days: the Outpost's own card",
 	"party/[code]": "a party ends within hours: Play's own card",
 	"patches/[number]": REDIRECT,
-	"pets/stadiums/[map]": "its holder changes within hours: the site's own card",
+	"pets/stadiums/[map]": "its holder changes within hours: Pets' own card",
 	"profiles/[key]": REDIRECT,
 	"servers/sponsored/invoices/[number]": OWN,
 	"servers/sponsored/invoices/[number]/print": OWN,

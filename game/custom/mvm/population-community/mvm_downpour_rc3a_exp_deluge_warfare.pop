@@ -1432,7 +1432,7 @@ population
 			WaitForAllDead	w3_scout
 			TotalCurrency	0
 			TotalCount	100
-			MaxActive	10
+			MaxActive	5
 			SpawnCount	5
 			Where	spawnbot_invasion
 			WaitBeforeStarting	5

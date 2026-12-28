@@ -351,7 +351,7 @@ public Action Command_BonkMe(int client, int args)
 		case 1: flags = TF_STUNFLAGS_SMALLBONK;
 		case 2: flags = TF_STUNFLAGS_NORMALBONK;
 	}
-	ReplyToCommand(client, "%sYou have been bonked for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
+	ReplyToCommand(client, "%sYou have been bonked for %.0f %s!", TITAN_TAG_PLAIN, seconds, seconds == 1.0 ? "second" : "seconds");
 	TF2_StunPlayer(client, seconds, 0.0, flags, 0);
 	return Plugin_Handled;
 }
@@ -366,7 +366,7 @@ public Action Command_StunMe(int client, int args)
 	}
 	if (Fun_Alive(client))
 	{
-		ReplyToCommand(client, "%sYou have been stunned for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
+		ReplyToCommand(client, "%sYou have been stunned for %.0f %s!", TITAN_TAG_PLAIN, seconds, seconds == 1.0 ? "second" : "seconds");
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_LOSERSTATE, 0);
 	}
 	return Plugin_Handled;
@@ -382,7 +382,7 @@ public Action Command_ScareMe(int client, int args)
 	}
 	if (Fun_Alive(client))
 	{
-		ReplyToCommand(client, "%sYou have been scared for %.0f seconds!", TITAN_TAG_PLAIN, seconds);
+		ReplyToCommand(client, "%sYou have been scared for %.0f %s!", TITAN_TAG_PLAIN, seconds, seconds == 1.0 ? "second" : "seconds");
 		TF2_StunPlayer(client, seconds, _, TF_STUNFLAGS_GHOSTSCARE, 0);
 	}
 	return Plugin_Handled;

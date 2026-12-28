@@ -215,10 +215,11 @@ void Duels_EmitCancel(int client, const char[] reason)
 	payload.SetString("duelId", g_Duel[client].duelId);
 	payload.SetString("reason", reason);
 	char eventId[80];
-	// Not fail-if-offline: the refund must reach the server even after an outage.
-	if (TitanAPI_EmitEx(client, TITAN_EV_CASINO_DUEL_CANCEL, payload, TitanEmit_Immediate, eventId, sizeof(eventId)))
+	// No deadline, and not fail-if-offline: the refund must reach the server even after an outage (#4595).
+	if (TitanAPI_EmitEx(client, TITAN_EV_CASINO_DUEL_CANCEL, payload, TitanEmit_Immediate | TitanEmit_NoDeadline, eventId, sizeof(eventId)))
 	{
 		g_Duel[client].pending = true;
+		TitanAPI_RequestFlush(); // the player waits for the refund: not with the next 5 s batch
 	}
 	delete payload;
 }
